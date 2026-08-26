@@ -88,12 +88,20 @@ Navigation now supports domain-level, module-level, and subproject-level views, 
 - Advising should work virtually or in person, support `SMS`, keep transcripts of sessions, assist advisors directly, and offer self-service paths to students when desired.
 - Advising workflows should be authorable in plain English so AI can draft appointment booking, reminders, session support, transcript summarization, follow-up tasks, and cross-team referrals for advisor review.
 - `Admissions` is the first distinct workspace in the scaffold, with a pipeline, yield signals, offer levers, and applicant-focused questions instead of only generic module placeholders.
+- `Recruiting` is now a distinct institutional workspace too, centered on period-based campaigns, natural-language campaign/plan commands, a guided `New campaign` metadata workflow, requestable campaign dashboards, result notifications, suspect vs prospect workflows, cohort subdivision, recruiter and alumni routing, travel planning, academic-period scoring rubrics, plain-English workflow drafting, and scheduler-ready JSON export for downstream orchestration.
+- Recruiting now also includes a cohort builder that blends paid, inbound, and prior-interaction data, applies dedupe and address normalization before routing, layers configurable intelligence like GPA, residency, sibling, and legacy signals, and can open the resulting slice on a `LogMap`-style territory view.
+- The recruiting territory view is now interactive, so clicking a visible region reveals recruiter ownership, alumni routing, and travel or virtual follow-up suggestions for that exact slice.
 - Admissions should also support direct-admissions patterns: institutions define profile-based criteria, qualified students receive automated admit decisions and scholarship offers, and staff work exception queues instead of reviewing every case manually.
 - Admissions should integrate with external recruitment and enrollment tools in real time, syncing leads, inquiry activity, decisions, and counselor context while AI-guided messaging helps reduce late-cycle melt.
 - Admissions should expose a concrete rule-builder surface so staff can author, prioritize, activate, and explain direct-admit and scholarship automation rules with traceable outcomes.
 - `Finances` is now a distinct workspace too, centered on balances, aid, payment rails, queues, and finance-office operations rather than a generic module shell.
 - `Enrollment` is now a distinct workspace too, centered on offer acceptance, deposit and intent management, matriculation readiness, and registrar-facing verification rather than class selection.
 - `Registration` is now a distinct workspace too, centered on AI-built schedules, student edits, rules-based validation, automated fallback submission, `SMS` progress updates, and inventory-aware demand handling once a student is already matriculated.
+- The core student lifecycle now reads plainly across the prototype: apply and recruit, move through admissions workflow and institutional decisioning, let the student accept or reject the offer, acknowledge the outcome, enroll, run matriculation workflow, register, run registration workflow, and then publish the resulting student status.
+- That lifecycle is now modeled as a workflow of workflows, where each step owns its own versioned child workflow with draft, simulation, ready-to-activate, and active states.
+- Every child workflow should support branch simulation before activation so institutions can test happy paths, fallback paths, manual review paths, and closed outcomes without mutating live student records.
+- Admissions, enrollment, and registration now expose interactive simulation controls so teams can run all modeled paths, focus on unresolved branches, review parent-state readiness, and promote only when the workflow set is ready.
+- The overview now includes an institution-facing lifecycle dashboard that chains admissions, enrollment, and registration into one parent workflow so operators can simulate the full student journey before making the lifecycle active.
 - Registration should also expose a rule-builder surface so institutions can author the validation, fallback-order, inventory, and notification logic that powers AI-assisted schedule submission.
 - `Academics` is now a distinct workspace too, centered on degree planning, advising, schedule fit, educator support, and AI/self-service guidance.
 - `Student Records` is now a distinct workspace too, centered on transcripts, attendance, grade review, FERPA-aware disclosure, and audit-safe history handling.
@@ -107,9 +115,13 @@ Navigation now supports domain-level, module-level, and subproject-level views, 
 - A complete institutional management system likely spans roughly thirty modules across student lifecycle, academic delivery, campus life, and institutional operations.
 - Integration of bespoke applications is critical, including areas like campus safety, dorm management, cafeteria plans, parking, student health, library, and student ID.
 - Existing project assets in `/Users/DP/projects` can anchor that integration fabric: `logmap-channels` for `SMS` and voice, `AIRouter` for AI model support, `query` for institutional knowledge access, `GW MCP` for external API/system connectivity, `BusMap` and `BusMap-mobile` for transit and parking access, `scheduler` for workflow orchestration, `rubberband-annotate` for guided help, `SMSAuth` for payment and sensitive SMS authorizations, and `spatialMap` for dorm and classroom spatial support.
+- Recruiting campaign planning and dashboard logic should remain portable to `MarketCircle`; this repo should primarily own the HigherEd UI surfaces and local mock integration adapters.
+- The recruiting workspace now models `MarketCircle` as three explicit operations — `campaign_plan_parse`, `campaign_draft_initialize`, and `campaign_dashboard_preview` — each with its own request schema, response schema, route metadata, and postable `curl` example.
+- The recruiting workspace now also models `LogMap` as a cohort-map boundary so HigherEd can hand off governed cohort filters and hygiene signals for interactive territory slicing without moving source-of-truth ownership out of HigherEd.
 - A `HigherEd -> AIRouter` handoff should send governed context into AIRouter’s `/ai/complete` contract, with HigherEd owning identity, permissions, live student state, and allowed actions while AIRouter owns provider/model selection and returns answer text plus structured intent.
 - That handoff should be implementation-ready as explicit JSON request and response schemas, including HigherEd context payloads, routing hints, and a structured AI intent object that can trigger governed downstream workflows.
 - The implementation contract should live in a reusable module such as `src/contracts/ai-router.js` so UI, orchestration, and integration code share one source of truth.
+- The student AI workspace now models `AIRouter` as three explicit operations — `student_guidance_complete`, `student_schedule_support`, and `student_case_triage` — each with its own request schema, response schema, route metadata, and postable `curl` example.
 - The student portal should generate its example AIRouter request from the active session scenario via reusable client code so the handoff stays aligned with the current student persona, status, and visible modules.
 - The system must support worldwide use, including multi-language experiences, localization, time zones, regional calendars, and locale-specific formatting.
 - Global readiness must extend to conversational AI, scheduling, notifications, payments, and compliance-aware institutional workflows.
@@ -124,6 +136,8 @@ npm run dev
 ```
 
 Then use the `Session scenario` control in the left rail to change the active user persona, and the `Theme` control in the header to swap color schemes.
+
+To enable live integration paths instead of mock previews, copy `.env.example` to `.env` and configure the `VITE_AIROUTER_*` and `VITE_MARKETCIRCLE_*` values for your services.
 
 ## Start and stop helpers
 

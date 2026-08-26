@@ -5,9 +5,19 @@ import {
   buildMockScheduleSubmissionTrace,
   buildMockScheduleDecision,
   buildMockStudentScheduleOptions,
-  buildSampleStudentAIRouterPayload,
-  buildSampleStudentAIRouterResponse,
+  buildAIRouterTurnModel,
 } from './integrations/ai-router-client.js'
+import {
+  MARKETCIRCLE_CAMPAIGN_DEFAULTS,
+  buildMarketCircleCampaignDraftModel,
+  MARKETCIRCLE_CAMPAIGN_WIZARD_STEPS,
+  MARKETCIRCLE_COMMAND_TEMPLATES,
+  MARKETCIRCLE_WORKFLOW_TEMPLATES,
+  buildMarketCircleCampaignDashboardModel,
+  buildMarketCircleCampaignPlanModel,
+  buildMarketCircleCampaignWizardDefaults,
+} from './integrations/marketcircle-client.js'
+import { buildLogMapCohortViewModel } from './integrations/logmap-client.js'
 import {
   academicsWorkspaceModel,
   aiInteractionModel,
@@ -35,6 +45,7 @@ import {
   privacyComplianceModel,
   programsWorkspaceModel,
   projectRoadmap,
+  recruitingWorkspaceModel,
   registrationWorkspaceModel,
   rulesEngineModel,
   roleProfiles,
@@ -47,13 +58,13 @@ import {
   sharedUiConcepts,
   advisingModel,
   securityPolicies,
+  lifecycleWorkflowModel,
   studentDomainModel,
   studentHealthWorkspaceModel,
   studentIdWorkspaceModel,
   supportWorkspaceModel,
   getVisibleProjectTree,
 } from './portal-data.js'
-import { normalizeAIRouterResponse } from './contracts/ai-router.js'
 
 const app = document.querySelector('#app')
 const root = document.documentElement
@@ -62,9 +73,105 @@ const STORAGE_KEYS = {
   scenario: 'highered-scenario',
   schedulePreferences: 'highered-schedule-preferences',
   scheduleEdits: 'highered-schedule-edits',
+  recruitingWorkbench: 'highered-recruiting-workbench',
+  lifecycleSimulations: 'highered-lifecycle-simulations',
 }
 const TIME_WINDOW_OPTIONS = ['8:00 AM', '9:00 AM', '9:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '12:00 PM', '1:30 PM', '5:30 PM', '6:00 PM', '6:30 PM', '8:00 PM']
-
+const NUMBER_FORMAT = new Intl.NumberFormat('en-US')
+const SIMULATION_RUN_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+})
+const RECRUITING_DEFAULT_WORKBENCH = {
+  campaignPeriod: 'next_semester',
+  populationType: 'prospects',
+  subdivisionMode: 'geography',
+  meetingMode: 'mixed',
+  sourceMix: 'blended',
+  genderFilter: 'all',
+  minGpa: 3.5,
+  residencyFilter: 'all',
+  legacyFilter: 'include',
+  siblingFilter: 'include',
+  mapAggregation: 'metro_area',
+  selectedMapRegion: 'new-york-city',
+  academicFit: 34,
+  yieldLikelihood: 21,
+  needAidFit: 16,
+  geography: 11,
+  legacyAffinity: 9,
+  channelReadiness: 9,
+  ...MARKETCIRCLE_CAMPAIGN_DEFAULTS,
+  mapQuery: 'Show me on the map where all my male prospects are who have greater than a 3.5 GPA.',
+  workflowPrompt: 'For next semester, score inbound inquiry prospects for nursing, split them by geography, assign high-fit students to recruiters, hand nearby legacies to alumni interviewers, offer virtual meetings first when travel is weak, and create SMS follow-up for anyone without an appointment.',
+}
+const RECRUITING_PERIOD_CONFIG = {
+  current_class: { label: 'Current class', suspectBase: 1680, prospectBase: 540, travelBias: 0.38 },
+  next_semester: { label: 'Next semester', suspectBase: 3240, prospectBase: 980, travelBias: 0.54 },
+  next_year: { label: 'Next academic year', suspectBase: 5480, prospectBase: 1240, travelBias: 0.66 },
+  custom_period: { label: 'Academic-calendar custom period', suspectBase: 2120, prospectBase: 760, travelBias: 0.49 },
+}
+const RECRUITING_SUBDIVISION_CONFIG = {
+  program: { label: 'Campus or program interest', slices: 4, recruiterBias: 0.58, alumniBias: 0.18 },
+  geography: { label: 'Geography and travel radius', slices: 6, recruiterBias: 0.46, alumniBias: 0.34 },
+  score_band: { label: 'Prospect score band', slices: 5, recruiterBias: 0.52, alumniBias: 0.12 },
+  affinity: { label: 'Aid sensitivity or legacy signal', slices: 4, recruiterBias: 0.41, alumniBias: 0.29 },
+  modality: { label: 'Channel preference: virtual or in-person', slices: 3, recruiterBias: 0.28, alumniBias: 0.16 },
+}
+const RECRUITING_MEETING_MODE_CONFIG = {
+  virtual: { label: 'Virtual-first', travelShare: 0.18, virtualShare: 0.82 },
+  mixed: { label: 'Mixed', travelShare: 0.44, virtualShare: 0.56 },
+  in_person: { label: 'In-person-first', travelShare: 0.74, virtualShare: 0.26 },
+}
+const RECRUITING_SOURCE_CONFIG = {
+  blended: { label: 'Blended sources', volumeBias: 1, qualityBias: 1, complexityBias: 1 },
+  paid: { label: 'Paid source data', volumeBias: 1.18, qualityBias: 0.88, complexityBias: 1.24 },
+  inbound: { label: 'Inbound interest', volumeBias: 0.82, qualityBias: 1.12, complexityBias: 0.84 },
+  interaction: { label: 'Past interactions', volumeBias: 0.68, qualityBias: 1.08, complexityBias: 0.92 },
+  relationship: { label: 'Relationship intelligence', volumeBias: 0.44, qualityBias: 1.18, complexityBias: 0.72 },
+}
+const RECRUITING_RESIDENCY_CONFIG = {
+  all: { label: 'All residency groups', share: 1, travelBias: 1 },
+  local: { label: 'Local', share: 0.24, travelBias: 0.52 },
+  in_state: { label: 'In-state', share: 0.52, travelBias: 0.74 },
+  out_of_state: { label: 'Out-of-state', share: 0.34, travelBias: 1.18 },
+  international: { label: 'International', share: 0.14, travelBias: 1.36 },
+}
+const LIFECYCLE_JOURNEY_CONFIG = {
+  admissions: {
+    label: 'Admissions',
+    stageIds: ['apply', 'recruit', 'admissions_workflow', 'institution_decision'],
+    route: 'student/admissions',
+  },
+  enrollment: {
+    label: 'Enrollment',
+    stageIds: ['student_decision', 'acknowledge', 'enroll', 'enrollment_workflow'],
+    route: 'student/enrollment',
+  },
+  registration: {
+    label: 'Registration',
+    stageIds: ['register', 'registration_workflow', 'student_status'],
+    route: 'student/registration',
+  },
+  student_lifecycle: {
+    label: 'Student lifecycle',
+    stageIds: [
+      'apply',
+      'recruit',
+      'admissions_workflow',
+      'institution_decision',
+      'student_decision',
+      'acknowledge',
+      'enroll',
+      'enrollment_workflow',
+      'register',
+      'registration_workflow',
+      'student_status',
+    ],
+  },
+}
 const SCHEDULING_MODULE_IDS = new Set(['registration', 'academics', 'programs'])
 const STUDENT_FACING_MODULE_IDS = new Set([
   'admissions',
@@ -147,12 +254,1209 @@ const readScheduleEditOverrides = () => {
 
 let scheduleEditOverrides = readScheduleEditOverrides()
 
+const readRecruitingWorkbenchOverrides = () => {
+  const stored = window.localStorage.getItem(STORAGE_KEYS.recruitingWorkbench)
+
+  if (!stored) {
+    return {}
+  }
+
+  try {
+    return JSON.parse(stored)
+  } catch {
+    return {}
+  }
+}
+
+let recruitingWorkbenchOverrides = readRecruitingWorkbenchOverrides()
+
+const readLifecycleSimulationOverrides = () => {
+  const stored = window.localStorage.getItem(STORAGE_KEYS.lifecycleSimulations)
+
+  if (!stored) {
+    return {}
+  }
+
+  try {
+    return JSON.parse(stored)
+  } catch {
+    return {}
+  }
+}
+
+let lifecycleSimulationOverrides = readLifecycleSimulationOverrides()
+
 const writeSchedulePreferenceOverrides = () => {
   window.localStorage.setItem(STORAGE_KEYS.schedulePreferences, JSON.stringify(schedulePreferenceOverrides))
 }
 
 const writeScheduleEditOverrides = () => {
   window.localStorage.setItem(STORAGE_KEYS.scheduleEdits, JSON.stringify(scheduleEditOverrides))
+}
+
+const writeRecruitingWorkbenchOverrides = () => {
+  window.localStorage.setItem(STORAGE_KEYS.recruitingWorkbench, JSON.stringify(recruitingWorkbenchOverrides))
+}
+
+const writeLifecycleSimulationOverrides = () => {
+  window.localStorage.setItem(STORAGE_KEYS.lifecycleSimulations, JSON.stringify(lifecycleSimulationOverrides))
+}
+
+const clampNumber = (value, min, max, fallback) => {
+  const parsedValue = Number.parseInt(value, 10)
+
+  if (Number.isNaN(parsedValue)) {
+    return fallback
+  }
+
+  return Math.min(max, Math.max(min, parsedValue))
+}
+
+const normalizeRecruitingWorkbenchState = (state = {}) => {
+  const normalizedState = {
+    ...RECRUITING_DEFAULT_WORKBENCH,
+    ...state,
+  }
+
+  if (!RECRUITING_PERIOD_CONFIG[normalizedState.campaignPeriod]) {
+    normalizedState.campaignPeriod = RECRUITING_DEFAULT_WORKBENCH.campaignPeriod
+  }
+
+  if (!['suspects', 'prospects'].includes(normalizedState.populationType)) {
+    normalizedState.populationType = RECRUITING_DEFAULT_WORKBENCH.populationType
+  }
+
+  if (!RECRUITING_SUBDIVISION_CONFIG[normalizedState.subdivisionMode]) {
+    normalizedState.subdivisionMode = RECRUITING_DEFAULT_WORKBENCH.subdivisionMode
+  }
+
+  if (!RECRUITING_MEETING_MODE_CONFIG[normalizedState.meetingMode]) {
+    normalizedState.meetingMode = RECRUITING_DEFAULT_WORKBENCH.meetingMode
+  }
+
+  if (!RECRUITING_SOURCE_CONFIG[normalizedState.sourceMix]) {
+    normalizedState.sourceMix = RECRUITING_DEFAULT_WORKBENCH.sourceMix
+  }
+
+  if (!['all', 'male', 'female', 'nonbinary'].includes(normalizedState.genderFilter)) {
+    normalizedState.genderFilter = RECRUITING_DEFAULT_WORKBENCH.genderFilter
+  }
+
+  if (!RECRUITING_RESIDENCY_CONFIG[normalizedState.residencyFilter]) {
+    normalizedState.residencyFilter = RECRUITING_DEFAULT_WORKBENCH.residencyFilter
+  }
+
+  if (!['include', 'only', 'exclude'].includes(normalizedState.legacyFilter)) {
+    normalizedState.legacyFilter = RECRUITING_DEFAULT_WORKBENCH.legacyFilter
+  }
+
+  if (!['include', 'only', 'exclude'].includes(normalizedState.siblingFilter)) {
+    normalizedState.siblingFilter = RECRUITING_DEFAULT_WORKBENCH.siblingFilter
+  }
+
+  if (!['metro_area', 'state', 'travel_cluster'].includes(normalizedState.mapAggregation)) {
+    normalizedState.mapAggregation = RECRUITING_DEFAULT_WORKBENCH.mapAggregation
+  }
+
+  normalizedState.selectedMapRegion = typeof normalizedState.selectedMapRegion === 'string' && normalizedState.selectedMapRegion.trim()
+    ? normalizedState.selectedMapRegion
+    : RECRUITING_DEFAULT_WORKBENCH.selectedMapRegion
+
+  normalizedState.workflowPrompt = typeof normalizedState.workflowPrompt === 'string' && normalizedState.workflowPrompt.trim()
+    ? normalizedState.workflowPrompt
+    : RECRUITING_DEFAULT_WORKBENCH.workflowPrompt
+
+  normalizedState.mapQuery = typeof normalizedState.mapQuery === 'string' && normalizedState.mapQuery.trim()
+    ? normalizedState.mapQuery
+    : RECRUITING_DEFAULT_WORKBENCH.mapQuery
+
+  normalizedState.campaignCommand = typeof normalizedState.campaignCommand === 'string' && normalizedState.campaignCommand.trim()
+    ? normalizedState.campaignCommand
+    : RECRUITING_DEFAULT_WORKBENCH.campaignCommand
+  normalizedState.campaignWizardActive = Boolean(normalizedState.campaignWizardActive)
+  normalizedState.campaignWizardStep = clampNumber(
+    normalizedState.campaignWizardStep,
+    0,
+    RECRUITING_CAMPAIGN_WIZARD_STEPS.length - 1,
+    RECRUITING_DEFAULT_WORKBENCH.campaignWizardStep,
+  )
+  normalizedState.campaignName = String(normalizedState.campaignName || RECRUITING_DEFAULT_WORKBENCH.campaignName)
+  normalizedState.campaignAudience = String(normalizedState.campaignAudience || RECRUITING_DEFAULT_WORKBENCH.campaignAudience)
+  normalizedState.campaignGeography = String(normalizedState.campaignGeography || RECRUITING_DEFAULT_WORKBENCH.campaignGeography)
+  normalizedState.campaignChannels = String(normalizedState.campaignChannels || RECRUITING_DEFAULT_WORKBENCH.campaignChannels)
+  normalizedState.campaignMaleMessage = String(normalizedState.campaignMaleMessage || RECRUITING_DEFAULT_WORKBENCH.campaignMaleMessage)
+  normalizedState.campaignFemaleMessage = String(normalizedState.campaignFemaleMessage || RECRUITING_DEFAULT_WORKBENCH.campaignFemaleMessage)
+  normalizedState.campaignMediaSource = String(normalizedState.campaignMediaSource || RECRUITING_DEFAULT_WORKBENCH.campaignMediaSource)
+  normalizedState.campaignMediaReels = String(normalizedState.campaignMediaReels || RECRUITING_DEFAULT_WORKBENCH.campaignMediaReels)
+  normalizedState.campaignStartDate = String(normalizedState.campaignStartDate || RECRUITING_DEFAULT_WORKBENCH.campaignStartDate)
+  normalizedState.campaignEndDate = String(normalizedState.campaignEndDate || RECRUITING_DEFAULT_WORKBENCH.campaignEndDate)
+  normalizedState.campaignNotificationMode = ['summary', 'milestones', 'exceptions', 'all'].includes(normalizedState.campaignNotificationMode)
+    ? normalizedState.campaignNotificationMode
+    : RECRUITING_DEFAULT_WORKBENCH.campaignNotificationMode
+  normalizedState.campaignNotificationChannel = ['SMS', 'Email', 'Slack'].includes(normalizedState.campaignNotificationChannel)
+    ? normalizedState.campaignNotificationChannel
+    : RECRUITING_DEFAULT_WORKBENCH.campaignNotificationChannel
+  normalizedState.campaignDashboardRequested = Boolean(normalizedState.campaignDashboardRequested)
+
+  normalizedState.academicFit = clampNumber(normalizedState.academicFit, 0, 100, RECRUITING_DEFAULT_WORKBENCH.academicFit)
+  normalizedState.yieldLikelihood = clampNumber(normalizedState.yieldLikelihood, 0, 100, RECRUITING_DEFAULT_WORKBENCH.yieldLikelihood)
+  normalizedState.needAidFit = clampNumber(normalizedState.needAidFit, 0, 100, RECRUITING_DEFAULT_WORKBENCH.needAidFit)
+  normalizedState.geography = clampNumber(normalizedState.geography, 0, 100, RECRUITING_DEFAULT_WORKBENCH.geography)
+  normalizedState.legacyAffinity = clampNumber(normalizedState.legacyAffinity, 0, 100, RECRUITING_DEFAULT_WORKBENCH.legacyAffinity)
+  normalizedState.channelReadiness = clampNumber(normalizedState.channelReadiness, 0, 100, RECRUITING_DEFAULT_WORKBENCH.channelReadiness)
+  normalizedState.minGpa = Math.min(4, Math.max(0, Number.parseFloat(normalizedState.minGpa) || RECRUITING_DEFAULT_WORKBENCH.minGpa))
+
+  return normalizedState
+}
+
+const getRecruitingWorkbenchState = (userId) => {
+  return normalizeRecruitingWorkbenchState(recruitingWorkbenchOverrides[userId])
+}
+
+const saveRecruitingWorkbenchOverride = (userId, nextState) => {
+  recruitingWorkbenchOverrides = {
+    ...recruitingWorkbenchOverrides,
+    [userId]: normalizeRecruitingWorkbenchState(nextState),
+  }
+  writeRecruitingWorkbenchOverrides()
+}
+
+const resetRecruitingWorkbenchOverride = (userId) => {
+  recruitingWorkbenchOverrides = Object.fromEntries(
+    Object.entries(recruitingWorkbenchOverrides).filter(([key]) => key !== userId),
+  )
+  writeRecruitingWorkbenchOverrides()
+}
+
+const getLifecycleSimulationState = (userId, journeyKey) => {
+  const userOverrides = lifecycleSimulationOverrides[userId] || {}
+  const journeyOverrides = userOverrides[journeyKey] || {}
+
+  return {
+    filterMode: journeyOverrides.filterMode === 'unresolved' ? 'unresolved' : 'all',
+    hasSimulated: Boolean(journeyOverrides.hasSimulated),
+    promoted: Boolean(journeyOverrides.promoted),
+    runCount: clampNumber(journeyOverrides.runCount, 0, 999, 0),
+    lastRunLabel: typeof journeyOverrides.lastRunLabel === 'string' && journeyOverrides.lastRunLabel.trim()
+      ? journeyOverrides.lastRunLabel
+      : 'Not run yet',
+  }
+}
+
+const saveLifecycleSimulationState = (userId, journeyKey, nextState) => {
+  lifecycleSimulationOverrides = {
+    ...lifecycleSimulationOverrides,
+    [userId]: {
+      ...(lifecycleSimulationOverrides[userId] || {}),
+      [journeyKey]: {
+        ...getLifecycleSimulationState(userId, journeyKey),
+        ...nextState,
+      },
+    },
+  }
+  writeLifecycleSimulationOverrides()
+}
+
+const resetLifecycleSimulationState = (userId, journeyKey) => {
+  const userOverrides = lifecycleSimulationOverrides[userId] || {}
+  const nextUserOverrides = Object.fromEntries(
+    Object.entries(userOverrides).filter(([key]) => key !== journeyKey),
+  )
+
+  lifecycleSimulationOverrides = {
+    ...lifecycleSimulationOverrides,
+    [userId]: nextUserOverrides,
+  }
+
+  if (!Object.keys(nextUserOverrides).length) {
+    lifecycleSimulationOverrides = Object.fromEntries(
+      Object.entries(lifecycleSimulationOverrides).filter(([key]) => key !== userId),
+    )
+  }
+
+  writeLifecycleSimulationOverrides()
+}
+
+const getRecruitingFactorEntries = (workbenchState) => {
+  const rawFactors = [
+    { key: 'academicFit', label: 'Academic fit', value: workbenchState.academicFit },
+    { key: 'yieldLikelihood', label: 'Yield likelihood', value: workbenchState.yieldLikelihood },
+    { key: 'needAidFit', label: 'Need + aid fit', value: workbenchState.needAidFit },
+    { key: 'geography', label: 'Geography', value: workbenchState.geography },
+    { key: 'legacyAffinity', label: 'Legacy / affinity', value: workbenchState.legacyAffinity },
+    { key: 'channelReadiness', label: 'Channel readiness', value: workbenchState.channelReadiness },
+  ]
+  const total = rawFactors.reduce((sum, factor) => sum + factor.value, 0) || 1
+
+  return rawFactors
+    .map((factor) => ({
+      ...factor,
+      share: Math.round((factor.value / total) * 1000) / 10,
+    }))
+    .sort((left, right) => right.share - left.share)
+}
+
+const buildRecruitingWorkbenchViewModel = (user) => {
+  const workbenchState = getRecruitingWorkbenchState(user.id)
+  const period = RECRUITING_PERIOD_CONFIG[workbenchState.campaignPeriod]
+  const subdivision = RECRUITING_SUBDIVISION_CONFIG[workbenchState.subdivisionMode]
+  const meetingMode = RECRUITING_MEETING_MODE_CONFIG[workbenchState.meetingMode]
+  const sourceMix = RECRUITING_SOURCE_CONFIG[workbenchState.sourceMix]
+  const residency = RECRUITING_RESIDENCY_CONFIG[workbenchState.residencyFilter]
+  const factorEntries = getRecruitingFactorEntries(workbenchState)
+  const topFactors = factorEntries.slice(0, 3)
+  const basePopulation = workbenchState.populationType === 'suspects' ? period.suspectBase : period.prospectBase
+  const academicMultiplier = 1 + (workbenchState.academicFit - RECRUITING_DEFAULT_WORKBENCH.academicFit) / 180
+  const yieldMultiplier = 1 + (workbenchState.yieldLikelihood - RECRUITING_DEFAULT_WORKBENCH.yieldLikelihood) / 220
+  const gpaMultiplier = Math.max(0.28, 1 - ((workbenchState.minGpa - 2) * 0.22))
+  const genderShare = workbenchState.genderFilter === 'all' ? 1 : workbenchState.genderFilter === 'nonbinary' ? 0.06 : 0.48
+  const legacyShare = workbenchState.legacyFilter === 'only' ? 0.16 : workbenchState.legacyFilter === 'exclude' ? 0.84 : 1
+  const siblingShare = workbenchState.siblingFilter === 'only' ? 0.08 : workbenchState.siblingFilter === 'exclude' ? 0.92 : 1
+  const filterMultiplier = sourceMix.volumeBias * residency.share * gpaMultiplier * genderShare * legacyShare * siblingShare
+  const sourceComplexity = sourceMix.complexityBias + (workbenchState.legacyFilter === 'only' ? 0.18 : 0) + (workbenchState.siblingFilter === 'only' ? 0.12 : 0)
+  const populationTotal = Math.max(24, Math.round(basePopulation * academicMultiplier * yieldMultiplier * sourceMix.qualityBias * filterMultiplier))
+  const promotedProspects = workbenchState.populationType === 'suspects'
+    ? Math.round(populationTotal * (0.14 + factorEntries[0].share / 150 + factorEntries[1].share / 300))
+    : populationTotal
+  const cohortSlices = subdivision.slices + (workbenchState.populationType === 'prospects' ? 1 : 0)
+  const recruiterAssignments = Math.max(1, Math.round(promotedProspects * subdivision.recruiterBias * 0.12))
+  const alumniHandoffs = Math.max(0, Math.round(promotedProspects * (subdivision.alumniBias + workbenchState.legacyAffinity / 500) * 0.18))
+  const travelPlans = Math.max(
+    1,
+    Math.round(
+      cohortSlices
+      * meetingMode.travelShare
+      * residency.travelBias
+      * (1 + workbenchState.geography / 160)
+      * (1 + period.travelBias / 3),
+    ),
+  )
+  const virtualAppointments = Math.max(
+    6,
+    Math.round(promotedProspects * meetingMode.virtualShare * (0.16 + workbenchState.channelReadiness / 220)),
+  )
+  const localInterviewCandidates = Math.max(0, Math.round(alumniHandoffs * (1 + workbenchState.geography / 200)))
+  const inPersonAppointments = Math.max(4, Math.round(promotedProspects * meetingMode.travelShare * 0.22))
+  const automationLane = workbenchState.populationType === 'suspects' ? 'Suspect nurture + pre-screen' : 'Prospect scoring + recruiter follow-up'
+  const ownershipLane = subdivision.label
+  const genderLabel = workbenchState.genderFilter === 'all'
+    ? 'all students'
+    : workbenchState.genderFilter === 'nonbinary'
+    ? 'nonbinary students'
+    : `${workbenchState.genderFilter} students`
+  const gpaLabel = `${workbenchState.minGpa.toFixed(1)} GPA and above`
+  const residencyLabel = residency.label.toLowerCase()
+  const mapQuery = workbenchState.mapQuery.trim() || RECRUITING_DEFAULT_WORKBENCH.mapQuery
+  const mappedPopulation = Math.max(12, Math.round(promotedProspects * (0.74 + workbenchState.geography / 500)))
+  const nycCount = Math.max(4, Math.round(mappedPopulation * 0.34))
+  const longIslandCount = Math.max(3, Math.round(mappedPopulation * 0.2))
+  const hudsonValleyCount = Math.max(2, Math.round(mappedPopulation * 0.15))
+  const northJerseyCount = Math.max(2, Math.round(mappedPopulation * 0.13))
+  const connecticutCount = Math.max(1, Math.round(mappedPopulation * 0.1))
+  const internationalCount = Math.max(1, mappedPopulation - (nycCount + longIslandCount + hudsonValleyCount + northJerseyCount + connecticutCount))
+  const mapTiles = [
+    {
+      label: 'New York City',
+      count: nycCount,
+      intensity: 'high',
+      note: 'Dense inquiry and event-attendance overlap with strong alumni coverage.',
+    },
+    {
+      label: 'Long Island',
+      count: longIslandCount,
+      intensity: 'medium',
+      note: 'Strong commuter and campus-visit population for local yield plays.',
+    },
+    {
+      label: 'Hudson Valley',
+      count: hudsonValleyCount,
+      intensity: 'medium',
+      note: 'Travel-efficient school visits and recruiter field meetings.',
+    },
+    {
+      label: 'Northern New Jersey',
+      count: northJerseyCount,
+      intensity: 'medium',
+      note: 'Cross-state slice with strong virtual-to-visit conversion patterns.',
+    },
+    {
+      label: 'Connecticut',
+      count: connecticutCount,
+      intensity: 'low',
+      note: 'Smaller cluster with good counselor and family-affinity signals.',
+    },
+    {
+      label: 'International',
+      count: internationalCount,
+      intensity: 'low',
+      note: 'Remote-first follow-up and visa-aware planning rather than field travel.',
+    },
+  ].map((tile) => ({
+    ...tile,
+    id: slugifyLabel(tile.label),
+  }))
+  const selectedMapRegion = mapTiles.find((tile) => tile.id === workbenchState.selectedMapRegion) || mapTiles[0]
+  const selectedRegionDetail = {
+    label: selectedMapRegion.label,
+    recruiterOwner: selectedMapRegion.intensity === 'high' ? 'Metro recruiting pod' : selectedMapRegion.intensity === 'medium' ? 'Regional recruiter' : 'Specialty follow-up pod',
+    alumniOwner: selectedMapRegion.label === 'International' ? 'Virtual alumni ambassador team' : 'Nearby alumni interview team',
+    territorySummary: selectedMapRegion.note,
+    metrics: [
+      {
+        label: 'Visible prospects',
+        value: NUMBER_FORMAT.format(selectedMapRegion.count),
+        note: 'Current slice members matching the active map filters.',
+      },
+      {
+        label: 'Recruiter assignments',
+        value: NUMBER_FORMAT.format(Math.max(1, Math.round(selectedMapRegion.count * 0.12))),
+        note: 'Recommended active recruiter-owned caseload for this region.',
+      },
+      {
+        label: 'Alumni interviews',
+        value: NUMBER_FORMAT.format(Math.max(0, Math.round(selectedMapRegion.count * (selectedMapRegion.label === 'International' ? 0.06 : 0.1)))),
+        note: 'Nearby or virtual alumni capacity suggested by the region slice.',
+      },
+      {
+        label: 'Meeting plan',
+        value: selectedMapRegion.label === 'International'
+          ? `${NUMBER_FORMAT.format(Math.max(2, Math.round(selectedMapRegion.count * 0.22)))} virtual holds`
+          : `${NUMBER_FORMAT.format(Math.max(1, Math.round(selectedMapRegion.count * 0.04)))} travel clusters`,
+        note: selectedMapRegion.label === 'International'
+          ? 'Remote-first advising and yield follow-up.'
+          : 'Field travel and appointment clustering for this territory.',
+      },
+    ],
+    routingSuggestions: [
+      `Assign ${selectedMapRegion.label} to ${selectedMapRegion.recruiterOwner.toLowerCase()} with ${meetingMode.label.toLowerCase()} outreach.`,
+      selectedMapRegion.label === 'International'
+        ? 'Keep travel disabled and route meetings into visa-aware virtual follow-up.'
+        : 'Offer in-person meetings first where alumni coverage and visit density are strong.',
+      workbenchState.legacyFilter === 'only'
+        ? 'Preserve family-affinity context on every recruiter and alumni handoff.'
+        : 'Use legacy and sibling signals as tiebreakers for higher-touch follow-up.',
+      `Carry the ${subdivision.label.toLowerCase()} cohort definition forward so assignments, travel, and reporting stay aligned.`,
+    ],
+    nextActions: [
+      `Open ${selectedMapRegion.label} recruiter assignments.`,
+      selectedMapRegion.label === 'International'
+        ? 'Queue virtual information sessions and counselor-led follow-up.'
+        : 'Generate travel stops and meeting windows from the active map slice.',
+      'Send nearby alumni interview candidates into the local outreach queue.',
+    ],
+  }
+  const routeCards = [
+    {
+      title: 'Recruiter-owned slice',
+      count: `${NUMBER_FORMAT.format(recruiterAssignments)} active assignments`,
+      detail: `${ownershipLane} drives the primary split for ${Math.round(promotedProspects * subdivision.recruiterBias)} people in ${period.label.toLowerCase()}.`,
+    },
+    {
+      title: 'Alumni interview handoff',
+      count: `${NUMBER_FORMAT.format(localInterviewCandidates)} local candidates`,
+      detail: `${meetingMode.label} routing favors nearby alumni whenever geography and affinity stay above threshold.`,
+    },
+    {
+      title: 'Travel + virtual plan',
+      count: `${NUMBER_FORMAT.format(travelPlans)} travel clusters · ${NUMBER_FORMAT.format(virtualAppointments)} virtual holds`,
+      detail: `${automationLane} remains attached so recruiters, workflows, and meeting plans stay synchronized.`,
+    },
+  ]
+
+  return {
+    workbenchState,
+    period,
+    subdivision,
+    meetingMode,
+    sourceMix,
+    residency,
+    filterMultiplier,
+    sourceComplexity,
+    populationTotal,
+    mappedPopulation,
+    mapQuery,
+    mapTiles,
+    selectedMapRegion,
+    selectedRegionDetail,
+    factorEntries,
+    topFactors,
+    summaryCards: [
+      {
+        label: workbenchState.populationType === 'suspects' ? 'Active suspect cohort' : 'Active prospect cohort',
+        value: NUMBER_FORMAT.format(populationTotal),
+        note: `${period.label} population tuned by source mix, GPA, residency, and yield emphasis.`,
+      },
+      {
+        label: workbenchState.populationType === 'suspects' ? 'Promoted to prospect review' : 'Prospects in scorer',
+        value: NUMBER_FORMAT.format(promotedProspects),
+        note: workbenchState.populationType === 'suspects'
+          ? 'Qualified suspects advance into higher-touch prospect workflows.'
+          : 'Prospects stay bound to the active period rubric and routing rules.',
+      },
+      {
+        label: 'Recruiter + alumni coverage',
+        value: `${NUMBER_FORMAT.format(recruiterAssignments + alumniHandoffs)}`,
+        note: `${NUMBER_FORMAT.format(recruiterAssignments)} recruiter-owned assignments plus ${NUMBER_FORMAT.format(alumniHandoffs)} alumni handoffs.`,
+      },
+      {
+        label: 'Meeting plan load',
+        value: `${NUMBER_FORMAT.format(inPersonAppointments)} / ${NUMBER_FORMAT.format(virtualAppointments)}`,
+        note: 'In-person and virtual appointment demand adjusts with channel and travel emphasis.',
+      },
+    ],
+    narrative: `${period.label} ${workbenchState.populationType} cohort from ${sourceMix.label.toLowerCase()}, filtered to ${genderLabel}, ${gpaLabel}, and ${residencyLabel}, then split by ${subdivision.label.toLowerCase()} with ${meetingMode.label.toLowerCase()} outreach. Top weighted factors: ${topFactors.map((factor) => factor.label).join(', ')}.`,
+    routeCards,
+  }
+}
+
+const RECRUITING_WORKFLOW_TEMPLATES = MARKETCIRCLE_WORKFLOW_TEMPLATES
+const RECRUITING_COMMAND_TEMPLATES = MARKETCIRCLE_COMMAND_TEMPLATES
+const RECRUITING_CAMPAIGN_WIZARD_STEPS = MARKETCIRCLE_CAMPAIGN_WIZARD_STEPS
+
+const buildRecruitingCampaignPlanModel = (user) => {
+  return buildMarketCircleCampaignPlanModel({
+    workbenchState: getRecruitingWorkbenchState(user.id),
+    periodConfig: RECRUITING_PERIOD_CONFIG,
+  })
+}
+
+const buildRecruitingCampaignWizardDefaults = (campaignPlan) => {
+  return buildMarketCircleCampaignWizardDefaults(campaignPlan)
+}
+
+const buildRecruitingCampaignDraftModel = (user) => {
+  const workbenchState = getRecruitingWorkbenchState(user.id)
+  const campaignPlan = buildRecruitingCampaignPlanModel(user)
+
+  return buildMarketCircleCampaignDraftModel({
+    workbenchState,
+    campaignPlan,
+  })
+}
+
+const buildRecruitingCampaignDashboardModel = (user) => {
+  const workbenchState = getRecruitingWorkbenchState(user.id)
+  const campaignPlan = buildRecruitingCampaignPlanModel(user)
+  const workbench = buildRecruitingWorkbenchViewModel(user)
+
+  return buildMarketCircleCampaignDashboardModel({
+    workbenchState,
+    campaignPlan,
+    workbenchSummaryCards: workbench.summaryCards,
+    numberFormatter: NUMBER_FORMAT,
+  })
+}
+
+const renderRecruitingCampaignWizardStepFields = (workbenchState, campaignDashboard, currentStepId) => {
+  if (currentStepId === 'foundation') {
+    return `
+      <div class="schedule-preference-editor">
+        <label class="scenario-switch">
+          <span>Campaign name</span>
+          <input type="text" value="${workbenchState.campaignName}" data-recruiting-control="campaignName" />
+        </label>
+        <label class="theme-switch">
+          <span>Campaign period</span>
+          <select data-recruiting-control="campaignPeriod">
+            ${renderRecruitingControlSelect(workbenchState.campaignPeriod, [
+              { value: 'current_class', label: 'Current class' },
+              { value: 'next_semester', label: 'Next semester' },
+              { value: 'next_year', label: 'Next academic year' },
+              { value: 'custom_period', label: 'Academic-calendar custom period' },
+            ])}
+          </select>
+        </label>
+        <label class="scenario-switch">
+          <span>Audience</span>
+          <input type="text" value="${workbenchState.campaignAudience}" data-recruiting-control="campaignAudience" />
+        </label>
+        <label class="theme-switch">
+          <span>Geography</span>
+          <select data-recruiting-control="campaignGeography">
+            ${renderRecruitingControlSelect(workbenchState.campaignGeography, [
+              { value: 'In-state', label: 'In-state' },
+              { value: 'Regional', label: 'Regional' },
+              { value: 'National', label: 'National' },
+              { value: 'Custom territory', label: 'Custom territory' },
+            ])}
+          </select>
+        </label>
+      </div>
+    `
+  }
+
+  if (currentStepId === 'channels') {
+    return `
+      <div class="schedule-preference-editor">
+        <label class="scenario-switch">
+          <span>Channels</span>
+          <input type="text" value="${workbenchState.campaignChannels}" data-recruiting-control="campaignChannels" />
+        </label>
+        <label class="scenario-switch">
+          <span>Male message</span>
+          <input type="text" value="${workbenchState.campaignMaleMessage}" data-recruiting-control="campaignMaleMessage" />
+        </label>
+        <label class="scenario-switch">
+          <span>Female message</span>
+          <input type="text" value="${workbenchState.campaignFemaleMessage}" data-recruiting-control="campaignFemaleMessage" />
+        </label>
+        <label class="scenario-switch">
+          <span>Media source</span>
+          <input type="text" value="${workbenchState.campaignMediaSource}" data-recruiting-control="campaignMediaSource" />
+        </label>
+        <label class="scenario-switch">
+          <span>Media reels</span>
+          <input type="text" value="${workbenchState.campaignMediaReels}" data-recruiting-control="campaignMediaReels" />
+        </label>
+      </div>
+    `
+  }
+
+  if (currentStepId === 'schedule') {
+    return `
+      <div class="schedule-preference-editor">
+        <label class="scenario-switch">
+          <span>Start date</span>
+          <input type="text" value="${workbenchState.campaignStartDate}" data-recruiting-control="campaignStartDate" />
+        </label>
+        <label class="scenario-switch">
+          <span>End date</span>
+          <input type="text" value="${workbenchState.campaignEndDate}" data-recruiting-control="campaignEndDate" />
+        </label>
+        <label class="theme-switch">
+          <span>Notify on</span>
+          <select data-recruiting-control="campaignNotificationMode">
+            ${renderRecruitingControlSelect(workbenchState.campaignNotificationMode, [
+              { value: 'summary', label: 'Daily summary' },
+              { value: 'milestones', label: 'Milestones' },
+              { value: 'exceptions', label: 'Exceptions' },
+              { value: 'all', label: 'All outcomes' },
+            ])}
+          </select>
+        </label>
+        <label class="theme-switch">
+          <span>Delivery channel</span>
+          <select data-recruiting-control="campaignNotificationChannel">
+            ${renderRecruitingControlSelect(workbenchState.campaignNotificationChannel, [
+              { value: 'SMS', label: 'SMS' },
+              { value: 'Email', label: 'Email' },
+              { value: 'Slack', label: 'Slack' },
+            ])}
+          </select>
+        </label>
+      </div>
+    `
+  }
+
+  return `
+    <div class="workflow-export-panel">
+      <div class="calendar-action-row">
+        <button type="button" class="secondary-button" data-recruiting-wizard-action="request_dashboard">Request dashboard</button>
+        <button type="button" class="secondary-button" data-recruiting-wizard-action="reset">Reset campaign draft</button>
+      </div>
+      <pre class="json-preview">${escapeHtml(campaignDashboard.metadataPreview)}</pre>
+    </div>
+  `
+}
+
+const renderRecruitingCampaignWizard = (user, campaignDashboard) => {
+  const workbenchState = getRecruitingWorkbenchState(user.id)
+  const activeStep = RECRUITING_CAMPAIGN_WIZARD_STEPS[workbenchState.campaignWizardStep] || RECRUITING_CAMPAIGN_WIZARD_STEPS[0]
+  const progressHtml = RECRUITING_CAMPAIGN_WIZARD_STEPS
+    .map((step, index) => `<span class="payment-pill ${index === workbenchState.campaignWizardStep ? 'active-wizard-pill' : ''}">${index + 1}. ${step.label}</span>`)
+    .join('')
+
+  if (!workbenchState.campaignWizardActive) {
+    return `
+      <div class="workflow-export-panel">
+        <p>Start with <strong>New campaign</strong> and the system will prompt for the metadata needed to complete the campaign.</p>
+        <div class="calendar-action-row">
+          <button type="button" class="secondary-button" data-recruiting-wizard-action="start">New campaign</button>
+          <button type="button" class="secondary-button" data-recruiting-wizard-action="fill_from_command">Use parsed command</button>
+          <button type="button" class="secondary-button" data-recruiting-wizard-action="request_dashboard">Request dashboard</button>
+        </div>
+      </div>
+    `
+  }
+
+  return `
+    <div class="workflow-export-panel">
+      <div class="award-pill-row wizard-pill-row">${progressHtml}</div>
+      <div class="panel campaign-wizard-panel">
+        <p class="eyebrow accent">${activeStep.label}</p>
+        <h3>${activeStep.prompt}</h3>
+        ${renderRecruitingCampaignWizardStepFields(workbenchState, campaignDashboard, activeStep.id)}
+      </div>
+      <div class="calendar-action-row">
+        <button type="button" class="secondary-button" data-recruiting-wizard-action="back" ${workbenchState.campaignWizardStep === 0 ? 'disabled' : ''}>Back</button>
+        <button type="button" class="secondary-button" data-recruiting-wizard-action="next">${workbenchState.campaignWizardStep === RECRUITING_CAMPAIGN_WIZARD_STEPS.length - 1 ? 'Finish review' : 'Next prompt'}</button>
+      </div>
+    </div>
+  `
+}
+
+const renderRecruitingNotifications = (notifications) => {
+  return notifications
+    .map(
+      (entry) => `
+        <article class="catalog-card workflow-step-card">
+          <div class="object-card-top">
+            <h4>${entry.title}</h4>
+            <span>${entry.delivery}</span>
+          </div>
+          <p>${entry.detail}</p>
+        </article>
+      `,
+    )
+    .join('')
+}
+
+const buildRecruitingWorkflowDesignerModel = (user) => {
+  const workbenchState = getRecruitingWorkbenchState(user.id)
+  const prompt = (workbenchState.workflowPrompt || '').trim() || RECRUITING_DEFAULT_WORKBENCH.workflowPrompt
+  const normalizedPrompt = prompt.toLowerCase()
+  const period = RECRUITING_PERIOD_CONFIG[workbenchState.campaignPeriod]
+  const subdivision = RECRUITING_SUBDIVISION_CONFIG[workbenchState.subdivisionMode]
+  const meetingMode = RECRUITING_MEETING_MODE_CONFIG[workbenchState.meetingMode]
+
+  const includes = (terms) => terms.some((term) => normalizedPrompt.includes(term))
+
+  const signals = {
+    suspects: includes(['suspect', 'lead feed', 'source list', 'purchased']),
+    prospects: includes(['prospect', 'applicant', 'early decision', 'inquiry', 'direct admit']),
+    scoring: includes(['score', 'rubric', 'academic fit', 'scholarship', 'criteria']),
+    geography: includes(['geography', 'region', 'midwest', 'radius', 'territory', 'travel']),
+    alumni: includes(['alumni', 'legacy', 'interview team', 'ambassador']),
+    virtual: includes(['virtual', 'sms', 'text', 'remote', 'video']),
+    travel: includes(['travel', 'school visit', 'roadshow', 'in-person', 'campus visit']),
+    appointment: includes(['appointment', 'meeting', 'interview', 'visit']),
+    scholarship: includes(['scholarship', 'aid', 'need', 'package']),
+    approval: includes(['approve', 'review', 'provost', 'registrar', 'exception']),
+  }
+
+  const steps = [
+    {
+      label: 'Campaign intake',
+      owner: 'Provost + registrar',
+      detail: `Create a ${period.label.toLowerCase()} campaign brief from the prompt and bind targets, team, and source scope.`,
+      output: 'Period-bound campaign shell with ownership and target metrics.',
+    },
+  ]
+
+  if (signals.suspects || workbenchState.populationType === 'suspects') {
+    steps.push({
+      label: 'Source normalization',
+      owner: 'Recruiting operations',
+      detail: 'Normalize suspect feeds, dedupe person and organization records, and apply light-fit filters before high-touch routing.',
+      output: 'Suspect cohort with source lineage and minimum-fit screen.',
+    })
+  }
+
+  if (signals.prospects || workbenchState.populationType === 'prospects') {
+    steps.push({
+      label: 'Prospect qualification',
+      owner: 'Recruiting lead',
+      detail: 'Promote qualified people into prospect review using inquiry, early-decision, direct-admit, and affinity signals.',
+      output: 'Recruiter-ready prospect slice tied to the campaign period.',
+    })
+  }
+
+  if (signals.scoring || signals.scholarship || workbenchState.populationType === 'prospects') {
+    steps.push({
+      label: 'Rubric scoring',
+      owner: 'Admissions scorer',
+      detail: 'Score the cohort against the active period rubric, including academic fit, yield, and aid sensitivity where requested.',
+      output: 'Versioned score band with scholarship and review flags.',
+    })
+  }
+
+  steps.push({
+    label: 'Cohort subdivision',
+    owner: 'Recruiting lead',
+    detail: `Split the cohort by ${subdivision.label.toLowerCase()} so outreach ownership, travel, and reporting stay aligned.`,
+    output: `${subdivision.slices} reusable cohort slices ready for assignment.`,
+  })
+
+  steps.push({
+    label: 'Recruiter routing',
+    owner: 'Recruiting manager',
+    detail: 'Assign each slice to a recruiter or workflow lane based on score, capacity, and regional coverage.',
+    output: 'Recruiter queue with coverage rules and escalation path.',
+  })
+
+  if (signals.alumni) {
+    steps.push({
+      label: 'Alumni handoff',
+      owner: 'Alumni captain',
+      detail: 'Route nearby legacy or affinity-heavy slices to geographically close alumni for in-person interviews.',
+      output: 'Interview team assignments with accept/decline status.',
+    })
+  }
+
+  if (signals.travel || workbenchState.meetingMode === 'in_person') {
+    steps.push({
+      label: 'Travel planning',
+      owner: 'Field recruiter',
+      detail: 'Cluster school visits, local meetings, and counselor stops into a travel plan derived from the same cohort definition.',
+      output: 'Travel plan with appointment windows and regional stops.',
+    })
+  }
+
+  if (signals.virtual || workbenchState.meetingMode !== 'in_person') {
+    steps.push({
+      label: 'Virtual outreach',
+      owner: 'Digital engagement',
+      detail: `Offer ${meetingMode.label.toLowerCase()} appointments, SMS nudges, and reminders when in-person coverage is weak or delayed.`,
+      output: 'Virtual hold queue with reminders and channel preference.',
+    })
+  }
+
+  if (signals.appointment) {
+    steps.push({
+      label: 'Meeting orchestration',
+      owner: 'Scheduler service',
+      detail: 'Create meeting holds, protect recruiter calendars, and preserve transcripts and outcomes back on the cohort record.',
+      output: 'Confirmed appointments with transcript and disposition hooks.',
+    })
+  }
+
+  steps.push({
+    label: 'Outcome review',
+    owner: signals.approval ? 'Provost or registrar review' : 'Recruiting lead',
+    detail: 'Review unresolved high-fit prospects, empty assignment lanes, and period exceptions before release to the next workflow.',
+    output: 'Decision-ready queue with traceable exceptions.',
+  })
+
+  const branches = [
+    workbenchState.populationType === 'suspects'
+      ? 'If a suspect clears baseline fit, promote to prospect review; otherwise keep the person in broad nurture.'
+      : 'If a prospect misses the current score threshold, hold for re-score or redirect to lower-touch outreach.',
+    signals.alumni
+      ? 'If geography and affinity are strong, hand the slice to a nearby alumni team before recruiter travel is booked.'
+      : 'If local alumni coverage is absent, keep ownership with the recruiter or a virtual outreach workflow.',
+    signals.travel || workbenchState.meetingMode === 'in_person'
+      ? 'If in-person demand exceeds travel capacity, spill lower-priority meetings into virtual scheduling.'
+      : 'If virtual response stalls, escalate the highest-fit students into counselor or recruiter follow-up.',
+  ]
+
+  const inferenceCards = [
+    {
+      label: 'Drafted tasks',
+      value: `${steps.length}`,
+      note: 'AI breaks the prompt into scheduler-ready workflow stages with explicit owners and outputs.',
+    },
+    {
+      label: 'Branch paths',
+      value: `${branches.length}`,
+      note: 'Each flow includes promotion, routing, and meeting-mode fallback logic for human review.',
+    },
+    {
+      label: 'Notification lanes',
+      value: `${signals.virtual ? 'SMS + email' : 'Email + task queue'}`,
+      note: 'Outbound communication mode is inferred from the prompt and the selected meeting model.',
+    },
+    {
+      label: 'Approval scope',
+      value: signals.approval ? 'Provost / registrar' : 'Recruiting lead',
+      note: 'Governance escalates automatically when the prompt mentions higher-trust review or exceptions.',
+    },
+  ]
+
+  const inferredSignals = [
+    period.label,
+    workbenchState.populationType === 'suspects' ? 'Suspect workflow' : 'Prospect workflow',
+    subdivision.label,
+    meetingMode.label,
+    ...(signals.alumni ? ['Alumni routing'] : []),
+    ...(signals.travel ? ['Travel planning'] : []),
+    ...(signals.virtual ? ['SMS / virtual nudges'] : []),
+    ...(signals.scoring ? ['Rubric scoring'] : []),
+  ]
+
+  return {
+    prompt,
+    branches,
+    steps,
+    inferenceCards,
+    inferredSignals,
+  }
+}
+
+const slugifyLabel = (value = '') => {
+  return String(value)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+const inferRecruitingStepExecutionType = (step) => {
+  if (step.label === 'Virtual outreach' || step.label === 'Alumni handoff') {
+    return 'sms'
+  }
+
+  if (step.label === 'Outcome review' || step.label === 'Meeting orchestration') {
+    return 'task'
+  }
+
+  if (step.label === 'Campaign intake') {
+    return 'text'
+  }
+
+  return 'api'
+}
+
+const buildRecruitingStepConfig = ({ step, workbenchState, workbench, workflowDesigner }) => {
+  const executionType = inferRecruitingStepExecutionType(step)
+
+  if (executionType === 'text') {
+    return {
+      message: `Create ${workbench.period.label.toLowerCase()} recruiting campaign for ${workbenchState.populationType} with ${workbench.subdivision.label.toLowerCase()} routing.`,
+    }
+  }
+
+  if (executionType === 'sms') {
+    return {
+      to: workbenchState.populationType === 'suspects' ? '{{suspect.primary_phone}}' : '{{prospect.primary_phone}}',
+      message: step.label === 'Alumni handoff'
+        ? 'New local interview candidate ready for alumni review: {{person.full_name}}'
+        : 'You still have recruiting next steps. Pick a meeting time or reply for help.',
+      human_workflow: step.label === 'Alumni handoff',
+      timeout_seconds: step.label === 'Alumni handoff' ? 7200 : 1800,
+      remediation_action: step.label === 'Alumni handoff' ? 'email' : 'retry',
+      remediation_email: step.label === 'Alumni handoff' ? 'alumni-ops@example.edu' : undefined,
+      retry_times: step.label === 'Virtual outreach' ? 2 : undefined,
+    }
+  }
+
+  if (executionType === 'task') {
+    return {
+      task_id: step.label === 'Meeting orchestration' ? 'scheduler-appointment-orchestration-template' : 'provost-registrar-review-template',
+      handoff_context: {
+        campaign_period: workbench.period.label,
+        population_type: workbenchState.populationType,
+        prompt: workflowDesigner.prompt,
+      },
+    }
+  }
+
+  return {
+    url: step.label === 'Rubric scoring'
+      ? 'https://example.edu/api/recruiting/rubric-score'
+      : step.label === 'Recruiter routing'
+      ? 'https://example.edu/api/recruiting/route-cohort'
+      : step.label === 'Travel planning'
+      ? 'https://example.edu/api/recruiting/travel-plan'
+      : 'https://example.edu/api/recruiting/workflow-step',
+    method: 'POST',
+    intent_expression: step.label === 'Recruiter routing' ? 'cohort.score_band exists' : undefined,
+    payload_template: {
+      campaign_period: workbenchState.campaignPeriod,
+      population_type: workbenchState.populationType,
+      subdivision_mode: workbenchState.subdivisionMode,
+      step: step.label,
+    },
+  }
+}
+
+const buildSchedulerFlowGraphFromRecruiting = ({ user, workbenchState, workbench, workflowDesigner }) => {
+  const decisionStepId = 'step-routing-decision'
+  const laneY = {
+    alumni: 48,
+    core: 148,
+    field: 272,
+    digital: 396,
+  }
+  const labelToLane = {
+    'Campaign intake': 'core',
+    'Source normalization': 'core',
+    'Prospect qualification': 'core',
+    'Rubric scoring': 'core',
+    'Cohort subdivision': 'core',
+    'Recruiter routing': 'core',
+    'Routing decision': 'core',
+    'Alumni handoff': 'alumni',
+    'Travel planning': 'field',
+    'Virtual outreach': 'digital',
+    'Meeting orchestration': 'field',
+    'Outcome review': 'core',
+  }
+  const branchOrderedLabels = ['Alumni handoff', 'Travel planning', 'Virtual outreach', 'Meeting orchestration']
+  const coreStepsBeforeDecision = []
+  const branchSteps = []
+  let finalReviewStep = null
+
+  workflowDesigner.steps.forEach((step) => {
+    if (step.label === 'Outcome review') {
+      finalReviewStep = step
+      return
+    }
+
+    if (branchOrderedLabels.includes(step.label)) {
+      branchSteps.push(step)
+      return
+    }
+
+    coreStepsBeforeDecision.push(step)
+  })
+
+  const recruiterRoutingIndex = coreStepsBeforeDecision.findIndex((step) => step.label === 'Recruiter routing')
+  const firstChannelStep = branchSteps[0]
+  const shouldInsertDecision = recruiterRoutingIndex !== -1 && firstChannelStep && workflowDesigner.branches.length
+
+  const orderedSteps = [...coreStepsBeforeDecision]
+
+  if (shouldInsertDecision) {
+    orderedSteps.splice(recruiterRoutingIndex + 1, 0, {
+      label: 'Routing decision',
+      owner: 'Recruiting manager',
+      detail: 'Evaluate routing conditions to decide whether the cohort enters high-touch field lanes or a lighter digital path.',
+      output: 'YES and NO branch exits for downstream outreach handling.',
+      isSyntheticDecision: true,
+    })
+  }
+
+  orderedSteps.push(...branchOrderedLabels
+    .map((label) => branchSteps.find((step) => step.label === label))
+    .filter(Boolean))
+
+  if (finalReviewStep) {
+    orderedSteps.push(finalReviewStep)
+  }
+
+  const decisionColumnIndex = orderedSteps.findIndex((step) => step.label === 'Routing decision')
+  const yesPathLabels = branchOrderedLabels.filter((label) => orderedSteps.some((step) => step.label === label))
+  const yesPathStartLabel = yesPathLabels[0] || (finalReviewStep ? finalReviewStep.label : null)
+  const noPathStartLabel = orderedSteps.some((step) => step.label === 'Virtual outreach')
+    ? 'Virtual outreach'
+    : finalReviewStep?.label || null
+
+  const flowSteps = orderedSteps.map((step, index) => {
+    const lane = labelToLane[step.label] || 'core'
+    const branchOffset = shouldInsertDecision && index > decisionColumnIndex ? 1 : 0
+    const positionX = 140 + ((index + branchOffset) * 240)
+    const positionY = laneY[lane]
+
+    return {
+      id: step.isSyntheticDecision ? decisionStepId : `step-${index + 1}-${slugifyLabel(step.label)}`,
+      name: step.label,
+      execution_type: step.isSyntheticDecision ? 'decision' : inferRecruitingStepExecutionType(step),
+      config: step.isSyntheticDecision
+        ? {
+            decision_mode: 'or',
+            decision_conditions: workflowDesigner.branches,
+            intent_expression: 'cohort.priority_score >= 80',
+          }
+        : buildRecruitingStepConfig({ step, workbenchState, workbench, workflowDesigner }),
+      order_index: index,
+      position_x: positionX,
+      position_y: positionY,
+      lane,
+    }
+  })
+
+  const normalizedSteps = flowSteps.map((step, index) => ({
+    ...step,
+    task_id: `recruiting-${user.id}`,
+    order_index: index,
+  }))
+
+  const connections = []
+
+  const getStepByName = (name) => normalizedSteps.find((step) => step.name === name)
+  const connect = (sourceStepId, targetStepId, label) => {
+    if (!sourceStepId || !targetStepId || sourceStepId === targetStepId) {
+      return
+    }
+
+    const connectionId = `connection-${slugifyLabel(sourceStepId)}-${slugifyLabel(targetStepId)}-${slugifyLabel(label)}`
+
+    if (connections.some((connection) => connection.id === connectionId)) {
+      return
+    }
+
+    connections.push({
+      id: connectionId,
+      source_step_id: sourceStepId,
+      target_step_id: targetStepId,
+      label,
+    })
+  }
+
+  const preDecisionNames = shouldInsertDecision
+    ? coreStepsBeforeDecision.map((step) => step.label).concat('Routing decision')
+    : orderedSteps.map((step) => step.label)
+
+  preDecisionNames.forEach((name, index) => {
+    const currentStep = getStepByName(name)
+    const nextStep = getStepByName(preDecisionNames[index + 1])
+
+    if (currentStep && nextStep) {
+      connect(currentStep.id, nextStep.id, 'then')
+    }
+  })
+
+  if (shouldInsertDecision) {
+    const decisionStep = getStepByName('Routing decision')
+    const yesTarget = yesPathStartLabel ? getStepByName(yesPathStartLabel) : finalReviewStep ? getStepByName(finalReviewStep.label) : null
+    const noTarget = noPathStartLabel ? getStepByName(noPathStartLabel) : finalReviewStep ? getStepByName(finalReviewStep.label) : null
+
+    connect(decisionStep?.id, yesTarget?.id, 'YES')
+    connect(decisionStep?.id, noTarget?.id, 'NO')
+  }
+
+  yesPathLabels.forEach((label, index) => {
+    const currentStep = getStepByName(label)
+    const nextStep = getStepByName(yesPathLabels[index + 1])
+
+    if (currentStep && nextStep) {
+      connect(currentStep.id, nextStep.id, 'then')
+    }
+  })
+
+  if (finalReviewStep) {
+    const finalReviewNode = getStepByName(finalReviewStep.label)
+    const branchTerminalCandidates = [
+      yesPathLabels[yesPathLabels.length - 1],
+      noPathStartLabel,
+    ].filter(Boolean)
+
+    branchTerminalCandidates.forEach((label) => {
+      const sourceStep = getStepByName(label)
+
+      if (sourceStep && finalReviewNode && sourceStep.id !== finalReviewNode.id) {
+        connect(sourceStep.id, finalReviewNode.id, label === noPathStartLabel && label !== yesPathLabels[yesPathLabels.length - 1] ? 'merge' : 'then')
+      }
+    })
+  }
+
+  return {
+    steps: normalizedSteps.map(({ task_id, lane, ...step }) => step),
+    connections,
+    layoutHints: {
+      decision_step_id: shouldInsertDecision ? decisionStepId : null,
+      lane_y: laneY,
+      yes_path_labels: yesPathLabels,
+      no_path_entry_label: noPathStartLabel,
+      merge_target_label: finalReviewStep?.label || null,
+    },
+  }
+}
+
+const buildRecruitingWorkflowExportModel = (user) => {
+  const campaignPlan = buildRecruitingCampaignPlanModel(user)
+  const campaignDraft = buildRecruitingCampaignDraftModel(user)
+  const campaignDashboard = buildRecruitingCampaignDashboardModel(user)
+  const workbenchState = getRecruitingWorkbenchState(user.id)
+  const workbench = buildRecruitingWorkbenchViewModel(user)
+  const workflowDesigner = buildRecruitingWorkflowDesignerModel(user)
+  const campaignId = `recruiting-${workbenchState.campaignPeriod}-${workbenchState.populationType}-${user.id}`
+  const availableFrom = new Date()
+  const availableUntil = new Date(availableFrom.getTime() + (180 * 24 * 60 * 60 * 1000))
+  const schedulerFlowGraph = buildSchedulerFlowGraphFromRecruiting({ user, workbenchState, workbench, workflowDesigner })
+  const factorWeights = workbench.factorEntries.map((factor) => ({
+    factor_key: factor.key,
+    label: factor.label,
+    weight_input: factor.value,
+    normalized_share: factor.share,
+  }))
+  const branches = workflowDesigner.branches.map((branch, index) => ({
+    id: `branch_${index + 1}`,
+    condition: branch,
+  }))
+  const exportPayload = {
+    schema_version: '2026-08-26.recruiting-workflow.v2',
+    workflow_type: 'recruiting_campaign_orchestration',
+    source: 'HigherEd recruiting workspace',
+    generated_at: new Date().toISOString(),
+    campaign_command: {
+      input: campaignPlan.command,
+      draft: campaignPlan.draftPayload,
+      marketcircle_request: campaignPlan.request,
+      marketcircle_response: campaignPlan.response,
+    },
+    marketcircle_operations: {
+      command_parse: {
+        request: campaignPlan.request,
+        response: campaignPlan.response,
+      },
+      draft_initialize: {
+        request: campaignDraft.request,
+        response: campaignDraft.response,
+      },
+      dashboard_preview: {
+        request: campaignDashboard.request,
+        response: campaignDashboard.response,
+      },
+    },
+    campaign: {
+      id: campaignId,
+      period_key: workbenchState.campaignPeriod,
+      period_label: workbench.period.label,
+      population_type: workbenchState.populationType,
+      subdivision_mode: workbenchState.subdivisionMode,
+      subdivision_label: workbench.subdivision.label,
+      meeting_mode: workbenchState.meetingMode,
+      meeting_mode_label: workbench.meetingMode.label,
+      narrative: workbench.narrative,
+    },
+    governance: {
+      primary_owners: ['Provost', 'Registrar'],
+      execution_owner: workflowDesigner.inferenceCards.find((card) => card.label === 'Approval scope')?.value || 'Recruiting lead',
+      record_objects: ['person', 'organization', 'campaign', 'cohort', 'workflow'],
+    },
+    cohort: {
+      active_population: Number.parseInt(String(workbench.summaryCards[0].value).replace(/,/g, ''), 10),
+      promoted_or_scored_population: Number.parseInt(String(workbench.summaryCards[1].value).replace(/,/g, ''), 10),
+      factor_weights: factorWeights,
+      inferred_signals: workflowDesigner.inferredSignals,
+    },
+    routing: {
+      route_cards: workbench.routeCards,
+      branch_rules: branches,
+      notifications: [
+        {
+          channel: workflowDesigner.inferredSignals.includes('SMS / virtual nudges') ? 'sms' : 'email',
+          trigger: 'No meeting scheduled after routing',
+          audience: workbenchState.populationType === 'suspects' ? 'suspect cohort' : 'prospect cohort',
+        },
+        {
+          channel: 'task_queue',
+          trigger: 'High-fit unresolved candidate',
+          audience: 'recruiting team',
+        },
+      ],
+    },
+    scheduler_task_create: {
+      name: `${workbench.period.label} ${workbenchState.populationType} orchestration`,
+      description: workflowDesigner.prompt,
+      owner: 'Provost + Registrar',
+      security_level: 'standard',
+      status: 'draft',
+      execution_type: 'task',
+      available_from: availableFrom.toISOString(),
+      available_until: availableUntil.toISOString(),
+      steps: [],
+    },
+    scheduler_flow_graph: {
+      steps: schedulerFlowGraph.steps,
+      connections: schedulerFlowGraph.connections,
+    },
+    scheduler_handoff: {
+      engine: 'scheduler',
+      endpoint_shape: 'ScheduledTaskCreate + FlowGraphUpdate',
+      prompt: workflowDesigner.prompt,
+      inferred_execution_types: [...new Set(schedulerFlowGraph.steps.map((step) => step.execution_type))],
+      task_count: schedulerFlowGraph.steps.length,
+      connection_count: schedulerFlowGraph.connections.length,
+      layout_hints: schedulerFlowGraph.layoutHints,
+    },
+  }
+
+  return {
+    fileName: `${campaignId}-workflow.json`,
+    payload: exportPayload,
+    preview: JSON.stringify(exportPayload, null, 2),
+  }
 }
 
 const getUserById = (userId) => {
@@ -558,10 +1862,379 @@ const renderScheduleBEditEditor = (user) => {
   `
 }
 
+const renderRecruitingControlSelect = (selectedValue, options) => {
+  return options
+    .map((option) => `<option value="${option.value}" ${selectedValue === option.value ? 'selected' : ''}>${option.label}</option>`)
+    .join('')
+}
+
+const renderRecruitingWorkbenchEditor = (user) => {
+  const workbenchState = getRecruitingWorkbenchState(user.id)
+
+  return `
+    <div class="recruiting-workbench-controls">
+      <div class="schedule-preference-editor">
+        <label class="theme-switch">
+          <span>Campaign period</span>
+          <select data-recruiting-control="campaignPeriod">
+            ${renderRecruitingControlSelect(workbenchState.campaignPeriod, [
+              { value: 'current_class', label: 'Current class' },
+              { value: 'next_semester', label: 'Next semester' },
+              { value: 'next_year', label: 'Next academic year' },
+              { value: 'custom_period', label: 'Academic-calendar custom period' },
+            ])}
+          </select>
+        </label>
+        <label class="theme-switch">
+          <span>Population</span>
+          <select data-recruiting-control="populationType">
+            ${renderRecruitingControlSelect(workbenchState.populationType, [
+              { value: 'suspects', label: 'Suspects' },
+              { value: 'prospects', label: 'Prospects' },
+            ])}
+          </select>
+        </label>
+        <label class="theme-switch">
+          <span>Cohort split</span>
+          <select data-recruiting-control="subdivisionMode">
+            ${renderRecruitingControlSelect(workbenchState.subdivisionMode, [
+              { value: 'program', label: 'Campus or program interest' },
+              { value: 'geography', label: 'Geography and travel radius' },
+              { value: 'score_band', label: 'Prospect score band' },
+              { value: 'affinity', label: 'Aid sensitivity or legacy signal' },
+              { value: 'modality', label: 'Channel preference: virtual or in-person' },
+            ])}
+          </select>
+        </label>
+        <label class="theme-switch">
+          <span>Meeting mode</span>
+          <select data-recruiting-control="meetingMode">
+            ${renderRecruitingControlSelect(workbenchState.meetingMode, [
+              { value: 'virtual', label: 'Virtual-first' },
+              { value: 'mixed', label: 'Mixed' },
+              { value: 'in_person', label: 'In-person-first' },
+            ])}
+          </select>
+        </label>
+        <button type="button" class="secondary-button" data-reset-recruiting-workbench="${user.id}">Reset recruiting workbench</button>
+      </div>
+    </div>
+  `
+}
+
+const renderRecruitingCohortBuilderEditor = (user) => {
+  const workbenchState = getRecruitingWorkbenchState(user.id)
+
+  return `
+    <div class="recruiting-workbench-controls">
+      <div class="schedule-preference-editor">
+        <label class="theme-switch">
+          <span>Source mix</span>
+          <select data-recruiting-control="sourceMix">
+            ${renderRecruitingControlSelect(workbenchState.sourceMix, [
+              { value: 'blended', label: 'Blended sources' },
+              { value: 'paid', label: 'Paid source data' },
+              { value: 'inbound', label: 'Inbound interest' },
+              { value: 'interaction', label: 'Past interactions' },
+              { value: 'relationship', label: 'Relationship intelligence' },
+            ])}
+          </select>
+        </label>
+        <label class="theme-switch">
+          <span>Gender</span>
+          <select data-recruiting-control="genderFilter">
+            ${renderRecruitingControlSelect(workbenchState.genderFilter, [
+              { value: 'all', label: 'All students' },
+              { value: 'male', label: 'Male students' },
+              { value: 'female', label: 'Female students' },
+              { value: 'nonbinary', label: 'Nonbinary students' },
+            ])}
+          </select>
+        </label>
+        <label class="theme-switch">
+          <span>Minimum GPA</span>
+          <select data-recruiting-control="minGpa">
+            ${renderRecruitingControlSelect(String(workbenchState.minGpa), [
+              { value: '2.5', label: '2.5 and above' },
+              { value: '3', label: '3.0 and above' },
+              { value: '3.25', label: '3.25 and above' },
+              { value: '3.5', label: '3.5 and above' },
+              { value: '3.75', label: '3.75 and above' },
+            ])}
+          </select>
+        </label>
+        <label class="theme-switch">
+          <span>Residency</span>
+          <select data-recruiting-control="residencyFilter">
+            ${renderRecruitingControlSelect(workbenchState.residencyFilter, [
+              { value: 'all', label: 'All residency groups' },
+              { value: 'local', label: 'Local' },
+              { value: 'in_state', label: 'In-state' },
+              { value: 'out_of_state', label: 'Out-of-state' },
+              { value: 'international', label: 'International' },
+            ])}
+          </select>
+        </label>
+        <label class="theme-switch">
+          <span>Legacy signal</span>
+          <select data-recruiting-control="legacyFilter">
+            ${renderRecruitingControlSelect(workbenchState.legacyFilter, [
+              { value: 'include', label: 'Include legacy' },
+              { value: 'only', label: 'Legacy only' },
+              { value: 'exclude', label: 'Exclude legacy' },
+            ])}
+          </select>
+        </label>
+        <label class="theme-switch">
+          <span>Sibling signal</span>
+          <select data-recruiting-control="siblingFilter">
+            ${renderRecruitingControlSelect(workbenchState.siblingFilter, [
+              { value: 'include', label: 'Include sibling signal' },
+              { value: 'only', label: 'Sibling only' },
+              { value: 'exclude', label: 'Exclude sibling signal' },
+            ])}
+          </select>
+        </label>
+        <label class="theme-switch">
+          <span>Map grouping</span>
+          <select data-recruiting-control="mapAggregation">
+            ${renderRecruitingControlSelect(workbenchState.mapAggregation, [
+              { value: 'metro_area', label: 'Metro area' },
+              { value: 'state', label: 'State' },
+              { value: 'travel_cluster', label: 'Travel cluster' },
+            ])}
+          </select>
+        </label>
+      </div>
+    </div>
+  `
+}
+
+const renderRecruitingFactorSliders = (user) => {
+  const workbenchState = getRecruitingWorkbenchState(user.id)
+
+  return `
+    <div class="recruiting-slider-grid">
+      ${[
+        ['academicFit', 'Academic fit'],
+        ['yieldLikelihood', 'Yield likelihood'],
+        ['needAidFit', 'Need + aid fit'],
+        ['geography', 'Geography'],
+        ['legacyAffinity', 'Legacy / affinity'],
+        ['channelReadiness', 'Channel readiness'],
+      ]
+        .map(
+          ([key, label]) => `
+            <label class="range-row">
+              <span>${label}</span>
+              <strong>${workbenchState[key]}</strong>
+              <input type="range" min="0" max="100" step="1" value="${workbenchState[key]}" data-recruiting-control="${key}" />
+            </label>
+          `,
+        )
+        .join('')}
+    </div>
+  `
+}
+
+const renderRecruitingTrendCloud = (factorEntries) => {
+  return `
+    <div class="trend-cloud">
+      ${factorEntries
+        .map(
+          (factor, index) => `
+            <span class="trend-chip" style="font-size: ${0.94 + ((factorEntries.length - index) * 0.07)}rem">
+              ${factor.label} · ${factor.share}%
+            </span>
+          `,
+        )
+        .join('')}
+    </div>
+  `
+}
+
+const renderRecruitingRouteCards = (routeCards) => {
+  return routeCards
+    .map(
+      (card) => `
+        <article class="catalog-card route-card">
+          <div class="object-card-top">
+            <h4>${card.title}</h4>
+            <span>${card.count}</span>
+          </div>
+          <p>${card.detail}</p>
+        </article>
+      `,
+    )
+    .join('')
+}
+
+const renderRecruitingCohortSourceCards = (cards) => {
+  return cards
+    .map(
+      (card) => `
+        <article class="catalog-card route-card">
+          <div class="object-card-top">
+            <h4>${card.label}</h4>
+            <span>${card.examples.length} examples</span>
+          </div>
+          <p>${card.summary}</p>
+          ${renderPillRow(card.examples)}
+        </article>
+      `,
+    )
+    .join('')
+}
+
+const renderRecruitingMapTiles = (tiles = [], selectedRegionId = '') => {
+  return `
+    <div class="recruiting-map-grid">
+      ${tiles
+        .map(
+          (tile) => `
+            <button type="button" class="recruiting-map-tile recruiting-map-tile-${tile.intensity} ${selectedRegionId === tile.id ? 'active' : ''}" data-recruiting-map-tile="${tile.id}">
+              <span>${tile.label}</span>
+              <strong>${NUMBER_FORMAT.format(tile.count)}</strong>
+              <p>${tile.note}</p>
+            </button>
+          `,
+        )
+        .join('')}
+    </div>
+  `
+}
+
+const renderRecruitingRegionDetail = (detail) => {
+  if (!detail) {
+    return ''
+  }
+
+  return `
+    <div class="workflow-export-panel">
+      <div class="object-card-top">
+        <h3>${detail.label}</h3>
+        <span>${detail.recruiterOwner}</span>
+      </div>
+      <p>${detail.territorySummary}</p>
+      <div class="enrollment-summary-grid">${renderMetricCards(detail.metrics, 'enrollment-summary-card', 'enrollment-summary-label')}</div>
+      <div class="info-grid module-grid">
+        <div class="panel admissions-panel-block">
+          <h3>Recruiter and alumni routing</h3>
+          <p><strong>Recruiter owner</strong> ${detail.recruiterOwner}</p>
+          <p><strong>Alumni owner</strong> ${detail.alumniOwner}</p>
+          <ul class="policy-list compact-policy-list">${renderListItems(detail.routingSuggestions)}</ul>
+        </div>
+        <div class="panel admissions-panel-block">
+          <h3>Suggested next actions</h3>
+          <ul class="policy-list compact-policy-list">${renderListItems(detail.nextActions)}</ul>
+        </div>
+      </div>
+    </div>
+  `
+}
+
+const renderRecruitingMapQueryEditor = (user) => {
+  const workbenchState = getRecruitingWorkbenchState(user.id)
+
+  return `
+    <div class="workflow-prompt-editor">
+      <label class="workflow-prompt-label" for="recruiting-map-query">Ask for a map slice in plain English</label>
+      <textarea id="recruiting-map-query" data-recruiting-control="mapQuery" rows="4">${workbenchState.mapQuery}</textarea>
+      <div class="workflow-template-row">
+        ${recruitingWorkspaceModel.cohortMapPrompts
+          .map(
+            (prompt, index) => `
+              <button type="button" class="secondary-button" data-recruiting-map-prompt="${index}">Load map example ${index + 1}</button>
+            `,
+          )
+          .join('')}
+      </div>
+    </div>
+  `
+}
+
+const renderRecruitingWorkflowPromptEditor = (user) => {
+  const workbenchState = getRecruitingWorkbenchState(user.id)
+
+  return `
+    <div class="workflow-prompt-editor">
+      <label class="workflow-prompt-label" for="recruiting-workflow-prompt">Describe the recruiting workflow in plain English</label>
+      <textarea id="recruiting-workflow-prompt" data-recruiting-control="workflowPrompt" rows="6">${workbenchState.workflowPrompt}</textarea>
+      <div class="workflow-template-row">
+        <button type="button" class="secondary-button" data-recruiting-template="suspect_nurture">Load suspect nurture example</button>
+        <button type="button" class="secondary-button" data-recruiting-template="prospect_yield">Load prospect yield example</button>
+        <button type="button" class="secondary-button" data-recruiting-template="regional_travel">Load travel example</button>
+      </div>
+    </div>
+  `
+}
+
+const renderRecruitingCampaignCommandEditor = (user) => {
+  const workbenchState = getRecruitingWorkbenchState(user.id)
+
+  return `
+    <div class="workflow-prompt-editor">
+      <label class="workflow-prompt-label" for="recruiting-campaign-command">Describe the campaign or plan command</label>
+      <textarea id="recruiting-campaign-command" data-recruiting-control="campaignCommand" rows="6">${workbenchState.campaignCommand}</textarea>
+      <div class="workflow-template-row">
+        <button type="button" class="secondary-button" data-recruiting-command-template="statewide_yield">Load statewide example</button>
+        <button type="button" class="secondary-button" data-recruiting-command-template="inquiry_nurture">Load inquiry example</button>
+        <button type="button" class="secondary-button" data-recruiting-command-template="legacy_push">Load legacy example</button>
+      </div>
+    </div>
+  `
+}
+
+const renderRecruitingChannelBindings = (channelBindings) => {
+  return channelBindings
+    .map(
+      (binding) => `
+        <article class="catalog-card workflow-step-card">
+          <div class="object-card-top">
+            <h4>${binding.channel}</h4>
+            <span>${binding.asset}</span>
+          </div>
+          <p>Channel asset binding inferred from the natural-language campaign command.</p>
+        </article>
+      `,
+    )
+    .join('')
+}
+
+const renderRecruitingWorkflowSteps = (steps) => {
+  return steps
+    .map(
+      (step, index) => `
+        <article class="catalog-card workflow-step-card">
+          <div class="object-card-top">
+            <h4>${index + 1}. ${step.label}</h4>
+            <span>${step.owner}</span>
+          </div>
+          <p>${step.detail}</p>
+          <p><strong>Output</strong> ${step.output}</p>
+        </article>
+      `,
+    )
+    .join('')
+}
+
+const renderRecruitingWorkflowExportPanel = (user) => {
+  const exportModel = buildRecruitingWorkflowExportModel(user)
+
+  return `
+    <div class="workflow-export-panel">
+      <div class="calendar-action-row">
+        <button type="button" class="secondary-button" data-download-recruiting-workflow="ready">Download scheduler JSON</button>
+        <span>${exportModel.fileName}</span>
+      </div>
+      <pre class="json-preview">${escapeHtml(exportModel.preview)}</pre>
+    </div>
+  `
+}
+
 const buildAIRouterExampleViewModel = (user) => {
-  const requestBody = buildSampleStudentAIRouterPayload(user)
-  const responseBody = buildSampleStudentAIRouterResponse(requestBody, user)
-  const response = normalizeAIRouterResponse(responseBody)
+  const turnModel = buildAIRouterTurnModel(user)
+  const { requestBody, responseBody, response } = turnModel
   const scheduleOptions = buildMockStudentScheduleOptions(user, requestBody)
   const scheduleDecision = buildMockScheduleDecision(scheduleOptions)
   const scheduleSubmissionTrace = buildMockScheduleSubmissionTrace(user, requestBody, scheduleOptions)
@@ -592,6 +2265,7 @@ const buildAIRouterExampleViewModel = (user) => {
   }
 
   return {
+    turnModel,
     requestBody,
     responseBody,
     response,
@@ -629,6 +2303,421 @@ const escapeHtml = (value = '') => {
 
 const renderListItems = (items = []) => {
   return items.map((item) => `<li>${item}</li>`).join('')
+}
+
+const LIFECYCLE_SIMULATION_BLOCKERS = new Set(['Needs review', 'Build next'])
+
+const buildLifecycleSimulationDashboard = ({ selectedStages, simulationState }) => {
+  const scenarioEntries = selectedStages.flatMap((stage) => {
+    return (stage.workflow?.scenarios || []).map((scenario) => ({
+      ...scenario,
+      stageLabel: stage.label,
+      workflowLabel: stage.workflow.label,
+      module: stage.module,
+    }))
+  })
+  const blockerCount = scenarioEntries.filter((scenario) => LIFECYCLE_SIMULATION_BLOCKERS.has(scenario.result)).length
+  const alternateCount = scenarioEntries.filter((scenario) => scenario.result !== 'Pass').length
+  const currentState = simulationState.promoted && simulationState.hasSimulated && blockerCount === 0
+    ? 'Active'
+    : simulationState.hasSimulated
+      ? blockerCount === 0 ? 'Ready to activate' : 'Simulating'
+      : 'Draft'
+  const filteredScenarios = simulationState.filterMode === 'unresolved'
+    ? scenarioEntries.filter((scenario) => LIFECYCLE_SIMULATION_BLOCKERS.has(scenario.result))
+    : scenarioEntries
+
+  return {
+    currentState,
+    canPromote: simulationState.hasSimulated && blockerCount === 0,
+    childWorkflowCount: selectedStages.filter((stage) => stage.workflow).length,
+    scenarioCount: scenarioEntries.length,
+    blockerCount,
+    alternateCount,
+    filteredScenarios,
+    metrics: [
+      {
+        label: 'Child workflows',
+        value: `${selectedStages.filter((stage) => stage.workflow).length}`,
+        note: 'Versioned workflow steps inside the parent journey.',
+      },
+      {
+        label: 'Simulated paths',
+        value: `${scenarioEntries.length}`,
+        note: simulationState.hasSimulated ? `Last run: ${simulationState.lastRunLabel}` : 'Run a full simulation to validate branch coverage.',
+      },
+      {
+        label: 'Needs work',
+        value: `${blockerCount}`,
+        note: blockerCount ? 'Blocking branches still need design or sign-off.' : 'No blocking branches remain for this journey.',
+      },
+      {
+        label: 'Parent state',
+        value: currentState,
+        note: simulationState.promoted && blockerCount === 0 ? 'The parent workflow is live.' : 'Promotion should follow successful simulation coverage.',
+      },
+    ],
+    summary: simulationState.hasSimulated
+      ? blockerCount
+        ? `${blockerCount} branch ${blockerCount === 1 ? 'still needs' : 'still need'} attention before activation.`
+        : 'All modeled branches passed simulation and are ready for activation.'
+      : 'This workflow set is still in draft. Run simulation before making it active.',
+  }
+}
+
+const buildLifecycleJourneySummary = (userId, journeyKey) => {
+  const journey = LIFECYCLE_JOURNEY_CONFIG[journeyKey]
+  const selectedStages = lifecycleWorkflowModel.stages.filter((stage) => journey.stageIds.includes(stage.id))
+  const simulationState = getLifecycleSimulationState(userId, journeyKey)
+  const dashboard = buildLifecycleSimulationDashboard({ selectedStages, simulationState })
+
+  return {
+    ...dashboard,
+    journeyKey,
+    label: journey.label,
+    route: journey.route,
+    simulationState,
+  }
+}
+
+const renderLifecycleChainDashboard = ({ userId }) => {
+  const parentSummary = buildLifecycleJourneySummary(userId, 'student_lifecycle')
+  const childSummaries = ['admissions', 'enrollment', 'registration'].map((journeyKey) => buildLifecycleJourneySummary(userId, journeyKey))
+  const phaseCardsHtml = childSummaries
+    .map(
+      (summary, index) => `
+        <article class="catalog-card lifecycle-phase-card">
+          <div class="object-card-top">
+            <h4>${index + 1}. ${summary.label}</h4>
+            <span>${summary.blockerCount} blocker${summary.blockerCount === 1 ? '' : 's'}</span>
+          </div>
+          <p><strong>${summary.currentState}</strong></p>
+          <p>${summary.summary}</p>
+          <div class="workflow-step-meta">
+            <span class="workflow-state-badge workflow-state-${slugifyLabel(summary.currentState)}">${summary.currentState}</span>
+            <span>${summary.childWorkflowCount} child workflows</span>
+            <span>${summary.scenarioCount} simulated paths</span>
+          </div>
+          ${summary.route ? `<button type="button" class="secondary-button" data-route="${summary.route}">Open ${summary.label}</button>` : ''}
+        </article>
+      `,
+    )
+    .join('')
+  const scenarioCardsHtml = parentSummary.filteredScenarios.length
+    ? parentSummary.filteredScenarios.slice(0, 6)
+      .map(
+        (scenario) => `
+          <article class="catalog-card lifecycle-simulation-card simulation-outcome-${slugifyLabel(scenario.result)}">
+            <div class="object-card-top">
+              <h4>${scenario.label}</h4>
+              <span>${scenario.stageLabel}</span>
+            </div>
+            <p><strong>${scenario.workflowLabel}</strong></p>
+            <p>${scenario.note}</p>
+            <span class="workflow-state-badge simulation-result-badge simulation-result-${slugifyLabel(scenario.result)}">${scenario.result}</span>
+          </article>
+        `,
+      )
+      .join('')
+    : `
+      <article class="catalog-card lifecycle-simulation-card">
+        <div class="object-card-top">
+          <h4>Lifecycle ready for activation</h4>
+          <span>Student lifecycle</span>
+        </div>
+        <p><strong>All prioritized branches are currently resolved.</strong></p>
+        <p>Run the complete simulation again after making draft changes to any child workflow.</p>
+        <span class="workflow-state-badge workflow-state-ready-to-activate">Ready to activate</span>
+      </article>
+    `
+
+  return renderWorkspaceSection({
+    sectionClass: 'platform-panel',
+    eyebrow: 'Lifecycle simulation',
+    title: 'Institution-wide student lifecycle dashboard',
+    contentHtml: `
+      <div class="workflow-export-panel lifecycle-simulation-toolbar">
+        <p>Admissions, enrollment, and registration are chained as one parent workflow. Run the full simulation, inspect unresolved branches, and promote the parent journey only when every child workflow is ready.</p>
+        <div class="workflow-template-row">
+          <button type="button" class="secondary-button" data-lifecycle-simulation-action="run" data-lifecycle-journey="student_lifecycle">Run complete lifecycle simulation</button>
+          <button type="button" class="secondary-button" data-lifecycle-simulation-action="toggle_filter" data-lifecycle-journey="student_lifecycle">${parentSummary.simulationState.filterMode === 'unresolved' ? 'Show all lifecycle paths' : 'Show only unresolved lifecycle paths'}</button>
+          <button type="button" class="secondary-button" data-lifecycle-simulation-action="promote" data-lifecycle-journey="student_lifecycle" ${parentSummary.canPromote ? '' : 'disabled'}>Promote full lifecycle</button>
+          <button type="button" class="secondary-button" data-lifecycle-simulation-action="reset" data-lifecycle-journey="student_lifecycle">Reset lifecycle draft</button>
+        </div>
+      </div>
+      <div class="panel admissions-panel-block">
+        <h3>Parent workflow state</h3>
+        <p>${parentSummary.summary}</p>
+        <div class="enrollment-summary-grid">${renderMetricCards(parentSummary.metrics, 'enrollment-summary-card', 'enrollment-summary-label')}</div>
+        <div class="simulation-dashboard-meta">
+          <span class="workflow-state-badge workflow-state-${slugifyLabel(parentSummary.currentState)}">${parentSummary.currentState}</span>
+          <span>${parentSummary.simulationState.runCount} full simulation run${parentSummary.simulationState.runCount === 1 ? '' : 's'}</span>
+          <span>${childSummaries.filter((summary) => summary.currentState === 'Active').length} of ${childSummaries.length} child journeys active</span>
+        </div>
+      </div>
+      <div class="catalog-grid compact-catalog-grid lifecycle-phase-grid">${phaseCardsHtml}</div>
+      <div class="panel admissions-panel-block">
+        <h3>Highest-priority lifecycle branches</h3>
+        <p>These scenarios summarize what still needs review across the chained journey before the full lifecycle becomes active.</p>
+      </div>
+      <div class="catalog-grid compact-catalog-grid">${scenarioCardsHtml}</div>
+    `,
+  })
+}
+
+const FRIENDLY_CONTRACT_FIELD_LABELS = {
+  operation: 'Assistant flow',
+  reason: 'Purpose',
+  systemPrompt: 'Assistant guidelines',
+  history: 'Conversation history',
+  task: 'Student need',
+  clientProfile: 'Student profile',
+  preferredModel: 'Response style',
+  budgetRemaining: 'Budget headroom',
+  dailySpend: 'Today spend',
+  dailyBudget: 'Daily budget target',
+  context: 'Current context',
+  requestedArtifacts: 'Requested outputs',
+  route: 'Delivery context',
+  text: 'Student-facing answer',
+  provider: 'AI provider',
+  selected_provider: 'Chosen assistant path',
+  fallback_used: 'Fallback used',
+  intent: 'Recommended next step',
+  artifacts: 'Structured outputs',
+  commandText: 'Campaign instructions',
+  campaignContext: 'Campaign context',
+  campaignDraft: 'Draft campaign',
+  dashboardPreview: 'Campaign snapshot',
+  notificationsPreview: 'Operator updates',
+  missingFields: 'Still needed',
+}
+
+const FRIENDLY_CONTRACT_VALUE_LABELS = {
+  student_answer: 'Student answer',
+  schedule_guidance: 'Schedule guidance',
+  handoff_recommendation: 'Support handoff',
+  campaign_draft: 'Campaign draft',
+  dashboard_preview: 'Dashboard preview',
+  notifications_preview: 'Operator notifications',
+  missing_fields: 'Missing details',
+  intent: 'Next-step intent',
+  student_portal: 'Student portal',
+  registration_workspace: 'Registration workspace',
+  student_support: 'Student support',
+  campaign_command_center: 'Campaign command center',
+  campaign_wizard: 'Guided campaign setup',
+  campaign_dashboard: 'Campaign dashboard',
+  guided_turn: 'Guided assistant turn',
+  command_parse: 'Command interpretation',
+  guided_draft: 'Guided setup',
+  dashboard_preview: 'Dashboard preview',
+  service_response: 'Service result',
+  mock: 'Prototype preview',
+  live: 'Live service',
+  'mock-fallback': 'Preview after live fallback',
+  string: 'Text',
+  array: 'List',
+  object: 'Structured details',
+  number: 'Number',
+  boolean: 'Yes / no',
+}
+
+const getFriendlyContractLabel = (value = '') => {
+  if (FRIENDLY_CONTRACT_VALUE_LABELS[value]) {
+    return FRIENDLY_CONTRACT_VALUE_LABELS[value]
+  }
+
+  if (FRIENDLY_CONTRACT_FIELD_LABELS[value]) {
+    return FRIENDLY_CONTRACT_FIELD_LABELS[value]
+  }
+
+  return value
+    .replace(/[_-]+/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/\b\w/g, (match) => match.toUpperCase())
+}
+
+const renderMarketCircleSchemaCards = (entries = []) => {
+  return entries
+    .map(
+      (entry) => `
+        <article class="catalog-card contract-schema-card">
+          <div class="object-card-top">
+            <h4>${getFriendlyContractLabel(entry.field)}</h4>
+            <span>${entry.required}</span>
+          </div>
+          <p><strong>${getFriendlyContractLabel(entry.type)}</strong></p>
+          <p>${entry.description}</p>
+        </article>
+      `,
+    )
+    .join('')
+}
+
+const renderServiceContractSummary = (model) => {
+  const routePills = [
+    model.operationContract?.label,
+    getFriendlyContractLabel(model.request.route?.surface),
+    getFriendlyContractLabel(model.request.route?.interaction),
+    getFriendlyContractLabel(model.clientConfig?.mode),
+  ].filter(Boolean)
+  const connectionSummary = model.clientConfig
+    ? `
+      <div class="contract-connection-summary">
+        <p><strong>Connection mode</strong> ${getFriendlyContractLabel(model.clientConfig.mode)}</p>
+        <p><strong>Service destination</strong> ${model.clientConfig.endpoint}</p>
+        <p><strong>Access setup</strong> ${model.clientConfig.authConfigured ? 'Configured' : 'Not configured'}</p>
+      </div>
+    `
+    : ''
+
+  return `
+    <div class="workflow-export-panel">
+      <p>${model.request.reason}</p>
+      ${renderPillRow((model.request.requestedArtifacts || []).map((item) => getFriendlyContractLabel(item)))}
+      ${routePills.length ? renderPillRow(routePills) : ''}
+      ${connectionSummary}
+      <div class="catalog-grid compact-catalog-grid contract-schema-grid">
+        ${renderMarketCircleSchemaCards(model.operationContract.requestSchema)}
+      </div>
+      <div class="catalog-grid compact-catalog-grid contract-schema-grid">
+        ${renderMarketCircleSchemaCards(model.operationContract.responseSchema)}
+      </div>
+      <pre class="json-preview">${escapeHtml(model.curlExample)}</pre>
+    </div>
+  `
+}
+
+const renderLifecycleJourney = ({
+  journeyKey,
+  userId,
+  title,
+  intro,
+  stageIds = [],
+  workflowStates = lifecycleWorkflowModel.workflowStates,
+  statusStates = lifecycleWorkflowModel.statusStates,
+  branchRules = lifecycleWorkflowModel.branchRules,
+  orchestrationRules = lifecycleWorkflowModel.orchestrationRules,
+  simulationChecklist = lifecycleWorkflowModel.simulationChecklist,
+}) => {
+  const selectedStages = lifecycleWorkflowModel.stages.filter((stage) => stageIds.includes(stage.id))
+  const simulationState = getLifecycleSimulationState(userId, journeyKey)
+  const simulationDashboard = buildLifecycleSimulationDashboard({ selectedStages, simulationState })
+  const stageCardsHtml = selectedStages
+    .map(
+      (stage, index) => `
+        <article class="catalog-card workflow-step-card">
+          <div class="object-card-top">
+            <h4>${index + 1}. ${stage.label}</h4>
+            <span>${stage.owner}</span>
+          </div>
+          <p><strong>${stage.outcome}</strong></p>
+          <p>${stage.note}</p>
+          ${stage.workflow ? `<div class="workflow-step-meta"><span class="workflow-meta-label">Child workflow</span><strong>${stage.workflow.label}</strong><span class="workflow-state-badge workflow-state-${slugifyLabel(stage.workflow.state)}">${stage.workflow.state}</span><p>${stage.workflow.coverage}</p></div>` : ''}
+        </article>
+      `,
+    )
+    .join('')
+  const childWorkflowCardsHtml = selectedStages
+    .map((stage) => {
+      if (!stage.workflow) {
+        return ''
+      }
+
+      return `
+        <article class="catalog-card lifecycle-simulation-card">
+          <div class="object-card-top">
+            <h4>${stage.workflow.label}</h4>
+            <span>${stage.module}</span>
+          </div>
+          <p><strong>${stage.label}</strong> is controlled as its own workflow version.</p>
+          <p>${stage.workflow.coverage}</p>
+          <span class="workflow-state-badge workflow-state-${slugifyLabel(stage.workflow.state)}">${stage.workflow.state}</span>
+        </article>
+      `
+    })
+    .join('')
+  const simulationScenarioCardsHtml = simulationDashboard.filteredScenarios.length
+    ? simulationDashboard.filteredScenarios
+      .map(
+        (scenario) => `
+          <article class="catalog-card lifecycle-simulation-card simulation-outcome-${slugifyLabel(scenario.result)}">
+            <div class="object-card-top">
+              <h4>${scenario.label}</h4>
+              <span>${scenario.stageLabel}</span>
+            </div>
+            <p><strong>${scenario.path}</strong></p>
+            <p>${scenario.note}</p>
+            <span class="workflow-state-badge simulation-result-badge simulation-result-${slugifyLabel(scenario.result)}">${scenario.result}</span>
+          </article>
+        `,
+      )
+      .join('')
+    : `
+      <article class="catalog-card lifecycle-simulation-card">
+        <div class="object-card-top">
+          <h4>All blocking paths cleared</h4>
+          <span>${title}</span>
+        </div>
+        <p><strong>No unresolved simulation branches remain.</strong></p>
+        <p>Show all paths to review happy-path and fallback-path coverage again.</p>
+      </article>
+    `
+
+  return `
+    <div class="workflow-export-panel">
+      <p>${intro}</p>
+      <div class="workflow-export-panel lifecycle-simulation-toolbar">
+        <div class="workflow-template-row">
+          <button type="button" class="secondary-button" data-lifecycle-simulation-action="run" data-lifecycle-journey="${journeyKey}">Run full simulation</button>
+          <button type="button" class="secondary-button" data-lifecycle-simulation-action="toggle_filter" data-lifecycle-journey="${journeyKey}">${simulationState.filterMode === 'unresolved' ? 'Show all simulated paths' : 'Show only unresolved paths'}</button>
+          <button type="button" class="secondary-button" data-lifecycle-simulation-action="promote" data-lifecycle-journey="${journeyKey}" ${simulationDashboard.canPromote ? '' : 'disabled'}>Promote to active</button>
+          <button type="button" class="secondary-button" data-lifecycle-simulation-action="reset" data-lifecycle-journey="${journeyKey}">Reset draft</button>
+        </div>
+      </div>
+      <div class="panel admissions-panel-block">
+        <h3>Simulation dashboard</h3>
+        <p>${simulationDashboard.summary}</p>
+        <div class="enrollment-summary-grid">${renderMetricCards(simulationDashboard.metrics, 'enrollment-summary-card', 'enrollment-summary-label')}</div>
+        <div class="simulation-dashboard-meta">
+          <span class="workflow-state-badge workflow-state-${slugifyLabel(simulationDashboard.currentState)}">${simulationDashboard.currentState}</span>
+          <span>${simulationState.runCount} simulation run${simulationState.runCount === 1 ? '' : 's'}</span>
+          <span>${simulationDashboard.alternateCount} alternate branch${simulationDashboard.alternateCount === 1 ? '' : 'es'} modeled</span>
+        </div>
+      </div>
+      <div class="info-grid module-grid">
+        <div class="panel admissions-panel-block">
+          <h3>Workflow lifecycle</h3>
+          <p>This journey runs as a workflow of workflows. Each step has its own draft, simulation, and activation path.</p>
+          ${renderPillRow(workflowStates)}
+        </div>
+        <div class="panel admissions-panel-block">
+          <h3>Simulation gate</h3>
+          <ul class="policy-list compact-policy-list">${renderListItems(simulationChecklist)}</ul>
+        </div>
+      </div>
+      <div class="catalog-grid compact-catalog-grid">${stageCardsHtml}</div>
+      <div class="panel admissions-panel-block">
+        <h3>Workflow orchestration</h3>
+        <ul class="policy-list compact-policy-list">${renderListItems(orchestrationRules)}</ul>
+      </div>
+      <div class="catalog-grid compact-catalog-grid">${childWorkflowCardsHtml}</div>
+      <div class="panel admissions-panel-block">
+        <h3>Simulation scenarios</h3>
+        <p>Every branch should be simulated before the institution promotes a workflow version from draft to active.</p>
+      </div>
+      <div class="catalog-grid compact-catalog-grid">${simulationScenarioCardsHtml}</div>
+      <div class="panel admissions-panel-block">
+        <h3>${title} statuses</h3>
+        ${renderPillRow(statusStates)}
+      </div>
+      <div class="panel admissions-panel-block">
+        <h3>Workflow branches</h3>
+        <ul class="policy-list compact-policy-list">${renderListItems(branchRules)}</ul>
+      </div>
+    </div>
+  `
 }
 
 const getActiveRolesLabel = (user) => {
@@ -958,20 +3047,20 @@ const renderStudentDomain = (section, user) => {
     <article class="catalog-card">
       <h4>${aiRouterExample.payload.question}</h4>
       <p><strong>Scenario</strong> ${user.persona}</p>
-      <p><strong>Task</strong> ${aiRouterExample.payload.task}</p>
-      <p><strong>Client profile</strong> ${aiRouterExample.payload.clientProfile}</p>
-      <p><strong>Preferred model</strong> ${aiRouterExample.payload.preferredModel}</p>
-      <p><strong>Context</strong></p>
+      <p><strong>Student need</strong> ${getFriendlyContractLabel(aiRouterExample.payload.task)}</p>
+      <p><strong>Student profile</strong> ${aiRouterExample.payload.clientProfile}</p>
+      <p><strong>Response style</strong> ${getFriendlyContractLabel(aiRouterExample.payload.preferredModel)}</p>
+      <p><strong>Current context</strong></p>
       ${renderPillRow(aiRouterExample.payload.context)}
     </article>
   `
   const aiRouterExampleResponseHtml = `
     <article class="catalog-card">
-      <h4>Mock AIRouter answer</h4>
+      <h4>Student assistant answer</h4>
       <p>${aiRouterExample.response.text}</p>
-      <p><strong>Provider</strong> ${aiRouterExample.response.provider}</p>
-      <p><strong>Selected route</strong> ${aiRouterExample.response.selectedProvider}</p>
-      <p><strong>Reason</strong> ${aiRouterExample.response.route.reason || 'No reason supplied.'}</p>
+      <p><strong>AI provider</strong> ${aiRouterExample.response.provider}</p>
+      <p><strong>Chosen assistant path</strong> ${aiRouterExample.response.selectedProvider}</p>
+      <p><strong>Why this answer path</strong> ${aiRouterExample.response.route.reason || 'No reason supplied.'}</p>
       <p><strong>Intent</strong></p>
       ${renderPillRow([
         formatIntentLabel(aiRouterExample.response.intent.type),
@@ -1301,8 +3390,8 @@ const renderStudentDomain = (section, user) => {
     <section class="panel student-domain-panel">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">Conversational handoff</p>
-          <h3>Hand student questions to AIRouter with governed context</h3>
+          <p class="eyebrow">Conversational guidance</p>
+          <h3>Route student questions through a governed assistant</h3>
         </div>
       </div>
       <section class="student-domain-summary-grid">
@@ -1310,7 +3399,7 @@ const renderStudentDomain = (section, user) => {
       </section>
       <div class="info-grid module-grid">
         <div class="panel student-domain-panel-block">
-          <h3>Request contract</h3>
+          <h3>Conversation setup</h3>
           ${aiRouterRequestFieldHtml}
         </div>
         <div class="panel student-domain-panel-block">
@@ -1337,6 +3426,13 @@ const renderStudentDomain = (section, user) => {
       <div class="catalog-grid compact-catalog-grid">
         ${aiRouterExamplePayloadHtml}
         ${aiRouterExampleResponseHtml}
+      </div>
+      <div class="info-grid module-grid">
+        <div class="panel student-domain-panel-block">
+          <h3>Assistant handoff design</h3>
+          <p>The student UI now shows the guided answer design, connection mode, and a postable example for the active conversation flow.</p>
+          ${renderServiceContractSummary(aiRouterExample.turnModel)}
+        </div>
       </div>
       ${schedulePreferenceEditorHtml ? `<div class="info-grid module-grid">${schedulePreferenceEditorHtml}</div>` : ''}
       ${scheduleEditEditorHtml ? `<div class="info-grid module-grid">${scheduleEditEditorHtml}</div>` : ''}
@@ -1374,12 +3470,12 @@ const renderStudentDomain = (section, user) => {
       ` : ''}
       <div class="info-grid module-grid">
         <div class="panel student-domain-panel-block">
-          <h3>Example request body</h3>
-          <pre>${aiRouterExampleRequestJson}</pre>
+          <h3>Example student question payload</h3>
+          <pre class="json-preview">${aiRouterExampleRequestJson}</pre>
         </div>
         <div class="panel student-domain-panel-block">
-          <h3>Example response body</h3>
-          <pre>${aiRouterExampleResponseJson}</pre>
+          <h3>Example assistant reply payload</h3>
+          <pre class="json-preview">${aiRouterExampleResponseJson}</pre>
         </div>
       </div>
     </section>
@@ -1676,6 +3772,25 @@ const renderAdmissionsWorkspace = (section, item, user) => {
 
     ${renderWorkspaceSection({
       sectionClass: 'admissions-panel',
+      eyebrow: 'Student journey',
+      title: 'From application through admissions decision',
+      contentHtml: renderLifecycleJourney({
+        journeyKey: 'admissions',
+        userId: user.id,
+        title: 'Admissions',
+        intro: 'Admissions begins when recruiting converts interest into an application and continues until the institution returns an offer, a denial, a waitlist result, or a request for more information. Each step runs as its own child workflow and should be simulated before that version goes live.',
+        stageIds: ['apply', 'recruit', 'admissions_workflow', 'institution_decision'],
+        statusStates: ['Prospect', 'Applicant', 'In review', 'More info needed', 'Waitlisted', 'Offered', 'Denied'],
+        branchRules: [
+          'If more information is needed, the student stays in the admissions workflow until the missing items are supplied and re-reviewed.',
+          'If the student is waitlisted, the record remains active and can move to an offer later without starting over.',
+          'If the application is denied, the institution closes the current cycle while preserving future recruiting context.',
+        ],
+      }),
+    })}
+
+    ${renderWorkspaceSection({
+      sectionClass: 'admissions-panel',
       eyebrow: 'Direct admissions',
       title: 'Profile-based admit engine',
       contentHtml: `
@@ -1860,6 +3975,482 @@ const renderAdmissionsWorkspace = (section, item, user) => {
   `
 }
 
+const renderRecruitingWorkspace = (section, item, user) => {
+  const activeRoles = getActiveRolesLabel(user)
+  const campaignPlan = buildRecruitingCampaignPlanModel(user)
+  const campaignDraft = buildRecruitingCampaignDraftModel(user)
+  const campaignDashboard = buildRecruitingCampaignDashboardModel(user)
+  const workbench = buildRecruitingWorkbenchViewModel(user)
+  const logMapModel = buildLogMapCohortViewModel({ workbench, workbenchState: workbench.workbenchState })
+  const workflowDesigner = buildRecruitingWorkflowDesignerModel(user)
+  const workflowExportPanelHtml = renderRecruitingWorkflowExportPanel(user)
+  const summaryHtml = renderMetricCards(recruitingWorkspaceModel.campaignSummary, 'admissions-stage-card', 'admissions-stage-label')
+  const campaignCommandSummaryHtml = renderMetricCards(campaignPlan.summaryCards, 'admissions-stage-card', 'admissions-stage-label')
+  const campaignDashboardSummaryHtml = renderMetricCards(campaignDashboard.summaryCards, 'admissions-stage-card', 'admissions-stage-label')
+  const workbenchSummaryHtml = renderMetricCards(workbench.summaryCards, 'admissions-stage-card', 'admissions-stage-label')
+  const workflowInferenceHtml = renderMetricCards(workflowDesigner.inferenceCards, 'admissions-stage-card', 'admissions-stage-label')
+  const periodHtml = renderPillRow(recruitingWorkspaceModel.campaignPeriods)
+  const queueHtml = renderListItems(recruitingWorkspaceModel.actionQueues)
+  const principleHtml = renderListItems(recruitingWorkspaceModel.operatingPrinciples)
+  const campaignCardsHtml = recruitingWorkspaceModel.sampleCampaigns
+    .map(
+      (campaign) => `
+        <article class="catalog-card">
+          <div class="object-card-top">
+            <h4>${campaign.label}</h4>
+            <span>${campaign.period}</span>
+          </div>
+          <p><strong>Target</strong> ${campaign.target}</p>
+          <p><strong>Owner</strong> ${campaign.owner}</p>
+          <p><strong>Team</strong></p>
+          ${renderPillRow(campaign.team)}
+          <p><strong>Suspects</strong> ${campaign.suspects}</p>
+          <p><strong>Prospects</strong> ${campaign.prospects}</p>
+          <p>${campaign.note}</p>
+        </article>
+      `,
+    )
+    .join('')
+  const suspectSourceHtml = renderPillRow(recruitingWorkspaceModel.suspectSources)
+  const prospectSourceHtml = renderPillRow(recruitingWorkspaceModel.prospectSources)
+  const suspectWorkflowHtml = renderListItems(recruitingWorkspaceModel.suspectWorkflow)
+  const prospectWorkflowHtml = renderListItems(recruitingWorkspaceModel.prospectWorkflow)
+  const cohortSummaryHtml = renderMetricCards(recruitingWorkspaceModel.cohortSummary, 'admissions-stage-card', 'admissions-stage-label')
+  const cohortBuilderSummaryHtml = renderMetricCards(recruitingWorkspaceModel.cohortBuilderSummary, 'admissions-stage-card', 'admissions-stage-label')
+  const cohortSourceCardsHtml = renderRecruitingCohortSourceCards(recruitingWorkspaceModel.cohortSourceCards)
+  const cohortHygieneHtml = renderListItems(recruitingWorkspaceModel.cohortHygieneRules)
+  const cohortIntelligenceHtml = renderListItems(recruitingWorkspaceModel.cohortIntelligenceFactors)
+  const cohortMapPromptHtml = renderListItems(recruitingWorkspaceModel.cohortMapPrompts)
+  const cohortMapPrincipleHtml = renderListItems(recruitingWorkspaceModel.cohortMapPrinciples)
+  const subdivisionHtml = renderListItems(recruitingWorkspaceModel.cohortSubdivisionModes)
+  const weightedFactorHtml = recruitingWorkspaceModel.weightedFactors
+    .map(
+      (factor) => `
+        <article class="catalog-card">
+          <div class="object-card-top">
+            <h4>${factor.label}</h4>
+            <span>${factor.weight}</span>
+          </div>
+          <p>${factor.note}</p>
+        </article>
+      `,
+    )
+    .join('')
+  const trendCloudPromptHtml = renderListItems(recruitingWorkspaceModel.trendCloudPrompts)
+  const assignmentModeHtml = renderPillRow(recruitingWorkspaceModel.assignmentModes)
+  const interviewRoutingHtml = renderListItems(recruitingWorkspaceModel.interviewRoutingRules)
+  const travelPlanningSummaryHtml = renderMetricCards(recruitingWorkspaceModel.travelPlanningSummary, 'admissions-stage-card', 'admissions-stage-label')
+  const travelPlanningFlowHtml = renderListItems(recruitingWorkspaceModel.travelPlanningFlow)
+  const rubricSummaryHtml = renderMetricCards(recruitingWorkspaceModel.rubricSummary, 'admissions-stage-card', 'admissions-stage-label')
+  const rubricVersionRuleHtml = renderListItems(recruitingWorkspaceModel.rubricVersionRules)
+  const periodRubricHtml = recruitingWorkspaceModel.periodRubrics
+    .map(
+      (rubric) => `
+        <article class="catalog-card">
+          <h4>${rubric.period}</h4>
+          <p><strong>${rubric.emphasis}</strong></p>
+          <p>${rubric.note}</p>
+        </article>
+      `,
+    )
+    .join('')
+  const trendCloudHtml = renderRecruitingTrendCloud(workbench.factorEntries)
+  const routeCardsHtml = renderRecruitingRouteCards(workbench.routeCards)
+  const mapTileHtml = renderRecruitingMapTiles(workbench.mapTiles, workbench.selectedMapRegion.id)
+  const selectedRegionDetailHtml = renderRecruitingRegionDetail(workbench.selectedRegionDetail)
+  const channelBindingHtml = renderRecruitingChannelBindings(campaignPlan.channelBindings)
+  const campaignNotificationHtml = renderRecruitingNotifications(campaignDashboard.notifications)
+  const workflowStepHtml = renderRecruitingWorkflowSteps(workflowDesigner.steps)
+  const workflowSignalHtml = renderPillRow(workflowDesigner.inferredSignals)
+  const workflowBranchHtml = renderListItems(workflowDesigner.branches)
+  const logMapSummaryHtml = renderMetricCards(logMapModel.summaryCards, 'admissions-stage-card', 'admissions-stage-label')
+
+  return `
+    <section class="domain-hero module-hero admissions-hero">
+      <p class="eyebrow accent">${section.label} module</p>
+      <h3>${item.label}</h3>
+      <p>${item.experience.intent}</p>
+      <div class="object-badge-row">${renderObjectBadges(item.objects)}</div>
+    </section>
+
+    <section class="admissions-stage-grid">
+      ${summaryHtml}
+    </section>
+
+    ${renderWorkspaceSection({
+      sectionClass: 'admissions-panel',
+      eyebrow: 'Campaign command center',
+      title: 'Turn plain-English recruiting commands into campaign drafts',
+      contentHtml: `
+        <section class="admissions-stage-grid">
+          ${campaignCommandSummaryHtml}
+        </section>
+        <div class="info-grid module-grid">
+          <div class="panel admissions-panel-block">
+            <h3>Command intake</h3>
+            <p>Campaign and plan management should accept natural-language instructions for audience, channel, asset, and timing setup.</p>
+            ${renderRecruitingCampaignCommandEditor(user)}
+          </div>
+          <div class="panel admissions-panel-block">
+            <h3>Inferred campaign rules</h3>
+            <ul class="policy-list compact-policy-list">${renderListItems(campaignPlan.audienceRules)}</ul>
+            <pre class="json-preview">${escapeHtml(campaignPlan.preview)}</pre>
+          </div>
+        </div>
+        <div class="info-grid module-grid">
+          <div class="panel admissions-panel-block">
+            <h3>Campaign planning input</h3>
+            <p>The workspace turns natural-language campaign instructions into a structured planning payload.</p>
+            <pre class="json-preview">${escapeHtml(JSON.stringify(campaignPlan.request, null, 2))}</pre>
+          </div>
+          <div class="panel admissions-panel-block">
+            <h3>Drafted campaign result</h3>
+            <p>The planning service returns a normalized draft, any missing details, and readiness signals for the dashboard.</p>
+            <pre class="json-preview">${escapeHtml(JSON.stringify(campaignPlan.response, null, 2))}</pre>
+          </div>
+        </div>
+        <div class="info-grid module-grid">
+          <div class="panel admissions-panel-block">
+            <h3>Campaign intake design</h3>
+            <p>The command center now shows the guided intake design, requested outputs, and a postable service example.</p>
+            ${renderServiceContractSummary(campaignPlan)}
+          </div>
+        </div>
+        <div class="info-grid module-grid">
+          <div class="panel admissions-panel-block">
+            <h3>New campaign workflow</h3>
+            ${renderRecruitingCampaignWizard(user, campaignDashboard)}
+            <h3>Guided setup input</h3>
+            <pre class="json-preview">${escapeHtml(JSON.stringify(campaignDraft.request, null, 2))}</pre>
+            <h3>Guided setup result</h3>
+            <pre class="json-preview">${escapeHtml(JSON.stringify(campaignDraft.response, null, 2))}</pre>
+          </div>
+          <div class="panel admissions-panel-block">
+            <h3>Requestable dashboard</h3>
+            <p>Campaign dashboards should be available on demand and summarize launch readiness, touch volume, and expected response signals.</p>
+            ${campaignDashboard.dashboardRequested ? `
+              <section class="admissions-stage-grid">
+                ${campaignDashboardSummaryHtml}
+              </section>
+              <div class="award-pill-row">${campaignDashboard.channelPills.map((channel) => `<span class="payment-pill">${channel}</span>`).join('')}</div>
+            ` : '<p>Dashboard not requested yet. Start a new campaign or press request dashboard to generate it.</p>'}
+            <h3>Dashboard planning input</h3>
+            <pre class="json-preview">${escapeHtml(JSON.stringify(campaignDashboard.request, null, 2))}</pre>
+            <h3>Dashboard planning result</h3>
+            <pre class="json-preview">${escapeHtml(JSON.stringify(campaignDashboard.response, null, 2))}</pre>
+          </div>
+        </div>
+        <div class="info-grid module-grid">
+          <div class="panel admissions-panel-block">
+            <h3>Guided setup design</h3>
+            <p>The guided wizard has its own design for draft assembly and missing-detail detection.</p>
+            ${renderServiceContractSummary(campaignDraft)}
+          </div>
+          <div class="panel admissions-panel-block">
+            <h3>Dashboard design</h3>
+            <p>The dashboard step stays separate so campaign metrics can be refreshed without rebuilding the original plan.</p>
+            ${renderServiceContractSummary(campaignDashboard)}
+          </div>
+        </div>
+        <div class="catalog-grid compact-catalog-grid">
+          ${channelBindingHtml}
+        </div>
+        <div class="panel admissions-panel-block">
+          <h3>Notification delivery</h3>
+          <p>Certain campaign results should be pushed to operators without waiting for someone to open the dashboard.</p>
+          <div class="catalog-grid compact-catalog-grid">${campaignNotificationHtml}</div>
+        </div>
+      `,
+    })}
+
+    ${renderWorkspaceSection({
+      sectionClass: 'admissions-panel',
+      eyebrow: 'Recruiting workbench',
+      title: 'Shape a live cohort before routing it into outreach',
+      contentHtml: `
+        <section class="admissions-stage-grid">
+          ${workbenchSummaryHtml}
+        </section>
+        <div class="info-grid module-grid">
+          <div class="panel admissions-panel-block">
+            <h3>Cohort controls</h3>
+            <p>${workbench.narrative}</p>
+            ${renderRecruitingWorkbenchEditor(user)}
+          </div>
+          <div class="panel admissions-panel-block">
+            <h3>Cohort builder filters</h3>
+            <p>Mix paid, inbound, and prior-interaction sources, then refine by GPA, gender, residency, legacy, and sibling signals.</p>
+            ${renderRecruitingCohortBuilderEditor(user)}
+          </div>
+        </div>
+        <div class="info-grid module-grid">
+          <div class="panel admissions-panel-block">
+            <h3>Weighted factor tuning</h3>
+            <p>Adjust rubric emphasis and routing signals to simulate how the next cohort should be pursued.</p>
+            ${renderRecruitingFactorSliders(user)}
+          </div>
+          <div class="panel admissions-panel-block">
+            <h3>Map query</h3>
+            <p>Ask for the slice in plain English, then let the map reflect the governed cohort definition.</p>
+            ${renderRecruitingMapQueryEditor(user)}
+          </div>
+        </div>
+        <div class="info-grid module-grid">
+          <div class="panel admissions-panel-block">
+            <h3>Trend cloud preview</h3>
+            <p>These are the strongest weighted factors shaping the active cohort definition.</p>
+            ${trendCloudHtml}
+          </div>
+          <div class="panel admissions-panel-block">
+            <h3>Routing recommendations</h3>
+            <div class="catalog-grid compact-catalog-grid">${routeCardsHtml}</div>
+          </div>
+        </div>
+        <div class="info-grid module-grid">
+          <div class="panel admissions-panel-block">
+            <h3>Map-ready prompts</h3>
+            <ul class="policy-list compact-policy-list">${cohortMapPromptHtml}</ul>
+          </div>
+          <div class="panel admissions-panel-block">
+            <h3>LogMap handoff rules</h3>
+            <ul class="policy-list compact-policy-list">${cohortMapPrincipleHtml}</ul>
+          </div>
+        </div>
+        <section class="admissions-stage-grid">
+          ${logMapSummaryHtml}
+        </section>
+        <div class="info-grid module-grid">
+          <div class="panel admissions-panel-block">
+            <h3>Recruiting territory map</h3>
+            <p><strong>Active question</strong> ${workbench.mapQuery}</p>
+            ${mapTileHtml}
+          </div>
+          <div class="panel admissions-panel-block">
+            <h3>LogMap preview</h3>
+            <p>HigherEd owns the cohort truth, filters, dedupe, and permissions. LogMap owns geospatial rendering and map interactions.</p>
+            ${renderServiceContractSummary(logMapModel)}
+          </div>
+        </div>
+        <div class="panel admissions-panel-block">
+          <h3>Selected region plan</h3>
+          <p>Pick any visible region on the map to inspect recruiter ownership, alumni routing, and travel or virtual follow-up suggestions.</p>
+          ${selectedRegionDetailHtml}
+        </div>
+      `,
+    })}
+
+    ${renderWorkspaceSection({
+      sectionClass: 'admissions-panel',
+      eyebrow: 'Prompt-to-flow design',
+      title: 'Describe the workflow and let AI draft the operating graph',
+      contentHtml: `
+        <div class="info-grid module-grid">
+          <div class="panel admissions-panel-block">
+            <h3>Plain-English prompt</h3>
+            <p>Use natural language to describe recruiting intent, routing rules, channels, and approvals before refining the flow.</p>
+            ${renderRecruitingWorkflowPromptEditor(user)}
+          </div>
+          <div class="panel admissions-panel-block">
+            <h3>AI inferred flow signals</h3>
+            ${workflowSignalHtml}
+            <ul class="policy-list compact-policy-list">${trendCloudPromptHtml}</ul>
+          </div>
+        </div>
+        <section class="admissions-stage-grid">
+          ${workflowInferenceHtml}
+        </section>
+        <div class="info-grid module-grid">
+          <div class="panel admissions-panel-block">
+            <h3>Draft branch logic</h3>
+            <ul class="policy-list compact-policy-list">${workflowBranchHtml}</ul>
+          </div>
+          <div class="panel admissions-panel-block">
+            <h3>Execution fit</h3>
+            <ul class="policy-list compact-policy-list">
+              <li>Each drafted step stays compatible with scheduler-style task orchestration and routed ownership.</li>
+              <li>Prospect scoring remains tied to the active academic-period rubric and its historical version.</li>
+              <li>Recruiter, alumni, and travel work inherit the same cohort definition so field execution stays synchronized.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="catalog-grid compact-catalog-grid">
+          ${workflowStepHtml}
+        </div>
+        <div class="panel admissions-panel-block">
+          <h3>Scheduler handoff preview</h3>
+          <p>Export the drafted recruiting flow as structured JSON for downstream workflow orchestration.</p>
+          ${workflowExportPanelHtml}
+        </div>
+      `,
+    })}
+
+    <section class="info-grid module-grid">
+      <div class="panel admissions-panel-block">
+        <h3>Campaign operating model</h3>
+        <p>${item.strategyContext.emphasis}</p>
+        ${periodHtml}
+        ${renderSummaryList({
+          activeRoles,
+          surface: item.experience.surface,
+          primaryPovs: 'Provost, Registrar, Recruiting Lead',
+        })}
+      </div>
+      <div class="panel admissions-panel-block">
+        <h3>Current action queue</h3>
+        <ul class="policy-list compact-policy-list">${queueHtml}</ul>
+      </div>
+    </section>
+
+    ${renderWorkspaceSection({
+      sectionClass: 'admissions-panel',
+      eyebrow: 'Campaign design',
+      title: 'Run 1-to-many campaigns by academic period',
+      contentHtml: `
+        <div class="panel admissions-panel-block">
+          <ul class="policy-list compact-policy-list">${principleHtml}</ul>
+        </div>
+        <div class="catalog-grid compact-catalog-grid">
+          ${campaignCardsHtml}
+        </div>
+      `,
+    })}
+
+    ${renderWorkspaceSection({
+      sectionClass: 'admissions-panel',
+      eyebrow: 'Sourcing split',
+      title: 'Keep suspects and prospects on different workflows',
+      contentHtml: `
+        <div class="info-grid module-grid">
+          <div class="panel admissions-panel-block">
+            <h3>Suspect inputs</h3>
+            ${suspectSourceHtml}
+            <ul class="policy-list compact-policy-list">${suspectWorkflowHtml}</ul>
+          </div>
+          <div class="panel admissions-panel-block">
+            <h3>Prospect inputs</h3>
+            ${prospectSourceHtml}
+            <ul class="policy-list compact-policy-list">${prospectWorkflowHtml}</ul>
+          </div>
+        </div>
+      `,
+    })}
+
+    ${renderWorkspaceSection({
+      sectionClass: 'admissions-panel',
+      eyebrow: 'Cohort builder',
+      title: 'Blend sources, clean data, and build a governed recruiting slice',
+      contentHtml: `
+        <section class="admissions-stage-grid">
+          ${cohortBuilderSummaryHtml}
+        </section>
+        <div class="catalog-grid compact-catalog-grid">
+          ${cohortSourceCardsHtml}
+        </div>
+        <div class="info-grid module-grid">
+          <div class="panel admissions-panel-block">
+            <h3>Data hygiene</h3>
+            <ul class="policy-list compact-policy-list">${cohortHygieneHtml}</ul>
+          </div>
+          <div class="panel admissions-panel-block">
+            <h3>Intelligence factors</h3>
+            <ul class="policy-list compact-policy-list">${cohortIntelligenceHtml}</ul>
+          </div>
+        </div>
+      `,
+    })}
+
+    ${renderWorkspaceSection({
+      sectionClass: 'admissions-panel',
+      eyebrow: 'Cohort analysis',
+      title: 'Subdivide cohorts and inspect weighted factors',
+      contentHtml: `
+        <section class="admissions-stage-grid">
+          ${cohortSummaryHtml}
+        </section>
+        <div class="info-grid module-grid">
+          <div class="panel admissions-panel-block">
+            <h3>Subdivision modes</h3>
+            <ul class="policy-list compact-policy-list">${subdivisionHtml}</ul>
+          </div>
+          <div class="panel admissions-panel-block">
+            <h3>Trend cloud prompts</h3>
+            <ul class="policy-list compact-policy-list">${trendCloudPromptHtml}</ul>
+          </div>
+        </div>
+        <div class="catalog-grid compact-catalog-grid">
+          ${weightedFactorHtml}
+        </div>
+      `,
+    })}
+
+    ${renderWorkspaceSection({
+      sectionClass: 'admissions-panel',
+      eyebrow: 'Assignment and outreach',
+      title: 'Route cohort slices to recruiters, alumni, and travel plans',
+      contentHtml: `
+        <section class="admissions-stage-grid">
+          ${travelPlanningSummaryHtml}
+        </section>
+        <div class="info-grid module-grid">
+          <div class="panel admissions-panel-block">
+            <h3>Assignment modes</h3>
+            ${assignmentModeHtml}
+          </div>
+          <div class="panel admissions-panel-block">
+            <h3>Routing rules</h3>
+            <ul class="policy-list compact-policy-list">${interviewRoutingHtml}</ul>
+          </div>
+          <div class="panel admissions-panel-block">
+            <h3>Travel and meeting flow</h3>
+            <ul class="policy-list compact-policy-list">${travelPlanningFlowHtml}</ul>
+          </div>
+        </div>
+      `,
+    })}
+
+    ${renderWorkspaceSection({
+      sectionClass: 'admissions-panel',
+      eyebrow: 'Scoring governance',
+      title: 'Score prospects against period-specific admission rubrics',
+      contentHtml: `
+        <section class="admissions-stage-grid">
+          ${rubricSummaryHtml}
+        </section>
+        <div class="info-grid module-grid">
+          <div class="panel admissions-panel-block">
+            <h3>Rubric versioning rules</h3>
+            <ul class="policy-list compact-policy-list">${rubricVersionRuleHtml}</ul>
+          </div>
+          <div class="panel admissions-panel-block">
+            <h3>Academic-period rubric shifts</h3>
+            <div class="catalog-grid compact-catalog-grid">${periodRubricHtml}</div>
+          </div>
+        </div>
+      `,
+    })}
+
+    ${renderRulesEngineSection({
+      sectionClass: 'admissions-panel',
+      blockClass: 'admissions-panel-block',
+      moduleKey: 'recruiting',
+      title: 'Use the shared rules engine for cohort scoring and assignment',
+      context: 'Recruiting should score suspects and prospects with versioned academic-period rules, then route people into campaigns, cohort slices, and outreach ownership without losing historical traceability.',
+    })}
+
+    ${renderPointOfViewSection({
+      sectionClass: 'admissions-panel',
+      title: 'Provost, registrar, recruiter, and alumni questions',
+      pointOfViews: item.pointOfViews,
+    })}
+
+    ${renderModuleProjectSection({
+      sectionClass: 'admissions-panel',
+      moduleId: item.id,
+      title: 'Projects that can power recruiting, cohort routing, and outreach operations',
+    })}
+  `
+}
+
 const renderFinanceWorkspace = (section, item, user) => {
   const activeRoles = user.roles
     .map((role) => roleProfiles[role].label)
@@ -2037,6 +4628,25 @@ const renderEnrollmentWorkspace = (section, item, user) => {
 
     ${renderWorkspaceSection({
       sectionClass: 'enrollment-workspace-panel',
+      eyebrow: 'Student journey',
+      title: 'From offer decision into enrollment',
+      contentHtml: renderLifecycleJourney({
+        journeyKey: 'enrollment',
+        userId: user.id,
+        title: 'Enrollment',
+        intro: 'Enrollment starts after the institution makes an offer and the student decides whether to accept or reject it. If the student accepts, the institution acknowledges the commitment and begins matriculation. Each child workflow should prove its paths in simulation before activation.',
+        stageIds: ['student_decision', 'acknowledge', 'enroll', 'enrollment_workflow'],
+        statusStates: ['Offered', 'Offer accepted', 'Offer declined', 'Enrolling', 'Enrolled'],
+        branchRules: [
+          'If the student rejects the offer, the institution acknowledges the outcome and closes the current enrollment path.',
+          'If the student accepts the offer, congratulatory and next-step messages should launch immediately.',
+          'The student becomes enrolled only after required readiness items, identity steps, and financial commitments are satisfied or waived.',
+        ],
+      }),
+    })}
+
+    ${renderWorkspaceSection({
+      sectionClass: 'enrollment-workspace-panel',
       eyebrow: 'Offer acceptance',
       title: 'Student decision and commitment prompts',
       contentHtml: `
@@ -2105,6 +4715,7 @@ const renderRegistrationWorkspace = (section, item, user) => {
   const workflowTaskFieldHtml = renderPillRow(registrationWorkspaceModel.workflowTaskFields)
   const workflowExecutionTypeHtml = renderPillRow(registrationWorkspaceModel.workflowExecutionTypes)
   const waitlistSignalHtml = renderPillRow(registrationWorkspaceModel.waitlistSignals)
+  const statusProgressionHtml = renderPillRow(lifecycleWorkflowModel.statusStates)
   const restrictionEditorHtml = registrationWorkspaceModel.restrictionEditorOptions
     .map(
       (option) => `
@@ -2321,6 +4932,25 @@ const renderRegistrationWorkspace = (section, item, user) => {
       ${summaryHtml}
     </section>
 
+    ${renderWorkspaceSection({
+      sectionClass: 'enrollment-workspace-panel',
+      eyebrow: 'Student journey',
+      title: 'From enrollment into registration and status',
+      contentHtml: renderLifecycleJourney({
+        journeyKey: 'registration',
+        userId: user.id,
+        title: 'Registration',
+        intro: 'Registration is its own downstream process. Once the student is enrolled, they request classes, the schedule runs through rules and inventory checks, and the resulting status is published back to the student and staff. Every draft workflow should be simulated across success, fallback, and block paths before activation.',
+        stageIds: ['register', 'registration_workflow', 'student_status'],
+        statusStates: ['Enrolled', 'Registering', 'Waitlisted', 'Registered', 'Active student'],
+        branchRules: [
+          'If a requested section fails rules or has no seat, the system should try the next valid schedule or a waitlist path before giving up.',
+          'If the student adds schedule restrictions, every revision must pass through the same registration workflow before submission.',
+          'Final student status should clearly show whether the learner is registered, partially registered, waitlisted, or blocked.',
+        ],
+      }),
+    })}
+
     <section class="info-grid module-grid">
       <div class="panel enrollment-panel-block">
         <h3>Registration modes</h3>
@@ -2330,6 +4960,8 @@ const renderRegistrationWorkspace = (section, item, user) => {
       <div class="panel enrollment-panel-block">
         <h3>Search and status signals</h3>
         ${signalHtml}
+        <p><strong>Status progression</strong></p>
+        ${statusProgressionHtml}
         ${workspaceSummaryHtml}
       </div>
     </section>
@@ -4138,6 +6770,7 @@ const renderParkingWorkspace = (section, item, user) => {
 
 const WORKSPACE_RENDERERS = {
   admissions: renderAdmissionsWorkspace,
+  recruiting: renderRecruitingWorkspace,
   enrollment: renderEnrollmentWorkspace,
   registration: renderRegistrationWorkspace,
   finances: renderFinanceWorkspace,
@@ -4248,6 +6881,7 @@ const renderOverview = () => {
     .join('')
   const privacyCapabilityHtml = privacyComplianceModel.capabilities.map((capability) => `<li>${capability}</li>`).join('')
   const privacyRiskHtml = privacyComplianceModel.highRiskAreas.map((area) => `<span class="payment-pill">${area}</span>`).join('')
+  const lifecycleChainDashboardHtml = renderLifecycleChainDashboard({ userId: user.id })
 
   return `
     <section class="hero-panel">
@@ -4421,6 +7055,8 @@ const renderOverview = () => {
         ${aiCapabilityHtml}
       </div>
     </section>
+
+    ${lifecycleChainDashboardHtml}
 
     <section class="panel strategy-panel">
       <div class="section-heading">
@@ -5331,6 +7967,194 @@ const renderApp = () => {
     })
   })
 
+  const updateRecruitingWorkbench = (event) => {
+    const key = event.target.dataset.recruitingControl
+
+    if (!key) {
+      return
+    }
+
+    const currentRecruitingWorkbench = getRecruitingWorkbenchState(user.id)
+    const nextValue = event.target.type === 'range'
+      ? Number.parseInt(event.target.value, 10)
+      : event.target.type === 'checkbox'
+      ? event.target.checked
+      : event.target.value
+
+    saveRecruitingWorkbenchOverride(user.id, {
+      ...currentRecruitingWorkbench,
+      [key]: nextValue,
+    })
+    renderApp()
+  }
+
+  document.querySelectorAll('[data-recruiting-control]').forEach((control) => {
+    control.addEventListener('change', updateRecruitingWorkbench)
+
+    if (control.type === 'range' || control.tagName === 'TEXTAREA') {
+      control.addEventListener('input', updateRecruitingWorkbench)
+    }
+  })
+
+  document.querySelectorAll('[data-recruiting-template]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const templateId = button.dataset.recruitingTemplate
+      const workflowPrompt = RECRUITING_WORKFLOW_TEMPLATES[templateId]
+
+      if (!workflowPrompt) {
+        return
+      }
+
+      saveRecruitingWorkbenchOverride(user.id, {
+        ...getRecruitingWorkbenchState(user.id),
+        workflowPrompt,
+      })
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-recruiting-map-prompt]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const promptIndex = Number.parseInt(button.dataset.recruitingMapPrompt || '', 10)
+      const nextPrompt = recruitingWorkspaceModel.cohortMapPrompts[promptIndex]
+
+      if (!nextPrompt) {
+        return
+      }
+
+      saveRecruitingWorkbenchOverride(user.id, {
+        ...getRecruitingWorkbenchState(user.id),
+        mapQuery: nextPrompt,
+      })
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-recruiting-map-tile]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const selectedMapRegion = button.dataset.recruitingMapTile
+
+      if (!selectedMapRegion) {
+        return
+      }
+
+      saveRecruitingWorkbenchOverride(user.id, {
+        ...getRecruitingWorkbenchState(user.id),
+        selectedMapRegion,
+      })
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-recruiting-command-template]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const templateId = button.dataset.recruitingCommandTemplate
+      const campaignCommand = RECRUITING_COMMAND_TEMPLATES[templateId]
+
+      if (!campaignCommand) {
+        return
+      }
+
+      saveRecruitingWorkbenchOverride(user.id, {
+        ...getRecruitingWorkbenchState(user.id),
+        campaignCommand,
+      })
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-recruiting-wizard-action]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const action = button.dataset.recruitingWizardAction
+      const currentState = getRecruitingWorkbenchState(user.id)
+
+      if (action === 'start') {
+        saveRecruitingWorkbenchOverride(user.id, {
+          ...currentState,
+          campaignWizardActive: true,
+          campaignWizardStep: 0,
+          campaignDashboardRequested: false,
+        })
+        renderApp()
+        return
+      }
+
+      if (action === 'fill_from_command') {
+        const campaignPlan = buildRecruitingCampaignPlanModel(user)
+        saveRecruitingWorkbenchOverride(user.id, {
+          ...currentState,
+          ...buildRecruitingCampaignWizardDefaults(campaignPlan),
+        })
+        renderApp()
+        return
+      }
+
+      if (action === 'back') {
+        saveRecruitingWorkbenchOverride(user.id, {
+          ...currentState,
+          campaignWizardActive: true,
+          campaignWizardStep: Math.max(0, currentState.campaignWizardStep - 1),
+        })
+        renderApp()
+        return
+      }
+
+      if (action === 'next') {
+        saveRecruitingWorkbenchOverride(user.id, {
+          ...currentState,
+          campaignWizardActive: true,
+          campaignWizardStep: Math.min(RECRUITING_CAMPAIGN_WIZARD_STEPS.length - 1, currentState.campaignWizardStep + 1),
+        })
+        renderApp()
+        return
+      }
+
+      if (action === 'request_dashboard') {
+        saveRecruitingWorkbenchOverride(user.id, {
+          ...currentState,
+          campaignDashboardRequested: true,
+          campaignWizardActive: true,
+          campaignWizardStep: RECRUITING_CAMPAIGN_WIZARD_STEPS.length - 1,
+        })
+        renderApp()
+        return
+      }
+
+      if (action === 'reset') {
+        saveRecruitingWorkbenchOverride(user.id, {
+          ...currentState,
+          ...buildRecruitingCampaignWizardDefaults(buildRecruitingCampaignPlanModel(user)),
+          campaignWizardActive: false,
+          campaignDashboardRequested: false,
+          campaignWizardStep: 0,
+        })
+        renderApp()
+      }
+    })
+  })
+
+  document.querySelectorAll('[data-reset-recruiting-workbench]').forEach((button) => {
+    button.addEventListener('click', () => {
+      resetRecruitingWorkbenchOverride(button.dataset.resetRecruitingWorkbench)
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-download-recruiting-workflow="ready"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const exportModel = buildRecruitingWorkflowExportModel(getActiveUser())
+      const blob = new Blob([exportModel.preview], { type: 'application/json;charset=utf-8' })
+      const downloadUrl = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = downloadUrl
+      link.download = exportModel.fileName
+      document.body.append(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 0)
+    })
+  })
+
   document.querySelectorAll('[data-download-ics="ready"]').forEach((button) => {
     button.addEventListener('click', () => {
       const activeCalendarDownload = buildAIRouterExampleViewModel(getActiveUser()).calendarIcsDownload
@@ -5348,6 +8172,52 @@ const renderApp = () => {
       link.click()
       link.remove()
       window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 0)
+    })
+  })
+
+  document.querySelectorAll('[data-lifecycle-simulation-action]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const action = button.dataset.lifecycleSimulationAction
+      const journeyKey = button.dataset.lifecycleJourney
+
+      if (!journeyKey) {
+        return
+      }
+
+      const currentState = getLifecycleSimulationState(user.id, journeyKey)
+
+      if (action === 'run') {
+        saveLifecycleSimulationState(user.id, journeyKey, {
+          hasSimulated: true,
+          promoted: false,
+          runCount: currentState.runCount + 1,
+          lastRunLabel: SIMULATION_RUN_FORMATTER.format(new Date()),
+        })
+        renderApp()
+        return
+      }
+
+      if (action === 'toggle_filter') {
+        saveLifecycleSimulationState(user.id, journeyKey, {
+          filterMode: currentState.filterMode === 'unresolved' ? 'all' : 'unresolved',
+        })
+        renderApp()
+        return
+      }
+
+      if (action === 'promote') {
+        saveLifecycleSimulationState(user.id, journeyKey, {
+          hasSimulated: true,
+          promoted: true,
+        })
+        renderApp()
+        return
+      }
+
+      if (action === 'reset') {
+        resetLifecycleSimulationState(user.id, journeyKey)
+        renderApp()
+      }
     })
   })
 

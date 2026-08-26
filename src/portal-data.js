@@ -600,22 +600,22 @@ export const aiInteractionModel = {
   ],
   aiRouterHandoffSummary: [
     {
-      label: 'Handoff target',
-      value: 'AIRouter `/ai/complete`',
-      note: 'HigherEd should hand conversational turns to AIRouter for provider/model selection while retaining product context and policy boundaries locally.',
+      label: 'Conversation service',
+      value: 'Guided answer engine',
+      note: 'HigherEd should hand conversational turns to the answer service for model choice while retaining product context and policy boundaries locally.',
     },
     {
-      label: 'HigherEd owns',
+      label: 'HigherEd controls',
       value: 'Context + policy',
       note: 'Identity, role scope, visible modules, live student status, and allowed next actions should be assembled before the conversational handoff occurs.',
     },
     {
-      label: 'AIRouter owns',
-      value: 'Model routing',
-      note: 'AIRouter should choose the best provider and model for the turn based on task fit, cost pressure, and preferred modality hints.',
+      label: 'Assistant chooses',
+      value: 'Answer path',
+      note: 'The answer service should choose the best provider and model for the turn based on task fit, cost pressure, and preferred modality hints.',
     },
     {
-      label: 'Safe outputs',
+      label: 'Safe results',
       value: 'Answer + intent',
       note: 'The AI should answer, clarify, and recommend or trigger approved workflows, but not directly mutate high-trust institutional records.',
     },
@@ -677,6 +677,11 @@ export const rulesEngineModel = {
       'Auto-admit, review, or deny based on profile-fit rules',
       'Assign scholarship tier, counselor queue, and next-best outreach action',
       'Calculate yield confidence and late-cycle melt risk for follow-up',
+    ],
+    recruiting: [
+      'Move suspects into the right campaign and promote qualified profiles into prospect cohorts',
+      'Score prospects against the active academic-period rubric and assign the next best recruiter or workflow',
+      'Route geographic cohorts into alumni interview, travel planning, or virtual outreach motions with traceable ownership',
     ],
     registration: [
       'Validate preferred schedule options, then submit the best viable choice in sequence',
@@ -1469,6 +1474,305 @@ export const supportWorkspaceModel = {
   ],
 }
 
+export const recruitingWorkspaceModel = {
+  campaignSummary: [
+    {
+      label: 'Active campaigns',
+      value: '12',
+      note: 'Campaigns can span the current class, next semester, next academic year, or any named academic-calendar period.',
+    },
+    {
+      label: 'Suspects in flow',
+      value: '4,860',
+      note: 'Raw sourced people remain distinct from pre-screened prospects so targeting and outreach can diverge cleanly.',
+    },
+    {
+      label: 'Prospects scored',
+      value: '1,240',
+      note: 'Pre-screened students are scored against the current academic-period admission rubric before deeper pursuit.',
+    },
+    {
+      label: 'Regional handoffs',
+      value: '86',
+      note: 'Cohort slices routed to alumni interview teams, travel plans, or advisor calendars this cycle.',
+    },
+  ],
+  campaignPeriods: [
+    'Current class',
+    'Next semester',
+    'Next academic year',
+    'Academic-calendar custom period',
+  ],
+  actionQueues: [
+    'Suspect lists waiting for source normalization and campaign assignment',
+    'Prospect cohorts needing rubric rescoring for the next academic period',
+    'Regional cohorts ready for recruiter, alumni, or travel-plan handoff',
+    'High-fit prospects with no meeting scheduled and no recent response',
+  ],
+  operatingPrinciples: [
+    'The provost and registrar should jointly control campaign periods, scoring rubrics, and release discipline for recruiter workflows',
+    'Suspects and prospects need different workflow paths because sourced leads are not equivalent to pre-screened students',
+    'Campaigns should support one-to-many targeting across cohorts, workflows, recruiters, and channel plans',
+    'Every academic period can revise the scoring rubric without breaking prior cohort history or decision traceability',
+  ],
+  sampleCampaigns: [
+    {
+      label: 'STEM transfer push',
+      period: 'Next semester',
+      target: '95 deposits',
+      owner: 'Provost + registrar',
+      team: ['2 recruiters', '1 admissions counselor', '4 alumni interviewers'],
+      suspects: 'Community-college lists, inbound inquiries, counselor referrals',
+      prospects: 'Early-decision applicants and high-fit inquiry responders',
+      note: 'Uses transfer-credit fit, geography, and response speed to split travel and virtual pursuit lanes.',
+    },
+    {
+      label: 'Honors yield cohort',
+      period: 'Current class',
+      target: '42 confirmations',
+      owner: 'Registrar-sponsored yield team',
+      team: ['1 recruiter', '2 faculty ambassadors', '6 nearby alumni'],
+      suspects: 'Legacy lists and counselor-nominated seniors',
+      prospects: 'Direct-admit and scholarship-ready applicants',
+      note: 'Subdivides by distance to campus so close prospects get in-person outreach while remote students stay virtual-first.',
+    },
+    {
+      label: 'Health sciences next year',
+      period: 'Academic calendar: Oct-Jan',
+      target: '180 qualified prospects',
+      owner: 'Provost office',
+      team: ['3 recruiters', '2 regional alumni captains'],
+      suspects: 'Purchased source data, event scans, and inbound health-program interest',
+      prospects: 'Students meeting baseline science readiness and aid-eligibility signals',
+      note: 'Weights academic readiness, need, and market distance while feeding travel planning for winter school visits.',
+    },
+  ],
+  suspectSources: [
+    'Purchased or partner lead feeds',
+    'Event scans and counselor lists',
+    'Query-driven institutional lookalike segments',
+    'Geographic or school-based sourcing windows',
+  ],
+  prospectSources: [
+    'Early-decision applicants',
+    'Inbound inquiry responders',
+    'Legacy and alumni-linked students',
+    'Direct-admit eligible students',
+    'Referral or counselor-prioritized candidates',
+  ],
+  suspectWorkflow: [
+    'Normalize source data and assign the person into one or more period-bound campaigns',
+    'Apply light-fit filters such as geography, intended program, and minimum academic indicators',
+    'Promote only qualified people into prospect review instead of sending every suspect into high-touch outreach',
+    'Hand low-confidence suspects to broad nurture campaigns instead of recruiter-owned follow-up',
+  ],
+  prospectWorkflow: [
+    'Score the prospect against the current admission rubric for the active academic period',
+    'Subdivide the cohort by geography, academic fit, channel preference, and meeting readiness',
+    'Assign the slice to a recruiter, a workflow, or a geographically close alumni team',
+    'Create travel plans, appointment holds, and virtual-meeting paths without losing cohort traceability',
+  ],
+  cohortSummary: [
+    {
+      label: 'Scored cohorts',
+      value: '28',
+      note: 'Saved cohort definitions preserve factor weights, period context, and recruiter ownership.',
+    },
+    {
+      label: 'Subdivision rules',
+      value: '14',
+      note: 'Cohorts can split by region, program, fit score, aid profile, or meeting preference before assignment.',
+    },
+    {
+      label: 'Workflow templates',
+      value: '9',
+      note: 'Suspect nurture, prospect outreach, alumni interview, and travel scheduling flows can be reused across campaigns.',
+    },
+    {
+      label: 'Travel routes',
+      value: '17',
+      note: 'Recruiter trips and meeting clusters should be derived from cohort geography and calendar windows.',
+    },
+  ],
+  cohortBuilderSummary: [
+    {
+      label: 'Source families',
+      value: '6',
+      note: 'Paid, inbound, campus-event, legacy, sibling, and prior-interaction sources can all contribute to one cohort.',
+    },
+    {
+      label: 'Deduping stage',
+      value: 'Person + household',
+      note: 'Potential duplicates should collapse into one governed person record before scoring and assignment.',
+    },
+    {
+      label: 'Address quality',
+      value: 'Normalize first',
+      note: 'Map slices should use normalized city, state, postal, and country data instead of raw lead text.',
+    },
+    {
+      label: 'Map mode',
+      value: 'Interactive slice',
+      note: 'Operators should ask map questions in plain language and refine from there.',
+    },
+  ],
+  cohortSourceCards: [
+    {
+      label: 'Paid source data',
+      summary: 'Purchased lists, partner feeds, and paid audience segments.',
+      examples: ['Search partners', 'Testing-list buys', 'Third-party lead exchanges'],
+    },
+    {
+      label: 'Inbound interest',
+      summary: 'Inquiry forms, call-center captures, QR scans, and self-service starts.',
+      examples: ['Request-info forms', 'Web chat captures', 'Program microsites'],
+    },
+    {
+      label: 'Prior interactions',
+      summary: 'Campus visits, sports camps, open houses, fairs, and counselor meetings.',
+      examples: ['Campus visit logs', 'Sports camp rosters', 'Event attendance scans'],
+    },
+    {
+      label: 'Relationship intelligence',
+      summary: 'Legacy, sibling, alumni, donor, and household ties that can influence fit or routing.',
+      examples: ['Legacy flag', 'Sibling currently enrolled', 'Nearby alumni interviewer'],
+    },
+  ],
+  cohortHygieneRules: [
+    'Deduplicate at person and household levels before assigning scores, recruiters, or campaigns.',
+    'Normalize addresses so in-state, out-of-state, and international slices do not depend on messy source text.',
+    'Preserve source lineage so staff can still see whether a prospect came from paid media, inbound inquiry, or a past interaction.',
+    'Keep raw values and normalized values together so operators can audit how a cohort member was included.',
+  ],
+  cohortIntelligenceFactors: [
+    'Previous siblings attended or are currently enrolled',
+    'Legacy student or alumni-linked household',
+    'Local, in-state, out-of-state, or foreign status',
+    'Campus visit, open house, sports camp, or counselor interaction history',
+    'Program affinity, GPA band, and academic readiness',
+    'Need sensitivity, scholarship fit, or aid-likelihood signals',
+  ],
+  cohortMapPrompts: [
+    'Show me on the map where all my male prospects are who have greater than a 3.5 GPA.',
+    'Highlight international prospects interested in nursing who attended a campus visit.',
+    'Find in-state legacy students near upcoming travel stops and split them by recruiter.',
+    'Show sports-camp attendees with no follow-up meeting and group them by metro area.',
+  ],
+  cohortSubdivisionModes: [
+    'By campus or program interest',
+    'By geography and travel radius',
+    'By prospect score band',
+    'By aid sensitivity or legacy signal',
+    'By channel preference: virtual or in-person',
+  ],
+  weightedFactors: [
+    { label: 'Academic fit', weight: '0.34', note: 'Program readiness, rigor, and current rubric thresholds.' },
+    { label: 'Yield likelihood', weight: '0.21', note: 'Response behavior, engagement recency, and offer sensitivity.' },
+    { label: 'Need + aid fit', weight: '0.16', note: 'Financial need, likely packaging range, and institutional priorities.' },
+    { label: 'Geography', weight: '0.11', note: 'Distance, travel efficiency, and alumni-coverage strength.' },
+    { label: 'Legacy / affinity', weight: '0.09', note: 'Family ties, alumni linkage, and warm-network proximity.' },
+    { label: 'Channel readiness', weight: '0.09', note: 'Likelihood of converting through SMS, virtual, or in-person outreach.' },
+  ],
+  trendCloudPrompts: [
+    'Show the weighted factors driving this nursing prospect cohort',
+    'Compare why this prospect slice ranks higher than last semester’s yield cohort',
+    'Explain which features moved a suspect into prospect review this period',
+    'Show a trend cloud for legacy, geography, and response behavior in the Midwest cohort',
+  ],
+  cohortMapPrinciples: [
+    'Map views should inherit the exact same cohort definition used for scoring, routing, and campaign assignment.',
+    'Recruiters should be able to slice the same cohort visually by gender, GPA, residency, legacy, and source family.',
+    'Travel planning, nearby alumni routing, and regional yield analysis should all start from the same map slice.',
+    'A LogMap integration boundary should own map rendering and geospatial interaction while HigherEd owns filters, permissions, and cohort truth.',
+  ],
+  assignmentModes: [
+    'Assign full cohort to recruiter',
+    'Assign cohort slice to workflow',
+    'Hand local slice to alumni interview team',
+    'Generate recruiter travel plan and meetings',
+    'Mix virtual and in-person appointments inside one campaign',
+  ],
+  interviewRoutingRules: [
+    'Use geographic proximity to prefer alumni interviewers for local high-fit prospects',
+    'Prefer virtual meetings when travel efficiency is weak or the student’s availability is narrow',
+    'Allow recruiters to escalate exceptional prospects back to provost or registrar-controlled review',
+    'Preserve recruiter, alumni, and workflow ownership even when a cohort is subdivided multiple times',
+  ],
+  travelPlanningSummary: [
+    {
+      label: 'Open trips',
+      value: '6',
+      note: 'Regional travel plans cluster school visits, alumni meetings, and prospect appointments into one operating plan.',
+    },
+    {
+      label: 'Virtual holds',
+      value: '44',
+      note: 'Prospects not routed into field travel can still receive scheduled virtual meetings and coordinated follow-up.',
+    },
+    {
+      label: 'Nearby alumni pools',
+      value: '23',
+      note: 'Alumni interview teams can accept or decline assigned prospect slices based on geography and availability.',
+    },
+    {
+      label: 'Appointment windows',
+      value: '182',
+      note: 'Meetings should honor academic-calendar timing, recruiter travel windows, and student preference for in-person or virtual sessions.',
+    },
+  ],
+  travelPlanningFlow: [
+    'Split a cohort into geographic tiles before assigning recruiters or alumni teams',
+    'Offer each prospect an appointment mode of in-person or virtual based on local coverage, score, and calendar fit',
+    'Generate travel plans and appointment blocks from the same cohort definition so field work stays synchronized',
+    'Preserve a transcript of outreach and meeting outcomes back on the cohort and person record',
+  ],
+  rubricSummary: [
+    {
+      label: 'Active rubric version',
+      value: '2027 Spring intake',
+      note: 'Prospect scoring should always reference the rubric version active for the target academic period.',
+    },
+    {
+      label: 'Period variants',
+      value: '4',
+      note: 'Different periods can shift weights for academic fit, aid, geography, and institutional strategy.',
+    },
+    {
+      label: 'Manual review band',
+      value: '0.58-0.67',
+      note: 'Borderline prospects should move into staffed review rather than silently disappearing from recruiting focus.',
+    },
+    {
+      label: 'Rescore triggers',
+      value: 'Calendar + rule change',
+      note: 'Prospects should be re-evaluated when the target period changes or the rubric is revised.',
+    },
+  ],
+  rubricVersionRules: [
+    'A scoring rubric belongs to an academic period, not to one timeless admissions policy',
+    'Re-scoring a cohort should preserve the prior rubric result so teams can compare drift over time',
+    'Campaigns targeting a future term can use a different rubric from the current cycle without corrupting historical cohorts',
+    'Rule changes should explain which factor or threshold shifted before recruiters act on a new score band',
+  ],
+  periodRubrics: [
+    {
+      period: 'Current class',
+      emphasis: 'Late-cycle yield and melt prevention',
+      note: 'Weights response behavior and commitment likelihood more heavily than long-range market development.',
+    },
+    {
+      period: 'Next semester',
+      emphasis: 'Seat fill in constrained programs',
+      note: 'Pushes program readiness, transfer fit, and pace-to-start signals up the rubric.',
+    },
+    {
+      period: 'Next academic year',
+      emphasis: 'Portfolio shaping and scholarship strategy',
+      note: 'Allows broader sourcing but scores for mission fit, need, and geographic expansion.' ,
+    },
+  ],
+}
+
 export const enrollmentWorkspaceModel = {
   matriculationSummary: [
     {
@@ -2240,6 +2544,367 @@ export const registrationWorkspaceModel = {
   ],
 }
 
+export const lifecycleWorkflowModel = {
+  workflowStates: ['Draft', 'Simulating', 'Ready to activate', 'Active'],
+  statusStates: [
+    'Prospect',
+    'Applicant',
+    'In review',
+    'More info needed',
+    'Waitlisted',
+    'Offered',
+    'Denied',
+    'Offer accepted',
+    'Offer declined',
+    'Enrolling',
+    'Enrolled',
+    'Registering',
+    'Registered',
+    'Active student',
+  ],
+  branchRules: [
+    'If more information is needed, the student stays in the admissions workflow until the missing items are received and re-reviewed.',
+    'If the student is waitlisted, the application remains active and can move forward later without starting over.',
+    'If the institution denies the application or the student rejects the offer, the current journey closes while preserving history for future recruiting.',
+    'Registration begins only after the student has accepted the offer and is fully enrolled for the term.',
+  ],
+  orchestrationRules: [
+    'Each lifecycle step is its own child workflow with owners, rules, messages, and downstream handoffs.',
+    'A parent journey should promote a child workflow to active only after every expected branch and failure path has been simulated.',
+    'Simulation should cover automated paths, student-driven changes, manual-review escalations, and no-response or timeout outcomes.',
+    'Publishing a new workflow version should preserve prior versions so in-flight students continue on the rules that were active when they entered.',
+  ],
+  simulationChecklist: [
+    'Confirm the happy path, retry path, fallback path, and stop path for each child workflow.',
+    'Verify owner transitions, queued notices, and rule-engine outcomes before activation.',
+    'Test draft changes against term, program, seat, and policy variations without mutating live records.',
+    'Require explicit promotion from draft to active after simulation coverage reaches the institution target.',
+  ],
+  stages: [
+    {
+      id: 'apply',
+      label: 'Apply',
+      owner: 'Student',
+      outcome: 'Application started',
+      note: 'The student responds to recruiting outreach or self-serves into an application path for a term or program.',
+      module: 'Admissions',
+      workflow: {
+        label: 'Application intake workflow',
+        state: 'Ready to activate',
+        coverage: '12 of 12 paths pass in simulation',
+        scenarios: [
+          {
+            label: 'Guided application start',
+            path: 'Prospect responds to outreach and completes intake',
+            result: 'Pass',
+            note: 'Student profile, term, and program intent are captured and routed forward.',
+          },
+          {
+            label: 'Abandoned start',
+            path: 'Student stops before completion',
+            result: 'Prompt again',
+            note: 'Reminder workflow reopens the draft without duplicating the record.',
+          },
+        ],
+      },
+    },
+    {
+      id: 'recruit',
+      label: 'Recruit',
+      owner: 'Recruiting team',
+      outcome: 'Fit and interest shaped',
+      note: 'Recruiting campaigns, counselors, and AI guidance build intent before and during application submission.',
+      module: 'Admissions',
+      workflow: {
+        label: 'Recruiting engagement workflow',
+        state: 'Active',
+        coverage: '9 of 9 paths pass in simulation',
+        scenarios: [
+          {
+            label: 'Qualified prospect nurture',
+            path: 'High-fit student receives tailored outreach',
+            result: 'Pass',
+            note: 'Campaign, counselor, and AI touchpoints stay synchronized.',
+          },
+          {
+            label: 'No-response branch',
+            path: 'Student does not engage after multiple touches',
+            result: 'Recycle cohort',
+            note: 'Prospect remains eligible for later campaigns without losing score history.',
+          },
+        ],
+      },
+    },
+    {
+      id: 'admissions_workflow',
+      label: 'Admissions workflow',
+      owner: 'Admissions',
+      outcome: 'Application reviewed',
+      note: 'Rules, readers, missing-item checks, and program gates determine whether the file can move to decision.',
+      module: 'Admissions',
+      workflow: {
+        label: 'Admissions review workflow',
+        state: 'Simulating',
+        coverage: '14 of 16 paths pass in simulation',
+        scenarios: [
+          {
+            label: 'Complete file review',
+            path: 'Rules and readers clear the application for decisioning',
+            result: 'Pass',
+            note: 'Reader assignments, rubric scoring, and timing targets hold.',
+          },
+          {
+            label: 'Missing transcript branch',
+            path: 'File is incomplete and loops for more information',
+            result: 'Pass',
+            note: 'Student notice, counselor queue, and re-review loop all fire correctly.',
+          },
+          {
+            label: 'Program gate conflict',
+            path: 'Applicant misses a prerequisite or timing requirement',
+            result: 'Needs review',
+            note: 'Manual exception handling still needs sign-off before activation.',
+          },
+        ],
+      },
+    },
+    {
+      id: 'institution_decision',
+      label: 'Institution decision',
+      owner: 'Admissions',
+      outcome: 'Offer, deny, waitlist, or more information needed',
+      note: 'Decisioning returns the institutional outcome, which may continue the workflow or close it.',
+      module: 'Admissions',
+      workflow: {
+        label: 'Decision release workflow',
+        state: 'Draft',
+        coverage: '6 of 10 paths modeled',
+        scenarios: [
+          {
+            label: 'Offer release',
+            path: 'Admit plus scholarship package goes out',
+            result: 'Pass',
+            note: 'Offer packet, acceptance window, and follow-up prompts are ready.',
+          },
+          {
+            label: 'Waitlist release',
+            path: 'Student receives hold status with next-step expectations',
+            result: 'Pass',
+            note: 'Re-entry path to later offer has been proven in simulation.',
+          },
+          {
+            label: 'Denial and appeal path',
+            path: 'Closed decision with preserved history',
+            result: 'Build next',
+            note: 'Appeal and counselor follow-up branches still need simulation.',
+          },
+        ],
+      },
+    },
+    {
+      id: 'student_decision',
+      label: 'Student decision',
+      owner: 'Student',
+      outcome: 'Accept or reject offer',
+      note: 'The student reviews the offer, scholarship, timing, and obligations before choosing whether to move forward.',
+      module: 'Enrollment',
+      workflow: {
+        label: 'Offer response workflow',
+        state: 'Ready to activate',
+        coverage: '8 of 8 paths pass in simulation',
+        scenarios: [
+          {
+            label: 'Offer accepted',
+            path: 'Student commits within the response window',
+            result: 'Pass',
+            note: 'Deposit, identity, and welcome tasks are queued immediately.',
+          },
+          {
+            label: 'Offer declined',
+            path: 'Student rejects the offer',
+            result: 'Pass',
+            note: 'The record closes cleanly and future recruiting eligibility remains intact.',
+          },
+        ],
+      },
+    },
+    {
+      id: 'acknowledge',
+      label: 'Acknowledge',
+      owner: 'Institution',
+      outcome: 'Congratulate or confirm outcome',
+      note: 'The institution acknowledges the student’s choice, celebrates an acceptance, or confirms that the record is closed.',
+      module: 'Enrollment',
+      workflow: {
+        label: 'Acknowledgement workflow',
+        state: 'Active',
+        coverage: '5 of 5 paths pass in simulation',
+        scenarios: [
+          {
+            label: 'Congratulations branch',
+            path: 'Accepted student receives next-step guidance',
+            result: 'Pass',
+            note: 'Tone, timing, and channel preferences are all validated.',
+          },
+          {
+            label: 'Closed outcome branch',
+            path: 'Declined student receives a respectful closure',
+            result: 'Pass',
+            note: 'No downstream enrollment tasks are created.',
+          },
+        ],
+      },
+    },
+    {
+      id: 'enroll',
+      label: 'Enroll',
+      owner: 'Registrar and student',
+      outcome: 'Matriculation begins',
+      note: 'Offer acceptance becomes term-specific matriculation with deposits, identity, readiness, and onboarding tasks.',
+      module: 'Enrollment',
+      workflow: {
+        label: 'Matriculation workflow',
+        state: 'Simulating',
+        coverage: '11 of 13 paths pass in simulation',
+        scenarios: [
+          {
+            label: 'Standard matriculation',
+            path: 'Identity, deposit, and onboarding finish on time',
+            result: 'Pass',
+            note: 'Student moves to enrollment readiness without manual intervention.',
+          },
+          {
+            label: 'Deposit waiver path',
+            path: 'Waiver or sponsorship replaces payment',
+            result: 'Pass',
+            note: 'Finance and registrar records stay aligned.',
+          },
+          {
+            label: 'Identity verification issue',
+            path: 'Student cannot complete identity setup',
+            result: 'Needs review',
+            note: 'Exception queue and recovery timeline need one more simulation pass.',
+          },
+        ],
+      },
+    },
+    {
+      id: 'enrollment_workflow',
+      label: 'Enrollment workflow',
+      owner: 'Enrollment operations',
+      outcome: 'Ready for class registration',
+      note: 'Readiness checks determine whether the student is fully enrolled and permitted to move into registration.',
+      module: 'Enrollment',
+      workflow: {
+        label: 'Enrollment readiness workflow',
+        state: 'Ready to activate',
+        coverage: '10 of 10 paths pass in simulation',
+        scenarios: [
+          {
+            label: 'All-clear release',
+            path: 'Student clears every required readiness item',
+            result: 'Pass',
+            note: 'Registration permission posts immediately.',
+          },
+          {
+            label: 'Hold remains',
+            path: 'Health, finance, or policy hold blocks release',
+            result: 'Pass',
+            note: 'Student sees the hold reason and guided next action.',
+          },
+        ],
+      },
+    },
+    {
+      id: 'register',
+      label: 'Register',
+      owner: 'Student',
+      outcome: 'Schedule requested',
+      note: 'The student selects classes directly or works with AI to generate and adjust schedule options.',
+      module: 'Registration',
+      workflow: {
+        label: 'Schedule request workflow',
+        state: 'Active',
+        coverage: '10 of 10 paths pass in simulation',
+        scenarios: [
+          {
+            label: 'AI schedule draft accepted',
+            path: 'Student chooses option A, B, or C',
+            result: 'Pass',
+            note: 'Selections feed directly into rules validation.',
+          },
+          {
+            label: 'Student edits restrictions',
+            path: 'No Friday or no early classes updates the request',
+            result: 'Pass',
+            note: 'Restrictions persist and the new draft re-enters validation.',
+          },
+        ],
+      },
+    },
+    {
+      id: 'registration_workflow',
+      label: 'Registration workflow',
+      owner: 'Registration rules engine',
+      outcome: 'Seat checks and submission',
+      note: 'Rules, schedule fit, seats, waitlists, restrictions, and approvals determine whether the schedule can be finalized.',
+      module: 'Registration',
+      workflow: {
+        label: 'Rules and submission workflow',
+        state: 'Simulating',
+        coverage: '15 of 17 paths pass in simulation',
+        scenarios: [
+          {
+            label: 'Primary schedule succeeds',
+            path: 'Option A passes rules and seat checks',
+            result: 'Pass',
+            note: 'Submission, notices, and schedule confirmation are ready.',
+          },
+          {
+            label: 'Fallback schedule succeeds',
+            path: 'Option A fails and option B is submitted instead',
+            result: 'Pass',
+            note: 'Student receives SMS progress and the fallback trace is preserved.',
+          },
+          {
+            label: 'No valid schedule remains',
+            path: 'A, B, and C all fail or waitlist',
+            result: 'Needs review',
+            note: 'Advisor escalation and multi-waitlist balancing still need final simulation.',
+          },
+        ],
+      },
+    },
+    {
+      id: 'student_status',
+      label: 'Student status',
+      owner: 'Student system',
+      outcome: 'Registered and active status shown',
+      note: 'The platform publishes the resulting state so the student and staff can see whether the learner is enrolled, registered, waitlisted, or blocked.',
+      module: 'Registration',
+      workflow: {
+        label: 'Status publication workflow',
+        state: 'Ready to activate',
+        coverage: '7 of 7 paths pass in simulation',
+        scenarios: [
+          {
+            label: 'Registered student update',
+            path: 'Confirmed schedule posts to portals and calendars',
+            result: 'Pass',
+            note: 'Student, advisor, and staff views stay synchronized.',
+          },
+          {
+            label: 'Blocked status update',
+            path: 'Hold or waitlist prevents final registration',
+            result: 'Pass',
+            note: 'The status page shows the next best action instead of a dead end.',
+          },
+        ],
+      },
+    },
+  ],
+}
+
 export const recordsWorkspaceModel = {
   recordSummary: [
     {
@@ -2486,28 +3151,35 @@ export const integrationModel = {
       name: 'logmap-channels',
       role: 'Student communication channels',
       summary: 'Supports SMS and voice delivery for conversational student workflows, reminders, and advisor outreach.',
-      moduleIds: ['admissions', 'registration', 'support', 'academics', 'finances', 'student-health'],
+      moduleIds: ['admissions', 'recruiting', 'registration', 'support', 'academics', 'finances', 'student-health'],
       modules: ['Admissions', 'Support', 'Academics', 'Finances'],
+    },
+    {
+      name: 'LogMap',
+      role: 'Recruiting cohort maps',
+      summary: 'Provides geospatial map interactions for cohort slicing, territory review, travel planning, and nearby alumni routing.',
+      moduleIds: ['recruiting'],
+      modules: ['Recruiting', 'Territory planning', 'Travel coordination'],
     },
     {
       name: 'AIRouter',
       role: 'AI model routing',
       summary: 'Provides model selection, routing, and runtime support for AI-assisted student and staff experiences.',
-      moduleIds: ['admissions', 'enrollment', 'registration', 'academics', 'programs', 'records', 'finances', 'support', 'student-health', 'dorms', 'food-plans', 'student-id', 'parking'],
+      moduleIds: ['admissions', 'recruiting', 'enrollment', 'registration', 'academics', 'programs', 'records', 'finances', 'support', 'student-health', 'dorms', 'food-plans', 'student-id', 'parking'],
       modules: ['Student portal', 'Advising', 'Educator support', 'Institutional copilots'],
     },
     {
       name: 'query',
       role: 'Institutional knowledge access',
       summary: 'Exposes institutional knowledge bases for policy answers, search, self-service help, and staff guidance.',
-      moduleIds: ['admissions', 'registration', 'academics', 'programs', 'records', 'support'],
+      moduleIds: ['admissions', 'recruiting', 'registration', 'academics', 'programs', 'records', 'support'],
       modules: ['Support', 'Academics', 'Student Records', 'Help'],
     },
     {
       name: 'GW MCP',
       role: 'External system integration gateway',
       summary: 'Connects the platform to external APIs and line-of-business systems through an MCP-based integration layer.',
-      moduleIds: ['admissions', 'enrollment', 'registration', 'academics', 'people', 'programs', 'records', 'finances', 'support', 'student-health', 'dorms', 'food-plans', 'student-id', 'parking', 'safety', 'operations', 'compliance', 'reports'],
+      moduleIds: ['admissions', 'recruiting', 'enrollment', 'registration', 'academics', 'people', 'programs', 'records', 'finances', 'support', 'student-health', 'dorms', 'food-plans', 'student-id', 'parking', 'safety', 'operations', 'compliance', 'reports'],
       modules: ['ERP', 'SIS', 'HR', 'Finance', 'Library', 'Identity'],
     },
     {
@@ -2528,7 +3200,7 @@ export const integrationModel = {
       name: 'scheduler',
       role: 'Workflow and orchestration',
       summary: 'Handles scheduled jobs, workflow timing, reminders, escalations, and operational automation.',
-      moduleIds: ['admissions', 'enrollment', 'registration', 'academics', 'people', 'programs', 'finances', 'support', 'student-health', 'operations', 'compliance'],
+      moduleIds: ['admissions', 'recruiting', 'enrollment', 'registration', 'academics', 'people', 'programs', 'finances', 'support', 'student-health', 'operations', 'compliance'],
       modules: ['Advising', 'Registration', 'Aid', 'Operations'],
     },
     {
@@ -2942,6 +3614,27 @@ export const pointOfViewCatalog = {
       'Who needs a personal follow-up instead of another automated message?',
     ],
   },
+  'recruiting-lead': {
+    label: 'Recruiting Lead',
+    audience: 'Employee / operator',
+    prompts: [
+      'Which campaigns are under target for the next term?',
+      'Which suspect cohorts should become prospects this week?',
+      'Which recruiter or workflow owns each cohort slice?',
+      'Which local alumni teams can cover these prospects in person?',
+      'What changed when the scoring rubric rolled to the next academic period?',
+    ],
+  },
+  'alumni-interviewer': {
+    label: 'Alumni Interviewer',
+    audience: 'Volunteer / extended team',
+    prompts: [
+      'Which nearby prospects are assigned to me?',
+      'Which appointments are in person vs virtual?',
+      'What context can I see before the meeting?',
+      'How do I return interview notes and disposition safely?',
+    ],
+  },
   provost: {
     label: 'Provost',
     audience: 'Employee / operator',
@@ -3331,6 +4024,23 @@ export const projectTree = [
     access: ['staff', 'educator', 'institution-admin'],
     summary: 'Operational management for people, programs, policies, and reporting.',
     items: [
+      {
+        id: 'recruiting',
+        label: 'Recruiting',
+        access: ['staff', 'institution-admin'],
+        objects: ['person', 'organization'],
+        pointOfViews: ['provost', 'registrar', 'admissions-counselor', 'recruiting-lead', 'alumni-interviewer'],
+        experience: {
+          surface: 'Campaign and cohort workspace',
+          interactionModel: 'Period-based campaigns, cohort scoring, recruiter assignment, and outreach orchestration',
+          intent: 'Run suspect and prospect recruitment operations across academic periods without collapsing sourcing, scoring, and outreach into one generic pipeline.',
+        },
+        strategyContext: {
+          emphasis: 'The provost and registrar should shape campaign periods, scoring rubrics, and recruiting coverage so the institution targets the right students for the right seats at the right time.',
+        },
+        workspaceVariant: 'recruiting',
+        children: ['Campaign periods', 'Prospect cohorts', 'Recruiter routing'],
+      },
       {
         id: 'people',
         label: 'People & Roles',

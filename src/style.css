@@ -206,6 +206,16 @@ select {
   padding: 9px 10px;
 }
 
+.scenario-switch input {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  padding: 9px 10px;
+  font: inherit;
+}
+
 .scenario-summary {
   margin: 16px 0 0;
   display: grid;
@@ -651,8 +661,145 @@ select {
   gap: 12px;
 }
 
+.recruiting-workbench-controls {
+  display: grid;
+  gap: 14px;
+}
+
 .schedule-preference-editor .theme-switch {
   justify-content: space-between;
+}
+
+.recruiting-slider-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.workflow-prompt-editor {
+  display: grid;
+  gap: 12px;
+}
+
+.workflow-prompt-label {
+  font-weight: 600;
+}
+
+.workflow-prompt-editor textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  padding: 12px 14px;
+  font: inherit;
+}
+
+.workflow-template-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.workflow-export-panel {
+  display: grid;
+  gap: 12px;
+}
+
+.lifecycle-simulation-toolbar {
+  gap: 10px;
+}
+
+.simulation-dashboard-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  color: var(--text-soft);
+}
+
+.lifecycle-phase-grid {
+  align-items: stretch;
+}
+
+.lifecycle-phase-card {
+  display: grid;
+  gap: 12px;
+}
+
+.lifecycle-phase-card p {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+.wizard-pill-row {
+  align-items: center;
+}
+
+.active-wizard-pill {
+  background: color-mix(in srgb, var(--accent) 20%, var(--bg));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  color: var(--text);
+}
+
+.campaign-wizard-panel {
+  display: grid;
+  gap: 14px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.json-preview {
+  margin: 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--text-soft);
+  padding: 14px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.contract-schema-grid {
+  margin-top: 4px;
+}
+
+.contract-schema-card p {
+  margin: 0;
+}
+
+.contract-connection-summary {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.contract-connection-summary p {
+  margin: 0;
+}
+
+.range-row {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-elevated);
+}
+
+.range-row span,
+.range-row strong {
+  display: block;
+}
+
+.range-row input {
+  width: 100%;
 }
 
 .toggle-row {
@@ -1006,6 +1153,175 @@ select {
   border: 1px solid var(--border);
   border-radius: 18px;
   padding: 18px;
+}
+
+.route-card p {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+.workflow-step-card p {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+.workflow-step-meta {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.workflow-meta-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.workflow-state-badge {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  padding: 6px 10px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.76rem;
+  line-height: 1;
+}
+
+.workflow-state-draft {
+  border-color: color-mix(in srgb, #f59e0b 55%, var(--border));
+  background: color-mix(in srgb, #f59e0b 16%, var(--bg));
+}
+
+.workflow-state-simulating {
+  border-color: color-mix(in srgb, #6366f1 55%, var(--border));
+  background: color-mix(in srgb, #6366f1 16%, var(--bg));
+}
+
+.workflow-state-ready-to-activate,
+.simulation-result-pass {
+  border-color: color-mix(in srgb, #10b981 55%, var(--border));
+  background: color-mix(in srgb, #10b981 16%, var(--bg));
+}
+
+.workflow-state-active {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg));
+}
+
+.lifecycle-simulation-card {
+  display: grid;
+  gap: 10px;
+}
+
+.lifecycle-simulation-card p {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+.simulation-result-prompt-again,
+.simulation-result-recycle-cohort,
+.simulation-result-needs-review,
+.simulation-result-build-next {
+  border-color: color-mix(in srgb, #ef4444 28%, var(--border));
+}
+
+.simulation-result-prompt-again,
+.simulation-result-recycle-cohort {
+  border-color: color-mix(in srgb, #f59e0b 32%, var(--border));
+  background: linear-gradient(180deg, color-mix(in srgb, #f59e0b 10%, var(--bg-elevated)) 0%, var(--panel) 100%);
+}
+
+.simulation-result-needs-review,
+.simulation-result-build-next {
+  background: linear-gradient(180deg, color-mix(in srgb, #ef4444 10%, var(--bg-elevated)) 0%, var(--panel) 100%);
+}
+
+.simulation-result-prompt-again,
+.simulation-result-recycle-cohort,
+.simulation-result-needs-review,
+.simulation-result-build-next,
+.simulation-result-pass {
+  color: var(--text);
+}
+
+.trend-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.recruiting-map-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.recruiting-map-tile {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 18px;
+  background: linear-gradient(180deg, var(--bg-elevated) 0%, var(--panel) 100%);
+  text-align: left;
+  cursor: pointer;
+}
+
+.recruiting-map-tile:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
+}
+
+.recruiting-map-tile.active {
+  border-color: color-mix(in srgb, var(--accent) 62%, var(--border));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.recruiting-map-tile span {
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.recruiting-map-tile strong {
+  font-size: 2rem;
+  letter-spacing: -0.04em;
+}
+
+.recruiting-map-tile p {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+.recruiting-map-tile-high {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+}
+
+.recruiting-map-tile-medium {
+  border-color: color-mix(in srgb, #6366f1 28%, var(--border));
+}
+
+.recruiting-map-tile-low {
+  border-color: color-mix(in srgb, #10b981 28%, var(--border));
+}
+
+.trend-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text-soft);
+  padding: 10px 14px;
+  line-height: 1;
 }
 
 .finance-card h4 {

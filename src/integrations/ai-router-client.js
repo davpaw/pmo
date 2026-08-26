@@ -1,7 +1,10 @@
 import {
-  AI_ROUTER_EXAMPLE_RESPONSE_BODY,
+  buildAIRouterCurlExample,
   buildAIRouterContext,
   buildAIRouterRequest,
+  buildAIRouterResponse,
+  getAIRouterOperationContract,
+  normalizeAIRouterResponse,
 } from '../contracts/ai-router.js'
 
 const ROLE_VISIBLE_MODULES = {
@@ -134,8 +137,48 @@ export const deriveWorkflowHints = (task = 'general_guidance', user = {}) => {
   return ['Answer clearly and route to the right next step when needed']
 }
 
+export const deriveAIRouterOperation = (task = 'general_guidance') => {
+  if (['registration_guidance', 'waitlist_offer_review'].includes(task)) {
+    return 'student_schedule_support'
+  }
+
+  if (['billing_help', 'advising_intake'].includes(task)) {
+    return 'student_case_triage'
+  }
+
+  return 'student_guidance_complete'
+}
+
+export const getAIRouterRuntimeConfig = () => {
+  const apiBaseUrl = import.meta.env.VITE_AIROUTER_API_BASE_URL || ''
+  const enabled = import.meta.env.VITE_AIROUTER_ENABLED === 'true'
+  const endpointPath = import.meta.env.VITE_AIROUTER_ENDPOINT_PATH || '/ai/complete'
+  const authScheme = import.meta.env.VITE_AIROUTER_AUTH_SCHEME || 'Bearer'
+  const authToken = import.meta.env.VITE_AIROUTER_API_TOKEN || ''
+
+  return {
+    enabled,
+    apiBaseUrl,
+    endpointPath,
+    authScheme,
+    authToken,
+    endpoint: apiBaseUrl ? `${apiBaseUrl.replace(/\/$/, '')}${endpointPath}` : endpointPath,
+    mode: enabled && apiBaseUrl ? 'live' : 'mock',
+    authConfigured: Boolean(authToken),
+  }
+}
+
+const buildAIRouterArtifactState = (requestedArtifacts = [], availableArtifacts = {}) => {
+  return requestedArtifacts.reduce((result, artifactKey) => ({
+    ...result,
+    [artifactKey]: availableArtifacts[artifactKey] ? 'included' : 'pending',
+  }), {})
+}
+
 export const buildSampleStudentAIRouterPayload = (user = {}, options = {}) => {
   const task = options.task || deriveAIRouterTaskForStudent(user)
+  const operation = options.operation || deriveAIRouterOperation(task)
+  const operationContract = getAIRouterOperationContract(operation)
   const visibleModules = options.visibleModules || getVisibleModulesForUser(user)
   const allowedActions = options.allowedActions || deriveAllowedActions(task, user)
   const workflowHints = options.workflowHints || deriveWorkflowHints(task, user)
@@ -153,6 +196,7 @@ export const buildSampleStudentAIRouterPayload = (user = {}, options = {}) => {
   })
 
   return buildAIRouterRequest({
+    operation,
     systemPrompt: 'You are the HigherEd student assistant. Stay within student-visible context, explain clearly, and do not directly commit institutional changes.',
     history: [{ role: 'user', content: question }],
     task,
@@ -162,6 +206,7 @@ export const buildSampleStudentAIRouterPayload = (user = {}, options = {}) => {
     dailySpend: options.dailySpend ?? 18.2,
     dailyBudget: options.dailyBudget ?? 40,
     context,
+    requestedArtifacts: options.requestedArtifacts || operationContract.requestedArtifacts,
   })
 }
 
@@ -895,25 +940,113 @@ export const buildSampleStudentAIRouterResponse = (request = {}, user = {}) => {
   const selectedProvider = request.preferredModel === 'voice-optimized'
     ? 'openai:gpt-realtime'
     : 'openai:gpt-5.6-terra'
+  const operation = request.operation || deriveAIRouterOperation(request.task)
+  const operationContract = getAIRouterOperationContract(operation)
   const action = pickIntentAction(request)
   const intentType = action === 'general_answer' ? 'answer_only' : 'workflow_recommendation'
+  const answerText = buildStudentAnswerText(request, user)
 
-  return {
-    ...AI_ROUTER_EXAMPLE_RESPONSE_BODY,
-    text: buildStudentAnswerText(request, user),
+  return buildAIRouterResponse({
+    operation,
+    text: answerText,
     provider,
-    selected_provider: selectedProvider,
+    selectedProvider,
+    reason: `Scenario-aware ${request.task || 'student'} support with governed HigherEd context and low-latency response behavior.`,
     route: {
-      reason: `Scenario-aware ${request.task || 'student'} support with governed HigherEd context and low-latency response behavior.`,
       task: request.task || 'general_guidance',
       fallback_used: false,
     },
-    fallback_used: false,
+    fallbackUsed: false,
+    requestedArtifacts: request.requestedArtifacts || operationContract.requestedArtifacts,
+    artifacts: buildAIRouterArtifactState(request.requestedArtifacts || operationContract.requestedArtifacts, {
+      student_answer: answerText,
+      intent: true,
+      schedule_guidance: operation === 'student_schedule_support' ? true : null,
+      handoff_recommendation: operation === 'student_case_triage' ? action : null,
+    }),
     intent: {
       type: intentType,
       action: intentType === 'answer_only' ? null : action,
       confidence: user.roles?.length ? 'high' : 'medium',
       needs_clarification: false,
     },
+  })
+}
+
+export const buildAIRouterTurnModel = (user = {}, options = {}) => {
+  const requestBody = buildSampleStudentAIRouterPayload(user, options)
+  const responseBody = buildSampleStudentAIRouterResponse(requestBody, user)
+  const operation = requestBody.operation || deriveAIRouterOperation(requestBody.task)
+  const operationContract = getAIRouterOperationContract(operation)
+  const clientConfig = getAIRouterRuntimeConfig()
+
+  return {
+    operation,
+    operationContract,
+    clientConfig,
+    requestBody,
+    responseBody,
+    response: normalizeAIRouterResponse(responseBody),
+    curlExample: buildAIRouterCurlExample({ body: requestBody }),
+  }
+}
+
+export const invokeAIRouterTurn = async ({
+  requestBody,
+  user = {},
+  signal,
+  fetchImpl = globalThis.fetch,
+  fallbackToMock = true,
+} = {}) => {
+  const clientConfig = getAIRouterRuntimeConfig()
+  const fallbackResponseBody = buildSampleStudentAIRouterResponse(requestBody, user)
+
+  if (!clientConfig.enabled || !clientConfig.apiBaseUrl || typeof fetchImpl !== 'function') {
+    return {
+      mode: 'mock',
+      endpoint: clientConfig.endpoint,
+      requestBody,
+      responseBody: fallbackResponseBody,
+      response: normalizeAIRouterResponse(fallbackResponseBody),
+    }
+  }
+
+  const headers = {
+    'Content-Type': 'application/json',
+  }
+
+  if (clientConfig.authConfigured) {
+    headers.Authorization = `${clientConfig.authScheme} ${clientConfig.authToken}`
+  }
+
+  try {
+    const transportResponse = await fetchImpl(clientConfig.endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(requestBody),
+      signal,
+    })
+    const responseBody = await transportResponse.json()
+
+    return {
+      mode: 'live',
+      endpoint: clientConfig.endpoint,
+      requestBody,
+      responseBody,
+      response: normalizeAIRouterResponse(responseBody),
+    }
+  } catch (error) {
+    if (!fallbackToMock) {
+      throw error
+    }
+
+    return {
+      mode: 'mock-fallback',
+      endpoint: clientConfig.endpoint,
+      error: error instanceof Error ? error.message : String(error),
+      requestBody,
+      responseBody: fallbackResponseBody,
+      response: normalizeAIRouterResponse(fallbackResponseBody),
+    }
   }
 }
