@@ -18,6 +18,7 @@ import {
   buildMarketCircleCampaignWizardDefaults,
 } from './integrations/marketcircle-client.js'
 import { buildLogMapCohortViewModel } from './integrations/logmap-client.js'
+import { syncCampusIncidentToJira } from './integrations/jira-client.js'
 import {
   academicsWorkspaceModel,
   aiInteractionModel,
@@ -4446,6 +4447,7 @@ const buildCampusMapAnswer = (state = campusMapState, campusModel = getCampusVis
 
   if (selectedIncident) {
     const incidentMeta = buildCampusIncidentJiraMetadata(selectedIncident)
+  const jiraSyncModel = syncCampusIncidentToJira(selectedIncident)
 
     return {
       title: selectedIncident.title,
@@ -4455,11 +4457,13 @@ const buildCampusMapAnswer = (state = campusMapState, campusModel = getCampusVis
         `Location: ${selectedIncident.location}`,
         `Jira sync: ${incidentMeta.issueKey} • ${incidentMeta.syncStatus}`,
         `Dispatch: ${incidentMeta.dispatchStatus} • ${incidentMeta.dispatchOwner}`,
+        `Jira endpoint: ${jiraSyncModel.response.mode === 'live' ? jiraSyncModel.response.endpoint : 'mock mode'}`,
       ],
       list: [
         { label: 'What happened', value: selectedIncident.summary },
         { label: 'Jira ticket', value: `${incidentMeta.issueKey} • ${incidentMeta.project}` },
         { label: 'Dispatch', value: `${incidentMeta.dispatchOwner} • ${incidentMeta.dispatchStatus}` },
+        { label: 'Sync payload', value: jiraSyncModel.response.message },
         { label: 'Comms', value: selectedIncident.comms.join(' • ') },
         { label: 'People involved', value: selectedIncident.people.join(' • ') },
       ],
@@ -4552,6 +4556,7 @@ const renderCampusMapVisualizer = () => {
     : []
   const selectedIncident = filteredIncidents.find((incident) => incident.id === state.selectedIncidentId) || filteredIncidents[0] || null
   const incidentMeta = selectedIncident ? buildCampusIncidentJiraMetadata(selectedIncident) : null
+  const jiraSyncModel = selectedIncident ? syncCampusIncidentToJira(selectedIncident) : null
   const answer = buildCampusMapAnswer(state, campusModel)
   const schoolOptions = Object.entries(CAMPUS_SCHOOL_PRESETS)
     .map(([key, config]) => `<option value="${key}" ${state.campusKey === key ? 'selected' : ''}>${config.label}</option>`)
@@ -4659,6 +4664,10 @@ const renderCampusMapVisualizer = () => {
           <div class="campus-incident-dispatch-item">
             <strong>Owner</strong>
             <span>${incidentMeta.dispatchOwner} • ETA ${incidentMeta.dispatchEta}</span>
+          </div>
+          <div class="campus-incident-dispatch-item">
+            <strong>Jira payload</strong>
+            <span>${jiraSyncModel.response.mode === 'live' ? jiraSyncModel.response.endpoint : 'mock mode'} • ${jiraSyncModel.response.message}</span>
           </div>
           ${incidentMeta.linkedTickets.length ? `
             <div class="campus-incident-dispatch-item">
