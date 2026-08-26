@@ -12,5 +12,8 @@
   },
   "devDependencies": {
     "vite": "^8.2.2"
+  },
+  "dependencies": {
+    "ripgrep": "^0.3.1"
   }
 }

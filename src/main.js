@@ -32,6 +32,8 @@ import {
   financeModel,
   financeWorkspaceModel,
   foodPlanWorkspaceModel,
+  friendCourseSharingModel,
+  friendCourseSharingChannelModel,
   globalPlatformModel,
   integrationModel,
   institutionDomainModel,
@@ -76,8 +78,84 @@ const STORAGE_KEYS = {
   scheduleEdits: 'highered-schedule-edits',
   recruitingWorkbench: 'highered-recruiting-workbench',
   lifecycleSimulations: 'highered-lifecycle-simulations',
+  friendShare: 'highered-friend-share-state',
+  friendShareLog: 'highered-friend-share-log',
+  friendAi: 'highered-friend-ai-state',
 }
 const TIME_WINDOW_OPTIONS = ['8:00 AM', '9:00 AM', '9:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '12:00 PM', '1:30 PM', '5:30 PM', '6:00 PM', '6:30 PM', '8:00 PM']
+
+const getFriendShareState = () => {
+  try {
+    return JSON.parse(window.localStorage.getItem(STORAGE_KEYS.friendShare) || '{}')
+  } catch {
+    return {}
+  }
+}
+
+const saveFriendShareState = (nextState) => {
+  window.localStorage.setItem(STORAGE_KEYS.friendShare, JSON.stringify(nextState))
+}
+
+const getFriendAiState = () => {
+  try {
+    return JSON.parse(window.localStorage.getItem(STORAGE_KEYS.friendAi) || '{}')
+  } catch {
+    return {}
+  }
+}
+
+const saveFriendAiState = (nextState) => {
+  window.localStorage.setItem(STORAGE_KEYS.friendAi, JSON.stringify(nextState))
+}
+
+const getFriendShareLog = () => {
+  try {
+    return JSON.parse(window.localStorage.getItem(STORAGE_KEYS.friendShareLog) || '[]')
+  } catch {
+    return []
+  }
+}
+
+const saveFriendShareLog = (nextEntries) => {
+  window.localStorage.setItem(STORAGE_KEYS.friendShareLog, JSON.stringify(nextEntries))
+}
+
+const logFriendShareStatus = (status, context = {}) => {
+  const entry = {
+    status,
+    timestamp: new Date().toISOString(),
+    ...context,
+  }
+  const log = [entry, ...getFriendShareLog()].slice(0, 20)
+  saveFriendShareLog(log)
+  console.info(`[friend-share] ${status}`, entry)
+}
+
+const getFriendCourseAnswer = (user) => {
+  const question = getFriendAiState().question || 'Which classes are my friends taking?'
+  const confirmedMembers = friendCourseSharingModel.friendGroups
+    .flatMap((group) => group.members.filter((member) => member.consent === 'SMS confirmed' && member.overlap))
+
+  if (!confirmedMembers.length) {
+    return 'No confirmed peer overlaps are visible yet. Request a friend confirmation by SMS to compare your schedule and find shared courses.'
+  }
+
+  const sections = confirmedMembers
+    .map((member) => `${member.name} is in ${member.classes.join(', ')}`)
+    .join('; ')
+
+  return `Based on your confirmed friend groups, ${question.toLowerCase()} Your current overlap is strongest with ${sections}. That makes it easy to coordinate on ${confirmedMembers[0].classes[0]} and ${confirmedMembers[0].classes[1]} before registration.`
+}
+
+const buildFriendShareChannelPayload = ({ targetName, phone, code, status = 'sent' }) => ({
+  ...friendCourseSharingChannelModel.examplePayload,
+  status,
+  recipient: phone,
+  target: targetName,
+  code,
+  purpose: `One-time consent for peer course visibility with ${targetName}`,
+  channelSystem: friendCourseSharingChannelModel.channelSystem,
+})
 const NUMBER_FORMAT = new Intl.NumberFormat('en-US')
 const SIMULATION_RUN_FORMATTER = new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -574,6 +652,7 @@ const CAMPUS_MAP_DEFAULTS = {
   selectedIncidentId: null,
   incidentSeverity: 'all',
   queryText: CAMPUS_VISUALIZER_MODEL.defaultQuery || 'Show me where Joe Smith is on campus',
+  lastJiraSyncByIncident: {},
 }
 const readCampusMapState = () => {
   const stored = window.localStorage.getItem('highered-campus-map-state')
@@ -2320,6 +2399,71 @@ const renderScheduleBEditEditor = (user) => {
         <span>Add evening lab at 7:00 PM</span>
       </label>
       <button type="button" class="secondary-button" data-reset-schedule-edits="${user.id}">Reset Schedule B draft</button>
+    </div>
+  `
+}
+
+const renderFriendCourseAssistant = (user) => {
+  const friendAiState = getFriendAiState()
+  const question = friendAiState.question || 'Which classes are my friends taking?'
+  const reply = friendAiState.answer || getFriendCourseAnswer(user)
+
+  return `
+    <div class="safety-assistant-chat">
+      <div class="safety-assistant-message assistant">
+        <span>AI assistant</span>
+        <p>${reply}</p>
+      </div>
+      <div class="safety-assistant-message operator">
+        <span>Student</span>
+        <p>${question}</p>
+      </div>
+    </div>
+    <div class="friend-assistant-input">
+      <input type="text" data-friend-ai-question value="${question}" aria-label="Ask which friends are in the same classes" />
+      <button type="button" class="secondary-button selected" data-friend-ai-submit>Ask assistant</button>
+    </div>
+  `
+}
+
+const renderFriendShareModal = () => {
+  const state = getFriendShareState()
+
+  if (!state.isOpen) {
+    return ''
+  }
+
+  const visibleStatus = ['queued', 'sent'].includes((state.status || 'queued').toLowerCase())
+    ? (state.status || 'queued').toLowerCase()
+    : 'queued'
+  const channelPayload = buildFriendShareChannelPayload({
+    targetName: state.name || 'friend group',
+    phone: state.phone || '+1 (412) 555-0142',
+    code: state.code || '483921',
+    status: visibleStatus,
+  })
+
+  return `
+    <div class="friend-share-modal" role="dialog" aria-modal="true" aria-label="SMS confirmation">
+      <div class="friend-share-panel">
+        <p class="eyebrow">${friendCourseSharingChannelModel.channelSystem} · ${friendCourseSharingChannelModel.channel}</p>
+        <h3>Confirm course visibility for ${state.name || 'friend group'}</h3>
+        <p>We’ll send a one-time code to ${state.phone || '+1 (412) 555-0142'} before sharing course overlap.</p>
+        <div class="friend-share-code">${state.code || '483921'}</div>
+        <div class="friend-share-channel-box">
+          <strong>SMS consent payload</strong>
+          <small>${channelPayload.eventType} · ${visibleStatus}</small>
+          <span>${channelPayload.recipient}</span>
+        </div>
+        <label class="friend-code-input">
+          <span>Enter SMS code</span>
+          <input type="text" data-friend-code-input value="" placeholder="483921" />
+        </label>
+        <div class="course-catalog-actions">
+          <button type="button" class="secondary-button selected" data-friend-confirm>Confirm</button>
+          <button type="button" class="secondary-button" data-close-friend-share>Cancel</button>
+        </div>
+      </div>
     </div>
   `
 }
@@ -4558,6 +4702,22 @@ const renderCampusMapVisualizer = () => {
   const incidentMeta = selectedIncident ? buildCampusIncidentJiraMetadata(selectedIncident) : null
   const jiraSyncModel = selectedIncident ? syncCampusIncidentToJira(selectedIncident) : null
   const answer = buildCampusMapAnswer(state, campusModel)
+  const dispatchQueue = (campusModel.incidents || []).filter((incident) => Boolean(incident.dispatch)).map((incident) => {
+    const metadata = buildCampusIncidentJiraMetadata(incident)
+    const lastSyncedAt = state.lastJiraSyncByIncident?.[incident.id]
+
+    return {
+      id: incident.id,
+      title: incident.title,
+      issueKey: metadata.issueKey,
+      status: metadata.dispatchStatus,
+      owner: metadata.dispatchOwner,
+      eta: metadata.dispatchEta,
+      priority: metadata.priority,
+      isSelected: selectedIncident?.id === incident.id,
+      lastSyncedAt,
+    }
+  })
   const schoolOptions = Object.entries(CAMPUS_SCHOOL_PRESETS)
     .map(([key, config]) => `<option value="${key}" ${state.campusKey === key ? 'selected' : ''}>${config.label}</option>`)
     .join('')
@@ -4676,6 +4836,10 @@ const renderCampusMapVisualizer = () => {
             </div>
           ` : ''}
         </div>
+        <div class="campus-incident-actions-row">
+          <button type="button" class="secondary-button" data-campus-jira-sync="${selectedIncident.id}">Sync to Jira</button>
+          <button type="button" class="secondary-button" data-campus-jira-open="${selectedIncident.id}">Open issue</button>
+        </div>
         <div class="campus-incident-action-list">
           ${selectedIncident.actions.map((action) => `
             <div class="campus-incident-action-item">
@@ -4695,6 +4859,29 @@ const renderCampusMapVisualizer = () => {
               </div>
               <em>${step.status}</em>
             </div>
+          `).join('')}
+        </div>
+      </div>
+    `
+    : ''
+
+  const dispatchQueueHtml = dispatchQueue.length
+    ? `
+      <div class="campus-dispatch-board">
+        <div class="campus-dispatch-header">
+          <p class="eyebrow">Dispatch board</p>
+          <h4>Jira-linked response queue</h4>
+        </div>
+        <div class="campus-dispatch-list">
+          ${dispatchQueue.map((item) => `
+            <button type="button" class="campus-dispatch-item ${item.isSelected ? 'selected' : ''}" data-campus-incident-id="${item.id}">
+              <div>
+                <strong>${item.title}</strong>
+                <span>${item.issueKey} • ${item.status}</span>
+              </div>
+              <em>${item.owner} • ETA ${item.eta}</em>
+              ${item.lastSyncedAt ? `<small>Last synced ${new Date(item.lastSyncedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</small>` : ''}
+            </button>
           `).join('')}
         </div>
       </div>
@@ -4765,6 +4952,7 @@ const renderCampusMapVisualizer = () => {
               ${answer.list.map((item) => `<div><strong>${item.label}</strong><span>${item.value}</span></div>`).join('')}
             </div>
             ${incidentDetailHtml}
+            ${dispatchQueueHtml}
           </div>
         </div>
       </div>
@@ -6255,6 +6443,46 @@ const renderAcademicsWorkspace = (section, item, user) => {
   const planningPolicyHtml = renderListItems(academicsWorkspaceModel.planningPolicies)
   const educatorToolHtml = renderListItems(academicsWorkspaceModel.educatorTools)
   const catalogSignalHtml = renderListItems(academicsWorkspaceModel.catalogSignals)
+  const peerQuestionHtml = renderListItems(friendCourseSharingModel.studentQuestions)
+  const peerTrustHtml = renderListItems(friendCourseSharingModel.trustModel)
+  const friendAiHtml = renderFriendCourseAssistant(user)
+  const peerShareCardsHtml = friendCourseSharingModel.friendGroups
+    .map(
+      (group) => `
+        <article class="catalog-card peer-course-card">
+          <div class="object-card-top">
+            <h4>${group.name}</h4>
+            <span>${group.status}</span>
+          </div>
+          <div class="friend-overlap-row">
+            ${group.overlap.map((course) => `<span class="payment-pill">${course}</span>`).join('')}
+          </div>
+          <div class="friend-member-list">
+            ${group.members
+              .map(
+                (member) => `
+                  <div class="friend-member-row">
+                    <div>
+                      <strong>${member.name}</strong>
+                      <small>${member.program}</small>
+                    </div>
+                    <div class="friend-member-meta">
+                      <span>${member.consent}</span>
+                      ${member.overlap ? '<em>Same course overlap</em>' : '<em>No overlap</em>'}
+                    </div>
+                  </div>
+                `,
+              )
+              .join('')}
+          </div>
+          <div class="course-catalog-actions">
+            <button type="button" class="secondary-button selected" data-friend-share-action="request" data-friend-share-target="${group.id}" data-friend-share-name="${group.name}">Request access</button>
+            <button type="button" class="secondary-button" data-friend-share-action="share" data-friend-share-target="${group.id}" data-friend-share-name="${group.name}">Share my classes</button>
+          </div>
+        </article>
+      `,
+    )
+    .join('')
   const catalogFacetHtml = renderPillRow(courseCatalogModel.searchFacets)
   const catalogAttributeHtml = renderPillRow(courseCatalogModel.sectionAttributes)
   const versioningHtml = renderListItems(courseCatalogModel.versioningPrinciples)
@@ -6313,6 +6541,69 @@ const renderAcademicsWorkspace = (section, item, user) => {
     surface: item.experience.surface,
     primaryPovs: 'New Student, Returning Student',
   })
+  const catalogCourses = courseCatalogModel.getCatalogCoursesForUser(user)
+  const periodPills = renderPillRow(courseCatalogModel.academicPeriods.map((period) => period.label))
+  const catalogVersionHtml = courseCatalogModel.catalogVersions
+    .map(
+      (version) => `
+        <article class="catalog-card">
+          <div class="object-card-top">
+            <h4>${version.label}</h4>
+            <span>${version.id}</span>
+          </div>
+          <p>${version.summary}</p>
+          <small>${new Date(version.timestamp).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${version.updatedBy}</small>
+        </article>
+      `,
+    )
+    .join('')
+  const catalogCardsHtml = catalogCourses
+    .map(
+      (course) => `
+        <article class="catalog-card course-catalog-card">
+          <div class="object-card-top">
+            <h4>${course.code}</h4>
+            <span>${course.status}</span>
+          </div>
+          <h5>${course.title}</h5>
+          <div class="course-catalog-meta">
+            <span>${course.subject}</span>
+            <span>${course.credits} credits</span>
+            <span>${course.format}</span>
+          </div>
+          <p>${course.notes}</p>
+          <div class="course-catalog-detail-grid">
+            <div><strong>Instructor</strong><span>${course.instructor}</span></div>
+            <div><strong>Schedule</strong><span>${course.schedule}</span></div>
+            <div><strong>Seats</strong><span>${course.seats} open</span></div>
+            <div><strong>Version</strong><span>${course.version}</span></div>
+          </div>
+          <div class="course-catalog-tags">
+            ${course.tags.map((tag) => `<span>${tag}</span>`).join('')}
+          </div>
+          <div class="course-catalog-actions">
+            <button type="button" class="secondary-button selected">Add</button>
+            <button type="button" class="secondary-button">Replace</button>
+            <button type="button" class="secondary-button">Different time</button>
+          </div>
+        </article>
+      `,
+    )
+    .join('')
+  const coverageCardsHtml = courseCatalogModel.coverageViews
+    .map(
+      (view) => `
+        <article class="catalog-card">
+          <div class="object-card-top">
+            <h4>${view.subject}</h4>
+            <span>${view.coverage}</span>
+          </div>
+          <p><strong>${view.enrollment}</strong> section usage</p>
+          <p>${view.note}</p>
+        </article>
+      `,
+    )
+    .join('')
 
   return `
     <section class="domain-hero module-hero academics-hero">
@@ -6366,6 +6657,81 @@ const renderAcademicsWorkspace = (section, item, user) => {
       title: 'Reusable progress-resolution engine',
       context: 'Resolve student progress using the same ordered-rule approach, but aim it at requirement satisfaction, eligibility, and intervention triggers instead of pricing.',
     })}
+
+    <section class="panel academics-workspace-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Peer course visibility</p>
+          <h3>Students ask: “Which classes are my friends taking?”</h3>
+        </div>
+      </div>
+      <div class="info-grid module-grid">
+        <div class="panel academics-panel-block">
+          <h3>Student use cases</h3>
+          <ul class="policy-list compact-policy-list">${peerQuestionHtml}</ul>
+        </div>
+        <div class="panel academics-panel-block">
+          <h3>Permission model</h3>
+          <ul class="policy-list compact-policy-list">${peerTrustHtml}</ul>
+        </div>
+      </div>
+      <div class="catalog-grid compact-catalog-grid">
+        ${peerShareCardsHtml}
+      </div>
+      <div class="panel academics-panel-block peer-assistant-panel">
+        <h3>AI answer in conversation</h3>
+        ${friendAiHtml}
+      </div>
+    </section>
+
+    <section class="panel academics-workspace-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Course catalog</p>
+          <h3>Versioned, time-aware course options for the right student</h3>
+        </div>
+      </div>
+      <div class="course-catalog-toolbar">
+        <div class="course-catalog-search">
+          <label>Search catalog</label>
+          <input type="text" value="${user.academicProfile?.program || 'Nursing'} focus" aria-label="Search catalog" />
+        </div>
+        <div class="course-catalog-filters">
+          ${periodPills}
+        </div>
+      </div>
+      <div class="info-grid module-grid">
+        <div class="panel academics-panel-block">
+          <h3>Eligible student list</h3>
+          <div class="catalog-grid compact-catalog-grid">
+            ${catalogCardsHtml}
+          </div>
+        </div>
+        <div class="panel academics-panel-block">
+          <h3>Catalog versioning</h3>
+          <div class="catalog-grid compact-catalog-grid">
+            ${catalogVersionHtml}
+          </div>
+        </div>
+      </div>
+      <div class="info-grid module-grid">
+        <div class="panel academics-panel-block">
+          <h3>Coverage &amp; capacity</h3>
+          <div class="catalog-grid compact-catalog-grid">
+            ${coverageCardsHtml}
+          </div>
+        </div>
+        <div class="panel academics-panel-block">
+          <h3>Student task patterns</h3>
+          <ul class="policy-list compact-policy-list">
+            <li>Replace a class at the same time or with a different instructor.</li>
+            <li>Drop/add only if the replacement keeps the major sequence valid.</li>
+            <li>Use a suggested list instead of exposing the entire catalog.</li>
+            <li>Expose whole-catalog views only to deans, provosts, and schedulers.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
 
     <section class="panel academics-workspace-panel">
       <div class="section-heading">
@@ -7104,6 +7470,21 @@ const renderSafetyWorkspace = (section, item, user) => {
     surface: item.experience.surface,
     primaryPovs: 'School Nurse, Resident Advisor, Registrar',
   })
+  const assistantConversation = [
+    { speaker: 'AI assistant', text: 'A suspicious package near the Student Union requires containment and a campus-wide notification check. I’ve already mapped the likely notification audience and dispatch owner.' },
+    { speaker: 'Operator', text: 'Confirm the nearby building exits and tell me who needs the alert.' },
+    { speaker: 'AI assistant', text: 'Alert the union staff, nearby residence staff, and campus police. Prepare a message for affected students and the building manager, then route to issue review.' },
+  ]
+  const notificationCards = [
+    { label: 'Security alert', detail: 'Hillman Library door access anomaly • Sent to desk staff and patrol', time: '2 min ago' },
+    { label: 'Dispatch update', detail: 'Campus police unit 4 assigned to suspicious package • ETA 6 min', time: '3 min ago' },
+    { label: 'Comms ready', detail: 'Student union notification draft approved and queued for SMS + browser push', time: '5 min ago' },
+  ]
+  const issueAssistanceCards = [
+    { title: 'Guided issue summary', action: 'Open case', note: 'Answer: what happened, who was notified, how the response is progressing' },
+    { title: 'Notification assistance', action: 'Draft alert', note: 'Prepare building, staff, and student-facing messages with the right urgency' },
+    { title: 'Disposition review', action: 'Escalate', note: 'Check risk, severity, and whether follow-up or leadership approval is required' },
+  ]
 
   return `
     <section class="domain-hero module-hero safety-hero">
@@ -7119,14 +7500,59 @@ const renderSafetyWorkspace = (section, item, user) => {
 
     <section class="info-grid module-grid">
       <div class="panel safety-panel-block">
+        <h3>AI-assisted incident response</h3>
+        <div class="safety-assistant-chat">
+          ${assistantConversation.map((message) => `
+            <div class="safety-assistant-message ${message.speaker === 'AI assistant' ? 'assistant' : 'operator'}">
+              <span>${message.speaker}</span>
+              <p>${message.text}</p>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div class="panel safety-panel-block">
+        <h3>Transaction-ready notifications</h3>
+        <div class="safety-notification-stack">
+          ${notificationCards.map((card) => `
+            <div class="safety-notification-card">
+              <strong>${card.label}</strong>
+              <p>${card.detail}</p>
+              <small>${card.time}</small>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </section>
+
+    <section class="info-grid module-grid">
+      <div class="panel safety-panel-block">
+        <h3>Issue assistance</h3>
+        <div class="safety-issue-grid">
+          ${issueAssistanceCards.map((card) => `
+            <article class="safety-issue-card">
+              <h4>${card.title}</h4>
+              <p>${card.note}</p>
+              <button type="button" class="secondary-button selected">${card.action}</button>
+            </article>
+          `).join('')}
+        </div>
+      </div>
+      <div class="panel safety-panel-block">
         <h3>Response modes</h3>
         <p>${item.operationsContext.emphasis}</p>
         ${modeHtml}
       </div>
+    </section>
+
+    <section class="info-grid module-grid">
       <div class="panel safety-panel-block">
         <h3>Response signals</h3>
         ${signalHtml}
         ${workspaceSummaryHtml}
+      </div>
+      <div class="panel safety-panel-block">
+        <h3>Case routing overview</h3>
+        <ul class="policy-list compact-policy-list">${queueHtml}</ul>
       </div>
     </section>
 
@@ -8543,6 +8969,7 @@ const renderApp = () => {
   const visibleSections = getVisibleProjectTree(user)
   const currentRoute = getCurrentRoute()
   const { sectionId, itemId, childIndex } = parseRoute(currentRoute)
+  const friendShareModalHtml = renderFriendShareModal()
   const content = currentRoute === 'overview'
     ? renderOverview()
     : childIndex !== null
@@ -8624,6 +9051,7 @@ const renderApp = () => {
         </header>
 
         ${content}
+        ${friendShareModalHtml}
       </main>
     </div>
   `
@@ -8641,6 +9069,85 @@ const renderApp = () => {
     themeSelect.value = currentTheme
     themeSelect.addEventListener('change', (event) => applyTheme(event.target.value))
   }
+
+  document.querySelectorAll('[data-friend-share-action]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const nextState = {
+        ...getFriendShareState(),
+        isOpen: true,
+        target: button.dataset.friendShareTarget,
+        name: button.dataset.friendShareName || 'friend group',
+        phone: '+1 (412) 555-0142',
+        code: '483921',
+        status: 'queued',
+      }
+      logFriendShareStatus('queued', {
+        target: button.dataset.friendShareTarget || 'friend group',
+        name: button.dataset.friendShareName || 'friend group',
+        channel: friendCourseSharingChannelModel.channel,
+      })
+      saveFriendShareState(nextState)
+      renderApp()
+    })
+  })
+
+  const closeFriendShareModal = () => {
+    const state = getFriendShareState()
+    if (state.isOpen && state.status !== 'verified') {
+      logFriendShareStatus('revoked', {
+        target: state.target || state.name || 'friend group',
+        name: state.name || 'friend group',
+        reason: 'cancelled_by_user',
+      })
+    }
+    saveFriendShareState({})
+    renderApp()
+  }
+
+  document.querySelectorAll('[data-close-friend-share]').forEach((button) => {
+    button.addEventListener('click', closeFriendShareModal)
+  })
+
+  document.querySelectorAll('[data-friend-confirm]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const input = document.querySelector('[data-friend-code-input]')
+      const state = getFriendShareState()
+      const enteredCode = (input?.value || '').trim()
+
+      if (!enteredCode || enteredCode !== (state.code || '483921')) {
+        return
+      }
+
+      saveFriendAiState({
+        question: 'Which classes are my friends taking?',
+        answer: `Confirmed by SMS. Your study circle is now visible: Ava Chen and Riya Patel overlap in NUR-301, while Elena Cruz and Noah Kim share BIO-220 and STAT-200. Those are the best peers to coordinate with before registration.`,
+      })
+      const nextState = {
+        ...getFriendShareState(),
+        status: 'verified',
+        isOpen: false,
+      }
+      logFriendShareStatus('verified', {
+        target: nextState.target || nextState.name || 'friend group',
+        name: nextState.name || 'friend group',
+        channel: friendCourseSharingChannelModel.channel,
+        codeValidated: true,
+      })
+      saveFriendShareState(nextState)
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-friend-ai-submit]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const input = document.querySelector('[data-friend-ai-question]')
+      const question = (input?.value || 'Which classes are my friends taking?').trim() || 'Which classes are my friends taking?'
+      const answer = getFriendCourseAnswer({ academicProfile: user.academicProfile })
+
+      saveFriendAiState({ question, answer })
+      renderApp()
+    })
+  })
 
   if (scenarioSelect) {
     scenarioSelect.value = user.id
@@ -8867,6 +9374,41 @@ const renderApp = () => {
         incidentSeverity: nextSeverity,
       })
       renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-campus-jira-sync]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const incidentId = button.dataset.campusJiraSync
+
+      if (!incidentId) {
+        return
+      }
+
+      const nextSyncMap = {
+        ...(campusMapState.lastJiraSyncByIncident || {}),
+        [incidentId]: new Date().toISOString(),
+      }
+
+      saveCampusMapState({
+        ...campusMapState,
+        lastJiraSyncByIncident: nextSyncMap,
+      })
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-campus-jira-open]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const incidentId = button.dataset.campusJiraOpen
+      const matchingIncident = (CAMPUS_VISUALIZER_MODEL.incidents || []).find((incident) => incident.id === incidentId)
+
+      if (!matchingIncident) {
+        return
+      }
+
+      const metadata = buildCampusIncidentJiraMetadata(matchingIncident)
+      window.alert(`${metadata.issueKey} • ${metadata.project} • ${metadata.status}`)
     })
   })
 

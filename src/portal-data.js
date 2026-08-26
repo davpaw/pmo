@@ -195,7 +195,18 @@ export const sampleUsers = [
   },
 ]
 
-export const sampleUser = sampleUsers[4]
+const sampleUserBase = sampleUsers[4]
+
+const sampleUserAcademicProfile = {
+  program: 'Nursing',
+  year: 2,
+  completedCourses: ['PSY-101'],
+}
+
+export const sampleUser = {
+  ...sampleUserBase,
+  academicProfile: sampleUserAcademicProfile,
+}
 
 const sampleStudentAIRouterRequest = buildSampleStudentAIRouterPayload(sampleUser)
 
@@ -3500,6 +3511,71 @@ export const schedulingModel = {
   calendarDimensions: ['Term dates', 'Holiday closures', 'Add/drop windows', 'Exam periods', 'Census deadlines'],
 }
 
+export const friendCourseSharingModel = {
+  studentQuestions: [
+    'Which classes are my friends taking?',
+    'Who in my group is in the same lab or lecture?',
+    'Can I compare schedules with my study circle before I register?',
+    'Who is taking the same writing-heavy course and can we coordinate?',
+  ],
+  trustModel: [
+    'Friend visibility is opt-in and one-to-one, not a public feed of all classmates.',
+    'A friend must confirm a one-time SMS code before their course list appears in another student’s view.',
+    'Shared data is filtered to overlap and schedule fit, not a full calendar dump.',
+    'Students can revoke sharing at any time without disrupting course enrollment.',
+  ],
+  friendGroups: [
+    {
+      id: 'nursing-crew',
+      name: 'Nursing 2026 Crew',
+      status: '3 shared / 5 members',
+      overlap: ['NUR-301', 'BIO-220', 'STAT-200'],
+      members: [
+        { name: 'Ava Chen', program: 'Nursing', consent: 'SMS confirmed', classes: ['NUR-301', 'BIO-220'], overlap: true },
+        { name: 'Marcus Lee', program: 'Pre-Nursing', consent: 'Awaiting SMS', classes: ['BIO-220', 'STAT-200'], overlap: true },
+        { name: 'Riya Patel', program: 'Nursing', consent: 'SMS confirmed', classes: ['NUR-301', 'ENG-215'], overlap: true },
+        { name: 'Jonah Brooks', program: 'Biology', consent: 'Blocked', classes: ['BIO-220'], overlap: false },
+      ],
+    },
+    {
+      id: 'study-squad',
+      name: 'Science Core Study Squad',
+      status: '2 shared / 4 members',
+      overlap: ['BIO-220', 'STAT-200'],
+      members: [
+        { name: 'Elena Cruz', program: 'Nursing', consent: 'SMS confirmed', classes: ['BIO-220', 'STAT-200'], overlap: true },
+        { name: 'Noah Kim', program: 'Public health', consent: 'SMS confirmed', classes: ['STAT-200', 'ENG-215'], overlap: true },
+        { name: 'Cora Smith', program: 'Biology', consent: 'Pending request', classes: ['BIO-220'], overlap: true },
+        { name: 'David Ross', program: 'Psychology', consent: 'Hidden', classes: ['PSY-101'], overlap: false },
+      ],
+    },
+  ],
+}
+
+export const friendCourseSharingChannelModel = {
+  channel: 'SMS',
+  channelSystem: 'logmap-channels',
+  eventType: 'course_overlap_consent',
+  statusFlow: ['queued', 'sent', 'verified', 'revoked'],
+  messages: {
+    request: 'Confirm that you want to share your course overlap with {friendName}. Reply with {code} to approve access.',
+    success: 'Course-overlap visibility is now enabled for {friendName}.',
+    revoked: 'Course-overlap visibility has been revoked for {friendName}.',
+  },
+  examplePayload: {
+    channel: 'SMS',
+    system: 'logmap-channels',
+    eventType: 'course_overlap_consent',
+    direction: 'outbound',
+    status: 'sent',
+    recipient: '+1 (412) 555-0142',
+    purpose: 'One-time consent for peer course visibility',
+    code: '483921',
+    target: 'Ava Chen',
+    expiresAt: '2026-08-26T18:00:00Z',
+  },
+}
+
 export const courseCatalogModel = {
   searchFacets: ['Subject', 'Program', 'Level', 'Difficulty', 'Duration', 'Delivery type', 'Instructor', 'Open seats', 'Waitlist status'],
   versioningPrinciples: [
@@ -3540,7 +3616,174 @@ export const courseCatalogModel = {
     'Instructor teaching load',
     'Room utilization timeline',
   ],
+  academicPeriods: [
+    { id: '2026-fall', label: 'Fall 2026', status: 'Registration open', timestamp: '2026-08-26T09:15:00Z', note: 'Default registration window for continuing students.' },
+    { id: '2027-spring', label: 'Spring 2027', status: 'Planning window', timestamp: '2026-08-26T09:15:00Z', note: 'Catalog version frozen for graduation tracking.' },
+    { id: '2027-summer', label: 'Summer 2027', status: 'Draft', timestamp: '2026-08-26T09:15:00Z', note: 'Schedule under review by departments.' },
+  ],
+  catalogVersions: [
+    { id: 'v2026.08.26', label: 'Catalog v2026.08.26', timestamp: '2026-08-26T09:15:00Z', updatedBy: 'Registrar office', summary: 'Updated nursing sequence, lab scheduling, and general education cross-listings.' },
+    { id: 'v2026.08.12', label: 'Catalog v2026.08.12', timestamp: '2026-08-12T12:40:00Z', updatedBy: 'Curriculum committee', summary: 'Adjusted prerequisites and section capacity for BIO and NUR offerings.' },
+  ],
+  coverageViews: [
+    { subject: 'Nursing', enrollment: '92%', coverage: 'Priority path', note: 'High enrollment demand near upper-division sequence.' },
+    { subject: 'Biology', enrollment: '74%', coverage: 'Healthy capacity', note: 'Strong general-ed and lab availability.' },
+    { subject: 'Psychology', enrollment: '68%', coverage: 'Healthy capacity', note: 'Recommended for student support minors and elective flexibility.' },
+    { subject: 'Writing', enrollment: '81%', coverage: 'Tight but open', note: 'Required composition sections remain competitive.' },
+  ],
+  catalogCourses: [
+    {
+      id: 'NUR-301',
+      code: 'NUR-301',
+      title: 'Foundations of Nursing Practice',
+      subject: 'Nursing',
+      credits: 3,
+      format: 'In person',
+      schedule: 'Mon/Wed 9:00 AM-10:15 AM',
+      instructor: 'Dr. Rivera',
+      seats: 18,
+      waitlist: 4,
+      status: 'Open',
+      level: 'Junior',
+      academicPeriod: '2026-fall',
+      version: 'v2026.08.26',
+      programEligibility: ['Nursing', 'Pre-Nursing'],
+      notes: 'Required for BSN progression. Includes clinical readiness lab orientation.',
+      replaceActions: ['Replace with same course', 'Same-time section', 'Different instructor'],
+      requiredFor: ['Nursing major'],
+      tags: ['required', 'lab', 'first-year-major'],
+    },
+    {
+      id: 'NUR-330',
+      code: 'NUR-330',
+      title: 'Health Assessment and Diagnostics',
+      subject: 'Nursing',
+      credits: 4,
+      format: 'Hybrid',
+      schedule: 'Tue/Thu 11:00 AM-12:30 PM',
+      instructor: 'Dr. Nguyen',
+      seats: 12,
+      waitlist: 2,
+      status: 'Limited seats',
+      level: 'Junior',
+      academicPeriod: '2026-fall',
+      version: 'v2026.08.26',
+      programEligibility: ['Nursing'],
+      notes: 'Includes simulation lab and competency check. Preferred for second-year BSN students.',
+      replaceActions: ['Same class, different time', 'Drop/add with lab', 'Different instructor'],
+      requiredFor: ['Nursing major'],
+      tags: ['required', 'lab', 'simulation'],
+    },
+    {
+      id: 'BIO-220',
+      code: 'BIO-220',
+      title: 'Human Physiology',
+      subject: 'Biology',
+      credits: 4,
+      format: 'In person',
+      schedule: 'Mon/Wed/Fri 10:00 AM-10:50 AM',
+      instructor: 'Prof. Sinclair',
+      seats: 24,
+      waitlist: 6,
+      status: 'Open',
+      level: 'Sophomore',
+      academicPeriod: '2026-fall',
+      version: 'v2026.08.26',
+      programEligibility: ['Nursing', 'Pre-Nursing', 'Biology'],
+      notes: 'Required prerequisite for upper-division clinical sequence and recommended for health science tracks.',
+      replaceActions: ['Replace with same class', 'Different lab section', 'Drop/add alternate lab'],
+      requiredFor: ['Nursing major', 'Biology major'],
+      tags: ['prerequisite', 'science'],
+    },
+    {
+      id: 'STAT-200',
+      code: 'STAT-200',
+      title: 'Statistics for Health Sciences',
+      subject: 'Statistics',
+      credits: 3,
+      format: 'Online + recitation',
+      schedule: 'Tue/Thu 1:30 PM-2:45 PM',
+      instructor: 'Dr. Patel',
+      seats: 30,
+      waitlist: 9,
+      status: 'Open',
+      level: 'Sophomore',
+      academicPeriod: '2026-fall',
+      version: 'v2026.08.26',
+      programEligibility: ['Nursing', 'Pre-Nursing', 'Public health', 'All students'],
+      notes: 'Counts as quantitative reasoning and supports nursing evidence-based practice requirements.',
+      replaceActions: ['Same class, different time', 'Different instructor', 'Online section'],
+      requiredFor: ['Nursing major', 'General education'],
+      tags: ['gen-ed', 'quantitative'],
+    },
+    {
+      id: 'PSY-101',
+      code: 'PSY-101',
+      title: 'Introduction to Psychology',
+      subject: 'Psychology',
+      credits: 3,
+      format: 'In person',
+      schedule: 'Tue/Thu 3:00 PM-4:15 PM',
+      instructor: 'Prof. Evans',
+      seats: 26,
+      waitlist: 3,
+      status: 'Open',
+      level: 'Freshman',
+      academicPeriod: '2026-fall',
+      version: 'v2026.08.26',
+      programEligibility: ['All students', 'Nursing'],
+      notes: 'Widely accepted as humanities and social science elective and supports behavioral health foundations.',
+      replaceActions: ['Same class, different time', 'Different instructor', 'Different modality'],
+      requiredFor: ['General education'],
+      tags: ['gen-ed', 'elective'],
+    },
+    {
+      id: 'ENG-215',
+      code: 'ENG-215',
+      title: 'Writing for Health Professions',
+      subject: 'Writing',
+      credits: 3,
+      format: 'Hybrid',
+      schedule: 'Wed 12:00 PM-2:30 PM',
+      instructor: 'Dr. Ali',
+      seats: 20,
+      waitlist: 7,
+      status: 'Open',
+      level: 'Junior',
+      academicPeriod: '2026-fall',
+      version: 'v2026.08.26',
+      programEligibility: ['Nursing', 'All students'],
+      notes: 'Recommended for professional communication and patient education documentation.',
+      replaceActions: ['Same class, different section', 'Different instructor', 'Drop/add alternate writing course'],
+      requiredFor: ['General education', 'Nursing major'],
+      tags: ['writing', 'gen-ed'],
+    },
+  ],
+  getCatalogCoursesForUser(user = {}) {
+    const program = user.academicProfile?.program || 'Nursing'
+    const year = user.academicProfile?.year || 2
+    const completedCourses = new Set(user.academicProfile?.completedCourses || ['BIO-114', 'PSY-101'])
+
+    return courseCatalogModel.catalogCourses.filter((course) => {
+      const isEligibleProgram =
+        course.programEligibility.includes('All students') ||
+        course.programEligibility.includes(program) ||
+        course.programEligibility.includes('Pre-Nursing') && program === 'Nursing'
+
+      const matchesLevel = !course.level || course.level === 'Freshman' ||
+        (course.level === 'Sophomore' && year >= 2) ||
+        (course.level === 'Junior' && year >= 3) ||
+        (course.level === 'Senior' && year >= 4)
+
+      const isRequired = course.requiredFor.includes(`${program} major`) || course.requiredFor.includes('General education')
+      const alreadyCompleted = completedCourses.has(course.code)
+
+      return isEligibleProgram && matchesLevel && !alreadyCompleted && (isRequired || course.tags.includes('gen-ed') || program === 'Nursing')
+    })
+  },
 }
+
+const defaultSampleUser = sampleUsers[4]
 
 export const pointOfViewCatalog = {
   applicant: {
