@@ -132,6 +132,377 @@ const RECRUITING_SOURCE_CONFIG = {
   interaction: { label: 'Past interactions', volumeBias: 0.68, qualityBias: 1.08, complexityBias: 0.92 },
   relationship: { label: 'Relationship intelligence', volumeBias: 0.44, qualityBias: 1.18, complexityBias: 0.72 },
 }
+const CAMPUS_VISUALIZER_BASE = {
+  schoolName: 'University of Pittsburgh',
+  mainCampusName: 'Oakland',
+  branchLabel: 'Pennsylvania branch campuses',
+  defaultQuery: 'Show me where Joe Smith is on campus',
+  views: [
+    { value: 'country', label: 'Country' },
+    { value: 'state', label: 'State' },
+    { value: 'radius', label: 'Campus radius' },
+    { value: 'campus', label: 'On campus' },
+  ],
+  queryModes: [
+    { value: 'text', label: 'Text' },
+    { value: 'voice', label: 'Voice' },
+    { value: 'direct', label: 'Direct UI' },
+  ],
+  cohorts: [
+    { value: 'all', label: 'All active cohorts' },
+    { value: 'prospects', label: 'Prospects with offers' },
+    { value: 'students', label: 'Current students' },
+    { value: 'international', label: 'International students' },
+  ],
+  zones: {
+    campus: [
+      { label: 'Oakland Core', style: 'north', buildings: ['Hillman Library', 'Cathedral of Learning'] },
+      { label: 'Academic District', style: 'science', buildings: ['Sennott Square', 'Posvar Hall'] },
+      { label: 'South Oakland', style: 'student', buildings: ['Student Union', 'Petersen Event Center'] },
+      { label: 'Oakland East', style: 'research', buildings: ['Biomedical Science Tower', 'Pitt Research Center'] },
+      { label: 'West Oakland', style: 'living', buildings: ['Residence Hall', 'Oakland Commons'] },
+    ],
+    radius: [
+      { label: '0-5mi', style: 'near' },
+      { label: '5-10mi', style: 'mid' },
+      { label: '10-25mi', style: 'out' },
+      { label: '25+mi', style: 'far' },
+    ],
+    state: [
+      { label: 'Oakland, PA', style: 'cali' },
+      { label: 'Johnstown', style: 'texas' },
+      { label: 'Greensburg', style: 'florida' },
+      { label: 'Bradford', style: 'ny' },
+      { label: 'Erie', style: 'us' },
+      { label: 'Harrisburg', style: 'uk' },
+    ],
+    country: [
+      { label: 'United States', style: 'us' },
+      { label: 'Pennsylvania', style: 'ca' },
+      { label: 'Ohio', style: 'uk' },
+      { label: 'Maryland', style: 'in' },
+    ],
+  },
+}
+
+const CAMPUS_SCHOOL_PRESETS = {
+  pitt: {
+    label: 'University of Pittsburgh',
+    schoolName: 'University of Pittsburgh',
+    mainCampusName: 'Oakland',
+    branchLabel: 'Pennsylvania branch campuses',
+    defaultQuery: 'Show me where Joe Smith is on campus',
+    presets: [
+      'Show me where Joe Smith is on the University of Pittsburgh Oakland campus',
+      'Show me all Pitt prospects who have offers that haven\'t accepted',
+      'Where are the international students within 10 miles of the Oakland campus?',
+      'Show me all admitted students in Pennsylvania branch campuses',
+    ],
+      people: [
+      { name: 'Joe Smith', location: 'Hillman Library', zone: 'Oakland Core', status: 'On campus', x: 68, y: 30 },
+      { name: 'Ava Patel', location: 'Admissions Center', zone: 'Oakland West', status: 'Offer pending', x: 38, y: 28 },
+      { name: 'Malik Rivers', location: 'Student Union', zone: 'South Oakland', status: 'Offer pending', x: 52, y: 62 },
+      { name: 'Elena Gomez', location: 'Sennott Square', zone: 'Academic District', status: 'Registered student', x: 75, y: 64 },
+      { name: 'Shreya Chen', location: 'Posvar Hall', zone: 'Oakland East', status: 'International student', x: 82, y: 48 },
+    ],
+    incidents: [
+      {
+        id: 'incident-1',
+        title: 'Access control alert',
+        type: 'Security',
+        location: 'Hillman Library',
+        x: 66,
+        y: 32,
+        severity: 'medium',
+        summary: 'A door sensor reported an unauthorized access attempt near Hillman Library after hours.',
+        status: 'Active investigation',
+        comms: ['Security desk notified', 'Library staff SMS sent', 'Patrol dispatched to east entrance'],
+        people: ['Jordan Lee • Campus police', 'Alex Morgan • Library supervisor', 'Joe Smith • Person of interest'],
+        actions: [
+          { label: 'Dispatch', owner: 'Campus police', status: 'Completed' },
+          { label: 'Notify', owner: 'Library staff', status: 'Completed' },
+          { label: 'Document', owner: 'Security lead', status: 'In progress' },
+        ],
+        timeline: [
+          { phase: 'Alert triggered', time: '9:14 PM', status: 'Completed' },
+          { phase: 'Verified entry anomaly', time: '9:17 PM', status: 'Completed' },
+          { phase: 'Patrol response', time: '9:21 PM', status: 'In progress' },
+          { phase: 'Case review', time: 'Pending', status: 'Queued' },
+        ],
+      },
+      {
+        id: 'incident-2',
+        title: 'Suspicious package',
+        type: 'Safety',
+        location: 'Student Union',
+        x: 50,
+        y: 60,
+        severity: 'high',
+        summary: 'A suspicious unattended package was identified near the Student Union entry and isolated by campus safety.',
+        status: 'Containment in progress',
+        comms: ['Campus safety alert issued', 'Evacuation recommendation for adjacent lobby', 'Building manager notified'],
+        people: ['Malik Rivers • Student at entry', 'Dana Ortiz • Student union manager', 'Renee Price • Security lead'],
+        actions: [
+          { label: 'Contain', owner: 'Safety team', status: 'Completed' },
+          { label: 'Notify', owner: 'Student union staff', status: 'Completed' },
+          { label: 'Escalate', owner: 'Security lead', status: 'In progress' },
+        ],
+        timeline: [
+          { phase: 'Package identified', time: '10:02 AM', status: 'Completed' },
+          { phase: 'Area secured', time: '10:05 AM', status: 'Completed' },
+          { phase: 'Explosive screening check', time: '10:10 AM', status: 'In progress' },
+          { phase: 'Resolution review', time: 'Pending', status: 'Queued' },
+        ],
+      },
+      {
+        id: 'incident-3',
+        title: 'Medical response',
+        type: 'Health',
+        location: 'Posvar Hall',
+        x: 82,
+        y: 48,
+        severity: 'low',
+        summary: 'A student reported dizziness in the lobby and was triaged by campus health services.',
+        status: 'Resolved and monitored',
+        comms: ['EMS notified', 'Student support SMS sent', 'Residence coordinator updated'],
+        people: ['Shreya Chen • Student', 'Dr. Wilson • Campus health', 'Tariq Shah • Building monitor'],
+        actions: [
+          { label: 'Assess', owner: 'Health services', status: 'Completed' },
+          { label: 'Notify', owner: 'Residence coordinator', status: 'Completed' },
+          { label: 'Document', owner: 'Case manager', status: 'Completed' },
+        ],
+        timeline: [
+          { phase: 'Symptom reported', time: '8:40 AM', status: 'Completed' },
+          { phase: 'Assessment and treatment', time: '8:44 AM', status: 'Completed' },
+          { phase: 'Parent notified', time: '8:48 AM', status: 'Completed' },
+          { phase: 'Follow-up check', time: '2:00 PM', status: 'Queued' },
+        ],
+      },
+      {
+        id: 'incident-4',
+        title: 'Vehicle checkpoint',
+        type: 'Traffic',
+        location: 'Oakland East',
+        x: 74,
+        y: 68,
+        severity: 'medium',
+        summary: 'Traffic enforcement flagged an unregistered vehicle entering a restricted service lane near Oakland East.',
+        status: 'Checkpoint active',
+        comms: ['Parking office informed', 'Security patrol rerouted', 'Vehicle owner contacted'],
+        people: ['Alicia Green • Parking services', 'Omar Flores • Security officer', 'Marcus Hill • Driver'],
+        actions: [
+          { label: 'Stop', owner: 'Traffic unit', status: 'Completed' },
+          { label: 'Notify', owner: 'Parking services', status: 'Completed' },
+          { label: 'Clear', owner: 'Security officer', status: 'In progress' },
+        ],
+        timeline: [
+          { phase: 'Vehicle flagged', time: '7:15 AM', status: 'Completed' },
+          { phase: 'Checkpoint established', time: '7:18 AM', status: 'Completed' },
+          { phase: 'Driver contact', time: '7:22 AM', status: 'In progress' },
+          { phase: 'Closure review', time: 'Pending', status: 'Queued' },
+        ],
+      },
+    ],
+    groupResults: [
+      { name: 'Ava Patel', cohort: 'Offer pending', location: 'Admissions Center' },
+      { name: 'Malik Rivers', cohort: 'Offer pending', location: 'Student Union' },
+      { name: 'Sofia Nguyen', cohort: 'Offer pending', location: 'Pittsburgh campus hub' },
+      { name: 'Darius Cole', cohort: 'Offer pending', location: 'Academic District' },
+      { name: 'Leah Moore', cohort: 'Offer pending', location: 'Oakland East' },
+    ],
+    zones: {
+      campus: [
+        { label: 'Oakland Core', style: 'north', buildings: ['Hillman Library', 'Cathedral of Learning'] },
+        { label: 'Academic District', style: 'science', buildings: ['Sennott Square', 'Posvar Hall'] },
+        { label: 'South Oakland', style: 'student', buildings: ['Student Union', 'Petersen Event Center'] },
+        { label: 'Oakland East', style: 'research', buildings: ['Biomedical Science Tower', 'Pitt Research Center'] },
+        { label: 'West Oakland', style: 'living', buildings: ['Residence Hall', 'Oakland Commons'] },
+      ],
+      radius: [
+        { label: '0-5mi', style: 'near' },
+        { label: '5-10mi', style: 'mid' },
+        { label: '10-25mi', style: 'out' },
+        { label: '25+mi', style: 'far' },
+      ],
+      state: [
+        { label: 'Oakland, PA', style: 'cali' },
+        { label: 'Johnstown', style: 'texas' },
+        { label: 'Greensburg', style: 'florida' },
+        { label: 'Bradford', style: 'ny' },
+        { label: 'Erie', style: 'us' },
+        { label: 'Harrisburg', style: 'uk' },
+      ],
+      country: [
+        { label: 'United States', style: 'us' },
+        { label: 'Pennsylvania', style: 'ca' },
+        { label: 'Ohio', style: 'uk' },
+        { label: 'Maryland', style: 'in' },
+      ],
+    },
+  },
+  michigan: {
+    label: 'University of Michigan',
+    schoolName: 'University of Michigan',
+    mainCampusName: 'Ann Arbor',
+    branchLabel: 'Regional campuses',
+    defaultQuery: 'Show me where Alex Lee is on campus',
+    presets: [
+      'Show me where Alex Lee is on the University of Michigan Ann Arbor campus',
+      'Show me which Michigan applicants have pending offers',
+      'Where are the international students around Ann Arbor?',
+      'Show me admitted students across Michigan campuses',
+    ],
+    people: [
+      { name: 'Alex Lee', location: 'Hatcher Library', zone: 'Central Campus', status: 'On campus', x: 58, y: 38 },
+      { name: 'Priya Shah', location: 'North Hall', zone: 'North Campus', status: 'Offer pending', x: 72, y: 28 },
+      { name: 'Noah Kim', location: 'Michigan Union', zone: 'South Campus', status: 'Offer pending', x: 46, y: 62 },
+      { name: 'Leila Hassan', location: 'Engineering Center', zone: 'North Campus', status: 'Registered student', x: 78, y: 52 },
+      { name: 'Mateo Silva', location: 'Ross School', zone: 'Central Campus', status: 'International student', x: 62, y: 52 },
+    ],
+    groupResults: [
+      { name: 'Priya Shah', cohort: 'Offer pending', location: 'North Hall' },
+      { name: 'Noah Kim', cohort: 'Offer pending', location: 'Michigan Union' },
+      { name: 'Mia Torres', cohort: 'Offer pending', location: 'Central Campus' },
+      { name: 'Ezra Jones', cohort: 'Offer pending', location: 'Engineering Center' },
+      { name: 'Amina Yusuf', cohort: 'Offer pending', location: 'South Campus' },
+    ],
+    zones: {
+      campus: [
+        { label: 'Central Campus', style: 'north', buildings: ['Hatcher Library', 'Angell Hall'] },
+        { label: 'North Campus', style: 'science', buildings: ['Engineering Center', 'School of Music'] },
+        { label: 'South Campus', style: 'student', buildings: ['Michigan Union', 'Medical Center'] },
+        { label: 'East Campus', style: 'research', buildings: ['Research Labs', 'North Hall'] },
+        { label: 'West Campus', style: 'living', buildings: ['Residence Hall', 'Northwood'] },
+      ],
+      radius: [
+        { label: '0-5mi', style: 'near' },
+        { label: '5-10mi', style: 'mid' },
+        { label: '10-20mi', style: 'out' },
+        { label: '20+mi', style: 'far' },
+      ],
+      state: [
+        { label: 'Ann Arbor, MI', style: 'cali' },
+        { label: 'Detroit', style: 'texas' },
+        { label: 'Flint', style: 'florida' },
+        { label: 'Grand Rapids', style: 'ny' },
+        { label: 'Kalamazoo', style: 'us' },
+        { label: 'Lansing', style: 'uk' },
+      ],
+      country: [
+        { label: 'United States', style: 'us' },
+        { label: 'Michigan', style: 'ca' },
+        { label: 'Illinois', style: 'uk' },
+        { label: 'Ohio', style: 'in' },
+      ],
+    },
+  },
+  pennState: {
+    label: 'Penn State',
+    schoolName: 'Penn State University',
+    mainCampusName: 'University Park',
+    branchLabel: 'Commonwealth campuses',
+    defaultQuery: 'Show me where Sam Brooks is on campus',
+    presets: [
+      'Show me where Sam Brooks is on the Penn State University Park campus',
+      'Show me all Penn State offers that have not accepted',
+      'Which students are within 10 miles of University Park?',
+      'Show me admitted students across Penn State campuses',
+    ],
+    people: [
+      { name: 'Sam Brooks', location: 'Pattee Library', zone: 'University Park', status: 'On campus', x: 57, y: 34 },
+      { name: 'Olivia Kent', location: 'Hammond Building', zone: 'Academic Core', status: 'Offer pending', x: 42, y: 26 },
+      { name: 'Daniel Park', location: 'Bryce Jordan Center', zone: 'South District', status: 'Offer pending', x: 50, y: 60 },
+      { name: 'Nadia Ali', location: 'Engineering Unit', zone: 'Academic Core', status: 'Registered student', x: 72, y: 52 },
+      { name: 'Marcus Diaz', location: 'Hub Building', zone: 'North District', status: 'International student', x: 80, y: 46 },
+    ],
+    groupResults: [
+      { name: 'Olivia Kent', cohort: 'Offer pending', location: 'Hammond Building' },
+      { name: 'Daniel Park', cohort: 'Offer pending', location: 'Bryce Jordan Center' },
+      { name: 'Carmen Ruiz', cohort: 'Offer pending', location: 'Academic Core' },
+      { name: 'Jacob Lee', cohort: 'Offer pending', location: 'Engineering Unit' },
+      { name: 'Rina Patel', cohort: 'Offer pending', location: 'North District' },
+    ],
+    zones: {
+      campus: [
+        { label: 'Academic Core', style: 'north', buildings: ['Pattee Library', 'Hammond Building'] },
+        { label: 'North District', style: 'science', buildings: ['Engineering Unit', 'Innovation Hub'] },
+        { label: 'South District', style: 'student', buildings: ['Bryce Jordan Center', 'Student Union'] },
+        { label: 'Research Row', style: 'research', buildings: ['Research Labs', 'Agronomy'] },
+        { label: 'Residence Zone', style: 'living', buildings: ['East Halls', 'Pollock Commons'] },
+      ],
+      radius: [
+        { label: '0-5mi', style: 'near' },
+        { label: '5-10mi', style: 'mid' },
+        { label: '10-20mi', style: 'out' },
+        { label: '20+mi', style: 'far' },
+      ],
+      state: [
+        { label: 'University Park, PA', style: 'cali' },
+        { label: 'Abington', style: 'texas' },
+        { label: 'Altoona', style: 'florida' },
+        { label: 'Harrisburg', style: 'ny' },
+        { label: 'Erie', style: 'us' },
+        { label: 'Behrend', style: 'uk' },
+      ],
+      country: [
+        { label: 'United States', style: 'us' },
+        { label: 'Pennsylvania', style: 'ca' },
+        { label: 'New York', style: 'uk' },
+        { label: 'Ohio', style: 'in' },
+      ],
+    },
+  },
+}
+
+const getCampusVisualizerModel = (campusKey = 'pitt', customConfig = {}) => {
+  const schoolConfig = CAMPUS_SCHOOL_PRESETS[campusKey] || CAMPUS_SCHOOL_PRESETS.pitt
+  const config = { ...CAMPUS_VISUALIZER_BASE, ...schoolConfig, ...customConfig }
+
+  return {
+    ...config,
+    presets: customConfig.presets || schoolConfig.presets || CAMPUS_VISUALIZER_BASE.presets,
+    people: customConfig.people || schoolConfig.people || CAMPUS_VISUALIZER_BASE.people,
+    groupResults: customConfig.groupResults || schoolConfig.groupResults || CAMPUS_VISUALIZER_BASE.groupResults,
+    zones: {
+      ...CAMPUS_VISUALIZER_BASE.zones,
+      ...(schoolConfig.zones || {}),
+      ...(customConfig.zones || {}),
+    },
+  }
+}
+
+const campusMapSetupConfig = typeof window !== 'undefined' && window.HIGHERED_CAMPUS_CONFIG
+  ? window.HIGHERED_CAMPUS_CONFIG
+  : {}
+const CAMPUS_VISUALIZER_MODEL = getCampusVisualizerModel('pitt', campusMapSetupConfig)
+const CAMPUS_MAP_DEFAULTS = {
+  viewMode: 'campus',
+  queryMode: 'text',
+  cohort: 'all',
+  campusKey: 'pitt',
+  selectedIncidentId: null,
+  incidentSeverity: 'all',
+  queryText: CAMPUS_VISUALIZER_MODEL.defaultQuery || 'Show me where Joe Smith is on campus',
+}
+const readCampusMapState = () => {
+  const stored = window.localStorage.getItem('highered-campus-map-state')
+
+  if (!stored) {
+    return { ...CAMPUS_MAP_DEFAULTS }
+  }
+
+  try {
+    return { ...CAMPUS_MAP_DEFAULTS, ...JSON.parse(stored) }
+  } catch {
+    return { ...CAMPUS_MAP_DEFAULTS }
+  }
+}
+let campusMapState = readCampusMapState()
+
+const saveCampusMapState = (nextState = campusMapState) => {
+  campusMapState = nextState
+  window.localStorage.setItem('highered-campus-map-state', JSON.stringify(nextState))
+}
 const RECRUITING_RESIDENCY_CONFIG = {
   all: { label: 'All residency groups', share: 1, travelBias: 1 },
   local: { label: 'Local', share: 0.24, travelBias: 0.52 },
@@ -3975,6 +4346,293 @@ const renderAdmissionsWorkspace = (section, item, user) => {
   `
 }
 
+const buildCampusMapAnswer = (state = campusMapState, campusModel = getCampusVisualizerModel(state.campusKey || 'pitt')) => {
+  const normalized = String(state.queryText || '').toLowerCase()
+  const user = getActiveUser()
+  const canViewIncidents = user.roles.some((role) => ['staff', 'institution-admin', 'educator'].includes(role))
+  const selectedIncident = canViewIncidents
+    ? (campusModel.incidents || []).find((incident) => incident.id === state.selectedIncidentId) || (campusModel.incidents || [])[0]
+    : null
+
+  if (selectedIncident) {
+    return {
+      title: selectedIncident.title,
+      summary: selectedIncident.summary,
+      details: [
+        `Current status: ${selectedIncident.status}`,
+        `Location: ${selectedIncident.location}`,
+        'Workflow started: dispatch and route review',
+      ],
+      list: [
+        { label: 'What happened', value: selectedIncident.summary },
+        { label: 'Comms', value: selectedIncident.comms.join(' • ') },
+        { label: 'People involved', value: selectedIncident.people.join(' • ') },
+      ],
+    }
+  }
+
+  if (normalized.includes('joe smith')) {
+    return {
+      title: 'Joe Smith is on the Oakland campus',
+      summary: 'Joe Smith is currently in Hillman Library in the Oakland Core, which is the strongest location signal for his academic cohort on the Pittsburgh campus.',
+      details: [
+        'Current zone: Oakland Core',
+        'Building: Hillman Library',
+        'Status: Present on campus',
+        'Recommended next action: route advisor text and map the student to their lab group',
+      ],
+      list: [
+        { label: 'Person', value: 'Joe Smith' },
+        { label: 'Location', value: 'Hillman Library' },
+        { label: 'Campus', value: 'University of Pittsburgh, Oakland' },
+      ],
+    }
+  }
+
+  if ((normalized.includes('offer') && (normalized.includes('not accepted') || normalized.includes('haven\'t accepted') || normalized.includes('not yet accepted'))) || normalized.includes('offers that haven\'t accepted')) {
+    return {
+      title: 'Pitt prospects with offers not yet accepted',
+      summary: 'Five prospects have active offers, but none have accepted yet. The densest unresolved cluster is centered around the Oakland admissions and student union routes.',
+      details: [
+        'Active unresolved offers: 5',
+        'Action priority: follow up with admissions and SMS outreach within 48 hours',
+        'Most likely to convert: students near the Oakland campus and in-state applicants',
+      ],
+      list: CAMPUS_VISUALIZER_MODEL.groupResults.map((person) => ({ label: person.name, value: `${person.location} • ${person.cohort}` })),
+    }
+  }
+
+  if (normalized.includes('international') && normalized.includes('10 miles')) {
+    return {
+      title: 'International students in the 10-mile radius',
+      summary: 'Three international students are within a 10-mile radius of the Oakland campus, with the strongest cluster near Posvar Hall and the east side of campus.',
+      details: [
+        'Visible international students: 3',
+        'Travel pattern: local transit and roommate pickups',
+        'Suggested intervention: Pitt shuttle and welcome SMS',
+      ],
+      list: [
+        { label: 'Shreya Chen', value: 'Posvar Hall • 7.4 miles' },
+        { label: 'Aditi Rao', value: 'Oakland West • 8.1 miles' },
+        { label: 'Kofi Mensah', value: 'Student Union • 9.6 miles' },
+      ],
+    }
+  }
+
+  if (normalized.includes('pennsylvania') || normalized.includes('branch campus') || normalized.includes('pennsylvania branch')) {
+    return {
+      title: 'Admitted students across Pennsylvania branch campuses',
+      summary: 'Pennsylvania applications are concentrated across Oakland, Johnstown, Greensburg, Bradford, Erie, and Harrisburg sites, with the strongest yield signal in in-state and regional community ties.',
+      details: [
+        'Visible admitted students: 12',
+        'Yield readiness: medium to high',
+        'Action: prioritize alumni calls and local follow-up at branch campuses',
+      ],
+      list: [
+        { label: 'Pennsylvania cluster', value: '12 admitted students' },
+        { label: 'Strongest route', value: 'Oakland and regional branch corridor' },
+      ],
+    }
+  }
+
+  return {
+    title: 'Current Pitt cohort slice',
+    summary: `The ${state.viewMode} view is showing the active ${state.cohort} cohort with a focus on the current University of Pittsburgh map query.`,
+    details: [
+      'Data hygiene passed',
+      'Map slice is ready for a live route or follow-up action',
+      'AI and direct UI can both drive the same result set',
+    ],
+    list: CAMPUS_VISUALIZER_MODEL.people.slice(0, 3).map((person) => ({ label: person.name, value: `${person.zone} • ${person.status}` })),
+  }
+}
+
+const renderCampusMapVisualizer = () => {
+  const state = campusMapState
+  const campusModel = getCampusVisualizerModel(state.campusKey || 'pitt')
+  const user = getActiveUser()
+  const canViewIncidents = user.roles.some((role) => ['staff', 'institution-admin', 'educator'].includes(role))
+  const filteredIncidents = canViewIncidents
+    ? (campusModel.incidents || []).filter((incident) => state.incidentSeverity === 'all' || incident.severity === state.incidentSeverity)
+    : []
+  const selectedIncident = filteredIncidents.find((incident) => incident.id === state.selectedIncidentId) || filteredIncidents[0] || null
+  const answer = buildCampusMapAnswer(state, campusModel)
+  const schoolOptions = Object.entries(CAMPUS_SCHOOL_PRESETS)
+    .map(([key, config]) => `<option value="${key}" ${state.campusKey === key ? 'selected' : ''}>${config.label}</option>`)
+    .join('')
+  const viewButtons = campusModel.views
+    .map(
+      (view) => `
+        <button type="button" class="secondary-button ${state.viewMode === view.value ? 'selected' : ''}" data-campus-view="${view.value}">
+          ${view.label}
+        </button>
+      `,
+    )
+    .join('')
+  const modeButtons = campusModel.queryModes
+    .map(
+      (mode) => `
+        <button type="button" class="secondary-button ${state.queryMode === mode.value ? 'selected' : ''}" data-campus-query-mode="${mode.value}">
+          ${mode.label}
+        </button>
+      `,
+    )
+    .join('')
+  const cohortOptions = campusModel.cohorts
+    .map((cohort) => `<option value="${cohort.value}" ${state.cohort === cohort.value ? 'selected' : ''}>${cohort.label}</option>`)
+    .join('')
+  const presetButtons = campusModel.presets
+    .map((preset) => `<button type="button" class="secondary-button" data-campus-map-preset="${escapeHtml(preset)}">${preset}</button>`)
+    .join('')
+
+  const mapZoneMarkup = (campusModel.zones[state.viewMode] || campusModel.zones.campus)
+    .map(
+      (zone) => `
+        <div class="campus-map-zone campus-zone-${zone.style}">
+          <span class="campus-map-zone-label">${zone.label}</span>
+          ${state.viewMode === 'campus' && Array.isArray(zone.buildings) && zone.buildings.length
+            ? `<span class="campus-map-zone-buildings">${zone.buildings.join(' • ')}</span>`
+            : ''}
+        </div>
+      `,
+    )
+    .join('')
+
+  const markerMarkup = campusModel.people
+    .filter((person) => {
+      if (state.cohort === 'prospects') return person.status.includes('Offer')
+      if (state.cohort === 'students') return !person.status.includes('Offer')
+      if (state.cohort === 'international') return person.name === 'Shreya Chen' || person.name === 'Elena Gomez' || person.name === 'Mateo Silva' || person.name === 'Marcus Diaz'
+      return true
+    })
+    .map(
+      (person) => `
+        <button type="button" class="campus-map-marker" style="left:${person.x}%; top:${person.y}%" data-campus-person="${escapeHtml(person.name)}">
+          <span>${person.name}</span>
+        </button>
+      `,
+    )
+    .join('')
+
+  const incidentMarkup = canViewIncidents
+    ? filteredIncidents
+      .map(
+        (incident) => `
+          <button type="button" class="campus-map-incident campus-map-incident-${incident.severity}" style="left:${incident.x}%; top:${incident.y}%" title="${escapeHtml(incident.title)}: ${escapeHtml(incident.location)}" data-campus-incident-id="${incident.id}">
+            <span>${incident.type}</span>
+          </button>
+        `,
+      )
+      .join('')
+    : ''
+
+  const incidentDetailHtml = canViewIncidents && selectedIncident
+    ? `
+      <div class="campus-incident-detail">
+        <div class="campus-incident-header">
+          <div>
+            <p class="eyebrow">Security workflow</p>
+            <h4>${selectedIncident.title}</h4>
+          </div>
+          <span class="campus-incident-severity campus-incident-severity-${selectedIncident.severity}">${selectedIncident.severity}</span>
+        </div>
+        <p>${selectedIncident.summary}</p>
+        <div class="campus-incident-action-list">
+          ${selectedIncident.actions.map((action) => `
+            <div class="campus-incident-action-item">
+              <strong>${action.label}</strong>
+              <span>${action.owner}</span>
+              <em>${action.status}</em>
+            </div>
+          `).join('')}
+        </div>
+        <div class="campus-incident-timeline">
+          ${selectedIncident.timeline.map((step) => `
+            <div class="campus-incident-timeline-item">
+              <span class="campus-incident-step-dot"></span>
+              <div>
+                <strong>${step.phase}</strong>
+                <small>${step.time}</small>
+              </div>
+              <em>${step.status}</em>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `
+    : ''
+
+  return `
+    <section class="panel campus-map-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">LogMap starting point</p>
+          <h3>Campus cohort map visualizer</h3>
+        </div>
+      </div>
+      <div class="campus-visualizer-layout">
+        <div class="campus-control-panel">
+          <div class="campus-filter-group">
+            <span class="filter-label">View</span>
+            <div class="pill-row">${viewButtons}</div>
+          </div>
+          <div class="campus-filter-group">
+            <span class="filter-label">Interaction</span>
+            <div class="pill-row">${modeButtons}</div>
+          </div>
+          <label class="theme-switch">
+            <span>School</span>
+            <select data-campus-map-school>
+              ${schoolOptions}
+            </select>
+          </label>
+          <label class="theme-switch">
+            <span>Cohort</span>
+            <select data-campus-map-cohort>
+              ${cohortOptions}
+            </select>
+          </label>
+          ${canViewIncidents ? `
+            <div class="campus-filter-group">
+              <span class="filter-label">Incident severity</span>
+              <div class="pill-row">
+                ${['all', 'low', 'medium', 'high'].map((level) => `
+                  <button type="button" class="secondary-button ${state.incidentSeverity === level ? 'selected' : ''}" data-campus-incident-filter="${level}">${level === 'all' ? 'All' : level}</button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+          <label class="workflow-prompt-label" for="campus-map-query">Ask a question</label>
+          <textarea id="campus-map-query" data-campus-map-query rows="4">${escapeHtml(String(state.queryText || ''))}</textarea>
+          <div class="workflow-template-row">${presetButtons}</div>
+          <div class="campus-action-row">
+            <button type="button" class="action-button" data-campus-map-run>Run query</button>
+            <button type="button" class="secondary-button" data-campus-voice-button>Use voice</button>
+          </div>
+        </div>
+
+        <div class="campus-map-stage">
+          <div class="campus-map-viewport campus-view-${state.viewMode}">
+            <div class="campus-map-surface">${mapZoneMarkup}</div>
+            <div class="campus-map-markers">${incidentMarkup}${markerMarkup}</div>
+          </div>
+          <div class="campus-result-card">
+            <h4>${answer.title}</h4>
+            <p>${answer.summary}</p>
+            <ul class="policy-list compact-policy-list">
+              ${answer.details.map((detail) => `<li>${detail}</li>`).join('')}
+            </ul>
+            <div class="campus-result-list">
+              ${answer.list.map((item) => `<div><strong>${item.label}</strong><span>${item.value}</span></div>`).join('')}
+            </div>
+            ${incidentDetailHtml}
+          </div>
+        </div>
+      </div>
+    </section>
+  `
+}
+
 const renderRecruitingWorkspace = (section, item, user) => {
   const activeRoles = getActiveRolesLabel(user)
   const campaignPlan = buildRecruitingCampaignPlanModel(user)
@@ -4236,6 +4894,7 @@ const renderRecruitingWorkspace = (section, item, user) => {
           <p>Pick any visible region on the map to inspect recruiter ownership, alumni routing, and travel or virtual follow-up suggestions.</p>
           ${selectedRegionDetailHtml}
         </div>
+        ${renderCampusMapVisualizer()}
       `,
     })}
 
@@ -7760,10 +8419,10 @@ const renderApp = () => {
     <div class="portal-shell">
       <aside class="sidebar">
         <div class="brand-block">
-          <div class="brand-mark">H</div>
-          <div>
+<div class="brand-mark">P</div>
+        <div>
             <p class="eyebrow">Opening portal</p>
-            <h1>HigherEd</h1>
+            <h1>University of Pittsburgh</h1>
           </div>
         </div>
 
@@ -7817,7 +8476,7 @@ const renderApp = () => {
         <header class="topbar">
           <div>
             <p class="eyebrow">Role-aware access</p>
-            <h2>Academic access portal</h2>
+            <h2>Pitt academic access portal</h2>
           </div>
           <label class="theme-switch">
             <span>Theme</span>
@@ -8027,6 +8686,146 @@ const renderApp = () => {
         mapQuery: nextPrompt,
       })
       renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-campus-map-school]').forEach((select) => {
+    select.addEventListener('change', (event) => {
+      const nextCampusKey = event.target.value
+      const nextCampusConfig = CAMPUS_SCHOOL_PRESETS[nextCampusKey] || CAMPUS_SCHOOL_PRESETS.pitt
+
+      saveCampusMapState({
+        ...campusMapState,
+        campusKey: nextCampusKey,
+        queryText: nextCampusConfig.defaultQuery || CAMPUS_MAP_DEFAULTS.queryText,
+      })
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-campus-incident-id]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const nextIncidentId = button.dataset.campusIncidentId
+
+      if (!nextIncidentId) {
+        return
+      }
+
+      saveCampusMapState({
+        ...campusMapState,
+        selectedIncidentId: nextIncidentId,
+      })
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-campus-incident-filter]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const nextSeverity = button.dataset.campusIncidentFilter || 'all'
+
+      saveCampusMapState({
+        ...campusMapState,
+        incidentSeverity: nextSeverity,
+      })
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-campus-view]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const nextView = button.dataset.campusView
+
+      if (!nextView) {
+        return
+      }
+
+      saveCampusMapState({
+        ...campusMapState,
+        viewMode: nextView,
+      })
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-campus-query-mode]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const nextMode = button.dataset.campusQueryMode
+
+      if (!nextMode) {
+        return
+      }
+
+      saveCampusMapState({
+        ...campusMapState,
+        queryMode: nextMode,
+      })
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-campus-map-cohort]').forEach((select) => {
+    select.addEventListener('change', (event) => {
+      saveCampusMapState({
+        ...campusMapState,
+        cohort: event.target.value,
+      })
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-campus-map-query]').forEach((textarea) => {
+    textarea.addEventListener('input', (event) => {
+      saveCampusMapState({
+        ...campusMapState,
+        queryText: event.target.value,
+      })
+    })
+  })
+
+  document.querySelectorAll('[data-campus-map-preset]').forEach((button) => {
+    button.addEventListener('click', () => {
+      saveCampusMapState({
+        ...campusMapState,
+        queryText: button.dataset.campusMapPreset,
+      })
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-campus-map-run]').forEach((button) => {
+    button.addEventListener('click', () => {
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-campus-voice-button]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const SpeechRecognitionConstructor = window.SpeechRecognition || window.webkitSpeechRecognition
+
+      if (!SpeechRecognitionConstructor) {
+        saveCampusMapState({
+          ...campusMapState,
+          queryText: 'Show me all prospects who have offers that haven\'t accepted',
+          queryMode: 'voice',
+        })
+        renderApp()
+        return
+      }
+
+      const recognition = new SpeechRecognitionConstructor()
+      recognition.lang = 'en-US'
+      recognition.interimResults = false
+      recognition.maxAlternatives = 1
+      recognition.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript || 'Show me where Joe Smith is on campus'
+        saveCampusMapState({
+          ...campusMapState,
+          queryText: transcript,
+          queryMode: 'voice',
+        })
+        renderApp()
+      }
+      recognition.start()
     })
   })
 
