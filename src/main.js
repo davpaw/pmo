@@ -216,6 +216,23 @@ const CAMPUS_SCHOOL_PRESETS = {
         severity: 'medium',
         summary: 'A door sensor reported an unauthorized access attempt near Hillman Library after hours.',
         status: 'Active investigation',
+        jira: {
+          issueKey: 'PITT-1042',
+          project: 'Campus Safety',
+          summary: 'Access control alert at Hillman Library',
+          status: 'In Progress',
+          assignee: 'Renee Price',
+          reporter: 'Alex Morgan',
+          priority: 'High',
+          lastUpdated: '9:28 PM',
+          syncStatus: 'Synced to Jira',
+          linkedTickets: ['PITT-1041', 'SEC-921'],
+        },
+        dispatch: {
+          status: 'Unit deployed',
+          owner: 'Campus police unit 4',
+          eta: '6 min',
+        },
         comms: ['Security desk notified', 'Library staff SMS sent', 'Patrol dispatched to east entrance'],
         people: ['Jordan Lee • Campus police', 'Alex Morgan • Library supervisor', 'Joe Smith • Person of interest'],
         actions: [
@@ -240,6 +257,23 @@ const CAMPUS_SCHOOL_PRESETS = {
         severity: 'high',
         summary: 'A suspicious unattended package was identified near the Student Union entry and isolated by campus safety.',
         status: 'Containment in progress',
+        jira: {
+          issueKey: 'PITT-1184',
+          project: 'Campus Safety',
+          summary: 'Suspicious package at Student Union',
+          status: 'Awaiting screening',
+          assignee: 'Renee Price',
+          reporter: 'Dana Ortiz',
+          priority: 'Critical',
+          lastUpdated: '10:13 AM',
+          syncStatus: 'Synced to Jira',
+          linkedTickets: ['PITT-1183', 'OPS-778'],
+        },
+        dispatch: {
+          status: 'Containment team active',
+          owner: 'Campus safety unit',
+          eta: '3 min',
+        },
         comms: ['Campus safety alert issued', 'Evacuation recommendation for adjacent lobby', 'Building manager notified'],
         people: ['Malik Rivers • Student at entry', 'Dana Ortiz • Student union manager', 'Renee Price • Security lead'],
         actions: [
@@ -264,6 +298,23 @@ const CAMPUS_SCHOOL_PRESETS = {
         severity: 'low',
         summary: 'A student reported dizziness in the lobby and was triaged by campus health services.',
         status: 'Resolved and monitored',
+        jira: {
+          issueKey: 'PITT-981',
+          project: 'Student Health',
+          summary: 'Medical response at Posvar Hall',
+          status: 'Resolved',
+          assignee: 'Dr. Wilson',
+          reporter: 'Tariq Shah',
+          priority: 'Low',
+          lastUpdated: '9:02 AM',
+          syncStatus: 'Synced to Jira',
+          linkedTickets: ['PITT-980'],
+        },
+        dispatch: {
+          status: 'EMS cleared',
+          owner: 'Campus health responder',
+          eta: 'Completed',
+        },
         comms: ['EMS notified', 'Student support SMS sent', 'Residence coordinator updated'],
         people: ['Shreya Chen • Student', 'Dr. Wilson • Campus health', 'Tariq Shah • Building monitor'],
         actions: [
@@ -288,6 +339,23 @@ const CAMPUS_SCHOOL_PRESETS = {
         severity: 'medium',
         summary: 'Traffic enforcement flagged an unregistered vehicle entering a restricted service lane near Oakland East.',
         status: 'Checkpoint active',
+        jira: {
+          issueKey: 'PITT-1107',
+          project: 'Parking & Access',
+          summary: 'Restricted lane vehicle checkpoint',
+          status: 'Monitoring',
+          assignee: 'Omar Flores',
+          reporter: 'Alicia Green',
+          priority: 'Medium',
+          lastUpdated: '7:27 AM',
+          syncStatus: 'Synced to Jira',
+          linkedTickets: ['PITT-1106', 'PRK-664'],
+        },
+        dispatch: {
+          status: 'Traffic unit assigned',
+          owner: 'Parking enforcement',
+          eta: '12 min',
+        },
         comms: ['Parking office informed', 'Security patrol rerouted', 'Vehicle owner contacted'],
         people: ['Alicia Green • Parking services', 'Omar Flores • Security officer', 'Marcus Hill • Driver'],
         actions: [
@@ -474,6 +542,28 @@ const getCampusVisualizerModel = (campusKey = 'pitt', customConfig = {}) => {
 const campusMapSetupConfig = typeof window !== 'undefined' && window.HIGHERED_CAMPUS_CONFIG
   ? window.HIGHERED_CAMPUS_CONFIG
   : {}
+
+const buildCampusIncidentJiraMetadata = (incident = {}) => {
+  const jira = incident.jira || {}
+  const dispatch = incident.dispatch || {}
+
+  return {
+    issueKey: jira.issueKey || `PITT-${String(incident.id || 'INC').replace(/[^0-9]/g, '') || '0001'}`,
+    project: jira.project || 'Campus Safety',
+    summary: jira.summary || incident.title || 'Campus incident',
+    status: jira.status || incident.status || 'Open',
+    assignee: jira.assignee || 'Security desk',
+    reporter: jira.reporter || 'Campus operations',
+    priority: jira.priority || incident.severity || 'medium',
+    lastUpdated: jira.lastUpdated || 'just now',
+    dispatchStatus: dispatch.status || 'Queued',
+    dispatchOwner: dispatch.owner || 'Dispatch team',
+    dispatchEta: dispatch.eta || 'Pending',
+    syncStatus: jira.syncStatus || 'Synced to Jira',
+    linkedTickets: Array.isArray(jira.linkedTickets) ? jira.linkedTickets : [],
+  }
+}
+
 const CAMPUS_VISUALIZER_MODEL = getCampusVisualizerModel('pitt', campusMapSetupConfig)
 const CAMPUS_MAP_DEFAULTS = {
   viewMode: 'campus',
@@ -4355,16 +4445,21 @@ const buildCampusMapAnswer = (state = campusMapState, campusModel = getCampusVis
     : null
 
   if (selectedIncident) {
+    const incidentMeta = buildCampusIncidentJiraMetadata(selectedIncident)
+
     return {
       title: selectedIncident.title,
       summary: selectedIncident.summary,
       details: [
         `Current status: ${selectedIncident.status}`,
         `Location: ${selectedIncident.location}`,
-        'Workflow started: dispatch and route review',
+        `Jira sync: ${incidentMeta.issueKey} • ${incidentMeta.syncStatus}`,
+        `Dispatch: ${incidentMeta.dispatchStatus} • ${incidentMeta.dispatchOwner}`,
       ],
       list: [
         { label: 'What happened', value: selectedIncident.summary },
+        { label: 'Jira ticket', value: `${incidentMeta.issueKey} • ${incidentMeta.project}` },
+        { label: 'Dispatch', value: `${incidentMeta.dispatchOwner} • ${incidentMeta.dispatchStatus}` },
         { label: 'Comms', value: selectedIncident.comms.join(' • ') },
         { label: 'People involved', value: selectedIncident.people.join(' • ') },
       ],
@@ -4456,6 +4551,7 @@ const renderCampusMapVisualizer = () => {
     ? (campusModel.incidents || []).filter((incident) => state.incidentSeverity === 'all' || incident.severity === state.incidentSeverity)
     : []
   const selectedIncident = filteredIncidents.find((incident) => incident.id === state.selectedIncidentId) || filteredIncidents[0] || null
+  const incidentMeta = selectedIncident ? buildCampusIncidentJiraMetadata(selectedIncident) : null
   const answer = buildCampusMapAnswer(state, campusModel)
   const schoolOptions = Object.entries(CAMPUS_SCHOOL_PRESETS)
     .map(([key, config]) => `<option value="${key}" ${state.campusKey === key ? 'selected' : ''}>${config.label}</option>`)
@@ -4526,7 +4622,7 @@ const renderCampusMapVisualizer = () => {
       .join('')
     : ''
 
-  const incidentDetailHtml = canViewIncidents && selectedIncident
+  const incidentDetailHtml = canViewIncidents && selectedIncident && incidentMeta
     ? `
       <div class="campus-incident-detail">
         <div class="campus-incident-header">
@@ -4537,6 +4633,40 @@ const renderCampusMapVisualizer = () => {
           <span class="campus-incident-severity campus-incident-severity-${selectedIncident.severity}">${selectedIncident.severity}</span>
         </div>
         <p>${selectedIncident.summary}</p>
+        <div class="campus-incident-meta-grid">
+          <div class="campus-incident-meta-item">
+            <span>Jira issue</span>
+            <strong>${incidentMeta.issueKey}</strong>
+          </div>
+          <div class="campus-incident-meta-item">
+            <span>Status</span>
+            <strong>${incidentMeta.status}</strong>
+          </div>
+          <div class="campus-incident-meta-item">
+            <span>Assignee</span>
+            <strong>${incidentMeta.assignee}</strong>
+          </div>
+          <div class="campus-incident-meta-item">
+            <span>Dispatch</span>
+            <strong>${incidentMeta.dispatchStatus}</strong>
+          </div>
+        </div>
+        <div class="campus-incident-dispatch-list">
+          <div class="campus-incident-dispatch-item">
+            <strong>Sync</strong>
+            <span>${incidentMeta.syncStatus} • ${incidentMeta.lastUpdated}</span>
+          </div>
+          <div class="campus-incident-dispatch-item">
+            <strong>Owner</strong>
+            <span>${incidentMeta.dispatchOwner} • ETA ${incidentMeta.dispatchEta}</span>
+          </div>
+          ${incidentMeta.linkedTickets.length ? `
+            <div class="campus-incident-dispatch-item">
+              <strong>Linked tickets</strong>
+              <span>${incidentMeta.linkedTickets.join(' • ')}</span>
+            </div>
+          ` : ''}
+        </div>
         <div class="campus-incident-action-list">
           ${selectedIncident.actions.map((action) => `
             <div class="campus-incident-action-item">
