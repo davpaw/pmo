@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start:local": "./scripts/start.sh",
+    "stop:local": "./scripts/stop.sh",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"

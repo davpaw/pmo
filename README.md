@@ -41,26 +41,76 @@ Navigation now supports domain-level, module-level, and subproject-level views, 
 - Shared shell concepts cover identity, navigation, policy context, theming, and role awareness.
 - Each module can adopt a different workspace pattern such as journey, case, analytical, governance, or administration views.
 - `Person` and `Organization` are first-class domain objects, each with hierarchy and subtype concerns that can shape UI and access rules.
+- Rule-heavy domains should share a common engine pattern: ordered active rules, field/operator/value matching, guardrail outcomes, explanation traces, and feedback loops from real results.
 - Organizational structure is soft-coupled: governance can be inherited, peer entities can share selected structures or people, and some entities can remain intentionally independent.
 - At the simplest level, the institution acts as provider, the student as customer, and staff as employees operating the service model.
 - Student-facing flows ultimately work toward rule-based outcomes such as degrees, certifications, grades, badges, or other credentials.
+- Planning and progress must be configuration-driven because some programs are fixed-credit, while others are competency-based, exam-based, portfolio-assessed, or hybrid.
 - Student finance must support mixed funding paths including cash, loans, financial aid, and grants.
 - Payment operations should accommodate modern rails such as `ACH`, `Venmo`, `Cash App`, and other digital payment methods alongside institutional controls.
 - Institutions must be able to offer multiple class types across time and place, constrained by room availability, instructor capacity, and the institutional calendar.
-- Academic and enrollment workflows should treat the class schedule as supply that students consume through registration and program planning.
+- Academic and registration workflows should treat the class schedule as supply that students consume through registration and program planning.
+- Enrollment in this model means accepting an institutional offer and matriculating; class registration is a separate downstream process.
+- The course catalog should be deeply searchable and faceted, with expandable entities and version-safe references so downstream applications do not break when courses, schedules, or rooms change.
+- Courses, sections, schedules, rooms, and assignments are dynamic entities, and both students and teachers need their own schedule views over the same instructional supply.
+- A class offering may vary by duration, difficulty, level, prerequisites, delivery type, seat caps, waitlist rules, restrictions, and related policy metadata.
+- Registration should generate and validate full schedule options before submission, including checks for eligibility, prerequisites, conflicts, restrictions, and capacity logic.
+- AI should be able to build schedule options `A`, `B`, and `C`, let the student edit them, re-check the rules, submit on the student’s behalf, fall back automatically if the preferred schedule fails, and notify the student over `SMS` as progress changes.
+- When no compliant schedule can be submitted automatically, the system should route the case through advisor and registrar override workflows with delegated approval limits, rationale capture, and traceable calendar-impact handling.
+- Registration orchestration should be modeled as explicit tasks with execution windows, branching step graphs, per-step history, and shared conversational intake across UI, `SMS`, and voice, following the same flow-construction ideas proven in `scheduler`.
+- Staff should be able to describe a registration workflow in plain English and let AI draft the flow-designer graph, inferred steps, branches, notifications, and approval paths for human review and refinement.
+- Waitlist handling should be a first-class workflow: AI should draft timed seat offers, backup-plan holds, reminder windows, accept/decline branches, and advisor escalation paths from plain-English instructions.
+- Students should be able to declare hard or soft schedule restrictions such as work requirements, no Friday classes, no class before a chosen time, or no class after a chosen time, and the AI should honor those constraints when generating and re-ranking schedule options.
+- Once a final schedule is confirmed, students should be able to download it as an `ICS` file or sync it to personal and school calendar accounts such as `Google Calendar` / `Gmail` or `Office 365` / `Outlook`.
+- Calendar delivery should expose provider-specific connection, consent, token-expiry, and tenant-policy states so students can reconnect or fall back to manual export without losing their confirmed schedule.
+- Calendar publishing should support recurring class meetings, one-off exceptions such as room changes or holiday skips, separate exam events, and traceable cancel/resync behavior when adds, drops, or section swaps occur.
 - The product should be designed from explicit points of view: applicants, new students, returning students, and employee roles such as advisors, registrars, nurses, residence staff, and executives.
 - Each workspace should start from the questions that audience is trying to answer rather than from a one-size-fits-all screen layout.
 - Student-facing systems should be UI-forward and AI-assisted, combining conventional screens with conversational flows.
+- The top-level `Student` domain should behave like a true student system workspace, grouping lifecycle, learning, support, and campus-life modules around daily student questions.
+- The student home should be driven by the most common student questions from the use-case slides, turning prompts like what classes to take, what schedule applies, what remains, what is owed, and who to contact into first-class entry points.
+- Each student module should map its top actions back to that same shared question catalog so answers stay consistent whether the student starts from home, search, AI chat, or a domain-specific workspace.
+- The shared question catalog should also drive prioritized quick actions per student persona so recruits, enrollees, full-time students, and work-study learners see different first moves without changing the underlying answer model.
+- Those quick actions should also react to live student status such as holds, aid state, waitlist offers, open tasks, and today’s schedule so the home surfaces the most urgent next move first.
+- Urgency should be rankable, not just reactive: expiring waitlist offers, high-severity holds, near-term classes or appointments, and dense action queues should compete so the home can surface the single best next move first.
+- That ranking should explain itself in plain English, so the student can see why something is first, such as an expiring waitlist offer, a blocking hold, or an event happening soon.
+- The top-level `Institution` domain should behave like an operator workspace, grouping identity, programs, operations, safety, compliance, and reporting around governance and execution needs.
+- `Programs` is now a distinct workspace too, centered on curriculum governance, accreditation, sequencing, portfolio health, and instructional quality controls.
+- `Academics` and `Programs` should not assume every learner follows the same measurement model; progress logic, remaining requirements, and completion evidence should adapt to each program’s configured framework.
+- `Programs` should expose reusable program templates so institutions can configure requirement groups, evidence types, thresholds, substitutions, and versioned completion rules without rewriting downstream workflows.
+- Admissions, registration, academics, and programs should all be able to use the same underlying rules-engine pattern even when their decisions and outcomes differ.
+- `Operations` is now a distinct workspace too, centered on scheduling, facilities, service constraints, escalation paths, and budget-aware operational execution.
+- `People & Roles` is now a distinct workspace too, centered on org structure, role assignment, access review, governance inheritance, and separation-of-duties control.
 - Conversational AI should support `SMS`, voice, and free-form NLP with memory, prompting, and learning across sessions.
 - The institutional side needs strong revenue and yield management: recruit strong-fit students, manage offers against expected acceptance, fill seats, and distribute aid strategically.
 - Academic and educator workflows should support instructional quality, progress measurement, lesson planning, pedagogy, grading, and student communications.
 - Finance and operations should support `AR/AP`, cashiering, giving, physical plant, and asset management.
 - Advising should work virtually or in person, support `SMS`, keep transcripts of sessions, assist advisors directly, and offer self-service paths to students when desired.
+- Advising workflows should be authorable in plain English so AI can draft appointment booking, reminders, session support, transcript summarization, follow-up tasks, and cross-team referrals for advisor review.
 - `Admissions` is the first distinct workspace in the scaffold, with a pipeline, yield signals, offer levers, and applicant-focused questions instead of only generic module placeholders.
+- Admissions should also support direct-admissions patterns: institutions define profile-based criteria, qualified students receive automated admit decisions and scholarship offers, and staff work exception queues instead of reviewing every case manually.
+- Admissions should integrate with external recruitment and enrollment tools in real time, syncing leads, inquiry activity, decisions, and counselor context while AI-guided messaging helps reduce late-cycle melt.
+- Admissions should expose a concrete rule-builder surface so staff can author, prioritize, activate, and explain direct-admit and scholarship automation rules with traceable outcomes.
 - `Finances` is now a distinct workspace too, centered on balances, aid, payment rails, queues, and finance-office operations rather than a generic module shell.
+- `Enrollment` is now a distinct workspace too, centered on offer acceptance, deposit and intent management, matriculation readiness, and registrar-facing verification rather than class selection.
+- `Registration` is now a distinct workspace too, centered on AI-built schedules, student edits, rules-based validation, automated fallback submission, `SMS` progress updates, and inventory-aware demand handling once a student is already matriculated.
+- Registration should also expose a rule-builder surface so institutions can author the validation, fallback-order, inventory, and notification logic that powers AI-assisted schedule submission.
 - `Academics` is now a distinct workspace too, centered on degree planning, advising, schedule fit, educator support, and AI/self-service guidance.
+- `Student Records` is now a distinct workspace too, centered on transcripts, attendance, grade review, FERPA-aware disclosure, and audit-safe history handling.
+- `Support` is now a distinct workspace too, centered on intake, triage, handoff, transcript-backed continuity, conversational routing, and cross-team care visibility.
+- `Student Health` is now a distinct workspace too, centered on triage, appointments, protected records, privacy controls, and student/nurse workflows.
+- `Campus Safety & Security` is now a distinct workspace too, centered on dispatch, incident response, controlled information sharing, and cross-team escalation.
+- `Dorm Management` is now a distinct workspace too, centered on room selection, assignments, resident support, and integration with meal plans, safety, facilities, and student care.
+- `Cafeteria / Food Plans` is now a distinct workspace too, centered on meal-plan selection, balance usage, accommodations, and integration with housing, billing, identity, and student wellness.
+- `Student ID` is now a distinct workspace too, centered on credential issuance, access entitlements, replacement support, and identity links across dining, housing, safety, library, and parking.
+- `Parking` is now a distinct workspace too, centered on permits, lot access, citation handling, and integration with identity, safety, events, facilities, and student billing.
 - A complete institutional management system likely spans roughly thirty modules across student lifecycle, academic delivery, campus life, and institutional operations.
 - Integration of bespoke applications is critical, including areas like campus safety, dorm management, cafeteria plans, parking, student health, library, and student ID.
+- Existing project assets in `/Users/DP/projects` can anchor that integration fabric: `logmap-channels` for `SMS` and voice, `AIRouter` for AI model support, `query` for institutional knowledge access, `GW MCP` for external API/system connectivity, `BusMap` and `BusMap-mobile` for transit and parking access, `scheduler` for workflow orchestration, `rubberband-annotate` for guided help, `SMSAuth` for payment and sensitive SMS authorizations, and `spatialMap` for dorm and classroom spatial support.
+- A `HigherEd -> AIRouter` handoff should send governed context into AIRouter’s `/ai/complete` contract, with HigherEd owning identity, permissions, live student state, and allowed actions while AIRouter owns provider/model selection and returns answer text plus structured intent.
+- That handoff should be implementation-ready as explicit JSON request and response schemas, including HigherEd context payloads, routing hints, and a structured AI intent object that can trigger governed downstream workflows.
+- The implementation contract should live in a reusable module such as `src/contracts/ai-router.js` so UI, orchestration, and integration code share one source of truth.
+- The student portal should generate its example AIRouter request from the active session scenario via reusable client code so the handoff stays aligned with the current student persona, status, and visible modules.
 - The system must support worldwide use, including multi-language experiences, localization, time zones, regional calendars, and locale-specific formatting.
 - Global readiness must extend to conversational AI, scheduling, notifications, payments, and compliance-aware institutional workflows.
 - Student systems must support protected-data requirements including `FERPA`, `HIPAA`, and `DPR`/privacy-regime handling.
@@ -74,6 +124,28 @@ npm run dev
 ```
 
 Then use the `Session scenario` control in the left rail to change the active user persona, and the `Theme` control in the header to swap color schemes.
+
+## Start and stop helpers
+
+```bash
+npm run start:local
+```
+
+- Installs dependencies when needed.
+- Starts the Vite dev server in the background on `http://127.0.0.1:4173` by default.
+- Writes runtime state to `.run/highered-vite.pid` and logs to `.run/highered-vite.log`.
+
+```bash
+npm run stop:local
+```
+
+- Stops the background dev server using the saved PID.
+
+Optional overrides:
+
+```bash
+HOST=0.0.0.0 PORT=4174 npm run start:local
+```
 
 ## Build
 

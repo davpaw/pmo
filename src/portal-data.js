@@ -1,3 +1,11 @@
+import {
+  AI_ROUTER_EXAMPLE_REQUEST_BODY,
+  AI_ROUTER_EXAMPLE_RESPONSE_BODY,
+  AI_ROUTER_REQUEST_SCHEMA,
+  AI_ROUTER_RESPONSE_SCHEMA,
+} from './contracts/ai-router.js'
+import { buildSampleStudentAIRouterPayload } from './integrations/ai-router-client.js'
+
 export const portalThemes = [
   { value: 'midnight', label: 'Midnight' },
   { value: 'forest', label: 'Forest' },
@@ -58,6 +66,13 @@ export const sampleUsers = [
       studyLoad: 'Not enrolled',
       workStudy: false,
       financialAid: 'Not started',
+      activeHolds: 0,
+      waitlistOffers: 0,
+      openTasks: 1,
+      todaySchedule: 'Explore programs',
+      holdSeverity: 'none',
+      waitlistExpiryHours: null,
+      nextEventMinutes: null,
     },
   },
   {
@@ -69,6 +84,13 @@ export const sampleUsers = [
       studyLoad: 'Prospective',
       workStudy: false,
       financialAid: 'In review',
+      activeHolds: 0,
+      waitlistOffers: 0,
+      openTasks: 3,
+      todaySchedule: 'Admissions checklist',
+      holdSeverity: 'none',
+      waitlistExpiryHours: null,
+      nextEventMinutes: null,
     },
   },
   {
@@ -80,6 +102,21 @@ export const sampleUsers = [
       studyLoad: 'Pre-enrollment',
       workStudy: false,
       financialAid: 'Pending',
+      activeHolds: 1,
+      waitlistOffers: 0,
+      openTasks: 4,
+      todaySchedule: 'Orientation and onboarding',
+      holdSeverity: 'medium',
+      waitlistExpiryHours: null,
+      nextEventMinutes: 180,
+    },
+    schedulePreferences: {
+      earliestClassTime: '9:30 AM',
+      latestClassTime: '5:30 PM',
+      excludedDays: ['Friday'],
+      workBlocks: [],
+      preferredModalities: ['In person', 'Hybrid'],
+      commutePolicy: 'single_campus_per_day',
     },
   },
   {
@@ -91,6 +128,21 @@ export const sampleUsers = [
       studyLoad: 'Full-time',
       workStudy: false,
       financialAid: 'Active',
+      activeHolds: 1,
+      waitlistOffers: 1,
+      openTasks: 2,
+      todaySchedule: 'BIO-220 at 11:00 AM',
+      holdSeverity: 'high',
+      waitlistExpiryHours: 3,
+      nextEventMinutes: 45,
+    },
+    schedulePreferences: {
+      earliestClassTime: '10:30 AM',
+      latestClassTime: '6:30 PM',
+      excludedDays: ['Friday'],
+      workBlocks: ['Mon-Thu 8:00 AM-1:00 PM'],
+      preferredModalities: ['Online', 'Hybrid'],
+      commutePolicy: 'single_campus_per_day',
     },
   },
   {
@@ -102,6 +154,21 @@ export const sampleUsers = [
       studyLoad: 'Part-time',
       workStudy: true,
       financialAid: 'Active',
+      activeHolds: 0,
+      waitlistOffers: 2,
+      openTasks: 5,
+      todaySchedule: 'Work shift until 1:00 PM',
+      holdSeverity: 'none',
+      waitlistExpiryHours: 1,
+      nextEventMinutes: 120,
+    },
+    schedulePreferences: {
+      earliestClassTime: '1:30 PM',
+      latestClassTime: '8:00 PM',
+      excludedDays: ['Friday'],
+      workBlocks: ['Mon-Thu 8:00 AM-1:00 PM'],
+      preferredModalities: ['Hybrid', 'Online'],
+      commutePolicy: 'single_campus_per_day',
     },
   },
   {
@@ -130,6 +197,23 @@ export const sampleUsers = [
 
 export const sampleUser = sampleUsers[4]
 
+const sampleStudentAIRouterRequest = buildSampleStudentAIRouterPayload(sampleUser)
+
+const sampleStudentAIRouterSummary = {
+  question: sampleStudentAIRouterRequest.history[0]?.content || AI_ROUTER_EXAMPLE_REQUEST_BODY.history[0]?.content,
+  task: sampleStudentAIRouterRequest.task,
+  clientProfile: sampleStudentAIRouterRequest.clientProfile,
+  preferredModel: sampleStudentAIRouterRequest.preferredModel,
+  context: [
+    `${sampleStudentAIRouterRequest.context.persona} persona`,
+    `${sampleStudentAIRouterRequest.context.liveStatus.activeHolds || 0} active hold${sampleStudentAIRouterRequest.context.liveStatus.activeHolds === 1 ? '' : 's'}`,
+    `${sampleStudentAIRouterRequest.context.liveStatus.waitlistOffers || 0} waitlist offer${sampleStudentAIRouterRequest.context.liveStatus.waitlistOffers === 1 ? '' : 's'}`,
+    `${sampleStudentAIRouterRequest.context.visibleModules.length} visible student modules`,
+    `Restrictions: no class before ${sampleStudentAIRouterRequest.context.schedulePreferences.earliestClassTime}, no class after ${sampleStudentAIRouterRequest.context.schedulePreferences.latestClassTime}`,
+    `Allowed next actions: ${sampleStudentAIRouterRequest.context.allowedActions.join(', ')}`,
+  ],
+}
+
 export const sharedUiConcepts = [
   {
     title: 'Shared shell',
@@ -153,6 +237,347 @@ export const sharedUiConcepts = [
   },
 ]
 
+export const studentDomainModel = {
+  journeySummary: [
+    {
+      label: 'Student-facing modules',
+      value: '11',
+      note: 'Admissions, learning, records, money, support, health, and campus-life services in one shell.',
+    },
+    {
+      label: 'AI-capable channels',
+      value: '6',
+      note: 'In-app, SMS, voice, forms, search, and notifications can all participate in guided workflows.',
+    },
+    {
+      label: 'Protected domains',
+      value: '3',
+      note: 'Educational, health, and personal data each need distinct controls without breaking the student journey.',
+    },
+    {
+      label: 'Campus-life surfaces',
+      value: '4',
+      note: 'Housing, dining, identity, and parking should feel connected rather than siloed.',
+    },
+  ],
+  interactionModes: ['UI-first self-service', 'Conversational AI', 'SMS and voice follow-up', 'Advisor escalation', 'Mobile-first campus access'],
+  dailySignals: ['Today schedule', 'Registration tasks', 'Balance and holds', 'Support follow-up', 'Campus access status'],
+  questionSummary: [
+    {
+      label: 'Top student questions',
+      value: 'Question-first home',
+      note: 'The student landing experience should begin from the most common questions students ask rather than from institutional module boundaries.',
+    },
+    {
+      label: 'Answer surfaces',
+      value: 'UI + AI + search',
+      note: 'Students should reach the same answer through guided cards, search, or conversational prompts without learning three different systems.',
+    },
+    {
+      label: 'Action follow-through',
+      value: 'Question to workflow',
+      note: 'Every common question should route not just to information, but to the next action, decision, or staffed handoff when needed.',
+    },
+    {
+      label: 'Staff alignment',
+      value: 'Shared question map',
+      note: 'Advisor, registrar, finance, and support experiences should all understand and resolve the same student question set consistently.',
+    },
+  ],
+  questionCategories: ['Classes and schedule', 'Progress and graduation', 'Money and aid', 'Advising and support', 'Campus life and access'],
+  liveStatusSignals: ['Active holds', 'Waitlist offers', 'Open tasks', 'Today context', 'Aid state', 'Urgency rank'],
+  commonQuestionCards: [
+    {
+      label: 'What classes should I take next?',
+      route: 'Academics + Registration',
+      action: 'Build degree-fit schedule options',
+      note: 'Combine program rules, progress state, restrictions, and seat supply into guided next-term choices.',
+    },
+    {
+      label: 'What is my schedule today or this week?',
+      route: 'Registration + Calendar',
+      action: 'Show live weekly schedule',
+      note: 'Surface current classes, rooms, remote links, changes, and synced personal or school calendar actions.',
+    },
+    {
+      label: 'Can I get into this class?',
+      route: 'Registration + Waitlist',
+      action: 'Check eligibility and suggest next best path',
+      note: 'Answer with prerequisites, restrictions, waitlist position, fallback plans, and override or offer workflows when relevant.',
+    },
+    {
+      label: 'What do I still need to finish?',
+      route: 'Academics + Records',
+      action: 'Explain remaining requirements',
+      note: 'Translate fixed-credit, competency, exam, or portfolio progress into plain-language remaining work and likely next steps.',
+    },
+    {
+      label: 'What do I owe and how do I pay?',
+      route: 'Finances',
+      action: 'Review balance, aid, and payment options',
+      note: 'Show current charges, aid timing, holds, due dates, and available payment rails like ACH or digital wallet methods.',
+    },
+    {
+      label: 'Who do I talk to and what happens next?',
+      route: 'Advising + Support',
+      action: 'Route to the right person or self-service flow',
+      note: 'Connect the student to advisor, registrar, support, health, or campus-life help while preserving context and transcript history.',
+    },
+  ],
+  moduleQuestionMappings: {
+    admissions: {
+      sharedQuestions: ['What should I do?', 'Where should I apply?', 'What happened to my application?'],
+      topActions: ['Check application status', 'Review scholarship intake', 'Ask admissions question'],
+      note: 'Admissions should answer early-stage fit, status, and next-step questions before the student reaches enrollment or registration flows.',
+    },
+    enrollment: {
+      sharedQuestions: ['How much time do I have to decide?', 'What should I do next?', 'Am I fully enrolled yet?'],
+      topActions: ['Accept offer', 'Review deposit and intent', 'Finish matriculation checklist'],
+      note: 'Enrollment should resolve commitment, deposit, and onboarding-readiness questions after admission but before class registration begins.',
+    },
+    registration: {
+      sharedQuestions: ['What classes should I take next?', 'Can I get into this class?', 'What is my schedule today / this week?'],
+      topActions: ['Build schedule options', 'Check class eligibility', 'Submit or revise registration'],
+      note: 'Registration should turn schedule and seat questions into AI-guided actions, fallback paths, and waitlist workflows.',
+    },
+    academics: {
+      sharedQuestions: ['What order do I have to take them?', 'What do I still need to finish?', 'Who is my advisor?'],
+      topActions: ['Review learning plan', 'Check remaining requirements', 'Start advising conversation'],
+      note: 'Academics should answer degree-path, sequencing, and advisor-guidance questions in plain language across different program models.',
+    },
+    records: {
+      sharedQuestions: ['What is my GPA?', 'How many required credits do I need?', 'Can I take that class pass/fail?'],
+      topActions: ['Open transcript view', 'Review attendance or grades', 'Start record-change request'],
+      note: 'Student records should anchor official history questions while preserving FERPA-aware record controls and audit-safe change handling.',
+    },
+    finances: {
+      sharedQuestions: ['What is my bill?', 'When is the next financial aid drop?', 'How much will I have to pay?'],
+      topActions: ['Review balance', 'Check aid status', 'Make or schedule payment'],
+      note: 'Finances should resolve balance, aid, and payment questions with direct actions instead of sending students into disconnected billing systems.',
+    },
+    support: {
+      sharedQuestions: ['Who do I talk to?', 'What happens next?', 'Can someone help me with this?'],
+      topActions: ['Open support request', 'Resume existing case', 'Escalate to specialist'],
+      note: 'Support should catch cross-domain questions and route students to the right team without losing context from prior conversations.',
+    },
+    dorms: {
+      sharedQuestions: ['Where am I living?', 'What housing tasks do I still have?', 'Who do I talk to about my room?'],
+      topActions: ['Choose or review room', 'Check assignment status', 'Request housing help'],
+      note: 'Dorm management should turn housing questions into room-selection, assignment, and resident-support actions.',
+    },
+    'food-plans': {
+      sharedQuestions: ['What meal plan do I have?', 'How much balance do I have left?', 'Can I change my plan?'],
+      topActions: ['Review meal balance', 'Change dining plan', 'Request accommodation'],
+      note: 'Food-plan workflows should answer plan, balance, and accommodation questions without making dining feel separate from student identity and billing.',
+    },
+    'student-id': {
+      sharedQuestions: ['Does my ID work?', 'Where is my student ID?', 'How do I replace it?'],
+      topActions: ['Check credential status', 'View access entitlements', 'Request replacement'],
+      note: 'Student ID should be the answer surface for credential, entitlement, and replacement questions across connected campus services.',
+    },
+    parking: {
+      sharedQuestions: ['Do I have a parking permit?', 'Where can I park?', 'How do I appeal a citation?'],
+      topActions: ['Select permit', 'Check lot access', 'Review citation or appeal'],
+      note: 'Parking should answer permit and access questions with self-service actions while coordinating safety, events, and billing context.',
+    },
+    'student-health': {
+      sharedQuestions: ['Can I make an appointment?', 'What health follow-up do I have?', 'Who can help me right now?'],
+      topActions: ['Start health intake', 'Book appointment', 'Review care follow-up'],
+      note: 'Student health should resolve appointment and care questions while preserving stronger privacy controls than the general student shell.',
+    },
+  },
+  personaQuickActions: {
+    guest: [
+      {
+        label: 'What should I do first?',
+        action: 'Explore fit and next steps',
+        route: 'Admissions',
+      },
+      {
+        label: 'Where should I apply?',
+        action: 'Compare programs and start inquiry',
+        route: 'Admissions',
+      },
+      {
+        label: 'How much will it cost?',
+        action: 'Estimate price and aid path',
+        route: 'Admissions + Finances',
+      },
+    ],
+    recruit: [
+      {
+        label: 'What happened to my application?',
+        action: 'Check application status',
+        route: 'Admissions',
+      },
+      {
+        label: 'How much can I get and how do I get it?',
+        action: 'Review scholarship and aid intake',
+        route: 'Admissions + Finances',
+      },
+      {
+        label: 'What should I do next?',
+        action: 'Open next-step checklist',
+        route: 'Admissions',
+      },
+    ],
+    enrollee: [
+      {
+        label: 'How much time do I have to decide?',
+        action: 'Review deadlines and offer window',
+        route: 'Enrollment',
+      },
+      {
+        label: 'Am I fully enrolled yet?',
+        action: 'Check matriculation readiness',
+        route: 'Enrollment',
+      },
+      {
+        label: 'What do I still need before classes?',
+        action: 'Finish onboarding checklist',
+        route: 'Enrollment + Student ID + Dorms',
+      },
+    ],
+    'student-full': [
+      {
+        label: 'What classes should I take next?',
+        action: 'Build degree-fit schedule options',
+        route: 'Academics + Registration',
+      },
+      {
+        label: 'What is my schedule today?',
+        action: 'Open live weekly schedule',
+        route: 'Registration + Calendar',
+      },
+      {
+        label: 'What do I still need to finish?',
+        action: 'Review remaining requirements',
+        route: 'Academics + Records',
+      },
+    ],
+    'student-part-staff': [
+      {
+        label: 'Which schedule fits my work requirements?',
+        action: 'Build constrained schedule options',
+        route: 'Registration + Academics',
+      },
+      {
+        label: 'What do I owe and how do I pay?',
+        action: 'Review balance and payment options',
+        route: 'Finances',
+      },
+      {
+        label: 'Who do I talk to if work and classes conflict?',
+        action: 'Start advisor or support handoff',
+        route: 'Academics + Support',
+      },
+    ],
+  },
+  statusTriggeredQuickActions: [
+    {
+      key: 'activeHolds',
+      match: 'positive',
+      label: 'What hold is blocking me?',
+      action: 'Review holds and clear next step',
+      route: 'Finances + Records + Support',
+      note: 'When a student has one or more active holds, the home should prioritize hold resolution before downstream transactions fail.',
+      priority: 85,
+      urgencyLabel: 'High',
+    },
+    {
+      key: 'waitlistOffers',
+      match: 'positive',
+      label: 'Do I have a seat offer waiting?',
+      action: 'Review waitlist offer and expiry',
+      route: 'Registration + Waitlist',
+      note: 'Timed waitlist opportunities should outrank generic registration prompts because they can expire quickly.',
+      priority: 90,
+      urgencyLabel: 'Critical',
+    },
+    {
+      key: 'openTasks',
+      match: 'multiple',
+      label: 'What do I need to finish today?',
+      action: 'Open action queue and reminders',
+      route: 'Student home + Tasks',
+      note: 'When multiple unresolved tasks exist, the home should surface a prioritized action queue before deeper browsing.',
+      priority: 60,
+      urgencyLabel: 'Medium',
+    },
+    {
+      key: 'financialAid',
+      match: 'Pending',
+      label: 'What is happening with my aid?',
+      action: 'Review pending aid checklist',
+      route: 'Finances',
+      note: 'Pending aid states should trigger direct follow-through guidance instead of generic billing answers.',
+      priority: 70,
+      urgencyLabel: 'Medium',
+    },
+    {
+      key: 'todaySchedule',
+      match: 'present',
+      label: 'What is happening today?',
+      action: 'Open today view and next event',
+      route: 'Registration + Calendar + Support',
+      note: 'Today-context actions should surface the next concrete event, class, or obligation in the student’s local context.',
+      priority: 55,
+      urgencyLabel: 'Low',
+    },
+  ],
+  urgencyRankingRules: [
+    'Waitlist offers with the shortest expiry should outrank generic schedule or task prompts because they can disappear quickly',
+    'High-severity holds should surface before lower-risk informational tasks when they block registration, records, or payments',
+    'Near-term classes, appointments, or deadlines should climb as the event time approaches in the student’s local time zone',
+    'Open tasks remain important, but they should rank below expiring opportunities and hard blockers when both are present',
+  ],
+  homeRoutingBehaviors: [
+    'Quick actions, search, and AI prompts should all be generated from the same student-question catalog',
+    'Answers should start in plain language, then expand into policy detail, live status, or the next transaction only as needed',
+    'If a question spans multiple domains, the student should stay in one thread while the system coordinates the underlying modules',
+    'Unresolved questions should become tasks, reminders, or staffed follow-up instead of dead-end content pages',
+  ],
+  studentPromises: [
+    'Students should be able to start from search, structured UI, or free-form conversation and still reach the same workflows.',
+    'The same learner identity should carry across admissions, enrollment, academics, records, finances, support, health, and campus life.',
+    'Self-service should stay primary, but every critical flow should support rapid escalation to the right staff member or specialist.',
+    'Protected data should stay compartmentalized without forcing students to relearn a new interface in every area.',
+  ],
+}
+
+export const institutionDomainModel = {
+  operationsSummary: [
+    {
+      label: 'Institution modules',
+      value: '6',
+      note: 'Identity, programs, operations, safety, compliance, and reporting form the operator side of the platform.',
+    },
+    {
+      label: 'Governance layers',
+      value: '4',
+      note: 'Policy, ownership, escalation, and audit concerns need shared structure across units and campuses.',
+    },
+    {
+      label: 'Integration priorities',
+      value: '5+',
+      note: 'External systems, APIs, workflows, analytics, and embedded tools all remain first-class concerns.',
+    },
+    {
+      label: 'Protected domains',
+      value: '3',
+      note: 'Operations routinely touch educational, health, and personal data with different disclosure obligations.',
+    },
+  ],
+  operatingModes: ['Administrative control', 'Portfolio governance', 'Workflow orchestration', 'Incident response', 'Analytics and review'],
+  leadershipSignals: ['Seat utilization', 'Program health', 'Service bottlenecks', 'Compliance risk', 'Operational capacity'],
+  operatorPromises: [
+    'Institution staff should see shared identity, context, and escalation pathways even when modules diverge visually.',
+    'Administrative workflows should optimize seat fill, instructional quality, policy compliance, and service continuity together.',
+    'Cross-functional work should move through integrations and event-driven workflows rather than brittle manual stitching.',
+    'Governance, audit, and privacy controls should stay visible to operators without overwhelming everyday task execution.',
+  ],
+}
+
 export const aiInteractionModel = {
   studentExperience: {
     label: 'Student system interaction',
@@ -173,6 +598,102 @@ export const aiInteractionModel = {
     'Blend structured UI actions with conversational clarification',
     'Use channel-aware prompts for time-sensitive steps like aid, add/drop, and payment reminders',
   ],
+  aiRouterHandoffSummary: [
+    {
+      label: 'Handoff target',
+      value: 'AIRouter `/ai/complete`',
+      note: 'HigherEd should hand conversational turns to AIRouter for provider/model selection while retaining product context and policy boundaries locally.',
+    },
+    {
+      label: 'HigherEd owns',
+      value: 'Context + policy',
+      note: 'Identity, role scope, visible modules, live student status, and allowed next actions should be assembled before the conversational handoff occurs.',
+    },
+    {
+      label: 'AIRouter owns',
+      value: 'Model routing',
+      note: 'AIRouter should choose the best provider and model for the turn based on task fit, cost pressure, and preferred modality hints.',
+    },
+    {
+      label: 'Safe outputs',
+      value: 'Answer + intent',
+      note: 'The AI should answer, clarify, and recommend or trigger approved workflows, but not directly mutate high-trust institutional records.',
+    },
+  ],
+  aiRouterRequestFields: ['systemPrompt', 'history', 'task', 'preferredModel', 'clientProfile', 'budgetRemaining', 'dailySpend', 'dailyBudget'],
+  aiRouterContextFields: [
+    'Active persona and roles',
+    'Visible modules and allowed actions',
+    'Ranked quick actions and live urgency signals',
+    'Holds, waitlist offers, aid state, and today context',
+    'Declared schedule restrictions, work blocks, and modality preferences for registration turns',
+    'Draft schedule edits that must be re-checked before any registration submission',
+    'Relevant workflow or rules-engine hints for the current question',
+  ],
+  aiRouterIntentOutcomes: [
+    'Return a plain-language answer when the student only needs guidance or explanation',
+    'Return a recommended next action when the student is ready to act but has not yet authorized a workflow',
+    'Return a workflow intent when the question should hand off into registration, advising, support, finance, or calendar processes',
+    'Return clarifying questions when the prompt is ambiguous or when policy-safe action requires one missing fact',
+  ],
+  aiRouterBoundaryRules: [
+    'Conversational AI should not directly commit registration, records, financial, or health changes without going through rules and workflow execution layers',
+    'The handoff payload should contain only the context needed for the turn, with protected fields minimized by role and purpose',
+    'AIRouter responses should come back as answer text plus structured routing intent, never as an ungoverned direct database mutation',
+    'HigherEd should remain the orchestrator for Query lookups, scheduler tasks, external APIs, and audit-safe action traces',
+  ],
+  aiRouterRequestSchema: AI_ROUTER_REQUEST_SCHEMA,
+  aiRouterResponseSchema: AI_ROUTER_RESPONSE_SCHEMA,
+  aiRouterExamplePayload: sampleStudentAIRouterSummary,
+  aiRouterExampleRequestBody: sampleStudentAIRouterRequest,
+  aiRouterExampleResponseBody: AI_ROUTER_EXAMPLE_RESPONSE_BODY,
+}
+
+export const rulesEngineModel = {
+  summary: 'A shared institutional rules engine can evaluate ordered active rules against a contextual record, return a decision with explanation, and learn from downstream outcomes over time.',
+  corePatterns: [
+    'Ordered rules with active flags and explicit priority',
+    'Field/operator/value matching against a computed decision context',
+    'Guardrail rules that act like floors, ceilings, or hard stops',
+    'Outcome traces that explain which rules fired and why',
+    'Feedback loops that use real transaction history to tune future decisions',
+  ],
+  operators: ['Equals', 'Not equals', 'Greater than', 'Less than', 'In set', 'Effective-date window'],
+  authoringControls: [
+    'Rule name, type, module scope, and active state',
+    'Condition field, operator, value, and optional grouped criteria',
+    'Priority order so deterministic rules execute predictably',
+    'Outcome action, reason text, and escalation path',
+    'Effective dates, versioning, and audit-safe retirement of old rules',
+  ],
+  feedbackLoop: [
+    'Capture downstream outcomes such as admit yield, registration overrides, and completion success',
+    'Measure win rates, exception rates, fairness signals, and manual-review load by rule segment',
+    'Recommend threshold or weighting adjustments when history shows a rule is too strict or too loose',
+    'Preserve decision traces so staff can explain, appeal, or refine the policy model safely',
+  ],
+  domainOutcomes: {
+    admissions: [
+      'Auto-admit, review, or deny based on profile-fit rules',
+      'Assign scholarship tier, counselor queue, and next-best outreach action',
+      'Calculate yield confidence and late-cycle melt risk for follow-up',
+    ],
+    registration: [
+      'Validate preferred schedule options, then submit the best viable choice in sequence',
+      'Return plain-language reasons when prerequisites, restrictions, or conflicts fail',
+      'Hold or count inventory demand, fall back to alternate schedules, and notify the student as progress changes',
+    ],
+    academics: [
+      'Mark requirements satisfied by course, competency, exam, or portfolio evidence',
+      'Determine next eligible steps in a configured learning path',
+      'Flag advisor intervention when progress, sequence, or evidence review stalls',
+    ],
+    programs: [
+      'Resolve template rules into reusable completion frameworks and equivalencies',
+      'Apply substitution, exception, and version-selection logic across unlike programs',
+      'Keep advising, records, and registration aligned to the same published rule set',
+    ],
+  },
 }
 
 export const institutionalStrategyModel = {
@@ -259,6 +780,219 @@ export const admissionsWorkspaceModel = {
     'Follow-up cadence',
     'Virtual or in-person advising touchpoint',
   ],
+  directAdmissionsSummary: [
+    {
+      label: 'Eligible seniors',
+      value: '318',
+      note: 'Student profiles currently matching institution-defined direct-admit rules.',
+    },
+    {
+      label: 'Instant admits',
+      value: '146',
+      note: 'Students who can receive an admission decision without a traditional application review path.',
+    },
+    {
+      label: 'Scholarship bands',
+      value: '4',
+      note: 'Automated merit tiers that attach to qualified direct-admissions offers.',
+    },
+    {
+      label: 'Lead sync SLA',
+      value: '< 2 min',
+      note: 'Expected latency for inquiry, status, and counselor-note propagation into connected systems.',
+    },
+  ],
+  directAdmissionsCriteria: [
+    'Program-level GPA, rigor, and completion thresholds',
+    'Residency, modality, and campus-fit filters',
+    'Major readiness signals, prerequisite completion, and restricted-program checks',
+    'Profile completeness, consent, and outreach eligibility',
+  ],
+  directAdmissionsActions: [
+    'Issue application-light or application-free admission offers when profile rules pass',
+    'Attach scholarship tier, award letter, and renewal conditions automatically',
+    'Route exceptions to counselor review when criteria nearly pass or policy checks fail',
+    'Create advisor and student follow-up tasks immediately after offer generation',
+  ],
+  decisionRules: [
+    {
+      label: 'Auto-admit rule pack',
+      value: '12 active',
+      note: 'Institution and program-specific rules currently evaluating incoming prospect profiles.',
+    },
+    {
+      label: 'Review exceptions',
+      value: '29',
+      note: 'Profiles routed to counselor review because they are missing context or landed near a threshold.',
+    },
+    {
+      label: 'Rule confidence',
+      value: '94%',
+      note: 'Share of automated decisions that required no manual intervention after verification.',
+    },
+    {
+      label: 'Avg decision time',
+      value: '43 sec',
+      note: 'Time from profile receipt to decision package generation for direct-admit-eligible students.',
+    },
+  ],
+  ruleBuilderSummary: [
+    {
+      label: 'Active rules',
+      value: '12',
+      note: 'Ordered admissions rules currently enabled for profile evaluation and offer automation.',
+    },
+    {
+      label: 'Guardrails',
+      value: '5',
+      note: 'Hard-stop, manual-review, or scholarship-cap rules that protect policy and fairness.',
+    },
+    {
+      label: 'Avg rules fired',
+      value: '4.3',
+      note: 'Typical number of matching rules used to reach an automated admissions outcome.',
+    },
+    {
+      label: 'Trace coverage',
+      value: '100%',
+      note: 'Every automated decision returns a stored explanation showing matched rules and resulting actions.',
+    },
+  ],
+  ruleTypes: ['Eligibility', 'Scholarship', 'Guardrail', 'Escalation', 'Yield scoring'],
+  ruleBuilderFields: ['GPA', 'Curriculum rigor', 'Residency', 'Program interest', 'Profile completeness', 'Consent status', 'Need band'],
+  ruleBuilderOperators: ['Equals', 'Greater than', 'Less than', 'In set', 'Missing', 'Effective term'],
+  authoredRules: [
+    {
+      priority: 10,
+      name: 'Direct admit by GPA and rigor',
+      type: 'Eligibility',
+      condition: 'GPA > 3.6 and rigor in Honors, AP, IB',
+      outcome: 'Auto-admit to general admission pool',
+      active: true,
+    },
+    {
+      priority: 20,
+      name: 'Engineering readiness gate',
+      type: 'Guardrail',
+      condition: 'Program interest = Engineering and math readiness missing',
+      outcome: 'Route to counselor review instead of instant offer',
+      active: true,
+    },
+    {
+      priority: 30,
+      name: 'Merit band A scholarship',
+      type: 'Scholarship',
+      condition: 'GPA > 3.85 and need band in A,B',
+      outcome: 'Assign Presidential scholarship tier',
+      active: true,
+    },
+    {
+      priority: 40,
+      name: 'Incomplete profile hold',
+      type: 'Escalation',
+      condition: 'Consent missing or transcript not received',
+      outcome: 'Pause automation and open applicant follow-up task',
+      active: true,
+    },
+  ],
+  sampleDecisionTrace: {
+    applicant: 'Avery Chen · Fall 2027 · Nursing interest',
+    matchedRules: [
+      'Direct admit by GPA and rigor',
+      'Merit band A scholarship',
+      'Late-cycle text outreach cadence',
+    ],
+    finalOutcome: 'Admit + scholarship + AI follow-up',
+    explanation: [
+      'Profile met the GPA and rigor threshold for automated admission',
+      'Need-aware merit packaging attached a scholarship tier automatically',
+      'Because deposit intent is not yet confirmed, AI outreach cadence remains active',
+    ],
+  },
+  rulesConsoleChecks: [
+    'Academic minimums by GPA, rigor, and completion trajectory',
+    'Program and campus restrictions by term, residency, and capacity target',
+    'Scholarship assignment by merit band, need overlay, and strategic recruitment priority',
+    'Consent, missing-data, and duplicate-profile checks before any offer is released',
+  ],
+  counselorWorkbenches: [
+    'Near-miss review for students just below direct-admit thresholds',
+    'Scholarship override review with net-revenue and fairness guardrails',
+    'Partner-feed reconciliation for changed profiles, test scores, or counselor notes',
+    'Escalation queue for high-intent students who need personal outreach before deadlines',
+  ],
+  scholarshipRules: [
+    'Merit matrix by GPA, rigor, geography, and program demand',
+    'Need-aware overlays coordinated with grants and aid packaging',
+    'Seat-filling incentives for strategic programs, campuses, or start terms',
+    'Guardrails to prevent over-awarding and preserve net revenue targets',
+  ],
+  crmIntegrationFlows: [
+    'Sync inquiries, profile changes, and counselor interactions into external CRM and enrollment systems in real time',
+    'Push admit, scholarship, and deposit-state changes back to partner channels without batch lag',
+    'Preserve source attribution, campaign context, and recruitment-owner assignment across systems',
+    'Use gateway connectors for SIS, CRM, marketing automation, and bespoke partner APIs',
+  ],
+  partnerIntegrations: [
+    {
+      name: 'Niche-style direct admissions',
+      role: 'Prospect and admit exchange',
+      summary: 'Accept profile-qualified leads, return automated admits and scholarship results, and keep partner-visible statuses current.',
+      features: ['Profile import', 'Instant admit response', 'Scholarship notification', 'Yield messaging'],
+    },
+    {
+      name: 'Blackbaud / enrollment CRM',
+      role: 'Recruitment system sync',
+      summary: 'Mirror inquiries, counselor activity, and decision milestones into institution-owned recruitment workflows.',
+      features: ['Lead sync', 'Activity timeline', 'Decision updates', 'Recruiter ownership'],
+    },
+    {
+      name: 'Finalsite-style enrollment tools',
+      role: 'Inquiry and family engagement',
+      summary: 'Connect family-originated inquiries, milestones, and messaging history to the admissions operating model.',
+      features: ['Inquiry capture', 'Checklist sync', 'Conversation context', 'Application progression'],
+    },
+  ],
+  meltPreventionSignals: [
+    'Incomplete aid or verification steps near commitment deadlines',
+    'Admitted students with low engagement after scholarship notification',
+    'Housing, orientation, or placement tasks trending late',
+    'High-intent students who stop responding during late-cycle conversion windows',
+  ],
+  meltPreventionActions: [
+    'AI-guided SMS and voice nudges tied to deadlines, missing steps, and fit concerns',
+    'Conversation memory that carries prior questions, objections, and promised follow-up',
+    'Escalation to advisor-led outreach with transcript-backed context when automation stalls',
+    'Daily next-best-action queues for counselors focused on melt risk and yield upside',
+  ],
+  instantOfferJourney: [
+    {
+      label: 'Match found',
+      value: 'Profile qualified',
+      note: 'Student sees that academic and fit criteria align with a direct-admissions path.',
+    },
+    {
+      label: 'Offer issued',
+      value: 'Admit + scholarship',
+      note: 'Admission and merit package are delivered immediately with program and term context.',
+    },
+    {
+      label: 'Decision support',
+      value: 'AI + advisor help',
+      note: 'Student can ask questions by UI, SMS, or voice and escalate to a counselor when needed.',
+    },
+    {
+      label: 'Commitment',
+      value: 'Deposit / next steps',
+      note: 'Housing, aid, orientation, and enrollment actions are coordinated to reduce melt.',
+    },
+  ],
+  studentNextSteps: [
+    'Review the offer, scholarship terms, and renewal conditions',
+    'Compare programs, campuses, modalities, and expected outcomes',
+    'Complete missing aid, transcript, or verification items',
+    'Ask questions in chat, by SMS, or by voice without restarting context',
+  ],
 }
 
 export const financeWorkspaceModel = {
@@ -309,19 +1043,19 @@ export const financeWorkspaceModel = {
 export const academicsWorkspaceModel = {
   progressSummary: [
     {
-      label: 'Completed credits',
-      value: '54',
-      note: 'Credits already satisfied toward the current program path.',
+      label: 'Active plan type',
+      value: 'Competency mix',
+      note: 'The student plan can be credit-based, competency-based, exam-driven, portfolio-based, or blended by program design.',
     },
     {
-      label: 'Required remaining',
-      value: '42',
-      note: 'Core and program requirements still needed for completion.',
+      label: 'Remaining requirements',
+      value: '18 items',
+      note: 'Outstanding completion items may be courses, competencies, exams, portfolio reviews, or milestone gates.',
     },
     {
-      label: 'Elective remaining',
-      value: '9',
-      note: 'Flexible credits available for concentration or exploration.',
+      label: 'Evidence in review',
+      value: '4 items',
+      note: 'Assessments or submitted evidence still awaiting scoring, faculty review, or external validation.',
     },
     {
       label: 'Advising risk flags',
@@ -342,11 +1076,41 @@ export const academicsWorkspaceModel = {
     'Students needing advisor follow-up after intervention workflow',
   ],
   planningSignals: [
-    'Degree progress',
+    'Configured completion progress',
     'Prerequisite readiness',
     'Schedule fit',
     'Instructor preference signal',
     'Work-study compatibility',
+  ],
+  completionModels: [
+    {
+      label: 'Fixed credit path',
+      description: 'Completion is driven by required and elective credit totals, sequencing rules, and graded course outcomes.',
+    },
+    {
+      label: 'Competency-based path',
+      description: 'Progress is measured by demonstrated mastery percentages, assessment completion, and evaluator sign-off.',
+    },
+    {
+      label: 'Credit by exam',
+      description: 'Required outcomes may be satisfied by challenge exams, external score ingestion, or institutional testing workflows.',
+    },
+    {
+      label: 'Portfolio assessment',
+      description: 'Learners submit prior work or experiential evidence for faculty review, rubric scoring, and equivalency decisions.',
+    },
+  ],
+  learnerProgressViews: [
+    'Requirement groups resolve by configurable rule sets rather than only raw credits',
+    'The same student roadmap can blend courses, competencies, exams, and portfolio evidence',
+    'Advisor and student views translate complex program logic into next-best actions and plain-language status',
+    'Progress bars, remaining items, and eligibility checks adapt to the active program measurement model',
+  ],
+  planningPolicies: [
+    'Each program declares its own completion framework, weighting, and satisfaction logic',
+    'Effective-dated rule versions preserve historical audits while allowing future catalog changes',
+    'Equivalent evidence sources can satisfy the same outcome without breaking downstream records',
+    'Registration and advising recommendations depend on the configured path, not a one-size-fits-all degree map',
   ],
   educatorTools: [
     'Lesson planning support',
@@ -354,6 +1118,1295 @@ export const academicsWorkspaceModel = {
     'Grading assistance',
     'Student communication drafting',
   ],
+  catalogSignals: [
+    'Search-first discovery across subject, modality, instructor, and availability',
+    'Expandable entities with safe version history for courses, sections, schedules, and rooms',
+    'Independent student and teacher schedule views derived from the same dynamic supply model',
+    'Registration requests evaluated by rules before any seat is assigned',
+  ],
+  advisingWorkflowSummary: [
+    {
+      label: 'Open advising tasks',
+      value: '52',
+      note: 'Appointment booking, session prep, follow-up, and referral workflows should run as explicit advising tasks with clear ownership.',
+    },
+    {
+      label: 'Sessions today',
+      value: '31',
+      note: 'Virtual and in-person advising sessions should coordinate reminders, agenda context, and transcript capture.',
+    },
+    {
+      label: 'Follow-ups due',
+      value: '18',
+      note: 'Action items such as forms, referrals, schedule changes, and outreach should reopen automatically when deadlines approach.',
+    },
+    {
+      label: 'Self-service deflections',
+      value: '41%',
+      note: 'AI should answer routine planning questions directly while preserving a smooth handoff into human advising when needed.',
+    },
+  ],
+  advisingWorkflowSignals: ['Appointment pending', 'Advisor prep ready', 'Student no-show risk', 'Follow-up overdue', 'Referral required'],
+  advisingAuthoringPrompts: [
+    'When a student asks for help choosing next-term classes, offer a self-service planning conversation first, then book the advisor if risk flags remain.',
+    'Send an SMS reminder one day before the advising appointment, include a join link for virtual sessions, and reopen outreach if the student misses the meeting.',
+    'After the session, summarize the transcript, generate next steps for both the student and advisor, and follow up in three days if forms are still missing.',
+    'If the advisor identifies financial-aid or wellness concerns, create a cross-team referral and keep the advising thread visible without exposing restricted details.',
+  ],
+  advisingAiInferences: [
+    'Infer appointment steps, reminder cadence, session transcript capture, note summarization, and follow-up timing from plain-English workflow descriptions',
+    'Separate self-service guidance, advisor meeting, and downstream referral branches without requiring the author to draw every transition manually',
+    'Detect when a workflow needs virtual meeting links, SMS prompts, knowledge-base answers, or staff escalation tasks',
+    'Ask for only critical missing policy inputs such as no-show thresholds, reminder timing, or which teams can receive referrals',
+  ],
+  advisingFlowSteps: [
+    {
+      label: 'Step 1 · Intake and triage',
+      type: 'Conversational intake',
+      note: 'Capture the student question, risk signals, timing urgency, and whether self-service can resolve the issue safely.',
+    },
+    {
+      label: 'Step 2 · Offer path',
+      type: 'Decision branch',
+      note: 'Choose self-service guidance, direct booking, or advisor escalation based on program risk, holds, and student preference.',
+    },
+    {
+      label: 'Step 3 · Book and remind',
+      type: 'SMS notice',
+      note: 'Create the appointment, publish reminders, and deliver virtual or in-person session details through the preferred channel.',
+    },
+    {
+      label: 'Step 4 · Run session',
+      type: 'Advisor session',
+      note: 'Preserve transcript, suggested agenda, prior context, and any live knowledge lookups while the advisor meets with the student.',
+    },
+    {
+      label: 'Step 5 · Summarize and assign',
+      type: 'Rules evaluation',
+      note: 'Summarize the encounter, draft next steps, create due dates, and route any referrals or exceptions to the right teams.',
+    },
+    {
+      label: 'Step 6 · Follow up',
+      type: 'External API handoff',
+      note: 'Monitor task completion, send follow-up reminders, and reopen advisor outreach if the student stalls or new concerns surface.',
+    },
+  ],
+  advisingBranches: [
+    'If self-service resolves the issue with high confidence, close the task but preserve the path for advisor review later',
+    'If the student books an appointment, branch into reminders, attendance tracking, and transcript-backed session support',
+    'If the student misses the session, reopen outreach automatically and offer rescheduling before the case goes stale',
+    'If the advising conversation reveals financial, wellness, or registrar issues, create referrals and follow-up tasks without losing the advising timeline',
+  ],
+  advisingSessionArtifacts: [
+    'Session transcript with controllable visibility and retention',
+    'Advisor prep brief with program status, holds, prior notes, and likely next-best actions',
+    'Student-facing recap with tasks, deadlines, and links to self-service actions',
+    'Referral packet for cross-team follow-up when advising surfaces broader student support needs',
+  ],
+  advisingFollowupTimers: [
+    'Remind the student before the appointment using the preferred communication channel and local time zone',
+    'Trigger a no-show workflow when attendance is not confirmed within the institution-defined grace period',
+    'Re-contact students when assigned tasks or forms remain incomplete past the follow-up window',
+    'Escalate unresolved cases when multiple outreach attempts fail or new risk indicators appear',
+  ],
+  advisingWorkflowScenarios: [
+    {
+      label: 'Self-service then booked',
+      status: 'Appointment scheduled',
+      note: 'The AI answered degree-path questions first, then booked a live advisor session because schedule conflict risk remained high.',
+    },
+    {
+      label: 'Virtual session recap',
+      status: 'Follow-up sent',
+      note: 'The advisor met virtually, the session transcript produced a recap, and the student received next steps by SMS and portal.',
+    },
+    {
+      label: 'Cross-team referral',
+      status: 'Escalated',
+      note: 'The advising session surfaced aid and wellness concerns, so separate tasks were opened with controlled context sharing.',
+    },
+  ],
+  advisingExecutionHistory: [
+    {
+      step: 'Book and remind',
+      status: 'Success',
+      trigger: 'Student requested meeting',
+      detail: 'Created a virtual advising session, sent SMS confirmation, and queued a 24-hour reminder.',
+    },
+    {
+      step: 'Run session',
+      status: 'Success',
+      trigger: 'Advisor joined',
+      detail: 'Captured transcript, surfaced hold context, and suggested two next-best planning actions during the conversation.',
+    },
+    {
+      step: 'Follow up',
+      status: 'Pending',
+      trigger: 'Action item due soon',
+      detail: 'Waiting to see whether the student submits transfer-credit paperwork before the reminder deadline.',
+    },
+  ],
+}
+
+export const programsWorkspaceModel = {
+  portfolioSummary: [
+    {
+      label: 'Active programs',
+      value: '126',
+      note: 'Programs currently offered across campuses, modalities, and academic levels.',
+    },
+    {
+      label: 'Curriculum changes pending',
+      value: '21',
+      note: 'Program, course, or sequencing updates awaiting review, approval, or publication.',
+    },
+    {
+      label: 'Accreditation actions',
+      value: '9',
+      note: 'Measures, attestations, and evidence packages currently in motion.',
+    },
+    {
+      label: 'Programs at risk',
+      value: '7',
+      note: 'Portfolios showing demand, quality, staffing, or outcome signals needing intervention.',
+    },
+  ],
+  governanceModes: ['Curriculum design', 'Program review', 'Accreditation tracking', 'Outcome governance', 'Portfolio planning'],
+  portfolioSignals: ['Program demand', 'Seat utilization', 'Sequencing friction', 'Outcome quality', 'Faculty capacity'],
+  completionFrameworks: [
+    'Fixed credits and required-course structures',
+    'Competency frameworks with percentage-complete progression',
+    'Exam-based completion and challenge-credit pathways',
+    'Portfolio and prior-learning assessment models',
+    'Hybrid programs that combine several completion methods',
+  ],
+  governanceQueues: [
+    'Curriculum revisions awaiting committee or provost review',
+    'Programs with sequencing conflicts across required offerings',
+    'Accreditation evidence packages missing supporting artifacts',
+    'Programs needing intervention due to weak demand, quality, or completion outcomes',
+  ],
+  completionGovernance: [
+    'Program templates define how requirements, milestones, and alternative evidence satisfy completion',
+    'Faculty and registrar workflows review exceptions, substitutions, and equivalency decisions by framework',
+    'Published outcomes remain stable while the underlying measurement rules evolve by version',
+    'Analytics and student-facing progress views consume a normalized completion model across unlike programs',
+  ],
+  accreditationControls: [
+    'Outcome and standards evidence linked to program versions',
+    'Approvals preserve audit-safe history across curriculum changes',
+    'Published catalog structures stay stable while underlying versions evolve',
+    'Program governance ties together instructional quality, scheduling fit, and compliance expectations',
+  ],
+  templateSummary: [
+    {
+      label: 'Template families',
+      value: '5',
+      note: 'Reusable frameworks for credit, competency, exam, portfolio, and hybrid program design.',
+    },
+    {
+      label: 'Requirement groups',
+      value: '18',
+      note: 'Named buckets such as core, concentration, mastery domains, experiential evidence, and capstones.',
+    },
+    {
+      label: 'Evidence policies',
+      value: '11',
+      note: 'Rules defining what counts, who can approve it, and how substitutions are evaluated.',
+    },
+    {
+      label: 'Version sets',
+      value: '9 active',
+      note: 'Effective-dated template revisions supporting historical integrity and future program changes.',
+    },
+  ],
+  templateBuildingBlocks: [
+    {
+      label: 'Requirement groups',
+      description: 'Define the buckets a student must satisfy, such as credits, competency domains, milestones, externships, or portfolio artifacts.',
+    },
+    {
+      label: 'Evidence types',
+      description: 'Allow courses, exams, transfer work, faculty assessments, rubrics, and experiential submissions to satisfy outcomes.',
+    },
+    {
+      label: 'Weighting and thresholds',
+      description: 'Configure percentages, minimum scores, repeat limits, residency rules, and renewal conditions per template.',
+    },
+    {
+      label: 'Version and exceptions',
+      description: 'Track effective dates, substitution paths, approval requirements, and student-safe migrations across template changes.',
+    },
+  ],
+  templateRuleSets: [
+    'A requirement can resolve by credits earned, competencies mastered, exam score achieved, or portfolio approval received',
+    'Programs may blend several completion methods and still produce one normalized progress state',
+    'Policies can require advisor, registrar, faculty, or committee approval before alternative evidence is accepted',
+    'Templates expose machine-readable rules so advising, registration, and records stay aligned',
+  ],
+  requirementGroupExamples: [
+    'Foundational core courses with minimum grade and residency rules',
+    'Competency domains that unlock once mastery thresholds are met',
+    'Challenge-exam pathways that waive or replace instructional requirements',
+    'Portfolio review groups tied to rubric evidence and faculty sign-off',
+  ],
+}
+
+export const operationsWorkspaceModel = {
+  operationsSummary: [
+    {
+      label: 'Open operations issues',
+      value: '93',
+      note: 'Cross-functional facility, service, and logistics exceptions currently in motion.',
+    },
+    {
+      label: 'Space conflicts',
+      value: '14',
+      note: 'Room, calendar, or event overlaps requiring coordinated resolution.',
+    },
+    {
+      label: 'Service constraints',
+      value: '27',
+      note: 'Staffing, asset, or physical-plant issues affecting instructional or campus delivery.',
+    },
+    {
+      label: 'Budget actions pending',
+      value: '19',
+      note: 'Operational spend, allocation, or approval items awaiting completion.',
+    },
+  ],
+  operatingModes: ['Scheduling coordination', 'Facilities triage', 'Asset and plant support', 'Budget follow-up', 'Cross-team escalation'],
+  constraintSignals: ['Room utilization', 'Service outage', 'Staffing gap', 'Calendar collision', 'Budget variance'],
+  workQueues: [
+    'Scheduling conflicts impacting classes, events, or support services',
+    'Facilities requests affecting classrooms, dorms, or common spaces',
+    'Asset or maintenance issues requiring cross-team coordination',
+    'Budget or operating exceptions blocking service delivery',
+  ],
+  serviceControls: [
+    'Operational changes should preserve room, calendar, and dependency traceability',
+    'Facilities and service workflows should escalate across teams without losing ownership context',
+    'Budget decisions should stay tied to service impact and downstream operational commitments',
+    'Space and schedule changes should propagate through integrations rather than manual re-entry',
+  ],
+}
+
+export const peopleWorkspaceModel = {
+  peopleSummary: [
+    {
+      label: 'Active role assignments',
+      value: '8,416',
+      note: 'Person-to-role links currently active across student, staff, educator, and administrative contexts.',
+    },
+    {
+      label: 'Access reviews pending',
+      value: '34',
+      note: 'Assignments or entitlements waiting on manager, registrar, or admin review.',
+    },
+    {
+      label: 'Org changes in flight',
+      value: '12',
+      note: 'Unit, department, or reporting-line updates with downstream access implications.',
+    },
+    {
+      label: 'Role conflicts flagged',
+      value: '6',
+      note: 'Potential segregation-of-duties or overlap issues needing controlled resolution.',
+    },
+  ],
+  adminModes: ['Org chart management', 'Role assignment', 'Access review', 'Relationship governance', 'Conflict resolution'],
+  assignmentSignals: ['Primary affiliation', 'Role overlap', 'Manager approval', 'Access exception', 'Inherited governance'],
+  workQueues: [
+    'People awaiting initial role assignment or affiliation updates',
+    'Cross-role conflicts requiring separation-of-duties review',
+    'Org-chart changes that impact permissions, reporting, or ownership',
+    'Access reviews awaiting administrative approval or attestation',
+  ],
+  controlPoints: [
+    'Role assignments should inherit from organization topology where possible instead of hard-coding exceptions',
+    'People may hold multiple roles, but conflicts must be surfaced before unsafe actions are allowed',
+    'Identity, access, and reporting relationships should stay traceable through organizational change',
+    'Administrative access changes should propagate safely to downstream systems through integrations',
+  ],
+}
+
+export const supportWorkspaceModel = {
+  intakeSummary: [
+    {
+      label: 'Open support cases',
+      value: '218',
+      note: 'Student-facing requests currently in intake, active handling, or follow-up.',
+    },
+    {
+      label: 'Escalations pending',
+      value: '27',
+      note: 'Cases waiting on specialist, advisor, nurse, or residence-life intervention.',
+    },
+    {
+      label: 'Transcript-backed sessions',
+      value: '146',
+      note: 'Recent advising and support interactions preserved for continuity and handoff quality.',
+    },
+    {
+      label: 'AI-routed intents',
+      value: '63%',
+      note: 'Requests confidently classified before staff engagement or workflow escalation.',
+    },
+  ],
+  intakeModes: ['Self-service intake', 'Live advisor handoff', 'Specialist escalation', 'Case follow-up', 'Crisis routing'],
+  routingSignals: ['Intent classification', 'Urgency', 'Student risk signal', 'Care-team context', 'Prior case memory'],
+  supportQueues: [
+    'Students needing success coaching or intervention follow-up',
+    'Disability and accommodation requests awaiting coordinated review',
+    'Emergency support cases needing immediate triage and warm handoff',
+    'Students with unresolved cross-functional issues spanning academics, health, or housing',
+  ],
+  continuityControls: [
+    'Session transcripts preserved across channels',
+    'Advisor notes and next-best actions shared across approved teams',
+    'Escalation history retained for continuity and auditability',
+    'Student self-service can resume where a staffed interaction stopped',
+  ],
+}
+
+export const enrollmentWorkspaceModel = {
+  matriculationSummary: [
+    {
+      label: 'Accepted offers',
+      value: '184',
+      note: 'Students who have actively accepted admission and are moving into matriculation steps.',
+    },
+    {
+      label: 'Deposits pending',
+      value: '63',
+      note: 'Admitted students still missing a financial commitment or approved waiver decision.',
+    },
+    {
+      label: 'Readiness holds',
+      value: '41',
+      note: 'Students blocked by missing documents, identity setup, or onboarding requirements.',
+    },
+    {
+      label: 'Matriculated today',
+      value: '27',
+      note: 'Students fully converted from admit to enrolled student status for the target term.',
+    },
+  ],
+  matriculationModes: ['Accept offer', 'Pay deposit', 'Confirm intent', 'Complete onboarding', 'Enrollment verification'],
+  readinessSignals: ['Deposit status', 'Aid readiness', 'Transcript receipt', 'Identity activation', 'Orientation completion'],
+  studentPrompts: [
+    'How do I accept my offer?',
+    'Do I need to pay a deposit right now?',
+    'What is still missing before I can start?',
+    'When do I become an enrolled student?',
+  ],
+  requestQueues: [
+    'Students who accepted but have not confirmed or paid deposit',
+    'Missing transcript, residency, or identity-proofing follow-up',
+    'Deferment, gap-term, or term-change requests awaiting review',
+    'Students needing enrollment verification before downstream access is enabled',
+  ],
+  readinessOutcomes: [
+    'Offer accepted and student advances to matriculation checklist',
+    'Deposit waived, financed, or still required before confirmation',
+    'Missing documents or approvals keep the student in readiness hold',
+    'Student is cleared for downstream registration and term activation',
+  ],
+  handoffMilestones: [
+    'Identity, portal, and communication channels activated',
+    'Aid, billing, and verification tasks coordinated before start date',
+    'Orientation, housing, and support referrals launched where relevant',
+    'Course registration begins as a separate downstream process after matriculation readiness',
+  ],
+}
+
+export const registrationWorkspaceModel = {
+  registrationSummary: [
+    {
+      label: 'Schedules in flight',
+      value: '312',
+      note: 'AI-assisted add, drop, swap, and schedule-submission workflows currently in motion.',
+    },
+    {
+      label: 'Rules-engine holds',
+      value: '46',
+      note: 'Preferred schedules blocked by prerequisite, restriction, or schedule-conflict checks.',
+    },
+    {
+      label: 'Fallback plans ready',
+      value: '129',
+      note: 'Students with approved B or C schedules ready if the preferred option cannot be completed.',
+    },
+    {
+      label: 'SMS progress notices',
+      value: '184',
+      note: 'Automated student notifications sent for submission, fallback, waitlist, and completion milestones.',
+    },
+  ],
+  registrationModes: ['AI schedule builder', 'Add / drop', 'Swap section', 'Fallback submission', 'Override review'],
+  registrationSignals: ['Inventory pressure', 'Waitlist depth', 'Time conflict', 'Restriction flag', 'Prerequisite status'],
+  searchPrompts: [
+    'Build me three schedule options that fit my work schedule',
+    'Show online or hybrid options for this requirement',
+    'Let me edit schedule B and re-check the rules before submission',
+    'Explain why schedule A failed and submit B automatically',
+  ],
+  requestQueues: [
+    'Students whose schedule A failed and need automatic fallback submission',
+    'High-demand sections where inventory pressure requires waitlist or alternate-plan routing',
+    'Override or exception requests awaiting registrar review after AI guidance',
+    'Students needing enrollment verification or attendance confirmation',
+  ],
+  rulesOutcomes: [
+    'Preferred schedule passes and is submitted on the student’s behalf',
+    'Schedule A fails, so schedule B is validated and submitted automatically',
+    'All candidate schedules fail, return guided edits and registrar escalation paths',
+    'Capacity pressure counts against room or later seat inventory even before final downstream assignment completes',
+  ],
+  scheduleAutomationModes: [
+    'Generate schedule options A, B, and C from learner goals, constraints, and program rules',
+    'Let students edit AI-proposed schedules, then re-run rule checks instantly',
+    'Submit schedules in preferred order until one succeeds or all fail',
+    'Notify students over SMS as validation, fallback, and final outcomes change',
+  ],
+  inventoryBehavior: [
+    'Successful submissions consume or reserve downstream instructional inventory even before final roster assignment settles',
+    'Room pressure and section demand should update as schedules are submitted, swapped, or dropped',
+    'Fallback plans should avoid overcommitting capacity while still protecting the student’s best viable path',
+    'Waitlist logic should respond to demand pressure created by AI-assisted submission flows',
+  ],
+  aiRegistrationFlow: [
+    {
+      label: 'Option A',
+      value: 'Best-fit schedule',
+      note: 'AI proposes the strongest plan based on program requirements, timing, modality, and student preferences.',
+    },
+    {
+      label: 'Option B',
+      value: 'Fallback schedule',
+      note: 'Alternative sections reduce conflict, waitlist risk, or inventory contention if the first plan fails.',
+    },
+    {
+      label: 'Option C',
+      value: 'Safety schedule',
+      note: 'A conservative path protects progress when high-demand sections or restrictions limit preferred choices.',
+    },
+    {
+      label: 'SMS loop',
+      value: 'Progress updates',
+      note: 'Students receive milestone updates as schedules validate, submit, fail over, or need intervention.',
+    },
+  ],
+  studentRestrictions: [
+    'No classes before 10:30 AM Monday through Thursday',
+    'No classes after 6:30 PM',
+    'No classes on Friday',
+    'Prefer online or hybrid evening options when available',
+    'Keep commute to one campus on any given day',
+  ],
+  restrictionEditorOptions: [
+    {
+      label: 'No class before',
+      value: '10:30 AM',
+      note: 'Treat early-morning sections as blocked unless the student overrides the constraint.',
+    },
+    {
+      label: 'No class after',
+      value: '6:30 PM',
+      note: 'Prevent late sections from appearing in preferred schedules unless explicitly allowed.',
+    },
+    {
+      label: 'No Friday classes',
+      value: 'On',
+      note: 'Remove Friday meeting patterns from preferred schedule generation.',
+    },
+    {
+      label: 'Work blocks',
+      value: 'Mon–Thu AM',
+      note: 'Protected work windows stay hard-blocked during AI schedule generation and re-checks.',
+    },
+  ],
+  restrictionHandling: [
+    'Students can declare hard constraints like work, caregiving, athletics, or no-class days',
+    'AI should treat hard constraints as non-negotiable unless the student explicitly edits them',
+    'Soft preferences can influence A/B/C ranking without blocking every viable schedule',
+    'Every student edit should trigger an immediate rule re-check before any submission occurs',
+  ],
+  ruleBuilderSummary: [
+    {
+      label: 'Active rules',
+      value: '18',
+      note: 'Ordered registration rules currently evaluating schedule candidates before submission.',
+    },
+    {
+      label: 'Fallback ladders',
+      value: '3 tiers',
+      note: 'Preferred schedule chains define how A, B, and C are retried when conflicts or restrictions emerge.',
+    },
+    {
+      label: 'SMS policies',
+      value: '6',
+      note: 'Notification rules govern validation, fallback, waitlist, and final-submission messages.',
+    },
+    {
+      label: 'Trace coverage',
+      value: '100%',
+      note: 'Every automated schedule action preserves a rule trace with reasons, alternates, and notification history.',
+    },
+  ],
+  overrideSummary: [
+    {
+      label: 'Override requests',
+      value: '27',
+      note: 'Schedules currently awaiting advisor or registrar review after the AI exhausted standard options.',
+    },
+    {
+      label: 'Advisor decisions',
+      value: '11',
+      note: 'Advisors can approve guided exceptions within delegated policy limits before registrar escalation is needed.',
+    },
+    {
+      label: 'Registrar escalations',
+      value: '8',
+      note: 'Higher-risk prerequisite, time-conflict, or capacity exceptions move into registrar-owned decision queues.',
+    },
+    {
+      label: 'Calendar-impact notices',
+      value: '15',
+      note: 'Approved changes that alter published meetings should trigger downstream calendar update or cancellation steps.',
+    },
+  ],
+  ruleTypes: ['Eligibility', 'Conflict', 'Fallback', 'Inventory', 'Notification', 'Approval'],
+  ruleBuilderFields: ['Program status', 'Prerequisites', 'Meeting pattern', 'Work schedule', 'Campus', 'Section demand', 'SMS preference'],
+  ruleBuilderOperators: ['Equals', 'Greater than', 'Less than', 'In set', 'Conflicts with', 'Missing'],
+  overrideSignals: ['Advisor review', 'Registrar approval', 'Capacity exception', 'Prerequisite waiver', 'Calendar impact'],
+  overrideQueues: [
+    'Advisor queue for guided exceptions that preserve progress but need human confirmation',
+    'Registrar queue for seat-cap, prerequisite, time-overlap, or policy-sensitive overrides',
+    'Department queue when faculty consent or program-owner signoff is required before approval',
+    'Student follow-up queue when documentation, acknowledgement, or schedule edits are still needed',
+  ],
+  overrideWorkflows: [
+    'If all AI-generated schedules fail, route the student into the lightest appropriate human-review path instead of ending in a dead stop',
+    'Advisors should see the failed A/B/C options, the decision trace, and recommended exception paths before approving anything',
+    'Registrar approvals should record policy basis, expiration window, and who accepted calendar or attendance impact risk',
+    'Approved overrides should resubmit the selected schedule and trigger calendar updates, SMS notices, and audit-safe history automatically',
+  ],
+  overrideScenarios: [
+    {
+      label: 'Prerequisite waiver',
+      owner: 'Advisor → Registrar',
+      status: 'Pending approval',
+      note: 'Student needs a core section this term, equivalent transfer credit is under review, and the AI could not clear the rule automatically.',
+      calendarImpact: 'No calendar change until the exception is approved and the winning schedule is resubmitted.',
+    },
+    {
+      label: 'Work-conflict exception',
+      owner: 'Advisor',
+      status: 'Needs student confirmation',
+      note: 'The student accepts a one-day early lab conflict for the first week only after reviewing AI guidance and alternatives.',
+      calendarImpact: 'Publish the chosen section plus the approved one-off exception note in the delivery trace.',
+    },
+    {
+      label: 'Capacity overage review',
+      owner: 'Registrar',
+      status: 'Escalated',
+      note: 'A required section is full, but degree progress and graduation timing justify an exception if room and safety floors hold.',
+      calendarImpact: 'Only create events after the over-cap approval is granted and the downstream roster accepts the student.',
+    },
+  ],
+  workflowSummary: [
+    {
+      label: 'Active flow tasks',
+      value: '94',
+      note: 'Registration orchestration should run as explicit tasks with lifecycle, ownership, and execution windows rather than hidden background side effects.',
+    },
+    {
+      label: 'Flow steps',
+      value: '6 per request',
+      note: 'A typical registration request chains AI generation, rules checks, student confirmation, approval routing, submission, and notification.',
+    },
+    {
+      label: 'Branch logic',
+      value: 'Rules + outcomes',
+      note: 'Step connections should branch on validation results, waitlist pressure, approval decisions, and calendar sync state.',
+    },
+    {
+      label: 'Execution history',
+      value: 'Per step',
+      note: 'Every flow step should capture status, trigger source, timestamps, and output so staff can reconstruct exactly what happened.',
+    },
+  ],
+  workflowTaskFields: ['Owner', 'Execution window', 'Trigger source', 'Security level', 'Current status', 'Last run', 'Student channel preference'],
+  workflowExecutionTypes: ['Conversational intake', 'Rules evaluation', 'Decision branch', 'Advisor approval', 'Registrar approval', 'SMS notice', 'Calendar sync', 'External API handoff'],
+  workflowAuthoringSummary: [
+    {
+      label: 'Authoring style',
+      value: 'Plain English',
+      note: 'Staff should be able to describe the intended workflow naturally and let AI translate it into a structured flow draft.',
+    },
+    {
+      label: 'AI output',
+      value: 'Draft graph',
+      note: 'The system should infer likely steps, branches, deadlines, channels, and exception paths for review in the flow designer.',
+    },
+    {
+      label: 'Human role',
+      value: 'Review + refine',
+      note: 'People should confirm the generated flow, adjust edges or approvals, and test it before activation.',
+    },
+    {
+      label: 'Fallback',
+      value: 'Manual edit',
+      note: 'If the prompt is ambiguous, the designer should still open with editable draft steps instead of blocking workflow construction.',
+    },
+  ],
+  workflowAuthoringPrompts: [
+    'When a student asks for a biology-heavy schedule with no Friday classes, build A, B, and C, submit the first valid option, then text the student the result.',
+    'If every option fails because of prerequisites or seat pressure, route the case to an advisor first, then to the registrar if an override is needed.',
+    'If the student accepts a waitlist recommendation, hold the alternate plan until 5 PM and send reminder texts two hours before expiry.',
+    'After a final schedule is submitted, sync it to the student’s school calendar and fall back to ICS export if Google or Microsoft sync fails.',
+  ],
+  workflowAiInferences: [
+    'Infer reusable step types such as intake, rules check, approval, notification, and calendar sync from natural-language descriptions',
+    'Suggest branch conditions, due windows, retry behavior, and escalation paths when the author describes outcomes rather than explicit graph edges',
+    'Resolve channel intent like SMS, voice, or portal notifications into concrete flow steps while preserving editable settings',
+    'Highlight ambiguities and ask for only the missing details that materially affect policy or execution safety',
+  ],
+  workflowDesignerOutputs: [
+    {
+      label: 'Generated steps',
+      value: '6 nodes',
+      note: 'AI drafts the core path, names each step, and attaches likely execution types and handoff context.',
+    },
+    {
+      label: 'Generated branches',
+      value: '4 edges',
+      note: 'Edges connect pass, fallback, waitlist, and approval paths with editable conditions.',
+    },
+    {
+      label: 'Open questions',
+      value: '2 prompts',
+      note: 'Only unresolved policy details such as timeout windows or approver scope should come back as follow-up questions.',
+    },
+  ],
+  workflowRefinementModes: [
+    'Accept the draft flow as-is and save it as a reusable template',
+    'Edit nodes, edges, conditions, and timing in the visual designer after AI creates the first pass',
+    'Ask AI to revise only one part of the flow, such as approvals, notifications, or waitlist behavior',
+    'Run a manual test execution before activation and compare the trace against the original plain-English intent',
+  ],
+  workflowPrinciples: [
+    'A single conversational engine should power web, SMS, and voice registration assistance so prompts, memory, and branching stay aligned',
+    'Registration flows should be composed from reusable step templates instead of hard-coded one-off sequences for every scenario',
+    'Availability windows should control when a flow can execute, such as add/drop periods, overnight waitlist deadlines, or advisor office hours',
+    'Undo, retry, and manual test runs should be first-class capabilities so staff can safely refine or replay complex workflows',
+  ],
+  workflowFlowSteps: [
+    {
+      label: 'Step 1 · Intake',
+      type: 'Conversational intake',
+      note: 'Capture student intent, restrictions, program goal, and preferred channels from UI, SMS, or voice.',
+    },
+    {
+      label: 'Step 2 · Build options',
+      type: 'Rules evaluation',
+      note: 'Generate schedule A, B, and C, score them, and preserve structured reasons for fit and failure.',
+    },
+    {
+      label: 'Step 3 · Student decision',
+      type: 'Decision branch',
+      note: 'Accept edits, ask for confirmation, or branch into waitlist and override paths when no compliant schedule is ready.',
+    },
+    {
+      label: 'Step 4 · Human approval',
+      type: 'Advisor / Registrar approval',
+      note: 'Route exception cases through delegated approvers with due windows, rationale capture, and traceable outcomes.',
+    },
+    {
+      label: 'Step 5 · Submit and publish',
+      type: 'External API handoff',
+      note: 'Commit the winning schedule to downstream registration systems and create any approved calendar events.',
+    },
+    {
+      label: 'Step 6 · Notify and monitor',
+      type: 'SMS notice',
+      note: 'Send progress updates, watch for sync failures or expired approvals, and reopen the task if remediation is needed.',
+    },
+  ],
+  workflowBranches: [
+    'If schedule A passes, submit immediately and close the task with a published-history record',
+    'If A fails but B passes, branch through automatic fallback and preserve both the rejection and final success trace',
+    'If all options fail but an override path exists, branch into advisor or registrar review with response deadlines',
+    'If calendar sync fails after successful registration, open a remediation branch without rolling back the academic transaction',
+  ],
+  workflowExecutionHistory: [
+    {
+      step: 'Build options',
+      status: 'Success',
+      trigger: 'Student self-service',
+      detail: 'Generated three schedules and marked A as blocked by work-rule conflict.',
+    },
+    {
+      step: 'Human approval',
+      status: 'Pending',
+      trigger: 'Automatic escalation',
+      detail: 'Capacity exception routed to registrar with 24-hour response window.',
+    },
+    {
+      step: 'Notify and monitor',
+      status: 'Queued',
+      trigger: 'Approval pending',
+      detail: 'SMS prepared to notify the student when approval resolves or expires.',
+    },
+  ],
+  waitlistSummary: [
+    {
+      label: 'Waitlist offers',
+      value: '63 active',
+      note: 'High-demand sections should manage timed offers instead of passive queue positions only.',
+    },
+    {
+      label: 'Expiry windows',
+      value: '2–24 hours',
+      note: 'Offer deadlines should vary by add/drop period, course urgency, and time remaining before the class starts.',
+    },
+    {
+      label: 'Fallback holds',
+      value: 'Alternate protected',
+      note: 'AI should protect viable backup schedules while a student decides on a waitlist opening.',
+    },
+    {
+      label: 'Response channels',
+      value: 'SMS + portal + voice',
+      note: 'Students should be able to accept, decline, or ask questions through the same conversational channels used elsewhere.',
+    },
+  ],
+  waitlistSignals: ['Offer pending', 'Expiry risk', 'Backup held', 'Seat released', 'Student responded'],
+  waitlistAuthoringPrompts: [
+    'When a seat opens in a required section, text the next eligible student, give them four hours to accept, and hold their best backup schedule until the window closes.',
+    'If the student declines or times out, release the hold, offer the seat to the next student, and keep the advisor informed.',
+    'If the student accepts by SMS, re-check rules immediately, submit the section swap, and update the final calendar only if the registration succeeds.',
+    'During the last week of add/drop, shorten response windows and escalate unresolved offers faster.',
+  ],
+  waitlistAiInferences: [
+    'Infer eligibility checks, queue order, timeout windows, reminder timing, and alternate-plan protection from plain-language descriptions',
+    'Draft offer, reminder, acceptance, decline, timeout, and escalation steps without requiring the author to hand-build every edge',
+    'Recognize when acceptance should trigger a section swap, a new rules check, advisor outreach, or calendar updates',
+    'Ask only for missing policy details like window length, response keywords, or who gets notified on expiry',
+  ],
+  waitlistFlowSteps: [
+    {
+      label: 'Step 1 · Detect opening',
+      type: 'Inventory event',
+      note: 'A dropped seat, over-cap approval, or reserved-seat release creates a new offer opportunity.',
+    },
+    {
+      label: 'Step 2 · Rank candidates',
+      type: 'Rules evaluation',
+      note: 'Re-score the waitlist using eligibility, priority policy, student restrictions, and schedule fit.',
+    },
+    {
+      label: 'Step 3 · Send offer',
+      type: 'SMS notice',
+      note: 'Deliver the opening with a deadline, clear response choices, and any protected alternate-plan context.',
+    },
+    {
+      label: 'Step 4 · Capture response',
+      type: 'Decision branch',
+      note: 'Accept, decline, timeout, or question handling should all branch from the same conversational response path.',
+    },
+    {
+      label: 'Step 5 · Commit change',
+      type: 'External API handoff',
+      note: 'If accepted, re-check the rules, submit the section add or swap, and release any backup hold as appropriate.',
+    },
+    {
+      label: 'Step 6 · Notify and continue',
+      type: 'Calendar sync',
+      note: 'Update downstream calendars, advisors, and the next waitlist candidate when the outcome resolves.',
+    },
+  ],
+  waitlistBranches: [
+    'If the student accepts before expiry and the section still passes rules, complete the add or swap and publish the change',
+    'If the student accepts but the rules no longer pass, preserve the audit trace, explain the failure, and route to the next best path',
+    'If the student declines or times out, release the offer, keep or restore the backup plan, and advance to the next eligible candidate',
+    'If no candidate can take the seat, escalate to advisor or registrar review instead of leaving the opening unmanaged',
+  ],
+  waitlistTimers: [
+    'Send a reminder halfway through the acceptance window when the student has not responded',
+    'Shorten windows automatically as term start approaches or when institutional policy requires same-day seat turnover',
+    'Freeze overnight expirations when the institution prefers business-hour handling for sensitive schedule changes',
+    'Record all deadline calculations with time-zone awareness so students see the right local response cutoff',
+  ],
+  waitlistScenarios: [
+    {
+      label: 'Accepted by SMS',
+      status: 'Ready to submit',
+      note: 'The student replies YES within two hours, the system re-checks conflicts, and the section swap proceeds automatically.',
+    },
+    {
+      label: 'Timeout with backup held',
+      status: 'Offer expired',
+      note: 'No response arrives before the deadline, so the current backup schedule remains active and the next candidate receives the seat.',
+    },
+    {
+      label: 'Advisor-assisted decision',
+      status: 'Escalated',
+      note: 'The student asks whether accepting the seat will delay graduation elsewhere, so the advisor joins before the offer window closes.',
+    },
+  ],
+  waitlistExecutionHistory: [
+    {
+      step: 'Send offer',
+      status: 'Success',
+      trigger: 'Seat opened',
+      detail: 'Sent SMS offer with 4-hour response deadline and protected backup schedule.',
+    },
+    {
+      step: 'Capture response',
+      status: 'Pending',
+      trigger: 'Awaiting student',
+      detail: 'Monitoring SMS, portal, and voice channels for accept or decline response keywords.',
+    },
+    {
+      step: 'Notify and continue',
+      status: 'Queued',
+      trigger: 'Expiry branch prepared',
+      detail: 'Prepared next-candidate message and advisor notice if the current offer times out.',
+    },
+  ],
+  approvalGuardrails: [
+    'Delegated approvals should respect role-based limits so advisors cannot grant registrar-only or safety-sensitive exceptions',
+    'Every override should capture rationale, approver identity, student acknowledgement when required, and any expiration or term scope',
+    'Calendar publication should wait for the actual approved schedule action, not the mere existence of an open override request',
+    'If an override is revoked later, the system should unwind the schedule, notify the student, and cancel or patch calendar events consistently',
+  ],
+  authoredRules: [
+    {
+      priority: 10,
+      name: 'Primary schedule validation',
+      type: 'Eligibility',
+      condition: 'All sections satisfy prerequisites, restrictions, and student status checks',
+      outcome: 'Submit schedule A immediately',
+      active: true,
+    },
+    {
+      priority: 20,
+      name: 'Work-schedule conflict fallback',
+      type: 'Conflict',
+      condition: 'Any section in schedule A overlaps a protected work block',
+      outcome: 'Reject A, validate schedule B, and explain the conflict',
+      active: true,
+    },
+    {
+      priority: 30,
+      name: 'Inventory pressure reroute',
+      type: 'Inventory',
+      condition: 'Projected room or downstream seat pressure exceeds threshold',
+      outcome: 'Preserve demand count, skip the blocked section, and submit the next viable schedule',
+      active: true,
+    },
+    {
+      priority: 40,
+      name: 'Fallback SMS notification',
+      type: 'Notification',
+      condition: 'Schedule A fails and schedule B is submitted',
+      outcome: 'Send SMS progress update with revised schedule summary and next steps',
+      active: true,
+    },
+    {
+      priority: 50,
+      name: 'Human approval routing',
+      type: 'Approval',
+      condition: 'All candidate schedules fail but an allowed exception path exists',
+      outcome: 'Route to advisor or registrar queue with trace, recommended action, and calendar-impact warning',
+      active: true,
+    },
+  ],
+  sampleDecisionTrace: {
+    applicant: 'Jordan Patel · Spring 2027 registration',
+    matchedRules: [
+      'Primary schedule validation',
+      'Work-schedule conflict fallback',
+      'Fallback SMS notification',
+    ],
+    finalOutcome: 'Schedule B submitted + SMS sent',
+    explanation: [
+      'Schedule A failed because one lab overlapped the student’s locked work availability',
+      'Schedule B satisfied the same academic requirements without violating timing constraints',
+      'An SMS progress message confirmed the fallback submission and highlighted the updated section lineup',
+    ],
+  },
+  sampleOverrideTrace: {
+    student: 'Jordan Patel · BIO-220 registration exception',
+    requestedBy: 'Student with advisor guidance',
+    approvers: ['Advisor review complete', 'Registrar approval pending'],
+    finalOutcome: 'Awaiting registrar decision before schedule publish',
+    explanation: [
+      'Schedule A, B, and C all failed because the remaining required section exceeded capacity and conflicted with a protected work block',
+      'The advisor confirmed the student’s graduation timeline and attached a recommended exception path with documented alternatives reviewed',
+      'The registrar must approve the capacity exception before registration submits and before any calendar event is created or updated',
+    ],
+  },
+  scheduleComparison: [
+    {
+      label: 'Schedule A',
+      fit: 'Best fit',
+      risk: 'High conflict risk',
+      status: 'Failed validation',
+      classes: ['BIO-220 Tue/Thu 9:00', 'CHEM-201 Mon/Wed 13:00', 'STAT-210 Tue 18:00'],
+      notes: ['Strong major alignment', 'One lab starts before the allowed time window', 'Highest preference instructors'],
+      fallbackOrder: '1st preference',
+      restrictionOutcome: 'Violates no-class-before restriction',
+    },
+    {
+      label: 'Schedule B',
+      fit: 'Balanced fit',
+      risk: 'Low rule risk',
+      status: 'Submitted',
+      classes: ['BIO-220 Tue/Thu 11:00', 'CHEM-201 Mon/Wed 13:00', 'STAT-210 Online async'],
+      notes: ['Same progress outcome as A', 'Stays within before/after limits', 'Lower waitlist pressure'],
+      fallbackOrder: '2nd preference',
+      restrictionOutcome: 'Satisfies no-class-before, no-class-after, and no-Friday restrictions',
+    },
+    {
+      label: 'Schedule C',
+      fit: 'Safety fit',
+      risk: 'Lowest inventory risk',
+      status: 'Standby',
+      classes: ['BIO-220 Tue/Thu 14:00', 'SCI-205 Mon/Wed 15:00', 'STAT-210 Online async'],
+      notes: ['Protects full-time load', 'Uses more open sections', 'Less ideal sequencing but viable'],
+      fallbackOrder: '3rd preference',
+      restrictionOutcome: 'Satisfies all hard restrictions with weaker preference fit',
+    },
+  ],
+  comparisonSignals: ['Requirement coverage', 'Time conflict risk', 'Inventory pressure', 'Waitlist exposure', 'Student restriction fit'],
+  calendarSyncSummary: [
+    {
+      label: 'Final schedule exports',
+      value: 'ICS + deep links',
+      note: 'Students can download a confirmed schedule or open it directly in a supported personal or school calendar account.',
+    },
+    {
+      label: 'Supported accounts',
+      value: 'Google + Microsoft',
+      note: 'Primary delivery targets include personal Gmail calendars and institution-managed Office 365 accounts.',
+    },
+    {
+      label: 'Sync trigger',
+      value: 'On confirmation',
+      note: 'Only the final submitted schedule should be exportable so drafts A, B, and C do not create noisy calendar clutter.',
+    },
+    {
+      label: 'Change notices',
+      value: 'SMS + calendar update',
+      note: 'Adds, drops, and section swaps should notify the student and refresh subscribed calendar entries when supported.',
+    },
+  ],
+  calendarDestinations: ['Personal Google Calendar', 'School Google Workspace account', 'Personal Outlook', 'School Office 365 account', 'Download ICS file'],
+  calendarDeliveryModes: [
+    'Download the final confirmed schedule as an ICS file for any personal calendar tool',
+    'Open a prefilled Google Calendar flow for personal Gmail or institution-managed Google Workspace accounts',
+    'Open a Microsoft calendar handoff for Outlook or school Office 365 accounts',
+    'Subscribe to schedule updates so adds, drops, and approved swaps can refresh future meetings',
+  ],
+  calendarDeliveryFlow: [
+    'Keep A, B, and C internal until one option is fully validated and submitted',
+    'Publish only the winning schedule with class meetings, rooms, modality, and instructor context',
+    'Let the student choose personal or school account delivery at confirmation time',
+    'Preserve an export trace so staff can see when the student downloaded or synced the final schedule',
+  ],
+  calendarProviderStates: [
+    {
+      provider: 'Google Calendar',
+      accountType: 'Personal Gmail',
+      status: 'Connected',
+      action: 'Push final schedule now',
+      note: 'The student can send the confirmed schedule into a personal Google Calendar and keep update sync enabled for adds, drops, and swaps.',
+    },
+    {
+      provider: 'Google Workspace',
+      accountType: 'School account',
+      status: 'Needs consent',
+      action: 'Authenticate with campus identity',
+      note: 'Institution-managed Google tenants may require the student to choose the school account explicitly and grant calendar-write access.',
+    },
+    {
+      provider: 'Microsoft Outlook',
+      accountType: 'Personal Microsoft account',
+      status: 'Available',
+      action: 'Open Microsoft handoff',
+      note: 'A deep link or Microsoft calendar handoff can place the final schedule into a personal Outlook calendar without exposing draft options.',
+    },
+    {
+      provider: 'Office 365',
+      accountType: 'School account',
+      status: 'Admin policy check',
+      action: 'Respect tenant policy',
+      note: 'School-managed Office 365 sync should honor institutional tenant controls, advisor visibility rules, and approved calendar scopes.',
+    },
+    {
+      provider: 'ICS export',
+      accountType: 'Any calendar app',
+      status: 'Always available',
+      action: 'Download file',
+      note: 'An ICS export remains the lowest-friction fallback when live sync is unavailable or the student prefers manual import.',
+    },
+  ],
+  calendarSyncStates: [
+    'Connected accounts should show last sync time, next refresh expectation, and last successful calendar update',
+    'Expired tokens or revoked consent should pause updates and offer reconnect guidance without losing the final schedule record',
+    'Students should be able to disable live sync while still keeping a one-time exported copy of the final schedule',
+    'Institution staff should see delivery status and failure reason without directly accessing the student’s personal calendar contents',
+  ],
+  calendarAuthSignals: ['Connected', 'Needs consent', 'Expired token', 'Policy blocked', 'Manual export fallback'],
+  calendarPayloadSummary: [
+    {
+      label: 'Meeting model',
+      value: 'Recurring + exceptions',
+      note: 'Calendar payloads should represent normal repeating meetings as well as one-off changes such as room swaps, holiday skips, and special exams.',
+    },
+    {
+      label: 'Source of truth',
+      value: 'Section meeting pattern',
+      note: 'Published calendar events should derive from the confirmed section schedule, not from student draft planning artifacts.',
+    },
+    {
+      label: 'Update actions',
+      value: 'Create, modify, cancel',
+      note: 'Every add, drop, section swap, or instructor-approved change should map cleanly to an event lifecycle action.',
+    },
+    {
+      label: 'Student notice',
+      value: 'SMS + sync trace',
+      note: 'Material changes should notify the student and preserve an audit-safe trail of what changed in downstream calendars.',
+    },
+  ],
+  calendarPayloadFields: ['Course and section code', 'Meeting days and times', 'Time zone', 'Building and room', 'Instructor display name', 'Delivery mode', 'Term boundaries', 'Event status'],
+  calendarRecurringPatterns: [
+    'Weekly lecture, lab, or seminar meetings should publish as recurring events bounded by the term or section date range',
+    'Compressed, weekend, evening, or modular classes should support nonstandard recurrence patterns without forcing fake weekly meetings',
+    'Asynchronous sections should avoid misleading meeting events and publish only meaningful milestones when the institution enables them',
+    'Cross-listed or linked components should preserve student clarity while still reflecting the correct instructional pattern',
+  ],
+  calendarExceptionScenarios: [
+    {
+      label: 'Room change',
+      trigger: 'A Tuesday lecture moves from Science 220 to Library 104',
+      calendarAction: 'Patch the affected occurrence with the new location and keep the recurring series intact',
+    },
+    {
+      label: 'Holiday skip',
+      trigger: 'A Monday class is canceled for a campus closure',
+      calendarAction: 'Suppress that single occurrence and preserve the remaining series without rewriting the whole term',
+    },
+    {
+      label: 'Make-up session',
+      trigger: 'Faculty adds a replacement meeting on Saturday afternoon',
+      calendarAction: 'Append a one-off event linked to the section so students see the extra meeting clearly',
+    },
+    {
+      label: 'Final exam',
+      trigger: 'The exam occurs outside the normal lecture pattern',
+      calendarAction: 'Create a distinct exam event with its own time, room, and delivery instructions',
+    },
+  ],
+  calendarResyncRules: [
+    'A section swap should cancel events tied to the dropped section and create events for the replacement section in one traceable workflow',
+    'A course drop should mark future meetings canceled or remove them according to the target provider capability and student preference',
+    'A room or time change should patch only the impacted occurrences whenever the provider supports occurrence-level updates',
+    'If provider sync fails, preserve the pending delta and retry or fall back to a fresh ICS export without losing registration truth',
+  ],
+  sampleCalendarPayloads: [
+    {
+      label: 'BIO-220 lecture series',
+      pattern: 'Recurring Tue/Thu 11:00 AM–12:15 PM · Jan 13 to May 1',
+      status: 'Synced',
+      details: ['America/New_York', 'Science Hall 210', 'In person', 'Instructor: Dr. Rivera'],
+    },
+    {
+      label: 'BIO-220 lab room exception',
+      pattern: 'Single occurrence · Feb 17 · 11:00 AM–12:15 PM',
+      status: 'Pending update',
+      details: ['Room changed to Library 104', 'Original recurring series preserved', 'SMS notice queued'],
+    },
+    {
+      label: 'CHEM-201 final exam',
+      pattern: 'Standalone event · May 6 · 1:00 PM–3:00 PM',
+      status: 'Ready to publish',
+      details: ['Exam block', 'Testing Center B', 'Separate from lecture recurrence'],
+    },
+  ],
+}
+
+export const recordsWorkspaceModel = {
+  recordSummary: [
+    {
+      label: 'Transcript requests',
+      value: '74',
+      note: 'Official and unofficial transcript actions currently in progress or awaiting release.',
+    },
+    {
+      label: 'Grade review cases',
+      value: '18',
+      note: 'Learner or faculty record questions requiring registrar or academic follow-up.',
+    },
+    {
+      label: 'Attendance exceptions',
+      value: '42',
+      note: 'Protected attendance or participation records needing correction or verification.',
+    },
+    {
+      label: 'Disclosure checks',
+      value: '11',
+      note: 'Requests currently waiting on FERPA-aware review before release or sharing.',
+    },
+  ],
+  recordViews: ['Transcript history', 'Attendance timeline', 'Grade review workflow', 'Document release', 'Audit trace'],
+  disclosureSignals: ['FERPA restriction', 'Consent status', 'Hold or sanction', 'Manual review flag', 'Access trace required'],
+  recordQueues: [
+    'Students requesting transcript delivery or credential verification',
+    'Grade disputes or correction requests awaiting review',
+    'Attendance exceptions needing faculty or registrar confirmation',
+    'Protected-record disclosures requiring policy validation before release',
+  ],
+  auditControls: [
+    'Every protected-record view and change is audit logged',
+    'Disclosure decisions preserve consent and purpose context',
+    'Historical versions remain traceable without exposing unauthorized edits',
+    'Release workflows separate self-service visibility from controlled institutional disclosure',
+  ],
+}
+
+export const studentHealthWorkspaceModel = {
+  careSummary: [
+    {
+      label: 'Open triage cases',
+      value: '18',
+      note: 'Students awaiting intake review, follow-up, or escalation.',
+    },
+    {
+      label: 'Today appointments',
+      value: '42',
+      note: 'Virtual and in-person visits scheduled across clinical staff.',
+    },
+    {
+      label: 'Care-plan follow-ups',
+      value: '27',
+      note: 'Students needing outreach, refill review, or care continuity check-ins.',
+    },
+    {
+      label: 'Privacy flags',
+      value: '6',
+      note: 'Records or disclosures requiring additional HIPAA/FERPA handling.',
+    },
+  ],
+  visitModes: ['In-person visit', 'Virtual visit', 'Secure message', 'SMS reminder', 'Care escalation'],
+  careQueues: [
+    'Students with unresolved health intake forms',
+    'Students needing nurse follow-up after class absence or intervention',
+    'Students with medication or accommodation coordination tasks',
+    'Students requiring protected-record review before sharing information',
+  ],
+  careSignals: [
+    'Urgency level',
+    'Continuity-of-care status',
+    'Appointment adherence',
+    'Accommodation coordination',
+    'Disclosure sensitivity',
+  ],
+  privacyControls: [
+    'Protected health record segregation',
+    'Purpose-based disclosure checks',
+    'Session transcript controls',
+    'Audited access history',
+  ],
+}
+
+export const safetyWorkspaceModel = {
+  responseSummary: [
+    {
+      label: 'Open incidents',
+      value: '14',
+      note: 'Active safety, conduct, or welfare incidents requiring monitoring or response.',
+    },
+    {
+      label: 'Dispatches today',
+      value: '27',
+      note: 'Calls, escorts, wellness checks, and event-related field responses.',
+    },
+    {
+      label: 'Access alerts',
+      value: '9',
+      note: 'Badge, door, or building-access anomalies needing review.',
+    },
+    {
+      label: 'Escalations',
+      value: '5',
+      note: 'Cases requiring leadership, health, residence, or external coordination.',
+    },
+  ],
+  incidentQueues: [
+    'Open student conduct or welfare incidents',
+    'Pending follow-up after patrol or dispatch response',
+    'Facilities or access-control issues impacting safety coverage',
+    'Cross-functional cases needing residence, health, or academic coordination',
+  ],
+  responseModes: ['Dispatch', 'Patrol', 'Escort', 'Wellness check', 'Mass notification', 'Case follow-up'],
+  safetySignals: [
+    'Severity level',
+    'Location risk',
+    'Repeat incident pattern',
+    'After-hours coverage',
+    'Cross-team dependency',
+  ],
+  privacyControls: [
+    'Need-to-know access control',
+    'Protected incident note segregation',
+    'Audited disclosure history',
+    'Role-scoped cross-team coordination',
+  ],
+}
+
+export const dormWorkspaceModel = {
+  housingSummary: [
+    {
+      label: 'Occupied beds',
+      value: '1,842',
+      note: 'Students currently assigned across residence halls and themed housing.',
+    },
+    {
+      label: 'Open assignments',
+      value: '73',
+      note: 'Students awaiting placement, reassignment, or roommate resolution.',
+    },
+    {
+      label: 'Maintenance issues',
+      value: '29',
+      note: 'Housing-related facilities issues affecting student experience or capacity.',
+    },
+    {
+      label: 'Conduct / care cases',
+      value: '11',
+      note: 'Resident support or escalation items involving residence life staff.',
+    },
+  ],
+  housingQueues: [
+    'Students needing assignment before move-in deadline',
+    'Room change requests and roommate conflict follow-up',
+    'Maintenance or safety issues affecting occupancy',
+    'Resident care cases needing housing, health, or conduct coordination',
+  ],
+  housingSignals: [
+    'Occupancy rate',
+    'Roommate fit',
+    'Meal-plan attachment',
+    'Move-in readiness',
+    'Resident support risk',
+  ],
+  housingModes: ['Self-service room selection', 'Housing assignment', 'Resident support', 'RA intervention', 'Move-in coordination'],
+  connectedServices: ['Meal plans', 'Student ID access', 'Campus Safety', 'Facilities', 'Student Health'],
 }
 
 export const platformModuleCatalog = [
@@ -376,7 +2429,7 @@ export const platformModuleCatalog = [
       'Academic Catalog',
       'Curriculum Management',
       'Scheduling',
-      'Course Registration',
+      'Registration',
       'Student Records',
       'Faculty Workload',
       'Learning Support',
@@ -428,6 +2481,118 @@ export const integrationModel = {
     'Embedded experiences and deep links',
     'Analytics and reporting feeds',
   ],
+  supportProjects: [
+    {
+      name: 'logmap-channels',
+      role: 'Student communication channels',
+      summary: 'Supports SMS and voice delivery for conversational student workflows, reminders, and advisor outreach.',
+      moduleIds: ['admissions', 'registration', 'support', 'academics', 'finances', 'student-health'],
+      modules: ['Admissions', 'Support', 'Academics', 'Finances'],
+    },
+    {
+      name: 'AIRouter',
+      role: 'AI model routing',
+      summary: 'Provides model selection, routing, and runtime support for AI-assisted student and staff experiences.',
+      moduleIds: ['admissions', 'enrollment', 'registration', 'academics', 'programs', 'records', 'finances', 'support', 'student-health', 'dorms', 'food-plans', 'student-id', 'parking'],
+      modules: ['Student portal', 'Advising', 'Educator support', 'Institutional copilots'],
+    },
+    {
+      name: 'query',
+      role: 'Institutional knowledge access',
+      summary: 'Exposes institutional knowledge bases for policy answers, search, self-service help, and staff guidance.',
+      moduleIds: ['admissions', 'registration', 'academics', 'programs', 'records', 'support'],
+      modules: ['Support', 'Academics', 'Student Records', 'Help'],
+    },
+    {
+      name: 'GW MCP',
+      role: 'External system integration gateway',
+      summary: 'Connects the platform to external APIs and line-of-business systems through an MCP-based integration layer.',
+      moduleIds: ['admissions', 'enrollment', 'registration', 'academics', 'people', 'programs', 'records', 'finances', 'support', 'student-health', 'dorms', 'food-plans', 'student-id', 'parking', 'safety', 'operations', 'compliance', 'reports'],
+      modules: ['ERP', 'SIS', 'HR', 'Finance', 'Library', 'Identity'],
+    },
+    {
+      name: 'BusMap',
+      role: 'Transit and parking operations',
+      summary: 'Supports transport visibility, access, and parking-related operational surfaces across campus mobility workflows.',
+      moduleIds: ['parking'],
+      modules: ['Parking', 'Campus transit', 'Events'],
+    },
+    {
+      name: 'BusMap-mobile',
+      role: 'Mobile transport access',
+      summary: 'Extends transport and parking access patterns into mobile-first student and staff workflows.',
+      moduleIds: ['parking'],
+      modules: ['Parking', 'Student mobile', 'Campus transit'],
+    },
+    {
+      name: 'scheduler',
+      role: 'Workflow and orchestration',
+      summary: 'Handles scheduled jobs, workflow timing, reminders, escalations, and operational automation.',
+      moduleIds: ['admissions', 'enrollment', 'registration', 'academics', 'people', 'programs', 'finances', 'support', 'student-health', 'operations', 'compliance'],
+      modules: ['Advising', 'Registration', 'Aid', 'Operations'],
+    },
+    {
+      name: 'rubberband-annotate',
+      role: 'In-product help and guidance',
+      summary: 'Provides guided system help, onboarding overlays, and contextual user assistance.',
+      moduleIds: ['*'],
+      modules: ['All workspaces'],
+    },
+    {
+      name: 'SMSAuth',
+      role: 'SMS authorization flows',
+      summary: 'Supports payment confirmations and other high-trust SMS transaction authorization flows.',
+      moduleIds: ['finances'],
+      modules: ['Finances', 'Student account changes', 'Sensitive approvals'],
+    },
+    {
+      name: 'spatialMap',
+      role: 'Spatial campus modeling',
+      summary: 'Supports dorm, classroom, and campus-space interactions where map or spatial context matters.',
+      moduleIds: ['academics', 'programs', 'dorms', 'operations'],
+      modules: ['Dorm Management', 'Academics', 'Facilities', 'Accessibility'],
+    },
+  ],
+}
+
+export const foodPlanWorkspaceModel = {
+  mealSummary: [
+    {
+      label: 'Active meal plans',
+      value: '2,316',
+      note: 'Students currently assigned to residential, commuter, or flexible dining plans.',
+    },
+    {
+      label: 'Plan changes pending',
+      value: '84',
+      note: 'Students requesting upgrades, downgrades, or eligibility review.',
+    },
+    {
+      label: 'Low-balance alerts',
+      value: '143',
+      note: 'Students nearing meal-dollar or flex-balance thresholds.',
+    },
+    {
+      label: 'Dining exceptions',
+      value: '19',
+      note: 'Accommodation, billing, or service issues needing staff follow-up.',
+    },
+  ],
+  planTypes: ['Residential unlimited', 'Block plan', 'Commuter plan', 'Flex dollars', 'Guest meal bundle'],
+  serviceSignals: [
+    'Balance remaining',
+    'Usage pattern',
+    'Housing linkage',
+    'Billing status',
+    'Dietary accommodation flag',
+  ],
+  serviceQueues: [
+    'Students needing initial meal-plan selection',
+    'Students with low-balance or exhausted-plan warnings',
+    'Dietary accommodation requests requiring review',
+    'Billing exceptions linked to housing or account status',
+  ],
+  connectedServices: ['Dorm Management', 'Student ID', 'Student Accounts', 'Student Health', 'Campus Events'],
 }
 
 export const globalPlatformModel = {
@@ -454,6 +2619,46 @@ export const globalPlatformModel = {
     'Virtual advising and support across asynchronous schedules',
     'Communications delivered in the learner’s preferred language and local time',
   ],
+}
+
+export const studentIdWorkspaceModel = {
+  identitySummary: [
+    {
+      label: 'Active credentials',
+      value: '8,942',
+      note: 'Students and staff with valid physical or mobile campus credentials.',
+    },
+    {
+      label: 'Pending issues',
+      value: '61',
+      note: 'Broken cards, unverified identities, or replacement requests awaiting action.',
+    },
+    {
+      label: 'Access exceptions',
+      value: '24',
+      note: 'Door, meal-plan, or service-entitlement mismatches requiring review.',
+    },
+    {
+      label: 'Provisioning queue',
+      value: '37',
+      note: 'New enrollments or role changes waiting for badge and entitlement setup.',
+    },
+  ],
+  credentialTypes: ['Physical ID card', 'Mobile credential', 'Temporary pass', 'Visitor badge', 'Replacement credential'],
+  entitlementSignals: [
+    'Identity verification status',
+    'Dorm access rights',
+    'Meal-plan linkage',
+    'Library entitlement',
+    'Safety access exception',
+  ],
+  supportQueues: [
+    'Students needing initial ID issuance before arrival',
+    'Lost, stolen, or damaged credential replacements',
+    'Access-right mismatches across dorms, dining, or campus facilities',
+    'Holds on credential activation due to billing, conduct, or identity review',
+  ],
+  connectedServices: ['Dorm Management', 'Cafeteria / Food Plans', 'Campus Safety & Security', 'Library', 'Parking'],
 }
 
 export const privacyComplianceModel = {
@@ -487,6 +2692,46 @@ export const privacyComplianceModel = {
     'Financial aid and payment data',
     'Cross-system integrations and exports',
   ],
+}
+
+export const parkingWorkspaceModel = {
+  parkingSummary: [
+    {
+      label: 'Active permits',
+      value: '5,428',
+      note: 'Students, staff, and special users with valid parking entitlements.',
+    },
+    {
+      label: 'Permit requests',
+      value: '96',
+      note: 'New, changed, or waitlisted parking requests awaiting action.',
+    },
+    {
+      label: 'Citation reviews',
+      value: '41',
+      note: 'Parking violations and appeals in active review.',
+    },
+    {
+      label: 'Lot alerts',
+      value: '12',
+      note: 'Capacity, gate, access, or event-related exceptions affecting availability.',
+    },
+  ],
+  permitTypes: ['Resident permit', 'Commuter permit', 'Staff permit', 'Accessible permit', 'Event permit'],
+  parkingSignals: [
+    'Lot capacity',
+    'Permit eligibility',
+    'Citation risk',
+    'Event conflict',
+    'Access-control status',
+  ],
+  parkingQueues: [
+    'Students needing initial permit assignment before term start',
+    'Waitlisted requests for high-demand lots',
+    'Citation appeals requiring review or payment follow-up',
+    'Gate or access mismatches linked to ID, safety, or event controls',
+  ],
+  connectedServices: ['Student ID', 'Campus Safety & Security', 'Dorm Management', 'Student Accounts', 'Campus Events'],
 }
 
 export const serviceModel = {
@@ -583,6 +2828,48 @@ export const schedulingModel = {
   calendarDimensions: ['Term dates', 'Holiday closures', 'Add/drop windows', 'Exam periods', 'Census deadlines'],
 }
 
+export const courseCatalogModel = {
+  searchFacets: ['Subject', 'Program', 'Level', 'Difficulty', 'Duration', 'Delivery type', 'Instructor', 'Open seats', 'Waitlist status'],
+  versioningPrinciples: [
+    'Course, section, room, and schedule entities remain stable while versions evolve underneath them.',
+    'Published academic references should resolve through canonical IDs so downstream applications do not break on catalog edits.',
+    'Changes to titles, prerequisites, meeting patterns, and restrictions should be audit-safe and effective-dated.',
+  ],
+  dynamicEntities: [
+    'Courses',
+    'Sections',
+    'Meeting patterns',
+    'Rooms',
+    'Instructor assignments',
+    'Student schedules',
+    'Teacher schedules',
+  ],
+  sectionAttributes: [
+    'Variable duration',
+    'Difficulty rating',
+    'Academic level',
+    'Prerequisites',
+    'Class type',
+    'Seat capacity',
+    'Waitlist rules',
+    'Registration restrictions',
+  ],
+  rulesEngineChecks: [
+    'Program eligibility and student status',
+    'Prerequisite and co-requisite satisfaction',
+    'Restriction checks by campus, cohort, or major',
+    'Seat availability, reserve logic, and waitlist placement',
+    'Time-conflict detection across the student schedule',
+    'Instructor, room, and calendar compliance before confirmation',
+  ],
+  scheduleViews: [
+    'Student weekly schedule',
+    'Student degree-path schedule',
+    'Instructor teaching load',
+    'Room utilization timeline',
+  ],
+}
+
 export const pointOfViewCatalog = {
   applicant: {
     label: 'Applicant',
@@ -642,6 +2929,17 @@ export const pointOfViewCatalog = {
       'What is my schedule?',
       'Add student to schedule',
       'Start intervention workflow',
+    ],
+  },
+  'admissions-counselor': {
+    label: 'Admissions Counselor',
+    audience: 'Employee / operator',
+    prompts: [
+      'Which students qualify for direct admissions right now?',
+      'Which offers should get scholarship upgrades?',
+      'Which students are most likely to melt before deposit?',
+      'What changed in partner feeds today?',
+      'Who needs a personal follow-up instead of another automated message?',
     ],
   },
   provost: {
@@ -804,7 +3102,7 @@ export const projectTree = [
         label: 'Admissions',
         access: ['guest', 'recruit', 'enrollee'],
         objects: ['person', 'organization'],
-        pointOfViews: ['applicant'],
+        pointOfViews: ['applicant', 'admissions-counselor'],
         experience: {
           surface: 'Journey workspace',
           interactionModel: 'Pipeline, checklist, and milestone tracking',
@@ -821,16 +3119,34 @@ export const projectTree = [
         label: 'Enrollment',
         access: ['enrollee', 'student-full', 'student-part', 'staff'],
         objects: ['person', 'organization'],
-        pointOfViews: ['new-student', 'returning-student', 'registrar'],
+        pointOfViews: ['new-student', 'registrar'],
         experience: {
           surface: 'Transaction workspace',
-          interactionModel: 'Registration grid, policy checks, and confirmation flows',
-          intent: 'Coordinate learner enrollment actions with institutional constraints and eligibility rules.',
+          interactionModel: 'Offer acceptance, deposit, and matriculation readiness flows',
+          intent: 'Convert admitted students into enrolled students through offer acceptance, commitment, and onboarding steps.',
+        },
+        matriculationContext: {
+          emphasis: 'Enrollment here means accepting an institutional offer and completing the steps required to matriculate; class registration happens afterward as a separate process.',
+        },
+        workspaceVariant: 'enrollment',
+        children: ['Offer acceptance', 'Deposit and intent', 'Matriculation readiness'],
+      },
+      {
+        id: 'registration',
+        label: 'Registration',
+        access: ['student-full', 'student-part', 'staff'],
+        objects: ['person', 'organization'],
+        pointOfViews: ['new-student', 'returning-student', 'registrar'],
+        experience: {
+          surface: 'Search and transaction workspace',
+          interactionModel: 'AI schedule building, rules checks, fallback submission, and waitlist flows',
+          intent: 'Help enrolled students generate, edit, validate, and submit best-fit schedules while the institution protects constraints and fairness.',
         },
         schedulingContext: {
-          emphasis: 'Student enrollment must align with the scheduled supply of sections, seats, time slots, and locations.',
+          emphasis: 'Registration should build and validate full schedule options, count against room and downstream seat inventory, and automate fallback submission when the preferred schedule cannot be completed.',
         },
-        children: ['Course registration', 'Waitlist actions', 'Enrollment verification'],
+        workspaceVariant: 'registration',
+        children: ['Course search', 'Seat requests', 'Waitlist actions'],
       },
       {
         id: 'academics',
@@ -866,6 +3182,7 @@ export const projectTree = [
           interactionModel: 'History views, approvals, and audit-safe change handling',
           intent: 'Present protected student history and record actions with strong guardrails.',
         },
+        workspaceVariant: 'records',
         children: ['Transcript access', 'Attendance records', 'Grade review'],
       },
       {
@@ -903,7 +3220,108 @@ export const projectTree = [
         advisingContext: {
           emphasis: 'Support and advising encounters should be available virtually or in person, with SMS outreach and preserved session transcripts.',
         },
+        workspaceVariant: 'support',
         children: ['Success coaching', 'Disability access', 'Emergency support'],
+      },
+      {
+        id: 'dorms',
+        label: 'Dorm Management',
+        access: ['enrollee', 'student-full', 'student-part', 'staff'],
+        objects: ['person', 'organization'],
+        pointOfViews: ['new-student', 'returning-student', 'resident-advisor'],
+        experience: {
+          surface: 'Housing workspace',
+          interactionModel: 'Assignments, room selection, resident support, and cross-service coordination',
+          intent: 'Support housing operations and self-service room workflows while coordinating care, safety, facilities, and student-life services.',
+        },
+        operationsContext: {
+          emphasis: 'Housing teams need visibility into occupancy, assignments, move-in workflows, and operational dependencies across safety, facilities, and meal plans.',
+        },
+        advisingContext: {
+          emphasis: 'Residence life support should blend self-service actions with guided follow-up, including SMS and intervention workflows when needed.',
+        },
+        workspaceVariant: 'dorms',
+        children: ['Room selection', 'Housing assignment', 'Resident support'],
+      },
+      {
+        id: 'food-plans',
+        label: 'Cafeteria / Food Plans',
+        access: ['enrollee', 'student-full', 'student-part', 'staff'],
+        objects: ['person', 'organization'],
+        pointOfViews: ['new-student', 'returning-student', 'resident-advisor'],
+        experience: {
+          surface: 'Service and balance workspace',
+          interactionModel: 'Meal-plan selection, usage tracking, accommodation handling, and billing coordination',
+          intent: 'Support dining-plan operations and self-service with strong links to housing, billing, student identity, and wellness needs.',
+        },
+        operationsContext: {
+          emphasis: 'Dining teams need visibility into plan eligibility, balance usage, accommodations, and operational dependencies across housing, billing, and student life.',
+        },
+        advisingContext: {
+          emphasis: 'Students should be able to choose or change plans through self-service, with guided outreach via SMS or staff follow-up when balances or accommodations need attention.',
+        },
+        workspaceVariant: 'food-plans',
+        children: ['Plan selection', 'Balance tracking', 'Dining accommodations'],
+      },
+      {
+        id: 'student-id',
+        label: 'Student ID',
+        access: ['enrollee', 'student-full', 'student-part', 'staff'],
+        objects: ['person', 'organization'],
+        pointOfViews: ['new-student', 'returning-student', 'resident-advisor'],
+        experience: {
+          surface: 'Identity and entitlement workspace',
+          interactionModel: 'Credential issuance, access control, service entitlement, and replacement support',
+          intent: 'Support campus identity provisioning and service access across housing, dining, safety, and other connected campus systems.',
+        },
+        operationsContext: {
+          emphasis: 'Identity teams need reliable provisioning, replacement handling, and entitlement coordination across many downstream campus services.',
+        },
+        advisingContext: {
+          emphasis: 'Students should be able to self-serve ID status, access issues, and replacement requests, with guided support when entitlements or access break.',
+        },
+        workspaceVariant: 'student-id',
+        children: ['Credential issuance', 'Access entitlements', 'Replacement requests'],
+      },
+      {
+        id: 'parking',
+        label: 'Parking',
+        access: ['enrollee', 'student-full', 'student-part', 'staff'],
+        objects: ['person', 'organization'],
+        pointOfViews: ['new-student', 'returning-student', 'resident-advisor'],
+        experience: {
+          surface: 'Permit and access workspace',
+          interactionModel: 'Permit selection, capacity management, citation review, and lot-access coordination',
+          intent: 'Support parking operations and self-service permit workflows across identity, safety, events, facilities, and student billing.',
+        },
+        operationsContext: {
+          emphasis: 'Parking teams need permit, lot, and event visibility while coordinating access control, enforcement, payments, and student support.',
+        },
+        advisingContext: {
+          emphasis: 'Students should be able to self-serve permit selection, status checks, and citation questions, with guided outreach when access or billing issues arise.',
+        },
+        workspaceVariant: 'parking',
+        children: ['Permit selection', 'Lot access', 'Citation appeals'],
+      },
+      {
+        id: 'student-health',
+        label: 'Student Health',
+        access: ['student-full', 'student-part', 'staff'],
+        objects: ['person', 'organization'],
+        pointOfViews: ['returning-student', 'school-nurse'],
+        experience: {
+          surface: 'Care workspace',
+          interactionModel: 'Triage, appointments, protected records, and follow-up coordination',
+          intent: 'Support student health services with strong privacy controls, guided care workflows, and multi-channel outreach.',
+        },
+        advisingContext: {
+          emphasis: 'Health support should work virtually or in person, support SMS reminders, and preserve appropriate session history.',
+        },
+        operationsContext: {
+          emphasis: 'Health workflows must coordinate appointments, care queues, and institutional follow-up without overexposing protected information.',
+        },
+        workspaceVariant: 'student-health',
+        children: ['Health intake', 'Appointments', 'Care follow-up'],
       },
     ],
   },
@@ -924,6 +3342,7 @@ export const projectTree = [
           interactionModel: 'Hierarchy explorer, role matrix, and permission reviews',
           intent: 'Manage person-to-organization relationships, role assignment, and governance boundaries.',
         },
+        workspaceVariant: 'people',
         children: ['Org chart', 'Role assignments', 'Access review'],
       },
       {
@@ -943,6 +3362,7 @@ export const projectTree = [
         schedulingContext: {
           emphasis: 'Program owners shape the mix of class types, sequencing, and calendar fit that downstream schedules must honor.',
         },
+        workspaceVariant: 'programs',
         children: ['Curriculum design', 'Accreditation', 'Program health'],
       },
       {
@@ -959,7 +3379,25 @@ export const projectTree = [
         operationsContext: {
           emphasis: 'Operations must support physical plant, assets, and service delivery constraints that affect classrooms, staffing, and student experience.',
         },
+        workspaceVariant: 'operations',
         children: ['Scheduling', 'Facilities', 'Budget operations'],
+      },
+      {
+        id: 'safety',
+        label: 'Campus Safety & Security',
+        access: ['staff', 'institution-admin'],
+        objects: ['person', 'organization'],
+        pointOfViews: ['school-nurse', 'resident-advisor', 'registrar'],
+        experience: {
+          surface: 'Incident workspace',
+          interactionModel: 'Dispatch, incident response, access control, and cross-functional escalation',
+          intent: 'Support campus safety operations with timely response, coordinated follow-up, and tightly controlled information sharing.',
+        },
+        operationsContext: {
+          emphasis: 'Safety teams need rapid coordination across incidents, facilities, student support, and access systems without losing chain-of-custody or privacy discipline.',
+        },
+        workspaceVariant: 'safety',
+        children: ['Incident queue', 'Dispatch board', 'Access control'],
       },
       {
         id: 'compliance',
