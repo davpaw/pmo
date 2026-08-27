@@ -1,0 +1,6 @@
+{
+  "name": "@highered/student-registration",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Student registration and schedule-building module."
+}

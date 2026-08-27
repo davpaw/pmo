@@ -4453,6 +4453,81 @@ export const projectRoadmap = [
   },
 ]
 
+export const modulePackageRegistry = [
+  {
+    packageName: '@highered/shared-personalization',
+    scope: 'shared',
+    title: 'Shared theme and personalization',
+    summary: 'Owns shared color tokens, density, accessibility defaults, and identity-aware preferences.',
+    replaceable: false,
+    branding: 'Neutral shared shell',
+    dependsOn: [],
+  },
+  {
+    packageName: '@highered/student-shell',
+    scope: 'student',
+    title: 'Student shell',
+    summary: 'Controls the learner-facing experience and can swap in different academic module implementations.',
+    replaceable: true,
+    branding: 'Student-branded shell',
+    dependsOn: ['@highered/shared-personalization'],
+  },
+  {
+    packageName: '@highered/student-academics',
+    scope: 'student',
+    title: 'Student academics',
+    summary: 'Degree planning, progression, advising, and curriculum surfaces for learners.',
+    replaceable: true,
+    branding: 'Academic success identity',
+    dependsOn: ['@highered/shared-personalization'],
+  },
+  {
+    packageName: '@highered/student-registration',
+    scope: 'student',
+    title: 'Student registration',
+    summary: 'Schedule building, waitlist, and add/drop workflows that can be replaced independently.',
+    replaceable: true,
+    branding: 'Registration-specific branding',
+    dependsOn: ['@highered/shared-personalization', '@highered/student-academics'],
+  },
+  {
+    packageName: '@highered/student-records',
+    scope: 'student',
+    title: 'Student records',
+    summary: 'Transcript, attendance, and record-history surfaces that stay isolated from business finance.',
+    replaceable: true,
+    branding: 'Records-safe branding',
+    dependsOn: ['@highered/shared-personalization'],
+  },
+  {
+    packageName: '@highered/student-support',
+    scope: 'student',
+    title: 'Student support',
+    summary: 'Advising, care, health, and service workflows for the learner side of the institution.',
+    replaceable: true,
+    branding: 'Support-centered branding',
+    dependsOn: ['@highered/shared-personalization'],
+  },
+  {
+    packageName: '@highered/finance-operations',
+    scope: 'institution',
+    title: 'Finance operations',
+    summary: 'Institutional billing, aid, AP/AR, and revenue workflows that stay separate from the student shell.',
+    replaceable: true,
+    branding: 'Finance and compliance branding',
+    dependsOn: ['@highered/shared-personalization'],
+  },
+  {
+    packageName: '@highered/business-operations',
+    scope: 'institution',
+    title: 'Business operations',
+    summary: 'Institutional administration, reporting, and service delivery modules managed as separate projects.',
+    replaceable: true,
+    branding: 'Institution business branding',
+    dependsOn: ['@highered/shared-personalization'],
+  },
+]
+
 export function getVisibleProjectTree(user) {
   const roles = new Set(user.roles)
 

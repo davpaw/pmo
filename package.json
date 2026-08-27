@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "start:launcher": "./scripts/start.sh",
     "stop:launcher": "./scripts/stop.sh",
@@ -21,6 +24,7 @@
     "tesseract.js": "^6.0.1"
   },
   "allowScripts": {
-    "fsevents@2.3.3": true
+    "fsevents@2.3.3": true,
+    "tesseract.js@6.0.1": true
   }
 }

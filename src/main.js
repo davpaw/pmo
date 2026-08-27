@@ -47,6 +47,7 @@ import {
   portalThemes,
   privacyComplianceModel,
   programsWorkspaceModel,
+  modulePackageRegistry,
   projectRoadmap,
   recruitingWorkspaceModel,
   registrationWorkspaceModel,
@@ -9225,6 +9226,22 @@ const renderOverview = () => {
     )
     .join('')
 
+  const modulePackageHtml = modulePackageRegistry
+    .map(
+      (modulePackage) => `
+        <article class="concept-card">
+          <h4>${modulePackage.title}</h4>
+          <p><strong>${modulePackage.packageName}</strong></p>
+          <p>${modulePackage.summary}</p>
+          <p><strong>Scope</strong> ${modulePackage.scope}</p>
+          <p><strong>Branding</strong> ${modulePackage.branding}</p>
+          <p><strong>Replaceable</strong> ${modulePackage.replaceable ? 'Yes' : 'No'}</p>
+          <p><strong>Depends on</strong> ${modulePackage.dependsOn.length ? modulePackage.dependsOn.join(', ') : 'None'}</p>
+        </article>
+      `,
+    )
+    .join('')
+
   const policyHtml = securityPolicies
     .map((policy) => `<li>${policy}</li>`)
     .join('')
@@ -9364,6 +9381,30 @@ const renderOverview = () => {
       </div>
       <div class="roadmap-grid">
         ${roadmapHtml}
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Package architecture</p>
+          <h3>Student and institution modules as npm workspaces</h3>
+        </div>
+      </div>
+      <div class="info-grid module-grid">
+        <div class="panel">
+          <h3>Shared config</h3>
+          <p>The shared personalization package owns theme, density, and accessibility defaults so every module stays consistent.</p>
+          <p>The student shell and related modules can override branding without inheriting the finance brand language.</p>
+        </div>
+        <div class="panel">
+          <h3>Separation boundary</h3>
+          <p>The learner side is isolated from business finance and institution operations so replacing one module does not force a portal rewrite.</p>
+          <p>Each workspace package can be versioned, swapped, and tested independently through npm.</p>
+        </div>
+      </div>
+      <div class="catalog-grid compact-catalog-grid">
+        ${modulePackageHtml}
       </div>
     </section>
 
