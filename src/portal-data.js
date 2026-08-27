@@ -297,6 +297,48 @@ export const studentDomainModel = {
   ],
   questionCategories: ['Classes and schedule', 'Progress and graduation', 'Money and aid', 'Advising and support', 'Campus life and access'],
   liveStatusSignals: ['Active holds', 'Waitlist offers', 'Open tasks', 'Today context', 'Aid state', 'Urgency rank'],
+  academicCalendarWindows: [
+    {
+      phase: 'add_drop',
+      start: '01-01',
+      end: '02-20',
+    },
+    {
+      phase: 'midterm',
+      start: '02-21',
+      end: '04-30',
+    },
+    {
+      phase: 'finals',
+      start: '05-01',
+      end: '05-31',
+    },
+    {
+      phase: 'break',
+      start: '06-01',
+      end: '08-10',
+    },
+    {
+      phase: 'add_drop',
+      start: '08-11',
+      end: '09-20',
+    },
+    {
+      phase: 'midterm',
+      start: '09-21',
+      end: '11-20',
+    },
+    {
+      phase: 'finals',
+      start: '11-21',
+      end: '12-20',
+    },
+    {
+      phase: 'break',
+      start: '12-21',
+      end: '12-31',
+    },
+  ],
   commonQuestionCards: [
     {
       label: 'What classes should I take next?',

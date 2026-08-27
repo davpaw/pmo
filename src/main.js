@@ -82,6 +82,7 @@ const STORAGE_KEYS = {
   friendShare: 'highered-friend-share-state',
   friendShareLog: 'highered-friend-share-log',
   friendAi: 'highered-friend-ai-state',
+  studentPortal: 'highered-student-portal-state',
 }
 const TIME_WINDOW_OPTIONS = ['8:00 AM', '9:00 AM', '9:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '12:00 PM', '1:30 PM', '5:30 PM', '6:00 PM', '6:30 PM', '8:00 PM']
 const GRADEBOOK_GRADE_OPTIONS = ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F', 'P', 'NP', 'I']
@@ -98,6 +99,413 @@ const GRADEBOOK_POINTS = {
   D: 1.0,
   'D-': 0.7,
   F: 0.0,
+}
+const STUDENT_PORTAL_LANGUAGE_OPTIONS = [
+  { value: 'en', label: 'English' },
+  { value: 'es', label: 'Espanol' },
+  { value: 'zh', label: 'Mandarin' },
+  { value: 'ar', label: 'Arabic' },
+]
+const STUDENT_PORTAL_CHANNEL_OPTIONS = [
+  { value: 'in_app', label: 'In-app chat' },
+  { value: 'sms', label: 'SMS follow-up' },
+  { value: 'voice', label: 'Voice assistant' },
+]
+const STUDENT_PORTAL_TIME_CONTEXT_OPTIONS = [
+  { value: 'class_transition', label: 'Between classes' },
+  { value: 'workday', label: 'Workday commute' },
+  { value: 'late_night', label: 'Late night planning' },
+]
+const STUDENT_PORTAL_CALENDAR_PHASE_OPTIONS = [
+  { value: 'add_drop', label: 'Add/drop window' },
+  { value: 'midterm', label: 'Midterm checkpoint' },
+  { value: 'finals', label: 'Finals period' },
+  { value: 'break', label: 'Break and prep' },
+]
+const STUDENT_PORTAL_SUPPORT_CONTEXT_OPTIONS = [
+  { value: 'first_gen', label: 'First-generation learner' },
+  { value: 'working_student', label: 'Working student' },
+  { value: 'international', label: 'International student' },
+  { value: 'caregiver', label: 'Caregiver responsibilities' },
+  { value: 'commuter', label: 'Daily commuter' },
+]
+const STUDENT_PORTAL_LANGUAGE_COPY = {
+  en: {
+    greeting: 'How can I help you move forward today?',
+    summaryLead: 'Here is your current success plan.',
+    memoryPrefix: 'Remembered context',
+    noMemory: 'No saved memory yet. Add recurring constraints so future answers start from your reality.',
+    phaseDetected: 'Academic calendar auto-detected',
+    riskLabel: 'Student success risk',
+    escalationReady: 'Advisor escalation available',
+    escalationQueued: 'Advisor escalation queued',
+    memoryPlaceholder: 'No memory signals saved yet.',
+    queueEscalation: 'Queue advisor escalation',
+    clearEscalation: 'Clear escalation',
+    escalatedLabel: 'Escalated',
+    riskLevels: {
+      stable: 'Stable',
+      watch: 'Watch',
+      'high-risk': 'High risk',
+    },
+    actions: {
+      matchedQuestion: '{{action}} ({{route}}).',
+      unmatchedQuestion: 'Route this question to the best matching student workflow and show one next action first.',
+      phase_add_drop: 'Check class fit, seat availability, and add/drop deadlines before committing changes.',
+      phase_midterm: 'Focus on progress checkpoints and tutoring escalation for any course below target performance.',
+      phase_finals: 'Prioritize exam readiness, wellness windows, and high-impact assignment completion.',
+      phase_break: 'Plan next-term schedule drafts, aid checklist prep, and advisor follow-up while demand is lower.',
+      time_class_transition: 'Keep steps fast and mobile-first: one-tap actions, short summaries, immediate confirmations.',
+      time_workday: 'Favor asynchronous actions, SMS nudges, and commute-safe check-ins.',
+      time_late_night: 'Use calm, low-friction guidance with next-morning reminders and advisor escalation options.',
+      status_holds: 'Resolve {{count}} active hold{{suffix}} before registration changes.',
+      status_waitlist: 'Review waitlist offer decisions now.',
+      status_waitlist_expiry: 'Offer expires in {{hours}} hour{{suffix}}.',
+      status_tasks: 'Clear top {{count}} task{{suffix}} to avoid cascading deadlines.',
+      support_working_student: 'Protect work shifts while building schedule options and prioritize flexible modalities.',
+      support_international: 'Include visa, enrollment load, and support-office checkpoints in next actions.',
+      support_caregiver: 'Bias to predictable schedules and pre-plan support handoffs for peak workload weeks.',
+      support_commuter: 'Reduce same-day campus switching and highlight route-aware timing buffers.',
+      support_first_gen: 'Expand plain-language guidance and explain policy terms before decision prompts.',
+      trigger_holds: '{{count}} hold{{suffix}} can block progress-sensitive actions.',
+      trigger_hold_high: 'High-severity hold needs same-day remediation.',
+      trigger_open_tasks: '{{count}} open tasks create deadline pressure.',
+      trigger_waitlist_expiry: 'Waitlist decision expires in {{hours}} hour{{suffix}}.',
+      trigger_financial_aid: 'Financial aid follow-up may affect enrollment certainty.',
+      escalation_high_1: 'Queue advisor outreach now.',
+      escalation_high_2: 'Bundle holds, aid, and schedule blockers in one handoff note.',
+      escalation_watch_1: 'Offer advisor escalation if student does not complete top action in 24 hours.',
+      escalation_watch_2: 'Send channel-specific reminder with one next step.',
+      escalation_stable_1: 'No escalation required now.',
+      escalation_stable_2: 'Continue proactive reminders aligned to daypart and calendar phase.',
+    },
+  },
+  es: {
+    greeting: 'Como puedo ayudarte a avanzar hoy?',
+    summaryLead: 'Aqui esta tu plan de exito actual.',
+    memoryPrefix: 'Contexto recordado',
+    noMemory: 'Aun no hay memoria guardada. Agrega restricciones para respuestas mas utiles.',
+    phaseDetected: 'Calendario academico detectado automaticamente',
+    riskLabel: 'Riesgo de exito estudiantil',
+    escalationReady: 'Escalamiento a asesor disponible',
+    escalationQueued: 'Escalamiento a asesor en cola',
+    memoryPlaceholder: 'Aun no hay senales de memoria guardadas.',
+    queueEscalation: 'Poner escalamiento a asesor en cola',
+    clearEscalation: 'Limpiar escalamiento',
+    escalatedLabel: 'Escalado',
+    riskLevels: {
+      stable: 'Estable',
+      watch: 'En observacion',
+      'high-risk': 'Riesgo alto',
+    },
+    actions: {
+      matchedQuestion: '{{action}} ({{route}}).',
+      unmatchedQuestion: 'Enruta esta pregunta al mejor flujo estudiantil y muestra una sola accion siguiente primero.',
+      phase_add_drop: 'Revisa ajuste de clases, cupos y fechas limite de altas y bajas antes de confirmar cambios.',
+      phase_midterm: 'Prioriza puntos de control academicos y tutoria para cursos bajo meta.',
+      phase_finals: 'Prioriza preparacion de examenes, ventanas de bienestar y tareas de mayor impacto.',
+      phase_break: 'Planea borradores de horario, preparacion de ayuda financiera y seguimiento con asesoria.',
+      time_class_transition: 'Mantener pasos rapidos y moviles: acciones de un toque, resumen corto y confirmaciones inmediatas.',
+      time_workday: 'Priorizar acciones asincronas, recordatorios por SMS y seguimientos seguros en traslado.',
+      time_late_night: 'Usar guia tranquila y de baja friccion con recordatorios para la manana siguiente.',
+      status_holds: 'Resuelve {{count}} bloqueo{{suffix}} activo{{suffix}} antes de cambiar la inscripcion.',
+      status_waitlist: 'Revisa ahora las decisiones de oferta en lista de espera.',
+      status_waitlist_expiry: 'La oferta vence en {{hours}} hora{{suffix}}.',
+      status_tasks: 'Completa las {{count}} tarea{{suffix}} principales para evitar retrasos en cadena.',
+      support_working_student: 'Protege tus turnos laborales al construir horarios y prioriza modalidades flexibles.',
+      support_international: 'Incluye verificacion de visa, carga de inscripcion y apoyo de oficina internacional.',
+      support_caregiver: 'Prioriza horarios predecibles y planifica relevos de apoyo en semanas de mayor carga.',
+      support_commuter: 'Reduce cambios de campus en el mismo dia y muestra margenes de traslado.',
+      support_first_gen: 'Amplia guias en lenguaje sencillo y explica politicas antes de decidir.',
+      trigger_holds: '{{count}} bloqueo{{suffix}} puede frenar acciones criticas de progreso.',
+      trigger_hold_high: 'Un bloqueo de severidad alta requiere remediacion hoy.',
+      trigger_open_tasks: '{{count}} tareas abiertas aumentan presion por plazos.',
+      trigger_waitlist_expiry: 'La decision de lista de espera vence en {{hours}} hora{{suffix}}.',
+      trigger_financial_aid: 'El seguimiento de ayuda financiera puede afectar la certeza de inscripcion.',
+      escalation_high_1: 'Activa contacto con asesoria ahora.',
+      escalation_high_2: 'Agrupa bloqueos, ayuda y conflictos de horario en una sola nota de traspaso.',
+      escalation_watch_1: 'Ofrece escalamiento si no completa la accion principal en 24 horas.',
+      escalation_watch_2: 'Envia recordatorio por canal con un unico siguiente paso.',
+      escalation_stable_1: 'No se requiere escalamiento por ahora.',
+      escalation_stable_2: 'Mantener recordatorios proactivos segun momento del dia y calendario.',
+    },
+  },
+  zh: {
+    greeting: 'Ni hao, jin tian wo zenme bang ni qian jin?',
+    summaryLead: 'Zhe shi ni dang qian de cheng gong jihua.',
+    memoryPrefix: 'Yijilu de qingjing',
+    noMemory: 'Hai mei you baocun jiyi. Qing tianjia changqi yue shu.',
+    phaseDetected: 'Xueqi jieduan yijing zidong panduan',
+    riskLabel: 'Xuesheng chenggong fengxian',
+    escalationReady: 'Ke yishangbao gei guwen',
+    escalationQueued: 'Yijing paifa gei guwen',
+    memoryPlaceholder: 'Hai meiyou baocun de jiyi xinhao.',
+    queueEscalation: 'Pai dui guwen shengji',
+    clearEscalation: 'Qingchu shengji',
+    escalatedLabel: 'Yishengji',
+    riskLevels: {
+      stable: 'Wending',
+      watch: 'Guanzhu',
+      'high-risk': 'Gao fengxian',
+    },
+    actions: {
+      matchedQuestion: '{{action}} ({{route}}).',
+      unmatchedQuestion: 'Ba wenti luyou dao zui heshi de xuesheng liucheng, xian gei yige xiayibu dongzuo.',
+      phase_add_drop: 'Zai queren tiaozheng qian, xian jiancha kecheng pipei, minge he xuan tui ke jiezhiri.',
+      phase_midterm: 'Zhuyao guanzhu jieduan jiancha he chengji didian kecheng de fudao shengji.',
+      phase_finals: 'Youxian chuli kaoshi zhunbei, jiankang chuangkou he gaoyingxiang zuoye.',
+      phase_break: 'Zai danya qi jihua xia yi xueqi kebiao, zhuzue qingdan he guwen genjin.',
+      time_class_transition: 'Baochi kuaisu yidong duan tiyan: yi jidianji, duan zhaiyao, jishi queren.',
+      time_workday: 'Youxian yibu thaozuo, SMS tixing he tongqin youhao genjin.',
+      time_late_night: 'Shiyong pingwen, didi zu se de yindao, bing anpai ciri zaochen tixing.',
+      status_holds: 'Zai xiugai xuan ke qian, xian jiejue {{count}} ge zaihuo xianzhi.',
+      status_waitlist: 'Xianzai jiancha hou bu mingdan luyong jueding.',
+      status_waitlist_expiry: 'Luyong jiang zai {{hours}} xiaoshi hou daoqi.',
+      status_tasks: 'Xian wancheng qian {{count}} xiang renwu, bimian jiezhi lian suo yanchi.',
+      support_working_student: 'Goujian kebiao shi baohu gongzuo shiduan, youxian linghuo xuexi moshi.',
+      support_international: 'Ba qianzheng, xuanke xuefen he guoji zhichi jiandian jiaru xiayibu.',
+      support_caregiver: 'Youxian anpai yucexing kebiao, bing zai gaofeng zhou yu xian zuo zhichi jiaojie.',
+      support_commuter: 'Jianshao dangri kuaxiaoqu wangfan, qiangdiao tongqin huanchong shijian.',
+      support_first_gen: 'Shiyong geng tongsu de shuoming, zai juece qian xianshi zhengce ciyi.',
+      trigger_holds: '{{count}} ge xianzhi keneng zudang guanjian jinzhan thaozuo.',
+      trigger_hold_high: 'Gaoyanzhong xianzhi xuyao dangtian chuli.',
+      trigger_open_tasks: '{{count}} xiang weiwancheng renwu zai zengjia jiezhi yali.',
+      trigger_waitlist_expiry: 'Hou bu juece jiang zai {{hours}} xiaoshi hou daoqi.',
+      trigger_financial_aid: 'Zizhu genjin keneng yingxiang xuanke quedingxing.',
+      escalation_high_1: 'Liji anpai guwen lianxi.',
+      escalation_high_2: 'Jiang xianzhi, zizhu he kebiao zudang zhenghe wei yitiao jiaojie jilu.',
+      escalation_watch_1: 'Ru 24 xiaoshi nei wei wancheng zhuyao thaozuo, tigong guwen shengji.',
+      escalation_watch_2: 'An qudao fasong dan yibu tixing.',
+      escalation_stable_1: 'Dangqian zanbu xuyao shengji.',
+      escalation_stable_2: 'Jixu an zhouqi yu xueqi jieduan fasong zudong tixing.',
+    },
+  },
+  ar: {
+    greeting: 'Kayfa yumkinuni musaeadatak fi altaqadum alyawm?',
+    summaryLead: 'Hadha hu khutatuk alhaliat lilnajah.',
+    memoryPrefix: 'Alsiyaq almahfuz',
+    noMemory: 'La tujad dhakira mahfuza baed. Adif qayudan mutakarira.',
+    phaseDetected: 'Tama taqyim marhalat altaqwim alakadimi aaliyan',
+    riskLabel: 'Mukhatir najah altalib',
+    escalationReady: 'Tasaeid almustashar mutah',
+    escalationQueued: 'Tam ersal altas eid lilmustashar',
+    memoryPlaceholder: 'La tujad isharat dhakira mahfuza baed.',
+    queueEscalation: 'Idafat tas eid almustashar',
+    clearEscalation: 'Masah altas eid',
+    escalatedLabel: 'Tama altas eid',
+    riskLevels: {
+      stable: 'Mustaqir',
+      watch: 'Muraqaba',
+      'high-risk': 'Mukhatara aaliya',
+    },
+    actions: {
+      matchedQuestion: '{{action}} ({{route}}).',
+      unmatchedQuestion: 'Wajjih alsual ila afdal masar liltaelib waqaddim khatwa wahida talia awwalan.',
+      phase_add_drop: 'Rajea munasabat almuqarrarat walmaqaeid wamawaeid alhadhf walidafa qabla alta akid.',
+      phase_midterm: 'Rakkiz ealaa nuqat mutabaeat altaqadum wataseid altadrees lilmuqararat duna almustahdaf.',
+      phase_finals: 'Qaddim istiidad alikhtibarat wanawafidh alraaha waikmal almahami dhat alathar alakbar.',
+      phase_break: 'Khatit lijadwal alfasil alqadim watahdir qaimat aldaem almi wa mutabaeat almustashar.',
+      time_class_transition: 'Hafiz ealaa khutuwat sariaa wa mutawafiqa mae alhatif: naqratan, mulakhas qasir, wata kid fawri.',
+      time_workday: 'Aatie afdalya lil iijraat ghayr almutazamina watadhkirat SMS wamutabaeat amina athna altanqol.',
+      time_late_night: 'Istakhdim irshadan hadi an waqali al iihkak mae tadhkirat fisabah altali.',
+      status_holds: 'Hillu {{count}} qayd{{suffix}} nashit{{suffix}} qabla taghyir altasjil.',
+      status_waitlist: 'Rajea qararat eard qaimat alintizar alan.',
+      status_waitlist_expiry: 'Yantahi aleard baed {{hours}} saa{{suffix}}.',
+      status_tasks: 'Anjiz awla {{count}} muhima{{suffix}} litajanub taakhirat mutasalsila.',
+      support_working_student: 'Ahmi awqat aleamal eind bina jadwalak waqaddim alkhyarat almarina.',
+      support_international: 'Adif nuqat taftish altaashira wahaml altasjil wadaem maktab alttalaba alduwaliin.',
+      support_caregiver: 'Aatie afdalya lijadawil mutawaqaea wakhatit liintiqal aldaem fi asabie aldhaghit.',
+      support_commuter: 'Qallil altanqol bayn alharamayn fi nafis alyawm waazhhar huwamish alwaqt.',
+      support_first_gen: 'Wassie alsharh biallugha alsahla washrah almustalahat qabl alqarar.',
+      trigger_holds: '{{count}} qayd{{suffix}} qad yaequ taqadum al iijraat almuhima.',
+      trigger_hold_high: 'Qayd bi shidda aaliya yahtaj iilaa muelajat fi nafs alyawm.',
+      trigger_open_tasks: '{{count}} maham maftuha tuzid daght almawaeid.',
+      trigger_waitlist_expiry: 'Qarar qaimat alintizar yantahi baed {{hours}} saa{{suffix}}.',
+      trigger_financial_aid: 'Mutabaeat aldaem almi qad tuathir ealaa istiqrar altasjil.',
+      escalation_high_1: 'Abda tawaasul almustashar fawran.',
+      escalation_high_2: 'Ajma qayud waaldaem waeaqabat aljadwal fi mulahaza wahida lil iihala.',
+      escalation_watch_1: 'Ared altas eid idha lam yukmil alttalib al iijraa alraisi fi 24 saa.',
+      escalation_watch_2: 'Arsil tadhkira hasab alqanaa bikhutwa wahida talia.',
+      escalation_stable_1: 'La yujad hajah lilttas eid alan.',
+      escalation_stable_2: 'Astamir fi altadhkirat alistibaqia hasab waqt alyawm wamarhalat altaqwim.',
+    },
+  },
+}
+
+const STUDENT_PORTAL_QUESTION_ACTION_TRANSLATIONS = {
+  es: {
+    'What classes should I take next?': 'Crea opciones de horario segun avance academico',
+    'What is my schedule today or this week?': 'Muestra mi horario en vivo de hoy y de la semana',
+    'Can I get into this class?': 'Revisa elegibilidad y alternativa recomendada',
+    'What do I still need to finish?': 'Explica requisitos pendientes',
+    'What do I owe and how do I pay?': 'Revisa saldo, ayuda y opciones de pago',
+    'Who do I talk to and what happens next?': 'Conecta con apoyo correcto y siguiente paso',
+  },
+  zh: {
+    'What classes should I take next?': 'Shengcheng fuhe peiyang lujing de paike xuanxiang',
+    'What is my schedule today or this week?': 'Xianshi jintian he benzhou shishi kebiao',
+    'Can I get into this class?': 'Jiancha zige bing gei chutiandai fang an',
+    'What do I still need to finish?': 'Jieshi shengyu yaoqiu he xiayibu',
+    'What do I owe and how do I pay?': 'Jiancha yue, zizhu he zhifu xuanxiang',
+    'Who do I talk to and what happens next?': 'Lianjie heshi zhichi bing xianshi xiayibu',
+  },
+  ar: {
+    'What classes should I take next?': 'Ibni khiyarat jadwal mutawafiqa mae masarak aldirasi',
+    'What is my schedule today or this week?': 'Arid jadwali alyawm wahaadha alusbue bishakl mubashir',
+    'Can I get into this class?': 'Tahqiq alahliya wa iqtirah albadil alafdal',
+    'What do I still need to finish?': 'Sharh almutatalabat almutabaqiya wal khatwa altaliya',
+    'What do I owe and how do I pay?': 'Murajaat alrasid waldaem wa khiyarat alddafe',
+    'Who do I talk to and what happens next?': 'Alttawasul mae aljihah alsahiha maea alkhutwa altaliya',
+  },
+}
+
+const replaceTemplateTokens = (template, tokens = {}) => {
+  return Object.entries(tokens).reduce((result, [key, value]) => {
+    return result.replaceAll(`{{${key}}}`, String(value))
+  }, template)
+}
+
+const getLocalizedStudentActionCopy = (language) => {
+  const copy = getStudentPortalLanguageCopy(language)
+  return copy.actions || STUDENT_PORTAL_LANGUAGE_COPY.en.actions
+}
+
+const getLocalizedCommonQuestionAction = (question, language) => {
+  const map = STUDENT_PORTAL_QUESTION_ACTION_TRANSLATIONS[language]
+  return map?.[question.label] || question.action
+}
+
+const getStudentPortalLanguageCopy = (language) => {
+  return STUDENT_PORTAL_LANGUAGE_COPY[language] || STUDENT_PORTAL_LANGUAGE_COPY.en
+}
+
+const normalizeMonthDayToDayOfYear = (monthDay) => {
+  const [monthText, dayText] = String(monthDay || '').split('-')
+  const month = Number.parseInt(monthText || '', 10)
+  const day = Number.parseInt(dayText || '', 10)
+
+  if (Number.isNaN(month) || Number.isNaN(day) || month < 1 || month > 12 || day < 1 || day > 31) {
+    return null
+  }
+
+  const date = new Date(2024, month - 1, day)
+  const start = new Date(2024, 0, 1)
+  const delta = date.getTime() - start.getTime()
+  return Math.floor(delta / 86400000) + 1
+}
+
+const detectAcademicCalendarPhase = (date = new Date(), windows = studentDomainModel.academicCalendarWindows) => {
+  const dayOfYearStart = new Date(date.getFullYear(), 0, 1)
+  const dayOfYear = Math.floor((date.getTime() - dayOfYearStart.getTime()) / 86400000) + 1
+
+  if (Array.isArray(windows) && windows.length) {
+    const matchedWindow = windows.find((window) => {
+      const startDay = normalizeMonthDayToDayOfYear(window.start)
+      const endDay = normalizeMonthDayToDayOfYear(window.end)
+
+      if (!window.phase || startDay === null || endDay === null) {
+        return false
+      }
+
+      if (startDay <= endDay) {
+        return dayOfYear >= startDay && dayOfYear <= endDay
+      }
+
+      return dayOfYear >= startDay || dayOfYear <= endDay
+    })
+
+    if (matchedWindow && STUDENT_PORTAL_CALENDAR_PHASE_OPTIONS.some((option) => option.value === matchedWindow.phase)) {
+      return matchedWindow.phase
+    }
+  }
+
+  const month = date.getMonth() + 1
+  if ([1, 2, 8, 9].includes(month)) return 'add_drop'
+  if ([3, 4, 10, 11].includes(month)) return 'midterm'
+  if ([5, 12].includes(month)) return 'finals'
+  return 'break'
+}
+
+const buildStudentSuccessRiskModel = (user = {}, portalState = {}) => {
+  let score = 86
+  const actionCopy = getLocalizedStudentActionCopy(portalState.language)
+  const triggers = []
+
+  const holdCount = Number(user.status?.activeHolds || 0)
+  if (holdCount > 0) {
+    score -= holdCount * 12
+    triggers.push(replaceTemplateTokens(actionCopy.trigger_holds, {
+      count: holdCount,
+      suffix: holdCount === 1 ? '' : 's',
+    }))
+  }
+
+  const severity = String(user.status?.holdSeverity || 'none')
+  if (severity === 'high') {
+    score -= 16
+    triggers.push(actionCopy.trigger_hold_high)
+  } else if (severity === 'medium') {
+    score -= 9
+  } else if (severity === 'low') {
+    score -= 4
+  }
+
+  const openTasks = Number(user.status?.openTasks || 0)
+  if (openTasks > 0) {
+    score -= Math.min(openTasks * 3, 18)
+    triggers.push(replaceTemplateTokens(actionCopy.trigger_open_tasks, {
+      count: openTasks,
+    }))
+  }
+
+  const waitlistOffers = Number(user.status?.waitlistOffers || 0)
+  if (waitlistOffers > 0) {
+    score -= Math.min(waitlistOffers * 5, 12)
+    const expiryHours = Number(user.status?.waitlistExpiryHours)
+    if (!Number.isNaN(expiryHours) && expiryHours <= 6) {
+      score -= 8
+      triggers.push(replaceTemplateTokens(actionCopy.trigger_waitlist_expiry, {
+        hours: expiryHours,
+        suffix: expiryHours === 1 ? '' : 's',
+      }))
+    }
+  }
+
+  const aidState = String(user.status?.financialAid || '').toLowerCase()
+  if (aidState.includes('pending') || aidState.includes('review')) {
+    score -= 8
+    triggers.push(actionCopy.trigger_financial_aid)
+  }
+
+  if (portalState.timeContext === 'late_night') {
+    score -= 4
+  }
+
+  const supportCount = Array.isArray(portalState.supportContexts) ? portalState.supportContexts.length : 0
+  if (supportCount >= 2) {
+    score -= 4
+  }
+
+  const clampedScore = Math.max(0, Math.min(100, Math.round(score)))
+  let level = 'stable'
+  if (clampedScore < 50) {
+    level = 'high-risk'
+  } else if (clampedScore < 70) {
+    level = 'watch'
+  }
+
+  const escalationPlan = level === 'high-risk'
+    ? [actionCopy.escalation_high_1, actionCopy.escalation_high_2]
+    : level === 'watch'
+    ? [actionCopy.escalation_watch_1, actionCopy.escalation_watch_2]
+    : [actionCopy.escalation_stable_1, actionCopy.escalation_stable_2]
+
+  return {
+    score: clampedScore,
+    level,
+    triggers,
+    escalationPlan,
+  }
 }
 
 const getFriendShareState = () => {
@@ -877,6 +1285,149 @@ const writeLifecycleSimulationOverrides = () => {
 
 const writeGradebookOverrides = () => {
   window.localStorage.setItem(STORAGE_KEYS.grades, JSON.stringify(gradebookOverrides))
+}
+
+const readStudentPortalOverrides = () => {
+  const stored = window.localStorage.getItem(STORAGE_KEYS.studentPortal)
+
+  if (!stored) {
+    return {}
+  }
+
+  try {
+    return JSON.parse(stored)
+  } catch {
+    return {}
+  }
+}
+
+let studentPortalOverrides = readStudentPortalOverrides()
+
+const writeStudentPortalOverrides = () => {
+  window.localStorage.setItem(STORAGE_KEYS.studentPortal, JSON.stringify(studentPortalOverrides))
+}
+
+const normalizeStudentPortalState = (state = {}) => {
+  const language = String(state.language || 'en')
+  const channel = String(state.channel || 'in_app')
+  const timeContext = String(state.timeContext || 'class_transition')
+  const calendarPhase = String(state.calendarPhase || 'add_drop')
+  const autoCalendarPhase = state.autoCalendarPhase !== false
+  const supportContexts = Array.isArray(state.supportContexts)
+    ? state.supportContexts.map((value) => String(value)).filter((value) => STUDENT_PORTAL_SUPPORT_CONTEXT_OPTIONS.some((option) => option.value === value))
+    : []
+
+  return {
+    language: STUDENT_PORTAL_LANGUAGE_OPTIONS.some((option) => option.value === language) ? language : 'en',
+    channel: STUDENT_PORTAL_CHANNEL_OPTIONS.some((option) => option.value === channel) ? channel : 'in_app',
+    timeContext: STUDENT_PORTAL_TIME_CONTEXT_OPTIONS.some((option) => option.value === timeContext) ? timeContext : 'class_transition',
+    calendarPhase: STUDENT_PORTAL_CALENDAR_PHASE_OPTIONS.some((option) => option.value === calendarPhase) ? calendarPhase : detectAcademicCalendarPhase(),
+    autoCalendarPhase,
+    activeQuestion: String(state.activeQuestion || '').trim() || 'What should I do next to stay on track this week?',
+    supportContexts,
+    memories: Array.isArray(state.memories) ? state.memories.map((entry) => String(entry || '').trim()).filter(Boolean).slice(0, 6) : [],
+    memoryDraft: String(state.memoryDraft || '').trim(),
+    lastSummary: String(state.lastSummary || '').trim(),
+    escalationStatus: String(state.escalationStatus || '').trim(),
+    escalationQueuedAt: String(state.escalationQueuedAt || '').trim(),
+    escalationChannel: String(state.escalationChannel || '').trim(),
+    lastUpdatedAt: String(state.lastUpdatedAt || '').trim(),
+  }
+}
+
+const getStudentPortalState = (userId) => normalizeStudentPortalState(studentPortalOverrides[userId])
+
+const saveStudentPortalState = (userId, nextState) => {
+  studentPortalOverrides = {
+    ...studentPortalOverrides,
+    [userId]: normalizeStudentPortalState(nextState),
+  }
+  writeStudentPortalOverrides()
+}
+
+const buildStudentSuccessCopilotModel = (user, portalState) => {
+  const languageCopy = getStudentPortalLanguageCopy(portalState.language)
+  const actionCopy = getLocalizedStudentActionCopy(portalState.language)
+  const effectiveCalendarPhase = portalState.autoCalendarPhase ? detectAcademicCalendarPhase() : portalState.calendarPhase
+  const riskModel = buildStudentSuccessRiskModel(user, portalState)
+  const statusActions = []
+
+  if (Number(user.status.activeHolds || 0) > 0) {
+    statusActions.push(replaceTemplateTokens(actionCopy.status_holds, {
+      count: user.status.activeHolds,
+      suffix: user.status.activeHolds === 1 ? '' : 's',
+    }))
+  }
+  if (Number(user.status.waitlistOffers || 0) > 0) {
+    const expiryHint = typeof user.status.waitlistExpiryHours === 'number'
+      ? ` ${replaceTemplateTokens(actionCopy.status_waitlist_expiry, {
+        hours: user.status.waitlistExpiryHours,
+        suffix: user.status.waitlistExpiryHours === 1 ? '' : 's',
+      })}`
+      : ''
+    statusActions.push(`${actionCopy.status_waitlist}${expiryHint}`)
+  }
+  if (Number(user.status.openTasks || 0) > 0) {
+    statusActions.push(replaceTemplateTokens(actionCopy.status_tasks, {
+      count: Math.min(Number(user.status.openTasks), 3),
+      suffix: Number(user.status.openTasks) === 1 ? '' : 's',
+    }))
+  }
+
+  const supportActions = portalState.supportContexts
+    .map((context) => {
+      if (context === 'working_student') return actionCopy.support_working_student
+      if (context === 'international') return actionCopy.support_international
+      if (context === 'caregiver') return actionCopy.support_caregiver
+      if (context === 'commuter') return actionCopy.support_commuter
+      if (context === 'first_gen') return actionCopy.support_first_gen
+      return ''
+    })
+    .filter(Boolean)
+
+  const matchedQuestion = studentDomainModel.commonQuestionCards.find((question) => {
+    return portalState.activeQuestion.toLowerCase().includes(question.label.toLowerCase().slice(0, 12))
+      || question.label.toLowerCase().includes(portalState.activeQuestion.toLowerCase().slice(0, 12))
+  })
+
+  const planActions = [
+    matchedQuestion
+      ? replaceTemplateTokens(actionCopy.matchedQuestion, {
+        action: getLocalizedCommonQuestionAction(matchedQuestion, portalState.language),
+        route: matchedQuestion.route,
+      })
+      : actionCopy.unmatchedQuestion,
+    actionCopy[`phase_${effectiveCalendarPhase}`],
+    actionCopy[`time_${portalState.timeContext}`],
+    ...statusActions,
+    ...supportActions,
+  ].slice(0, 6)
+
+  const localizedRiskLevel = languageCopy.riskLevels?.[riskModel.level] || formatIntentLabel(riskModel.level)
+
+  const escalationStatusLabel = portalState.escalationStatus === 'queued'
+    ? languageCopy.escalationQueued
+    : languageCopy.escalationReady
+
+  return {
+    greeting: languageCopy.greeting,
+    summaryLead: languageCopy.summaryLead,
+    planActions,
+    effectiveCalendarPhase,
+    phaseDetectedLabel: languageCopy.phaseDetected,
+    riskLabel: languageCopy.riskLabel,
+    localizedRiskLevel,
+    riskModel,
+    shouldAutoEscalate: riskModel.level === 'high-risk',
+    escalationStatusLabel,
+    memoryLine: portalState.memories.length
+      ? `${languageCopy.memoryPrefix}: ${portalState.memories.join(' | ')}`
+      : languageCopy.noMemory,
+    queueEscalationLabel: languageCopy.queueEscalation,
+    clearEscalationLabel: languageCopy.clearEscalation,
+    escalatedLabel: languageCopy.escalatedLabel,
+    memoryPlaceholder: languageCopy.memoryPlaceholder,
+  }
 }
 
 const normalizeGradebookStudent = (student = {}, index = 0) => {
@@ -3798,6 +4349,51 @@ const renderModuleProjectSection = ({ sectionClass, moduleId, eyebrow = 'Impleme
 }
 
 const renderStudentDomain = (section, user) => {
+  let studentPortalState = getStudentPortalState(user.id)
+  let studentCopilotModel = buildStudentSuccessCopilotModel(user, studentPortalState)
+
+  if (studentCopilotModel.shouldAutoEscalate && studentPortalState.escalationStatus !== 'queued') {
+    const escalationTimestamp = new Date().toISOString()
+    studentPortalState = normalizeStudentPortalState({
+      ...studentPortalState,
+      escalationStatus: 'queued',
+      escalationQueuedAt: escalationTimestamp,
+      escalationChannel: studentPortalState.channel || 'in_app',
+      lastUpdatedAt: escalationTimestamp,
+    })
+    saveStudentPortalState(user.id, studentPortalState)
+    studentCopilotModel = buildStudentSuccessCopilotModel(user, studentPortalState)
+  }
+
+  const isRtlLanguage = studentPortalState.language === 'ar'
+  const copilotDirection = isRtlLanguage ? 'rtl' : 'ltr'
+  const languageOptionHtml = STUDENT_PORTAL_LANGUAGE_OPTIONS
+    .map((option) => `<option value="${option.value}" ${studentPortalState.language === option.value ? 'selected' : ''}>${option.label}</option>`)
+    .join('')
+  const channelOptionHtml = STUDENT_PORTAL_CHANNEL_OPTIONS
+    .map((option) => `<option value="${option.value}" ${studentPortalState.channel === option.value ? 'selected' : ''}>${option.label}</option>`)
+    .join('')
+  const timeContextOptionHtml = STUDENT_PORTAL_TIME_CONTEXT_OPTIONS
+    .map((option) => `<option value="${option.value}" ${studentPortalState.timeContext === option.value ? 'selected' : ''}>${option.label}</option>`)
+    .join('')
+  const calendarPhaseOptionHtml = STUDENT_PORTAL_CALENDAR_PHASE_OPTIONS
+    .map((option) => `<option value="${option.value}" ${studentCopilotModel.effectiveCalendarPhase === option.value ? 'selected' : ''}>${option.label}</option>`)
+    .join('')
+  const supportContextOptionHtml = STUDENT_PORTAL_SUPPORT_CONTEXT_OPTIONS
+    .map((option) => `
+      <label class="student-success-check">
+        <input type="checkbox" data-student-portal-support value="${option.value}" ${studentPortalState.supportContexts.includes(option.value) ? 'checked' : ''} />
+        <span>${option.label}</span>
+      </label>
+    `)
+    .join('')
+  const memoryChipHtml = studentPortalState.memories.length
+    ? studentPortalState.memories
+      .map((entry, index) => `
+        <button type="button" class="student-success-memory-chip" data-student-portal-action="remove-memory" data-memory-index="${index}">${entry}</button>
+      `)
+      .join('')
+    : `<p class="muted">${studentCopilotModel.memoryPlaceholder}</p>`
   const activeRoles = getActiveRolesLabel(user)
   const summaryHtml = renderMetricCards(studentDomainModel.journeySummary, 'student-domain-summary-card', 'student-domain-summary-label')
   const interactionModeHtml = renderPillRow(studentDomainModel.interactionModes)
@@ -4254,6 +4850,81 @@ const renderStudentDomain = (section, user) => {
       </div>
       <div class="catalog-grid compact-catalog-grid">
         ${commonQuestionCardHtml}
+      </div>
+    </section>
+
+    <section class="panel student-domain-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Student success copilot</p>
+          <h3>AI-forward, conversational, and context-aware by default</h3>
+        </div>
+      </div>
+      <div class="info-grid module-grid" dir="${copilotDirection}">
+        <div class="panel student-domain-panel-block student-success-panel ${isRtlLanguage ? 'student-success-rtl' : ''}">
+          <h3>Conversation setup</h3>
+          <label class="scenario-switch">
+            <span>Response language</span>
+            <select data-student-portal-control="language">${languageOptionHtml}</select>
+          </label>
+          <label class="scenario-switch">
+            <span>Primary channel</span>
+            <select data-student-portal-control="channel">${channelOptionHtml}</select>
+          </label>
+          <label class="scenario-switch">
+            <span>Time-of-day context</span>
+            <select data-student-portal-control="timeContext">${timeContextOptionHtml}</select>
+          </label>
+          <label class="scenario-switch">
+            <span>Academic calendar moment</span>
+            <select data-student-portal-control="calendarPhase" ${studentPortalState.autoCalendarPhase ? 'disabled' : ''}>${calendarPhaseOptionHtml}</select>
+          </label>
+          <label class="student-success-check student-success-check-inline">
+            <input type="checkbox" data-student-portal-control="autoCalendarPhase" ${studentPortalState.autoCalendarPhase ? 'checked' : ''} />
+            <span>${studentCopilotModel.phaseDetectedLabel}: ${STUDENT_PORTAL_CALENDAR_PHASE_OPTIONS.find((option) => option.value === studentCopilotModel.effectiveCalendarPhase)?.label || 'Add/drop window'}</span>
+          </label>
+          <label class="scenario-switch">
+            <span>Student question</span>
+            <textarea rows="4" data-student-portal-control="activeQuestion" placeholder="What should I do next to stay on track this week?">${studentPortalState.activeQuestion}</textarea>
+          </label>
+          <div class="student-success-chip-row">
+            ${studentDomainModel.commonQuestionCards
+              .slice(0, 5)
+              .map((question) => `<button type="button" class="secondary-button" data-student-portal-action="seed-question" data-seed-question="${question.label.replace(/"/g, '&quot;')}">${question.label}</button>`)
+              .join('')}
+          </div>
+        </div>
+        <div class="panel student-domain-panel-block student-success-panel ${isRtlLanguage ? 'student-success-rtl' : ''}">
+          <h3>Memory and context foundation</h3>
+          <p>Persist recurring constraints so answers stay useful across dayparts, channels, and academic phases.</p>
+          <div class="student-success-check-grid">${supportContextOptionHtml}</div>
+          <label class="scenario-switch">
+            <span>Add memory note</span>
+            <input type="text" data-student-portal-control="memoryDraft" value="${studentPortalState.memoryDraft}" placeholder="I work Monday-Thursday mornings and commute from off campus." />
+          </label>
+          <div class="workflow-template-row">
+            <button type="button" class="secondary-button" data-student-portal-action="add-memory">Add memory</button>
+            <button type="button" class="secondary-button" data-student-portal-action="clear-memory" ${studentPortalState.memories.length ? '' : 'disabled'}>Clear memory</button>
+          </div>
+          <div class="student-success-chip-row">${memoryChipHtml}</div>
+        </div>
+      </div>
+      <div class="panel student-domain-panel-block student-success-response ${isRtlLanguage ? 'student-success-rtl' : ''}" dir="${copilotDirection}">
+        <h3>Conversational guidance</h3>
+        <p><strong>${studentCopilotModel.greeting}</strong></p>
+        <p>${studentCopilotModel.summaryLead}</p>
+        <ul class="policy-list compact-policy-list">${renderListItems(studentCopilotModel.planActions)}</ul>
+        <p><strong>${studentCopilotModel.riskLabel}</strong> ${studentCopilotModel.riskModel.score}/100 · ${studentCopilotModel.localizedRiskLevel}</p>
+        <ul class="policy-list compact-policy-list">${renderListItems(studentCopilotModel.riskModel.triggers)}</ul>
+        <ul class="policy-list compact-policy-list">${renderListItems(studentCopilotModel.riskModel.escalationPlan)}</ul>
+        <p><strong>${studentCopilotModel.escalationStatusLabel}</strong></p>
+        <div class="workflow-template-row">
+          <button type="button" class="secondary-button" data-student-portal-action="queue-escalation" ${studentPortalState.escalationStatus === 'queued' ? 'disabled' : ''}>${studentCopilotModel.queueEscalationLabel}</button>
+          <button type="button" class="secondary-button" data-student-portal-action="clear-escalation" ${studentPortalState.escalationStatus === 'queued' ? '' : 'disabled'}>${studentCopilotModel.clearEscalationLabel}</button>
+        </div>
+        ${studentPortalState.escalationQueuedAt ? `<p><strong>${studentCopilotModel.escalatedLabel}</strong> ${new Date(studentPortalState.escalationQueuedAt).toLocaleString()} via ${studentPortalState.escalationChannel || 'in_app'}.</p>` : ''}
+        <p>${studentCopilotModel.memoryLine}</p>
+        ${studentPortalState.lastUpdatedAt ? `<p><strong>Last updated</strong> ${new Date(studentPortalState.lastUpdatedAt).toLocaleString()}</p>` : ''}
       </div>
     </section>
 
@@ -9674,6 +10345,137 @@ const renderApp = () => {
 
       saveFriendAiState({ question, answer })
       renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-student-portal-control]').forEach((control) => {
+    const updateStudentPortalState = (nextValue) => {
+      const controlKey = control.dataset.studentPortalControl
+      const currentState = getStudentPortalState(user.id)
+      const normalizedValue = controlKey === 'autoCalendarPhase' ? Boolean(nextValue) : nextValue
+      const nextState = {
+        ...currentState,
+        [controlKey]: normalizedValue,
+        lastUpdatedAt: new Date().toISOString(),
+      }
+
+      if (controlKey === 'autoCalendarPhase' && normalizedValue) {
+        nextState.calendarPhase = detectAcademicCalendarPhase()
+      }
+
+      saveStudentPortalState(user.id, {
+        ...nextState,
+      })
+      renderApp()
+    }
+
+    if (control.tagName === 'TEXTAREA' || (control.tagName === 'INPUT' && control.type !== 'checkbox')) {
+      control.addEventListener('input', (event) => updateStudentPortalState(event.target.value))
+    }
+
+    control.addEventListener('change', (event) => {
+      if (event.target.type === 'checkbox') {
+        updateStudentPortalState(event.target.checked)
+        return
+      }
+
+      updateStudentPortalState(event.target.value)
+    })
+  })
+
+  document.querySelectorAll('[data-student-portal-support]').forEach((checkbox) => {
+    checkbox.addEventListener('change', () => {
+      const selectedContexts = [...document.querySelectorAll('[data-student-portal-support]:checked')]
+        .map((input) => input.value)
+      const currentState = getStudentPortalState(user.id)
+      saveStudentPortalState(user.id, {
+        ...currentState,
+        supportContexts: selectedContexts,
+        lastUpdatedAt: new Date().toISOString(),
+      })
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-student-portal-action]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const action = button.dataset.studentPortalAction
+      const currentState = getStudentPortalState(user.id)
+
+      if (action === 'seed-question') {
+        saveStudentPortalState(user.id, {
+          ...currentState,
+          activeQuestion: button.dataset.seedQuestion || currentState.activeQuestion,
+          lastUpdatedAt: new Date().toISOString(),
+        })
+        renderApp()
+        return
+      }
+
+      if (action === 'add-memory') {
+        const note = String(currentState.memoryDraft || '').trim()
+        if (!note) {
+          return
+        }
+
+        saveStudentPortalState(user.id, {
+          ...currentState,
+          memories: [...currentState.memories, note].slice(-6),
+          memoryDraft: '',
+          lastUpdatedAt: new Date().toISOString(),
+        })
+        renderApp()
+        return
+      }
+
+      if (action === 'remove-memory') {
+        const index = Number.parseInt(button.dataset.memoryIndex || '', 10)
+        if (Number.isNaN(index)) {
+          return
+        }
+
+        saveStudentPortalState(user.id, {
+          ...currentState,
+          memories: currentState.memories.filter((_, memoryIndex) => memoryIndex !== index),
+          lastUpdatedAt: new Date().toISOString(),
+        })
+        renderApp()
+        return
+      }
+
+      if (action === 'clear-memory') {
+        saveStudentPortalState(user.id, {
+          ...currentState,
+          memories: [],
+          memoryDraft: '',
+          lastUpdatedAt: new Date().toISOString(),
+        })
+        renderApp()
+        return
+      }
+
+      if (action === 'queue-escalation') {
+        saveStudentPortalState(user.id, {
+          ...currentState,
+          escalationStatus: 'queued',
+          escalationQueuedAt: new Date().toISOString(),
+          escalationChannel: currentState.channel || 'in_app',
+          lastUpdatedAt: new Date().toISOString(),
+        })
+        renderApp()
+        return
+      }
+
+      if (action === 'clear-escalation') {
+        saveStudentPortalState(user.id, {
+          ...currentState,
+          escalationStatus: '',
+          escalationQueuedAt: '',
+          escalationChannel: '',
+          lastUpdatedAt: new Date().toISOString(),
+        })
+        renderApp()
+      }
     })
   })
 
