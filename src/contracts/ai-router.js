@@ -68,9 +68,9 @@ const COMMON_REQUEST_SCHEMA = [
   },
   {
     field: 'clientProfile',
-    type: 'string',
+    type: 'object',
     required: 'Recommended',
-    description: 'Student persona or role blend such as `student-full`, `enrollee`, or `student-part-staff`.',
+    description: 'Student identity/profile context, for example `{ id, persona, roles }`.',
   },
   {
     field: 'preferredModel',

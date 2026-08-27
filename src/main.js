@@ -78,11 +78,27 @@ const STORAGE_KEYS = {
   scheduleEdits: 'highered-schedule-edits',
   recruitingWorkbench: 'highered-recruiting-workbench',
   lifecycleSimulations: 'highered-lifecycle-simulations',
+  grades: 'highered-grades-state',
   friendShare: 'highered-friend-share-state',
   friendShareLog: 'highered-friend-share-log',
   friendAi: 'highered-friend-ai-state',
 }
 const TIME_WINDOW_OPTIONS = ['8:00 AM', '9:00 AM', '9:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '12:00 PM', '1:30 PM', '5:30 PM', '6:00 PM', '6:30 PM', '8:00 PM']
+const GRADEBOOK_GRADE_OPTIONS = ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F', 'P', 'NP', 'I']
+const GRADEBOOK_POINTS = {
+  A: 4.0,
+  'A-': 3.7,
+  'B+': 3.3,
+  B: 3.0,
+  'B-': 2.7,
+  'C+': 2.3,
+  C: 2.0,
+  'C-': 1.7,
+  'D+': 1.3,
+  D: 1.0,
+  'D-': 0.7,
+  F: 0.0,
+}
 
 const getFriendShareState = () => {
   try {
@@ -827,6 +843,22 @@ const readLifecycleSimulationOverrides = () => {
 
 let lifecycleSimulationOverrides = readLifecycleSimulationOverrides()
 
+const readGradebookOverrides = () => {
+  const stored = window.localStorage.getItem(STORAGE_KEYS.grades)
+
+  if (!stored) {
+    return {}
+  }
+
+  try {
+    return JSON.parse(stored)
+  } catch {
+    return {}
+  }
+}
+
+let gradebookOverrides = readGradebookOverrides()
+
 const writeSchedulePreferenceOverrides = () => {
   window.localStorage.setItem(STORAGE_KEYS.schedulePreferences, JSON.stringify(schedulePreferenceOverrides))
 }
@@ -841,6 +873,310 @@ const writeRecruitingWorkbenchOverrides = () => {
 
 const writeLifecycleSimulationOverrides = () => {
   window.localStorage.setItem(STORAGE_KEYS.lifecycleSimulations, JSON.stringify(lifecycleSimulationOverrides))
+}
+
+const writeGradebookOverrides = () => {
+  window.localStorage.setItem(STORAGE_KEYS.grades, JSON.stringify(gradebookOverrides))
+}
+
+const normalizeGradebookStudent = (student = {}, index = 0) => {
+  const name = String(student.name || '').trim()
+  const grade = String(student.grade || '').trim().toUpperCase()
+  return {
+    id: String(student.id || `student-${index + 1}`),
+    name,
+    grade: GRADEBOOK_GRADE_OPTIONS.includes(grade) ? grade : '',
+    comment: String(student.comment || '').trim(),
+    source: String(student.source || 'manual'),
+  }
+}
+
+const normalizeGradebookAuditEntry = (entry = {}, index = 0) => {
+  const action = String(entry.action || '').trim().toLowerCase()
+  if (!['finalize', 'unlock'].includes(action)) {
+    return null
+  }
+
+  const timestamp = String(entry.timestamp || '').trim()
+  const actor = String(entry.actor || '').trim() || 'Unknown'
+  const note = String(entry.note || '').trim()
+  return {
+    id: String(entry.id || `${action}-${timestamp || index + 1}`),
+    action,
+    timestamp,
+    actor,
+    note,
+  }
+}
+
+const appendGradebookAuditEntry = (state = {}, entry = {}) => {
+  const existing = Array.isArray(state.lockHistory) ? state.lockHistory : []
+  return {
+    ...state,
+    lockHistory: [
+      ...existing,
+      {
+        id: String(entry.id || `${entry.action || 'event'}-${Date.now()}`),
+        action: String(entry.action || '').trim().toLowerCase(),
+        timestamp: String(entry.timestamp || new Date().toISOString()).trim(),
+        actor: String(entry.actor || '').trim() || 'Unknown',
+        note: String(entry.note || '').trim(),
+      },
+    ].slice(-25),
+  }
+}
+
+const normalizeGradebookState = (state = {}) => {
+  const students = Array.isArray(state.students)
+    ? state.students.map((student, index) => normalizeGradebookStudent(student, index)).filter((student) => student.name)
+    : []
+  const activeIndexRaw = Number.parseInt(state.activeIndex, 10)
+  const activeIndex = Number.isNaN(activeIndexRaw)
+    ? 0
+    : Math.max(0, Math.min(activeIndexRaw, Math.max(0, students.length - 1)))
+
+  return {
+    teacherName: String(state.teacherName || '').trim(),
+    className: String(state.className || '').trim(),
+    rosterText: String(state.rosterText || '').trim(),
+    ocrText: String(state.ocrText || '').trim(),
+    importStatus: String(state.importStatus || '').trim(),
+    finalized: Boolean(state.finalized),
+    finalizedAt: String(state.finalizedAt || '').trim(),
+    finalizedBy: String(state.finalizedBy || '').trim(),
+    lockHistory: Array.isArray(state.lockHistory)
+      ? state.lockHistory
+        .map((entry, index) => normalizeGradebookAuditEntry(entry, index))
+        .filter(Boolean)
+        .slice(-25)
+      : [],
+    students,
+    activeIndex,
+  }
+}
+
+const getGradebookState = (userId) => normalizeGradebookState(gradebookOverrides[userId])
+
+const saveGradebookState = (userId, nextState) => {
+  gradebookOverrides = {
+    ...gradebookOverrides,
+    [userId]: normalizeGradebookState(nextState),
+  }
+  writeGradebookOverrides()
+}
+
+const parseSimpleCsvLine = (line = '') => {
+  const values = []
+  let current = ''
+  let inQuotes = false
+
+  for (let index = 0; index < line.length; index += 1) {
+    const char = line[index]
+
+    if (char === '"') {
+      if (inQuotes && line[index + 1] === '"') {
+        current += '"'
+        index += 1
+      } else {
+        inQuotes = !inQuotes
+      }
+      continue
+    }
+
+    if (char === ',' && !inQuotes) {
+      values.push(current.trim())
+      current = ''
+      continue
+    }
+
+    current += char
+  }
+
+  values.push(current.trim())
+  return values
+}
+
+const parseDelimitedGradeRows = (rawText = '', source = 'spreadsheet') => {
+  const lines = String(rawText)
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+
+  if (!lines.length) {
+    return []
+  }
+
+  const delimiter = lines[0].includes('\t') ? '\t' : ','
+  const rows = lines.map((line) => (delimiter === '\t' ? line.split('\t').map((value) => value.trim()) : parseSimpleCsvLine(line)))
+
+  const header = rows[0].map((value) => value.toLowerCase())
+  const studentIndex = header.findIndex((value) => ['student', 'student_name', 'name'].includes(value))
+  const gradeIndex = header.findIndex((value) => ['grade', 'score', 'mark'].includes(value))
+  const commentIndex = header.findIndex((value) => ['comment', 'comments', 'note', 'notes', 'feedback'].includes(value))
+  const hasHeader = studentIndex >= 0 || gradeIndex >= 0 || commentIndex >= 0
+
+  const startIndex = hasHeader ? 1 : 0
+  const resolvedStudentIndex = studentIndex >= 0 ? studentIndex : 0
+  const resolvedGradeIndex = gradeIndex >= 0 ? gradeIndex : 1
+  const resolvedCommentIndex = commentIndex >= 0 ? commentIndex : 2
+
+  const parsed = []
+  for (let index = startIndex; index < rows.length; index += 1) {
+    const row = rows[index]
+    const name = String(row[resolvedStudentIndex] || '').trim()
+    if (!name) {
+      continue
+    }
+    const rawGrade = String(row[resolvedGradeIndex] || '').trim().toUpperCase()
+    const grade = GRADEBOOK_GRADE_OPTIONS.includes(rawGrade) ? rawGrade : ''
+    const comment = String(row[resolvedCommentIndex] || '').trim()
+    parsed.push({ name, grade, comment, source })
+  }
+
+  return parsed
+}
+
+const parseOcrGradeRows = (rawText = '') => {
+  const text = String(rawText || '')
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+  const gradePattern = '(A\\+|A-|A|B\\+|B-|B|C\\+|C-|C|D\\+|D-|D|F|P|NP|I|INCOMPLETE)'
+  const entryRegex = new RegExp(`^(?:\\d+[.)]\\s*)?(.+?)\\s*[|,:;-]\\s*${gradePattern}(?:\\s*[|,:;-]\\s*(.*))?$`, 'i')
+  const entryRegexLoose = new RegExp(`^(?:\\d+[.)]\\s*)?(.+?)\\s+${gradePattern}(?:\\s+(.*))?$`, 'i')
+
+  let teacherName = ''
+  let className = ''
+  const rows = []
+
+  lines.forEach((line) => {
+    const lowered = line.toLowerCase()
+    if (lowered.startsWith('teacher:')) {
+      teacherName = line.split(':').slice(1).join(':').trim()
+      return
+    }
+    if (lowered.startsWith('class:') || lowered.startsWith('course:')) {
+      className = line.split(':').slice(1).join(':').trim()
+      return
+    }
+
+    const match = line.match(entryRegex) || line.match(entryRegexLoose)
+    if (!match) {
+      return
+    }
+
+    const name = String(match[1] || '').trim()
+    if (!name) {
+      return
+    }
+    const rawGrade = String(match[2] || '').trim().toUpperCase()
+    const normalizedGrade = rawGrade === 'INCOMPLETE' ? 'I' : rawGrade
+    const grade = GRADEBOOK_GRADE_OPTIONS.includes(normalizedGrade) ? normalizedGrade : ''
+    const comment = String(match[3] || '').trim()
+    rows.push({ name, grade, comment, source: 'ocr' })
+  })
+
+  if (!rows.length) {
+    return {
+      teacherName,
+      className,
+      rows: parseDelimitedGradeRows(text, 'ocr'),
+    }
+  }
+
+  return { teacherName, className, rows }
+}
+
+const readFileAsText = (file) => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result || ''))
+    reader.onerror = () => reject(reader.error || new Error('Unable to read file.'))
+    reader.readAsText(file)
+  })
+}
+
+const runOcrForFile = async (file) => {
+  if (!file) {
+    return ''
+  }
+
+  if (file.type.startsWith('text/') || file.name.toLowerCase().endsWith('.csv') || file.name.toLowerCase().endsWith('.tsv')) {
+    return readFileAsText(file)
+  }
+
+  if (file.type === 'application/pdf') {
+    throw new Error('PDF OCR is not supported in-browser yet. Export text from your scanner and paste it below.')
+  }
+
+  if (!file.type.startsWith('image/')) {
+    throw new Error('Use an image, text, CSV, or TSV file for grade import.')
+  }
+
+  const tesseract = await import('tesseract.js')
+  const { data } = await tesseract.recognize(file, 'eng')
+  return String(data?.text || '')
+}
+
+const hasGradebookEditAccess = (user = {}) => {
+  const roles = Array.isArray(user.roles) ? user.roles : []
+  if (roles.includes('educator') || roles.includes('institution-admin')) {
+    return true
+  }
+
+  const persona = String(user.persona || '').toLowerCase()
+  if (persona.includes('teacher') || persona.includes('registrar')) {
+    return true
+  }
+
+  return false
+}
+
+const getGradebookFinalizeValidation = (gradebookState = {}) => {
+  const students = Array.isArray(gradebookState.students) ? gradebookState.students : []
+  const missingGradeStudents = students.filter((student) => !String(student.grade || '').trim())
+  const missingCount = missingGradeStudents.length
+  return {
+    canFinalize: students.length > 0 && missingCount === 0,
+    missingCount,
+    missingNames: missingGradeStudents.slice(0, 6).map((student) => student.name),
+    hasMoreMissing: missingCount > 6,
+  }
+}
+
+const escapeCsvField = (value = '') => {
+  const text = String(value)
+  if (/[",\n]/.test(text)) {
+    return `"${text.replace(/"/g, '""')}"`
+  }
+  return text
+}
+
+const serializeGradebookCsv = (gradebookState = {}) => {
+  const header = ['teacher', 'class', 'student', 'grade', 'comment', 'source']
+  const rows = (gradebookState.students || []).map((student) => [
+    gradebookState.teacherName || '',
+    gradebookState.className || '',
+    student.name || '',
+    student.grade || '',
+    student.comment || '',
+    student.source || '',
+  ])
+
+  return [
+    header.join(','),
+    ...rows.map((row) => row.map((value) => escapeCsvField(value)).join(',')),
+  ].join('\n')
+}
+
+const downloadTextFile = ({ content, fileName, mimeType = 'text/plain;charset=utf-8' }) => {
+  const blob = new Blob([content], { type: mimeType })
+  const downloadUrl = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = downloadUrl
+  link.download = fileName
+  document.body.append(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 0)
 }
 
 const clampNumber = (value, min, max, fallback) => {
@@ -6330,6 +6666,11 @@ const renderRegistrationWorkspace = (section, item, user) => {
 
 const renderRecordsWorkspace = (section, item, user) => {
   const activeRoles = getActiveRolesLabel(user)
+  const canEditGradebook = hasGradebookEditAccess(user)
+  const gradebookState = getGradebookState(user.id)
+  const gradebookLocked = Boolean(gradebookState.finalized)
+  const gradebookEditable = canEditGradebook && !gradebookLocked
+  const finalizeValidation = getGradebookFinalizeValidation(gradebookState)
   const summaryHtml = renderMetricCards(recordsWorkspaceModel.recordSummary, 'records-summary-card', 'records-summary-label')
   const viewHtml = renderPillRow(recordsWorkspaceModel.recordViews)
   const signalHtml = renderPillRow(recordsWorkspaceModel.disclosureSignals)
@@ -6342,6 +6683,76 @@ const renderRecordsWorkspace = (section, item, user) => {
     surface: item.experience.surface,
     primaryPovs: 'Returning Student, Registrar',
   })
+  const totalStudents = gradebookState.students.length
+  const gradedStudents = gradebookState.students.filter((student) => student.grade).length
+  const averageGpaValues = gradebookState.students
+    .map((student) => GRADEBOOK_POINTS[student.grade])
+    .filter((value) => typeof value === 'number')
+  const averageGpa = averageGpaValues.length
+    ? (averageGpaValues.reduce((sum, value) => sum + value, 0) / averageGpaValues.length).toFixed(2)
+    : 'N/A'
+  const activeIndex = Math.max(0, Math.min(gradebookState.activeIndex, Math.max(0, totalStudents - 1)))
+  const activeStudent = gradebookState.students[activeIndex] || null
+  const gradebookSummaryHtml = renderMetricCards([
+    {
+      label: 'Roster size',
+      value: `${totalStudents}`,
+      note: 'Students currently loaded for this class.',
+    },
+    {
+      label: 'Graded',
+      value: `${gradedStudents}`,
+      note: 'Students with a saved grade value.',
+    },
+    {
+      label: 'Remaining',
+      value: `${Math.max(0, totalStudents - gradedStudents)}`,
+      note: 'Students still awaiting a grade entry.',
+    },
+    {
+      label: 'Average GPA',
+      value: `${averageGpa}`,
+      note: 'Computed from A-F scale grades only.',
+    },
+  ], 'records-summary-card', 'records-summary-label')
+  const gradebookRowsHtml = totalStudents
+    ? gradebookState.students
+      .map((student, index) => `
+        <article class="catalog-card">
+          <div class="object-card-top">
+            <h4>${index + 1}. ${student.name}</h4>
+            <span>${student.grade || 'Pending'}</span>
+          </div>
+          <p><strong>Source</strong> ${student.source || 'manual'}</p>
+          <p>${student.comment || 'No comment yet.'}</p>
+        </article>
+      `)
+      .join('')
+    : '<p class="muted">No students loaded yet. Paste a roster, upload a spreadsheet, or parse OCR text.</p>'
+  const gradeOptionsHtml = GRADEBOOK_GRADE_OPTIONS
+    .map((grade) => `<option value="${grade}" ${activeStudent?.grade === grade ? 'selected' : ''}>${grade}</option>`)
+    .join('')
+  const lockStatusText = gradebookLocked
+    ? `Finalized${gradebookState.finalizedBy ? ` by ${gradebookState.finalizedBy}` : ''}${gradebookState.finalizedAt ? ` on ${new Date(gradebookState.finalizedAt).toLocaleString()}` : ''}`
+    : 'Draft (editable)'
+  const accessBadgeClass = canEditGradebook ? 'gradebook-access-editable' : 'gradebook-access-readonly'
+  const accessBadgeLabel = canEditGradebook ? 'Can edit grades' : 'Read-only grades'
+  const auditTrailHtml = gradebookState.lockHistory.length
+    ? gradebookState.lockHistory
+      .slice()
+      .reverse()
+      .map((entry) => `
+        <article class="gradebook-audit-item">
+          <div class="object-card-top">
+            <h4>${entry.action === 'finalize' ? 'Finalized' : 'Unlocked'}</h4>
+            <span>${entry.timestamp ? new Date(entry.timestamp).toLocaleString() : 'Timestamp unavailable'}</span>
+          </div>
+          <p><strong>Actor</strong> ${entry.actor}</p>
+          ${entry.note ? `<p>${entry.note}</p>` : ''}
+        </article>
+      `)
+      .join('')
+    : '<p class="muted">No finalize or unlock actions recorded yet.</p>'
 
   return `
     <section class="domain-hero module-hero records-hero">
@@ -6374,6 +6785,123 @@ const renderRecordsWorkspace = (section, item, user) => {
       contentHtml: `
         <div class="panel records-panel-block">
           <ul class="policy-list compact-policy-list">${queueHtml}</ul>
+        </div>
+      `,
+    })}
+
+    ${renderWorkspaceSection({
+      sectionClass: 'records-workspace-panel',
+      eyebrow: 'Interactive grading',
+      title: 'Teacher -> class -> students grading workflow',
+      contentHtml: `
+        <section class="records-summary-grid">
+          ${gradebookSummaryHtml}
+        </section>
+
+        <div class="panel records-panel-block">
+          <h3>Gradebook controls</h3>
+          <div class="gradebook-access-row">
+            <span class="workflow-state-badge ${accessBadgeClass}">${accessBadgeLabel}</span>
+          </div>
+          <p><strong>Status</strong> ${lockStatusText}</p>
+          <p>${canEditGradebook ? (gradebookLocked ? 'This gradebook is locked. Unlock to edit values.' : 'You can edit and finalize this gradebook.') : 'Read-only view. Only teacher or registrar personas can edit grades.'}</p>
+          ${!gradebookLocked && totalStudents > 0 && !finalizeValidation.canFinalize ? `
+            <div class="gradebook-warning-block">
+              <p><strong>Finalize check</strong> ${finalizeValidation.missingCount} student(s) are missing a grade.</p>
+              <p>Missing: ${finalizeValidation.missingNames.join(', ')}${finalizeValidation.hasMoreMissing ? ', ...' : ''}</p>
+            </div>
+          ` : ''}
+          <div class="workflow-template-row">
+            <button type="button" class="secondary-button" data-grades-action="export-csv" ${totalStudents ? '' : 'disabled'}>Export grades CSV</button>
+            <button type="button" class="secondary-button" data-grades-action="finalize-gradebook" ${canEditGradebook && !gradebookLocked && finalizeValidation.canFinalize ? '' : 'disabled'}>Finalize gradebook</button>
+            <button type="button" class="secondary-button" data-grades-action="unlock-gradebook" ${canEditGradebook && gradebookLocked ? '' : 'disabled'}>Unlock gradebook</button>
+          </div>
+        </div>
+
+        <div class="panel records-panel-block">
+          <h3>Finalize and unlock audit trail</h3>
+          <div class="catalog-grid compact-catalog-grid">${auditTrailHtml}</div>
+        </div>
+
+        <div class="info-grid module-grid">
+          <div class="panel records-panel-block">
+            <h3>Teacher and class setup</h3>
+            <label class="scenario-switch">
+              <span>Teacher name</span>
+              <input data-grades-teacher type="text" value="${gradebookState.teacherName}" placeholder="Ms. Rivera" ${gradebookEditable ? '' : 'disabled'} />
+            </label>
+            <label class="scenario-switch">
+              <span>Class</span>
+              <input data-grades-class type="text" value="${gradebookState.className}" placeholder="Biology 201 - Period 2" ${gradebookEditable ? '' : 'disabled'} />
+            </label>
+            <label class="scenario-switch">
+              <span>Roster (one student per line)</span>
+              <textarea data-grades-roster rows="7" placeholder="Alex Kim&#10;Riya Patel&#10;Noah Green" ${gradebookEditable ? '' : 'disabled'}>${gradebookState.rosterText}</textarea>
+            </label>
+            <div class="workflow-template-row">
+              <button type="button" class="secondary-button" data-grades-action="save-metadata" ${gradebookEditable ? '' : 'disabled'}>Save teacher + class</button>
+              <button type="button" class="secondary-button" data-grades-action="load-roster" ${gradebookEditable ? '' : 'disabled'}>Load roster list</button>
+              <button type="button" class="secondary-button" data-grades-action="reset-gradebook" ${gradebookEditable ? '' : 'disabled'}>Reset gradebook</button>
+            </div>
+          </div>
+
+          <div class="panel records-panel-block">
+            <h3>Prompt teacher student-by-student</h3>
+            ${activeStudent ? `
+              <p><strong>Current student</strong> ${activeStudent.name}</p>
+              <p><strong>Teacher</strong> ${gradebookState.teacherName || 'Not set'} · <strong>Class</strong> ${gradebookState.className || 'Not set'}</p>
+              <label class="scenario-switch">
+                <span>Grade</span>
+                <select data-grades-grade ${gradebookEditable ? '' : 'disabled'}>
+                  <option value="">Select grade</option>
+                  ${gradeOptionsHtml}
+                </select>
+              </label>
+              <label class="scenario-switch">
+                <span>Comment (optional)</span>
+                <textarea data-grades-comment rows="4" placeholder="Strong lab participation and clear write-ups." ${gradebookEditable ? '' : 'disabled'}>${activeStudent.comment || ''}</textarea>
+              </label>
+              <div class="workflow-template-row">
+                <button type="button" class="secondary-button" data-grades-action="previous-student" ${gradebookEditable ? '' : 'disabled'}>Previous</button>
+                <button type="button" class="secondary-button" data-grades-action="save-next" data-grades-student-index="${activeIndex}" ${gradebookEditable ? '' : 'disabled'}>Save grade and next student</button>
+              </div>
+            ` : '<p class="muted">Load students to begin interactive grading prompts.</p>'}
+            ${gradebookState.importStatus ? `<p><strong>Status</strong> ${gradebookState.importStatus}</p>` : ''}
+          </div>
+        </div>
+
+        <div class="info-grid module-grid">
+          <div class="panel records-panel-block">
+            <h3>Import from spreadsheet</h3>
+            <p>Upload CSV or TSV with columns like <code>student,grade,comment</code>. Teacher and class columns are optional.</p>
+            <label class="scenario-switch">
+              <span>Spreadsheet file</span>
+              <input data-grades-sheet-file type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values,text/plain" ${gradebookEditable ? '' : 'disabled'} />
+            </label>
+            <button type="button" class="secondary-button" data-grades-action="import-sheet" ${gradebookEditable ? '' : 'disabled'}>Load spreadsheet grades</button>
+          </div>
+
+          <div class="panel records-panel-block">
+            <h3>Scan document (OCR)</h3>
+            <p>Upload an image to run OCR in-browser, or paste OCR text directly. Expected row format: <code>Student Name - B+ - comment</code>.</p>
+            <label class="scenario-switch">
+              <span>Scan file (image/text/CSV)</span>
+              <input data-grades-ocr-file type="file" accept="image/*,.txt,.csv,.tsv,text/plain,text/csv" ${gradebookEditable ? '' : 'disabled'} />
+            </label>
+            <div class="workflow-template-row">
+              <button type="button" class="secondary-button" data-grades-action="run-ocr-file" ${gradebookEditable ? '' : 'disabled'}>Run OCR and load</button>
+            </div>
+            <label class="scenario-switch">
+              <span>OCR text</span>
+              <textarea data-grades-ocr-text rows="7" placeholder="Teacher: Ms. Rivera&#10;Class: Biology 201 - Period 2&#10;Alex Kim - A - Great analysis" ${gradebookEditable ? '' : 'disabled'}>${gradebookState.ocrText}</textarea>
+            </label>
+            <button type="button" class="secondary-button" data-grades-action="parse-ocr-text" ${gradebookEditable ? '' : 'disabled'}>Parse OCR text into grades</button>
+          </div>
+        </div>
+
+        <div class="panel records-panel-block">
+          <h3>Student grades</h3>
+          <div class="catalog-grid compact-catalog-grid">${gradebookRowsHtml}</div>
         </div>
       `,
     })}
@@ -9269,6 +9797,374 @@ const renderApp = () => {
     button.addEventListener('click', () => {
       resetScheduleEditOverride(button.dataset.resetScheduleEdits)
       renderApp()
+    })
+  })
+
+  const saveGradebookStatus = (nextState, message) => {
+    saveGradebookState(user.id, {
+      ...nextState,
+      importStatus: message,
+    })
+  }
+
+  const gradebookMutatingActions = new Set([
+    'save-metadata',
+    'load-roster',
+    'reset-gradebook',
+    'previous-student',
+    'save-next',
+    'import-sheet',
+    'parse-ocr-text',
+    'run-ocr-file',
+    'finalize-gradebook',
+  ])
+
+  const canEditGradebook = hasGradebookEditAccess(user)
+
+  document.querySelectorAll('[data-grades-roster]').forEach((textarea) => {
+    textarea.addEventListener('input', (event) => {
+      const currentState = getGradebookState(user.id)
+      if (!canEditGradebook || currentState.finalized) {
+        return
+      }
+      saveGradebookState(user.id, {
+        ...currentState,
+        rosterText: event.target.value,
+      })
+    })
+  })
+
+  document.querySelectorAll('[data-grades-ocr-text]').forEach((textarea) => {
+    textarea.addEventListener('input', (event) => {
+      const currentState = getGradebookState(user.id)
+      if (!canEditGradebook || currentState.finalized) {
+        return
+      }
+      saveGradebookState(user.id, {
+        ...currentState,
+        ocrText: event.target.value,
+      })
+    })
+  })
+
+  document.querySelectorAll('[data-grades-action]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const action = button.dataset.gradesAction
+      const currentState = getGradebookState(user.id)
+      const teacherInput = document.querySelector('[data-grades-teacher]')
+      const classInput = document.querySelector('[data-grades-class]')
+      const rosterInput = document.querySelector('[data-grades-roster]')
+      const ocrTextarea = document.querySelector('[data-grades-ocr-text]')
+
+      if (action === 'export-csv') {
+        const csvContent = serializeGradebookCsv(currentState)
+        const classSlug = (currentState.className || 'class').toLowerCase().replace(/[^a-z0-9]+/g, '-')
+        const fileName = `${classSlug || 'class'}-grades.csv`
+        downloadTextFile({
+          content: csvContent,
+          fileName,
+          mimeType: 'text/csv;charset=utf-8',
+        })
+        saveGradebookStatus(currentState, `Exported ${currentState.students.length} grade rows to CSV.`)
+        renderApp()
+        return
+      }
+
+      if (action === 'unlock-gradebook') {
+        if (!canEditGradebook) {
+          saveGradebookStatus(currentState, 'Read-only mode: only teacher or registrar personas can unlock grades.')
+          renderApp()
+          return
+        }
+
+        saveGradebookStatus(
+          appendGradebookAuditEntry({
+            ...currentState,
+            finalized: false,
+            finalizedAt: '',
+            finalizedBy: '',
+          }, {
+            action: 'unlock',
+            actor: user.name,
+            timestamp: new Date().toISOString(),
+            note: 'Gradebook reopened for editing.',
+          }),
+          'Gradebook unlocked for edits.',
+        )
+        renderApp()
+        return
+      }
+
+      if (gradebookMutatingActions.has(action) && !canEditGradebook) {
+        saveGradebookStatus(currentState, 'Read-only mode: only teacher or registrar personas can edit grades.')
+        renderApp()
+        return
+      }
+
+      if (gradebookMutatingActions.has(action) && currentState.finalized) {
+        saveGradebookStatus(currentState, 'Gradebook is finalized. Unlock it before making changes.')
+        renderApp()
+        return
+      }
+
+      if (action === 'finalize-gradebook') {
+        const finalizeValidation = getGradebookFinalizeValidation(currentState)
+        if (!finalizeValidation.canFinalize) {
+          if (!currentState.students.length) {
+            saveGradebookStatus(currentState, 'Load at least one student before finalizing.')
+          } else {
+            const missingPreview = finalizeValidation.missingNames.join(', ')
+            saveGradebookStatus(
+              currentState,
+              `Finalize blocked: ${finalizeValidation.missingCount} student(s) missing grades (${missingPreview}${finalizeValidation.hasMoreMissing ? ', ...' : ''}).`,
+            )
+          }
+          renderApp()
+          return
+        }
+
+        const finalizedBy = String(teacherInput?.value || currentState.teacherName || user.name || '').trim() || user.name
+        saveGradebookStatus(
+          appendGradebookAuditEntry({
+            ...currentState,
+            finalized: true,
+            finalizedAt: new Date().toISOString(),
+            finalizedBy,
+          }, {
+            action: 'finalize',
+            actor: finalizedBy,
+            timestamp: new Date().toISOString(),
+            note: `Finalized ${currentState.students.length} student records.`,
+          }),
+          'Gradebook finalized. Export CSV or unlock to continue edits.',
+        )
+        renderApp()
+        return
+      }
+
+      if (action === 'save-metadata') {
+        saveGradebookStatus(
+          {
+            ...currentState,
+            teacherName: String(teacherInput?.value || '').trim(),
+            className: String(classInput?.value || '').trim(),
+          },
+          'Saved teacher and class details.',
+        )
+        renderApp()
+        return
+      }
+
+      if (action === 'load-roster') {
+        const rosterText = String(rosterInput?.value || currentState.rosterText || '')
+        const names = rosterText
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean)
+        const existingByName = new Map(currentState.students.map((student) => [student.name.toLowerCase(), student]))
+        const students = names.map((name, index) => {
+          const existing = existingByName.get(name.toLowerCase())
+          return {
+            id: existing?.id || `student-${index + 1}`,
+            name,
+            grade: existing?.grade || '',
+            comment: existing?.comment || '',
+            source: existing?.source || 'manual',
+          }
+        })
+        saveGradebookStatus(
+          {
+            ...currentState,
+            teacherName: String(teacherInput?.value || currentState.teacherName || '').trim(),
+            className: String(classInput?.value || currentState.className || '').trim(),
+            rosterText,
+            students,
+            activeIndex: 0,
+          },
+          students.length ? `Loaded ${students.length} student roster entries.` : 'No roster rows found.',
+        )
+        renderApp()
+        return
+      }
+
+      if (action === 'reset-gradebook') {
+        saveGradebookState(user.id, {
+          teacherName: String(teacherInput?.value || '').trim(),
+          className: String(classInput?.value || '').trim(),
+          rosterText: '',
+          ocrText: '',
+          finalized: false,
+          finalizedAt: '',
+          finalizedBy: '',
+          lockHistory: [],
+          students: [],
+          activeIndex: 0,
+          importStatus: 'Gradebook reset.',
+        })
+        renderApp()
+        return
+      }
+
+      if (action === 'previous-student') {
+        saveGradebookStatus(
+          {
+            ...currentState,
+            activeIndex: Math.max(0, currentState.activeIndex - 1),
+          },
+          'Moved to previous student.',
+        )
+        renderApp()
+        return
+      }
+
+      if (action === 'save-next') {
+        const gradeInput = document.querySelector('[data-grades-grade]')
+        const commentInput = document.querySelector('[data-grades-comment]')
+        const index = Number.parseInt(button.dataset.gradesStudentIndex || '', 10)
+        const activeIndex = Number.isNaN(index) ? currentState.activeIndex : index
+
+        if (!currentState.students[activeIndex]) {
+          saveGradebookStatus(currentState, 'No active student selected for grading.')
+          renderApp()
+          return
+        }
+
+        const grade = String(gradeInput?.value || '').trim().toUpperCase()
+        const comment = String(commentInput?.value || '').trim()
+        const students = currentState.students.map((student, studentIndex) => {
+          if (studentIndex !== activeIndex) {
+            return student
+          }
+          return {
+            ...student,
+            grade: GRADEBOOK_GRADE_OPTIONS.includes(grade) ? grade : '',
+            comment,
+            source: 'teacher_prompt',
+          }
+        })
+
+        const nextPendingIndex = students.findIndex((student, studentIndex) => studentIndex > activeIndex && !student.grade)
+        const nextIndex = nextPendingIndex >= 0
+          ? nextPendingIndex
+          : Math.min(activeIndex + 1, Math.max(0, students.length - 1))
+
+        saveGradebookStatus(
+          {
+            ...currentState,
+            teacherName: String(teacherInput?.value || currentState.teacherName || '').trim(),
+            className: String(classInput?.value || currentState.className || '').trim(),
+            students,
+            activeIndex: nextIndex,
+          },
+          `Saved grade for ${students[activeIndex].name}.`,
+        )
+        renderApp()
+        return
+      }
+
+      if (action === 'import-sheet') {
+        const fileInput = document.querySelector('[data-grades-sheet-file]')
+        const file = fileInput?.files?.[0]
+
+        if (!file) {
+          saveGradebookStatus(currentState, 'Choose a spreadsheet file first.')
+          renderApp()
+          return
+        }
+
+        try {
+          const text = await readFileAsText(file)
+          const rows = parseDelimitedGradeRows(text, 'spreadsheet')
+          saveGradebookStatus(
+            {
+              ...currentState,
+              teacherName: String(teacherInput?.value || currentState.teacherName || '').trim(),
+              className: String(classInput?.value || currentState.className || '').trim(),
+              students: rows.map((row, index) => ({
+                id: `student-${index + 1}`,
+                name: row.name,
+                grade: row.grade,
+                comment: row.comment,
+                source: row.source,
+              })),
+              activeIndex: 0,
+            },
+            rows.length ? `Imported ${rows.length} spreadsheet rows.` : 'No grade rows found in spreadsheet.',
+          )
+        } catch (error) {
+          saveGradebookStatus(currentState, error instanceof Error ? error.message : 'Spreadsheet import failed.')
+        }
+
+        renderApp()
+        return
+      }
+
+      if (action === 'parse-ocr-text') {
+        const ocrText = String(ocrTextarea?.value || currentState.ocrText || '').trim()
+        if (!ocrText) {
+          saveGradebookStatus(currentState, 'Paste OCR text before parsing.')
+          renderApp()
+          return
+        }
+
+        const parsed = parseOcrGradeRows(ocrText)
+        saveGradebookStatus(
+          {
+            ...currentState,
+            teacherName: parsed.teacherName || String(teacherInput?.value || currentState.teacherName || '').trim(),
+            className: parsed.className || String(classInput?.value || currentState.className || '').trim(),
+            ocrText,
+            students: parsed.rows.map((row, index) => ({
+              id: `student-${index + 1}`,
+              name: row.name,
+              grade: row.grade,
+              comment: row.comment,
+              source: row.source,
+            })),
+            activeIndex: 0,
+          },
+          parsed.rows.length ? `Parsed ${parsed.rows.length} OCR grade rows.` : 'No grade rows found in OCR text.',
+        )
+        renderApp()
+        return
+      }
+
+      if (action === 'run-ocr-file') {
+        const fileInput = document.querySelector('[data-grades-ocr-file]')
+        const file = fileInput?.files?.[0]
+
+        if (!file) {
+          saveGradebookStatus(currentState, 'Choose an OCR file first.')
+          renderApp()
+          return
+        }
+
+        try {
+          saveGradebookStatus(currentState, 'Running OCR import...')
+          const ocrText = await runOcrForFile(file)
+          const parsed = parseOcrGradeRows(ocrText)
+          saveGradebookStatus(
+            {
+              ...currentState,
+              teacherName: parsed.teacherName || String(teacherInput?.value || currentState.teacherName || '').trim(),
+              className: parsed.className || String(classInput?.value || currentState.className || '').trim(),
+              ocrText,
+              students: parsed.rows.map((row, index) => ({
+                id: `student-${index + 1}`,
+                name: row.name,
+                grade: row.grade,
+                comment: row.comment,
+                source: row.source,
+              })),
+              activeIndex: 0,
+            },
+            parsed.rows.length ? `OCR loaded ${parsed.rows.length} students.` : 'OCR completed but found no grade rows.',
+          )
+        } catch (error) {
+          saveGradebookStatus(currentState, error instanceof Error ? error.message : 'OCR import failed.')
+        }
+        renderApp()
+      }
     })
   })
 

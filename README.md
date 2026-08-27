@@ -139,10 +139,19 @@ Then use the `Session scenario` control in the left rail to change the active us
 
 To enable live integration paths instead of mock previews, copy `.env.example` to `.env` and configure the `VITE_AIROUTER_*` and `VITE_MARKETCIRCLE_*` values for your services.
 
+For AIRouter, set `VITE_AIROUTER_API_BASE_URL` to either the base host (for example `https://airouter-seven.vercel.app`) or the full endpoint (`https://airouter-seven.vercel.app/ai/complete`).
+
 ## Start and stop helpers
 
 ```bash
 npm run start:local
+```
+
+Alias commands are also available:
+
+```bash
+npm run start:launcher
+npm run stop:launcher
 ```
 
 - Installs dependencies when needed.

@@ -149,12 +149,31 @@ export const deriveAIRouterOperation = (task = 'general_guidance') => {
   return 'student_guidance_complete'
 }
 
+const mapStudentTaskToRouterTask = (task = 'general_guidance') => {
+  if (task === 'billing_help') {
+    return 'nlp'
+  }
+  if (task === 'waitlist_offer_review') {
+    return 'general'
+  }
+  return 'text_analysis'
+}
+
 export const getAIRouterRuntimeConfig = () => {
-  const apiBaseUrl = import.meta.env.VITE_AIROUTER_API_BASE_URL || ''
+  const rawApiBaseUrl = import.meta.env.VITE_AIROUTER_API_BASE_URL || ''
   const enabled = import.meta.env.VITE_AIROUTER_ENABLED === 'true'
-  const endpointPath = import.meta.env.VITE_AIROUTER_ENDPOINT_PATH || '/ai/complete'
+  const rawEndpointPath = import.meta.env.VITE_AIROUTER_ENDPOINT_PATH || '/ai/complete'
   const authScheme = import.meta.env.VITE_AIROUTER_AUTH_SCHEME || 'Bearer'
   const authToken = import.meta.env.VITE_AIROUTER_API_TOKEN || ''
+  const apiBaseUrl = String(rawApiBaseUrl).trim().replace(/\/$/, '')
+  const endpointPath = String(rawEndpointPath).trim().startsWith('/')
+    ? String(rawEndpointPath).trim()
+    : `/${String(rawEndpointPath).trim()}`
+  const endpoint = !apiBaseUrl
+    ? endpointPath
+    : apiBaseUrl.endsWith(endpointPath)
+      ? apiBaseUrl
+      : `${apiBaseUrl}${endpointPath}`
 
   return {
     enabled,
@@ -162,7 +181,7 @@ export const getAIRouterRuntimeConfig = () => {
     endpointPath,
     authScheme,
     authToken,
-    endpoint: apiBaseUrl ? `${apiBaseUrl.replace(/\/$/, '')}${endpointPath}` : endpointPath,
+    endpoint,
     mode: enabled && apiBaseUrl ? 'live' : 'mock',
     authConfigured: Boolean(authToken),
   }
@@ -177,6 +196,7 @@ const buildAIRouterArtifactState = (requestedArtifacts = [], availableArtifacts 
 
 export const buildSampleStudentAIRouterPayload = (user = {}, options = {}) => {
   const task = options.task || deriveAIRouterTaskForStudent(user)
+  const routerTask = mapStudentTaskToRouterTask(task)
   const operation = options.operation || deriveAIRouterOperation(task)
   const operationContract = getAIRouterOperationContract(operation)
   const visibleModules = options.visibleModules || getVisibleModulesForUser(user)
@@ -199,13 +219,20 @@ export const buildSampleStudentAIRouterPayload = (user = {}, options = {}) => {
     operation,
     systemPrompt: 'You are the HigherEd student assistant. Stay within student-visible context, explain clearly, and do not directly commit institutional changes.',
     history: [{ role: 'user', content: question }],
-    task,
-    preferredModel: options.preferredModel || 'low-latency-conversational',
-    clientProfile: user.id,
+    task: routerTask,
+    preferredModel: options.preferredModel || 'gpt-4o-mini',
+    clientProfile: {
+      id: user.id || 'unknown-student',
+      persona: user.persona || 'student',
+      roles: Array.isArray(user.roles) ? user.roles : [],
+    },
     budgetRemaining: options.budgetRemaining ?? 0.74,
     dailySpend: options.dailySpend ?? 18.2,
     dailyBudget: options.dailyBudget ?? 40,
-    context,
+    context: {
+      ...context,
+      higherEdTask: task,
+    },
     requestedArtifacts: options.requestedArtifacts || operationContract.requestedArtifacts,
   })
 }
@@ -1026,7 +1053,13 @@ export const invokeAIRouterTurn = async ({
       body: JSON.stringify(requestBody),
       signal,
     })
-    const responseBody = await transportResponse.json()
+
+    const responseText = await transportResponse.text()
+    const responseBody = responseText ? JSON.parse(responseText) : {}
+    if (!transportResponse.ok) {
+      const detail = responseBody?.detail ? JSON.stringify(responseBody.detail) : responseText
+      throw new Error(`AIRouter HTTP ${transportResponse.status}${detail ? `: ${detail}` : ''}`)
+    }
 
     return {
       mode: 'live',
