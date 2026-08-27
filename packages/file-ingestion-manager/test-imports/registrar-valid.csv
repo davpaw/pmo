@@ -1,0 +1,5 @@
+student_id,term_code,program_code,status
+S-30001,2026FA,NURS-BS,active
+S-30002,2026FA,BIO-BS,active
+S-30003,2026FA,STAT-BS,probation
+S-30004,2026SP,ENG-BA,inactive
