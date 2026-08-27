@@ -1,0 +1,6 @@
+{
+  "name": "@highered/student-portal",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Student portal composition layer for HigherEd learner modules."
+}

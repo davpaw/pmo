@@ -572,6 +572,172 @@ const getFriendCourseAnswer = (user) => {
   return `Based on your confirmed friend groups, ${question.toLowerCase()} Your current overlap is strongest with ${sections}. That makes it easy to coordinate on ${confirmedMembers[0].classes[0]} and ${confirmedMembers[0].classes[1]} before registration.`
 }
 
+const PEER_CALENDAR_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
+const PEER_CALENDAR_SLOTS = ['9:00 AM', '10:00 AM', '11:00 AM', '1:00 PM', '2:00 PM', '3:00 PM']
+
+const buildPeerCourseOverlayModel = () => {
+  const meetingPatterns = friendCourseSharingModel.courseMeetingPatterns || {}
+  const mySchedule = friendCourseSharingModel.mySchedule || []
+  const entries = []
+  const groups = friendCourseSharingModel.friendGroups || []
+  const confirmedByGroup = groups.map((group) => ({
+    ...group,
+    confirmedMembers: group.members.filter((member) => member.consent === 'SMS confirmed'),
+  }))
+
+  mySchedule.forEach((course) => {
+    const pattern = meetingPatterns[course.code]
+    if (!pattern) return
+    pattern.days.forEach((day) => {
+      entries.push({
+        day,
+        slot: pattern.slot,
+        course: course.code,
+        owner: 'You',
+        group: 'Your schedule',
+      })
+    })
+  })
+
+  confirmedByGroup.forEach((group) => {
+    group.confirmedMembers.forEach((member) => {
+      member.classes.forEach((courseCode) => {
+        const pattern = meetingPatterns[courseCode]
+        if (!pattern) return
+        pattern.days.forEach((day) => {
+          entries.push({
+            day,
+            slot: pattern.slot,
+            course: courseCode,
+            owner: member.name,
+            group: group.name,
+          })
+        })
+      })
+    })
+  })
+
+  const mySet = new Set(mySchedule.map((course) => course.code))
+  const vennGroups = confirmedByGroup.slice(0, 2)
+  const groupA = vennGroups[0]
+  const groupB = vennGroups[1]
+
+  const groupCourseSet = (group) => new Set(
+    (group?.confirmedMembers || []).flatMap((member) => member.classes),
+  )
+
+  const setA = groupCourseSet(groupA)
+  const setB = groupCourseSet(groupB)
+  const intersect = (left, right) => [...left].filter((item) => right.has(item))
+
+  const myAndA = intersect(mySet, setA)
+  const myAndB = intersect(mySet, setB)
+  const aAndB = intersect(setA, setB)
+  const allThree = myAndA.filter((course) => setB.has(course))
+
+  return {
+    entries,
+    mySet,
+    groupA,
+    groupB,
+    setA,
+    setB,
+    myAndA,
+    myAndB,
+    aAndB,
+    allThree,
+  }
+}
+
+const renderPeerScheduleCalendar = (overlayModel) => {
+  const cellMap = overlayModel.entries.reduce((map, entry) => {
+    const key = `${entry.day}__${entry.slot}`
+    map[key] = map[key] || []
+    map[key].push(entry)
+    return map
+  }, {})
+
+  const headerHtml = PEER_CALENDAR_DAYS
+    .map((day) => `<span class="peer-calendar-day">${day}</span>`)
+    .join('')
+
+  const bodyHtml = PEER_CALENDAR_SLOTS
+    .map((slot) => {
+      const dayCellsHtml = PEER_CALENDAR_DAYS
+        .map((day) => {
+          const entries = cellMap[`${day}__${slot}`] || []
+          const itemsHtml = entries.length
+            ? entries
+              .map((entry) => `<span class="peer-calendar-chip ${entry.owner === 'You' ? 'self' : 'peer'}">${entry.owner} · ${entry.course}</span>`)
+              .join('')
+            : '<span class="peer-calendar-empty">No overlap</span>'
+
+          return `<div class="peer-calendar-cell">${itemsHtml}</div>`
+        })
+        .join('')
+
+      return `
+        <div class="peer-calendar-row">
+          <span class="peer-calendar-time">${slot}</span>
+          ${dayCellsHtml}
+        </div>
+      `
+    })
+    .join('')
+
+  return `
+    <div class="peer-calendar-grid">
+      <div class="peer-calendar-header">
+        <span class="peer-calendar-time">Time</span>
+        ${headerHtml}
+      </div>
+      ${bodyHtml}
+    </div>
+  `
+}
+
+const renderPeerScheduleVenn = (overlayModel) => {
+  const labelA = overlayModel.groupA?.name || 'Group A'
+  const labelB = overlayModel.groupB?.name || 'Group B'
+
+  return `
+    <div class="peer-venn-panel">
+      <div class="peer-venn-stage">
+        <div class="peer-venn-circle mine">
+          <strong>You</strong>
+          <span>${overlayModel.mySet.size} courses</span>
+        </div>
+        <div class="peer-venn-circle group-a">
+          <strong>${labelA}</strong>
+          <span>${overlayModel.setA.size} courses</span>
+        </div>
+        <div class="peer-venn-circle group-b">
+          <strong>${labelB}</strong>
+          <span>${overlayModel.setB.size} courses</span>
+        </div>
+        <div class="peer-venn-core">
+          <strong>${overlayModel.allThree.length}</strong>
+          <span>shared by all</span>
+        </div>
+      </div>
+      <div class="peer-venn-summary-grid">
+        <article class="catalog-card">
+          <h4>You ∩ ${labelA}</h4>
+          ${renderPillRow(overlayModel.myAndA.length ? overlayModel.myAndA : ['No shared courses'])}
+        </article>
+        <article class="catalog-card">
+          <h4>You ∩ ${labelB}</h4>
+          ${renderPillRow(overlayModel.myAndB.length ? overlayModel.myAndB : ['No shared courses'])}
+        </article>
+        <article class="catalog-card">
+          <h4>${labelA} ∩ ${labelB}</h4>
+          ${renderPillRow(overlayModel.aAndB.length ? overlayModel.aAndB : ['No shared courses'])}
+        </article>
+      </div>
+    </div>
+  `
+}
+
 const buildFriendShareChannelPayload = ({ targetName, phone, code, status = 'sent' }) => ({
   ...friendCourseSharingChannelModel.examplePayload,
   status,
@@ -2356,7 +2522,10 @@ const buildRecruitingWorkflowDesignerModel = (user) => {
     scoring: includes(['score', 'rubric', 'academic fit', 'scholarship', 'criteria']),
     geography: includes(['geography', 'region', 'midwest', 'radius', 'territory', 'travel']),
     alumni: includes(['alumni', 'legacy', 'interview team', 'ambassador']),
-    virtual: includes(['virtual', 'sms', 'text', 'remote', 'video']),
+    virtual: {
+      hidden: true,
+      enabled: includes(['virtual', 'sms', 'text', 'remote', 'video']),
+    },
     travel: includes(['travel', 'school visit', 'roadshow', 'in-person', 'campus visit']),
     appointment: includes(['appointment', 'meeting', 'interview', 'visit']),
     scholarship: includes(['scholarship', 'aid', 'need', 'package']),
@@ -2431,7 +2600,7 @@ const buildRecruitingWorkflowDesignerModel = (user) => {
     })
   }
 
-  if (signals.virtual || workbenchState.meetingMode !== 'in_person') {
+  if (signals.virtual.enabled || workbenchState.meetingMode !== 'in_person') {
     steps.push({
       label: 'Virtual outreach',
       owner: 'Digital engagement',
@@ -2481,7 +2650,7 @@ const buildRecruitingWorkflowDesignerModel = (user) => {
     },
     {
       label: 'Notification lanes',
-      value: `${signals.virtual ? 'SMS + email' : 'Email + task queue'}`,
+      value: `${signals.virtual.enabled ? 'SMS + email' : 'Email + task queue'}`,
       note: 'Outbound communication mode is inferred from the prompt and the selected meeting model.',
     },
     {
@@ -2498,7 +2667,7 @@ const buildRecruitingWorkflowDesignerModel = (user) => {
     meetingMode.label,
     ...(signals.alumni ? ['Alumni routing'] : []),
     ...(signals.travel ? ['Travel planning'] : []),
-    ...(signals.virtual ? ['SMS / virtual nudges'] : []),
+    ...(signals.virtual.hidden ? [] : ['SMS / virtual nudges']),
     ...(signals.scoring ? ['Rubric scoring'] : []),
   ]
 
@@ -4052,8 +4221,8 @@ const renderMarketCircleSchemaCards = (entries = []) => {
 const renderServiceContractSummary = (model) => {
   const routePills = [
     model.operationContract?.label,
-    getFriendlyContractLabel(model.request.route?.surface),
-    getFriendlyContractLabel(model.request.route?.interaction),
+    getFriendlyContractLabel(model.request?.route?.surface),
+    getFriendlyContractLabel(model.request?.route?.interaction),
     getFriendlyContractLabel(model.clientConfig?.mode),
   ].filter(Boolean)
   const connectionSummary = model.clientConfig
@@ -4068,8 +4237,8 @@ const renderServiceContractSummary = (model) => {
 
   return `
     <div class="workflow-export-panel">
-      <p>${model.request.reason}</p>
-      ${renderPillRow((model.request.requestedArtifacts || []).map((item) => getFriendlyContractLabel(item)))}
+      <p>${model.request?.reason || 'No contract request metadata supplied yet.'}</p>
+      ${renderPillRow((model.request?.requestedArtifacts || []).map((item) => getFriendlyContractLabel(item)))}
       ${routePills.length ? renderPillRow(routePills) : ''}
       ${connectionSummary}
       <div class="catalog-grid compact-catalog-grid contract-schema-grid">
@@ -6449,6 +6618,11 @@ const renderFinanceWorkspace = (section, item, user) => {
   const activeRoles = user.roles
     .map((role) => roleProfiles[role].label)
     .join(', ')
+  const routeByLaunchPadKey = {
+    billing: `${section.id}/${item.id}/0`,
+    aid_eligibility: `${section.id}/${item.id}/1`,
+    work_study_compliance: `${section.id}/${item.id}/2`,
+  }
 
   const balanceHtml = financeWorkspaceModel.balanceSummary
     .map(
@@ -6472,6 +6646,48 @@ const renderFinanceWorkspace = (section, item, user) => {
 
   const functionHtml = financeWorkspaceModel.staffFunctions
     .map((fn) => `<li>${fn}</li>`)
+    .join('')
+  const paymentPostingOutcomeHtml = financeWorkspaceModel.paymentPostingContract.requiredOutcomes
+    .map((entry) => `<li>${entry}</li>`)
+    .join('')
+  const paymentPostingFieldHtml = financeWorkspaceModel.paymentPostingContract.journalEntryFields
+    .map((field) => `<span class="payment-pill">${field}</span>`)
+    .join('')
+  const aidEligibilityDecisionHtml = financeWorkspaceModel.aidEligibilityScaffold.decisionStates
+    .map((entry) => `<span class="payment-pill">${entry}</span>`)
+    .join('')
+  const aidEligibilityContextHtml = financeWorkspaceModel.aidEligibilityScaffold.contextFields
+    .map((entry) => `<span class="payment-pill">${entry}</span>`)
+    .join('')
+  const aidEligibilityOperatorHtml = financeWorkspaceModel.aidEligibilityScaffold.operators
+    .map((entry) => `<span class="payment-pill">${entry}</span>`)
+    .join('')
+  const aidEligibilityRuleExampleHtml = financeWorkspaceModel.aidEligibilityScaffold.ruleExamples
+    .map((entry) => `<li>${entry}</li>`)
+    .join('')
+  const aidEligibilityOutputHtml = financeWorkspaceModel.aidEligibilityScaffold.requiredOutputs
+    .map((entry) => `<li>${entry}</li>`)
+    .join('')
+  const aidSchedulerStepHtml = financeWorkspaceModel.aidEligibilityScaffold.schedulerWorkflow.steps
+    .map((entry) => `<li>${entry}</li>`)
+    .join('')
+  const aidSchedulerTransitionHtml = financeWorkspaceModel.aidEligibilityScaffold.schedulerWorkflow.transitions
+    .map((entry) => `<li>${entry}</li>`)
+    .join('')
+  const aidSchedulerRecordFieldHtml = financeWorkspaceModel.aidEligibilityScaffold.schedulerWorkflow.executionRecordFields
+    .map((entry) => `<span class="payment-pill">${entry}</span>`)
+    .join('')
+  const billingLaunchPadHtml = financeWorkspaceModel.billingLaunchPad
+    .map(
+      (entry) => `
+        <button type="button" class="action-card" data-route="${routeByLaunchPadKey[entry.route] || `${section.id}/${item.id}`}">
+          <span class="action-label">${entry.status}</span>
+          <strong>${entry.label}</strong>
+          <p>${entry.summary}</p>
+          <p><strong>Package</strong> ${entry.packageName}</p>
+        </button>
+      `,
+    )
     .join('')
 
   const fundingHtml = renderFundingCards()
@@ -6557,6 +6773,72 @@ const renderFinanceWorkspace = (section, item, user) => {
           <div class="award-pill-row">${advisingModel.channels.map((channel) => `<span class="payment-pill">${channel}</span>`).join('')}</div>
           <ul class="policy-list compact-policy-list">${aiInteractionModel.capabilities.map((capability) => `<li>${capability}</li>`).join('')}</ul>
         </div>
+      </div>
+    </section>
+
+    <section class="panel finance-workspace-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Payment posting contract</p>
+          <h3>Credit account and journal entry are both required</h3>
+        </div>
+      </div>
+      <div class="info-grid module-grid">
+        <div class="panel finance-panel-block">
+          <h3>Posting rule</h3>
+          <p>${financeWorkspaceModel.paymentPostingContract.summary}</p>
+          <ul class="policy-list compact-policy-list">${paymentPostingOutcomeHtml}</ul>
+        </div>
+        <div class="panel finance-panel-block">
+          <h3>Journal entry scaffold</h3>
+          <p>Finance module must receive this minimum entry shape for every posted payment.</p>
+          <div class="award-pill-row">${paymentPostingFieldHtml}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel finance-workspace-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Aid eligibility scaffold</p>
+          <h3>BidMatch-style rules with Scheduler workflow orchestration</h3>
+        </div>
+      </div>
+      <div class="info-grid module-grid">
+        <div class="panel finance-panel-block">
+          <h3>Rules engine shape</h3>
+          <p>${financeWorkspaceModel.aidEligibilityScaffold.summary}</p>
+          <p><strong>Decision states</strong></p>
+          <div class="award-pill-row">${aidEligibilityDecisionHtml}</div>
+          <p><strong>Context fields</strong></p>
+          <div class="award-pill-row">${aidEligibilityContextHtml}</div>
+          <p><strong>Operators</strong></p>
+          <div class="award-pill-row">${aidEligibilityOperatorHtml}</div>
+          <ul class="policy-list compact-policy-list">${aidEligibilityRuleExampleHtml}</ul>
+        </div>
+        <div class="panel finance-panel-block">
+          <h3>Workflow orchestration</h3>
+          <p>${financeWorkspaceModel.aidEligibilityScaffold.schedulerWorkflow.taskModel}</p>
+          <ul class="policy-list compact-policy-list">${aidSchedulerStepHtml}</ul>
+          <p><strong>Transitions</strong></p>
+          <ul class="policy-list compact-policy-list">${aidSchedulerTransitionHtml}</ul>
+          <p><strong>Execution record fields</strong></p>
+          <div class="award-pill-row">${aidSchedulerRecordFieldHtml}</div>
+          <p><strong>Required outputs</strong></p>
+          <ul class="policy-list compact-policy-list">${aidEligibilityOutputHtml}</ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel finance-workspace-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Billing launch pad</p>
+          <h3>Scaffolded billing projects by package boundary</h3>
+        </div>
+      </div>
+      <div class="subproject-actions">
+        ${billingLaunchPadHtml}
       </div>
     </section>
 
@@ -7646,6 +7928,9 @@ const renderAcademicsWorkspace = (section, item, user) => {
   const peerQuestionHtml = renderListItems(friendCourseSharingModel.studentQuestions)
   const peerTrustHtml = renderListItems(friendCourseSharingModel.trustModel)
   const friendAiHtml = renderFriendCourseAssistant(user)
+  const peerOverlayModel = buildPeerCourseOverlayModel()
+  const peerCalendarOverlayHtml = renderPeerScheduleCalendar(peerOverlayModel)
+  const peerVennOverlayHtml = renderPeerScheduleVenn(peerOverlayModel)
   const peerShareCardsHtml = friendCourseSharingModel.friendGroups
     .map(
       (group) => `
@@ -7877,6 +8162,18 @@ const renderAcademicsWorkspace = (section, item, user) => {
       </div>
       <div class="catalog-grid compact-catalog-grid">
         ${peerShareCardsHtml}
+      </div>
+      <div class="info-grid module-grid">
+        <div class="panel academics-panel-block">
+          <h3>Calendar overlay map</h3>
+          <p>Weekly schedule overlays show where your classes and confirmed friend schedules align.</p>
+          ${peerCalendarOverlayHtml}
+        </div>
+        <div class="panel academics-panel-block">
+          <h3>Venn overlap map</h3>
+          <p>Set overlap makes it easy to see which course combinations are shared before registration.</p>
+          ${peerVennOverlayHtml}
+        </div>
       </div>
       <div class="panel academics-panel-block peer-assistant-panel">
         <h3>AI answer in conversation</h3>
@@ -8819,10 +9116,25 @@ const renderDormWorkspace = (section, item, user) => {
   const serviceHtml = renderPillRow(dormWorkspaceModel.connectedServices)
   const advisingChannelHtml = renderPillRow(advisingModel.channels)
   const aiBehaviorHtml = renderListItems(aiInteractionModel.capabilities)
+  const housingQuestionCardHtml = dormWorkspaceModel.housingQuestionCards
+    .map(
+      (card) => `
+        <article class="pov-card">
+          <div class="pov-card-top">
+            <h4>${card.label}</h4>
+            <span>${card.audience}</span>
+          </div>
+          <ul class="pov-list">
+            ${card.prompts.map((prompt) => `<li>${prompt}</li>`).join('')}
+          </ul>
+        </article>
+      `,
+    )
+    .join('')
   const workspaceSummaryHtml = renderSummaryList({
     activeRoles,
     surface: item.experience.surface,
-    primaryPovs: 'New Student, Returning Student, Resident Advisor',
+    primaryPovs: 'Maintenance, Roommate Pairing, Floor/Neighbor Issues, Security, Lock Outs, Room Selection, Cost, Amenities, Location, Class Mix, Affiliation, Building Age, Reviews, Transportation, Room Size, Room Layout',
   })
 
   return `
@@ -8896,10 +9208,15 @@ const renderDormWorkspace = (section, item, user) => {
       `,
     })}
 
-    ${renderPointOfViewSection({
+    ${renderWorkspaceSection({
       sectionClass: 'dorm-workspace-panel',
+      eyebrow: 'Points of view',
       title: 'Housing and residence questions',
-      pointOfViews: item.pointOfViews,
+      contentHtml: `
+        <div class="pov-grid compact-pov-grid">
+          ${housingQuestionCardHtml}
+        </div>
+      `,
     })}
   `
 }
@@ -9237,6 +9554,10 @@ const renderOverview = () => {
           <p><strong>Branding</strong> ${modulePackage.branding}</p>
           <p><strong>Replaceable</strong> ${modulePackage.replaceable ? 'Yes' : 'No'}</p>
           <p><strong>Depends on</strong> ${modulePackage.dependsOn.length ? modulePackage.dependsOn.join(', ') : 'None'}</p>
+          <p><strong>Admin scope</strong> ${modulePackage.adminConfig.level}</p>
+          <p><strong>Auto brand</strong> ${modulePackage.adminConfig.canAutoBrand ? 'Enabled' : 'Disabled'}</p>
+          <p><strong>Reference site</strong> ${modulePackage.adminConfig.canCaptureReferenceSite ? 'Allowed' : 'Blocked'}</p>
+          <p><strong>Overrides</strong> theme ${modulePackage.adminConfig.canOverrideTheme ? 'yes' : 'no'}, typography ${modulePackage.adminConfig.canOverrideTypography ? 'yes' : 'no'}, logos ${modulePackage.adminConfig.canOverrideLogos ? 'yes' : 'no'}, colors ${modulePackage.adminConfig.canOverrideColorPalette ? 'yes' : 'no'}, motto ${modulePackage.adminConfig.canOverrideMotto ? 'yes' : 'no'}</p>
         </article>
       `,
     )
@@ -9395,7 +9716,7 @@ const renderOverview = () => {
         <div class="panel">
           <h3>Shared config</h3>
           <p>The shared personalization package owns theme, density, and accessibility defaults so every module stays consistent.</p>
-          <p>The student shell and related modules can override branding without inheriting the finance brand language.</p>
+          <p>Every module can accept an admin reference website and auto-brand suggestion, but the scope of overrides is controlled per package.</p>
         </div>
         <div class="panel">
           <h3>Separation boundary</h3>
@@ -9630,6 +9951,8 @@ const renderDomain = (sectionId) => {
   const user = getActiveUser()
   const visibleSections = getVisibleProjectTree(user)
   const section = visibleSections.find((item) => item.id === sectionId)
+    || (sectionId === 'student' ? projectTree.find((item) => item.id === 'student') : null)
+    || (sectionId === 'institution' ? projectTree.find((item) => item.id === 'institution') : null)
 
   if (!section) {
     return renderOverview()

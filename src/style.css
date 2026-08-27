@@ -1497,6 +1497,158 @@ select {
   color: var(--text);
 }
 
+.peer-calendar-grid {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.peer-calendar-header,
+.peer-calendar-row {
+  display: grid;
+  grid-template-columns: 90px repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.peer-calendar-day,
+.peer-calendar-time {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.03);
+  padding: 8px;
+  font-size: 0.76rem;
+  color: var(--text-soft);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.peer-calendar-cell {
+  min-height: 70px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.02);
+  padding: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px;
+}
+
+.peer-calendar-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  padding: 4px 8px;
+  font-size: 0.68rem;
+  line-height: 1.2;
+  background: var(--bg);
+}
+
+.peer-calendar-chip.self {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg));
+}
+
+.peer-calendar-chip.peer {
+  border-color: color-mix(in srgb, var(--text-soft) 40%, var(--border));
+}
+
+.peer-calendar-empty {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.peer-venn-panel {
+  display: grid;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.peer-venn-stage {
+  position: relative;
+  height: 210px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.02);
+  overflow: hidden;
+}
+
+.peer-venn-circle {
+  position: absolute;
+  width: 130px;
+  height: 130px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 6px;
+  padding: 8px;
+}
+
+.peer-venn-circle strong {
+  font-size: 0.74rem;
+  line-height: 1.2;
+}
+
+.peer-venn-circle span {
+  font-size: 0.66rem;
+  color: var(--text-soft);
+}
+
+.peer-venn-circle.mine {
+  left: 24px;
+  top: 22px;
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg));
+}
+
+.peer-venn-circle.group-a {
+  left: 112px;
+  top: 22px;
+  background: color-mix(in srgb, #5aa9ff 18%, var(--bg));
+}
+
+.peer-venn-circle.group-b {
+  left: 68px;
+  top: 84px;
+  background: color-mix(in srgb, #35b588 20%, var(--bg));
+}
+
+.peer-venn-core {
+  position: absolute;
+  left: 124px;
+  top: 96px;
+  width: 72px;
+  height: 72px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, #f0b429 35%, var(--bg));
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+
+.peer-venn-core strong {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.peer-venn-core span {
+  font-size: 0.62rem;
+  color: var(--text-soft);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.peer-venn-summary-grid {
+  display: grid;
+  gap: 10px;
+}
+
 .route-card p {
   margin: 0;
   color: var(--text-soft);

@@ -1,0 +1,19 @@
+{
+  "scope": "project",
+  "surface": "student-portal",
+  "allowedOverrides": {
+    "theme": true,
+    "typography": true,
+    "logos": true,
+    "colorPalette": true,
+    "motto": true
+  },
+  "sharedConfigPackage": "@highered/shared-personalization",
+  "composedModules": [
+    "@highered/student-shell",
+    "@highered/student-academics",
+    "@highered/student-registration",
+    "@highered/student-records",
+    "@highered/student-support"
+  ]
+}

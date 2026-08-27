@@ -1096,6 +1096,90 @@ export const financeWorkspaceModel = {
     'Disbursement controls',
     'Student account reconciliation',
   ],
+  paymentPostingContract: {
+    summary: 'A payment is finalized only when both the student account is credited and a finance journal entry is written.',
+    requiredOutcomes: [
+      'Credit the student account ledger with the posted payment amount and reference transaction id',
+      'Create a balanced finance journal entry with debit/credit lines and posting date',
+    ],
+    journalEntryFields: [
+      'journalEntryId',
+      'studentAccountId',
+      'transactionId',
+      'postingDate',
+      'debitAccount',
+      'creditAccount',
+      'amount',
+      'currency',
+      'sourceChannel',
+    ],
+  },
+  aidEligibilityScaffold: {
+    summary: 'Aid eligibility uses the same ordered active-rule pattern as BidMatch pricing: evaluate context, apply matching rules, and return a traceable decision.',
+    decisionStates: ['Eligible', 'Conditionally eligible', 'Manual review', 'Ineligible'],
+    contextFields: [
+      'programType',
+      'studyLoad',
+      'sapStatus',
+      'residency',
+      'enrollmentCredits',
+      'verificationStatus',
+      'federalFlags',
+      'balanceState',
+    ],
+    operators: ['equals', 'not_equals', 'greater_than', 'less_than', 'in_set', 'effective_date_window'],
+    ruleExamples: [
+      'If sapStatus equals warning and enrollmentCredits >= 6, set conditionally eligible and require advisor acknowledgment',
+      'If verificationStatus not_equals complete, set manual review and open aid checklist queue task',
+      'If federalFlags in_set over_award, default, unresolved_disclosure, mark ineligible until exception clearance',
+      'If residency equals in_state and programType in_set degree, certificate, apply in-state grant precheck',
+    ],
+    requiredOutputs: [
+      'eligibilityDecision with rule trace ids',
+      'aidChecklist actions for unresolved requirements',
+      'postingReadiness flag before disbursement or payment-plan recalculation',
+      'manualReviewQueue assignment when decision confidence or policy match is weak',
+    ],
+    schedulerWorkflow: {
+      taskModel: 'AidEligibilityTask with available_from/available_until execution window and full execution history',
+      steps: [
+        'Context intake: collect SAP, enrollment load, residency, verification state, and federal flags',
+        'Rule evaluation: run ordered active eligibility rules with deterministic priority and guardrails',
+        'Decision write: emit eligibility state plus rule trace ids and confidence signal',
+        'Posting readiness: set disbursement gating and account-posting readiness state',
+        'Queue routing: assign manual-review or advisor queue when required',
+      ],
+      transitions: [
+        'If verification is incomplete, transition to manual-review with checklist task',
+        'If federal flags contain hard-stop conditions, transition to ineligible and compliance queue',
+        'If eligible and posting readiness is true, transition to disbursement-ready',
+      ],
+      executionRecordFields: ['status', 'triggerSource', 'startedAt', 'finishedAt', 'output', 'error'],
+    },
+  },
+  billingLaunchPad: [
+    {
+      label: 'Billing core',
+      summary: 'Statement generation, charge posting, due-date controls, and hold-safe balance snapshots with guaranteed account credit + journal posting.',
+      route: 'billing',
+      packageName: '@highered/student-portal',
+      status: 'Scaffolded',
+    },
+    {
+      label: 'Aid coordination',
+      summary: 'Verification, disbursement timing, and exception handling tied to student-visible account changes.',
+      route: 'aid_eligibility',
+      packageName: '@highered/aid-eligibility',
+      status: 'Scaffolded',
+    },
+    {
+      label: 'Authorization and risk',
+      summary: 'Sensitive payment approvals and shared escalation flows for cashiering, fraud, and compliance paths.',
+      route: 'work_study_compliance',
+      packageName: '@highered/finance-operations',
+      status: 'Scaffolded',
+    },
+  ],
 }
 
 export const academicsWorkspaceModel = {
@@ -3125,6 +3209,120 @@ export const dormWorkspaceModel = {
   ],
   housingModes: ['Self-service room selection', 'Housing assignment', 'Resident support', 'RA intervention', 'Move-in coordination'],
   connectedServices: ['Meal plans', 'Student ID access', 'Campus Safety', 'Facilities', 'Student Health'],
+  housingQuestionCards: [
+    {
+      label: 'Maintenance',
+      audience: 'Resident / housing operations',
+      prompts: [
+        'What maintenance issues are open for this room, floor, or building and what is the ETA?',
+      ],
+    },
+    {
+      label: 'Roommate pairing',
+      audience: 'Resident / housing operations',
+      prompts: [
+        'How strong is this roommate match based on habits, schedules, and preferences?',
+      ],
+    },
+    {
+      label: 'Floor and neighbor issues',
+      audience: 'Resident / residence life',
+      prompts: [
+        'What active floor or neighbor concerns need mediation, follow-up, or reassignment?',
+      ],
+    },
+    {
+      label: 'Security',
+      audience: 'Resident / campus safety',
+      prompts: [
+        'What security signals or incidents should influence this housing decision?',
+      ],
+    },
+    {
+      label: 'Lock outs',
+      audience: 'Resident / residence life',
+      prompts: [
+        'How often are lock outs happening and what actions are available right now?',
+      ],
+    },
+    {
+      label: 'Room selection',
+      audience: 'Incoming or returning resident',
+      prompts: [
+        'Which rooms are available that satisfy the student profile and housing rules?',
+      ],
+    },
+    {
+      label: 'Cost',
+      audience: 'Resident / finance-aware',
+      prompts: [
+        'What is the true housing cost by option after aid, meal plans, and fees?',
+      ],
+    },
+    {
+      label: 'Building amenities',
+      audience: 'Resident / family decision support',
+      prompts: [
+        'Which amenities are included in this building and what is currently unavailable?',
+      ],
+    },
+    {
+      label: 'Location on campus',
+      audience: 'Resident / navigation aware',
+      prompts: [
+        'How does this building location compare for class access, dining, and daily travel?',
+      ],
+    },
+    {
+      label: 'Class mix',
+      audience: 'Resident / academic fit',
+      prompts: [
+        'What class-year or student mix is typical in this building, floor, or wing?',
+      ],
+    },
+    {
+      label: 'School, athletics, or other affiliation',
+      audience: 'Resident / program fit',
+      prompts: [
+        'Which affiliations (school, athletics, learning community, special program) are represented here?',
+      ],
+    },
+    {
+      label: 'Building age',
+      audience: 'Resident / facilities aware',
+      prompts: [
+        'How old is the building and what renovation history should be considered?',
+      ],
+    },
+    {
+      label: 'Reviews',
+      audience: 'Resident / decision support',
+      prompts: [
+        'What do resident reviews and satisfaction trends say about this location?',
+      ],
+    },
+    {
+      label: 'Transportation access',
+      audience: 'Resident / commuter-aware',
+      prompts: [
+        'How easy is access to buses, shuttles, parking, and off-campus transit from here?',
+      ],
+    },
+    {
+      label: 'Room size',
+      audience: 'Resident / assignment support',
+      prompts: [
+        'How does room size compare across available options and occupancy types?',
+      ],
+    },
+    {
+      label: 'Room layout',
+      audience: 'Resident / assignment support',
+      prompts: [
+        'What layout options are available and how do they affect fit for the resident profile?',
+      ],
+    },
+  ],
 }
 
 export const platformModuleCatalog = [
@@ -3592,6 +3790,38 @@ export const friendCourseSharingModel = {
       ],
     },
   ],
+  mySchedule: [
+    { code: 'NUR-301', label: 'Foundations of Nursing' },
+    { code: 'BIO-220', label: 'Human Physiology Lab' },
+    { code: 'ENG-215', label: 'Clinical Writing Studio' },
+  ],
+  courseMeetingPatterns: {
+    'NUR-301': {
+      days: ['Mon', 'Wed'],
+      slot: '10:00 AM',
+      location: 'Victoria Hall 214',
+    },
+    'BIO-220': {
+      days: ['Tue', 'Thu'],
+      slot: '1:00 PM',
+      location: 'Langley Lab 110',
+    },
+    'STAT-200': {
+      days: ['Mon', 'Wed'],
+      slot: '2:00 PM',
+      location: 'Posvar Hall 3500',
+    },
+    'ENG-215': {
+      days: ['Tue', 'Thu'],
+      slot: '11:00 AM',
+      location: 'Cathedral 532',
+    },
+    'PSY-101': {
+      days: ['Fri'],
+      slot: '9:00 AM',
+      location: 'Sennott 202',
+    },
+  },
 }
 
 export const friendCourseSharingChannelModel = {
@@ -4462,6 +4692,42 @@ export const modulePackageRegistry = [
     replaceable: false,
     branding: 'Neutral shared shell',
     dependsOn: [],
+    adminConfig: {
+      level: 'shared',
+      canAutoBrand: true,
+      canCaptureReferenceSite: true,
+      canOverrideTheme: true,
+      canOverrideTypography: true,
+      canOverrideLogos: false,
+      canOverrideColorPalette: true,
+      canOverrideMotto: true,
+    },
+  },
+  {
+    packageName: '@highered/student-portal',
+    scope: 'student',
+    title: 'Student portal',
+    summary: 'Composition layer that assembles the learner shell, student modules, and shared personalization into one entry point.',
+    replaceable: true,
+    branding: 'Student portal branding',
+    dependsOn: [
+      '@highered/shared-personalization',
+      '@highered/student-shell',
+      '@highered/student-academics',
+      '@highered/student-registration',
+      '@highered/student-records',
+      '@highered/student-support',
+    ],
+    adminConfig: {
+      level: 'project',
+      canAutoBrand: true,
+      canCaptureReferenceSite: true,
+      canOverrideTheme: true,
+      canOverrideTypography: true,
+      canOverrideLogos: true,
+      canOverrideColorPalette: true,
+      canOverrideMotto: true,
+    },
   },
   {
     packageName: '@highered/student-shell',
@@ -4471,6 +4737,16 @@ export const modulePackageRegistry = [
     replaceable: true,
     branding: 'Student-branded shell',
     dependsOn: ['@highered/shared-personalization'],
+    adminConfig: {
+      level: 'project',
+      canAutoBrand: true,
+      canCaptureReferenceSite: true,
+      canOverrideTheme: true,
+      canOverrideTypography: true,
+      canOverrideLogos: true,
+      canOverrideColorPalette: true,
+      canOverrideMotto: true,
+    },
   },
   {
     packageName: '@highered/student-academics',
@@ -4480,6 +4756,16 @@ export const modulePackageRegistry = [
     replaceable: true,
     branding: 'Academic success identity',
     dependsOn: ['@highered/shared-personalization'],
+    adminConfig: {
+      level: 'module',
+      canAutoBrand: true,
+      canCaptureReferenceSite: true,
+      canOverrideTheme: true,
+      canOverrideTypography: true,
+      canOverrideLogos: true,
+      canOverrideColorPalette: true,
+      canOverrideMotto: true,
+    },
   },
   {
     packageName: '@highered/student-registration',
@@ -4489,6 +4775,16 @@ export const modulePackageRegistry = [
     replaceable: true,
     branding: 'Registration-specific branding',
     dependsOn: ['@highered/shared-personalization', '@highered/student-academics'],
+    adminConfig: {
+      level: 'module',
+      canAutoBrand: true,
+      canCaptureReferenceSite: true,
+      canOverrideTheme: true,
+      canOverrideTypography: true,
+      canOverrideLogos: true,
+      canOverrideColorPalette: true,
+      canOverrideMotto: true,
+    },
   },
   {
     packageName: '@highered/student-records',
@@ -4498,6 +4794,16 @@ export const modulePackageRegistry = [
     replaceable: true,
     branding: 'Records-safe branding',
     dependsOn: ['@highered/shared-personalization'],
+    adminConfig: {
+      level: 'module',
+      canAutoBrand: true,
+      canCaptureReferenceSite: true,
+      canOverrideTheme: true,
+      canOverrideTypography: true,
+      canOverrideLogos: true,
+      canOverrideColorPalette: true,
+      canOverrideMotto: true,
+    },
   },
   {
     packageName: '@highered/student-support',
@@ -4507,6 +4813,16 @@ export const modulePackageRegistry = [
     replaceable: true,
     branding: 'Support-centered branding',
     dependsOn: ['@highered/shared-personalization'],
+    adminConfig: {
+      level: 'module',
+      canAutoBrand: true,
+      canCaptureReferenceSite: true,
+      canOverrideTheme: true,
+      canOverrideTypography: true,
+      canOverrideLogos: true,
+      canOverrideColorPalette: true,
+      canOverrideMotto: true,
+    },
   },
   {
     packageName: '@highered/finance-operations',
@@ -4516,6 +4832,35 @@ export const modulePackageRegistry = [
     replaceable: true,
     branding: 'Finance and compliance branding',
     dependsOn: ['@highered/shared-personalization'],
+    adminConfig: {
+      level: 'campus',
+      canAutoBrand: true,
+      canCaptureReferenceSite: true,
+      canOverrideTheme: true,
+      canOverrideTypography: true,
+      canOverrideLogos: true,
+      canOverrideColorPalette: true,
+      canOverrideMotto: true,
+    },
+  },
+  {
+    packageName: '@highered/aid-eligibility',
+    scope: 'institution',
+    title: 'Aid eligibility engine',
+    summary: 'Rules-engine scaffold for aid eligibility decisions, posting readiness, and manual review fallbacks.',
+    replaceable: true,
+    branding: 'Aid and compliance branding',
+    dependsOn: ['@highered/shared-personalization', '@highered/finance-operations'],
+    adminConfig: {
+      level: 'module',
+      canAutoBrand: true,
+      canCaptureReferenceSite: true,
+      canOverrideTheme: true,
+      canOverrideTypography: true,
+      canOverrideLogos: true,
+      canOverrideColorPalette: true,
+      canOverrideMotto: true,
+    },
   },
   {
     packageName: '@highered/business-operations',
@@ -4525,6 +4870,16 @@ export const modulePackageRegistry = [
     replaceable: true,
     branding: 'Institution business branding',
     dependsOn: ['@highered/shared-personalization'],
+    adminConfig: {
+      level: 'institution',
+      canAutoBrand: true,
+      canCaptureReferenceSite: true,
+      canOverrideTheme: true,
+      canOverrideTypography: true,
+      canOverrideLogos: true,
+      canOverrideColorPalette: true,
+      canOverrideMotto: true,
+    },
   },
 ]
 
