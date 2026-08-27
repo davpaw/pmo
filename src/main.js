@@ -36,6 +36,7 @@ import {
   friendCourseSharingChannelModel,
   globalPlatformModel,
   integrationModel,
+  ingestionManagerModel,
   institutionDomainModel,
   institutionalStrategyModel,
   operationsWorkspaceModel,
@@ -61,6 +62,7 @@ import {
   serviceModel,
   sharedUiConcepts,
   advisingModel,
+  architectureContractModel,
   securityPolicies,
   lifecycleWorkflowModel,
   studentDomainModel,
@@ -84,6 +86,7 @@ const STORAGE_KEYS = {
   friendShareLog: 'highered-friend-share-log',
   friendAi: 'highered-friend-ai-state',
   studentPortal: 'highered-student-portal-state',
+  ingestionManager: 'highered-ingestion-manager-state',
 }
 const TIME_WINDOW_OPTIONS = ['8:00 AM', '9:00 AM', '9:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '12:00 PM', '1:30 PM', '5:30 PM', '6:00 PM', '6:30 PM', '8:00 PM']
 const GRADEBOOK_GRADE_OPTIONS = ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F', 'P', 'NP', 'I']
@@ -1434,6 +1437,22 @@ const readGradebookOverrides = () => {
 
 let gradebookOverrides = readGradebookOverrides()
 
+const readIngestionManagerOverrides = () => {
+  const stored = window.localStorage.getItem(STORAGE_KEYS.ingestionManager)
+
+  if (!stored) {
+    return {}
+  }
+
+  try {
+    return JSON.parse(stored)
+  } catch {
+    return {}
+  }
+}
+
+let ingestionManagerOverrides = readIngestionManagerOverrides()
+
 const writeSchedulePreferenceOverrides = () => {
   window.localStorage.setItem(STORAGE_KEYS.schedulePreferences, JSON.stringify(schedulePreferenceOverrides))
 }
@@ -1452,6 +1471,10 @@ const writeLifecycleSimulationOverrides = () => {
 
 const writeGradebookOverrides = () => {
   window.localStorage.setItem(STORAGE_KEYS.grades, JSON.stringify(gradebookOverrides))
+}
+
+const writeIngestionManagerOverrides = () => {
+  window.localStorage.setItem(STORAGE_KEYS.ingestionManager, JSON.stringify(ingestionManagerOverrides))
 }
 
 const readStudentPortalOverrides = () => {
@@ -1683,6 +1706,392 @@ const saveGradebookState = (userId, nextState) => {
   writeGradebookOverrides()
 }
 
+const INGESTION_ERROR_MODES = {
+  abort: 'abort',
+  continue: 'continue',
+}
+
+const getTodayDateValue = () => new Date().toISOString().slice(0, 10)
+
+const normalizeIngestionRecord = (record = {}, index = 0) => {
+  return {
+    id: String(record.id || `staged-${index + 1}`),
+    externalId: String(record.externalId || '').trim(),
+    integrationId: String(record.integrationId || '').trim(),
+    version: String(record.version || '').trim(),
+    processDate: String(record.processDate || '').trim() || getTodayDateValue(),
+    importedAt: String(record.importedAt || '').trim(),
+    processed: Boolean(record.processed),
+    duplicate: Boolean(record.duplicate),
+    status: String(record.status || '').trim() || 'queued',
+    message: String(record.message || '').trim(),
+  }
+}
+
+const normalizeIngestionArchiveEntry = (entry = {}, index = 0) => {
+  return {
+    fileName: String(entry.fileName || `archive-${index + 1}.csv`),
+    integrationId: String(entry.integrationId || '').trim(),
+    version: String(entry.version || '').trim(),
+    archivedAt: String(entry.archivedAt || '').trim(),
+    processDate: String(entry.processDate || '').trim() || getTodayDateValue(),
+    status: String(entry.status || '').trim() || 'queued',
+    records: Math.max(0, Number.parseInt(entry.records, 10) || 0),
+  }
+}
+
+const getDefaultIngestionManagerState = () => {
+  const defaultIntegration = ingestionManagerModel.integrationDefinitions[0]
+  return {
+    selectedIntegrationId: defaultIntegration?.id || '',
+    selectedTemplateId: defaultIntegration?.templateId || ingestionManagerModel.templateCatalog[0]?.id || '',
+    schedulerEnabled: true,
+    schedulerProfile: defaultIntegration?.schedulerProfile || ingestionManagerModel.schedulerProfiles[0]?.label || '',
+    processDate: getTodayDateValue(),
+    errorMode: INGESTION_ERROR_MODES.abort,
+    mappingPreviewVisible: false,
+    showDuplicatesOnly: false,
+    processedFilter: 'all',
+    recordSearch: '',
+    duplicateSearch: '',
+    status: 'queued',
+    statusMessage: 'Ready to ingest.',
+    lastRunAt: '',
+    lastProcessSeconds: 0,
+    sourceFileName: '',
+    sourceFileLoadedAt: '',
+    sourceRowsOverride: [],
+    archiveRetentionDays: 365,
+    archiveSearch: '',
+    stagedRecords: ingestionManagerModel.stagedRecordSample,
+    archivedFiles: ingestionManagerModel.archiveSample,
+  }
+}
+
+const normalizeIngestionManagerState = (state = {}) => {
+  const defaults = getDefaultIngestionManagerState()
+  const selectedIntegration = ingestionManagerModel.integrationDefinitions.find((definition) => definition.id === state.selectedIntegrationId)
+  const selectedTemplateId = selectedIntegration?.templateId || state.selectedTemplateId || defaults.selectedTemplateId
+  const schedulerProfile = ingestionManagerModel.schedulerProfiles.some((profile) => profile.label === state.schedulerProfile)
+    ? state.schedulerProfile
+    : selectedIntegration?.schedulerProfile || defaults.schedulerProfile
+  const errorMode = state.errorMode === INGESTION_ERROR_MODES.continue ? INGESTION_ERROR_MODES.continue : INGESTION_ERROR_MODES.abort
+  const processDate = String(state.processDate || defaults.processDate).trim() || defaults.processDate
+  const status = ingestionManagerModel.statusOptions.includes(state.status)
+    ? state.status
+    : defaults.status
+  const processedFilter = ['all', 'processed', 'unprocessed'].includes(state.processedFilter)
+    ? state.processedFilter
+    : 'all'
+
+  return {
+    selectedIntegrationId: selectedIntegration?.id || defaults.selectedIntegrationId,
+    selectedTemplateId,
+    schedulerEnabled: state.schedulerEnabled !== false,
+    schedulerProfile,
+    processDate,
+    errorMode,
+    mappingPreviewVisible: Boolean(state.mappingPreviewVisible),
+    showDuplicatesOnly: Boolean(state.showDuplicatesOnly),
+    processedFilter,
+    recordSearch: String(state.recordSearch || '').trim(),
+    duplicateSearch: String(state.duplicateSearch || '').trim(),
+    status,
+    statusMessage: String(state.statusMessage || defaults.statusMessage).trim(),
+    lastRunAt: String(state.lastRunAt || '').trim(),
+    lastProcessSeconds: Math.max(0, Number.parseFloat(state.lastProcessSeconds) || 0),
+    sourceFileName: String(state.sourceFileName || '').trim(),
+    sourceFileLoadedAt: String(state.sourceFileLoadedAt || '').trim(),
+    sourceRowsOverride: Array.isArray(state.sourceRowsOverride) ? state.sourceRowsOverride.slice(0, 5000) : [],
+    archiveRetentionDays: Math.min(3650, Math.max(1, Number.parseInt(state.archiveRetentionDays, 10) || defaults.archiveRetentionDays)),
+    archiveSearch: String(state.archiveSearch || '').trim(),
+    stagedRecords: Array.isArray(state.stagedRecords)
+      ? state.stagedRecords.map((record, index) => normalizeIngestionRecord(record, index)).slice(0, 500)
+      : defaults.stagedRecords.map((record, index) => normalizeIngestionRecord(record, index)),
+    archivedFiles: Array.isArray(state.archivedFiles)
+      ? state.archivedFiles.map((entry, index) => normalizeIngestionArchiveEntry(entry, index)).slice(0, 120)
+      : defaults.archivedFiles.map((entry, index) => normalizeIngestionArchiveEntry(entry, index)),
+  }
+}
+
+const getIngestionManagerState = (userId) => normalizeIngestionManagerState(ingestionManagerOverrides[userId])
+
+const saveIngestionManagerState = (userId, nextState) => {
+  ingestionManagerOverrides = {
+    ...ingestionManagerOverrides,
+    [userId]: normalizeIngestionManagerState(nextState),
+  }
+  writeIngestionManagerOverrides()
+}
+
+const getIngestionDefinitionsById = (integrationId) => {
+  return ingestionManagerModel.integrationDefinitions.filter((definition) => definition.id === integrationId)
+}
+
+const getSelectedIngestionDefinition = (state) => {
+  const candidates = getIngestionDefinitionsById(state.selectedIntegrationId)
+  return candidates[0] || ingestionManagerModel.integrationDefinitions[0] || null
+}
+
+const getIngestionMappingPreviewRows = (definition) => {
+  if (!definition) {
+    return []
+  }
+
+  return (definition.mapping || []).map((mappingRow, index) => ({
+    id: `${definition.id}-map-${index + 1}`,
+    source: String(mappingRow.source || ''),
+    target: String(mappingRow.target || ''),
+    required: Boolean(mappingRow.required),
+  }))
+}
+
+const getMappedSourceValue = (sourceRow = {}, sourceKey = '') => {
+  const direct = sourceRow[sourceKey]
+  if (direct !== undefined && direct !== null) {
+    return String(direct).trim()
+  }
+
+  const normalizedKey = String(sourceKey || '').trim().toLowerCase()
+  if (!normalizedKey) {
+    return ''
+  }
+
+  const match = Object.keys(sourceRow).find((key) => key.toLowerCase() === normalizedKey)
+  if (!match) {
+    return ''
+  }
+
+  return String(sourceRow[match] ?? '').trim()
+}
+
+const getFilteredIngestionRecords = (state) => {
+  const search = String(state.recordSearch || '').toLowerCase()
+  const duplicateSearch = String(state.duplicateSearch || '').toLowerCase()
+
+  return state.stagedRecords.filter((record) => {
+    if (state.processedFilter === 'processed' && !record.processed) {
+      return false
+    }
+    if (state.processedFilter === 'unprocessed' && record.processed) {
+      return false
+    }
+    if (state.showDuplicatesOnly && !record.duplicate) {
+      return false
+    }
+
+    if (search) {
+      const haystack = [record.id, record.externalId, record.integrationId, record.message, record.processDate]
+        .join(' ')
+        .toLowerCase()
+      if (!haystack.includes(search)) {
+        return false
+      }
+    }
+
+    if (duplicateSearch) {
+      const duplicateHaystack = `${record.externalId} ${record.message}`.toLowerCase()
+      if (!duplicateHaystack.includes(duplicateSearch)) {
+        return false
+      }
+    }
+
+    return true
+  })
+}
+
+const runIngestionImport = (state) => {
+  const selectedDefinition = getSelectedIngestionDefinition(state)
+
+  if (!selectedDefinition) {
+    return {
+      ...state,
+      status: 'failed',
+      statusMessage: 'No integration definition is available to run.',
+    }
+  }
+
+  const startedAt = new Date()
+  const startedIso = startedAt.toISOString()
+  const processDate = String(state.processDate || getTodayDateValue()).trim() || getTodayDateValue()
+  const existingRecords = Array.isArray(state.stagedRecords) ? state.stagedRecords : []
+  const seenKeys = new Set(existingRecords.map((record) => `${record.integrationId}|${record.externalId}|${record.processDate}`))
+  const seenCurrentRun = new Set()
+
+  let importedCount = 0
+  let errorCount = 0
+  let duplicateCount = 0
+  let aborted = false
+
+  const createdRecords = []
+  const uploadedRows = Array.isArray(state.sourceRowsOverride) ? state.sourceRowsOverride : []
+  const rows = uploadedRows.length
+    ? uploadedRows
+    : Array.isArray(selectedDefinition.sourceRows)
+    ? selectedDefinition.sourceRows
+    : []
+
+  for (let index = 0; index < rows.length; index += 1) {
+    const sourceRow = rows[index]
+    const mappedRow = {}
+    const requiredErrors = []
+
+    ;(selectedDefinition.mapping || []).forEach((mappingRow) => {
+      const sourceKey = String(mappingRow.source || '')
+      const targetKey = String(mappingRow.target || '')
+      const value = getMappedSourceValue(sourceRow, sourceKey)
+
+      mappedRow[targetKey] = value
+      if (mappingRow.required && !value) {
+        requiredErrors.push(`${targetKey} is required`)
+      }
+    })
+
+    const candidateExternalId = mappedRow.externalStudentId
+      || mappedRow.transactionId
+      || mappedRow.lineId
+      || `row-${index + 1}`
+    const recordKey = `${selectedDefinition.id}|${candidateExternalId}|${processDate}`
+    const duplicateInRun = seenCurrentRun.has(recordKey)
+    const duplicateInStage = seenKeys.has(recordKey)
+    const isDuplicate = duplicateInRun || duplicateInStage
+
+    if (isDuplicate) {
+      duplicateCount += 1
+    }
+
+    if (requiredErrors.length || isDuplicate) {
+      errorCount += 1
+      createdRecords.push(normalizeIngestionRecord({
+        id: `${selectedDefinition.id}-${Date.now()}-${index + 1}`,
+        externalId: candidateExternalId,
+        integrationId: selectedDefinition.id,
+        version: selectedDefinition.version,
+        processDate,
+        importedAt: startedIso,
+        processed: false,
+        duplicate: isDuplicate,
+        status: 'failed',
+        message: requiredErrors.length
+          ? requiredErrors.join('; ')
+          : 'Duplicate external identifier found in staged data.',
+      }))
+
+      if (state.errorMode === INGESTION_ERROR_MODES.abort) {
+        aborted = true
+        break
+      }
+
+      continue
+    }
+
+    importedCount += 1
+    createdRecords.push(normalizeIngestionRecord({
+      id: `${selectedDefinition.id}-${Date.now()}-${index + 1}`,
+      externalId: candidateExternalId,
+      integrationId: selectedDefinition.id,
+      version: selectedDefinition.version,
+      processDate,
+      importedAt: startedIso,
+      processed: true,
+      duplicate: false,
+      status: 'completed',
+      message: 'Imported into staged records.',
+    }))
+    seenKeys.add(recordKey)
+    seenCurrentRun.add(recordKey)
+  }
+
+  const processSeconds = Math.max(0.01, Number(((Date.now() - startedAt.getTime()) / 1000).toFixed(2)))
+  const nextStatus = aborted
+    ? 'aborted'
+    : errorCount > 0
+    ? 'completed_with_errors'
+    : 'completed'
+  const statusMessage = aborted
+    ? `Run aborted on first error. Imported ${importedCount}, errors ${errorCount}.`
+    : `Run complete. Imported ${importedCount}, errors ${errorCount}, duplicates ${duplicateCount}.${uploadedRows.length ? ` Source ${state.sourceFileName || 'uploaded file'}.` : ''}`
+
+  const fileStamp = startedIso.replace(/[:.]/g, '-').slice(0, 19)
+  const archiveEntry = normalizeIngestionArchiveEntry({
+    fileName: state.sourceFileName || `${selectedDefinition.id}_${processDate}_${fileStamp}.csv`,
+    integrationId: selectedDefinition.id,
+    version: selectedDefinition.version,
+    archivedAt: startedIso,
+    processDate,
+    status: nextStatus,
+    records: rows.length,
+  })
+
+  return normalizeIngestionManagerState({
+    ...state,
+    selectedTemplateId: selectedDefinition.templateId,
+    status: nextStatus,
+    statusMessage,
+    lastRunAt: startedIso,
+    lastProcessSeconds: processSeconds,
+    stagedRecords: [...createdRecords, ...existingRecords].slice(0, 500),
+    archivedFiles: [archiveEntry, ...(state.archivedFiles || [])].slice(0, 120),
+  })
+}
+
+const buildIngestionReportCsv = (records = []) => {
+  const header = ['id', 'externalId', 'integrationId', 'version', 'processDate', 'importedAt', 'processed', 'duplicate', 'status', 'message']
+  const rows = records.map((record) => [
+    record.id || '',
+    record.externalId || '',
+    record.integrationId || '',
+    record.version || '',
+    record.processDate || '',
+    record.importedAt || '',
+    record.processed ? 'true' : 'false',
+    record.duplicate ? 'true' : 'false',
+    record.status || '',
+    record.message || '',
+  ])
+
+  return [
+    header.join(','),
+    ...rows.map((row) => row.map((value) => escapeCsvField(value)).join(',')),
+  ].join('\n')
+}
+
+const getFilteredArchiveEntries = (state) => {
+  const search = String(state.archiveSearch || '').toLowerCase()
+  if (!search) {
+    return state.archivedFiles
+  }
+
+  return state.archivedFiles.filter((entry) => {
+    const haystack = [entry.fileName, entry.integrationId, entry.version, entry.processDate, entry.status]
+      .join(' ')
+      .toLowerCase()
+    return haystack.includes(search)
+  })
+}
+
+const purgeArchivedByRetention = (state) => {
+  const retentionDays = Math.min(3650, Math.max(1, Number.parseInt(state.archiveRetentionDays, 10) || 365))
+  const cutoffTime = Date.now() - (retentionDays * 24 * 60 * 60 * 1000)
+  const retained = (state.archivedFiles || []).filter((entry) => {
+    const archivedTime = Date.parse(entry.archivedAt)
+    if (Number.isNaN(archivedTime)) {
+      return true
+    }
+    return archivedTime >= cutoffTime
+  })
+
+  const removedCount = (state.archivedFiles || []).length - retained.length
+
+  return normalizeIngestionManagerState({
+    ...state,
+    archivedFiles: retained,
+    statusMessage: removedCount
+      ? `Purged ${removedCount} archived file(s) older than ${retentionDays} day(s).`
+      : `No archived files older than ${retentionDays} day(s).`,
+  })
+}
+
 const parseSimpleCsvLine = (line = '') => {
   const values = []
   let current = ''
@@ -1712,6 +2121,37 @@ const parseSimpleCsvLine = (line = '') => {
 
   values.push(current.trim())
   return values
+}
+
+const parseDelimitedObjectRows = (rawText = '') => {
+  const lines = String(rawText)
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+
+  if (!lines.length) {
+    return { headers: [], rows: [], delimiter: ',' }
+  }
+
+  const delimiter = lines[0].includes('\t') ? '\t' : ','
+  const matrix = lines.map((line) => (delimiter === '\t'
+    ? line.split('\t').map((value) => value.trim())
+    : parseSimpleCsvLine(line)))
+
+  const headers = (matrix[0] || []).map((header, index) => {
+    const cleaned = String(header || '').trim()
+    return cleaned || `column_${index + 1}`
+  })
+
+  const rows = matrix.slice(1).map((columns) => {
+    const row = {}
+    headers.forEach((header, index) => {
+      row[header] = String(columns[index] ?? '').trim()
+    })
+    return row
+  }).filter((row) => Object.values(row).some((value) => String(value || '').trim()))
+
+  return { headers, rows, delimiter }
 }
 
 const parseDelimitedGradeRows = (rawText = '', source = 'spreadsheet') => {
@@ -6653,6 +7093,18 @@ const renderFinanceWorkspace = (section, item, user) => {
   const paymentPostingFieldHtml = financeWorkspaceModel.paymentPostingContract.journalEntryFields
     .map((field) => `<span class="payment-pill">${field}</span>`)
     .join('')
+  const journalAgentDispatchHtml = financeWorkspaceModel.journalProcessingAgent.dispatchModes
+    .map((entry) => `<li>${entry}</li>`)
+    .join('')
+  const journalAgentStageHtml = financeWorkspaceModel.journalProcessingAgent.processingStages
+    .map((entry) => `<li>${entry}</li>`)
+    .join('')
+  const journalAgentMediationHtml = financeWorkspaceModel.journalProcessingAgent.mediationOutputs
+    .map((entry) => `<li>${entry}</li>`)
+    .join('')
+  const journalAgentReasonCodeHtml = financeWorkspaceModel.journalProcessingAgent.unresolvedReasonCodes
+    .map((entry) => `<span class="payment-pill">${entry}</span>`)
+    .join('')
   const aidEligibilityDecisionHtml = financeWorkspaceModel.aidEligibilityScaffold.decisionStates
     .map((entry) => `<span class="payment-pill">${entry}</span>`)
     .join('')
@@ -6793,6 +7245,31 @@ const renderFinanceWorkspace = (section, item, user) => {
           <h3>Journal entry scaffold</h3>
           <p>Finance module must receive this minimum entry shape for every posted payment.</p>
           <div class="award-pill-row">${paymentPostingFieldHtml}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel finance-workspace-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Agent dispatch pattern</p>
+          <h3>Journal processing agent with mediation handoff</h3>
+        </div>
+      </div>
+      <div class="info-grid module-grid">
+        <div class="panel finance-panel-block">
+          <h3>Dispatch and processing</h3>
+          <p>${financeWorkspaceModel.journalProcessingAgent.summary}</p>
+          <p><strong>Dispatch modes</strong></p>
+          <ul class="policy-list compact-policy-list">${journalAgentDispatchHtml}</ul>
+          <p><strong>Processing stages</strong></p>
+          <ul class="policy-list compact-policy-list">${journalAgentStageHtml}</ul>
+        </div>
+        <div class="panel finance-panel-block">
+          <h3>Mediation outputs</h3>
+          <ul class="policy-list compact-policy-list">${journalAgentMediationHtml}</ul>
+          <p><strong>Unresolved reason codes</strong></p>
+          <div class="award-pill-row">${journalAgentReasonCodeHtml}</div>
         </div>
       </div>
     </section>
@@ -8662,6 +9139,17 @@ const renderPeopleWorkspace = (section, item, user) => {
 
 const renderOperationsWorkspace = (section, item, user) => {
   const activeRoles = getActiveRolesLabel(user)
+  const ingestionState = getIngestionManagerState(user.id)
+  const selectedIngestionDefinition = getSelectedIngestionDefinition(ingestionState)
+  const selectedTemplate = ingestionManagerModel.templateCatalog.find((template) => template.id === ingestionState.selectedTemplateId)
+    || ingestionManagerModel.templateCatalog[0]
+  const mappedPreviewRows = getIngestionMappingPreviewRows(selectedIngestionDefinition)
+  const filteredStagedRecords = getFilteredIngestionRecords(ingestionState)
+  const totalStagedRecords = ingestionState.stagedRecords.length
+  const processedRecordCount = ingestionState.stagedRecords.filter((record) => record.processed).length
+  const unprocessedRecordCount = totalStagedRecords - processedRecordCount
+  const duplicateRecordCount = ingestionState.stagedRecords.filter((record) => record.duplicate).length
+
   const summaryHtml = renderMetricCards(operationsWorkspaceModel.operationsSummary, 'operations-summary-card', 'operations-summary-label')
   const operatingModeHtml = renderPillRow(operationsWorkspaceModel.operatingModes)
   const constraintSignalHtml = renderPillRow(operationsWorkspaceModel.constraintSignals)
@@ -8669,6 +9157,106 @@ const renderOperationsWorkspace = (section, item, user) => {
   const controlHtml = renderListItems(operationsWorkspaceModel.serviceControls)
   const scheduleConstraintHtml = renderListItems(schedulingModel.schedulingConstraints)
   const scheduleLocationHtml = renderPillRow(schedulingModel.locationTypes)
+  const ingestionSummaryHtml = renderMetricCards([
+    ...ingestionManagerModel.metrics,
+    {
+      label: 'Staged records',
+      value: `${totalStagedRecords}`,
+      note: `Processed ${processedRecordCount} / Unprocessed ${unprocessedRecordCount}`,
+    },
+    {
+      label: 'Duplicate flags',
+      value: `${duplicateRecordCount}`,
+      note: 'Potential duplicate rows flagged across staged data and current import run.',
+    },
+    {
+      label: 'Last process date',
+      value: ingestionState.processDate,
+      note: ingestionState.lastRunAt
+        ? `Last run ${new Date(ingestionState.lastRunAt).toLocaleString()} (${ingestionState.lastProcessSeconds.toFixed(2)}s)`
+        : 'No run has been executed yet in this session.',
+    },
+  ], 'operations-summary-card', 'operations-summary-label')
+  const ingestionDirectoryHtml = ingestionManagerModel.directoryProfiles
+    .map(
+      (directory) => `
+        <article class="catalog-card">
+          <h4>${directory.label}</h4>
+          <p><strong>${directory.path}</strong></p>
+          <p>${directory.purpose}</p>
+        </article>
+      `,
+    )
+    .join('')
+  const ingestionSchedulerOptionHtml = ingestionManagerModel.schedulerProfiles
+    .map(
+      (profile) => `
+        <option value="${profile.label}" ${profile.label === ingestionState.schedulerProfile ? 'selected' : ''}>${profile.label} (${profile.cadence})</option>
+      `,
+    )
+    .join('')
+  const ingestionDefinitionOptionHtml = ingestionManagerModel.integrationDefinitions
+    .map(
+      (definition) => `
+        <option value="${definition.id}" ${definition.id === ingestionState.selectedIntegrationId ? 'selected' : ''}>${definition.name} · v${definition.version}</option>
+      `,
+    )
+    .join('')
+  const ingestionTemplateOptionHtml = ingestionManagerModel.templateCatalog
+    .map(
+      (template) => `
+        <option value="${template.id}" ${template.id === ingestionState.selectedTemplateId ? 'selected' : ''}>${template.name} · v${template.version}</option>
+      `,
+    )
+    .join('')
+  const ingestionControlHtml = renderListItems(ingestionManagerModel.processingControls)
+  const ingestionDuplicateSignalHtml = renderListItems(ingestionManagerModel.duplicateSignals)
+  const mappingPreviewHtml = mappedPreviewRows
+    .map(
+      (mappingRow) => `
+        <article class="catalog-card">
+          <h4>${mappingRow.source} → ${mappingRow.target}</h4>
+          <p><strong>${mappingRow.required ? 'Required' : 'Optional'}</strong></p>
+          <p>Integration ${selectedIngestionDefinition?.name || 'Unknown'} maps this field before staging.</p>
+        </article>
+      `,
+    )
+    .join('')
+  const stagedRecordHtml = filteredStagedRecords.length
+    ? filteredStagedRecords
+      .map(
+        (record) => `
+          <article class="catalog-card">
+            <div class="object-card-top">
+              <h4>${record.externalId || 'missing-id'}</h4>
+              <span>${record.status}</span>
+            </div>
+            <p><strong>Integration</strong> ${record.integrationId} · v${record.version || 'n/a'}</p>
+            <p><strong>Process date</strong> ${record.processDate}</p>
+            <p><strong>Imported at</strong> ${record.importedAt ? new Date(record.importedAt).toLocaleString() : 'Not imported yet'}</p>
+            <p><strong>Flags</strong> ${record.processed ? 'Processed' : 'Unprocessed'}${record.duplicate ? ' · Duplicate' : ''}</p>
+            <p>${record.message || 'No message.'}</p>
+          </article>
+        `,
+      )
+      .join('')
+    : '<p class="muted">No staged records match the current filters.</p>'
+  const archiveEntries = getFilteredArchiveEntries(ingestionState)
+  const archiveHtml = archiveEntries.length
+    ? archiveEntries
+      .map(
+        (entry) => `
+          <article class="catalog-card">
+            <h4>${entry.fileName}</h4>
+            <p><strong>${entry.integrationId}</strong> · v${entry.version}</p>
+            <p><strong>Archived at</strong> ${entry.archivedAt ? new Date(entry.archivedAt).toLocaleString() : 'Unknown time'}</p>
+            <p><strong>Process date</strong> ${entry.processDate}</p>
+            <p><strong>Status</strong> ${entry.status} · ${entry.records} records</p>
+          </article>
+        `,
+      )
+      .join('')
+    : '<p class="muted">No archived files yet.</p>'
   const workspaceSummaryHtml = renderSummaryList({
     activeRoles,
     surface: item.experience.surface,
@@ -8737,6 +9325,141 @@ const renderOperationsWorkspace = (section, item, user) => {
       contentHtml: `
         <div class="panel operations-panel-block">
           <ul class="policy-list compact-policy-list">${controlHtml}</ul>
+        </div>
+      `,
+    })}
+
+    ${renderWorkspaceSection({
+      sectionClass: 'operations-workspace-panel',
+      eyebrow: 'File ingestion manager',
+      title: 'Directory controls, scheduling, mapping preview, and staged processing',
+      contentHtml: `
+        <section class="operations-summary-grid">
+          ${ingestionSummaryHtml}
+        </section>
+        <div class="info-grid module-grid">
+          <div class="panel operations-panel-block">
+            <h3>Run controls</h3>
+            <p>${ingestionManagerModel.summary}</p>
+            <label class="scenario-switch">
+              <span>Named integration definition</span>
+              <select data-ingestor-control="selectedIntegrationId">${ingestionDefinitionOptionHtml}</select>
+            </label>
+            <label class="scenario-switch">
+              <span>Template</span>
+              <select data-ingestor-control="selectedTemplateId">${ingestionTemplateOptionHtml}</select>
+            </label>
+            <label class="scenario-switch">
+              <span>Scheduler profile</span>
+              <select data-ingestor-control="schedulerProfile">${ingestionSchedulerOptionHtml}</select>
+            </label>
+            <label class="scenario-switch">
+              <span>Process date</span>
+              <input data-ingestor-control="processDate" type="date" value="${ingestionState.processDate}" />
+            </label>
+            <label class="scenario-switch">
+              <span>Error strategy</span>
+              <select data-ingestor-control="errorMode">
+                <option value="abort" ${ingestionState.errorMode === 'abort' ? 'selected' : ''}>Abort on error</option>
+                <option value="continue" ${ingestionState.errorMode === 'continue' ? 'selected' : ''}>Save errors and continue</option>
+              </select>
+            </label>
+            <label class="student-success-check">
+              <input data-ingestor-control="schedulerEnabled" type="checkbox" ${ingestionState.schedulerEnabled ? 'checked' : ''} />
+              <span>Scheduler enabled</span>
+            </label>
+            <label class="scenario-switch">
+              <span>Load source file (CSV/TSV)</span>
+              <input data-ingestor-source-file type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values,text/plain" />
+            </label>
+            <div class="workflow-template-row">
+              <button type="button" class="secondary-button" data-ingestor-action="run-now">Run now</button>
+              <button type="button" class="secondary-button" data-ingestor-action="load-source-file">Load file for run</button>
+              <button type="button" class="secondary-button" data-ingestor-action="toggle-preview">${ingestionState.mappingPreviewVisible ? 'Hide mapping preview' : 'Show mapping preview'}</button>
+              <button type="button" class="secondary-button" data-ingestor-action="toggle-duplicates">${ingestionState.showDuplicatesOnly ? 'Show all staged rows' : 'Search duplicates only'}</button>
+            </div>
+            <p><strong>Status</strong> ${ingestionState.status}</p>
+            <p>${ingestionState.statusMessage}</p>
+            <p><strong>Selected integration version</strong> ${selectedIngestionDefinition?.version || 'n/a'} · <strong>Template version</strong> ${selectedTemplate?.version || 'n/a'}</p>
+            <p><strong>Loaded source file</strong> ${ingestionState.sourceFileName || 'None'}${ingestionState.sourceRowsOverride.length ? ` · ${ingestionState.sourceRowsOverride.length} row(s)` : ''}${ingestionState.sourceFileLoadedAt ? ` · loaded ${new Date(ingestionState.sourceFileLoadedAt).toLocaleString()}` : ''}</p>
+          </div>
+          <div class="panel operations-panel-block">
+            <h3>Ingestion controls and duplicate policy</h3>
+            <ul class="policy-list compact-policy-list">${ingestionControlHtml}</ul>
+            <p><strong>Duplicate signals</strong></p>
+            <ul class="policy-list compact-policy-list">${ingestionDuplicateSignalHtml}</ul>
+            <div class="workflow-template-row">
+              <button type="button" class="secondary-button" data-ingestor-action="download-error-report">Download error report</button>
+              <button type="button" class="secondary-button" data-ingestor-action="download-duplicate-report">Download duplicate report</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="catalog-grid compact-catalog-grid">
+          ${ingestionDirectoryHtml}
+        </div>
+
+        ${ingestionState.mappingPreviewVisible ? `
+          <div class="panel operations-panel-block">
+            <h3>Source to target mapping preview</h3>
+            <div class="catalog-grid compact-catalog-grid">
+              ${mappingPreviewHtml}
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="info-grid module-grid">
+          <div class="panel operations-panel-block">
+            <h3>Find imported staged records</h3>
+            <label class="scenario-switch">
+              <span>Record search</span>
+              <input data-ingestor-control="recordSearch" type="text" value="${ingestionState.recordSearch}" placeholder="Search by id, external id, process date, or status message" />
+            </label>
+            <label class="scenario-switch">
+              <span>Duplicate search term</span>
+              <input data-ingestor-control="duplicateSearch" type="text" value="${ingestionState.duplicateSearch}" placeholder="Search duplicate ids or duplicate messages" />
+            </label>
+            <label class="scenario-switch">
+              <span>Processed flag</span>
+              <select data-ingestor-control="processedFilter">
+                <option value="all" ${ingestionState.processedFilter === 'all' ? 'selected' : ''}>All</option>
+                <option value="processed" ${ingestionState.processedFilter === 'processed' ? 'selected' : ''}>Processed only</option>
+                <option value="unprocessed" ${ingestionState.processedFilter === 'unprocessed' ? 'selected' : ''}>Unprocessed only</option>
+              </select>
+            </label>
+            <p><strong>Filtered results</strong> ${filteredStagedRecords.length} of ${totalStagedRecords}</p>
+          </div>
+          <div class="panel operations-panel-block">
+            <h3>Scheduler + template references</h3>
+            <p><strong>Template required headers</strong></p>
+            ${renderPillRow(selectedTemplate?.requiredHeaders || [])}
+            <p><strong>Delimiter</strong> ${selectedTemplate?.delimiter || ','} · <strong>Quote policy</strong> ${selectedTemplate?.quotePolicy || 'n/a'}</p>
+            <p><strong>Scheduler cadence</strong></p>
+            ${renderPillRow(ingestionManagerModel.schedulerProfiles.map((profile) => `${profile.label}: ${profile.cadence}`))}
+          </div>
+        </div>
+
+        <div class="catalog-grid compact-catalog-grid">
+          ${stagedRecordHtml}
+        </div>
+
+        <div class="panel operations-panel-block">
+          <h3>Archived imported files</h3>
+          <label class="scenario-switch">
+            <span>Archive search</span>
+            <input data-ingestor-control="archiveSearch" type="text" value="${ingestionState.archiveSearch}" placeholder="Search file name, integration, process date, or status" />
+          </label>
+          <label class="scenario-switch">
+            <span>Retention window (days)</span>
+            <input data-ingestor-control="archiveRetentionDays" type="number" min="1" max="3650" value="${ingestionState.archiveRetentionDays}" />
+          </label>
+          <div class="workflow-template-row">
+            <button type="button" class="secondary-button" data-ingestor-action="purge-archive">Purge old archive files</button>
+          </div>
+          <p><strong>Archive records shown</strong> ${archiveEntries.length} of ${ingestionState.archivedFiles.length}</p>
+          <div class="catalog-grid compact-catalog-grid">
+            ${archiveHtml}
+          </div>
         </div>
       `,
     })}
@@ -9615,6 +10338,18 @@ const renderOverview = () => {
   const moduleCatalogHtml = renderModuleCatalog()
   const integrationTypeHtml = integrationModel.integrationTypes.map((type) => `<span class="payment-pill">${type}</span>`).join('')
   const integrationPrincipleHtml = integrationModel.principles.map((principle) => `<li>${principle}</li>`).join('')
+  const architectureRequirementHtml = architectureContractModel.coreRequirements.map((requirement) => `<li>${requirement}</li>`).join('')
+  const architectureLayerHtml = architectureContractModel.layerStack
+    .map(
+      (layer) => `
+        <article class="catalog-card">
+          <h4>${layer.label}</h4>
+          <p>${layer.summary}</p>
+        </article>
+      `,
+    )
+    .join('')
+  const architectureSwapRuleHtml = architectureContractModel.swappabilityRules.map((rule) => `<li>${rule}</li>`).join('')
   const integrationProjectHtml = integrationModel.supportProjects
     .map(
       (project) => `
@@ -9726,6 +10461,28 @@ const renderOverview = () => {
       </div>
       <div class="catalog-grid compact-catalog-grid">
         ${modulePackageHtml}
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Architecture contract</p>
+          <h3>Server ← API layer ← Agents (consumers)</h3>
+        </div>
+      </div>
+      <div class="info-grid module-grid">
+        <div class="panel">
+          <h3>Core requirements</h3>
+          <ul class="policy-list compact-policy-list">${architectureRequirementHtml}</ul>
+        </div>
+        <div class="panel">
+          <h3>Swappability rules</h3>
+          <ul class="policy-list compact-policy-list">${architectureSwapRuleHtml}</ul>
+        </div>
+      </div>
+      <div class="catalog-grid compact-catalog-grid">
+        ${architectureLayerHtml}
       </div>
     </section>
 
@@ -11329,6 +12086,172 @@ const renderApp = () => {
         } catch (error) {
           saveGradebookStatus(currentState, error instanceof Error ? error.message : 'OCR import failed.')
         }
+        renderApp()
+      }
+    })
+  })
+
+  const updateIngestionManagerControl = (event) => {
+    const key = event.target.dataset.ingestorControl
+    if (!key) {
+      return
+    }
+
+    const currentState = getIngestionManagerState(user.id)
+    const nextValue = event.target.type === 'checkbox'
+      ? event.target.checked
+      : event.target.value
+
+    const nextState = {
+      ...currentState,
+      [key]: nextValue,
+    }
+
+    if (key === 'selectedIntegrationId') {
+      const selectedDefinition = ingestionManagerModel.integrationDefinitions.find((definition) => definition.id === nextValue)
+      if (selectedDefinition) {
+        nextState.selectedTemplateId = selectedDefinition.templateId
+        nextState.schedulerProfile = selectedDefinition.schedulerProfile
+      }
+    }
+
+    saveIngestionManagerState(user.id, nextState)
+    renderApp()
+  }
+
+  document.querySelectorAll('[data-ingestor-control]').forEach((control) => {
+    control.addEventListener('change', updateIngestionManagerControl)
+
+    if (control.tagName === 'INPUT' && (control.type === 'text' || control.type === 'number')) {
+      control.addEventListener('input', updateIngestionManagerControl)
+    }
+  })
+
+  document.querySelectorAll('[data-ingestor-action]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const action = button.dataset.ingestorAction
+      const currentState = getIngestionManagerState(user.id)
+
+      if (action === 'load-source-file') {
+        const fileInput = document.querySelector('[data-ingestor-source-file]')
+        const file = fileInput?.files?.[0]
+
+        if (!file) {
+          saveIngestionManagerState(user.id, {
+            ...currentState,
+            statusMessage: 'Choose a source CSV or TSV file before loading.',
+          })
+          renderApp()
+          return
+        }
+
+        try {
+          const rawText = await readFileAsText(file)
+          const parsed = parseDelimitedObjectRows(rawText)
+          const selectedDefinition = getSelectedIngestionDefinition(currentState)
+          const mappingHeaders = (selectedDefinition?.mapping || []).map((row) => row.source)
+          const missingHeaders = mappingHeaders.filter((header) => !parsed.headers.some((candidate) => candidate.toLowerCase() === String(header).toLowerCase()))
+
+          saveIngestionManagerState(user.id, {
+            ...currentState,
+            sourceFileName: file.name,
+            sourceFileLoadedAt: new Date().toISOString(),
+            sourceRowsOverride: parsed.rows,
+            statusMessage: missingHeaders.length
+              ? `Loaded ${parsed.rows.length} row(s), but missing mapped headers: ${missingHeaders.join(', ')}`
+              : `Loaded ${parsed.rows.length} row(s) from ${file.name}.`,
+          })
+        } catch (error) {
+          saveIngestionManagerState(user.id, {
+            ...currentState,
+            statusMessage: error instanceof Error ? error.message : 'Failed to load source file.',
+          })
+        }
+        renderApp()
+        return
+      }
+
+      if (action === 'toggle-preview') {
+        saveIngestionManagerState(user.id, {
+          ...currentState,
+          mappingPreviewVisible: !currentState.mappingPreviewVisible,
+        })
+        renderApp()
+        return
+      }
+
+      if (action === 'toggle-duplicates') {
+        saveIngestionManagerState(user.id, {
+          ...currentState,
+          showDuplicatesOnly: !currentState.showDuplicatesOnly,
+        })
+        renderApp()
+        return
+      }
+
+      if (action === 'run-now') {
+        const runningState = normalizeIngestionManagerState({
+          ...currentState,
+          status: 'running',
+          statusMessage: 'Running ingestion now...',
+        })
+        const completedState = runIngestionImport(runningState)
+        saveIngestionManagerState(user.id, completedState)
+        renderApp()
+        return
+      }
+
+      if (action === 'download-error-report') {
+        const errors = currentState.stagedRecords.filter((record) => record.status === 'failed' || !record.processed)
+        if (!errors.length) {
+          saveIngestionManagerState(user.id, {
+            ...currentState,
+            statusMessage: 'No error records available for export.',
+          })
+          renderApp()
+          return
+        }
+
+        downloadTextFile({
+          content: buildIngestionReportCsv(errors),
+          fileName: `ingestion-errors-${getTodayDateValue()}.csv`,
+          mimeType: 'text/csv;charset=utf-8',
+        })
+        saveIngestionManagerState(user.id, {
+          ...currentState,
+          statusMessage: `Downloaded error report with ${errors.length} row(s).`,
+        })
+        renderApp()
+        return
+      }
+
+      if (action === 'download-duplicate-report') {
+        const duplicates = currentState.stagedRecords.filter((record) => record.duplicate)
+        if (!duplicates.length) {
+          saveIngestionManagerState(user.id, {
+            ...currentState,
+            statusMessage: 'No duplicate records available for export.',
+          })
+          renderApp()
+          return
+        }
+
+        downloadTextFile({
+          content: buildIngestionReportCsv(duplicates),
+          fileName: `ingestion-duplicates-${getTodayDateValue()}.csv`,
+          mimeType: 'text/csv;charset=utf-8',
+        })
+        saveIngestionManagerState(user.id, {
+          ...currentState,
+          statusMessage: `Downloaded duplicate report with ${duplicates.length} row(s).`,
+        })
+        renderApp()
+        return
+      }
+
+      if (action === 'purge-archive') {
+        const purgedState = purgeArchivedByRetention(currentState)
+        saveIngestionManagerState(user.id, purgedState)
         renderApp()
       }
     })

@@ -1,0 +1,188 @@
+:root {
+  font-family: Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  color: #121826;
+  background: #eef2f7;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.shell {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 20px;
+  display: grid;
+  gap: 12px;
+}
+
+.hero {
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  border: 1px solid #1e293b;
+}
+
+.hero h1 {
+  margin: 4px 0;
+  font-size: 1.18rem;
+}
+
+.hero p,
+.hero small {
+  margin: 0;
+  color: #94a3b8;
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid #d8e0ea;
+  border-radius: 10px;
+  padding: 12px;
+  display: grid;
+  gap: 9px;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.metrics {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.metric {
+  background: #f8fafc;
+  border: 1px solid #dae4ef;
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.metric strong,
+.metric span {
+  display: block;
+}
+
+.metric strong {
+  font-size: 1rem;
+}
+
+.metric span {
+  font-size: 0.72rem;
+  color: #526173;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.76rem;
+  color: #334155;
+}
+
+input,
+select,
+button {
+  font: inherit;
+}
+
+input,
+select {
+  padding: 6px;
+  border-radius: 6px;
+  border: 1px solid #c8d2e0;
+  background: #ffffff;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+button {
+  border-radius: 6px;
+  border: 1px solid #c7d3e3;
+  background: #f8fafc;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #edf2f8;
+}
+
+.muted {
+  margin: 0;
+  color: #5d6a7e;
+  font-size: 0.74rem;
+}
+
+.chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  border: 1px solid #bed1e7;
+  background: #e8f2fd;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  border-bottom: 1px solid #e5ebf3;
+  text-align: left;
+  vertical-align: top;
+  padding: 6px;
+  font-size: 0.7rem;
+}
+
+.flag {
+  display: inline-block;
+  padding: 2px 6px;
+  margin-right: 4px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  border: 1px solid #c6cfdb;
+}
+
+.flag.ok {
+  background: #dcfce7;
+}
+
+.flag.warn {
+  background: #fff7d6;
+}
+
+.flag.err {
+  background: #fee2e2;
+}
+
+@media (max-width: 900px) {
+  .grid,
+  .metrics {
+    grid-template-columns: 1fr;
+  }
+}

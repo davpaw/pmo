@@ -246,6 +246,10 @@ export const sharedUiConcepts = [
     title: 'AI-first student interaction',
     summary: 'Student experiences should be UI-forward while also supporting conversational AI across SMS, voice, and free-form language.',
   },
+  {
+    title: 'Progressive disclosure',
+    summary: 'Less is more: show only the next necessary information by default, then let users seek deeper detail, trace context, and related actions on demand.',
+  },
 ]
 
 export const studentDomainModel = {
@@ -1114,6 +1118,32 @@ export const financeWorkspaceModel = {
       'sourceChannel',
     ],
   },
+  journalProcessingAgent: {
+    summary: 'A journal processing agent can be dispatched by scheduler or finance staff. It posts what it can, and returns lines that could not be processed so teams can mediate.',
+    dispatchModes: [
+      'Scheduler dispatch after posting-readiness passes',
+      'Finance staff dispatch for rerun, correction, or exception retry',
+    ],
+    processingStages: [
+      'Normalize transaction payload into journal-line candidates',
+      'Validate account mapping, balancing, period lock, and currency constraints',
+      'Post accepted lines and attach posting evidence',
+      'Return rejected lines with mediation context and retry token',
+    ],
+    mediationOutputs: [
+      'Unprocessed lines with blocking reason and affected fields',
+      'Recommended mediation action for finance analyst',
+      'Retry token for scheduler or staff-triggered reprocessing',
+      'Escalation owner when compliance guardrails block posting',
+    ],
+    unresolvedReasonCodes: [
+      'ACCOUNT_MAPPING_MISSING',
+      'PERIOD_LOCKED',
+      'UNBALANCED_ENTRY',
+      'CURRENCY_MISMATCH',
+      'COMPLIANCE_HOLD',
+    ],
+  },
   aidEligibilityScaffold: {
     summary: 'Aid eligibility uses the same ordered active-rule pattern as BidMatch pricing: evaluate context, apply matching rules, and return a traceable decision.',
     decisionStates: ['Eligible', 'Conditionally eligible', 'Manual review', 'Ineligible'],
@@ -1530,6 +1560,214 @@ export const operationsWorkspaceModel = {
     'Facilities and service workflows should escalate across teams without losing ownership context',
     'Budget decisions should stay tied to service impact and downstream operational commitments',
     'Space and schedule changes should propagate through integrations rather than manual re-entry',
+  ],
+}
+
+export const ingestionManagerModel = {
+  summary: 'File-based ingestion manager for staged imports with scheduler orchestration, mapping previews, duplicate checks, and archive-safe processing traces.',
+  metrics: [
+    {
+      label: 'Integrations',
+      value: '3',
+      note: 'Named pipelines with versioned mappings and validation controls.',
+    },
+    {
+      label: 'Templates',
+      value: '4',
+      note: 'Reusable import templates for admissions, records, and finance feeds.',
+    },
+    {
+      label: 'Scheduler lanes',
+      value: '3',
+      note: 'Hourly, daily, and business-day ingestion orchestration options.',
+    },
+    {
+      label: 'Archive retention',
+      value: '365 days',
+      note: 'Imported files are archived with integration, process date, and run status metadata.',
+    },
+  ],
+  statusOptions: ['queued', 'running', 'completed', 'completed_with_errors', 'aborted', 'failed'],
+  directoryProfiles: [
+    {
+      label: 'Inbox directory',
+      path: '/ingest/inbound/records',
+      purpose: 'Drop zone for new source files waiting to be validated and mapped.',
+    },
+    {
+      label: 'Stage directory',
+      path: '/ingest/stage/records',
+      purpose: 'Temporary working area for mapped records before final processing.',
+    },
+    {
+      label: 'Error directory',
+      path: '/ingest/errors/records',
+      purpose: 'Stores row-level error bundles and validation traces for remediation.',
+    },
+    {
+      label: 'Archive directory',
+      path: '/ingest/archive/records',
+      purpose: 'Stores imported files with immutable run metadata and timestamps.',
+    },
+  ],
+  schedulerProfiles: [
+    {
+      label: 'Hourly near-real-time',
+      cadence: '0 * * * *',
+      processDateMode: 'Scheduler execution date',
+      note: 'Processes frequent drops and updates process date from scheduler runtime.',
+    },
+    {
+      label: 'Nightly batch',
+      cadence: '0 2 * * *',
+      processDateMode: 'Business date override',
+      note: 'Captures daily source extracts with operator-provided process date when needed.',
+    },
+    {
+      label: 'Business-day closeout',
+      cadence: '30 23 * * 1-5',
+      processDateMode: 'Business date required',
+      note: 'Ensures process date is set to closing day for reconciliations and reporting.',
+    },
+  ],
+  templateCatalog: [
+    {
+      id: 'student_records_csv_v1',
+      name: 'Student records CSV',
+      version: '1.0.0',
+      requiredHeaders: ['student_id', 'term_code', 'program_code', 'status'],
+      delimiter: ',',
+      quotePolicy: 'double_quote_escape',
+    },
+    {
+      id: 'aid_disbursement_tsv_v2',
+      name: 'Aid disbursement TSV',
+      version: '2.1.0',
+      requiredHeaders: ['student_id', 'aid_year', 'fund_code', 'amount'],
+      delimiter: '\t',
+      quotePolicy: 'none',
+    },
+    {
+      id: 'housing_roster_csv_v3',
+      name: 'Housing roster CSV',
+      version: '3.0.2',
+      requiredHeaders: ['student_id', 'building_code', 'room_code', 'move_in_date'],
+      delimiter: ',',
+      quotePolicy: 'double_quote_escape',
+    },
+    {
+      id: 'journal_lines_csv_v1',
+      name: 'Journal lines CSV',
+      version: '1.4.0',
+      requiredHeaders: ['transaction_id', 'line_id', 'debit_account', 'credit_account', 'amount'],
+      delimiter: ',',
+      quotePolicy: 'double_quote_escape',
+    },
+  ],
+  integrationDefinitions: [
+    {
+      id: 'registrar-student-status',
+      name: 'Registrar student status import',
+      version: '2026.08.1',
+      templateId: 'student_records_csv_v1',
+      schedulerProfile: 'Nightly batch',
+      mapping: [
+        { source: 'student_id', target: 'externalStudentId', required: true },
+        { source: 'term_code', target: 'term', required: true },
+        { source: 'program_code', target: 'program', required: true },
+        { source: 'status', target: 'enrollmentStatus', required: true },
+      ],
+      sourceRows: [
+        { student_id: 'S-10323', term_code: '2026FA', program_code: 'NURS-BS', status: 'active' },
+        { student_id: 'S-10324', term_code: '2026FA', program_code: 'BIO-BS', status: 'active' },
+        { student_id: 'S-10323', term_code: '2026FA', program_code: 'NURS-BS', status: 'active' },
+        { student_id: '', term_code: '2026FA', program_code: 'STAT-BS', status: 'active' },
+      ],
+    },
+    {
+      id: 'aid-award-import',
+      name: 'Aid award import',
+      version: '2026.08.3',
+      templateId: 'aid_disbursement_tsv_v2',
+      schedulerProfile: 'Business-day closeout',
+      mapping: [
+        { source: 'student_id', target: 'externalStudentId', required: true },
+        { source: 'aid_year', target: 'aidYear', required: true },
+        { source: 'fund_code', target: 'fundCode', required: true },
+        { source: 'amount', target: 'amount', required: true },
+      ],
+      sourceRows: [
+        { student_id: 'S-20450', aid_year: '2026', fund_code: 'PELL', amount: '3250' },
+        { student_id: 'S-20451', aid_year: '2026', fund_code: 'SEOG', amount: '750' },
+      ],
+    },
+    {
+      id: 'finance-journal-lines',
+      name: 'Finance journal line import',
+      version: '2026.08.2',
+      templateId: 'journal_lines_csv_v1',
+      schedulerProfile: 'Hourly near-real-time',
+      mapping: [
+        { source: 'transaction_id', target: 'transactionId', required: true },
+        { source: 'line_id', target: 'lineId', required: true },
+        { source: 'debit_account', target: 'debitAccount', required: true },
+        { source: 'credit_account', target: 'creditAccount', required: true },
+        { source: 'amount', target: 'amount', required: true },
+      ],
+      sourceRows: [
+        { transaction_id: 'TX-77811', line_id: '1', debit_account: '1010', credit_account: '2100', amount: '1250.00' },
+        { transaction_id: 'TX-77811', line_id: '2', debit_account: '2100', credit_account: '4010', amount: '1250.00' },
+      ],
+    },
+  ],
+  duplicateSignals: [
+    'Natural-key duplicate in source file',
+    'Existing staged duplicate from prior import run',
+    'Cross-integration duplicate with same external identifier and process date',
+  ],
+  processingControls: [
+    'Run now with process date and selected integration version',
+    'Preview source-to-target mappings before execution',
+    'Abort on first error or save errors and continue',
+    'Timestamp all imported records and set processed/unprocessed flags',
+    'Persist failed rows to error store and archive source files with run metadata',
+  ],
+  stagedRecordSample: [
+    {
+      id: 'stage-0001',
+      externalId: 'S-99801',
+      integrationId: 'registrar-student-status',
+      version: '2026.08.0',
+      processDate: '2026-08-25',
+      importedAt: '2026-08-25T02:13:22Z',
+      processed: true,
+      duplicate: false,
+      status: 'completed',
+      message: 'Loaded successfully.',
+    },
+    {
+      id: 'stage-0002',
+      externalId: 'S-99802',
+      integrationId: 'registrar-student-status',
+      version: '2026.08.0',
+      processDate: '2026-08-25',
+      importedAt: '2026-08-25T02:13:23Z',
+      processed: false,
+      duplicate: true,
+      status: 'failed',
+      message: 'Duplicate externalStudentId detected in file.',
+    },
+  ],
+  archiveSample: [
+    {
+      fileName: 'registrar_status_2026-08-25.csv',
+      integrationId: 'registrar-student-status',
+      version: '2026.08.0',
+      archivedAt: '2026-08-25T02:13:25Z',
+      processDate: '2026-08-25',
+      status: 'completed_with_errors',
+      records: 42,
+    },
   ],
 }
 
@@ -3383,11 +3621,13 @@ export const platformModuleCatalog = [
 export const integrationModel = {
   summary: 'A complete institutional platform depends on integrating many bespoke and third-party applications without forcing every workflow into a single monolith.',
   principles: [
+    'Less is more by default: each workspace should surface only the next required decision and keep deeper details one step away',
     'Treat integration as a first-class product capability, not an afterthought',
     'Support bespoke applications alongside core platform modules',
     'Preserve shared identity, permissions, and context across module boundaries',
     'Exchange events, statuses, documents, and references through stable contracts',
     'Allow institutions to replace or add applications without rewriting the whole system',
+    'Assume agents can participate everywhere: each workflow should support agent dispatch, explainable outcomes, and human mediation controls',
   ],
   integrationTypes: [
     'Identity and SSO',
@@ -3455,6 +3695,13 @@ export const integrationModel = {
       modules: ['Advising', 'Registration', 'Aid', 'Operations'],
     },
     {
+      name: 'journal-processing-agent',
+      role: 'Journal posting automation with mediation',
+      summary: 'Validates and posts journal lines, then returns unprocessed lines with reason codes for mediation by finance staff or scheduler retry.',
+      moduleIds: ['finances', 'operations', 'compliance'],
+      modules: ['Payment posting', 'Finance exception handling', 'Compliance review'],
+    },
+    {
       name: 'rubberband-annotate',
       role: 'In-product help and guidance',
       summary: 'Provides guided system help, onboarding overlays, and contextual user assistance.',
@@ -3475,6 +3722,33 @@ export const integrationModel = {
       moduleIds: ['academics', 'programs', 'dorms', 'operations'],
       modules: ['Dorm Management', 'Academics', 'Facilities', 'Accessibility'],
     },
+  ],
+}
+
+export const architectureContractModel = {
+  coreRequirements: [
+    'Survivable customization: local branding, workflow tuning, and policy overlays should survive upgrades by default',
+    'Ongoing enhancement: institutions can adopt new agent/module versions incrementally without platform rewrites',
+    'Interchangeability: modules and agent implementations should be swappable behind stable API contracts',
+  ],
+  layerStack: [
+    {
+      label: 'Server',
+      summary: 'Owns source-of-truth state, policy enforcement, audit trails, and transaction boundaries.',
+    },
+    {
+      label: 'API layer',
+      summary: 'Stable contract boundary between server capabilities and runtime consumers (agents, modules, automations).',
+    },
+    {
+      label: 'Agents (consumers)',
+      summary: 'Pluggable execution clients that call APIs, return outcomes, and route unresolved items for mediation.',
+    },
+  ],
+  swappabilityRules: [
+    'Agents must implement contract-compatible request/response schemas and return explainable outcome traces',
+    'Modules/projects must remain replaceable at package boundaries with dependency manifests and compatibility checks',
+    'Every swapped component must preserve identity scope, authorization rules, and auditability',
   ],
 }
 

@@ -13,7 +13,10 @@
     "stop:local": "./scripts/stop.sh",
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:ingestor": "npm --workspace @highered/file-ingestion-manager run dev",
+    "build:ingestor": "npm --workspace @highered/file-ingestion-manager run build",
+    "preview:ingestor": "npm --workspace @highered/file-ingestion-manager run preview"
   },
   "devDependencies": {
     "vite": "^8.2.2"
