@@ -1,6 +1,6 @@
 export const LOGMAP_CONTRACT_VERSION = '2026-08-26.logmap.v1'
 
-export const LOGMAP_OPERATIONS = ['cohort_map_slice_preview']
+export const LOGMAP_OPERATIONS = ['cohort_map_slice_preview', 'logmap-channels']
 
 const cloneValue = (value) => JSON.parse(JSON.stringify(value))
 
@@ -190,6 +190,98 @@ export const LOGMAP_OPERATION_CONTRACTS = {
       },
     },
   },
+  'logmap-channels': {
+    operation: 'logmap-channels',
+    label: 'LogMap channel routing',
+    requestedArtifacts: ['channel_events', 'routing_summary'],
+    requestSchema: [
+      {
+        field: 'channelRequest',
+        type: 'object',
+        required: 'Required',
+        description: 'Requested HigherEd channel route with intent, priority, and student-safe context.',
+      },
+      ...COMMON_REQUEST_SCHEMA,
+    ],
+    responseSchema: [
+      {
+        field: 'channelEvents',
+        type: 'array',
+        required: 'Required',
+        description: 'Ordered LogMap channel events describing which channels were activated and why.',
+      },
+      {
+        field: 'routingSummary',
+        type: 'object',
+        required: 'Required',
+        description: 'High-level status of dispatch, safety escalation, and student communication.',
+      },
+      ...COMMON_RESPONSE_SCHEMA,
+    ],
+    exampleRequest: {
+      operation: 'logmap-channels',
+      reason: 'Route a student support interaction through approved LogMap channels.',
+      requestedArtifacts: ['channel_events', 'routing_summary'],
+      cohortContext: {
+        period: 'Current term',
+        population: 'Students',
+        filters: {
+          campus: 'Pittsburgh',
+          phase: 'add_drop',
+        },
+      },
+      channelRequest: {
+        intent: 'ride_assist',
+        priority: 'high',
+        origin: 'student_portal',
+        safetyContext: 'Evening campus travel',
+      },
+      route: {
+        system: 'LogMap',
+        domain: 'student_support',
+        source: 'HigherEd UI shell',
+        surface: 'student_portal',
+        interaction: 'channel_routing',
+        operation: 'logmap-channels',
+        contract_version: LOGMAP_CONTRACT_VERSION,
+      },
+    },
+    exampleResponse: {
+      status: 'ok',
+      operation: 'logmap-channels',
+      reason: 'Route a student support interaction through approved LogMap channels.',
+      route: {
+        system: 'LogMap',
+        domain: 'student_support',
+        source: 'HigherEd UI shell',
+        surface: 'student_portal',
+        interaction: 'channel_routing',
+        operation: 'logmap-channels',
+        contract_version: LOGMAP_CONTRACT_VERSION,
+      },
+      channelEvents: [
+        {
+          channel: 'Safety dispatch',
+          action: 'Ride assist created',
+          status: 'queued',
+        },
+        {
+          channel: 'Student messaging',
+          action: 'Confirmation sent',
+          status: 'delivered',
+        },
+      ],
+      routingSummary: {
+        intent: 'ride_assist',
+        escalated: false,
+        eta: '6-10 minutes',
+      },
+      artifacts: {
+        channel_events: 'included',
+        routing_summary: 'included',
+      },
+    },
+  },
 }
 
 export const getLogMapOperationContract = (operation = 'cohort_map_slice_preview') => {
@@ -198,17 +290,24 @@ export const getLogMapOperationContract = (operation = 'cohort_map_slice_preview
 
 export const buildLogMapOperationRoute = ({
   operation = 'cohort_map_slice_preview',
-  surface = 'cohort_builder',
-  interaction = 'map_preview',
-} = {}) => ({
-  system: 'LogMap',
-  domain: 'recruiting',
-  source: 'HigherEd UI shell',
   surface,
   interaction,
+} = {}) => {
+  const isChannelRouting = operation === 'logmap-channels'
+  const defaultSurface = isChannelRouting ? 'student_portal' : 'cohort_builder'
+  const defaultInteraction = isChannelRouting ? 'channel_routing' : 'map_preview'
+  const defaultDomain = isChannelRouting ? 'student_support' : 'recruiting'
+
+  return {
+    system: 'LogMap',
+    domain: defaultDomain,
+  source: 'HigherEd UI shell',
+    surface: surface || defaultSurface,
+    interaction: interaction || defaultInteraction,
   operation,
   contract_version: LOGMAP_CONTRACT_VERSION,
-})
+  }
+}
 
 export const buildLogMapRequest = ({
   operation = 'cohort_map_slice_preview',
@@ -216,6 +315,7 @@ export const buildLogMapRequest = ({
   requestedArtifacts,
   cohortContext = {},
   mapRequest = {},
+  channelRequest = {},
   route = {},
 } = {}) => {
   const contract = getLogMapOperationContract(operation)
@@ -226,6 +326,7 @@ export const buildLogMapRequest = ({
     requestedArtifacts: requestedArtifacts || contract.requestedArtifacts,
     cohortContext,
     mapRequest,
+    channelRequest,
     route: {
       ...buildLogMapOperationRoute({ operation }),
       ...route,
@@ -242,6 +343,8 @@ export const buildLogMapResponse = ({
   geoTiles = [],
   duplicateClusters = [],
   normalizedAddresses = {},
+  channelEvents = [],
+  routingSummary = {},
   artifacts = {},
 } = {}) => ({
   status,
@@ -255,6 +358,8 @@ export const buildLogMapResponse = ({
   geoTiles,
   duplicateClusters,
   normalizedAddresses,
+  channelEvents,
+  routingSummary,
   artifacts,
 })
 

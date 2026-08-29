@@ -1,0 +1,2865 @@
+import './style.css'
+import portalBranding from './portal-branding.json'
+import { studentPortalDefaults, studentPortalPackage } from './index.js'
+import {
+  financeModel,
+  recordsWorkspaceModel,
+  roleProfiles,
+  sampleUsers,
+  schedulingModel,
+  studentDomainModel,
+  supportWorkspaceModel,
+} from '../../../src/portal-data.js'
+import { buildLogMapChannelsViewModel } from '../../../src/integrations/logmap-client.js'
+import { buildMockStudentScheduleOptions, buildSampleStudentAIRouterPayload, deriveAIRouterTaskForStudent } from '../../../src/integrations/ai-router-client.js'
+import { buildJiraIssuePayload, getJiraRuntimeConfig } from '../../../src/integrations/jira-client.js'
+
+const STORAGE_KEY = 'highered-student-portal-branding-v1'
+const WIDGET_STORAGE_KEY = 'highered-student-portal-widgets-v1'
+const THEME_STORAGE_KEY = 'highered-student-portal-theme-v1'
+const ICON_ORDER_STORAGE_KEY = 'highered-student-portal-icon-order-v1'
+const TOP_ROW_ORDER_STORAGE_KEY = 'highered-student-portal-top-row-order-v1'
+const CLASS_MESSAGE_STORAGE_KEY = 'highered-student-portal-class-messages-v1'
+const CLASS_ATTACHMENT_STORAGE_KEY = 'highered-student-portal-class-attachments-v1'
+const SUPPORT_TICKET_STORAGE_KEY = 'highered-student-portal-support-ticket-v1'
+const SUPPORT_TICKET_RESULT_STORAGE_KEY = 'highered-student-portal-support-ticket-result-v1'
+const BRAND_SOURCE_STORAGE_KEY = 'highered-student-portal-brand-source-v1'
+const app = document.querySelector('#app')
+const studentCandidates = sampleUsers.filter((user) => (user.roles || []).some((role) => ['student-full', 'student-part', 'enrollee'].includes(role)))
+const defaultStudent = studentCandidates[0] || sampleUsers[0]
+const PHASE_LABELS = {
+  add_drop: 'Start of semester',
+  midterm: 'Midterm checkpoint',
+  finals: 'End of semester / finals',
+  break: 'Break and prep',
+}
+const PHASE_ORDER = ['add_drop', 'midterm', 'finals', 'break']
+const WEEKDAY_ORDER = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
+const TOP_ROW_CARD_IDS = ['weather', 'classes', 'schedule']
+const CLASS_LOCATION_ROTATION = [
+  'Cathedral of Learning · Floor 2',
+  'Benedum Hall · Room 124',
+  'Hillman Library · Seminar B',
+  'Posvar Hall · Room 1510',
+  'Chevron Science Center · Lab 4',
+]
+const BRANDING_SOURCE_PRESETS = {
+  'steelers.com': {
+    accent: '#ffb612',
+    accentSoft: '#fff0b8',
+    panelGlow: '#101820',
+    motto: 'Black and gold focus mode',
+    bgA: '#1a1a1a',
+    bgB: '#43310a',
+    bgC: '#120f08',
+    brandingLogoUrl: 'https://static.clubs.nfl.com/image/upload/steelers/lh2l9pnrtc560pbbsydy',
+    brandingBackgroundUrl: 'https://static.clubs.nfl.com/image/upload/t_landscape_tablet/f_auto/steelers/pedf9tc9qbedismlkd8b.jpg',
+  },
+  'geaerospace.com': {
+    accent: '#0b5cab',
+    accentSoft: '#dcecff',
+    panelGlow: '#0e213d',
+    motto: 'Future of flight mode',
+    bgA: '#e9f3ff',
+    bgB: '#c6def8',
+    bgC: '#e2ebf5',
+  },
+}
+
+const THEME_REGISTRY = [
+  {
+    id: 'pitt-colors',
+    label: 'Pitt Colors',
+    vars: {
+      bgA: '#f3e6ba',
+      bgB: '#dde9ff',
+      bgC: '#c8d8ff',
+      surface: 'rgba(255, 255, 255, 0.62)',
+      surfaceStrong: 'rgba(255, 255, 255, 0.84)',
+      text: '#10203a',
+      muted: '#5a667a',
+      stroke: 'rgba(255,255,255,0.36)',
+    },
+  },
+  {
+    id: 'midnight',
+    label: 'Pitt Midnight',
+    vars: {
+      bgA: '#0f1730',
+      bgB: '#132147',
+      bgC: '#1e335f',
+      surface: 'rgba(16, 23, 45, 0.58)',
+      surfaceStrong: 'rgba(21, 31, 58, 0.84)',
+      text: '#f5f7fc',
+      muted: '#c6cfdf',
+      stroke: 'rgba(255,255,255,0.12)',
+    },
+  },
+  {
+    id: 'mist',
+    label: 'Mist Blue',
+    vars: {
+      bgA: '#edf2fb',
+      bgB: '#e6ecf8',
+      bgC: '#eaf0f9',
+      surface: 'rgba(255,255,255,0.80)',
+      surfaceStrong: 'rgba(255,255,255,0.93)',
+      text: '#1c2333',
+      muted: '#5f6a81',
+      stroke: 'rgba(255,255,255,0.70)',
+    },
+  },
+  {
+    id: 'sand',
+    label: 'Soft Sand',
+    vars: {
+      bgA: '#f7f2ea',
+      bgB: '#f3ebdf',
+      bgC: '#f8f3ea',
+      surface: 'rgba(255,255,255,0.82)',
+      surfaceStrong: 'rgba(255,255,255,0.95)',
+      text: '#20212a',
+      muted: '#6b685f',
+      stroke: 'rgba(255,255,255,0.74)',
+    },
+  },
+  {
+    id: 'graphite',
+    label: 'Graphite Night',
+    vars: {
+      bgA: '#202534',
+      bgB: '#171c28',
+      bgC: '#252c3d',
+      surface: 'rgba(36,44,60,0.76)',
+      surfaceStrong: 'rgba(46,55,74,0.92)',
+      text: '#f3f5fa',
+      muted: '#bcc3d7',
+      stroke: 'rgba(255,255,255,0.10)',
+    },
+  },
+]
+
+const WIDGET_REGISTRY = [
+  { id: 'classes', label: 'Classes', glyph: 'calendar', size: 'large' },
+  { id: 'registration', label: 'Registration', glyph: 'target', size: 'medium' },
+  { id: 'status', label: 'Status', glyph: 'status', size: 'medium' },
+  { id: 'traffic', label: 'Traffic', glyph: 'road', size: 'medium' },
+  { id: 'transit', label: 'Transit', glyph: 'route', size: 'medium' },
+  { id: 'messages', label: 'Messages', glyph: 'chat', size: 'medium' },
+  { id: 'safety', label: 'Safety', glyph: 'shield', size: 'medium' },
+  { id: 'busmap', label: 'BusMap', glyph: 'map', size: 'medium' },
+  { id: 'priorities', label: 'Focus', glyph: 'target', size: 'large' },
+  { id: 'schedule', label: 'Schedule', glyph: 'calendar', size: 'medium' },
+  { id: 'finance-records', label: 'Money', glyph: 'wallet', size: 'medium' },
+  { id: 'support-ai', label: 'Support', glyph: 'lifebuoy', size: 'medium' },
+  { id: 'profile', label: 'Profile', glyph: 'person', size: 'medium' },
+]
+const DEFAULT_WIDGETS = ['classes', 'registration', 'traffic', 'transit', 'messages', 'safety']
+
+const hashCode = (value = '') => {
+  return [...String(value)].reduce((result, char) => (result * 31 + char.charCodeAt(0)) % 360, 23)
+}
+
+const buildDefaultBrand = (student) => {
+  const hue = hashCode(student.id || student.name)
+  const schoolColors = portalBranding.schoolColors || {}
+  const defaultFonts = portalBranding.defaultFonts || {}
+  return {
+    accent: schoolColors.primary || `hsl(${hue} 68% 44%)`,
+    accentSoft: schoolColors.panel || `hsl(${(hue + 42) % 360} 82% 84%)`,
+    panelGlow: schoolColors.secondary || `hsl(${(hue + 20) % 360} 72% 95%)`,
+    motto: portalBranding.defaultMotto || `${student.name.split(' ')[0]}'s momentum dashboard`,
+    bgA: '',
+    bgB: '',
+    bgC: '',
+    headingFont: defaultFonts.heading || 'Space Grotesk',
+    bodyFont: defaultFonts.body || 'IBM Plex Sans',
+    brandingSourceDomain: '',
+    brandingLogoUrl: '',
+    brandingBackgroundUrl: '',
+  }
+}
+
+const buildBrandThemeFromSource = (domain = '', student = defaultStudent) => {
+  const preset = BRANDING_SOURCE_PRESETS[domain]
+  if (preset) {
+    return preset
+  }
+
+  const hue = hashCode(domain || student.id || student.name)
+  return {
+    accent: `hsl(${hue} 76% 42%)`,
+    accentSoft: `hsl(${(hue + 22) % 360} 82% 86%)`,
+    panelGlow: `hsl(${(hue + 180) % 360} 24% 16%)`,
+    motto: `${domain.replace(/\.com$/i, '')} inspired portal`,
+    bgA: `hsl(${hue} 56% 94%)`,
+    bgB: `hsl(${(hue + 18) % 360} 58% 86%)`,
+    bgC: `hsl(${(hue + 200) % 360} 38% 91%)`,
+  }
+}
+
+const parseStore = () => {
+  const raw = window.localStorage.getItem(STORAGE_KEY)
+  if (!raw) {
+    return {}
+  }
+  try {
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+const saveStore = () => {
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.brandProfiles))
+}
+
+const parseWidgetStore = () => {
+  const raw = window.localStorage.getItem(WIDGET_STORAGE_KEY)
+  if (!raw) {
+    return {}
+  }
+
+  try {
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+const saveWidgetStore = () => {
+  window.localStorage.setItem(WIDGET_STORAGE_KEY, JSON.stringify(state.widgetProfiles))
+}
+
+const parseIconOrderStore = () => {
+  const raw = window.localStorage.getItem(ICON_ORDER_STORAGE_KEY)
+  if (!raw) {
+    return {}
+  }
+
+  try {
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+const saveIconOrderStore = () => {
+  window.localStorage.setItem(ICON_ORDER_STORAGE_KEY, JSON.stringify(state.iconOrderProfiles))
+}
+
+const parseTopRowOrderStore = () => {
+  const raw = window.localStorage.getItem(TOP_ROW_ORDER_STORAGE_KEY)
+  if (!raw) {
+    return {}
+  }
+
+  try {
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+const saveTopRowOrderStore = () => {
+  window.localStorage.setItem(TOP_ROW_ORDER_STORAGE_KEY, JSON.stringify(state.topRowOrderProfiles))
+}
+
+const parseClassMessageStore = () => {
+  const raw = window.localStorage.getItem(CLASS_MESSAGE_STORAGE_KEY)
+  if (!raw) {
+    return {}
+  }
+
+  try {
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+const saveClassMessageStore = () => {
+  window.localStorage.setItem(CLASS_MESSAGE_STORAGE_KEY, JSON.stringify(state.classMessageProfiles))
+}
+
+const parseClassAttachmentStore = () => {
+  const raw = window.localStorage.getItem(CLASS_ATTACHMENT_STORAGE_KEY)
+  if (!raw) {
+    return {}
+  }
+
+  try {
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+const saveClassAttachmentStore = () => {
+  window.localStorage.setItem(CLASS_ATTACHMENT_STORAGE_KEY, JSON.stringify(state.classAttachmentProfiles))
+}
+
+const parseSupportTicketStore = () => {
+  const raw = window.localStorage.getItem(SUPPORT_TICKET_STORAGE_KEY)
+  if (!raw) {
+    return {}
+  }
+
+  try {
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+const saveSupportTicketStore = () => {
+  window.localStorage.setItem(SUPPORT_TICKET_STORAGE_KEY, JSON.stringify(state.supportTicketProfiles))
+}
+
+const parseSupportTicketResultStore = () => {
+  const raw = window.localStorage.getItem(SUPPORT_TICKET_RESULT_STORAGE_KEY)
+  if (!raw) {
+    return {}
+  }
+
+  try {
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+const saveSupportTicketResultStore = () => {
+  window.localStorage.setItem(SUPPORT_TICKET_RESULT_STORAGE_KEY, JSON.stringify(state.supportTicketResultProfiles))
+}
+
+const parseBrandSourceStore = () => {
+  const raw = window.localStorage.getItem(BRAND_SOURCE_STORAGE_KEY)
+  if (!raw) {
+    return {}
+  }
+
+  try {
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+const saveBrandSourceStore = () => {
+  window.localStorage.setItem(BRAND_SOURCE_STORAGE_KEY, JSON.stringify(state.brandSourceProfiles))
+}
+
+const normalizeDomain = (value = '') => {
+  const cleaned = String(value || '').trim().toLowerCase()
+  if (!cleaned) {
+    return ''
+  }
+
+  const withProtocol = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`
+  try {
+    const parsed = new URL(withProtocol)
+    return parsed.hostname.replace(/^www\./, '')
+  } catch {
+    return ''
+  }
+}
+
+const buildBrandingFromDomain = (domain = '') => {
+  if (!domain) {
+    return {
+      brandingSourceDomain: '',
+      brandingLogoUrl: '',
+      brandingBackgroundUrl: '',
+    }
+  }
+
+  const preset = BRANDING_SOURCE_PRESETS[domain] || {}
+
+  return {
+    brandingSourceDomain: domain,
+    brandingLogoUrl: preset.brandingLogoUrl || `https://logo.clearbit.com/${domain}`,
+    brandingBackgroundUrl: preset.brandingBackgroundUrl || `https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1600&q=80&sig=${encodeURIComponent(domain)}`,
+  }
+}
+
+const setBrandSourceDomain = (domainValue = '') => {
+  const student = getStudent()
+  const normalized = normalizeDomain(domainValue)
+
+  if (!normalized) {
+    delete state.brandSourceProfiles[student.id]
+    saveBrandSourceStore()
+    return ''
+  }
+
+  state.brandSourceProfiles[student.id] = normalized
+  saveBrandSourceStore()
+  setBrand(buildBrandThemeFromSource(normalized, student))
+  return normalized
+}
+
+const inferBrandingDomainFromPrompt = (question = '') => {
+  const text = String(question || '').toLowerCase()
+  const namedBrandMatch = text.match(/(?:use|set|switch to|change to|brand)\s+([a-z0-9 .&-]+?)\s*(?:for\s+branding|branding|theme|colors|look)?$/i)
+  const fromBrandMatch = text.match(/(?:branding|theme|colors|look)(?:\s+from|\s+for)?\s+([a-z0-9 .&-]+)/i)
+  const rawCandidate = namedBrandMatch?.[1] || fromBrandMatch?.[1] || ''
+  if (!rawCandidate) {
+    return ''
+  }
+
+  const slug = rawCandidate
+    .replace(/[^a-z0-9 ]/gi, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+    .filter((token) => !['the', 'site', 'branding', 'brand', 'theme', 'colors', 'look'].includes(token))
+    .join('')
+
+  return slug ? normalizeDomain(`${slug}.com`) : ''
+}
+
+const extractBrandingDomainFromPrompt = (question = '') => {
+  const text = String(question || '')
+  const commandMatch = text.match(/(?:brand(?:ing)?\s+(?:site|source|content)|use\s+site|use\s+for\s+branding|set\s+branding\s+source)\s*[:=-]?\s*(https?:\/\/)?([a-z0-9.-]+\.[a-z]{2,})(?:\/[\w\-./?%&=]*)?/i)
+  if (commandMatch) {
+    return normalizeDomain(commandMatch[2])
+  }
+
+  const domainFallback = text.match(/\b([a-z0-9.-]+\.[a-z]{2,})\b/i)
+  if (!domainFallback) {
+    return inferBrandingDomainFromPrompt(text)
+  }
+
+  if (!/(brand|branding|theme|logo|background)/i.test(text)) {
+    return inferBrandingDomainFromPrompt(text)
+  }
+
+  return normalizeDomain(domainFallback[1]) || inferBrandingDomainFromPrompt(text)
+}
+
+const applyBrandingSourceFromAI = (question = '') => {
+  if (!/(brand|branding|theme|logo|background|site|source)/i.test(question)) {
+    return ''
+  }
+
+  if (/(clear|reset)\s+(brand|branding)\s+(site|source)/i.test(question)) {
+    setBrandSourceDomain('')
+    state.brandCarouselOpen = false
+    state.brandCarouselDomain = ''
+    state.brandCarouselOptions = []
+    return 'Branding source cleared. Reverted to Pitt default branding content.'
+  }
+
+  const domain = extractBrandingDomainFromPrompt(question)
+  if (!domain) {
+    return 'Branding request is unclear. Name a brand or site, for example: use steelers for branding.'
+  }
+
+  const appliedDomain = setBrandSourceDomain(domain)
+  if (!appliedDomain) {
+    return ''
+  }
+
+  state.brandCarouselDomain = appliedDomain
+  state.brandCarouselOptions = buildBrandingCarouselOptions(appliedDomain)
+  state.brandCarouselOpen = state.brandCarouselOptions.length > 0
+
+  const currentBrand = getBrand()
+  if (!currentBrand.brandingBackgroundUrl && state.brandCarouselOptions[0]?.url) {
+    setBrand({ brandingBackgroundUrl: state.brandCarouselOptions[0].url })
+  }
+
+  return `Branding source set to ${appliedDomain}. Select a background from the image carousel.`
+}
+
+const readTheme = () => {
+  const raw = window.localStorage.getItem(THEME_STORAGE_KEY)
+  if (!raw) {
+    return THEME_REGISTRY.some((theme) => theme.id === portalBranding.defaultTheme) ? portalBranding.defaultTheme : 'midnight'
+  }
+  return THEME_REGISTRY.some((theme) => theme.id === raw) ? raw : (THEME_REGISTRY.some((theme) => theme.id === portalBranding.defaultTheme) ? portalBranding.defaultTheme : 'midnight')
+}
+
+const writeTheme = () => {
+  window.localStorage.setItem(THEME_STORAGE_KEY, state.themeId)
+}
+
+const state = {
+  studentId: defaultStudent.id,
+  brandProfiles: parseStore(),
+  brandSourceProfiles: parseBrandSourceStore(),
+  widgetProfiles: parseWidgetStore(),
+  iconOrderProfiles: parseIconOrderStore(),
+  topRowOrderProfiles: parseTopRowOrderStore(),
+  classMessageProfiles: parseClassMessageStore(),
+  classAttachmentProfiles: parseClassAttachmentStore(),
+  supportTicketProfiles: parseSupportTicketStore(),
+  supportTicketResultProfiles: parseSupportTicketResultStore(),
+  themeId: readTheme(),
+  phaseOverride: 'auto',
+  aiQuestion: '',
+  aiAnswer: '',
+  portalAiAnswer: '',
+  safetyNotice: '',
+  activeWidgetId: null,
+  widgetDialogOpen: false,
+  scheduleTab: 'weekly',
+  brandCarouselOpen: false,
+  brandCarouselDomain: '',
+  brandCarouselOptions: [],
+}
+
+const escapeHtml = (value = '') => {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+}
+
+const toMonthDayNumber = (dateValue = new Date()) => {
+  const month = String(dateValue.getMonth() + 1).padStart(2, '0')
+  const day = String(dateValue.getDate()).padStart(2, '0')
+  return Number.parseInt(`${month}${day}`, 10)
+}
+
+const detectAcademicPhase = (dateValue = new Date()) => {
+  const target = toMonthDayNumber(dateValue)
+  const windows = studentDomainModel.academicCalendarWindows || []
+  for (const window of windows) {
+    const start = Number.parseInt(String(window.start || '').replace('-', ''), 10)
+    const end = Number.parseInt(String(window.end || '').replace('-', ''), 10)
+    if (target >= start && target <= end) {
+      return window.phase
+    }
+  }
+  return 'midterm'
+}
+
+const resolveAcademicPhase = () => {
+  if (state.phaseOverride !== 'auto') {
+    return state.phaseOverride
+  }
+  return detectAcademicPhase(new Date())
+}
+
+const buildPriorityCards = ({ student, phase }) => {
+  const status = student.status || {}
+  const cards = []
+
+  if (phase === 'finals') {
+    cards.push(
+      {
+        title: 'Finalize grades and exam plan',
+        why: 'End-of-term outcomes depend on grade checks and final-exam timing.',
+        actions: 'Open grades, confirm finals schedule, and resolve conflicts.',
+      },
+      {
+        title: 'Reserve focused study time',
+        why: 'Library and desk reservations fill quickly during finals windows.',
+        actions: 'Check library hours and reserve a desk block for priority courses.',
+      },
+      {
+        title: 'Register next-semester classes',
+        why: 'Seat availability can drop before current term officially closes.',
+        actions: 'Build schedule options and submit preferred registration plan.',
+      },
+    )
+  } else if (phase === 'add_drop') {
+    cards.push(
+      {
+        title: 'Lock today class logistics',
+        why: 'Early-term reliability depends on clear class location and timing.',
+        actions: 'Verify next class location, route, and class access links.',
+      },
+      {
+        title: 'Coordinate peer access',
+        why: 'Study groups and peer overlap are most useful at term launch.',
+        actions: 'See who is in your sections and open your peer-access sharing controls.',
+      },
+      {
+        title: 'Activate meal-plan flow',
+        why: 'Dining usage and menu context matter most in week-one routines.',
+        actions: 'Check meal balance, today menu, and dining locations near next class.',
+      },
+    )
+  } else if (phase === 'midterm') {
+    cards.push(
+      {
+        title: 'Progress checkpoint',
+        why: 'Midterm period is the best intervention point for academic risk.',
+        actions: 'Review current grade trend and queue support for courses below target.',
+      },
+      {
+        title: 'Status-to-action triage',
+        why: 'Holds and open tasks can block upcoming enrollment actions.',
+        actions: 'Clear blockers now to protect registration and aid continuity.',
+      },
+    )
+  } else {
+    cards.push(
+      {
+        title: 'Prep next term foundations',
+        why: 'Break periods are best for low-pressure planning and documentation.',
+        actions: 'Draft next-term schedule and pre-complete aid and support checklists.',
+      },
+      {
+        title: 'Close unresolved carryover',
+        why: 'Open cases from prior terms create avoidable start-term friction.',
+        actions: 'Resolve remaining support cases and pending records requests.',
+      },
+    )
+  }
+
+  if ((status.activeHolds || 0) > 0) {
+    cards.unshift({
+      title: 'Clear institutional holds',
+      why: `${status.activeHolds} hold(s) currently block key student workflows.`,
+      actions: 'Open hold detail, confirm owner, and resolve in priority order.',
+    })
+  }
+
+  if ((status.waitlistOffers || 0) > 0) {
+    cards.unshift({
+      title: 'Respond to waitlist offers',
+      why: `${status.waitlistOffers} active offer(s) may expire quickly.`,
+      actions: 'Review seat timing, schedule fit, and accept/decline decision path.',
+    })
+  }
+
+  return cards.slice(0, 5)
+}
+
+const buildPhaseQuestionSuggestions = (phase) => {
+  if (phase === 'finals') {
+    return [
+      'What are my finals this week and where are they?',
+      'How are my grades trending and what should I fix first?',
+      'Can I reserve a library desk tonight?',
+      'Can I register now for next semester classes?',
+    ]
+  }
+
+  if (phase === 'add_drop') {
+    return [
+      'What is my next class and where is it?',
+      'Who in my friend group is in my sections?',
+      'Show me meal-plan menu options near my next class.',
+      'Do I have any schedule conflicts this week?',
+    ]
+  }
+
+  if (phase === 'midterm') {
+    return [
+      'Which course is my highest risk right now?',
+      'What support options can I use this week?',
+      'Are any holds or tasks blocking my progress?',
+    ]
+  }
+
+  return [
+    'What should I do during break to prepare next term?',
+    'Which documents should I complete before classes resume?',
+  ]
+}
+
+const answerQuestionWithContext = ({ question, student, phase, aiPayload }) => {
+  const text = String(question || '').toLowerCase()
+  const nextActions = aiPayload.context.allowedActions || []
+  const hints = aiPayload.context.workflowHints || []
+  const scheduleSignal = student.status?.todaySchedule || 'No live schedule signal currently available.'
+
+  if (/grade|gpa|final/i.test(text) && phase === 'finals') {
+    return `Finals priority: review grade trend first, then confirm exam schedule windows. Next steps: open Records for grade checks, then Registration for next-term planning. Suggested actions: ${nextActions.join(', ')}.`
+  }
+
+  if (/library|desk|reservation|study/i.test(text) && phase === 'finals') {
+    return 'Finals library support: check extended library hours first, then reserve a desk for your highest-impact course block. If reservations are full, queue support escalation for alternative study spaces.'
+  }
+
+  if (/register|next semester|next term|class(es)? next/i.test(text)) {
+    return `Registration guidance: start with eligibility and hold checks, then generate schedule options A/B/C and submit your preferred plan. Workflow hint: ${hints[0] || 'Use schedule-fit rules before submission.'}`
+  }
+
+  if (/next class|where|location|room|schedule/i.test(text) && phase === 'add_drop') {
+    return `Start-term class logistics: your current signal is "${scheduleSignal}". Next actions: verify class location, route time, and any room updates before departure.`
+  }
+
+  if (/peer|friend|group|classmate/i.test(text) && phase === 'add_drop') {
+    return 'Peer access guidance: open friend-sharing controls, confirm consented peers, and compare section overlap to coordinate labs and study blocks.'
+  }
+
+  if (/meal|menu|cafeteria|dining/i.test(text) && phase === 'add_drop') {
+    return `Dining guidance: check meal balance first, then view menu options near your next class location. If balance appears low, route to finance and support for plan-change options.`
+  }
+
+  return `Contextual answer (${PHASE_LABELS[phase]}): prioritize blockers first (holds, waitlist, tasks), then execute the top student action. Suggested action lane: ${nextActions[0] || 'general guidance'}.`
+}
+
+const getStudent = () => {
+  return studentCandidates.find((student) => student.id === state.studentId) || defaultStudent
+}
+
+const getBrand = () => {
+  const student = getStudent()
+  const defaults = buildDefaultBrand(student)
+  const sourceDomain = normalizeDomain(state.brandSourceProfiles[student.id] || '')
+  const derivedSource = buildBrandingFromDomain(sourceDomain)
+  return {
+    ...defaults,
+    ...derivedSource,
+    ...(state.brandProfiles[student.id] || {}),
+  }
+}
+
+const buildBrandingCarouselOptions = (domain = '') => {
+  if (!domain) {
+    return []
+  }
+
+  const preset = BRANDING_SOURCE_PRESETS[domain] || {}
+  const keyword = domain.replace(/\.[a-z]{2,}$/i, '').replace(/[^a-z0-9]/gi, ' ').trim() || 'brand'
+  const seed = keyword.toLowerCase().replace(/\s+/g, '-')
+  const options = []
+
+  if (preset.brandingBackgroundUrl) {
+    options.push({
+      id: 'preset',
+      label: 'Curated',
+      url: preset.brandingBackgroundUrl,
+    })
+  }
+
+  options.push(
+    {
+      id: 'brand-shot-1',
+      label: `${keyword} spotlight`,
+      url: `https://loremflickr.com/1600/900/${encodeURIComponent(keyword)}?lock=31`,
+    },
+    {
+      id: 'brand-shot-2',
+      label: `${keyword} city`,
+      url: `https://loremflickr.com/1600/900/${encodeURIComponent(keyword)},city?lock=67`,
+    },
+    {
+      id: 'brand-shot-3',
+      label: `${keyword} team`,
+      url: `https://loremflickr.com/1600/900/${encodeURIComponent(keyword)},team?lock=92`,
+    },
+    {
+      id: 'seeded-1',
+      label: 'Editorial 1',
+      url: `https://picsum.photos/seed/${encodeURIComponent(`${seed}-1`)}/1600/900`,
+    },
+    {
+      id: 'seeded-2',
+      label: 'Editorial 2',
+      url: `https://picsum.photos/seed/${encodeURIComponent(`${seed}-2`)}/1600/900`,
+    },
+  )
+
+  return options
+}
+
+const setBrand = (partial) => {
+  const student = getStudent()
+  state.brandProfiles[student.id] = {
+    ...getBrand(),
+    ...partial,
+  }
+  saveStore()
+}
+
+const getWidgetRegistryById = (widgetId) => {
+  return WIDGET_REGISTRY.find((widget) => widget.id === widgetId)
+}
+
+const getSelectedWidgets = () => {
+  const student = getStudent()
+  const selected = state.widgetProfiles[student.id]
+  if (!Array.isArray(selected) || !selected.length) {
+    return DEFAULT_WIDGETS.slice()
+  }
+  const normalized = selected.filter((widgetId) => Boolean(getWidgetRegistryById(widgetId)))
+  if (!normalized.includes('safety')) {
+    normalized.push('safety')
+  }
+  if (!normalized.includes('messages')) {
+    normalized.push('messages')
+  }
+  return normalized
+}
+
+const setSelectedWidgets = (widgetIds = []) => {
+  const student = getStudent()
+  const unique = [...new Set(widgetIds)].filter((widgetId) => Boolean(getWidgetRegistryById(widgetId)))
+  state.widgetProfiles[student.id] = unique.length ? unique : DEFAULT_WIDGETS.slice()
+  saveWidgetStore()
+}
+
+const toggleWidgetSelection = (widgetId) => {
+  const selected = getSelectedWidgets()
+  if (selected.includes(widgetId)) {
+    const reduced = selected.filter((id) => id !== widgetId)
+    if (!reduced.length) {
+      return
+    }
+    setSelectedWidgets(reduced)
+    return
+  }
+
+  setSelectedWidgets([...selected, widgetId])
+}
+
+const getTheme = () => {
+  return THEME_REGISTRY.find((theme) => theme.id === state.themeId) || THEME_REGISTRY[0]
+}
+
+const applyTheme = () => {
+  const theme = getTheme()
+  document.documentElement.setAttribute('data-theme', theme.id)
+  document.documentElement.style.setProperty('--theme-bg-a', theme.vars.bgA)
+  document.documentElement.style.setProperty('--theme-bg-b', theme.vars.bgB)
+  document.documentElement.style.setProperty('--theme-bg-c', theme.vars.bgC)
+  document.documentElement.style.setProperty('--surface', theme.vars.surface)
+  document.documentElement.style.setProperty('--surface-strong', theme.vars.surfaceStrong)
+  document.documentElement.style.setProperty('--ink', theme.vars.text)
+  document.documentElement.style.setProperty('--muted', theme.vars.muted)
+  document.documentElement.style.setProperty('--stroke', theme.vars.stroke)
+}
+
+const applyBackground = (brand) => {
+  const backgroundUrl = brand?.brandingBackgroundUrl
+    || portalBranding.backgroundImageUrl
+    || (brand?.brandingSourceDomain ? `https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1600&q=80&sig=${encodeURIComponent(brand.brandingSourceDomain)}` : '')
+  const backgroundPosition = portalBranding.backgroundImagePosition || 'center center'
+  const backgroundOpacity = Number.isFinite(portalBranding.backgroundImageOpacity)
+    ? portalBranding.backgroundImageOpacity
+    : 0.24
+
+  document.documentElement.style.setProperty('--portal-background-image', backgroundUrl ? `url('${backgroundUrl}')` : 'none')
+  document.documentElement.style.setProperty('--portal-background-position', backgroundPosition)
+  document.documentElement.style.setProperty('--portal-background-opacity', String(backgroundOpacity))
+}
+
+const buildMessageChannels = ({ student, phase }) => {
+  const waitlist = Number(student.status?.waitlistOffers || 0)
+  const tasks = Number(student.status?.openTasks || 0)
+
+  return [
+    {
+      id: 'advising',
+      label: 'Advising',
+      unread: waitlist > 0 ? 2 : 1,
+      detail: 'Advisor check-in and enrollment planning updates.',
+    },
+    {
+      id: 'school',
+      label: 'School',
+      unread: phase === 'finals' ? 2 : 1,
+      detail: 'Registrar and academic calendar notices.',
+    },
+    {
+      id: 'financial-aid',
+      label: 'Financial aid',
+      unread: String(student.status?.financialAid || '').toLowerCase() === 'pending' ? 2 : 0,
+      detail: 'Aid milestones, document requests, and disbursement alerts.',
+    },
+    {
+      id: 'athletics',
+      label: 'Athletics',
+      unread: phase === 'add_drop' ? 1 : 0,
+      detail: 'Campus game-day logistics and activity updates.',
+    },
+    {
+      id: 'clubs',
+      label: 'Clubs',
+      unread: tasks > 1 ? 2 : 1,
+      detail: 'Club announcements, event reminders, and invites.',
+    },
+  ]
+}
+
+const buildMessageInboxRows = ({ student, phase }) => {
+  const channels = buildMessageChannels({ student, phase })
+  const timeLabels = ['8:10 AM', '9:45 AM', '11:20 AM', '1:05 PM', '3:40 PM']
+
+  return channels
+    .map((channel, index) => {
+      const unread = Number(channel.unread || 0)
+      const urgent = channel.id === 'advising'
+        ? Number(student.status?.waitlistOffers || 0) > 0
+        : channel.id === 'school'
+          ? phase === 'finals'
+          : channel.id === 'financial-aid'
+            ? String(student.status?.financialAid || '').toLowerCase() === 'pending'
+            : channel.id === 'athletics'
+              ? phase === 'add_drop'
+              : Number(student.status?.openTasks || 0) > 1
+
+      const subject = {
+        advising: 'Plan review and schedule check-in',
+        school: 'Term reminder and academic notice',
+        'financial-aid': 'Action required for aid status',
+        athletics: 'Game day and campus activities',
+        clubs: 'New event and membership update',
+      }[channel.id] || channel.label
+
+      const preview = channel.detail
+      const sentAt = timeLabels[index % timeLabels.length]
+
+      return {
+        id: channel.id,
+        source: channel.label,
+        subject,
+        preview,
+        sentAt,
+        unread,
+        isNew: unread > 0,
+        urgent,
+        priority: (unread > 0 ? 3 : 0) + (urgent ? 2 : 0) + (channel.id === 'financial-aid' ? 1 : 0),
+      }
+    })
+    .sort((left, right) => right.priority - left.priority || right.unread - left.unread || Number(right.urgent) - Number(left.urgent))
+}
+
+const buildClassesBadge = ({ student, phase }) => {
+  const classMessage = state.classMessageProfiles[student.id]
+  if (!classMessage) {
+    return '!'
+  }
+
+  const messageText = String(classMessage.message || '').trim()
+  const hasUnreadMessage = messageText.length > 0 && !Boolean(classMessage.isRead)
+  if (hasUnreadMessage) {
+    return '!'
+  }
+
+  const mobility = buildCampusMobilitySnapshot({ student, phase, schedulePreferences: student.schedulePreferences || {} })
+  const calendar = buildCalendarModel(mobility.scheduleOptions)
+  const weekdayMap = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  const today = weekdayMap[new Date().getDay()] || 'Sun'
+  if (!WEEKDAY_ORDER.includes(today)) {
+    return 0
+  }
+
+  return (calendar.byDay[today] || []).length
+}
+
+const getDefaultSupportTicketDraft = ({ student, phase }) => {
+  const status = student.status || {}
+  const firstName = String(student.name || 'Student').split(' ')[0]
+  const queueOptions = supportWorkspaceModel.supportQueues || []
+  const queue = queueOptions[0] || 'General support triage'
+  const priority = String(status.holdSeverity || '').toLowerCase() === 'high'
+    ? 'High'
+    : (phase === 'finals' ? 'High' : 'Medium')
+  const contextLine = status.todaySchedule ? `Current context: ${status.todaySchedule}.` : ''
+
+  return {
+    projectKey: 'PITT',
+    issueType: 'Task',
+    queue,
+    priority,
+    summary: `${firstName} needs support follow-up`,
+    description: `Student request submitted from portal.\\n${contextLine}\\nPlease confirm next steps and expected response time.`,
+    labels: 'student-support, student-portal',
+  }
+}
+
+const getSupportTicketDraft = ({ student, phase }) => {
+  const defaults = getDefaultSupportTicketDraft({ student, phase })
+  const existing = state.supportTicketProfiles[student.id] || {}
+  return {
+    ...defaults,
+    ...existing,
+  }
+}
+
+const setSupportTicketDraftField = ({ studentId, field, value }) => {
+  const allowed = ['projectKey', 'issueType', 'queue', 'priority', 'summary', 'description', 'labels']
+  if (!allowed.includes(field)) {
+    return
+  }
+
+  const existing = state.supportTicketProfiles[studentId] || {}
+  state.supportTicketProfiles[studentId] = {
+    ...existing,
+    [field]: String(value || ''),
+  }
+  saveSupportTicketStore()
+}
+
+const createSupportTicketScaffold = ({ student, phase }) => {
+  const draft = getSupportTicketDraft({ student, phase })
+  const config = getJiraRuntimeConfig()
+  const channelRoute = buildLogMapChannelsViewModel({
+    student,
+    phase,
+    intent: 'support_ticket_create',
+    question: `${draft.summary} ${draft.description}`.trim(),
+  })
+  const projectKey = String(draft.projectKey || 'PITT').trim().toUpperCase() || 'PITT'
+  const labels = String(draft.labels || '')
+    .split(',')
+    .map((label) => label.trim().toLowerCase())
+    .filter(Boolean)
+
+  const request = buildJiraIssuePayload({
+    incident: {
+      title: draft.summary,
+      summary: draft.description,
+      status: 'Open',
+      severity: draft.priority,
+      location: student.status?.todaySchedule || 'Student portal context',
+      dispatch: {
+        owner: draft.queue || 'General support triage',
+        eta: 'Pending',
+      },
+      jira: {
+        projectKey,
+      },
+    },
+    projectKey,
+    issueType: draft.issueType || 'Task',
+    summary: draft.summary,
+    priority: draft.priority,
+    description: draft.description,
+    labels: [...labels, 'jira-scaffold'],
+  })
+
+  const issueSuffix = (Math.abs(hashCode(`${student.id}-${Date.now()}`)) % 9000) + 1000
+  const issueKey = `${projectKey}-${issueSuffix}`
+  const routeTrail = channelRoute.response.channelEvents.map((item) => item.channel).join(' -> ')
+  const eta = channelRoute.response.routingSummary?.eta || 'Pending'
+
+  const result = {
+    issueKey,
+    mode: config.mode,
+    endpoint: config.endpoint,
+    createdAt: new Date().toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    }),
+    status: config.mode === 'live'
+      ? `Scaffold created via logmap-channels (${routeTrail}). Wire this payload to your Jira API endpoint to create the ticket.`
+      : `Scaffold created in mock mode via logmap-channels (${routeTrail}). Set VITE_JIRA_ENABLED=true and API config vars to go live.`,
+    routeEta: eta,
+    logmapRoute: {
+      mode: channelRoute.clientConfig.mode,
+      request: channelRoute.request,
+      response: channelRoute.response,
+    },
+    request,
+  }
+
+  state.supportTicketResultProfiles[student.id] = result
+  saveSupportTicketResultStore()
+  return result
+}
+
+const getWidgetBadge = (widgetId, { student, priorityCards, phaseQuestions }) => {
+  const status = student.status || {}
+  const mobility = buildCampusMobilitySnapshot({ student, phase: resolveAcademicPhase(), schedulePreferences: student.schedulePreferences || {} })
+  const phase = resolveAcademicPhase()
+
+  if (widgetId === 'classes') {
+    return buildClassesBadge({ student, phase })
+  }
+
+  if (widgetId === 'registration') {
+    return Math.max(0, Number(status.activeHolds || 0) + Number(status.waitlistOffers || 0))
+  }
+
+  if (widgetId === 'status') {
+    return Math.max(0, Number(status.activeHolds || 0) + Number(status.waitlistOffers || 0))
+  }
+
+  if (widgetId === 'traffic') {
+    return mobility.trafficAlerts.length
+  }
+
+  if (widgetId === 'transit') {
+    return mobility.transitIssues.length
+  }
+
+  if (widgetId === 'messages') {
+    return buildMessageChannels({ student, phase }).reduce((sum, channel) => sum + Number(channel.unread || 0), 0)
+  }
+
+  if (widgetId === 'safety') {
+    return 2
+  }
+
+  if (widgetId === 'busmap') {
+    return mobility.busMapLinks.length
+  }
+
+  if (widgetId === 'priorities') {
+    return priorityCards.length
+  }
+
+  if (widgetId === 'schedule') {
+    return Number(status.nextEventMinutes || 0) <= 60 && Number(status.nextEventMinutes || 0) > 0 ? 1 : 0
+  }
+
+  if (widgetId === 'finance-records') {
+    return String(status.financialAid || '').toLowerCase() === 'pending' ? 1 : 0
+  }
+
+  if (widgetId === 'support-ai') {
+    return Number(status.openTasks || 0)
+  }
+
+  if (widgetId === 'ask-ai') {
+    return state.aiAnswer ? 1 : 0
+  }
+
+  return 0
+}
+
+const getWidget = (widgetId) => {
+  return WIDGET_REGISTRY.find((widget) => widget.id === widgetId)
+}
+
+const iconSvg = (glyph) => {
+  if (glyph === 'status') {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 8v4l3 2"/></svg>'
+  }
+  if (glyph === 'target') {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v2M12 18v2M4 12h2M18 12h2"/></svg>'
+  }
+  if (glyph === 'calendar') {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="3"/><path d="M8 4v4M16 4v4M4 10h16"/></svg>'
+  }
+  if (glyph === 'wallet') {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="12" rx="3"/><path d="M15 11h6v4h-6z"/><circle cx="16.8" cy="13" r="0.7"/></svg>'
+  }
+  if (glyph === 'lifebuoy') {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M7 7l2.4 2.4M17 7l-2.4 2.4M7 17l2.4-2.4M17 17l-2.4-2.4"/></svg>'
+  }
+  if (glyph === 'chat') {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H11l-4 3v-3H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/></svg>'
+  }
+  if (glyph === 'spark') {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"/><path d="M18 14l.9 2.1L21 17l-2.1.9L18 20l-.9-2.1L15 17l2.1-.9L18 14z"/></svg>'
+  }
+  if (glyph === 'road') {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20l4-16M19 20l-4-16M12 4v4M12 12v4"/></svg>'
+  }
+  if (glyph === 'route') {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7a3 3 0 1 1 0 6c-1.7 0-3 1.3-3 3v1h16v-1c0-1.7-1.3-3-3-3h-2"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/></svg>'
+  }
+  if (glyph === 'shield') {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3.1 8.9-7 10-3.9-1.1-7-5.4-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>'
+  }
+  if (glyph === 'map') {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14"/></svg>'
+  }
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0"/></svg>'
+}
+
+const isMobileViewport = () => {
+  return window.matchMedia('(max-width: 768px)').matches
+}
+
+const getBusMapLinks = () => {
+  const mobile = isMobileViewport()
+  return [
+    {
+      label: mobile ? 'BusMap-mobile' : 'Open BusMap',
+      href: mobile ? 'https://busmap.pitt.edu/mobile' : 'https://busmap.pitt.edu',
+      note: mobile ? 'Mobile transport access' : 'Campus transit and parking',
+    },
+  ]
+}
+
+const buildCampusMobilitySnapshot = ({ student, phase, schedulePreferences }) => {
+  const scheduleOptions = buildMockStudentScheduleOptions(student, { task: 'registration_guidance' })
+  const classNotes = [
+    student.status?.todaySchedule,
+    schedulePreferences?.earliestClassTime ? `Earliest class window: ${schedulePreferences.earliestClassTime}` : null,
+    schedulePreferences?.latestClassTime ? `Latest class window: ${schedulePreferences.latestClassTime}` : null,
+    schedulePreferences?.excludedDays?.length ? `Avoid: ${schedulePreferences.excludedDays.join(', ')}` : null,
+    schedulePreferences?.preferredModalities?.length ? `Preferred modes: ${schedulePreferences.preferredModalities.join(', ')}` : null,
+  ].filter(Boolean)
+
+  const trafficAlerts = [
+    {
+      title: 'Forbes Avenue lane pressure',
+      severity: 'moderate',
+      detail: 'Expect heavier car traffic 20-30 minutes before class changes around the Oakland corridor.',
+      action: 'Leave a few minutes early and route around the busiest crosswalks.',
+    },
+    {
+      title: 'Bigelow shuttle merge',
+      severity: 'watch',
+      detail: 'Shuttle and rideshare pickup near the core can slow during peak class transition windows.',
+      action: 'Use BusMap before choosing the pickup side.',
+    },
+    {
+      title: 'Event spillover',
+      severity: phase === 'finals' ? 'high' : 'moderate',
+      detail: 'Game days and events can create short detours near Petersen Event Center and Hillman.',
+      action: 'Check BusMap for live reroutes before heading out.',
+    },
+  ]
+
+  const transitIssues = [
+    {
+      title: 'Bus arrival variance',
+      severity: 'moderate',
+      detail: 'Arrival timing may drift during heavy pedestrian crossings near Oakland classrooms.',
+    },
+    {
+      title: 'Shuttle stop crowding',
+      severity: 'watch',
+      detail: 'Stops near residence halls and student union routes can congest between morning classes.',
+    },
+    {
+      title: 'Route check required',
+      severity: schedulePreferences?.commutePolicy === 'single_campus_per_day' ? 'high' : 'watch',
+      detail: 'Use BusMap-mobile to confirm route changes before leaving for class or support appointments.',
+    },
+  ]
+
+  return {
+    classNotes,
+    scheduleOptions,
+    trafficAlerts,
+    transitIssues,
+    busMapLinks: getBusMapLinks(),
+  }
+}
+
+const parseScheduleLine = (line = '') => {
+  const value = String(line).trim()
+  if (!value) {
+    return null
+  }
+
+  if (/online async/i.test(value)) {
+    const course = value.replace(/\s+online\s+async/i, '').trim()
+    return {
+      course,
+      days: ['Async'],
+      time: 'Async',
+      mode: 'online',
+    }
+  }
+
+  const match = value.match(/^([A-Z]{2,6}-\d{2,4})\s+([A-Za-z\/]+)\s+(\d{1,2}:\d{2}\s(?:AM|PM))$/i)
+  if (!match) {
+    return {
+      course: value,
+      days: ['TBD'],
+      time: 'TBD',
+      mode: 'unknown',
+    }
+  }
+
+  const [, course, dayText, time] = match
+  const dayMap = {
+    mon: 'Mon',
+    tue: 'Tue',
+    wed: 'Wed',
+    thu: 'Thu',
+    fri: 'Fri',
+  }
+  const days = dayText
+    .split('/')
+    .map((token) => token.slice(0, 3).toLowerCase())
+    .map((token) => dayMap[token] || 'TBD')
+
+  return {
+    course,
+    days,
+    time,
+    mode: 'onsite',
+  }
+}
+
+const buildCalendarModel = (scheduleOptions = []) => {
+  const primary = scheduleOptions[0] || { classes: [] }
+  const parsed = (primary.classes || []).map(parseScheduleLine).filter(Boolean)
+  const byDay = Object.fromEntries([...WEEKDAY_ORDER, 'Async'].map((day) => [day, []]))
+
+  parsed.forEach((entry) => {
+    entry.days.forEach((day) => {
+      if (!byDay[day]) {
+        byDay[day] = []
+      }
+      byDay[day].push(entry)
+    })
+  })
+
+  return {
+    parsed,
+    byDay,
+    primaryLabel: primary.label || 'Primary schedule',
+    primaryFit: primary.fit || 'Balanced',
+  }
+}
+
+const buildWeatherSnapshot = (phase) => {
+  if (phase === 'finals') {
+    return {
+      location: 'Pittsburgh',
+      temperature: '72°',
+      condition: 'Bright and breezy',
+      summary: 'Good travel window before afternoon exam traffic.',
+      high: '77°',
+      highAt: '3 PM',
+      low: '64°',
+      lowAt: '6 AM',
+      wind: '7 mph',
+      precipByTime: ['10 AM 8%', '2 PM 12%', '6 PM 18%'],
+      forecast: ['Now 72°', '1 PM 75°', '4 PM 73°'],
+    }
+  }
+
+  return {
+    location: 'Pittsburgh',
+    temperature: '68°',
+    condition: 'Partly cloudy',
+    summary: 'Comfortable walk between classes across Oakland.',
+    high: '71°',
+    highAt: '2 PM',
+    low: '61°',
+    lowAt: '6 AM',
+    wind: '5 mph',
+    precipByTime: ['10 AM 14%', '1 PM 18%', '5 PM 22%'],
+    forecast: ['Now 68°', '1 PM 70°', '4 PM 67°'],
+  }
+}
+
+const parseTimeToMinutes = (timeText = '') => {
+  const match = String(timeText).match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i)
+  if (!match) {
+    return Number.POSITIVE_INFINITY
+  }
+
+  let [, hourText, minuteText, meridiem] = match
+  let hour = Number.parseInt(hourText, 10)
+  const minutes = Number.parseInt(minuteText, 10)
+  const pm = String(meridiem).toUpperCase() === 'PM'
+  if (hour === 12) {
+    hour = pm ? 12 : 0
+  } else if (pm) {
+    hour += 12
+  }
+  return hour * 60 + minutes
+}
+
+const getClassLocation = (course = '') => {
+  const key = String(course || 'default-course')
+  return CLASS_LOCATION_ROTATION[hashCode(key) % CLASS_LOCATION_ROTATION.length]
+}
+
+const buildNextClassSnapshot = ({ student, phase, schedulePreferences }) => {
+  const mobility = buildCampusMobilitySnapshot({ student, phase, schedulePreferences })
+  const calendar = buildCalendarModel(mobility.scheduleOptions)
+  const ranked = calendar.parsed
+    .filter((entry) => entry.mode !== 'online')
+    .map((entry) => {
+      const day = entry.days.find((item) => WEEKDAY_ORDER.includes(item)) || 'TBD'
+      const dayRank = WEEKDAY_ORDER.indexOf(day)
+      return {
+        ...entry,
+        day,
+        dayRank: dayRank === -1 ? 99 : dayRank,
+        minuteRank: parseTimeToMinutes(entry.time),
+      }
+    })
+    .sort((a, b) => (a.dayRank - b.dayRank) || (a.minuteRank - b.minuteRank))
+
+  const next = ranked[0]
+  if (!next) {
+    return {
+      name: student.status?.todaySchedule || 'Check class schedule',
+      time: schedulePreferences.earliestClassTime || 'TBD',
+      day: 'TBD',
+      location: 'Location pending',
+    }
+  }
+
+  return {
+    name: next.course,
+    time: next.time,
+    day: next.day,
+    location: getClassLocation(next.course),
+  }
+}
+
+const buildCurrentWeekSnapshot = (calendar) => {
+  const now = new Date()
+  const dayIndex = now.getDay()
+  const mondayOffset = dayIndex === 0 ? -6 : 1 - dayIndex
+  const monday = new Date(now)
+  monday.setDate(now.getDate() + mondayOffset)
+
+  const days = WEEKDAY_ORDER.map((day, index) => {
+    const date = new Date(monday)
+    date.setDate(monday.getDate() + index)
+    const dayEvents = (calendar.byDay[day] || [])
+    const firstEvent = dayEvents[0] || null
+    return {
+      day,
+      dateLabel: String(date.getDate()),
+      isToday: date.toDateString() === now.toDateString(),
+      hasEvents: dayEvents.length > 0,
+      summary: firstEvent ? `${firstEvent.time} ${firstEvent.course}` : 'Open',
+    }
+  })
+
+  return {
+    title: `Week of ${monday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`,
+    days,
+  }
+}
+
+const buildScheduleAlerts = ({ phase }) => {
+  const academicAlerts = [
+    {
+      title: 'Last day to add/drop is Friday, next week',
+      when: 'Next week',
+      detail: 'Review your schedule now so you can make changes before the deadline window closes.',
+    },
+    {
+      title: 'Advising check window opens Monday',
+      when: 'Monday',
+      detail: 'Plan a quick advisor check-in for workload balance and sequencing.',
+    },
+  ]
+
+  const enrollmentAlerts = [
+    {
+      title: 'Enrollment cart review opens in 10 days',
+      when: '10 days',
+      detail: 'Verify prerequisites and waitlist alternatives before your enrollment slot.',
+    },
+    {
+      title: phase === 'finals' ? 'Priority enrollment opens soon after finals' : 'Priority enrollment timing unchanged',
+      when: phase === 'finals' ? 'Soon' : 'On track',
+      detail: 'Keep holds clear to avoid registration blockers.',
+    },
+  ]
+
+  return {
+    academicAlerts,
+    enrollmentAlerts,
+  }
+}
+
+const getOrderedSelectedWidgets = () => {
+  const student = getStudent()
+  const selected = getSelectedWidgets()
+  const order = Array.isArray(state.iconOrderProfiles[student.id])
+    ? state.iconOrderProfiles[student.id].filter((widgetId) => Boolean(getWidget(widgetId)))
+    : []
+
+  const orderedSelection = order.filter((widgetId) => selected.includes(widgetId))
+  const missing = selected.filter((widgetId) => !orderedSelection.includes(widgetId))
+  const normalized = [...orderedSelection, ...missing]
+
+  if (normalized.length !== order.length || normalized.some((id, index) => id !== order[index])) {
+    state.iconOrderProfiles[student.id] = normalized
+    saveIconOrderStore()
+  }
+
+  return normalized
+}
+
+const setSelectedIconOrder = (iconOrder) => {
+  const student = getStudent()
+  const selected = getSelectedWidgets()
+  const normalized = iconOrder.filter((widgetId) => selected.includes(widgetId))
+  const missing = selected.filter((widgetId) => !normalized.includes(widgetId))
+  state.iconOrderProfiles[student.id] = [...normalized, ...missing]
+  saveIconOrderStore()
+}
+
+const reorderSelectedWidget = (sourceWidgetId, targetWidgetId) => {
+  if (!sourceWidgetId || !targetWidgetId || sourceWidgetId === targetWidgetId) {
+    return
+  }
+
+  const ordered = getOrderedSelectedWidgets()
+  const sourceIndex = ordered.indexOf(sourceWidgetId)
+  const targetIndex = ordered.indexOf(targetWidgetId)
+  if (sourceIndex === -1 || targetIndex === -1) {
+    return
+  }
+
+  const next = ordered.slice()
+  next.splice(sourceIndex, 1)
+  next.splice(targetIndex, 0, sourceWidgetId)
+  setSelectedIconOrder(next)
+}
+
+const getTopRowOrder = () => {
+  const student = getStudent()
+  const stored = Array.isArray(state.topRowOrderProfiles[student.id])
+    ? state.topRowOrderProfiles[student.id].filter((id) => TOP_ROW_CARD_IDS.includes(id))
+    : []
+  const missing = TOP_ROW_CARD_IDS.filter((id) => !stored.includes(id))
+  const normalized = [...stored, ...missing]
+
+  if (normalized.length !== stored.length || normalized.some((id, index) => id !== stored[index])) {
+    state.topRowOrderProfiles[student.id] = normalized
+    saveTopRowOrderStore()
+  }
+
+  return normalized
+}
+
+const setTopRowOrder = (cardOrder = []) => {
+  const student = getStudent()
+  const normalized = cardOrder.filter((id) => TOP_ROW_CARD_IDS.includes(id))
+  const missing = TOP_ROW_CARD_IDS.filter((id) => !normalized.includes(id))
+  state.topRowOrderProfiles[student.id] = [...normalized, ...missing]
+  saveTopRowOrderStore()
+}
+
+const reorderTopRowCard = (sourceCardId, targetCardId) => {
+  if (!sourceCardId || !targetCardId || sourceCardId === targetCardId) {
+    return
+  }
+
+  const ordered = getTopRowOrder()
+  const sourceIndex = ordered.indexOf(sourceCardId)
+  const targetIndex = ordered.indexOf(targetCardId)
+  if (sourceIndex === -1 || targetIndex === -1) {
+    return
+  }
+
+  const next = ordered.slice()
+  next.splice(sourceIndex, 1)
+  next.splice(targetIndex, 0, sourceCardId)
+  setTopRowOrder(next)
+}
+
+const iconBadge = (value) => {
+  if (value === null || value === undefined || value === '' || value === 0) {
+    return ''
+  }
+  const display = typeof value === 'number'
+    ? (value > 99 ? '99+' : String(value))
+    : String(value)
+  return `<span class="icon-badge icon-badge-live">${display}</span>`
+}
+
+const openWidget = (widgetId) => {
+  state.activeWidgetId = widgetId
+  state.widgetDialogOpen = false
+  if (widgetId !== 'schedule') {
+    state.scheduleTab = 'weekly'
+  }
+}
+
+const closeWidget = () => {
+  state.activeWidgetId = null
+}
+
+const openWidgetDialog = () => {
+  state.widgetDialogOpen = true
+  state.activeWidgetId = null
+}
+
+const closeWidgetDialog = () => {
+  state.widgetDialogOpen = false
+}
+
+const cssForBrand = (brand) => {
+  document.documentElement.style.setProperty('--brand-accent', brand.accent)
+  document.documentElement.style.setProperty('--brand-accent-soft', brand.accentSoft)
+  document.documentElement.style.setProperty('--brand-panel-glow', brand.panelGlow)
+  document.documentElement.style.setProperty('--theme-bg-a', brand.bgA || getTheme().vars.bgA)
+  document.documentElement.style.setProperty('--theme-bg-b', brand.bgB || getTheme().vars.bgB)
+  document.documentElement.style.setProperty('--theme-bg-c', brand.bgC || getTheme().vars.bgC)
+  document.documentElement.style.setProperty('--brand-heading-font', `'${brand.headingFont}', sans-serif`)
+  document.documentElement.style.setProperty('--brand-body-font', `'${brand.bodyFont}', sans-serif`)
+}
+
+const renderWidgetContent = ({
+  widgetId,
+  student,
+  brand,
+  phase,
+  task,
+  aiPayload,
+  visibleModules,
+  quickActions,
+  schedulePreferences,
+  priorityCards,
+  phaseQuestions,
+}) => {
+  const mobility = buildCampusMobilitySnapshot({ student, phase, schedulePreferences })
+
+  if (widgetId === 'classes') {
+    const classMessage = state.classMessageProfiles[student.id] || {
+      teacherName: 'Instructor message',
+      message: 'Please review the class plan before leaving for campus. If you need to share a file, attach it below and send a quick update to your instructor.',
+      updatedAt: 'Just now',
+      isRead: false,
+    }
+    const classAttachments = Array.isArray(state.classAttachmentProfiles[student.id]) ? state.classAttachmentProfiles[student.id] : []
+    const isMessageRead = Boolean(classMessage.isRead)
+
+    return `
+      <article class="widget-sheet-block">
+        <p class="muted">Class communication center for instructor updates and attachments.</p>
+        <div class="class-layout class-layout-single">
+          <article class="widget-pane teacher-message-pane">
+            <div class="widget-pane-head">
+              <div>
+                <h4>${escapeHtml(classMessage.teacherName)}</h4>
+                <p class="muted">${escapeHtml(classMessage.updatedAt)}</p>
+              </div>
+              <label class="instructor-read-toggle">
+                <input type="checkbox" data-action="class-message-read" ${isMessageRead ? 'checked' : ''} />
+                Read
+              </label>
+            </div>
+            <label>
+              Message
+              <textarea data-action="class-message" rows="5" placeholder="Write a message to the class...">${escapeHtml(classMessage.message)}</textarea>
+            </label>
+            <p class="muted">Autosaved for this student profile.</p>
+            ${isMessageRead ? '<button type="button" data-action="clear-class-message">Clear message</button>' : ''}
+            <div class="attachment-row">
+              <label>
+                Attach files
+                <input type="file" data-action="class-attachments" multiple />
+              </label>
+              <button type="button" data-action="clear-class-attachments">Clear attachments</button>
+            </div>
+            <div class="attachment-list">
+              ${classAttachments.length ? classAttachments.map((item) => `
+                <span class="attachment-pill">
+                  <strong>${escapeHtml(item.name)}</strong>
+                  <small>${escapeHtml(item.kind)}</small>
+                </span>
+              `).join('') : '<p class="muted">No attachments yet.</p>'}
+            </div>
+          </article>
+        </div>
+      </article>
+    `
+  }
+
+  if (widgetId === 'registration') {
+    const calendar = buildCalendarModel(mobility.scheduleOptions)
+
+    return `
+      <article class="widget-sheet-block">
+        <h3>Registration</h3>
+        <p class="muted">Plan and compare schedule options before enrollment deadlines.</p>
+        <article class="class-hero">
+          <div>
+            <p class="eyebrow">${calendar.primaryLabel}</p>
+            <h4>${calendar.primaryFit} Registration Plan</h4>
+            <p class="muted">${calendar.parsed.length} active learning blocks this week.</p>
+          </div>
+          <span class="teacher-badge">Enrollment readiness</span>
+        </article>
+
+        <div class="split">
+          <article class="widget-pane">
+            <h4>This week lineup</h4>
+            <ul class="class-outline-list">
+              ${calendar.parsed.map((entry) => `<li><strong>${entry.course}</strong><span>${entry.days.join('/')} · ${entry.time}</span></li>`).join('')}
+            </ul>
+            <p class="muted">${mobility.classNotes.join(' • ')}</p>
+          </article>
+          <article class="widget-pane">
+            <h4>Registration constraints</h4>
+            <p>Earliest: ${schedulePreferences.earliestClassTime || 'None'} · Latest: ${schedulePreferences.latestClassTime || 'None'}</p>
+            <p>Excluded days: ${(schedulePreferences.excludedDays || []).join(', ') || 'None'}</p>
+            <p>Modalities: ${(schedulePreferences.preferredModalities || []).join(', ') || 'Any'}</p>
+          </article>
+        </div>
+
+        <div class="card-grid">
+          ${mobility.scheduleOptions.slice(0, 3).map((option) => `
+            <article class="card">
+              <h4>${option.label} · ${option.fit}</h4>
+              <p>${option.classes.join(' • ')}</p>
+              <span>${option.restrictionOutcome}</span>
+            </article>
+          `).join('')}
+        </div>
+      </article>
+    `
+  }
+
+  if (widgetId === 'traffic') {
+    return `
+      <article class="widget-sheet-block">
+        <h3>Local traffic</h3>
+        <p class="muted">Pitt/Oakland traffic tends to tighten around class changes and event windows.</p>
+        <div class="alert-list">
+          ${mobility.trafficAlerts.map((item) => `
+            <article class="alert-card">
+              <div class="alert-row">
+                <h4>${item.title}</h4>
+                <span class="severity-pill severity-${item.severity}">${item.severity}</span>
+              </div>
+              <p>${item.detail}</p>
+              <span>${item.action}</span>
+            </article>
+          `).join('')}
+        </div>
+      </article>
+    `
+  }
+
+  if (widgetId === 'transit') {
+    return `
+      <article class="widget-sheet-block">
+        <h3>Local transit issues</h3>
+        <p class="muted">Transit updates and shuttle friction that can affect getting to class on time.</p>
+        <div class="alert-list">
+          ${mobility.transitIssues.map((item) => `
+            <article class="alert-card">
+              <div class="alert-row">
+                <h4>${item.title}</h4>
+                <span class="severity-pill severity-${item.severity}">${item.severity}</span>
+              </div>
+              <p>${item.detail}</p>
+            </article>
+          `).join('')}
+        </div>
+      </article>
+    `
+  }
+
+  if (widgetId === 'busmap') {
+    return `
+      <article class="widget-sheet-block">
+        <h3>BusMap links</h3>
+        <p class="muted">Quick links for campus transit and parking routing.</p>
+        <div class="link-grid">
+          ${mobility.busMapLinks.map((item) => `
+            <a class="link-card" href="${item.href}" target="_blank" rel="noreferrer">
+              <strong>${item.label}</strong>
+              <span>${item.note}</span>
+            </a>
+          `).join('')}
+        </div>
+        <article class="widget-pane">
+          <h4>Best time to check</h4>
+          <p>Check BusMap before class transitions, shuttle departures, or leaving campus for a commute block.</p>
+        </article>
+      </article>
+    `
+  }
+
+  if (widgetId === 'safety') {
+    const rideRoute = buildLogMapChannelsViewModel({ student, phase, intent: 'ride_assist' })
+    const emergencyRoute = buildLogMapChannelsViewModel({ student, phase, intent: 'emergency_report' })
+
+    return `
+      <article class="widget-sheet-block">
+        <h3>Safety</h3>
+        <p class="muted">Immediate safety shortcuts for campus travel and urgent reporting.</p>
+        <div class="safety-actions">
+          <button type="button" class="safety-action" data-action="safety-ride">Ask for a ride</button>
+          <button type="button" class="safety-action emergency" data-action="safety-emergency">Report an emergency</button>
+        </div>
+        <article class="widget-pane">
+          <h4>Quick guidance</h4>
+          <p>Use ride assist when walking conditions, weather, or route timing feel unsafe. Use emergency reporting for immediate threats and active incidents.</p>
+          <p class="muted">${state.safetyNotice || 'No active safety request yet.'}</p>
+        </article>
+        <div class="card-grid">
+          <article class="card">
+            <h4>Ride channels</h4>
+            <p>${rideRoute.response.channelEvents.map((item) => `${item.channel}: ${item.status}`).join(' · ')}</p>
+            <span>${rideRoute.operationLabel}</span>
+          </article>
+          <article class="card">
+            <h4>Emergency channels</h4>
+            <p>${emergencyRoute.response.channelEvents.map((item) => `${item.channel}: ${item.status}`).join(' · ')}</p>
+            <span>${emergencyRoute.operationLabel}</span>
+          </article>
+        </div>
+      </article>
+    `
+  }
+
+  if (widgetId === 'profile') {
+    return `
+      <article class="widget-sheet-block">
+        <h3>Profile and brand</h3>
+        <label>
+          Student profile
+          <select data-control="studentId">
+            ${studentCandidates.map((user) => `<option value="${user.id}" ${user.id === student.id ? 'selected' : ''}>${user.name} · ${user.persona}</option>`).join('')}
+          </select>
+        </label>
+        <div class="field-row">
+          <label>
+            Accent color
+            <input type="color" data-control="accent" value="${toHex(brand.accent)}" />
+          </label>
+          <label>
+            Soft accent
+            <input type="color" data-control="accentSoft" value="${toHex(brand.accentSoft)}" />
+          </label>
+        </div>
+        <label>
+          Motto
+          <input type="text" data-control="motto" value="${escapeHtml(brand.motto)}" />
+        </label>
+        <label>
+          Heading font
+          <select data-control="headingFont">
+            ${['Space Grotesk', 'Sora', 'Plus Jakarta Sans'].map((font) => `<option value="${font}" ${brand.headingFont === font ? 'selected' : ''}>${font}</option>`).join('')}
+          </select>
+        </label>
+        <label>
+          Body font
+          <select data-control="bodyFont">
+            ${['IBM Plex Sans', 'Public Sans', 'Manrope'].map((font) => `<option value="${font}" ${brand.bodyFont === font ? 'selected' : ''}>${font}</option>`).join('')}
+          </select>
+        </label>
+        <button data-action="reset-brand" type="button">Reset brand for this student</button>
+        <p class="muted">Branding contract: ${portalBranding.surface} · ${portalBranding.sharedConfigPackage}</p>
+      </article>
+    `
+  }
+
+  if (widgetId === 'status') {
+    return `
+      <article class="widget-sheet-block">
+        <h3>Live status</h3>
+        <label>
+          Academic phase focus
+          <select data-action="phase-focus">
+            <option value="auto" ${state.phaseOverride === 'auto' ? 'selected' : ''}>Auto detect</option>
+            ${PHASE_ORDER.map((item) => `<option value="${item}" ${state.phaseOverride === item ? 'selected' : ''}>${PHASE_LABELS[item]}</option>`).join('')}
+          </select>
+        </label>
+        <div class="metric-grid">
+          <div class="metric"><strong>${student.status?.activeHolds ?? 0}</strong><span>Holds</span></div>
+          <div class="metric"><strong>${student.status?.waitlistOffers ?? 0}</strong><span>Waitlist</span></div>
+          <div class="metric"><strong>${student.status?.openTasks ?? 0}</strong><span>Tasks</span></div>
+          <div class="metric"><strong>${student.status?.financialAid || 'n/a'}</strong><span>Aid</span></div>
+        </div>
+        <p class="phase-pill">Focus: ${PHASE_LABELS[phase]}</p>
+        <p class="muted">${student.status?.todaySchedule || 'No schedule signal'}.</p>
+        <p class="muted">Route: ${task} · Modules: ${visibleModules.join(', ') || 'none'}.</p>
+      </article>
+    `
+  }
+
+  if (widgetId === 'priorities') {
+    return `
+      <article class="widget-sheet-block">
+        <h3>What matters now</h3>
+        <div class="priority-band">
+          ${priorityCards.map((card) => `
+            <article class="priority-card">
+              <h4>${card.title}</h4>
+              <p>${card.why}</p>
+              <span>${card.actions}</span>
+            </article>
+          `).join('')}
+        </div>
+      </article>
+    `
+  }
+
+  if (widgetId === 'schedule') {
+    const calendar = buildCalendarModel(mobility.scheduleOptions)
+    const now = new Date()
+    const monthLabel = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    const scheduleAlerts = buildScheduleAlerts({ phase })
+    const isAlertsTab = state.scheduleTab === 'alerts'
+
+    return `
+      <article class="widget-sheet-block">
+        <h3>Schedule Calendar</h3>
+        <div class="schedule-tabs" role="tablist" aria-label="Schedule views">
+          <button type="button" class="schedule-tab ${!isAlertsTab ? 'active' : ''}" data-action="schedule-tab" data-tab="weekly" role="tab" aria-selected="${!isAlertsTab ? 'true' : 'false'}">Weekly schedule</button>
+          <button type="button" class="schedule-tab ${isAlertsTab ? 'active' : ''}" data-action="schedule-tab" data-tab="alerts" role="tab" aria-selected="${isAlertsTab ? 'true' : 'false'}">Calendar alerts</button>
+        </div>
+
+        ${isAlertsTab ? `
+          <div class="split">
+            <article class="widget-pane">
+              <h4>Academic calendar alerts</h4>
+              <div class="alert-list">
+                ${scheduleAlerts.academicAlerts.map((item) => `
+                  <article class="alert-card">
+                    <div class="alert-row">
+                      <h4>${item.title}</h4>
+                      <span class="severity-pill severity-moderate">${item.when}</span>
+                    </div>
+                    <p>${item.detail}</p>
+                  </article>
+                `).join('')}
+              </div>
+            </article>
+            <article class="widget-pane">
+              <h4>Enrollment calendar alerts</h4>
+              <div class="alert-list">
+                ${scheduleAlerts.enrollmentAlerts.map((item) => `
+                  <article class="alert-card">
+                    <div class="alert-row">
+                      <h4>${item.title}</h4>
+                      <span class="severity-pill severity-watch">${item.when}</span>
+                    </div>
+                    <p>${item.detail}</p>
+                  </article>
+                `).join('')}
+              </div>
+            </article>
+          </div>
+        ` : `
+          <article class="schedule-calendar">
+            <div class="calendar-head">
+              <h4>${monthLabel}</h4>
+              <span class="phase-pill">${calendar.primaryLabel}</span>
+            </div>
+            <div class="calendar-grid">
+              ${WEEKDAY_ORDER.map((day) => `
+                <article class="calendar-day">
+                  <header>${day}</header>
+                  <div class="day-events">
+                    ${(calendar.byDay[day] || []).length
+                      ? (calendar.byDay[day] || []).map((event) => `<span class="event-chip">${event.time} · ${event.course}</span>`).join('')
+                      : '<span class="event-chip empty">Open</span>'}
+                  </div>
+                </article>
+              `).join('')}
+            </div>
+            <div class="calendar-async">
+              <h4>Async</h4>
+              <div class="day-events">
+                ${(calendar.byDay.Async || []).length
+                  ? (calendar.byDay.Async || []).map((event) => `<span class="event-chip">${event.course}</span>`).join('')
+                  : '<span class="event-chip empty">No async courses</span>'}
+              </div>
+            </div>
+          </article>
+
+          <div class="card-grid compact">
+            ${schedulingModel.classTypes.slice(0, 2).map((type) => `<article class="card"><h4>${type.label}</h4><p>${type.description}</p></article>`).join('')}
+          </div>
+        `}
+      </article>
+    `
+  }
+
+  if (widgetId === 'finance-records') {
+    return `
+      <article class="widget-sheet-block">
+        <h3>Money and records</h3>
+        <div class="split">
+          <article class="widget-pane">
+            <h4>Funding paths</h4>
+            <ul>${financeModel.fundingSources.map((item) => `<li><strong>${item.label}</strong>: ${item.description}</li>`).join('')}</ul>
+            <p class="muted">Methods: ${financeModel.paymentMethods.join(', ')}.</p>
+          </article>
+          <article class="widget-pane">
+            <h4>Records queues</h4>
+            <ul>${recordsWorkspaceModel.recordQueues.slice(0, 3).map((item) => `<li>${item}</li>`).join('')}</ul>
+          </article>
+        </div>
+      </article>
+    `
+  }
+
+  if (widgetId === 'support-ai') {
+    const ticketDraft = getSupportTicketDraft({ student, phase })
+    const queueOptions = supportWorkspaceModel.supportQueues || []
+    const jiraConfig = getJiraRuntimeConfig()
+    const ticketResult = state.supportTicketResultProfiles[student.id] || null
+    const routeEvents = ticketResult?.logmapRoute?.response?.channelEvents || []
+    const routeSummary = routeEvents.length
+      ? routeEvents.map((item) => `${item.channel}: ${item.status}`).join(' | ')
+      : ''
+    const payloadPreview = ticketResult?.request || buildJiraIssuePayload({
+      projectKey: ticketDraft.projectKey,
+      issueType: ticketDraft.issueType,
+      summary: ticketDraft.summary,
+      priority: ticketDraft.priority,
+      description: ticketDraft.description,
+      labels: String(ticketDraft.labels || '')
+        .split(',')
+        .map((label) => label.trim().toLowerCase())
+        .filter(Boolean),
+      incident: {
+        title: ticketDraft.summary,
+        summary: ticketDraft.description,
+        status: 'Open',
+      },
+    })
+
+    return `
+      <article class="widget-sheet-block">
+        <h3>Support ticket intake</h3>
+        <div class="split">
+          <article class="widget-pane">
+            <h4>Create ticket</h4>
+            <label>
+              Project key
+              <input type="text" data-action="support-ticket-field" data-field="projectKey" value="${escapeHtml(ticketDraft.projectKey)}" placeholder="PITT" />
+            </label>
+            <label>
+              Issue type
+              <select data-action="support-ticket-field" data-field="issueType">
+                ${['Task', 'Bug', 'Story', 'Incident'].map((item) => `<option value="${item}" ${ticketDraft.issueType === item ? 'selected' : ''}>${item}</option>`).join('')}
+              </select>
+            </label>
+            <label>
+              Queue / owner
+              <select data-action="support-ticket-field" data-field="queue">
+                ${queueOptions.map((item) => `<option value="${escapeHtml(item)}" ${ticketDraft.queue === item ? 'selected' : ''}>${escapeHtml(item)}</option>`).join('')}
+              </select>
+            </label>
+            <label>
+              Priority
+              <select data-action="support-ticket-field" data-field="priority">
+                ${['Low', 'Medium', 'High', 'Highest'].map((item) => `<option value="${item}" ${ticketDraft.priority === item ? 'selected' : ''}>${item}</option>`).join('')}
+              </select>
+            </label>
+            <label>
+              Summary
+              <input type="text" data-action="support-ticket-field" data-field="summary" value="${escapeHtml(ticketDraft.summary)}" placeholder="Short ticket summary" />
+            </label>
+            <label>
+              Description
+              <textarea data-action="support-ticket-field" data-field="description" rows="4" placeholder="Describe the support issue">${escapeHtml(ticketDraft.description)}</textarea>
+            </label>
+            <label>
+              Labels (comma separated)
+              <input type="text" data-action="support-ticket-field" data-field="labels" value="${escapeHtml(ticketDraft.labels)}" placeholder="student-support, registration" />
+            </label>
+            <button type="button" data-action="support-ticket-create">Create ticket via LogMap + Jira scaffold</button>
+          </article>
+          <article class="widget-pane">
+            <h4>Jira scaffold</h4>
+            <p class="muted">Mode: ${jiraConfig.mode === 'live' ? 'Live-ready' : 'Mock'} · Endpoint: ${escapeHtml(jiraConfig.endpoint)}</p>
+            ${ticketResult
+              ? `<p><strong>${escapeHtml(ticketResult.issueKey)}</strong> · ${escapeHtml(ticketResult.createdAt)}</p><p class="muted">${escapeHtml(ticketResult.status)}</p>`
+              : '<p class="muted">Submit the form to generate a scaffolded Jira ticket payload.</p>'}
+            ${routeSummary ? `<p class="muted">LogMap route: ${escapeHtml(routeSummary)} · ETA: ${escapeHtml(ticketResult.routeEta || 'Pending')}</p>` : ''}
+            <label>
+              Payload preview
+              <textarea rows="10" readonly>${escapeHtml(JSON.stringify(payloadPreview, null, 2))}</textarea>
+            </label>
+            <p class="muted">Scaffold flow: logmap-channels routing + Jira issue payload generation. Connect submit to your backend endpoint to create real Jira issues.</p>
+          </article>
+        </div>
+      </article>
+    `
+  }
+
+  if (widgetId === 'messages') {
+    const rows = buildMessageInboxRows({ student, phase })
+    const totalUnread = rows.reduce((sum, row) => sum + Number(row.unread || 0), 0)
+
+    return `
+      <article class="widget-sheet-block">
+        <h3>Messages</h3>
+        <p class="muted">${totalUnread} new item${totalUnread === 1 ? '' : 's'} across key channels.</p>
+        <div class="message-thread" role="list" aria-label="Message thread">
+          ${rows.map((row) => `
+            <article class="sms-message message-channel-${row.id} ${row.urgent ? 'is-urgent' : ''} ${row.isNew ? 'is-new' : ''}" role="listitem">
+              <header class="sms-meta">
+                <span class="sms-source">${row.source}</span>
+                <span class="sms-time">${row.sentAt}</span>
+              </header>
+              <div class="sms-bubble">
+                <h4>${row.subject}</h4>
+                <p>${row.preview}</p>
+              </div>
+              <div class="sms-flags">
+                ${row.urgent ? '<span class="message-star" aria-label="Urgent sender">★ Urgent</span>' : ''}
+                <span class="sms-state ${row.isNew ? 'is-new' : 'is-read'}">${row.isNew ? 'New' : 'Read'}</span>
+                <span class="sms-state ${row.unread > 0 ? 'has-unread' : 'no-unread'}">${row.unread > 0 ? `${row.unread} unread` : '0 unread'}</span>
+              </div>
+            </article>
+          `).join('')}
+        </div>
+      </article>
+    `
+  }
+
+  if (widgetId === 'ask-ai') {
+    return `
+      <article class="widget-sheet-block">
+        <h3>Ask AI</h3>
+        <div class="split">
+          <article class="widget-pane">
+            <label>
+              Student question
+              <input type="text" data-action="ai-question" value="${escapeHtml(state.aiQuestion)}" placeholder="Ask about finals, classes, location, peer access, menu, registration..." />
+            </label>
+            <div class="chips selector-grid">
+              ${phaseQuestions.map((question) => `<button type="button" data-action="ai-suggest" data-question="${escapeHtml(question)}">${question}</button>`).join('')}
+            </div>
+            <button type="button" data-action="ask-ai">Ask AI</button>
+          </article>
+          <article class="widget-pane">
+            <h4>AI guidance</h4>
+            <p>${state.aiAnswer ? escapeHtml(state.aiAnswer) : `Ask a question for ${PHASE_LABELS[phase].toLowerCase()} guidance.`}</p>
+            <p class="muted">Channels: UI + AI + search · Route: ${task}.</p>
+          </article>
+        </div>
+      </article>
+    `
+  }
+
+  const widget = getWidget(widgetId)
+  const widgetLabel = widget?.label || 'Widget'
+  const topActions = (quickActions || []).slice(0, 3)
+
+  return `
+    <article class="widget-sheet-block">
+      <h3>${escapeHtml(widgetLabel)} shell</h3>
+      <p class="muted">Scaffolded surface for ${escapeHtml(widgetLabel.toLowerCase())}. Add feature-specific controls in this shell.</p>
+      <div class="split">
+        <article class="widget-pane">
+          <h4>Current context</h4>
+          <p>Student: ${escapeHtml(student.name)} · Phase: ${escapeHtml(PHASE_LABELS[phase])}</p>
+          <p>Route: ${escapeHtml(task)}</p>
+          <p class="muted">Visible modules: ${escapeHtml((visibleModules || []).join(', ') || 'None')}</p>
+        </article>
+        <article class="widget-pane">
+          <h4>Suggested next actions</h4>
+          <ul>
+            ${(topActions.length ? topActions : ['Define widget inputs', 'Define output cards', 'Add workflow event handlers']).map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
+          </ul>
+        </article>
+      </div>
+      <p class="muted">AI context available: ${escapeHtml(aiPayload?.task || task)}.</p>
+    </article>
+  `
+}
+
+const render = () => {
+  const student = getStudent()
+  const brand = getBrand()
+  const phase = resolveAcademicPhase()
+  const task = deriveAIRouterTaskForStudent(student)
+  const aiPayload = buildSampleStudentAIRouterPayload(student, { task })
+  const visibleModules = aiPayload.context.visibleModules || []
+  const quickActions = aiPayload.context.allowedActions || []
+  const roleTags = (student.roles || []).map((role) => roleProfiles[role]?.label || role)
+  const schedulePreferences = student.schedulePreferences || {}
+  const priorityCards = buildPriorityCards({ student, phase })
+  const phaseQuestions = buildPhaseQuestionSuggestions(phase)
+  const portalChannelRoute = buildLogMapChannelsViewModel({ student, phase, intent: 'portal_ai', question: state.aiQuestion })
+  const weather = buildWeatherSnapshot(phase)
+  const nextClass = buildNextClassSnapshot({ student, phase, schedulePreferences })
+  const mobility = buildCampusMobilitySnapshot({ student, phase, schedulePreferences })
+  const scheduleCalendar = buildCalendarModel(mobility.scheduleOptions)
+  const scheduleWeek = buildCurrentWeekSnapshot(scheduleCalendar)
+  const topRowOrder = getTopRowOrder()
+  const selectedWidgetIds = getOrderedSelectedWidgets()
+  const iconWidgets = selectedWidgetIds.map((widgetId) => getWidget(widgetId)).filter(Boolean)
+  const homeIconWidgets = iconWidgets
+  const activeWidget = state.activeWidgetId ? getWidget(state.activeWidgetId) : null
+  const brandCarouselOptions = state.brandCarouselOptions
+  const activeBackground = brand.brandingBackgroundUrl
+  const theme = getTheme()
+
+  applyTheme()
+  applyBackground(brand)
+  cssForBrand(brand)
+
+  const topRowCards = {
+    weather: `
+      <article class="weather-card weather-widget top-draggable-card" data-top-card-id="weather" draggable="true">
+        <div class="weather-widget-head">
+          <div>
+            <p>${weather.location}</p>
+            <span>${weather.condition}</span>
+          </div>
+          <strong>${weather.temperature}</strong>
+        </div>
+        <p class="weather-widget-summary">${weather.summary}</p>
+        <div class="weather-widget-meta">
+          <span>H: ${weather.high} at ${weather.highAt}</span>
+          <span>L: ${weather.low} at ${weather.lowAt}</span>
+        </div>
+        <div class="weather-widget-meta weather-widget-meta-precip">
+          <span>Wind ${weather.wind}</span>
+          <span>Precip: ${weather.precipByTime.join(' · ')}</span>
+        </div>
+        <div class="weather-widget-forecast">
+          ${weather.forecast.map((item) => `<span>${item}</span>`).join('')}
+        </div>
+      </article>
+    `,
+    classes: `
+      <button type="button" class="weather-card accent class-widget-card top-draggable-card" data-action="open-widget-card" data-widget-id="classes" data-top-card-id="classes" draggable="true">
+        <p>Next class</p>
+        <strong>${escapeHtml(nextClass.name)}</strong>
+        <span>${escapeHtml(nextClass.day)} · ${escapeHtml(nextClass.time)}</span>
+        <span>${escapeHtml(nextClass.location)}</span>
+      </button>
+    `,
+    schedule: `
+      <button type="button" class="weather-card schedule-widget-card top-draggable-card" data-action="open-widget-card" data-widget-id="schedule" data-top-card-id="schedule" draggable="true">
+        <div class="schedule-widget-head">
+          <p>Schedule</p>
+          <span>${escapeHtml(scheduleWeek.title)}</span>
+        </div>
+        <strong>${escapeHtml(nextClass.name)}</strong>
+        <span class="schedule-widget-next">${escapeHtml(nextClass.day)} · ${escapeHtml(nextClass.time)} · ${escapeHtml(nextClass.location)}</span>
+        <div class="schedule-widget-week" role="presentation">
+          ${scheduleWeek.days.map((day) => `
+            <span class="schedule-weekday ${day.isToday ? 'is-today' : ''} ${day.hasEvents ? 'has-events' : ''}" title="${escapeHtml(day.summary)}">
+              <small>${day.day.slice(0, 1)}</small>
+              <strong>${day.dateLabel}</strong>
+            </span>
+          `).join('')}
+        </div>
+      </button>
+    `,
+  }
+
+  app.innerHTML = `
+    <div class="portal-shell">
+      <header class="hero-panel widget">
+        <div>
+          <p class="eyebrow">${portalBranding.schoolNickname || portalBranding.schoolName || 'University of Pittsburgh'} · ${studentPortalDefaults.navigation.homeRoute}</p>
+          <h1>${student.name}</h1>
+          <p class="subline">${portalBranding.schoolName || 'University of Pittsburgh'}</p>
+          <div class="chips">${roleTags.map((label) => `<span class="chip">${label}</span>`).join('')}</div>
+        </div>
+        <div class="hero-actions">
+          <label>
+            <select data-action="theme-switcher" aria-label="Portal color theme">
+              ${THEME_REGISTRY.map((item) => `<option value="${item.id}" ${state.themeId === item.id ? 'selected' : ''}>${item.label}</option>`).join('')}
+            </select>
+          </label>
+          <button type="button" class="menu-button" data-action="open-widget-dialog" aria-label="Open widget selector">☰</button>
+        </div>
+      </header>
+
+      <section class="home-screen widget" data-home-screen>
+        <div class="home-top-row">
+          ${topRowOrder.map((cardId) => topRowCards[cardId] || '').join('')}
+        </div>
+        <div class="icon-grid">
+          ${homeIconWidgets.map((widget) => {
+            const badge = getWidgetBadge(widget.id, { student, priorityCards, phaseQuestions })
+            return `
+              <button type="button" class="app-icon" data-action="open-widget" data-widget-id="${widget.id}" data-drag-widget-id="${widget.id}" draggable="true">
+                <span class="icon-tile"><span class="icon-glyph">${iconSvg(widget.glyph)}</span>${iconBadge(badge)}</span>
+                <span class="icon-label">${widget.label}</span>
+              </button>
+            `
+          }).join('')}
+        </div>
+        <article class="portal-ai-surface" aria-label="Portal AI interface">
+          <div class="portal-ai-head">
+            <h3>Portal AI</h3>
+          </div>
+          <label class="portal-ai-label">
+            Ask across classes, transit, support, and records
+            <div class="portal-ai-entry">
+              <input
+                type="text"
+                data-action="portal-ai-question"
+                value="${escapeHtml(state.aiQuestion)}"
+                placeholder="LogMap channels: ask anything or say 'brand steelers'"
+              />
+              <button type="button" data-action="portal-ai-submit">Ask AI</button>
+            </div>
+          </label>
+          <div class="portal-ai-row">
+            ${state.portalAiAnswer ? `<span class="muted">${escapeHtml(state.portalAiAnswer)}</span>` : ''}
+          </div>
+        </article>
+      </section>
+
+      ${activeWidget ? `
+        <section class="widget-overlay" data-action="close-widget-overlay">
+          <div class="widget-sheet widget" role="dialog" aria-modal="true" aria-label="${activeWidget.label}">
+            <header class="widget-sheet-head">
+              <h2>${activeWidget.label}</h2>
+              <button type="button" data-action="close-widget">Close</button>
+            </header>
+            ${renderWidgetContent({
+              widgetId: activeWidget.id,
+              student,
+              brand,
+              phase,
+              task,
+              aiPayload,
+              visibleModules,
+              quickActions,
+              schedulePreferences,
+              priorityCards,
+              phaseQuestions,
+            })}
+          </div>
+        </section>
+      ` : ''}
+
+      ${state.widgetDialogOpen ? `
+        <section class="widget-overlay" data-action="close-widget-dialog-overlay">
+          <div class="widget-dialog widget" role="dialog" aria-modal="true" aria-label="Widget selector dialog">
+            <header class="widget-sheet-head">
+              <h2>Widget selector</h2>
+              <button type="button" data-action="close-widget-dialog">Done</button>
+            </header>
+            <p class="muted">Choose widgets shown as home-screen icons.</p>
+            <div class="selector-grid">
+              ${WIDGET_REGISTRY.map((widget) => {
+                const selected = selectedWidgetIds.includes(widget.id)
+                return `<button type="button" data-action="toggle-widget" data-widget-id="${widget.id}" class="registry-pill ${selected ? 'selected' : ''}">${selected ? '✓ ' : ''}${widget.label}</button>`
+              }).join('')}
+            </div>
+            <div class="selector-footer">
+              <p class="muted">Selected: ${selectedWidgetIds.length} widget(s)</p>
+              <button type="button" data-action="reset-widgets">Reset default widgets</button>
+            </div>
+          </div>
+        </section>
+      ` : ''}
+
+      ${state.brandCarouselOpen ? `
+        <section class="widget-overlay" data-action="close-brand-carousel-overlay">
+          <div class="widget-dialog widget brand-carousel" role="dialog" aria-modal="true" aria-label="Brand image carousel">
+            <header class="widget-sheet-head">
+              <h2>Brand image carousel</h2>
+              <button type="button" data-action="close-brand-carousel">Close</button>
+            </header>
+            <p class="muted">Pick a background image for ${escapeHtml(state.brandCarouselDomain)}.</p>
+            <div class="brand-carousel-grid">
+              ${brandCarouselOptions.map((item) => {
+                const selected = activeBackground === item.url
+                return `
+                  <button
+                    type="button"
+                    class="brand-carousel-card ${selected ? 'selected' : ''}"
+                    data-action="choose-brand-image"
+                    data-image-url="${escapeHtml(item.url)}"
+                    aria-pressed="${selected ? 'true' : 'false'}"
+                  >
+                    <span class="brand-carousel-preview" style="background-image: url('${escapeHtml(item.url)}')"></span>
+                    <strong>${escapeHtml(item.label)}</strong>
+                  </button>
+                `
+              }).join('')}
+            </div>
+          </div>
+        </section>
+      ` : ''}
+    </div>
+  `
+
+  bind()
+}
+
+const toHex = (cssColor) => {
+  const context = document.createElement('canvas').getContext('2d')
+  if (!context) {
+    return '#0ea5a6'
+  }
+  context.fillStyle = cssColor
+  const normalized = context.fillStyle
+  if (normalized.startsWith('#')) {
+    return normalized.length === 4
+      ? `#${normalized[1]}${normalized[1]}${normalized[2]}${normalized[2]}${normalized[3]}${normalized[3]}`
+      : normalized
+  }
+  const rgbMatch = normalized.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/i)
+  if (rgbMatch) {
+    const channels = rgbMatch.slice(1).map((value) => Number.parseInt(value, 10).toString(16).padStart(2, '0'))
+    return `#${channels.join('')}`
+  }
+  return '#0ea5a6'
+}
+
+const bind = () => {
+  let longPressTimer = null
+  let draggingWidgetId = null
+  let draggingTopCardId = null
+  let suppressIconClick = false
+  let suppressTopCardClick = false
+
+  document.querySelectorAll('[data-control]').forEach((control) => {
+    const key = control.dataset.control
+    if (!key) {
+      return
+    }
+
+    control.addEventListener('input', (event) => {
+      if (key === 'studentId') {
+        state.studentId = event.target.value
+        state.activeWidgetId = null
+        render()
+        return
+      }
+
+      setBrand({ [key]: event.target.value })
+      render()
+    })
+
+    control.addEventListener('change', (event) => {
+      if (key === 'studentId') {
+        state.studentId = event.target.value
+        state.activeWidgetId = null
+        render()
+        return
+      }
+
+      setBrand({ [key]: event.target.value })
+      render()
+    })
+  })
+
+  document.querySelector('[data-action="reset-brand"]')?.addEventListener('click', () => {
+    const student = getStudent()
+    delete state.brandProfiles[student.id]
+    delete state.brandSourceProfiles[student.id]
+    saveStore()
+    saveBrandSourceStore()
+    render()
+  })
+
+  document.querySelectorAll('[data-action="toggle-widget"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const widgetId = button.dataset.widgetId
+      if (!widgetId) {
+        return
+      }
+      toggleWidgetSelection(widgetId)
+      state.activeWidgetId = null
+      render()
+    })
+  })
+
+  document.querySelector('[data-action="reset-widgets"]')?.addEventListener('click', () => {
+    setSelectedWidgets(DEFAULT_WIDGETS)
+    setSelectedIconOrder(DEFAULT_WIDGETS)
+    render()
+  })
+
+  document.querySelector('[data-action="phase-focus"]')?.addEventListener('change', (event) => {
+    state.phaseOverride = event.target.value
+    render()
+  })
+
+  document.querySelectorAll('[data-action="schedule-tab"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const tab = button.dataset.tab
+      if (!tab || (tab !== 'weekly' && tab !== 'alerts')) {
+        return
+      }
+      state.scheduleTab = tab
+      render()
+    })
+  })
+
+  document.querySelector('[data-action="class-message"]')?.addEventListener('input', (event) => {
+    const student = getStudent()
+    const existing = state.classMessageProfiles[student.id] || {}
+    state.classMessageProfiles[student.id] = {
+      ...existing,
+      teacherName: existing.teacherName || 'Instructor message',
+      message: event.target.value,
+      updatedAt: 'Just now',
+      isRead: false,
+    }
+    saveClassMessageStore()
+  })
+
+  document.querySelector('[data-action="class-message-read"]')?.addEventListener('change', (event) => {
+    const student = getStudent()
+    const existing = state.classMessageProfiles[student.id] || {
+      teacherName: 'Instructor message',
+      message: '',
+      updatedAt: 'Just now',
+    }
+    state.classMessageProfiles[student.id] = {
+      ...existing,
+      isRead: Boolean(event.target.checked),
+      updatedAt: event.target.checked ? 'Marked as read' : (existing.updatedAt || 'Just now'),
+    }
+    saveClassMessageStore()
+    render()
+  })
+
+  document.querySelector('[data-action="clear-class-message"]')?.addEventListener('click', () => {
+    const student = getStudent()
+    const existing = state.classMessageProfiles[student.id] || {
+      teacherName: 'Instructor message',
+      message: '',
+    }
+    state.classMessageProfiles[student.id] = {
+      ...existing,
+      message: '',
+      isRead: false,
+      updatedAt: 'Cleared',
+    }
+    saveClassMessageStore()
+    render()
+  })
+
+  document.querySelector('[data-action="class-attachments"]')?.addEventListener('change', (event) => {
+    const student = getStudent()
+    const files = Array.from(event.target.files || [])
+    state.classAttachmentProfiles[student.id] = files.map((file) => ({
+      name: file.name,
+      kind: file.type || 'file',
+      size: file.size,
+    }))
+    saveClassAttachmentStore()
+    render()
+  })
+
+  document.querySelector('[data-action="clear-class-attachments"]')?.addEventListener('click', () => {
+    const student = getStudent()
+    delete state.classAttachmentProfiles[student.id]
+    saveClassAttachmentStore()
+    render()
+  })
+
+  document.querySelectorAll('[data-action="support-ticket-field"]').forEach((field) => {
+    const eventName = field.tagName.toLowerCase() === 'select' ? 'change' : 'input'
+    field.addEventListener(eventName, (event) => {
+      const student = getStudent()
+      const key = event.target.dataset.field
+      if (!key) {
+        return
+      }
+      setSupportTicketDraftField({
+        studentId: student.id,
+        field: key,
+        value: event.target.value,
+      })
+    })
+  })
+
+  document.querySelector('[data-action="support-ticket-create"]')?.addEventListener('click', () => {
+    const student = getStudent()
+    const phase = resolveAcademicPhase()
+    const ticket = createSupportTicketScaffold({ student, phase })
+    state.portalAiAnswer = `Support ticket scaffold ${ticket.issueKey} created via logmap-channels.`
+    state.aiAnswer = state.portalAiAnswer
+    render()
+  })
+
+  document.querySelector('[data-action="ai-question"]')?.addEventListener('input', (event) => {
+    state.aiQuestion = event.target.value
+  })
+
+  document.querySelectorAll('[data-action="ai-suggest"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      state.aiQuestion = button.dataset.question || ''
+      render()
+    })
+  })
+
+  document.querySelector('[data-action="ask-ai"]')?.addEventListener('click', () => {
+    const brandingUpdate = applyBrandingSourceFromAI(state.aiQuestion)
+    if (brandingUpdate) {
+      state.aiAnswer = brandingUpdate
+      state.portalAiAnswer = brandingUpdate
+      render()
+      return
+    }
+
+    const student = getStudent()
+    const phase = resolveAcademicPhase()
+    const task = deriveAIRouterTaskForStudent(student)
+    const aiPayload = buildSampleStudentAIRouterPayload(student, { task })
+    state.aiAnswer = answerQuestionWithContext({
+      question: state.aiQuestion,
+      student,
+      phase,
+      aiPayload,
+    })
+    state.portalAiAnswer = state.aiAnswer
+    render()
+  })
+
+  document.querySelector('[data-action="portal-ai-question"]')?.addEventListener('input', (event) => {
+    state.aiQuestion = event.target.value
+  })
+
+  document.querySelector('[data-action="portal-ai-question"]')?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.shiftKey) {
+      return
+    }
+    event.preventDefault()
+    document.querySelector('[data-action="portal-ai-submit"]')?.click()
+  })
+
+  document.querySelectorAll('[data-action="portal-ai-suggest"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      state.aiQuestion = button.dataset.question || ''
+      render()
+    })
+  })
+
+  document.querySelector('[data-action="portal-ai-submit"]')?.addEventListener('click', () => {
+    const brandingUpdate = applyBrandingSourceFromAI(state.aiQuestion)
+    if (brandingUpdate) {
+      state.portalAiAnswer = brandingUpdate
+      state.aiAnswer = brandingUpdate
+      render()
+      return
+    }
+
+    const student = getStudent()
+    const phase = resolveAcademicPhase()
+    const task = deriveAIRouterTaskForStudent(student)
+    const aiPayload = buildSampleStudentAIRouterPayload(student, { task })
+    const channelRoute = buildLogMapChannelsViewModel({ student, phase, intent: 'portal_ai', question: state.aiQuestion })
+    const routeTrail = channelRoute.response.channelEvents.map((item) => item.channel).join(' -> ')
+    state.portalAiAnswer = answerQuestionWithContext({
+      question: state.aiQuestion,
+      student,
+      phase,
+      aiPayload,
+    })
+    state.portalAiAnswer = `${state.portalAiAnswer} [via ${routeTrail}]`
+    state.aiAnswer = state.portalAiAnswer
+    render()
+  })
+
+  document.querySelector('[data-action="safety-ride"]')?.addEventListener('click', () => {
+    const student = getStudent()
+    const phase = resolveAcademicPhase()
+    const channelRoute = buildLogMapChannelsViewModel({ student, phase, intent: 'ride_assist' })
+    const eta = channelRoute.response.routingSummary.eta || '6-10 minutes'
+    const statusLane = channelRoute.response.channelEvents.map((item) => `${item.channel}: ${item.status}`).join(' | ')
+    state.safetyNotice = `Ride request sent via logmap-channels. Meeting point: William Pitt Union in ${eta}.`
+    state.portalAiAnswer = `Ride assist requested. Stay in a populated, lit area and keep your phone available for driver updates. ${statusLane}`
+    render()
+  })
+
+  document.querySelector('[data-action="safety-emergency"]')?.addEventListener('click', () => {
+    const student = getStudent()
+    const phase = resolveAcademicPhase()
+    const channelRoute = buildLogMapChannelsViewModel({ student, phase, intent: 'emergency_report' })
+    const statusLane = channelRoute.response.channelEvents.map((item) => `${item.channel}: ${item.status}`).join(' | ')
+    state.safetyNotice = 'Emergency report submitted via logmap-channels to campus safety. If this is immediate danger, call 911 now.'
+    state.portalAiAnswer = `Emergency workflow launched. Share your location and incident details with dispatch immediately. ${statusLane}`
+    render()
+  })
+
+  document.querySelectorAll('[data-action="open-widget-card"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (suppressTopCardClick) {
+        suppressTopCardClick = false
+        return
+      }
+      const widgetId = button.dataset.widgetId
+      if (!widgetId) {
+        return
+      }
+      openWidget(widgetId)
+      render()
+    })
+  })
+
+  document.querySelectorAll('[data-top-card-id]').forEach((card) => {
+    card.addEventListener('dragstart', (event) => {
+      draggingTopCardId = card.getAttribute('data-top-card-id') || null
+      suppressTopCardClick = true
+      card.classList.add('dragging')
+      if (event.dataTransfer && draggingTopCardId) {
+        event.dataTransfer.effectAllowed = 'move'
+        event.dataTransfer.setData('text/plain', draggingTopCardId)
+      }
+    })
+
+    card.addEventListener('dragover', (event) => {
+      event.preventDefault()
+      const targetCardId = card.getAttribute('data-top-card-id') || ''
+      if (draggingTopCardId && draggingTopCardId !== targetCardId) {
+        card.classList.add('drag-over')
+      }
+    })
+
+    card.addEventListener('dragleave', () => {
+      card.classList.remove('drag-over')
+    })
+
+    card.addEventListener('drop', (event) => {
+      event.preventDefault()
+      const targetCardId = card.getAttribute('data-top-card-id') || ''
+      reorderTopRowCard(draggingTopCardId, targetCardId)
+      draggingTopCardId = null
+      card.classList.remove('drag-over')
+      render()
+    })
+
+    card.addEventListener('dragend', (event) => {
+      event.preventDefault()
+      draggingTopCardId = null
+      card.classList.remove('dragging')
+      document.querySelectorAll('.top-draggable-card.drag-over').forEach((item) => item.classList.remove('drag-over'))
+      window.setTimeout(() => {
+        suppressTopCardClick = false
+      }, 0)
+    })
+  })
+
+  document.querySelectorAll('[data-action="open-widget"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (suppressIconClick) {
+        suppressIconClick = false
+        return
+      }
+      const widgetId = button.dataset.widgetId
+      if (!widgetId) {
+        return
+      }
+      openWidget(widgetId)
+      render()
+    })
+
+    button.addEventListener('dragstart', (event) => {
+      draggingWidgetId = button.dataset.dragWidgetId || null
+      suppressIconClick = true
+      button.classList.add('dragging')
+      if (event.dataTransfer && draggingWidgetId) {
+        event.dataTransfer.effectAllowed = 'move'
+        event.dataTransfer.setData('text/plain', draggingWidgetId)
+      }
+    })
+
+    button.addEventListener('dragover', (event) => {
+      event.preventDefault()
+      if (draggingWidgetId && draggingWidgetId !== button.dataset.dragWidgetId) {
+        button.classList.add('drag-over')
+      }
+    })
+
+    button.addEventListener('dragleave', () => {
+      button.classList.remove('drag-over')
+    })
+
+    button.addEventListener('drop', (event) => {
+      event.preventDefault()
+      const targetWidgetId = button.dataset.dragWidgetId
+      reorderSelectedWidget(draggingWidgetId, targetWidgetId)
+      draggingWidgetId = null
+      button.classList.remove('drag-over')
+      render()
+    })
+
+    button.addEventListener('dragend', () => {
+      draggingWidgetId = null
+      button.classList.remove('dragging')
+      document.querySelectorAll('.app-icon.drag-over').forEach((icon) => icon.classList.remove('drag-over'))
+      window.setTimeout(() => {
+        suppressIconClick = false
+      }, 0)
+    })
+  })
+
+  document.querySelector('[data-action="close-widget"]')?.addEventListener('click', () => {
+    closeWidget()
+    render()
+  })
+
+  document.querySelector('[data-action="close-widget-overlay"]')?.addEventListener('click', (event) => {
+    if (event.target !== event.currentTarget) {
+      return
+    }
+    closeWidget()
+    render()
+  })
+
+  document.querySelector('[data-action="open-widget-dialog"]')?.addEventListener('click', () => {
+    openWidgetDialog()
+    render()
+  })
+
+  document.querySelector('[data-action="close-widget-dialog"]')?.addEventListener('click', () => {
+    closeWidgetDialog()
+    render()
+  })
+
+  document.querySelector('[data-action="close-widget-dialog-overlay"]')?.addEventListener('click', (event) => {
+    if (event.target !== event.currentTarget) {
+      return
+    }
+    closeWidgetDialog()
+    render()
+  })
+
+  document.querySelector('[data-action="close-brand-carousel"]')?.addEventListener('click', () => {
+    state.brandCarouselOpen = false
+    render()
+  })
+
+  document.querySelector('[data-action="close-brand-carousel-overlay"]')?.addEventListener('click', (event) => {
+    if (event.target !== event.currentTarget) {
+      return
+    }
+    state.brandCarouselOpen = false
+    render()
+  })
+
+  document.querySelectorAll('[data-action="choose-brand-image"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const imageUrl = button.dataset.imageUrl || ''
+      if (!imageUrl) {
+        return
+      }
+      setBrand({ brandingBackgroundUrl: imageUrl })
+      state.portalAiAnswer = `Background updated from carousel for ${state.brandCarouselDomain}.`
+      state.aiAnswer = state.portalAiAnswer
+      render()
+    })
+  })
+
+  document.querySelector('[data-action="theme-switcher"]')?.addEventListener('change', (event) => {
+    state.themeId = event.target.value
+    writeTheme()
+    render()
+  })
+
+  const homeScreen = document.querySelector('[data-home-screen]')
+  if (homeScreen) {
+    const cancelLongPress = () => {
+      if (longPressTimer) {
+        window.clearTimeout(longPressTimer)
+        longPressTimer = null
+      }
+    }
+
+    homeScreen.addEventListener('pointerdown', (event) => {
+      if (event.target.closest('button, input, select, textarea, a')) {
+        return
+      }
+      longPressTimer = window.setTimeout(() => {
+        openWidgetDialog()
+        render()
+      }, 650)
+    })
+
+    homeScreen.addEventListener('pointerup', cancelLongPress)
+    homeScreen.addEventListener('pointerleave', cancelLongPress)
+    homeScreen.addEventListener('pointercancel', cancelLongPress)
+  }
+}
+
+render()

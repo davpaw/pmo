@@ -1,6 +1,12 @@
 {
   "name": "@highered/student-portal",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
-  "description": "Student portal composition layer for HigherEd learner modules."
+  "type": "module",
+  "description": "Prototype student portal for HigherEd learners.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  }
 }

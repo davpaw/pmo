@@ -27,6 +27,26 @@ if [[ -f "$PID_FILE" ]]; then
   rm -f "$PID_FILE"
 fi
 
+PORT_PID="$(lsof -ti tcp:"$PORT" -sTCP:LISTEN 2>/dev/null | head -n 1 || true)"
+if [[ -n "$PORT_PID" ]]; then
+  PORT_CMD="$(ps -p "$PORT_PID" -o command= 2>/dev/null || true)"
+  if [[ "$PORT_CMD" == *"vite"* && "$PORT_CMD" == *"$ROOT_DIR"* ]]; then
+    echo "HigherEd is already running on http://$HOST:$PORT"
+    echo "PID: $PORT_PID"
+    echo "$PORT_PID" >"$PID_FILE"
+    echo "Log: $LOG_FILE"
+    exit 0
+  fi
+
+  for CANDIDATE_PORT in $(seq $((PORT + 1)) $((PORT + 20))); do
+    if ! lsof -ti tcp:"$CANDIDATE_PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+      echo "Port $PORT is already in use by PID $PORT_PID. Falling back to port $CANDIDATE_PORT."
+      PORT="$CANDIDATE_PORT"
+      break
+    fi
+  done
+fi
+
 if [[ ! -d "$ROOT_DIR/node_modules" || ! -f "$STAMP_FILE" || "$ROOT_DIR/package.json" -nt "$STAMP_FILE" || "$ROOT_DIR/package-lock.json" -nt "$STAMP_FILE" ]]; then
   echo "Installing dependencies..."
   npm install
@@ -38,15 +58,24 @@ nohup npm run dev -- --host "$HOST" --port "$PORT" >"$LOG_FILE" 2>&1 &
 SERVER_PID=$!
 echo "$SERVER_PID" >"$PID_FILE"
 
-sleep 2
+for _ in {1..10}; do
+  if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+    break
+  fi
 
-if kill -0 "$SERVER_PID" 2>/dev/null; then
-  echo "Started successfully."
-  echo "PID: $SERVER_PID"
-  echo "Log: $LOG_FILE"
-  exit 0
-fi
+  if curl --silent --max-time 1 "http://$HOST:$PORT" >/dev/null 2>&1; then
+    echo "Started successfully."
+    echo "PID: $SERVER_PID"
+    echo "Log: $LOG_FILE"
+    exit 0
+  fi
+
+  sleep 1
+done
 
 echo "Failed to start HigherEd. Check $LOG_FILE"
+if [[ -f "$LOG_FILE" ]]; then
+  tail -n 60 "$LOG_FILE"
+fi
 rm -f "$PID_FILE"
 exit 1

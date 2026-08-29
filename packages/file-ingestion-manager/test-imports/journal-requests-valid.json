@@ -1,0 +1,16 @@
+[
+  {
+    "entry_id": "JRN-12001",
+    "source_system": "Slate",
+    "debit_account": "4010",
+    "credit_account": "2100",
+    "amount": "1450.00"
+  },
+  {
+    "entry_id": "JRN-12002",
+    "source_system": "Slate",
+    "debit_account": "4020",
+    "credit_account": "2100",
+    "amount": "220.00"
+  }
+]

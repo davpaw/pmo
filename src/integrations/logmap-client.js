@@ -144,3 +144,113 @@ export const buildLogMapCohortViewModel = ({ workbench, workbenchState }) => {
     ],
   }
 }
+
+export const buildLogMapChannelsViewModel = ({ student, phase, intent, question }) => {
+  const operation = 'logmap-channels'
+  const operationContract = getLogMapOperationContract(operation)
+  const clientConfig = getLogMapRuntimeConfig()
+
+  const intentConfig = {
+    ride_assist: {
+      priority: 'high',
+      safetyContext: 'Student ride assist request near campus travel window.',
+      events: [
+        { channel: 'Safety dispatch', action: 'Ride assist created', status: 'queued' },
+        { channel: 'Student messaging', action: 'Pickup instructions sent', status: 'delivered' },
+      ],
+      summary: {
+        intent: 'ride_assist',
+        escalated: false,
+        eta: '6-10 minutes',
+      },
+    },
+    emergency_report: {
+      priority: 'critical',
+      safetyContext: 'Student emergency report with immediate escalation path.',
+      events: [
+        { channel: 'Emergency dispatch', action: 'Incident escalated', status: 'active' },
+        { channel: 'Campus safety', action: 'Responder alert sent', status: 'active' },
+        { channel: 'Student messaging', action: 'Safety guidance delivered', status: 'delivered' },
+      ],
+      summary: {
+        intent: 'emergency_report',
+        escalated: true,
+        eta: 'Immediate',
+      },
+    },
+    portal_ai: {
+      priority: 'normal',
+      safetyContext: 'Portal AI context routing across student modules.',
+      events: [
+        { channel: 'AI planning', action: 'Question triage complete', status: 'ok' },
+        { channel: 'Student-safe orchestration', action: 'Module guidance assembled', status: 'ok' },
+      ],
+      summary: {
+        intent: 'portal_ai',
+        escalated: false,
+        eta: 'Instant',
+      },
+    },
+    support_ticket_create: {
+      priority: 'high',
+      safetyContext: 'Student support ticket intake and staffed follow-up routing.',
+      events: [
+        { channel: 'Support intake', action: 'Ticket intake accepted', status: 'queued' },
+        { channel: 'Jira bridge', action: 'Issue payload prepared', status: 'ready' },
+        { channel: 'Student messaging', action: 'Confirmation message sent', status: 'delivered' },
+      ],
+      summary: {
+        intent: 'support_ticket_create',
+        escalated: false,
+        eta: 'Within 1 business day',
+      },
+    },
+  }
+
+  const selectedIntent = intentConfig[intent] || intentConfig.portal_ai
+
+  const request = buildLogMapRequest({
+    operation,
+    reason: 'Route student portal interactions through approved LogMap channels.',
+    requestedArtifacts: operationContract.requestedArtifacts,
+    cohortContext: {
+      period: 'Current term',
+      population: 'Students',
+      filters: {
+        campus: 'Pittsburgh',
+        phase,
+      },
+      actor: {
+        student_id: student?.id || 'unknown',
+        student_name: student?.name || 'Unknown student',
+      },
+    },
+    channelRequest: {
+      intent,
+      priority: selectedIntent.priority,
+      origin: 'student_portal',
+      safetyContext: selectedIntent.safetyContext,
+      question: question || '',
+    },
+  })
+
+  const response = buildLogMapResponse({
+    operation,
+    channelEvents: selectedIntent.events,
+    routingSummary: selectedIntent.summary,
+    artifacts: {
+      channel_events: selectedIntent.events.length ? 'included' : 'pending',
+      routing_summary: 'included',
+    },
+  })
+
+  return {
+    integrationLabel: 'LogMap channels',
+    operationLabel: operationContract.label,
+    operationContract,
+    clientConfig,
+    request,
+    response,
+    curlExample: buildLogMapCurlExample({ body: request, operation }),
+  }
+}

@@ -1,5 +1,24 @@
 {
   "scope": "project",
+  "schoolName": "University of Pittsburgh",
+  "schoolNickname": "Pitt",
+  "schoolColors": {
+    "primary": "#003594",
+    "secondary": "#FFB81C",
+    "accent": "#1F4C99",
+    "panel": "#EAF1FF",
+    "ink": "#10203A",
+    "muted": "#5A667A"
+  },
+  "backgroundImageUrl": "https://www.pitt.edu/sites/default/files/styles/image_tile/public/tile-img/home-pictureyourself-panther.jpg?h=1c709f1d&itok=8RL-1BRr",
+  "backgroundImagePosition": "center center",
+  "backgroundImageOpacity": 0.27,
+  "defaultTheme": "midnight",
+  "defaultMotto": "Hail to Pitt",
+  "defaultFonts": {
+    "heading": "Space Grotesk",
+    "body": "IBM Plex Sans"
+  },
   "surface": "student-portal",
   "allowedOverrides": {
     "theme": true,
