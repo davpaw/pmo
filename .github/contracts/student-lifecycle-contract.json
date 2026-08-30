@@ -1,0 +1,163 @@
+{
+  "name": "StudentLifecycleContract",
+  "version": "1.0.0",
+  "description": "Shared contract for student lifecycle status, readiness, hold, and workflow handoff state across HigherEd domains.",
+  "definitions": {
+    "StudentLifecycleStatus": {
+      "type": "object",
+      "required": [
+        "studentId",
+        "parentLifecycleState",
+        "workflowStates",
+        "readiness",
+        "holds",
+        "lastUpdated"
+      ],
+      "properties": {
+        "studentId": { "type": "string" },
+        "parentLifecycleState": {
+          "type": "string",
+          "enum": [
+            "prospect",
+            "applicant",
+            "admitted",
+            "enrolled",
+            "matriculated",
+            "registered",
+            "active",
+            "completed"
+          ]
+        },
+        "workflowStates": {
+          "type": "object",
+          "properties": {
+            "recruitingWorkflow": { "type": "string" },
+            "admissionsWorkflow": { "type": "string" },
+            "enrollmentWorkflow": { "type": "string" },
+            "registrationWorkflow": { "type": "string" }
+          },
+          "required": [
+            "recruitingWorkflow",
+            "admissionsWorkflow",
+            "enrollmentWorkflow",
+            "registrationWorkflow"
+          ]
+        },
+        "readiness": {
+          "type": "object",
+          "properties": {
+            "offerAccepted": { "type": "boolean" },
+            "matriculationComplete": { "type": "boolean" },
+            "holdsCleared": { "type": "boolean" },
+            "registrationEligible": { "type": "boolean" },
+            "scheduleValid": { "type": "boolean" },
+            "overrideRequired": { "type": "boolean" }
+          },
+          "required": [
+            "offerAccepted",
+            "matriculationComplete",
+            "holdsCleared",
+            "registrationEligible",
+            "scheduleValid",
+            "overrideRequired"
+          ]
+        },
+        "holds": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/Hold" }
+        },
+        "lastUpdated": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Hold": {
+      "type": "object",
+      "required": [
+        "holdId",
+        "holdType",
+        "severity",
+        "owner",
+        "isBlocking",
+        "overrideAllowed",
+        "reviewRequired"
+      ],
+      "properties": {
+        "holdId": { "type": "string" },
+        "holdType": {
+          "type": "string",
+          "enum": [
+            "financial",
+            "academic",
+            "health",
+            "registrar",
+            "advising",
+            "international",
+            "other"
+          ]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        },
+        "owner": {
+          "type": "string",
+          "enum": ["student", "finance", "advisor", "registrar", "admin", "support"]
+        },
+        "isBlocking": { "type": "boolean" },
+        "overrideAllowed": { "type": "boolean" },
+        "overrideLevel": {
+          "type": "string",
+          "enum": ["none", "advisor", "registrar", "admin"]
+        },
+        "exceptionReason": { "type": ["string", "null"] },
+        "reviewRequired": { "type": "boolean" },
+        "expiresAt": { "type": ["string", "null"], "format": "date-time" },
+        "resolvedAt": { "type": ["string", "null"], "format": "date-time" }
+      }
+    },
+    "WorkflowTransition": {
+      "type": "object",
+      "required": ["from", "to", "trigger", "approvedBy"],
+      "properties": {
+        "from": { "type": "string" },
+        "to": { "type": "string" },
+        "trigger": { "type": "string" },
+        "approvedBy": { "type": ["string", "null"] },
+        "reason": { "type": ["string", "null"] }
+      }
+    }
+  },
+  "example": {
+    "studentId": "S-10284",
+    "parentLifecycleState": "matriculated",
+    "workflowStates": {
+      "recruitingWorkflow": "admitted",
+      "admissionsWorkflow": "offer_accepted",
+      "enrollmentWorkflow": "matriculated",
+      "registrationWorkflow": "ready_for_submission"
+    },
+    "readiness": {
+      "offerAccepted": true,
+      "matriculationComplete": true,
+      "holdsCleared": false,
+      "registrationEligible": false,
+      "scheduleValid": false,
+      "overrideRequired": true
+    },
+    "holds": [
+      {
+        "holdId": "H-4001",
+        "holdType": "financial",
+        "severity": "high",
+        "owner": "finance",
+        "isBlocking": true,
+        "overrideAllowed": true,
+        "overrideLevel": "admin",
+        "exceptionReason": "Pending aid reconciliation",
+        "reviewRequired": true,
+        "expiresAt": null,
+        "resolvedAt": null
+      }
+    ],
+    "lastUpdated": "2026-08-30T12:00:00Z"
+  }
+}

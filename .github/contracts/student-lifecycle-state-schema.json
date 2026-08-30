@@ -1,0 +1,304 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.edu/schemas/student-lifecycle-state.schema.json",
+  "title": "Student Lifecycle State",
+  "type": "object",
+  "required": [
+    "studentId",
+    "parentLifecycleState",
+    "workflowStates",
+    "readiness",
+    "fallbackPlan",
+    "holds",
+    "updatedAt"
+  ],
+  "properties": {
+    "studentId": {
+      "type": "string",
+      "description": "Unique identifier for the student."
+    },
+    "parentLifecycleState": {
+      "type": "string",
+      "enum": [
+        "prospect",
+        "applicant",
+        "admitted",
+        "enrolled",
+        "matriculated",
+        "registered",
+        "active",
+        "completed"
+      ],
+      "description": "Top-level lifecycle state in the student journey."
+    },
+    "workflowStates": {
+      "type": "object",
+      "required": [
+        "recruitingWorkflow",
+        "admissionsWorkflow",
+        "enrollmentWorkflow",
+        "registrationWorkflow"
+      ],
+      "properties": {
+        "recruitingWorkflow": {
+          "type": "string",
+          "enum": [
+            "prospect",
+            "inquiry",
+            "qualified_lead",
+            "applied",
+            "application_in_review",
+            "admitted",
+            "waitlisted",
+            "denied"
+          ]
+        },
+        "admissionsWorkflow": {
+          "type": "string",
+          "enum": [
+            "application_draft",
+            "submitted",
+            "in_review",
+            "admit_decision_pending",
+            "admitted",
+            "offer_extended",
+            "offer_accepted",
+            "offer_declined"
+          ]
+        },
+        "enrollmentWorkflow": {
+          "type": "string",
+          "enum": [
+            "offer_accepted",
+            "matriculation_required",
+            "matriculation_ready",
+            "matriculated",
+            "enrollment_blocked"
+          ]
+        },
+        "registrationWorkflow": {
+          "type": "string",
+          "enum": [
+            "registration_not_started",
+            "registration_draft",
+            "ready_for_submission",
+            "blocked_by_holds",
+            "plan_selected",
+            "submitted_to_enrollment",
+            "waitlist_offer_pending",
+            "waitlist_offer_accepted",
+            "waitlist_offer_declined",
+            "registration_active",
+            "status_published",
+            "registration_failed"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "readiness": {
+      "type": "object",
+      "required": [
+        "offerAccepted",
+        "matriculationComplete",
+        "holdsCleared",
+        "registrationEligible",
+        "scheduleValid",
+        "overrideApproved",
+        "canSubmitRegistration"
+      ],
+      "properties": {
+        "offerAccepted": { "type": "boolean" },
+        "matriculationComplete": { "type": "boolean" },
+        "holdsCleared": { "type": "boolean" },
+        "registrationEligible": { "type": "boolean" },
+        "scheduleValid": { "type": "boolean" },
+        "overrideApproved": { "type": "boolean" },
+        "canSubmitRegistration": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "fallbackPlan": {
+      "type": "object",
+      "required": [
+        "hasAlternatives",
+        "preferredScheduleOption",
+        "alternatives",
+        "exceptionPath",
+        "waitlistPath"
+      ],
+      "properties": {
+        "hasAlternatives": { "type": "boolean" },
+        "preferredScheduleOption": {
+          "type": ["string", "null"],
+          "description": "Preferred option id such as A, B, C."
+        },
+        "alternatives": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/scheduleOption" }
+        },
+        "exceptionPath": {
+          "type": "string",
+          "enum": ["none", "advisor_override", "registrar_override", "admin_override"]
+        },
+        "waitlistPath": {
+          "type": "string",
+          "enum": ["none", "pending_offer", "accepted", "declined"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "holds": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/hold" }
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "definitions": {
+    "scheduleOption": {
+      "type": "object",
+      "required": ["id", "status", "ruleChecks"],
+      "properties": {
+        "id": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["valid", "invalid", "waitlist", "override_required"]
+        },
+        "ruleChecks": {
+          "type": "object",
+          "properties": {
+            "prerequisitesMet": { "type": "boolean" },
+            "noConflicts": { "type": "boolean" },
+            "capacityAvailable": { "type": "boolean" },
+            "holdsResolved": { "type": "boolean" }
+          },
+          "required": [
+            "prerequisitesMet",
+            "noConflicts",
+            "capacityAvailable",
+            "holdsResolved"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "hold": {
+      "type": "object",
+      "required": [
+        "holdId",
+        "holdType",
+        "severity",
+        "isBlocking",
+        "owner",
+        "overrideAllowed",
+        "reviewRequired"
+      ],
+      "properties": {
+        "holdId": { "type": "string" },
+        "holdType": {
+          "type": "string",
+          "enum": [
+            "financial",
+            "academic",
+            "health",
+            "registrar",
+            "advising",
+            "international",
+            "other"
+          ]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        },
+        "isBlocking": { "type": "boolean" },
+        "owner": {
+          "type": "string",
+          "enum": ["student", "finance", "advisor", "registrar", "admin", "support"]
+        },
+        "overrideAllowed": { "type": "boolean" },
+        "overrideLevel": {
+          "type": "string",
+          "enum": ["none", "advisor", "registrar", "admin"]
+        },
+        "reviewRequired": { "type": "boolean" },
+        "expiresAt": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "resolvedAt": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "example": {
+    "studentId": "S-10284",
+    "parentLifecycleState": "matriculated",
+    "workflowStates": {
+      "recruitingWorkflow": "admitted",
+      "admissionsWorkflow": "offer_accepted",
+      "enrollmentWorkflow": "matriculated",
+      "registrationWorkflow": "ready_for_submission"
+    },
+    "readiness": {
+      "offerAccepted": true,
+      "matriculationComplete": true,
+      "holdsCleared": false,
+      "registrationEligible": true,
+      "scheduleValid": false,
+      "overrideApproved": false,
+      "canSubmitRegistration": false
+    },
+    "fallbackPlan": {
+      "hasAlternatives": true,
+      "preferredScheduleOption": "B",
+      "alternatives": [
+        {
+          "id": "A",
+          "status": "invalid",
+          "ruleChecks": {
+            "prerequisitesMet": true,
+            "noConflicts": false,
+            "capacityAvailable": true,
+            "holdsResolved": false
+          }
+        },
+        {
+          "id": "B",
+          "status": "valid",
+          "ruleChecks": {
+            "prerequisitesMet": true,
+            "noConflicts": true,
+            "capacityAvailable": true,
+            "holdsResolved": false
+          }
+        }
+      ],
+      "exceptionPath": "registrar_override",
+      "waitlistPath": "pending_offer"
+    },
+    "holds": [
+      {
+        "holdId": "F-204",
+        "holdType": "financial",
+        "severity": "high",
+        "isBlocking": true,
+        "owner": "finance",
+        "overrideAllowed": true,
+        "overrideLevel": "admin",
+        "reviewRequired": true,
+        "expiresAt": null,
+        "resolvedAt": null
+      }
+    ],
+    "updatedAt": "2026-08-30T12:00:00Z"
+  }
+}

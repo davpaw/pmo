@@ -24,6 +24,7 @@ const CLASS_ATTACHMENT_STORAGE_KEY = 'highered-student-portal-class-attachments-
 const SUPPORT_TICKET_STORAGE_KEY = 'highered-student-portal-support-ticket-v1'
 const SUPPORT_TICKET_RESULT_STORAGE_KEY = 'highered-student-portal-support-ticket-result-v1'
 const BRAND_SOURCE_STORAGE_KEY = 'highered-student-portal-brand-source-v1'
+const REGISTRATION_PLAN_STORAGE_KEY = 'highered-student-portal-registration-plan-v1'
 const app = document.querySelector('#app')
 const studentCandidates = sampleUsers.filter((user) => (user.roles || []).some((role) => ['student-full', 'student-part', 'enrollee'].includes(role)))
 const defaultStudent = studentCandidates[0] || sampleUsers[0]
@@ -35,6 +36,7 @@ const PHASE_LABELS = {
 }
 const PHASE_ORDER = ['add_drop', 'midterm', 'finals', 'break']
 const WEEKDAY_ORDER = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
+const REGISTRATION_MODALITY_OPTIONS = ['onsite', 'online', 'hybrid']
 const TOP_ROW_CARD_IDS = ['weather', 'schedule']
 const CLASS_LOCATION_ROTATION = [
   'Cathedral of Learning · Floor 2',
@@ -564,6 +566,24 @@ const saveBrandSourceStore = () => {
   window.localStorage.setItem(BRAND_SOURCE_STORAGE_KEY, JSON.stringify(state.brandSourceProfiles))
 }
 
+const parseRegistrationPlanStore = () => {
+  const raw = window.localStorage.getItem(REGISTRATION_PLAN_STORAGE_KEY)
+  if (!raw) {
+    return {}
+  }
+
+  try {
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+const saveRegistrationPlanStore = () => {
+  window.localStorage.setItem(REGISTRATION_PLAN_STORAGE_KEY, JSON.stringify(state.registrationPlanProfiles))
+}
+
 const normalizeDomain = (value = '') => {
   const cleaned = String(value || '').trim().toLowerCase()
   if (!cleaned) {
@@ -709,6 +729,7 @@ const state = {
   classAttachmentProfiles: parseClassAttachmentStore(),
   supportTicketProfiles: parseSupportTicketStore(),
   supportTicketResultProfiles: parseSupportTicketResultStore(),
+  registrationPlanProfiles: parseRegistrationPlanStore(),
   themeId: readTheme(),
   phaseOverride: 'auto',
   aiQuestion: '',
@@ -723,6 +744,8 @@ const state = {
   brandCarouselOpen: false,
   brandCarouselDomain: '',
   brandCarouselOptions: [],
+  lastWidgetDropAt: 0,
+  lastTopCardDropAt: 0,
 }
 
 const escapeHtml = (value = '') => {
@@ -885,6 +908,9 @@ const answerQuestionWithContext = ({ question, student, phase, aiPayload }) => {
   const nextActions = aiPayload.context.allowedActions || []
   const hints = aiPayload.context.workflowHints || []
   const scheduleSignal = student.status?.todaySchedule || 'No live schedule signal currently available.'
+  const registrationProfile = state.registrationPlanProfiles[student.id] || {}
+  const selectedPlan = registrationProfile.selectedPlanId || 'no plan selected'
+  const registrationStatus = registrationProfile.status ? String(registrationProfile.status).replaceAll('_', ' ') : 'draft in progress'
 
   if (/grade|gpa|final/i.test(text) && phase === 'finals') {
     return `Finals priority: review grade trend first, then confirm exam schedule windows. Next steps: open Records for grade checks, then Registration for next-term planning. Suggested actions: ${nextActions.join(', ')}.`
@@ -895,7 +921,7 @@ const answerQuestionWithContext = ({ question, student, phase, aiPayload }) => {
   }
 
   if (/register|next semester|next term|class(es)? next/i.test(text)) {
-    return `Registration guidance: start with eligibility and hold checks, then generate schedule options A/B/C and submit your preferred plan. Workflow hint: ${hints[0] || 'Use schedule-fit rules before submission.'}`
+    return `Registration guidance: start with eligibility and hold checks, then generate schedule options A/B/C and submit your preferred plan. Current selection: ${selectedPlan}; status: ${registrationStatus}. Workflow hint: ${hints[0] || 'Use schedule-fit rules before submission.'}`
   }
 
   if (/next class|where|location|room|schedule/i.test(text) && phase === 'add_drop') {
@@ -945,6 +971,22 @@ const getWidgetAccentColor = (widgetId = '') => {
   }
 
   return getWidgetRegistryProfile(widgetId).color || getTheme().vars.accent || '#003594'
+}
+
+const prioritizeScheduleOptions = (scheduleOptions = [], selectedPlanId = '') => {
+  const options = Array.isArray(scheduleOptions) ? scheduleOptions.slice() : []
+  if (!selectedPlanId) {
+    return options
+  }
+
+  const selectedIndex = options.findIndex((option) => option.label === selectedPlanId)
+  if (selectedIndex <= 0) {
+    return options
+  }
+
+  const [selected] = options.splice(selectedIndex, 1)
+  options.unshift(selected)
+  return options
 }
 
 const buildBrandingCarouselOptions = (domain = '') => {
@@ -1229,6 +1271,20 @@ const setSupportTicketDraftField = ({ studentId, field, value }) => {
   saveSupportTicketStore()
 }
 
+const setRegistrationPlanField = ({ studentId, field, value }) => {
+  const allowed = ['selectedPlanId', 'earliestClassTime', 'latestClassTime', 'excludedDays', 'preferredModalities', 'savedAt', 'submittedAt', 'status']
+  if (!allowed.includes(field)) {
+    return
+  }
+
+  const existing = state.registrationPlanProfiles[studentId] || {}
+  state.registrationPlanProfiles[studentId] = {
+    ...existing,
+    [field]: value,
+  }
+  saveRegistrationPlanStore()
+}
+
 const createSupportTicketScaffold = ({ student, phase }) => {
   const draft = getSupportTicketDraft({ student, phase })
   const config = getJiraRuntimeConfig()
@@ -1301,7 +1357,13 @@ const createSupportTicketScaffold = ({ student, phase }) => {
 
 const getWidgetBadge = (widgetId, { student, priorityCards, phaseQuestions }) => {
   const status = student.status || {}
-  const mobility = buildCampusMobilitySnapshot({ student, phase: resolveAcademicPhase(), schedulePreferences: student.schedulePreferences || {} })
+  const selectedPlanId = state.registrationPlanProfiles[student.id]?.selectedPlanId || ''
+  const mobility = buildCampusMobilitySnapshot({
+    student,
+    phase: resolveAcademicPhase(),
+    schedulePreferences: student.schedulePreferences || {},
+    selectedPlanId,
+  })
   const phase = resolveAcademicPhase()
 
   if (widgetId === 'classes') {
@@ -1309,7 +1371,15 @@ const getWidgetBadge = (widgetId, { student, priorityCards, phaseQuestions }) =>
   }
 
   if (widgetId === 'registration') {
-    return Math.max(0, Number(status.activeHolds || 0) + Number(status.waitlistOffers || 0))
+    const blockerCount = Math.max(0, Number(status.activeHolds || 0) + Number(status.waitlistOffers || 0))
+    const registrationStatus = state.registrationPlanProfiles[student.id]?.status || ''
+    if (registrationStatus === 'submitted_to_enrollment') {
+      return 0
+    }
+    if (blockerCount > 0) {
+      return blockerCount
+    }
+    return state.registrationPlanProfiles[student.id]?.selectedPlanId ? 1 : 0
   }
 
   if (widgetId === 'status') {
@@ -1502,8 +1572,9 @@ const getBusMapLinks = () => {
   ]
 }
 
-const buildCampusMobilitySnapshot = ({ student, phase, schedulePreferences }) => {
-  const scheduleOptions = buildMockStudentScheduleOptions(student, { task: 'registration_guidance' })
+const buildCampusMobilitySnapshot = ({ student, phase, schedulePreferences, selectedPlanId = '' }) => {
+  const generatedOptions = buildMockStudentScheduleOptions(student, { task: 'registration_guidance' })
+  const scheduleOptions = prioritizeScheduleOptions(generatedOptions, selectedPlanId)
   const classNotes = [
     student.status?.todaySchedule,
     schedulePreferences?.earliestClassTime ? `Earliest class window: ${schedulePreferences.earliestClassTime}` : null,
@@ -1685,7 +1756,8 @@ const getClassLocation = (course = '') => {
 }
 
 const buildNextClassSnapshot = ({ student, phase, schedulePreferences }) => {
-  const mobility = buildCampusMobilitySnapshot({ student, phase, schedulePreferences })
+  const selectedPlanId = state.registrationPlanProfiles[student.id]?.selectedPlanId || ''
+  const mobility = buildCampusMobilitySnapshot({ student, phase, schedulePreferences, selectedPlanId })
   const calendar = buildCalendarModel(mobility.scheduleOptions)
   const ranked = calendar.parsed
     .filter((entry) => entry.mode !== 'online')
@@ -1825,6 +1897,23 @@ const reorderSelectedWidget = (sourceWidgetId, targetWidgetId) => {
   setSelectedIconOrder(next)
 }
 
+const moveSelectedWidgetToEnd = (sourceWidgetId) => {
+  if (!sourceWidgetId) {
+    return
+  }
+
+  const ordered = getOrderedSelectedWidgets()
+  const sourceIndex = ordered.indexOf(sourceWidgetId)
+  if (sourceIndex === -1 || sourceIndex === ordered.length - 1) {
+    return
+  }
+
+  const next = ordered.slice()
+  next.splice(sourceIndex, 1)
+  next.push(sourceWidgetId)
+  setSelectedIconOrder(next)
+}
+
 const getTopRowOrder = () => {
   const student = getStudent()
   const stored = Array.isArray(state.topRowOrderProfiles[student.id])
@@ -1864,6 +1953,23 @@ const reorderTopRowCard = (sourceCardId, targetCardId) => {
   const next = ordered.slice()
   next.splice(sourceIndex, 1)
   next.splice(targetIndex, 0, sourceCardId)
+  setTopRowOrder(next)
+}
+
+const moveTopRowCardToEnd = (sourceCardId) => {
+  if (!sourceCardId) {
+    return
+  }
+
+  const ordered = getTopRowOrder()
+  const sourceIndex = ordered.indexOf(sourceCardId)
+  if (sourceIndex === -1 || sourceIndex === ordered.length - 1) {
+    return
+  }
+
+  const next = ordered.slice()
+  next.splice(sourceIndex, 1)
+  next.push(sourceCardId)
   setTopRowOrder(next)
 }
 
@@ -1924,7 +2030,12 @@ const renderWidgetContent = ({
   priorityCards,
   phaseQuestions,
 }) => {
-  const mobility = buildCampusMobilitySnapshot({ student, phase, schedulePreferences })
+  const mobility = buildCampusMobilitySnapshot({
+    student,
+    phase,
+    schedulePreferences,
+    selectedPlanId: registrationProfile.selectedPlanId || '',
+  })
 
   if (widgetId === 'classes') {
     const classMessage = state.classMessageProfiles[student.id] || {
@@ -1980,6 +2091,33 @@ const renderWidgetContent = ({
 
   if (widgetId === 'registration') {
     const calendar = buildCalendarModel(mobility.scheduleOptions)
+    const registrationProfile = state.registrationPlanProfiles[student.id] || {}
+    const optionCards = mobility.scheduleOptions.slice(0, 3)
+    const selectedPlanId = optionCards.some((option) => option.label === registrationProfile.selectedPlanId)
+      ? registrationProfile.selectedPlanId
+      : (optionCards[0]?.label || '')
+    const selectedPlan = optionCards.find((option) => option.label === selectedPlanId) || optionCards[0] || null
+    const excludedDays = Array.isArray(schedulePreferences.excludedDays) ? schedulePreferences.excludedDays : []
+    const preferredModalities = Array.isArray(schedulePreferences.preferredModalities) ? schedulePreferences.preferredModalities : []
+    const activeHolds = Number(student.status?.activeHolds || 0)
+    const waitlistOffers = Number(student.status?.waitlistOffers || 0)
+    const waitlistExpiryHours = Number(student.status?.waitlistExpiryHours || 0)
+    const blockers = []
+    if (activeHolds > 0) {
+      blockers.push(`${activeHolds} hold(s) to resolve`)
+    }
+    if (waitlistOffers > 0) {
+      blockers.push(`${waitlistOffers} waitlist offer(s) to respond to`)
+    }
+    const liveRegistrationState = buildRegistrationStateModel(student, schedulePreferences)
+    const readinessLabel = liveRegistrationState.readiness.registrationEligible
+      ? `Registration ready: ${liveRegistrationState.workflowStates.registrationWorkflow}`
+      : blockers.length
+        ? `Needs action: ${blockers.join(' • ')}`
+        : 'Waiting for matriculation and hold clearance'
+    const registrationStatus = registrationProfile.status
+      ? String(registrationProfile.status).replaceAll('_', ' ')
+      : liveRegistrationState.workflowStates.registrationWorkflow.replaceAll('_', ' ')
 
     return `
       <article class="widget-sheet-block">
@@ -1991,7 +2129,7 @@ const renderWidgetContent = ({
             <h4>${calendar.primaryFit} Registration Plan</h4>
             <p class="muted">${calendar.parsed.length} active learning blocks this week.</p>
           </div>
-          <span class="teacher-badge">Enrollment readiness</span>
+          <span class="teacher-badge">${readinessLabel}</span>
         </article>
 
         <div class="split">
@@ -2010,15 +2148,100 @@ const renderWidgetContent = ({
           </article>
         </div>
 
+        <div class="split">
+          <article class="widget-pane registration-plan-pane">
+            <h4>Choose preferred plan</h4>
+            <div class="registration-plan-list">
+              ${optionCards.map((option) => {
+                const checked = option.label === selectedPlanId
+                return `
+                  <label class="registration-plan-option">
+                    <input type="radio" name="registration-plan" data-action="registration-select-plan" value="${escapeHtml(option.label)}" ${checked ? 'checked' : ''} />
+                    <span>
+                      <strong>${escapeHtml(option.label)} · ${escapeHtml(option.fit)}</strong>
+                      <small>${escapeHtml(option.restrictionOutcome)}</small>
+                    </span>
+                  </label>
+                `
+              }).join('')}
+            </div>
+            <p class="muted">Selected summary: ${selectedPlan ? escapeHtml(selectedPlan.classes.join(' • ')) : 'No plan selected.'}</p>
+          </article>
+          <article class="widget-pane registration-filter-pane">
+            <h4>Preference filters</h4>
+            <label>
+              Earliest class
+              <select data-action="registration-pref-time" data-field="earliestClassTime">
+                ${['', '08:00 AM', '09:00 AM', '10:00 AM', '11:00 AM'].map((value) => `<option value="${value}" ${schedulePreferences.earliestClassTime === value ? 'selected' : ''}>${value || 'No preference'}</option>`).join('')}
+              </select>
+            </label>
+            <label>
+              Latest class
+              <select data-action="registration-pref-time" data-field="latestClassTime">
+                ${['', '03:00 PM', '04:00 PM', '05:00 PM', '06:00 PM'].map((value) => `<option value="${value}" ${schedulePreferences.latestClassTime === value ? 'selected' : ''}>${value || 'No preference'}</option>`).join('')}
+              </select>
+            </label>
+            <div>
+              <p class="muted">Avoid days</p>
+              <div class="registration-checkbox-row">
+                ${WEEKDAY_ORDER.map((day) => `
+                  <label class="registration-checkbox">
+                    <input type="checkbox" data-action="registration-toggle-day" data-day="${day}" ${excludedDays.includes(day) ? 'checked' : ''} />
+                    ${day}
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+            <div>
+              <p class="muted">Preferred modalities</p>
+              <div class="registration-checkbox-row">
+                ${REGISTRATION_MODALITY_OPTIONS.map((mode) => `
+                  <label class="registration-checkbox">
+                    <input type="checkbox" data-action="registration-toggle-modality" data-mode="${mode}" ${preferredModalities.includes(mode) ? 'checked' : ''} />
+                    ${mode}
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          </article>
+        </div>
+
         <div class="card-grid">
-          ${mobility.scheduleOptions.slice(0, 3).map((option) => `
-            <article class="card">
+          ${optionCards.map((option) => `
+            <article class="card ${option.label === selectedPlanId ? 'card-selected' : ''}">
               <h4>${option.label} · ${option.fit}</h4>
               <p>${option.classes.join(' • ')}</p>
               <span>${option.restrictionOutcome}</span>
             </article>
           `).join('')}
         </div>
+
+        <div class="registration-actions">
+          <button type="button" data-action="registration-save-plan">Save draft plan</button>
+          <button type="button" data-action="registration-submit-plan">Submit to enrollment</button>
+        </div>
+        <div class="split">
+          <article class="widget-pane registration-blockers-pane">
+            <h4>Enrollment blockers</h4>
+            <p>Active holds: ${activeHolds}</p>
+            <p>Waitlist offers: ${waitlistOffers}${waitlistExpiryHours > 0 ? ` · expiring in ${waitlistExpiryHours}h` : ''}</p>
+            <div class="registration-actions">
+              <button type="button" data-action="registration-resolve-hold" ${activeHolds > 0 ? '' : 'disabled'}>Resolve one hold</button>
+              <button type="button" data-action="registration-accept-waitlist" ${waitlistOffers > 0 ? '' : 'disabled'}>Accept waitlist seat</button>
+              <button type="button" data-action="registration-decline-waitlist" ${waitlistOffers > 0 ? '' : 'disabled'}>Decline waitlist seat</button>
+            </div>
+          </article>
+          <article class="widget-pane registration-status-pane">
+            <h4>Workflow status</h4>
+            <div class="registration-status-chips">
+              ${registrationProfile.selectedPlanId ? '<span class="registration-status-chip">Plan selected</span>' : '<span class="registration-status-chip is-muted">Plan pending</span>'}
+              ${registrationProfile.savedAt ? '<span class="registration-status-chip">Draft saved</span>' : '<span class="registration-status-chip is-muted">Draft not saved</span>'}
+              ${registrationProfile.submittedAt ? '<span class="registration-status-chip">Submitted</span>' : '<span class="registration-status-chip is-muted">Not submitted</span>'}
+            </div>
+            <p class="muted">Latest update: ${escapeHtml(registrationStatus)}</p>
+          </article>
+        </div>
+        <p class="muted">Status: ${escapeHtml(registrationStatus)}${registrationProfile.savedAt ? ` · Saved ${escapeHtml(registrationProfile.savedAt)}` : ''}${registrationProfile.submittedAt ? ` · Submitted ${escapeHtml(registrationProfile.submittedAt)}` : ''}</p>
       </article>
     `
   }
@@ -2471,6 +2694,64 @@ const renderWidgetContent = ({
   `
 }
 
+const buildRegistrationStateModel = (student, schedulePreferences = {}) => {
+  const status = student.status || {}
+  const roles = Array.isArray(student.roles) ? student.roles : []
+  const activeHolds = Number(status.activeHolds || 0)
+  const waitlistOffers = Number(status.waitlistOffers || 0)
+  const holdSeverity = String(status.holdSeverity || 'none').toLowerCase()
+  const hasEnrollmentIntent = roles.some((role) => ['enrollee', 'student-full', 'student-part'].includes(role))
+  const isMatriculated = roles.some((role) => ['student-full', 'student-part'].includes(role))
+  const holdsCleared = activeHolds === 0
+  const scheduleValid = Boolean((schedulePreferences?.preferredModalities?.length || 0) > 0) || activeHolds === 0
+  const registrationEligible = isMatriculated && holdsCleared && scheduleValid
+  const overrideRequired = activeHolds > 0 || waitlistOffers > 0 || !registrationEligible
+
+  const parentLifecycleState = isMatriculated
+    ? 'matriculated'
+    : hasEnrollmentIntent
+      ? 'enrolled'
+      : roles.includes('recruit')
+        ? 'admitted'
+        : 'prospect'
+
+  return {
+    parentLifecycleState,
+    workflowStates: {
+      enrollmentWorkflow: isMatriculated ? 'matriculated' : hasEnrollmentIntent ? 'ready_for_matriculation' : 'not_started',
+      registrationWorkflow: registrationEligible
+        ? 'ready_for_submission'
+        : activeHolds > 0
+          ? 'blocked_by_hold'
+          : waitlistOffers > 0
+            ? 'waitlist_review'
+            : 'not_started',
+    },
+    readiness: {
+      offerAccepted: hasEnrollmentIntent,
+      matriculationComplete: isMatriculated,
+      holdsCleared,
+      registrationEligible,
+      scheduleValid,
+      overrideRequired,
+    },
+    holds: [{
+      holdId: 'live-hold-state',
+      holdType: activeHolds > 0 ? 'financial' : 'none',
+      severity: activeHolds > 0 ? (holdSeverity || 'medium') : 'none',
+      owner: activeHolds > 0 ? 'finance' : 'student',
+      isBlocking: activeHolds > 0,
+      overrideAllowed: activeHolds > 0,
+      reviewRequired: activeHolds > 0 || waitlistOffers > 0,
+    }],
+    fallbackPlan: activeHolds > 0
+      ? 'Resolve the blocking hold, then return to preferred schedule selection.'
+      : waitlistOffers > 0
+        ? 'Review waitlist offer or use alternate schedule fallback.'
+        : 'Proceed with the preferred plan and save a backup schedule.',
+  }
+}
+
 const render = () => {
   const student = getStudent()
   const brand = getBrand()
@@ -2480,13 +2761,29 @@ const render = () => {
   const visibleModules = aiPayload.context.visibleModules || []
   const quickActions = aiPayload.context.allowedActions || []
   const roleTags = (student.roles || []).map((role) => roleProfiles[role]?.label || role)
-  const schedulePreferences = student.schedulePreferences || {}
+  const registrationProfile = state.registrationPlanProfiles[student.id] || {}
+  const schedulePreferences = {
+    ...(student.schedulePreferences || {}),
+    earliestClassTime: registrationProfile.earliestClassTime ?? student.schedulePreferences?.earliestClassTime ?? '',
+    latestClassTime: registrationProfile.latestClassTime ?? student.schedulePreferences?.latestClassTime ?? '',
+    excludedDays: Array.isArray(registrationProfile.excludedDays)
+      ? registrationProfile.excludedDays
+      : (student.schedulePreferences?.excludedDays || []),
+    preferredModalities: Array.isArray(registrationProfile.preferredModalities)
+      ? registrationProfile.preferredModalities
+      : (student.schedulePreferences?.preferredModalities || []),
+  }
   const priorityCards = buildPriorityCards({ student, phase })
   const phaseQuestions = buildPhaseQuestionSuggestions(phase)
   const portalChannelRoute = buildLogMapChannelsViewModel({ student, phase, intent: 'portal_ai', question: state.aiQuestion })
   const weather = buildWeatherSnapshot(phase)
   const nextClass = buildNextClassSnapshot({ student, phase, schedulePreferences })
-  const mobility = buildCampusMobilitySnapshot({ student, phase, schedulePreferences })
+  const mobility = buildCampusMobilitySnapshot({
+    student,
+    phase,
+    schedulePreferences,
+    selectedPlanId: state.registrationPlanProfiles[student.id]?.selectedPlanId || '',
+  })
   const scheduleCalendar = buildCalendarModel(mobility.scheduleOptions)
   const scheduleWeek = buildCurrentWeekSnapshot(scheduleCalendar)
   const classesUnreadCount = 1
@@ -2506,6 +2803,30 @@ const render = () => {
   const brandCarouselOptions = state.brandCarouselOptions
   const activeBackground = brand.brandingBackgroundUrl
   const theme = getTheme()
+  const liveRegistrationState = buildRegistrationStateModel(student, schedulePreferences)
+  const lifecycleStage = liveRegistrationState.parentLifecycleState === 'matriculated'
+    ? 'Matriculated student'
+    : liveRegistrationState.parentLifecycleState === 'enrolled'
+      ? 'Enrollment in progress'
+      : liveRegistrationState.parentLifecycleState === 'admitted'
+        ? 'Prospective student'
+        : 'Student status'
+  const registrationReadiness = liveRegistrationState.readiness.registrationEligible
+    ? 'Ready for registration submission'
+    : liveRegistrationState.readiness.holdsCleared
+      ? 'Waitlist review required'
+      : 'Blocked by active hold'
+  const nextActionText = liveRegistrationState.readiness.registrationEligible
+    ? 'Review the preferred plan and submit registration'
+    : liveRegistrationState.readiness.holdsCleared
+      ? 'Review waitlist offer and confirm your alternate schedule'
+      : 'Resolve the active hold in finance or the registrar workflow'
+  const hasAttention = liveRegistrationState.readiness.overrideRequired
+    || liveRegistrationState.workflowStates.registrationWorkflow === 'blocked_by_hold'
+    || liveRegistrationState.workflowStates.registrationWorkflow === 'waitlist_review'
+    || Boolean(registrationProfile.savedAt || registrationProfile.submittedAt)
+    || String(student.status?.holdSeverity || 'none') === 'high'
+  const quickLinks = ['Academics', 'Registration', 'Records', 'Support', 'Finances']
 
   applyTheme()
   applyBackground(brand)
@@ -2586,10 +2907,51 @@ const render = () => {
       </header>
 
       <section class="home-screen widget" data-home-screen>
-        <div class="home-top-row">
+        ${hasAttention ? `
+          <div class="status-banner" aria-live="polite">
+            <div class="status-banner-copy">
+              <p class="eyebrow">Student status</p>
+              <h2>${escapeHtml(lifecycleStage)}</h2>
+              <p class="status-banner-meta">${escapeHtml(registrationReadiness)} · ${escapeHtml(nextActionText)}</p>
+            </div>
+            <div class="status-banner-actions">
+              <span class="status-pill">${escapeHtml(registrationReadiness)}</span>
+              <button type="button" class="secondary-button" data-action="open-widget" data-widget-id="registration">Review registration</button>
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="summary-grid">
+          <article class="summary-card">
+            <p class="summary-label">Next step</p>
+            <h3>${Number(student.status?.activeHolds || 0) > 0 ? 'Resolve blockers' : 'Confirm plan'}</h3>
+            <p>${escapeHtml(nextActionText)}</p>
+          </article>
+          <article class="summary-card">
+            <p class="summary-label">Holds</p>
+            <h3>${Number(student.status?.activeHolds || 0)} active</h3>
+            <p>${Number(student.status?.activeHolds || 0) > 0 ? 'Visit finance or registrar to clear restrictions.' : 'No active holds affecting registration.'}</p>
+          </article>
+          <article class="summary-card">
+            <p class="summary-label">Schedule</p>
+            <h3>${escapeHtml(student.status?.todaySchedule || 'No live schedule')}</h3>
+            <p>${escapeHtml(nextClass.name || 'Open schedule module for details')}</p>
+          </article>
+          <article class="summary-card">
+            <p class="summary-label">Aid / balance</p>
+            <h3>${escapeHtml(String(student.status?.financialAid || 'Not started'))}</h3>
+            <p>${Number(student.status?.openTasks || 0)} active tasks are available in the detailed modules.</p>
+          </article>
+        </div>
+
+        <div class="quick-link-row">
+          ${quickLinks.map((label) => `<button type="button" class="quick-link" data-action="open-widget" data-widget-id="${label.toLowerCase()}" aria-label="Open ${label}">${label}</button>`).join('')}
+        </div>
+
+        <div class="home-top-row" data-drop-zone="top-row">
           ${topRowOrder.map((cardId) => topRowCards[cardId] || '').join('')}
         </div>
-        <div class="icon-grid">
+        <div class="icon-grid" data-drop-zone="icons">
           ${homeIconWidgets.map((widget) => {
             const badge = getWidgetBadge(widget.id, { student, priorityCards, phaseQuestions })
             return `
@@ -2601,7 +2963,7 @@ const render = () => {
           }).join('')}
         </div>
         ${homeMediumWidgets.length ? `
-          <div class="widget-board">
+          <div class="widget-board" data-drop-zone="widgets">
             ${homeMediumWidgets.map((widget) => renderHomeWidgetCard({
               widget,
               student,
@@ -2969,6 +3331,180 @@ const bind = () => {
     render()
   })
 
+  document.querySelectorAll('[data-action="registration-select-plan"]').forEach((field) => {
+    field.addEventListener('change', (event) => {
+      const student = getStudent()
+      const value = String(event.target.value || '').trim()
+      if (!value) {
+        return
+      }
+      setRegistrationPlanField({ studentId: student.id, field: 'selectedPlanId', value })
+      setRegistrationPlanField({ studentId: student.id, field: 'status', value: 'plan_selected' })
+      state.portalAiAnswer = `Registration plan ${value} selected.`
+      render()
+    })
+  })
+
+  document.querySelectorAll('[data-action="registration-pref-time"]').forEach((field) => {
+    field.addEventListener('change', (event) => {
+      const student = getStudent()
+      const key = event.target.dataset.field
+      if (!key) {
+        return
+      }
+      const value = String(event.target.value || '')
+      const existingPreferences = student.schedulePreferences || {}
+      student.schedulePreferences = {
+        ...existingPreferences,
+        [key]: value,
+      }
+      setRegistrationPlanField({ studentId: student.id, field: key, value })
+      setRegistrationPlanField({ studentId: student.id, field: 'status', value: 'filters_updated' })
+      render()
+    })
+  })
+
+  document.querySelectorAll('[data-action="registration-toggle-day"]').forEach((field) => {
+    field.addEventListener('change', (event) => {
+      const student = getStudent()
+      const day = event.target.dataset.day
+      if (!day || !WEEKDAY_ORDER.includes(day)) {
+        return
+      }
+      const current = new Set(Array.isArray(student.schedulePreferences?.excludedDays) ? student.schedulePreferences.excludedDays : [])
+      if (event.target.checked) {
+        current.add(day)
+      } else {
+        current.delete(day)
+      }
+      const excludedDays = WEEKDAY_ORDER.filter((item) => current.has(item))
+      student.schedulePreferences = {
+        ...(student.schedulePreferences || {}),
+        excludedDays,
+      }
+      setRegistrationPlanField({ studentId: student.id, field: 'excludedDays', value: excludedDays })
+      setRegistrationPlanField({ studentId: student.id, field: 'status', value: 'filters_updated' })
+      render()
+    })
+  })
+
+  document.querySelectorAll('[data-action="registration-toggle-modality"]').forEach((field) => {
+    field.addEventListener('change', (event) => {
+      const student = getStudent()
+      const mode = event.target.dataset.mode
+      if (!mode || !REGISTRATION_MODALITY_OPTIONS.includes(mode)) {
+        return
+      }
+      const allowed = new Set(Array.isArray(student.schedulePreferences?.preferredModalities) ? student.schedulePreferences.preferredModalities : [])
+      if (event.target.checked) {
+        allowed.add(mode)
+      } else {
+        allowed.delete(mode)
+      }
+      const preferredModalities = REGISTRATION_MODALITY_OPTIONS.filter((item) => allowed.has(item))
+      student.schedulePreferences = {
+        ...(student.schedulePreferences || {}),
+        preferredModalities,
+      }
+      setRegistrationPlanField({ studentId: student.id, field: 'preferredModalities', value: preferredModalities })
+      setRegistrationPlanField({ studentId: student.id, field: 'status', value: 'filters_updated' })
+      render()
+    })
+  })
+
+  document.querySelector('[data-action="registration-save-plan"]')?.addEventListener('click', () => {
+    const student = getStudent()
+    const savedAt = new Date().toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    })
+    setRegistrationPlanField({ studentId: student.id, field: 'savedAt', value: savedAt })
+    setRegistrationPlanField({ studentId: student.id, field: 'status', value: 'draft_saved' })
+    state.portalAiAnswer = 'Registration draft saved. Review blockers and submit when ready.'
+    render()
+  })
+
+  document.querySelector('[data-action="registration-submit-plan"]')?.addEventListener('click', () => {
+    const student = getStudent()
+    const holds = Number(student.status?.activeHolds || 0)
+    if (holds > 0) {
+      state.portalAiAnswer = `Cannot submit enrollment yet: resolve ${holds} active hold(s) first.`
+      setRegistrationPlanField({ studentId: student.id, field: 'status', value: 'blocked_by_holds' })
+      render()
+      return
+    }
+
+    const submittedAt = new Date().toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    })
+    setRegistrationPlanField({ studentId: student.id, field: 'submittedAt', value: submittedAt })
+    setRegistrationPlanField({ studentId: student.id, field: 'status', value: 'submitted_to_enrollment' })
+    state.portalAiAnswer = 'Registration plan submitted to enrollment queue.'
+    render()
+  })
+
+  document.querySelector('[data-action="registration-resolve-hold"]')?.addEventListener('click', () => {
+    const student = getStudent()
+    const activeHolds = Number(student.status?.activeHolds || 0)
+    if (activeHolds <= 0) {
+      state.portalAiAnswer = 'No active holds to resolve.'
+      render()
+      return
+    }
+
+    student.status = {
+      ...(student.status || {}),
+      activeHolds: Math.max(0, activeHolds - 1),
+      holdSeverity: activeHolds - 1 > 0 ? 'medium' : 'none',
+    }
+    setRegistrationPlanField({ studentId: student.id, field: 'status', value: 'hold_resolution_in_progress' })
+    state.portalAiAnswer = `One hold resolved. Remaining holds: ${student.status.activeHolds}.`
+    render()
+  })
+
+  document.querySelector('[data-action="registration-accept-waitlist"]')?.addEventListener('click', () => {
+    const student = getStudent()
+    const waitlistOffers = Number(student.status?.waitlistOffers || 0)
+    if (waitlistOffers <= 0) {
+      state.portalAiAnswer = 'No waitlist offers to accept.'
+      render()
+      return
+    }
+
+    student.status = {
+      ...(student.status || {}),
+      waitlistOffers: Math.max(0, waitlistOffers - 1),
+      waitlistExpiryHours: null,
+    }
+    setRegistrationPlanField({ studentId: student.id, field: 'status', value: 'waitlist_offer_accepted' })
+    state.portalAiAnswer = 'Waitlist seat accepted. Schedule options will refresh with your enrollment lane.'
+    render()
+  })
+
+  document.querySelector('[data-action="registration-decline-waitlist"]')?.addEventListener('click', () => {
+    const student = getStudent()
+    const waitlistOffers = Number(student.status?.waitlistOffers || 0)
+    if (waitlistOffers <= 0) {
+      state.portalAiAnswer = 'No waitlist offers to decline.'
+      render()
+      return
+    }
+
+    student.status = {
+      ...(student.status || {}),
+      waitlistOffers: Math.max(0, waitlistOffers - 1),
+      waitlistExpiryHours: null,
+    }
+    setRegistrationPlanField({ studentId: student.id, field: 'status', value: 'waitlist_offer_declined' })
+    state.portalAiAnswer = 'Waitlist offer declined. The next offer will appear when available.'
+    render()
+  })
+
   document.querySelectorAll('[data-action="support-ticket-field"]').forEach((field) => {
     const eventName = field.tagName.toLowerCase() === 'select' ? 'change' : 'input'
     field.addEventListener(eventName, (event) => {
@@ -3096,6 +3632,9 @@ const bind = () => {
 
   document.querySelectorAll('[data-action="open-widget-card"]').forEach((button) => {
     button.addEventListener('click', () => {
+      if (Date.now() - Number(state.lastTopCardDropAt || 0) < 250) {
+        return
+      }
       if (suppressTopCardClick) {
         suppressTopCardClick = false
         return
@@ -3136,6 +3675,7 @@ const bind = () => {
       event.preventDefault()
       const targetCardId = card.getAttribute('data-top-card-id') || ''
       reorderTopRowCard(draggingTopCardId, targetCardId)
+      state.lastTopCardDropAt = Date.now()
       draggingTopCardId = null
       card.classList.remove('drag-over')
       render()
@@ -3154,6 +3694,9 @@ const bind = () => {
 
   document.querySelectorAll('[data-action="open-widget"]').forEach((button) => {
     button.addEventListener('click', () => {
+      if (Date.now() - Number(state.lastWidgetDropAt || 0) < 250) {
+        return
+      }
       if (suppressIconClick) {
         suppressIconClick = false
         return
@@ -3191,6 +3734,7 @@ const bind = () => {
       event.preventDefault()
       const targetWidgetId = button.dataset.dragWidgetId
       reorderSelectedWidget(draggingWidgetId, targetWidgetId)
+      state.lastWidgetDropAt = Date.now()
       draggingWidgetId = null
       button.classList.remove('drag-over')
       render()
@@ -3200,9 +3744,68 @@ const bind = () => {
       draggingWidgetId = null
       button.classList.remove('dragging')
       document.querySelectorAll('.app-icon.drag-over, .widget-launch-card.drag-over').forEach((item) => item.classList.remove('drag-over'))
+      document.querySelectorAll('[data-drop-zone].drag-over-zone').forEach((item) => item.classList.remove('drag-over-zone'))
       window.setTimeout(() => {
         suppressIconClick = false
       }, 0)
+    })
+  })
+
+  document.querySelectorAll('[data-drop-zone="top-row"]').forEach((zone) => {
+    zone.addEventListener('dragover', (event) => {
+      if (!draggingTopCardId) {
+        return
+      }
+      event.preventDefault()
+      zone.classList.add('drag-over-zone')
+    })
+
+    zone.addEventListener('dragleave', (event) => {
+      if (event.currentTarget !== zone) {
+        return
+      }
+      zone.classList.remove('drag-over-zone')
+    })
+
+    zone.addEventListener('drop', (event) => {
+      if (!draggingTopCardId) {
+        return
+      }
+      event.preventDefault()
+      moveTopRowCardToEnd(draggingTopCardId)
+      state.lastTopCardDropAt = Date.now()
+      draggingTopCardId = null
+      zone.classList.remove('drag-over-zone')
+      render()
+    })
+  })
+
+  document.querySelectorAll('[data-drop-zone="icons"], [data-drop-zone="widgets"]').forEach((zone) => {
+    zone.addEventListener('dragover', (event) => {
+      if (!draggingWidgetId) {
+        return
+      }
+      event.preventDefault()
+      zone.classList.add('drag-over-zone')
+    })
+
+    zone.addEventListener('dragleave', (event) => {
+      if (event.currentTarget !== zone) {
+        return
+      }
+      zone.classList.remove('drag-over-zone')
+    })
+
+    zone.addEventListener('drop', (event) => {
+      if (!draggingWidgetId) {
+        return
+      }
+      event.preventDefault()
+      moveSelectedWidgetToEnd(draggingWidgetId)
+      state.lastWidgetDropAt = Date.now()
+      draggingWidgetId = null
+      zone.classList.remove('drag-over-zone')
+      render()
     })
   })
 

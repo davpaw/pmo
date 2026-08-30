@@ -742,6 +742,109 @@ h4 {
   line-height: 1.1;
 }
 
+.status-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.1rem;
+  border-radius: 1.2rem;
+  background: linear-gradient(135deg, rgba(255,255,255,0.22), rgba(255,255,255,0.08));
+  border: 1px solid rgba(255,255,255,0.24);
+  box-shadow: 0 16px 30px rgba(15, 23, 42, 0.08);
+}
+
+.status-banner-copy h2 {
+  margin: 0.35rem 0;
+  font: 700 1.45rem/1.2 var(--brand-heading-font);
+}
+
+.status-banner-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.status-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.45rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--brand-accent) 18%, white 82%);
+  color: color-mix(in srgb, var(--brand-accent) 80%, #10203a 20%);
+}
+
+.secondary-button {
+  border: 1px solid rgba(255,255,255,0.22);
+  border-radius: 999px;
+  background: rgba(255,255,255,0.12);
+  color: inherit;
+  padding: 0.52rem 0.8rem;
+  font: 600 0.75rem/1 var(--brand-body-font);
+  cursor: pointer;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.72rem;
+}
+
+.summary-card {
+  border-radius: 1rem;
+  padding: 0.9rem 0.9rem 0.8rem;
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.2);
+  box-shadow: 0 10px 18px rgba(15, 23, 42, 0.05);
+  min-height: 125px;
+}
+
+.summary-card h3 {
+  margin: 0.2rem 0 0.45rem;
+  font: 700 1rem/1.25 var(--brand-heading-font);
+}
+
+.summary-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.summary-label,
+.eyebrow {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.68rem;
+  font-weight: 700;
+  opacity: 0.8;
+}
+
+.quick-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.quick-link {
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 999px;
+  background: rgba(255,255,255,0.08);
+  padding: 0.46rem 0.72rem;
+  color: inherit;
+  cursor: pointer;
+  font: 600 0.74rem/1 var(--brand-body-font);
+}
+
 .icon-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(82px, 1fr));
@@ -752,6 +855,12 @@ h4 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 0.72rem;
+}
+
+[data-drop-zone].drag-over-zone {
+  outline: 2px dashed color-mix(in srgb, var(--brand-accent) 50%, white 50%);
+  outline-offset: 4px;
+  border-radius: 1rem;
 }
 
 .widget-launch-card {
@@ -1645,6 +1754,89 @@ h4 {
 
 .class-layout-single {
   grid-template-columns: 1fr;
+}
+
+.registration-plan-list {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.registration-plan-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  border-radius: 0.82rem;
+  padding: 0.44rem 0.5rem;
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+}
+
+.registration-plan-option input[type='radio'] {
+  margin-top: 0.15rem;
+  accent-color: var(--brand-accent);
+}
+
+.registration-plan-option span {
+  display: grid;
+  gap: 0.12rem;
+}
+
+.registration-plan-option small {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.registration-checkbox-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+}
+
+.registration-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.18rem 0.5rem;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  font-size: 0.74rem;
+}
+
+.registration-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.65rem;
+}
+
+.registration-status-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+}
+
+.registration-status-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  min-height: 1.4rem;
+  padding: 0 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--brand-accent) 16%, white 84%);
+  color: color-mix(in srgb, var(--brand-accent) 78%, #10203a 22%);
+}
+
+.registration-status-chip.is-muted {
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--muted);
+}
+
+.card-selected {
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 50%, white 50%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand-accent) 40%, transparent), 0 10px 18px rgba(12, 21, 42, 0.1);
 }
 
 .class-outline-list {
