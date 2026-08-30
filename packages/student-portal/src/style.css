@@ -312,7 +312,7 @@ h4 {
 
 .home-top-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.65rem;
 }
 
@@ -461,28 +461,26 @@ h4 {
 
 .class-widget-card {
   text-align: left;
-  border: 1px solid rgba(255, 255, 255, 0.28);
   cursor: pointer;
   gap: 0.28rem;
-  background:
-    radial-gradient(circle at 18% 16%, rgba(255, 255, 255, 0.24), transparent 32%),
-    linear-gradient(180deg, rgba(255,255,255,0.66) 0%, rgba(224,233,255,0.5) 100%);
 }
 
-.class-widget-card span {
-  opacity: 0.95;
+.class-widget-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
-:root[data-theme='midnight'] .class-widget-card,
-:root[data-theme='graphite'] .class-widget-card {
-  background:
-    radial-gradient(circle at 18% 16%, rgba(255, 255, 255, 0.1), transparent 32%),
-    linear-gradient(180deg, rgba(18, 30, 61, 0.76) 0%, rgba(24, 39, 76, 0.64) 100%);
-}
-
-:root[data-theme='midnight'] .class-widget-card span,
-:root[data-theme='graphite'] .class-widget-card span {
-  color: rgba(228, 237, 255, 0.95);
+.class-widget-card-badge {
+  border-radius: 999px;
+  padding: 0.18rem 0.48rem;
+  background: #e11d48;
+  color: #ffffff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 @media (max-width: 920px) {
@@ -830,12 +828,20 @@ h4 {
 }
 
 .home-widget-card-peek span,
-.home-widget-card-badge,
 .dialog-launch-tag {
   border-radius: 999px;
   padding: 0.24rem 0.52rem;
   background: color-mix(in srgb, var(--widget-edge-color, var(--brand-accent)) 14%, white 86%);
   color: color-mix(in srgb, var(--widget-edge-color, var(--brand-accent)) 76%, #10203a 24%);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.home-widget-card-badge {
+  border-radius: 999px;
+  padding: 0.24rem 0.52rem;
+  background: #e11d48;
+  color: #ffffff;
   font-size: 0.68rem;
   font-weight: 700;
 }
@@ -1025,47 +1031,41 @@ h4 {
 .app-icon {
   border: 0;
   background: transparent;
-  padding: 0.15rem;
+  padding: 0.1rem 0.14rem;
   display: grid;
   justify-items: center;
   gap: 0.36rem;
   cursor: pointer;
-  border-radius: 0.95rem;
-  transition: transform 150ms ease, background-color 150ms ease, filter 150ms ease;
+  border-radius: 0.65rem;
+  transition: transform 150ms ease, filter 150ms ease;
 }
 
 .app-icon:hover,
 .app-icon:focus-visible {
   transform: translateY(-5px) rotateX(8deg) rotateY(-8deg) scale(1.01);
-  background: color-mix(in srgb, var(--surface-strong) 70%, transparent);
-  filter: drop-shadow(0 10px 24px rgba(0, 53, 148, 0.34));
+  filter: drop-shadow(0 8px 16px color-mix(in srgb, var(--widget-edge-color, var(--brand-accent)) 28%, transparent));
 }
 
 .app-icon.dragging {
   opacity: 0.55;
 }
 
-.app-icon.drag-over .icon-tile {
+.app-icon.drag-over {
   outline: 2px solid color-mix(in srgb, var(--brand-accent) 70%, white 30%);
   outline-offset: 2px;
 }
 
 .icon-tile {
-  width: 3.8rem;
-  height: 3.8rem;
-  border-radius: 1.02rem;
+  width: auto;
+  height: auto;
+  border-radius: 0;
   display: grid;
   place-items: center;
   font: 700 0.88rem/1 var(--brand-heading-font);
-  color: color-mix(in srgb, white 86%, var(--ink) 14%);
+  color: var(--widget-edge-color, var(--brand-accent));
   position: relative;
-  background:
-    linear-gradient(155deg, color-mix(in srgb, var(--brand-accent) 86%, white), color-mix(in srgb, var(--brand-accent) 68%, var(--brand-accent-soft) 32%));
-  box-shadow:
-    inset 0.24rem 0 0 var(--widget-edge-color, var(--brand-accent)),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.32),
-    inset 0 12px 20px rgba(255, 255, 255, 0.14),
-    0 12px 26px rgba(12, 24, 48, 0.24);
+  background: none;
+  box-shadow: none;
 }
 
 .icon-label {
@@ -1976,6 +1976,14 @@ button {
 
 button:hover {
   border-color: color-mix(in srgb, var(--brand-accent) 52%, #ffffff 48%);
+}
+
+.home-top-row button.weather-card {
+  border-radius: 1.05rem;
+  padding: 0.72rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--widget-edge-color, var(--brand-accent)) 28%, white 72%);
+  border-left: 0.3rem solid var(--widget-edge-color, var(--brand-accent));
+  font: inherit;
 }
 
 .widget:hover,

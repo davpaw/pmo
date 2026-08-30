@@ -35,7 +35,7 @@ const PHASE_LABELS = {
 }
 const PHASE_ORDER = ['add_drop', 'midterm', 'finals', 'break']
 const WEEKDAY_ORDER = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
-const TOP_ROW_CARD_IDS = ['weather', 'classes', 'schedule']
+const TOP_ROW_CARD_IDS = ['weather', 'schedule']
 const CLASS_LOCATION_ROTATION = [
   'Cathedral of Learning · Floor 2',
   'Benedum Hall · Room 124',
@@ -115,6 +115,23 @@ const THEME_REGISTRY = [
       muted: '#5f6a81',
       stroke: 'rgba(255,255,255,0.70)',
       accent: '#0b5cab',
+      accentSoft: '#dbeafe',
+    },
+  },
+  {
+    id: 'white',
+    label: 'White Canvas',
+    cssThemeId: 'mist',
+    vars: {
+      bgA: '#ffffff',
+      bgB: '#ffffff',
+      bgC: '#f8fafc',
+      surface: 'rgba(255,255,255,0.92)',
+      surfaceStrong: 'rgba(255,255,255,0.98)',
+      text: '#142033',
+      muted: '#64748b',
+      stroke: 'rgba(148, 163, 184, 0.28)',
+      accent: '#0f4c81',
       accentSoft: '#dbeafe',
     },
   },
@@ -223,7 +240,7 @@ const THEME_REGISTRY = [
 ]
 
 const WIDGET_REGISTRY = [
-  { id: 'classes', label: 'Classes', glyph: 'calendar', size: 'large' },
+  { id: 'classes', label: 'Classes', glyph: 'calendar', size: 'medium' },
   { id: 'admissions', label: 'Admissions', glyph: 'target', size: 'medium' },
   { id: 'enrollment', label: 'Enrollment', glyph: 'status', size: 'medium' },
   { id: 'registration', label: 'Registration', glyph: 'target', size: 'medium' },
@@ -2472,6 +2489,7 @@ const render = () => {
   const mobility = buildCampusMobilitySnapshot({ student, phase, schedulePreferences })
   const scheduleCalendar = buildCalendarModel(mobility.scheduleOptions)
   const scheduleWeek = buildCurrentWeekSnapshot(scheduleCalendar)
+  const classesUnreadCount = 1
   const topRowOrder = getTopRowOrder()
   const selectedWidgetIds = getOrderedSelectedWidgets()
   const selectedWidgets = selectedWidgetIds.map((widgetId) => getWidget(widgetId)).filter(Boolean)
@@ -2519,7 +2537,10 @@ const render = () => {
     `,
     classes: `
       <button type="button" class="weather-card accent class-widget-card top-draggable-card" data-action="open-widget-card" data-widget-id="classes" data-top-card-id="classes" draggable="true" style="--widget-edge-color: ${getWidgetAccentColor('classes')};">
-        <p>Next class</p>
+        <div class="class-widget-head">
+          <p>Next class</p>
+          <span class="class-widget-card-badge">${classesUnreadCount} unread message</span>
+        </div>
         <strong>${escapeHtml(nextClass.name)}</strong>
         <span>${escapeHtml(nextClass.day)} · ${escapeHtml(nextClass.time)}</span>
         <span>${escapeHtml(nextClass.location)}</span>
