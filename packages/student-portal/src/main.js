@@ -70,20 +70,24 @@ const THEME_REGISTRY = [
   {
     id: 'pitt-colors',
     label: 'Pitt Colors',
+    cssThemeId: 'pitt-colors',
     vars: {
-      bgA: '#f3e6ba',
-      bgB: '#dde9ff',
-      bgC: '#c8d8ff',
+      bgA: '#ffefb8',
+      bgB: '#d7e4ff',
+      bgC: '#fff8dc',
       surface: 'rgba(255, 255, 255, 0.62)',
       surfaceStrong: 'rgba(255, 255, 255, 0.84)',
       text: '#10203a',
       muted: '#5a667a',
       stroke: 'rgba(255,255,255,0.36)',
+      accent: '#003594',
+      accentSoft: '#ffb81c',
     },
   },
   {
     id: 'midnight',
     label: 'Pitt Midnight',
+    cssThemeId: 'midnight',
     vars: {
       bgA: '#0f1730',
       bgB: '#132147',
@@ -93,11 +97,14 @@ const THEME_REGISTRY = [
       text: '#f5f7fc',
       muted: '#c6cfdf',
       stroke: 'rgba(255,255,255,0.12)',
+      accent: '#003594',
+      accentSoft: '#ffb81c',
     },
   },
   {
     id: 'mist',
     label: 'Mist Blue',
+    cssThemeId: 'mist',
     vars: {
       bgA: '#edf2fb',
       bgB: '#e6ecf8',
@@ -107,11 +114,14 @@ const THEME_REGISTRY = [
       text: '#1c2333',
       muted: '#5f6a81',
       stroke: 'rgba(255,255,255,0.70)',
+      accent: '#0b5cab',
+      accentSoft: '#dbeafe',
     },
   },
   {
     id: 'sand',
     label: 'Soft Sand',
+    cssThemeId: 'sand',
     vars: {
       bgA: '#f7f2ea',
       bgB: '#f3ebdf',
@@ -121,11 +131,14 @@ const THEME_REGISTRY = [
       text: '#20212a',
       muted: '#6b685f',
       stroke: 'rgba(255,255,255,0.74)',
+      accent: '#9a3412',
+      accentSoft: '#fed7aa',
     },
   },
   {
     id: 'graphite',
     label: 'Graphite Night',
+    cssThemeId: 'graphite',
     vars: {
       bgA: '#202534',
       bgB: '#171c28',
@@ -135,26 +148,201 @@ const THEME_REGISTRY = [
       text: '#f3f5fa',
       muted: '#bcc3d7',
       stroke: 'rgba(255,255,255,0.10)',
+      accent: '#94a3b8',
+      accentSoft: '#334155',
+    },
+  },
+  {
+    id: 'black-grey',
+    label: 'Black / Grey',
+    cssThemeId: 'graphite',
+    vars: {
+      bgA: '#050505',
+      bgB: '#111111',
+      bgC: '#1f1f1f',
+      surface: 'rgba(24,24,27,0.82)',
+      surfaceStrong: 'rgba(39,39,42,0.94)',
+      text: '#f5f5f5',
+      muted: '#d4d4d8',
+      stroke: 'rgba(255,255,255,0.10)',
+      accent: '#a3a3a3',
+      accentSoft: '#3f3f46',
+    },
+  },
+  {
+    id: 'black-blue',
+    label: 'Black / Blue',
+    cssThemeId: 'midnight',
+    vars: {
+      bgA: '#020617',
+      bgB: '#081226',
+      bgC: '#0f2147',
+      surface: 'rgba(7,14,28,0.82)',
+      surfaceStrong: 'rgba(11,24,46,0.94)',
+      text: '#eff6ff',
+      muted: '#bfdbfe',
+      stroke: 'rgba(255,255,255,0.10)',
+      accent: '#2563eb',
+      accentSoft: '#1d4ed8',
+    },
+  },
+  {
+    id: 'umich',
+    label: 'U Michigan',
+    cssThemeId: 'pitt-colors',
+    vars: {
+      bgA: '#ffefad',
+      bgB: '#d8e6ff',
+      bgC: '#fff8d2',
+      surface: 'rgba(255,255,255,0.76)',
+      surfaceStrong: 'rgba(255,255,255,0.92)',
+      text: '#00274c',
+      muted: '#37516e',
+      stroke: 'rgba(255,255,255,0.42)',
+      accent: '#00274c',
+      accentSoft: '#ffcb05',
+    },
+  },
+  {
+    id: 'psu',
+    label: 'PSU Colors',
+    cssThemeId: 'midnight',
+    vars: {
+      bgA: '#041e42',
+      bgB: '#0b2a59',
+      bgC: '#143a73',
+      surface: 'rgba(9, 25, 54, 0.74)',
+      surfaceStrong: 'rgba(15, 36, 73, 0.9)',
+      text: '#f8fbff',
+      muted: '#c9d7eb',
+      stroke: 'rgba(255,255,255,0.14)',
+      accent: '#041e42',
+      accentSoft: '#7fa9d6',
     },
   },
 ]
 
 const WIDGET_REGISTRY = [
   { id: 'classes', label: 'Classes', glyph: 'calendar', size: 'large' },
+  { id: 'admissions', label: 'Admissions', glyph: 'target', size: 'medium' },
+  { id: 'enrollment', label: 'Enrollment', glyph: 'status', size: 'medium' },
   { id: 'registration', label: 'Registration', glyph: 'target', size: 'medium' },
-  { id: 'status', label: 'Status', glyph: 'status', size: 'medium' },
-  { id: 'traffic', label: 'Traffic', glyph: 'road', size: 'medium' },
-  { id: 'transit', label: 'Transit', glyph: 'route', size: 'medium' },
+  { id: 'academics', label: 'Academics', glyph: 'calendar', size: 'medium' },
+  { id: 'records', label: 'Records', glyph: 'status', size: 'medium' },
+  { id: 'finances', label: 'Finances', glyph: 'wallet', size: 'medium' },
+  { id: 'support', label: 'Support Module', glyph: 'lifebuoy', size: 'medium' },
+  { id: 'dorms', label: 'Dorms', glyph: 'person', size: 'medium' },
+  { id: 'food-plans', label: 'Food Plans', glyph: 'spark', size: 'medium' },
+  { id: 'student-id', label: 'Student ID', glyph: 'person', size: 'medium' },
+  { id: 'parking', label: 'Parking', glyph: 'road', size: 'medium' },
+  { id: 'student-health', label: 'Student Health', glyph: 'shield', size: 'medium' },
+  { id: 'status', label: 'Status', glyph: 'status', size: 'small' },
+  { id: 'traffic', label: 'Traffic', glyph: 'road', size: 'small' },
+  { id: 'transit', label: 'Transit', glyph: 'route', size: 'small' },
   { id: 'messages', label: 'Messages', glyph: 'chat', size: 'medium' },
   { id: 'safety', label: 'Safety', glyph: 'shield', size: 'medium' },
-  { id: 'busmap', label: 'BusMap', glyph: 'map', size: 'medium' },
+  { id: 'busmap', label: 'BusMap', glyph: 'map', size: 'small' },
   { id: 'priorities', label: 'Focus', glyph: 'target', size: 'large' },
   { id: 'schedule', label: 'Schedule', glyph: 'calendar', size: 'medium' },
   { id: 'finance-records', label: 'Money', glyph: 'wallet', size: 'medium' },
   { id: 'support-ai', label: 'Support', glyph: 'lifebuoy', size: 'medium' },
-  { id: 'profile', label: 'Profile', glyph: 'person', size: 'medium' },
+  { id: 'profile', label: 'Profile', glyph: 'person', size: 'small' },
 ]
 const DEFAULT_WIDGETS = ['classes', 'registration', 'traffic', 'transit', 'messages', 'safety']
+
+const STUDENT_MODULE_WIDGET_IDS = new Set([
+  'admissions',
+  'enrollment',
+  'registration',
+  'academics',
+  'records',
+  'finances',
+  'support',
+  'dorms',
+  'food-plans',
+  'student-id',
+  'parking',
+  'student-health',
+])
+
+const toDisplayLabelFromId = (value = '') => {
+  return String(value)
+    .split('-')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ')
+}
+
+const getWidgetRegistryProfile = (widgetId = '') => {
+  if (widgetId === 'classes') {
+    return {
+      category: 'Student / Academics',
+      author: 'Academic Experience Team',
+      color: '#2563eb',
+      description: 'Instructor messages, class notes, and attachment quick actions in one place.',
+      sneakPeek: ['Teacher message thread', 'Read/clear toggle', 'Quick attachment upload'],
+    }
+  }
+
+  if (widgetId === 'registration') {
+    return {
+      category: 'Student / Registration',
+      author: 'Enrollment Systems Team',
+      color: '#9333ea',
+      description: 'Compare schedule options with constraints before final enrollment actions.',
+      sneakPeek: ['A/B/C schedule options', 'Rule-aware constraints', 'Weekly lineup summary'],
+    }
+  }
+
+  if (widgetId === 'messages') {
+    return {
+      category: 'Student / Communication',
+      author: 'Student Communications Team',
+      color: '#0f766e',
+      description: 'Channel-style inbox for advisor, class, and support updates.',
+      sneakPeek: ['Unread badges', 'Urgent channel highlight', 'Thread-style message cards'],
+    }
+  }
+
+  if (widgetId === 'schedule') {
+    return {
+      category: 'Student / Planning',
+      author: 'Planning and Advising Team',
+      color: '#dc2626',
+      description: 'Weekly calendar plus calendar alerts for add/drop and milestone windows.',
+      sneakPeek: ['Week grid + async lane', 'Academic alerts tab', 'Enrollment reminder tab'],
+    }
+  }
+
+  if (widgetId === 'support-ai' || widgetId === 'support') {
+    return {
+      category: 'Student / Support',
+      author: 'Student Success Support Team',
+      color: '#ea580c',
+      description: 'Support intake with Jira scaffold and LogMap routing transparency.',
+      sneakPeek: ['Ticket draft form', 'Payload preview', 'Queue and ETA route trace'],
+    }
+  }
+
+  if (STUDENT_MODULE_WIDGET_IDS.has(widgetId)) {
+    const label = toDisplayLabelFromId(widgetId)
+    return {
+      category: 'Student / Module shell',
+      author: 'HigherEd Platform Team',
+      color: '#1d4ed8',
+      description: `${label} module widget with context-safe starter actions and AI-ready shell content.`,
+      sneakPeek: ['Module context snapshot', 'Starter actions', 'Extensible shell scaffold'],
+    }
+  }
+
+  return {
+    category: 'Student / Utility',
+    author: 'HigherEd Core Widgets Team',
+    color: '#475569',
+    description: 'Widget is available in the student launcher and can be enabled for quick access.',
+    sneakPeek: ['Icon launcher shortcut', 'Home-screen placement', 'Extensible widget surface'],
+  }
+}
 
 const hashCode = (value = '') => {
   return [...String(value)].reduce((result, char) => (result * 31 + char.charCodeAt(0)) % 360, 23)
@@ -512,6 +700,8 @@ const state = {
   safetyNotice: '',
   activeWidgetId: null,
   widgetDialogOpen: false,
+  widgetDialogPreviewId: null,
+  widgetDialogScrollTop: 0,
   scheduleTab: 'weekly',
   brandCarouselOpen: false,
   brandCarouselDomain: '',
@@ -713,13 +903,31 @@ const getStudent = () => {
 const getBrand = () => {
   const student = getStudent()
   const defaults = buildDefaultBrand(student)
+  const theme = getTheme()
+  const themeBrand = {
+    accent: theme.vars.accent || defaults.accent,
+    accentSoft: theme.vars.accentSoft || defaults.accentSoft,
+  }
   const sourceDomain = normalizeDomain(state.brandSourceProfiles[student.id] || '')
   const derivedSource = buildBrandingFromDomain(sourceDomain)
   return {
     ...defaults,
+    ...themeBrand,
     ...derivedSource,
     ...(state.brandProfiles[student.id] || {}),
   }
+}
+
+const getWidgetAccentColor = (widgetId = '') => {
+  if (widgetId === 'weather') {
+    return '#ffb81c'
+  }
+
+  if (widgetId === 'portal-ai') {
+    return getTheme().vars.accent || portalBranding.schoolColors.primary || '#003594'
+  }
+
+  return getWidgetRegistryProfile(widgetId).color || getTheme().vars.accent || '#003594'
 }
 
 const buildBrandingCarouselOptions = (domain = '') => {
@@ -819,6 +1027,8 @@ const toggleWidgetSelection = (widgetId) => {
   }
 
   setSelectedWidgets([...selected, widgetId])
+  const nextOrder = getOrderedSelectedWidgets()
+  setSelectedIconOrder([widgetId, ...nextOrder.filter((id) => id !== widgetId)])
 }
 
 const getTheme = () => {
@@ -827,7 +1037,7 @@ const getTheme = () => {
 
 const applyTheme = () => {
   const theme = getTheme()
-  document.documentElement.setAttribute('data-theme', theme.id)
+  document.documentElement.setAttribute('data-theme', theme.cssThemeId || theme.id)
   document.documentElement.style.setProperty('--theme-bg-a', theme.vars.bgA)
   document.documentElement.style.setProperty('--theme-bg-b', theme.vars.bgB)
   document.documentElement.style.setProperty('--theme-bg-c', theme.vars.bgC)
@@ -836,6 +1046,8 @@ const applyTheme = () => {
   document.documentElement.style.setProperty('--ink', theme.vars.text)
   document.documentElement.style.setProperty('--muted', theme.vars.muted)
   document.documentElement.style.setProperty('--stroke', theme.vars.stroke)
+  document.documentElement.style.setProperty('--brand-accent', theme.vars.accent || portalBranding.schoolColors.primary || '#003594')
+  document.documentElement.style.setProperty('--brand-accent-soft', theme.vars.accentSoft || portalBranding.schoolColors.panel || '#eaf1ff')
 }
 
 const applyBackground = (brand) => {
@@ -1123,6 +1335,11 @@ const getWidgetBadge = (widgetId, { student, priorityCards, phaseQuestions }) =>
     return Number(status.openTasks || 0)
   }
 
+  if (STUDENT_MODULE_WIDGET_IDS.has(widgetId)) {
+    const baseCount = Number(status.openTasks || 0)
+    return baseCount > 0 ? Math.min(baseCount, 9) : 0
+  }
+
   if (widgetId === 'ask-ai') {
     return state.aiAnswer ? 1 : 0
   }
@@ -1132,6 +1349,88 @@ const getWidgetBadge = (widgetId, { student, priorityCards, phaseQuestions }) =>
 
 const getWidget = (widgetId) => {
   return WIDGET_REGISTRY.find((widget) => widget.id === widgetId)
+}
+
+const getWidgetSurfaceBuckets = (widgets = []) => {
+  return widgets.reduce((result, widget) => {
+    if (!widget) {
+      return result
+    }
+
+    if (widget.size === 'large') {
+      result.large.push(widget)
+      return result
+    }
+
+    if (widget.size === 'medium') {
+      result.medium.push(widget)
+      return result
+    }
+
+    result.small.push(widget)
+    return result
+  }, {
+    small: [],
+    medium: [],
+    large: [],
+  })
+}
+
+const renderHomeWidgetCard = ({ widget, student, phase, task, aiPayload, visibleModules, quickActions, priorityCards, phaseQuestions }) => {
+  const profile = getWidgetRegistryProfile(widget.id)
+  const badge = getWidgetBadge(widget.id, { student, priorityCards, phaseQuestions })
+  const topAction = (quickActions || [])[0] || 'Open widget details'
+
+  return `
+    <button
+      type="button"
+      class="home-widget-card widget-launch-card"
+      data-action="open-widget"
+      data-widget-id="${widget.id}"
+      data-drag-widget-id="${widget.id}"
+      draggable="true"
+      style="--widget-edge-color: ${getWidgetAccentColor(widget.id)};"
+    >
+      <div class="home-widget-card-head">
+        <span class="home-widget-card-icon icon-glyph">${iconSvg(widget.glyph)}</span>
+        <div>
+          <h3>${widget.label}</h3>
+          <p>${profile.category}</p>
+        </div>
+        ${badge ? `<span class="home-widget-card-badge">${badge}</span>` : ''}
+      </div>
+      <p class="home-widget-card-copy">${profile.description}</p>
+      <div class="home-widget-card-meta">
+        <span>${profile.author}</span>
+        <span>${topAction}</span>
+      </div>
+      <div class="home-widget-card-peek">
+        ${profile.sneakPeek.slice(0, 2).map((item) => `<span>${item}</span>`).join('')}
+      </div>
+      <p class="home-widget-card-foot">AI route: ${escapeHtml(aiPayload?.task || task)} · Modules: ${escapeHtml((visibleModules || []).join(', ') || 'None')}</p>
+    </button>
+  `
+}
+
+const renderDialogLauncherCard = ({ widget }) => {
+  const profile = getWidgetRegistryProfile(widget.id)
+
+  return `
+    <button
+      type="button"
+      class="dialog-launch-card"
+      data-action="open-widget"
+      data-widget-id="${widget.id}"
+      style="--widget-edge-color: ${getWidgetAccentColor(widget.id)};"
+    >
+      <span class="dialog-launch-icon icon-glyph">${iconSvg(widget.glyph)}</span>
+      <span class="dialog-launch-body">
+        <strong>${widget.label}</strong>
+        <small>${profile.description}</small>
+      </span>
+      <span class="dialog-launch-tag">Dialog</span>
+    </button>
+  `
 }
 
 const iconSvg = (glyph) => {
@@ -1576,6 +1875,8 @@ const closeWidget = () => {
 const openWidgetDialog = () => {
   state.widgetDialogOpen = true
   state.activeWidgetId = null
+  const selected = getOrderedSelectedWidgets()
+  state.widgetDialogPreviewId = state.widgetDialogPreviewId || selected[0] || WIDGET_REGISTRY[0]?.id || null
 }
 
 const closeWidgetDialog = () => {
@@ -2173,9 +2474,17 @@ const render = () => {
   const scheduleWeek = buildCurrentWeekSnapshot(scheduleCalendar)
   const topRowOrder = getTopRowOrder()
   const selectedWidgetIds = getOrderedSelectedWidgets()
-  const iconWidgets = selectedWidgetIds.map((widgetId) => getWidget(widgetId)).filter(Boolean)
-  const homeIconWidgets = iconWidgets
+  const selectedWidgets = selectedWidgetIds.map((widgetId) => getWidget(widgetId)).filter(Boolean)
+  const widgetSurfaces = getWidgetSurfaceBuckets(selectedWidgets)
+  const homeIconWidgets = widgetSurfaces.small
+  const homeMediumWidgets = widgetSurfaces.medium
+  const homeDialogWidgets = widgetSurfaces.large
   const activeWidget = state.activeWidgetId ? getWidget(state.activeWidgetId) : null
+  const dialogPreviewWidget = getWidget(state.widgetDialogPreviewId)
+    || getWidget(selectedWidgetIds[0])
+    || WIDGET_REGISTRY[0]
+  const dialogPreviewProfile = getWidgetRegistryProfile(dialogPreviewWidget?.id)
+  const dialogPreviewSelected = dialogPreviewWidget ? selectedWidgetIds.includes(dialogPreviewWidget.id) : false
   const brandCarouselOptions = state.brandCarouselOptions
   const activeBackground = brand.brandingBackgroundUrl
   const theme = getTheme()
@@ -2186,7 +2495,7 @@ const render = () => {
 
   const topRowCards = {
     weather: `
-      <article class="weather-card weather-widget top-draggable-card" data-top-card-id="weather" draggable="true">
+      <article class="weather-card weather-widget top-draggable-card" data-top-card-id="weather" draggable="true" style="--widget-edge-color: ${getWidgetAccentColor('weather')};">
         <div class="weather-widget-head">
           <div>
             <p>${weather.location}</p>
@@ -2209,7 +2518,7 @@ const render = () => {
       </article>
     `,
     classes: `
-      <button type="button" class="weather-card accent class-widget-card top-draggable-card" data-action="open-widget-card" data-widget-id="classes" data-top-card-id="classes" draggable="true">
+      <button type="button" class="weather-card accent class-widget-card top-draggable-card" data-action="open-widget-card" data-widget-id="classes" data-top-card-id="classes" draggable="true" style="--widget-edge-color: ${getWidgetAccentColor('classes')};">
         <p>Next class</p>
         <strong>${escapeHtml(nextClass.name)}</strong>
         <span>${escapeHtml(nextClass.day)} · ${escapeHtml(nextClass.time)}</span>
@@ -2217,7 +2526,7 @@ const render = () => {
       </button>
     `,
     schedule: `
-      <button type="button" class="weather-card schedule-widget-card top-draggable-card" data-action="open-widget-card" data-widget-id="schedule" data-top-card-id="schedule" draggable="true">
+      <button type="button" class="weather-card schedule-widget-card top-draggable-card" data-action="open-widget-card" data-widget-id="schedule" data-top-card-id="schedule" draggable="true" style="--widget-edge-color: ${getWidgetAccentColor('schedule')};">
         <div class="schedule-widget-head">
           <p>Schedule</p>
           <span>${escapeHtml(scheduleWeek.title)}</span>
@@ -2263,14 +2572,34 @@ const render = () => {
           ${homeIconWidgets.map((widget) => {
             const badge = getWidgetBadge(widget.id, { student, priorityCards, phaseQuestions })
             return `
-              <button type="button" class="app-icon" data-action="open-widget" data-widget-id="${widget.id}" data-drag-widget-id="${widget.id}" draggable="true">
+              <button type="button" class="app-icon" data-action="open-widget" data-widget-id="${widget.id}" data-drag-widget-id="${widget.id}" draggable="true" style="--widget-edge-color: ${getWidgetAccentColor(widget.id)};">
                 <span class="icon-tile"><span class="icon-glyph">${iconSvg(widget.glyph)}</span>${iconBadge(badge)}</span>
                 <span class="icon-label">${widget.label}</span>
               </button>
             `
           }).join('')}
         </div>
-        <article class="portal-ai-surface" aria-label="Portal AI interface">
+        ${homeMediumWidgets.length ? `
+          <div class="widget-board">
+            ${homeMediumWidgets.map((widget) => renderHomeWidgetCard({
+              widget,
+              student,
+              phase,
+              task,
+              aiPayload,
+              visibleModules,
+              quickActions,
+              priorityCards,
+              phaseQuestions,
+            })).join('')}
+          </div>
+        ` : ''}
+        ${homeDialogWidgets.length ? `
+          <div class="dialog-launch-row">
+            ${homeDialogWidgets.map((widget) => renderDialogLauncherCard({ widget })).join('')}
+          </div>
+        ` : ''}
+        <article class="portal-ai-surface" aria-label="Portal AI interface" style="--widget-edge-color: ${getWidgetAccentColor('portal-ai')};">
           <div class="portal-ai-head">
             <h3>Portal AI</h3>
           </div>
@@ -2294,7 +2623,7 @@ const render = () => {
 
       ${activeWidget ? `
         <section class="widget-overlay" data-action="close-widget-overlay">
-          <div class="widget-sheet widget" role="dialog" aria-modal="true" aria-label="${activeWidget.label}">
+          <div class="widget-sheet widget" role="dialog" aria-modal="true" aria-label="${activeWidget.label}" style="--widget-edge-color: ${getWidgetAccentColor(activeWidget.id)};">
             <header class="widget-sheet-head">
               <h2>${activeWidget.label}</h2>
               <button type="button" data-action="close-widget">Close</button>
@@ -2323,12 +2652,70 @@ const render = () => {
               <h2>Widget selector</h2>
               <button type="button" data-action="close-widget-dialog">Done</button>
             </header>
-            <p class="muted">Choose widgets shown as home-screen icons.</p>
-            <div class="selector-grid">
-              ${WIDGET_REGISTRY.map((widget) => {
-                const selected = selectedWidgetIds.includes(widget.id)
-                return `<button type="button" data-action="toggle-widget" data-widget-id="${widget.id}" class="registry-pill ${selected ? 'selected' : ''}">${selected ? '✓ ' : ''}${widget.label}</button>`
-              }).join('')}
+            <p class="muted">Choose launcher surfaces. Small items render as icons, medium items render as moveable widgets, and large items render as dialogs.</p>
+            <div class="extensions-layout">
+              <div class="extensions-list" role="listbox" aria-label="Available widgets">
+                ${WIDGET_REGISTRY.map((widget) => {
+                  const selected = selectedWidgetIds.includes(widget.id)
+                  const isFocused = dialogPreviewWidget?.id === widget.id
+                  const profile = getWidgetRegistryProfile(widget.id)
+                  return `
+                    <button
+                      type="button"
+                      data-action="focus-widget-preview"
+                      data-widget-id="${widget.id}"
+                      class="extension-item ${isFocused ? 'focused' : ''}"
+                      style="--widget-color: ${profile.color};"
+                      aria-selected="${isFocused ? 'true' : 'false'}"
+                    >
+                      <span class="extension-item-icon icon-glyph">${iconSvg(widget.glyph)}</span>
+                      <span class="extension-item-body">
+                        <span class="extension-item-title">${widget.label}</span>
+                        <span class="extension-item-description">${profile.description}</span>
+                        <span class="extension-item-meta"><span class="extension-color-dot"></span>${profile.category} · ${profile.author} · ${widget.size} · ${selected ? 'Enabled' : 'Disabled'}</span>
+                      </span>
+                    </button>
+                  `
+                }).join('')}
+              </div>
+              <aside class="extension-preview-pane" style="--widget-color: ${dialogPreviewProfile.color};">
+                <header class="extension-preview-head">
+                  <span class="extension-preview-icon icon-glyph">${dialogPreviewWidget ? iconSvg(dialogPreviewWidget.glyph) : ''}</span>
+                  <div>
+                    <h3>${dialogPreviewWidget?.label || 'Widget'}</h3>
+                    <p class="muted">${dialogPreviewProfile.category}</p>
+                    <p class="muted">Author: ${dialogPreviewProfile.author}</p>
+                  </div>
+                </header>
+                <p>${dialogPreviewProfile.description}</p>
+                <div class="extension-preview-actions">
+                  <button
+                    type="button"
+                    data-action="toggle-widget"
+                    data-widget-id="${dialogPreviewWidget?.id || ''}"
+                    class="${dialogPreviewSelected ? 'selected' : ''}"
+                    ${dialogPreviewWidget ? '' : 'disabled'}
+                  >
+                    ${dialogPreviewSelected ? 'Disable widget' : 'Enable widget'}
+                  </button>
+                  <button
+                    type="button"
+                    class="secondary-button"
+                    data-action="open-widget"
+                    data-widget-id="${dialogPreviewWidget?.id || ''}"
+                    ${dialogPreviewWidget ? '' : 'disabled'}
+                  >
+                    Open sneak peek
+                  </button>
+                </div>
+                <article class="widget-pane extension-sneak-peek-card">
+                  <h4>Sneak peek</h4>
+                  <ul>
+                    ${dialogPreviewProfile.sneakPeek.map((item) => `<li>${item}</li>`).join('')}
+                  </ul>
+                  <p class="muted">Preview mode shows this widget with the current student context before you pin it to home.</p>
+                </article>
+              </aside>
             </div>
             <div class="selector-footer">
               <p class="muted">Selected: ${selectedWidgetIds.length} widget(s)</p>
@@ -2446,14 +2833,38 @@ const bind = () => {
         return
       }
       toggleWidgetSelection(widgetId)
+      state.widgetDialogPreviewId = widgetId
       state.activeWidgetId = null
       render()
     })
   })
 
+  document.querySelectorAll('[data-action="focus-widget-preview"]').forEach((button) => {
+    const setPreview = () => {
+      const widgetId = button.dataset.widgetId
+      if (!widgetId || state.widgetDialogPreviewId === widgetId) {
+        return
+      }
+      state.widgetDialogPreviewId = widgetId
+      render()
+    }
+
+    button.addEventListener('click', setPreview)
+    button.addEventListener('focus', setPreview)
+  })
+
+  const widgetList = document.querySelector('.extensions-list')
+  if (widgetList) {
+    widgetList.scrollTop = state.widgetDialogScrollTop || 0
+    widgetList.addEventListener('scroll', () => {
+      state.widgetDialogScrollTop = widgetList.scrollTop
+    }, { passive: true })
+  }
+
   document.querySelector('[data-action="reset-widgets"]')?.addEventListener('click', () => {
     setSelectedWidgets(DEFAULT_WIDGETS)
     setSelectedIconOrder(DEFAULT_WIDGETS)
+    state.widgetDialogPreviewId = DEFAULT_WIDGETS[0]
     render()
   })
 
@@ -2767,7 +3178,7 @@ const bind = () => {
     button.addEventListener('dragend', () => {
       draggingWidgetId = null
       button.classList.remove('dragging')
-      document.querySelectorAll('.app-icon.drag-over').forEach((icon) => icon.classList.remove('drag-over'))
+      document.querySelectorAll('.app-icon.drag-over, .widget-launch-card.drag-over').forEach((item) => item.classList.remove('drag-over'))
       window.setTimeout(() => {
         suppressIconClick = false
       }, 0)

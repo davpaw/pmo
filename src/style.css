@@ -1249,6 +1249,55 @@ select {
   font: inherit;
 }
 
+.course-catalog-search textarea {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.02);
+  color: var(--text);
+  padding: 12px 14px;
+  font: inherit;
+  min-height: 120px;
+  resize: vertical;
+}
+
+.course-catalog-search select {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.02);
+  color: var(--text);
+  padding: 12px 14px;
+  font: inherit;
+}
+
+.ai-catalog-toolbar {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.catalog-rag-query-shell {
+  max-width: none;
+}
+
+.catalog-rag-prompt-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.catalog-rag-prompt-row .secondary-button {
+  min-height: 40px;
+}
+
+.catalog-rag-meta {
+  margin-top: 8px;
+}
+
+.catalog-rag-citation-card,
+.schedule-attempt-card {
+  display: grid;
+  gap: 10px;
+}
+
 .course-catalog-filters {
   display: flex;
   flex-wrap: wrap;

@@ -78,6 +78,7 @@ const STORAGE_KEYS = {
   scenario: 'highered-scenario',
   schedulePreferences: 'highered-schedule-preferences',
   scheduleEdits: 'highered-schedule-edits',
+  catalogWorkbench: 'highered-catalog-workbench',
   recruitingWorkbench: 'highered-recruiting-workbench',
   lifecycleSimulations: 'highered-lifecycle-simulations',
   grades: 'highered-grades-state',
@@ -3152,6 +3153,237 @@ const getActiveUser = () => {
   return mergeUserScheduleEdits(mergeUserSchedulePreferences(getUserById(activeScenarioId)))
 }
 
+const readCatalogWorkbenchOverrides = () => {
+  const stored = window.localStorage.getItem(STORAGE_KEYS.catalogWorkbench)
+
+  if (!stored) {
+    return {}
+  }
+
+  try {
+    return JSON.parse(stored)
+  } catch {
+    return {}
+  }
+}
+
+let catalogWorkbenchOverrides = readCatalogWorkbenchOverrides()
+
+const writeCatalogWorkbenchOverrides = () => {
+  window.localStorage.setItem(STORAGE_KEYS.catalogWorkbench, JSON.stringify(catalogWorkbenchOverrides))
+}
+
+const getDefaultCatalogRole = (user = {}) => {
+  if ((user.roles || []).some((role) => ['staff', 'academic-advisor', 'registrar', 'educator'].includes(role))) {
+    return 'academic-advisor'
+  }
+
+  if ((user.roles || []).includes('enrollee')) {
+    return 'new-student'
+  }
+
+  if ((user.roles || []).some((role) => ['student-full', 'student-part'].includes(role))) {
+    return 'returning-student'
+  }
+
+  return 'applicant'
+}
+
+const getCatalogWorkbenchDefaults = (user = {}) => {
+  const roleKey = getDefaultCatalogRole(user)
+  const roleProfile = pointOfViewCatalog[roleKey] || pointOfViewCatalog['returning-student']
+
+  return {
+    roleKey,
+    queryText: roleProfile.prompts[0] || 'What classes fit my role and schedule?',
+  }
+}
+
+const normalizeCatalogWorkbenchState = (state = {}, user = {}) => {
+  const defaults = getCatalogWorkbenchDefaults(user)
+  const roleKey = pointOfViewCatalog[state.roleKey] ? state.roleKey : defaults.roleKey
+  const fallbackQuery = pointOfViewCatalog[roleKey]?.prompts[0] || defaults.queryText
+  const queryText = String(state.queryText || fallbackQuery).trim()
+
+  return {
+    roleKey,
+    queryText: queryText || fallbackQuery,
+  }
+}
+
+const getCatalogWorkbenchState = (userId, user = getActiveUser()) => {
+  return normalizeCatalogWorkbenchState(catalogWorkbenchOverrides[userId], user)
+}
+
+const saveCatalogWorkbenchOverride = (userId, nextState, user = getActiveUser()) => {
+  catalogWorkbenchOverrides = {
+    ...catalogWorkbenchOverrides,
+    [userId]: normalizeCatalogWorkbenchState(nextState, user),
+  }
+  writeCatalogWorkbenchOverrides()
+}
+
+const resetCatalogWorkbenchOverride = (userId) => {
+  catalogWorkbenchOverrides = Object.fromEntries(
+    Object.entries(catalogWorkbenchOverrides).filter(([key]) => key !== userId),
+  )
+  writeCatalogWorkbenchOverrides()
+}
+
+const tokenizeCatalogText = (value = '') => {
+  return String(value).toLowerCase().match(/[a-z0-9]+/g) || []
+}
+
+const buildCatalogRagCorpus = (user = {}, roleKey = 'returning-student') => {
+  const roleProfile = pointOfViewCatalog[roleKey] || pointOfViewCatalog['returning-student']
+  const catalogCourses = ['academic-advisor', 'registrar'].includes(roleKey)
+    ? courseCatalogModel.catalogCourses
+    : courseCatalogModel.getCatalogCoursesForUser(user)
+
+  return [
+    {
+      id: 'catalog-overview',
+      kind: 'overview',
+      title: `${roleProfile.label} catalog overview`,
+      summary: `Search facets: ${courseCatalogModel.searchFacets.join(', ')}. Registration rules: ${courseCatalogModel.rulesEngineChecks.join('; ')}.`,
+      detail: courseCatalogModel.versioningPrinciples.join(' '),
+      text: [
+        roleProfile.label,
+        roleProfile.audience,
+        roleProfile.prompts.join(' '),
+        courseCatalogModel.searchFacets.join(' '),
+        courseCatalogModel.sectionAttributes.join(' '),
+        courseCatalogModel.rulesEngineChecks.join(' '),
+        courseCatalogModel.scheduleViews.join(' '),
+        courseCatalogModel.versioningPrinciples.join(' '),
+      ].join(' '),
+      tags: ['overview', 'registration-rules'],
+      citation: 'courseCatalogModel',
+      priority: 6,
+      roleKeys: ['applicant', 'new-student', 'returning-student', 'academic-advisor', 'registrar'],
+    },
+    ...courseCatalogModel.academicPeriods.map((period) => ({
+      id: `period-${period.id}`,
+      kind: 'period',
+      title: period.label,
+      summary: `${period.status}. ${period.note}`,
+      detail: `Version status: ${period.status}. Updated ${period.updatedBy || 'registrar office'}.`,
+      text: [period.label, period.status, period.note, period.id].join(' '),
+      tags: ['academic-period'],
+      citation: period.id,
+      priority: 2,
+      roleKeys: ['academic-advisor', 'registrar', 'returning-student'],
+    })),
+    ...courseCatalogModel.coverageViews.map((view) => ({
+      id: `coverage-${view.subject.toLowerCase()}`,
+      kind: 'coverage',
+      title: `${view.subject} capacity`,
+      summary: `${view.coverage} with ${view.enrollment} enrollment.`,
+      detail: view.note,
+      text: [view.subject, view.coverage, view.enrollment, view.note].join(' '),
+      tags: ['capacity', 'coverage'],
+      citation: view.subject,
+      priority: 1,
+      roleKeys: ['academic-advisor', 'registrar'],
+    })),
+    ...catalogCourses.map((course) => ({
+      id: course.id,
+      kind: 'course',
+      title: `${course.code} ${course.title}`,
+      summary: `${course.subject} · ${course.schedule} · ${course.format}`,
+      detail: course.notes,
+      text: [
+        course.code,
+        course.title,
+        course.subject,
+        course.format,
+        course.schedule,
+        course.instructor,
+        course.status,
+        course.level,
+        course.tags.join(' '),
+        course.requiredFor.join(' '),
+        course.programEligibility.join(' '),
+        course.notes,
+      ].join(' '),
+      tags: course.tags,
+      citation: course.version,
+      course,
+      priority: course.status === 'Open' ? 5 : 3,
+      roleKeys: ['applicant', 'new-student', 'returning-student', 'academic-advisor', 'registrar'],
+    })),
+  ]
+}
+
+const buildCatalogRagAnswer = (user = {}, state = getCatalogWorkbenchDefaults(user)) => {
+  const roleProfile = pointOfViewCatalog[state.roleKey] || pointOfViewCatalog['returning-student']
+  const corpus = buildCatalogRagCorpus(user, state.roleKey)
+  const queryText = String(state.queryText || '').trim()
+  const queryTokens = tokenizeCatalogText(queryText)
+
+  const rankedDocs = corpus
+    .map((doc) => {
+      const docTokens = tokenizeCatalogText(doc.text)
+      const overlap = queryTokens.reduce((count, token) => count + (docTokens.includes(token) ? 1 : 0), 0)
+      const courseCodeMatch = doc.course?.code && queryText.toLowerCase().includes(doc.course.code.toLowerCase()) ? 10 : 0
+      const titleMatch = doc.course?.title && queryText.toLowerCase().includes(doc.course.title.toLowerCase()) ? 6 : 0
+      const roleBonus = doc.roleKeys?.includes(state.roleKey) ? 4 : 0
+      const promptBonus = queryTokens.length && roleProfile.prompts.some((prompt) => prompt.toLowerCase().includes(queryText.toLowerCase())) ? 2 : 0
+
+      return {
+        ...doc,
+        score: (doc.priority || 0) + overlap * 2 + courseCodeMatch + titleMatch + roleBonus + promptBonus,
+      }
+    })
+    .sort((left, right) => right.score - left.score)
+
+  const topDocs = (queryTokens.length ? rankedDocs : rankedDocs.filter((doc) => doc.kind === 'course').sort((left, right) => right.score - left.score))
+    .slice(0, 4)
+
+  const matchedCourses = topDocs.filter((doc) => doc.course).slice(0, 3)
+  const answer = queryTokens.length
+    ? `For the ${roleProfile.label} lens, I found ${topDocs.length} catalog matches for “${queryText}”.`
+    : `Use the ${roleProfile.label} lens to ask for courses, rules, or schedule fit. Start with one of the suggested prompts below.`
+
+  const recommendation = matchedCourses.length
+    ? `Best course matches: ${matchedCourses.map((doc) => doc.course.code).join(', ')}. Compare schedule, seats, and registration rules before committing.`
+    : 'Ask for a course code, subject, or rule topic to get a tighter answer.'
+
+  const ruleMatches = courseCatalogModel.rulesEngineChecks.slice(0, 3)
+
+  return {
+    roleProfile,
+    queryText,
+    answer,
+    recommendation,
+    ruleMatches,
+    topDocs,
+    matchedCourses,
+    suggestedPrompts: roleProfile.prompts.slice(0, 4),
+  }
+}
+
+const buildCatalogSchedulePlanner = (user = {}) => {
+  const scheduleOptions = buildMockStudentScheduleOptions(user, {
+    task: 'registration_guidance',
+    context: {
+      schedulePreferences: user.schedulePreferences || {},
+      draftScheduleEdits: user.scheduleEdits || {},
+    },
+  })
+
+  const scheduleDecision = buildMockScheduleDecision(scheduleOptions)
+
+  return {
+    scheduleOptions,
+    scheduleDecision,
+    registrationRules: courseCatalogModel.rulesEngineChecks,
+    summary: scheduleOptions.length
+      ? `${scheduleOptions.filter((option) => option.passed).length} of 3 attempts pass the current rules.`
+      : 'No schedule attempts could be generated yet.',
+  }
+}
+
 const themeOptions = portalThemes
   .map((theme) => `<option value="${theme.value}">${theme.label}</option>`)
   .join('')
@@ -4519,6 +4751,29 @@ const renderModuleProjectSection = ({ sectionClass, moduleId, eyebrow = 'Impleme
   })
 }
 
+const renderDomainModuleWidgets = (section, domainLabel) => {
+  return section.items
+    .map((item) => {
+      const pointOfViews = (item.pointOfViews || [])
+        .map((povKey) => pointOfViewCatalog[povKey]?.label || povKey)
+        .slice(0, 3)
+
+      return `
+        <article class="catalog-card module-widget-card">
+          <div class="object-card-top">
+            <h4>${item.label} widget</h4>
+            <span>${domainLabel}</span>
+          </div>
+          <p><strong>${item.experience.surface}</strong></p>
+          <p>${item.experience.intent}</p>
+          ${pointOfViews.length ? `<p class="muted">POVs: ${pointOfViews.join(', ')}</p>` : ''}
+          <button type="button" class="secondary-button" data-route="${section.id}/${item.id}">Open ${item.label}</button>
+        </article>
+      `
+    })
+    .join('')
+}
+
 const renderStudentDomain = (section, user) => {
   let studentPortalState = getStudentPortalState(user.id)
   let studentCopilotModel = buildStudentSuccessCopilotModel(user, studentPortalState)
@@ -4696,6 +4951,7 @@ const renderStudentDomain = (section, user) => {
       `,
     )
     .join('')
+  const studentModuleWidgetHtml = renderDomainModuleWidgets(section, 'Student')
 
   const groupedModuleHtml = STUDENT_DOMAIN_GROUPS.map((group) => {
     const items = section.items.filter((item) => group.ids.includes(item.id))
@@ -5126,6 +5382,18 @@ const renderStudentDomain = (section, user) => {
     <section class="panel student-domain-panel">
       <div class="section-heading">
         <div>
+          <p class="eyebrow">Module widgets</p>
+          <h3>Student widget for each module</h3>
+        </div>
+      </div>
+      <div class="catalog-grid compact-catalog-grid">
+        ${studentModuleWidgetHtml}
+      </div>
+    </section>
+
+    <section class="panel student-domain-panel">
+      <div class="section-heading">
+        <div>
           <p class="eyebrow">Journey map</p>
           <h3>Student modules grouped by need</h3>
         </div>
@@ -5314,6 +5582,7 @@ const renderInstitutionDomain = (section, user) => {
       </article>
     `
   }).join('')
+  const institutionModuleWidgetHtml = renderDomainModuleWidgets(section, 'Institution')
 
   return `
     <section class="domain-hero institution-domain-hero">
@@ -5352,6 +5621,18 @@ const renderInstitutionDomain = (section, user) => {
             <dd>Administrative and high-trust separation enforced</dd>
           </div>
         </dl>
+      </div>
+    </section>
+
+    <section class="panel institution-domain-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Module widgets</p>
+          <h3>Institution widget for each module</h3>
+        </div>
+      </div>
+      <div class="catalog-grid compact-catalog-grid">
+        ${institutionModuleWidgetHtml}
       </div>
     </section>
 
@@ -8064,6 +8345,59 @@ const renderAcademicsWorkspace = (section, item, user) => {
     surface: item.experience.surface,
     primaryPovs: 'New Student, Returning Student',
   })
+  const catalogWorkbenchState = getCatalogWorkbenchState(user.id, user)
+  const catalogWorkbenchAnswer = buildCatalogRagAnswer(user, catalogWorkbenchState)
+  const catalogSchedulePlanner = buildCatalogSchedulePlanner(user)
+  const catalogRoleOptionsHtml = Object.entries(pointOfViewCatalog)
+    .map(
+      ([roleKey, roleProfile]) => `
+        <option value="${roleKey}" ${catalogWorkbenchState.roleKey === roleKey ? 'selected' : ''}>${roleProfile.label}</option>
+      `,
+    )
+    .join('')
+  const catalogPromptButtonsHtml = catalogWorkbenchAnswer.suggestedPrompts
+    .map(
+      (prompt) => `
+        <button type="button" class="secondary-button" data-catalog-rag-prompt="${escapeHtml(prompt)}">${prompt}</button>
+      `,
+    )
+    .join('')
+  const catalogRagCitationCardsHtml = catalogWorkbenchAnswer.topDocs
+    .map(
+      (doc) => `
+        <article class="catalog-card catalog-rag-citation-card">
+          <div class="object-card-top">
+            <h4>${doc.title}</h4>
+            <span>${doc.kind}</span>
+          </div>
+          <p>${doc.summary}</p>
+          <p><strong>Citation</strong> ${doc.citation}</p>
+          <p>${doc.detail}</p>
+        </article>
+      `,
+    )
+    .join('')
+  const catalogScheduleAttemptsHtml = catalogSchedulePlanner.scheduleOptions
+    .map(
+      (schedule) => `
+        <article class="catalog-card schedule-attempt-card">
+          <div class="object-card-top">
+            <h4>${schedule.label}</h4>
+            <span>${schedule.status}</span>
+          </div>
+          <p><strong>${schedule.fit}</strong> · ${schedule.risk}</p>
+          <p><strong>Fallback order</strong> ${schedule.fallbackOrder}</p>
+          <p><strong>Restriction outcome</strong> ${schedule.restrictionOutcome}</p>
+          ${schedule.editSummary?.length ? `<p><strong>Student edits</strong></p>${renderPillRow(schedule.editSummary)}` : ''}
+          <p><strong>Classes</strong></p>
+          ${renderPillRow(schedule.classes)}
+          <p><strong>Notes</strong></p>
+          <ul class="policy-list compact-policy-list">${renderListItems(schedule.notes)}</ul>
+          <p><strong>Next step</strong> ${schedule.downstreamAction}</p>
+        </article>
+      `,
+    )
+    .join('')
   const catalogCourses = courseCatalogModel.getCatalogCoursesForUser(user)
   const periodPills = renderPillRow(courseCatalogModel.academicPeriods.map((period) => period.label))
   const catalogVersionHtml = courseCatalogModel.catalogVersions
@@ -8265,6 +8599,88 @@ const renderAcademicsWorkspace = (section, item, user) => {
             <li>Expose whole-catalog views only to deans, provosts, and schedulers.</li>
           </ul>
         </div>
+      </div>
+    </section>
+
+    <section class="panel academics-workspace-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Catalog RAG assistant</p>
+          <h3>Ask the catalog in a role and keep the answer grounded</h3>
+        </div>
+      </div>
+      <div class="course-catalog-toolbar ai-catalog-toolbar">
+        <div class="course-catalog-search">
+          <label>Role lens</label>
+          <select data-catalog-rag-role>
+            ${catalogRoleOptionsHtml}
+          </select>
+        </div>
+        <div class="course-catalog-search catalog-rag-query-shell">
+          <label>Ask the catalog</label>
+          <textarea data-catalog-rag-query rows="4" aria-label="Ask the catalog">${escapeHtml(catalogWorkbenchState.queryText)}</textarea>
+        </div>
+      </div>
+      <div class="catalog-rag-prompt-row">
+        ${catalogPromptButtonsHtml}
+        <button type="button" class="secondary-button" data-reset-catalog-rag="${user.id}">Reset query</button>
+      </div>
+      <div class="info-grid module-grid">
+        <div class="panel academics-panel-block">
+          <h3>RAG answer</h3>
+          <p>${catalogWorkbenchAnswer.answer}</p>
+          <p>${catalogWorkbenchAnswer.recommendation}</p>
+          <div class="catalog-rag-meta">
+            ${renderPillRow([
+              catalogWorkbenchAnswer.roleProfile.label,
+              catalogWorkbenchAnswer.roleProfile.audience,
+              `${catalogWorkbenchAnswer.matchedCourses.length} course match${catalogWorkbenchAnswer.matchedCourses.length === 1 ? '' : 'es'}`,
+              `${catalogWorkbenchAnswer.ruleMatches.length} rules cited`,
+            ])}
+          </div>
+          <ul class="policy-list compact-policy-list">${renderListItems(catalogWorkbenchAnswer.ruleMatches)}</ul>
+        </div>
+        <div class="panel academics-panel-block">
+          <h3>Top citations</h3>
+          <div class="catalog-grid compact-catalog-grid">
+            ${catalogRagCitationCardsHtml}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel academics-workspace-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Schedule planner</p>
+          <h3>Generate three attempts against the registration rules</h3>
+        </div>
+      </div>
+      <div class="info-grid module-grid">
+        <div class="panel academics-panel-block">
+          <h3>Schedule parameters</h3>
+          <p>Use the current student schedule preferences as hard constraints, then let the rules engine rank the three attempts.</p>
+          ${renderSchedulePreferenceEditor(user)}
+        </div>
+        <div class="panel academics-panel-block">
+          <h3>Draft Schedule B edits</h3>
+          <p>Adjust the fallback schedule and re-check how the selection shifts.</p>
+          ${renderScheduleBEditEditor(user)}
+        </div>
+      </div>
+      <div class="info-grid module-grid">
+        <div class="panel academics-panel-block">
+          <h3>Registration rules in force</h3>
+          <ul class="policy-list compact-policy-list">${renderListItems(catalogSchedulePlanner.registrationRules)}</ul>
+        </div>
+        <div class="panel academics-panel-block">
+          <h3>Planner summary</h3>
+          <p>${catalogSchedulePlanner.summary}</p>
+          ${catalogSchedulePlanner.scheduleDecision ? `<ul class="policy-list compact-policy-list">${renderListItems(catalogSchedulePlanner.scheduleDecision.explanation)}</ul>` : ''}
+        </div>
+      </div>
+      <div class="catalog-grid compact-catalog-grid">
+        ${catalogScheduleAttemptsHtml}
       </div>
     </section>
 
@@ -11035,6 +11451,43 @@ const renderApp = () => {
   document.querySelectorAll('[data-reset-schedule-edits]').forEach((button) => {
     button.addEventListener('click', () => {
       resetScheduleEditOverride(button.dataset.resetScheduleEdits)
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-catalog-rag-role]').forEach((select) => {
+    select.addEventListener('change', (event) => {
+      saveCatalogWorkbenchOverride(user.id, {
+        ...getCatalogWorkbenchState(user.id, user),
+        roleKey: event.target.value,
+      }, user)
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-catalog-rag-query]').forEach((control) => {
+    control.addEventListener('input', (event) => {
+      saveCatalogWorkbenchOverride(user.id, {
+        ...getCatalogWorkbenchState(user.id, user),
+        queryText: event.target.value,
+      }, user)
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-catalog-rag-prompt]').forEach((button) => {
+    button.addEventListener('click', () => {
+      saveCatalogWorkbenchOverride(user.id, {
+        ...getCatalogWorkbenchState(user.id, user),
+        queryText: button.dataset.catalogRagPrompt || '',
+      }, user)
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-reset-catalog-rag]').forEach((button) => {
+    button.addEventListener('click', () => {
+      resetCatalogWorkbenchOverride(button.dataset.resetCatalogRag)
       renderApp()
     })
   })
