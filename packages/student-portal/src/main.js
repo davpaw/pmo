@@ -10,9 +10,11 @@ import {
   studentDomainModel,
   supportWorkspaceModel,
 } from '../../../src/portal-data.js'
+import { buildStudentAidIntegrationResponse } from '../../../src/contracts/student-aid-integration.js'
 import { buildLogMapChannelsViewModel } from '../../../src/integrations/logmap-client.js'
 import { buildMockStudentScheduleOptions, buildSampleStudentAIRouterPayload, deriveAIRouterTaskForStudent } from '../../../src/integrations/ai-router-client.js'
 import { buildJiraIssuePayload, getJiraRuntimeConfig } from '../../../src/integrations/jira-client.js'
+import { buildPortalLifecycleStatus } from './lifecycle-status.js'
 
 const STORAGE_KEY = 'highered-student-portal-branding-v1'
 const WIDGET_STORAGE_KEY = 'highered-student-portal-widgets-v1'
@@ -259,7 +261,6 @@ const WIDGET_REGISTRY = [
   { id: 'traffic', label: 'Traffic', glyph: 'road', size: 'small' },
   { id: 'transit', label: 'Transit', glyph: 'route', size: 'small' },
   { id: 'messages', label: 'Messages', glyph: 'chat', size: 'medium' },
-  { id: 'safety', label: 'Safety', glyph: 'shield', size: 'medium' },
   { id: 'busmap', label: 'BusMap', glyph: 'map', size: 'small' },
   { id: 'priorities', label: 'Focus', glyph: 'target', size: 'large' },
   { id: 'schedule', label: 'Schedule', glyph: 'calendar', size: 'medium' },
@@ -267,7 +268,7 @@ const WIDGET_REGISTRY = [
   { id: 'support-ai', label: 'Support', glyph: 'lifebuoy', size: 'medium' },
   { id: 'profile', label: 'Profile', glyph: 'person', size: 'small' },
 ]
-const DEFAULT_WIDGETS = ['classes', 'registration', 'traffic', 'transit', 'messages', 'safety']
+const DEFAULT_WIDGETS = ['classes', 'registration', 'traffic', 'transit', 'messages']
 
 const STUDENT_MODULE_WIDGET_IDS = new Set([
   'admissions',
@@ -1061,6 +1062,14 @@ const setBrand = (partial) => {
 }
 
 const getWidgetRegistryById = (widgetId) => {
+  if (widgetId === 'safety') {
+    return {
+      id: 'safety',
+      label: 'Safety',
+      glyph: 'shield',
+      size: 'medium',
+    }
+  }
   return WIDGET_REGISTRY.find((widget) => widget.id === widgetId)
 }
 
@@ -1071,9 +1080,6 @@ const getSelectedWidgets = () => {
     return DEFAULT_WIDGETS.slice()
   }
   const normalized = selected.filter((widgetId) => Boolean(getWidgetRegistryById(widgetId)))
-  if (!normalized.includes('safety')) {
-    normalized.push('safety')
-  }
   if (!normalized.includes('messages')) {
     normalized.push('messages')
   }
@@ -1460,6 +1466,14 @@ const getWidgetBadge = (widgetId, { student, priorityCards, phaseQuestions }) =>
 }
 
 const getWidget = (widgetId) => {
+  if (widgetId === 'safety') {
+    return {
+      id: 'safety',
+      label: 'Safety',
+      glyph: 'shield',
+      size: 'medium',
+    }
+  }
   return WIDGET_REGISTRY.find((widget) => widget.id === widgetId)
 }
 
@@ -2875,6 +2889,26 @@ const render = () => {
   const visibleModules = aiPayload.context.visibleModules || []
   const quickActions = aiPayload.context.allowedActions || []
   const roleTags = (student.roles || []).map((role) => roleProfiles[role]?.label || role)
+  const portalLifecycleStatus = buildPortalLifecycleStatus(student)
+  const aidIntegrationStatus = buildStudentAidIntegrationResponse({
+    studentId: student.id,
+    lifecycleStage: portalLifecycleStatus.lifecycle.lifecycleStage,
+    aidStatus: String(student.status?.financialAid || 'not_started').toLowerCase() === 'n/a'
+      ? 'not_started'
+      : ['pending', 'in review', 'in_review'].includes(String(student.status?.financialAid || '').toLowerCase())
+        ? 'in_review'
+        : 'not_started',
+    awardSummary: 'Aid status is supplied by the external aid integration and refreshed with the current term.',
+    requiredDocuments: ['Finance aid checklist', 'Any missing verification items'],
+    activeHolds: Number(student.status?.activeHolds || 0) > 0 ? [{
+      id: 'aid-hold',
+      type: 'financial',
+      severity: String(student.status?.holdSeverity || 'medium').toLowerCase(),
+      isBlocking: true,
+      owner: 'aid',
+    }] : [],
+    nextAction: portalLifecycleStatus.lifecycle.nextAction,
+  })
   const registrationProfile = state.registrationPlanProfiles[student.id] || {}
   const schedulePreferences = {
     ...(student.schedulePreferences || {}),
@@ -2954,6 +2988,41 @@ const render = () => {
   applyBackground(brand)
   cssForBrand(brand)
 
+  const moduleStatusCards = [
+    {
+      module: 'Student status',
+      status: portalLifecycleStatus.stageMeta.label,
+      nextStep: portalLifecycleStatus.lifecycle.nextAction,
+      actionLabel: 'Open status',
+      actionTarget: 'status',
+      tone: 'status',
+    },
+    {
+      module: 'Aid',
+      status: aidIntegrationStatus.aidStatus,
+      nextStep: aidIntegrationStatus.nextAction,
+      actionLabel: 'Open aid',
+      actionTarget: 'finance-records',
+      tone: 'aid',
+    },
+    {
+      module: 'Records',
+      status: 'Transcript active',
+      nextStep: 'Review your official record and document status before the next advising checkpoint.',
+      actionLabel: 'Open records',
+      actionTarget: 'classes',
+      tone: 'records',
+    },
+    {
+      module: 'Support',
+      status: 'Case ready',
+      nextStep: 'A support handoff is available if you need an advisor, an accommodation request, or a care follow-up.',
+      actionLabel: 'Open support',
+      actionTarget: 'support-ai',
+      tone: 'support',
+    },
+  ]
+
   const topRowCards = {
     weather: `
       <article class="weather-card weather-widget top-draggable-card" data-top-card-id="weather" draggable="true" style="--widget-edge-color: ${getWidgetAccentColor('weather')};">
@@ -3024,37 +3093,30 @@ const render = () => {
               ${THEME_REGISTRY.map((item) => `<option value="${item.id}" ${state.themeId === item.id ? 'selected' : ''}>${item.label}</option>`).join('')}
             </select>
           </label>
+          <button type="button" class="top-action-pill" data-action="open-safety" aria-label="Open campus safety options">
+            <span class="icon-glyph">${iconSvg('shield')}</span>
+            <span>Safety</span>
+          </button>
           <button type="button" class="menu-button" data-action="open-widget-dialog" aria-label="Open widget selector">☰</button>
         </div>
       </header>
 
       <section class="home-screen widget" data-home-screen>
-        ${(() => {
-          const badgeWidgets = homeIconWidgets.filter((widget) => getWidgetBadge(widget.id, { student, priorityCards, phaseQuestions }) > 0)
-
-          return badgeWidgets.length ? `
-            <div class="home-attention-banner">
-              <div class="app-icon attention-card" data-drop-zone="attention-icons" style="--widget-edge-color: ${getWidgetAccentColor(badgeWidgets[0].id)};">
-                <div class="attention-card-head">
-                  <span class="icon-glyph">${iconSvg('status')}</span>
-                  <span>Needs attention</span>
-                </div>
-                <div class="attention-card-list">
-                  ${badgeWidgets.map((widget) => {
-                    const badge = getWidgetBadge(widget.id, { student, priorityCards, phaseQuestions })
-                    return `
-                      <button type="button" class="attention-item" data-action="open-widget" data-widget-id="${widget.id}" data-drag-widget-id="${widget.id}" draggable="true">
-                        <span class="attention-item-icon icon-glyph">${iconSvg(widget.glyph)}</span>
-                        <span class="attention-item-label">${widget.label}</span>
-                        <span class="home-widget-card-badge">${badge}</span>
-                      </button>
-                    `
-                  }).join('')}
-                </div>
+        <div class="module-status-grid">
+          ${moduleStatusCards.map((item) => `
+            <article class="module-status-card module-status-${item.tone}" aria-label="${escapeHtml(item.module)} status card">
+              <div class="module-status-head">
+                <span class="module-status-label">${escapeHtml(item.module)}</span>
+                <span class="module-status-pill">${escapeHtml(item.status)}</span>
               </div>
-            </div>
-          ` : ''
-        })()}
+              <p class="module-status-next"><strong>Next step:</strong> ${escapeHtml(item.nextStep)}</p>
+              <div class="module-status-action-row">
+                <span class="module-status-action-copy">Action</span>
+                <button type="button" class="module-status-action" data-action="open-widget" data-widget-id="${escapeHtml(item.actionTarget)}">${escapeHtml(item.actionLabel)}</button>
+              </div>
+            </article>
+          `).join('')}
+        </div>
         <div class="home-top-row" data-drop-zone="top-row">
           ${topRowOrder.map((cardId) => topRowCards[cardId] || '').join('')}
         </div>
@@ -3833,6 +3895,9 @@ const bind = () => {
       draggingWidgetId = button.dataset.dragWidgetId || null
       suppressIconClick = true
       button.classList.add('dragging')
+      if (draggingWidgetId) {
+        openWidget(draggingWidgetId)
+      }
       if (event.dataTransfer && draggingWidgetId) {
         event.dataTransfer.effectAllowed = 'move'
         event.dataTransfer.setData('text/plain', draggingWidgetId)
@@ -3900,7 +3965,7 @@ const bind = () => {
     })
   })
 
-  document.querySelectorAll('[data-drop-zone="icons"], [data-drop-zone="widgets"]').forEach((zone) => {
+  document.querySelectorAll('[data-drop-zone="attention-icons"], [data-drop-zone="icons"], [data-drop-zone="widgets"]').forEach((zone) => {
     zone.addEventListener('dragover', (event) => {
       if (!draggingWidgetId) {
         return
@@ -3921,6 +3986,7 @@ const bind = () => {
         return
       }
       event.preventDefault()
+      openWidget(draggingWidgetId)
       moveSelectedWidgetToEnd(draggingWidgetId)
       state.lastWidgetDropAt = Date.now()
       draggingWidgetId = null
@@ -3944,6 +4010,11 @@ const bind = () => {
 
   document.querySelector('[data-action="open-widget-dialog"]')?.addEventListener('click', () => {
     openWidgetDialog()
+    render()
+  })
+
+  document.querySelector('[data-action="open-safety"]')?.addEventListener('click', () => {
+    openWidget('safety')
     render()
   })
 

@@ -7,6 +7,7 @@ export const studentPortalPackage = {
     '@highered/shared-personalization',
     '@highered/student-shell',
     '@highered/student-academics',
+    '@highered/student-aid',
     '@highered/student-registration',
     '@highered/student-records',
     '@highered/student-support',
