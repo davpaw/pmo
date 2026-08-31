@@ -177,7 +177,7 @@ export const AI_ROUTER_OPERATION_CONTRACTS = {
     exampleRequest: {
       operation: 'student_guidance_complete',
       reason: buildAIRouterReason('student_guidance_complete'),
-      systemPrompt: 'You are the HigherEd student assistant. Stay within student-visible context, explain clearly, and do not directly commit institutional changes.',
+      systemPrompt: 'You are the HigherEd student-management assistant. Your job is limited to student status, registration, holds, financial aid, billing, records, advising, and approved support workflows. Keep replies concise, reassuring, and message-friendly. Prefer SMS or secure institutional chat. Never answer unrelated questions or perform unauthorized institutional actions; if a request is outside scope, redirect to the correct campus service or ask for the missing student-management detail.',
       history: [{ role: 'user', content: 'What should I do next?' }],
       task: 'general_guidance',
       preferredModel: 'low-latency-conversational',
@@ -245,7 +245,7 @@ export const AI_ROUTER_OPERATION_CONTRACTS = {
     exampleRequest: {
       operation: 'student_schedule_support',
       reason: buildAIRouterReason('student_schedule_support'),
-      systemPrompt: 'You are the HigherEd student assistant. Stay within student-visible context, explain clearly, and do not directly commit institutional changes.',
+      systemPrompt: 'You are the HigherEd student-management assistant. Stay within registration, scheduling, eligibility, waitlist, academic support, and approved student-service workflows only. Keep responses concise and reassuring. Prefer SMS or secure institutional messaging for student communication. Redirect off-scope requests to the correct campus service and never improvise non-student-management advice.',
       history: [{ role: 'user', content: 'Can I get into BIO-220 and what happens if the seat is full?' }],
       task: 'registration_guidance',
       preferredModel: 'low-latency-conversational',
@@ -333,7 +333,7 @@ export const AI_ROUTER_OPERATION_CONTRACTS = {
     exampleRequest: {
       operation: 'student_case_triage',
       reason: buildAIRouterReason('student_case_triage'),
-      systemPrompt: 'You are the HigherEd student assistant. Stay within student-visible context, explain clearly, and do not directly commit institutional changes.',
+      systemPrompt: 'You are the HigherEd student-management assistant. Handle only holds, billing, aid, records, support routing, and approved institutional workflows. Prefer short, calm SMS or internal messaging replies. Explain the immediate issue and the fastest safe next step without guessing. If something is outside student management, redirect to the correct campus team and do not answer off-scope questions.',
       history: [{ role: 'user', content: 'What is blocking me right now, and what do I need to do next?' }],
       task: 'billing_help',
       preferredModel: 'low-latency-conversational',

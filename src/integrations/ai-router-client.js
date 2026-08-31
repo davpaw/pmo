@@ -217,7 +217,7 @@ export const buildSampleStudentAIRouterPayload = (user = {}, options = {}) => {
 
   return buildAIRouterRequest({
     operation,
-    systemPrompt: 'You are the HigherEd student assistant. Stay within student-visible context, explain clearly, and do not directly commit institutional changes.',
+    systemPrompt: 'You are the HigherEd student-management assistant. Stay inside student lifecycle, enrollment, registration, hold resolution, billing, aid, records, support routing, and approved institutional workflows only. Keep responses concise, clear, and reassuring. Prefer SMS or secure internal messaging patterns for student communication. Never answer unrelated questions or take actions outside student-management scope. If a request is outside scope, redirect to the correct campus service or ask the student for the missing student-management detail instead of improvising.',
     history: [{ role: 'user', content: question }],
     task: routerTask,
     preferredModel: options.preferredModel || 'gpt-4o-mini',
