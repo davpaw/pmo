@@ -1,0 +1,366 @@
+{
+  "name": "StudentHoldOverrideContract",
+  "version": "1.0.0",
+  "description": "Policy-backed hold, override, and registration blocker state for the HigherEd portal.",
+  "schemaVersion": "2026-08-30",
+  "type": "object",
+  "required": [
+    "studentId",
+    "parentLifecycleState",
+    "workflowStates",
+    "readiness",
+    "holds",
+    "policyContext",
+    "aiInterpretation",
+    "portalRenderSpec",
+    "decisionStatus",
+    "updatedAt"
+  ],
+  "properties": {
+    "studentId": { "type": "string" },
+    "parentLifecycleState": {
+      "type": "string",
+      "enum": [
+        "prospect",
+        "applicant",
+        "admitted",
+        "enrolled",
+        "matriculated",
+        "registered",
+        "active",
+        "completed"
+      ]
+    },
+    "workflowStates": {
+      "type": "object",
+      "required": [
+        "recruitingWorkflow",
+        "admissionsWorkflow",
+        "enrollmentWorkflow",
+        "registrationWorkflow"
+      ],
+      "properties": {
+        "recruitingWorkflow": { "type": "string" },
+        "admissionsWorkflow": { "type": "string" },
+        "enrollmentWorkflow": { "type": "string" },
+        "registrationWorkflow": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "readiness": {
+      "type": "object",
+      "required": [
+        "offerAccepted",
+        "matriculationComplete",
+        "holdsCleared",
+        "registrationEligible",
+        "scheduleValid",
+        "overrideRequired",
+        "canSubmitRegistration"
+      ],
+      "properties": {
+        "offerAccepted": { "type": "boolean" },
+        "matriculationComplete": { "type": "boolean" },
+        "holdsCleared": { "type": "boolean" },
+        "registrationEligible": { "type": "boolean" },
+        "scheduleValid": { "type": "boolean" },
+        "overrideRequired": { "type": "boolean" },
+        "canSubmitRegistration": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "holds": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/hold" }
+    },
+    "policyContext": {
+      "type": "object",
+      "required": [
+        "source",
+        "documentIds",
+        "institutionalAuthorities",
+        "allowAiInterpretation"
+      ],
+      "properties": {
+        "source": { "type": "string" },
+        "documentIds": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "institutionalAuthorities": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "allowAiInterpretation": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "aiInterpretation": {
+      "type": "object",
+      "required": [
+        "summary",
+        "policyBasis",
+        "primaryOffice",
+        "secondaryOffice",
+        "finalAuthority",
+        "overridePath",
+        "recommendedAction",
+        "confidence"
+      ],
+      "properties": {
+        "summary": { "type": "string" },
+        "policyBasis": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/policyBasis" }
+        },
+        "primaryOffice": { "type": "string" },
+        "secondaryOffice": { "type": "string" },
+        "finalAuthority": { "type": "string" },
+        "overridePath": {
+          "type": "object",
+          "required": [
+            "isAllowed",
+            "requiresReview",
+            "reviewOwner",
+            "decisionStatus",
+            "evidenceRequired"
+          ],
+          "properties": {
+            "isAllowed": { "type": "boolean" },
+            "requiresReview": { "type": "boolean" },
+            "reviewOwner": {
+              "type": "string",
+              "enum": ["student", "advisor", "registrar", "admin", "none"]
+            },
+            "decisionStatus": {
+              "type": "string",
+              "enum": [
+                "cleared",
+                "pending_review",
+                "denied",
+                "not_applicable",
+                "ambiguous"
+              ]
+            },
+            "evidenceRequired": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          },
+          "additionalProperties": false
+        },
+        "recommendedAction": { "type": "string" },
+        "confidence": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "portalRenderSpec": {
+      "type": "object",
+      "required": [
+        "showBanner",
+        "bannerTone",
+        "title",
+        "subtitle",
+        "ctaLabel",
+        "ctaTarget"
+      ],
+      "properties": {
+        "showBanner": { "type": "boolean" },
+        "bannerTone": {
+          "type": "string",
+          "enum": ["info", "warning", "critical", "success"]
+        },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "ctaLabel": { "type": "string" },
+        "ctaTarget": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "decisionStatus": {
+      "type": "string",
+      "enum": [
+        "clear",
+        "requires_review",
+        "ambiguous",
+        "blocked",
+        "resolved"
+      ]
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "definitions": {
+    "hold": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "severity",
+        "owner",
+        "isBlocking",
+        "overrideAllowed",
+        "overrideLevel",
+        "reviewRequired",
+        "exceptionReason",
+        "status"
+      ],
+      "properties": {
+        "id": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": [
+            "financial",
+            "academic",
+            "health",
+            "registrar",
+            "advising",
+            "international",
+            "other"
+          ]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        },
+        "owner": {
+          "type": "string",
+          "enum": ["student", "finance", "advisor", "registrar", "admin", "support"]
+        },
+        "isBlocking": { "type": "boolean" },
+        "overrideAllowed": { "type": "boolean" },
+        "overrideLevel": {
+          "type": "string",
+          "enum": ["none", "advisor", "registrar", "admin"]
+        },
+        "reviewRequired": { "type": "boolean" },
+        "exceptionReason": { "type": ["string", "null"] },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "review_in_progress",
+            "exception_requested",
+            "exception_approved",
+            "resolved",
+            "reinstated"
+          ]
+        },
+        "expiresAt": { "type": ["string", "null"], "format": "date-time" },
+        "resolvedAt": { "type": ["string", "null"], "format": "date-time" }
+      },
+      "additionalProperties": false
+    },
+    "policyBasis": {
+      "type": "object",
+      "required": ["documentId", "rule", "authority", "confidence"],
+      "properties": {
+        "documentId": { "type": "string" },
+        "rule": { "type": "string" },
+        "authority": { "type": "string" },
+        "confidence": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "example": {
+    "studentId": "S-10284",
+    "parentLifecycleState": "matriculated",
+    "workflowStates": {
+      "recruitingWorkflow": "admitted",
+      "admissionsWorkflow": "offer_accepted",
+      "enrollmentWorkflow": "matriculated",
+      "registrationWorkflow": "blocked_by_holds"
+    },
+    "readiness": {
+      "offerAccepted": true,
+      "matriculationComplete": true,
+      "holdsCleared": false,
+      "registrationEligible": false,
+      "scheduleValid": false,
+      "overrideRequired": true,
+      "canSubmitRegistration": false
+    },
+    "holds": [
+      {
+        "id": "H-4001",
+        "type": "financial",
+        "severity": "high",
+        "owner": "finance",
+        "isBlocking": true,
+        "overrideAllowed": true,
+        "overrideLevel": "admin",
+        "reviewRequired": true,
+        "exceptionReason": "Pending aid reconciliation",
+        "status": "review_in_progress",
+        "expiresAt": null,
+        "resolvedAt": null
+      }
+    ],
+    "policyContext": {
+      "source": "institution_policy_repo",
+      "documentIds": [
+        "policy.financial-aid-holds-2026",
+        "policy.registration-readiness-2026",
+        "policy.override-approval-2026"
+      ],
+      "institutionalAuthorities": [
+        "Finance Office",
+        "Registrar Office",
+        "Student Success Administration"
+      ],
+      "allowAiInterpretation": true
+    },
+    "aiInterpretation": {
+      "summary": "Registration is paused because a financial hold remains active after matriculation and before schedule submission.",
+      "policyBasis": [
+        {
+          "documentId": "policy.financial-aid-holds-2026",
+          "rule": "Unresolved financial obligations block registration until cleared or formally approved.",
+          "authority": "Finance Office",
+          "confidence": "high"
+        },
+        {
+          "documentId": "policy.override-approval-2026",
+          "rule": "Administrative override requires documented review and approval by the designated authority.",
+          "authority": "Student Success Administration",
+          "confidence": "high"
+        }
+      ],
+      "primaryOffice": "Finance Office",
+      "secondaryOffice": "Registrar Office",
+      "finalAuthority": "Student Success Administration",
+      "overridePath": {
+        "isAllowed": true,
+        "requiresReview": true,
+        "reviewOwner": "admin",
+        "decisionStatus": "pending_review",
+        "evidenceRequired": [
+          "Aid status documentation",
+          "Student account verification",
+          "Exception rationale"
+        ]
+      },
+      "recommendedAction": "Resolve the aid reconciliation issue or initiate a formal exception review through the designated admin authority.",
+      "confidence": "high"
+    },
+    "portalRenderSpec": {
+      "showBanner": true,
+      "bannerTone": "critical",
+      "title": "Registration blocked",
+      "subtitle": "A financial hold is preventing registration. Work with the Finance Office to resolve it or request an exception review.",
+      "ctaLabel": "Contact Finance Office",
+      "ctaTarget": "finance-office"
+    },
+    "decisionStatus": "requires_review",
+    "updatedAt": "2026-08-30T12:00:00Z"
+  }
+}

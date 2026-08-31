@@ -1382,6 +1382,18 @@ const getWidgetBadge = (widgetId, { student, priorityCards, phaseQuestions }) =>
     return state.registrationPlanProfiles[student.id]?.selectedPlanId ? 1 : 0
   }
 
+  if (widgetId === 'finances') {
+    const aidStatus = String(status.financialAid || '').toLowerCase()
+    const holdCount = Number(status.activeHolds || 0)
+    if (holdCount > 0) {
+      return holdCount
+    }
+    if (aidStatus === 'pending' || aidStatus === 'in review') {
+      return 1
+    }
+    return 0
+  }
+
   if (widgetId === 'status') {
     return Math.max(0, Number(status.activeHolds || 0) + Number(status.waitlistOffers || 0))
   }
@@ -1415,7 +1427,15 @@ const getWidgetBadge = (widgetId, { student, priorityCards, phaseQuestions }) =>
   }
 
   if (widgetId === 'finance-records') {
-    return String(status.financialAid || '').toLowerCase() === 'pending' ? 1 : 0
+    const aidStatus = String(status.financialAid || '').toLowerCase()
+    const holdCount = Number(status.activeHolds || 0)
+    if (holdCount > 0) {
+      return holdCount
+    }
+    if (aidStatus === 'pending' || aidStatus === 'in review') {
+      return 1
+    }
+    return 0
   }
 
   if (widgetId === 'support-ai') {
@@ -2030,6 +2050,7 @@ const renderWidgetContent = ({
   priorityCards,
   phaseQuestions,
 }) => {
+  const registrationProfile = state.registrationPlanProfiles[student.id] || {}
   const mobility = buildCampusMobilitySnapshot({
     student,
     phase,
@@ -2110,6 +2131,16 @@ const renderWidgetContent = ({
       blockers.push(`${waitlistOffers} waitlist offer(s) to respond to`)
     }
     const liveRegistrationState = buildRegistrationStateModel(student, schedulePreferences)
+    const holdOwnerText = activeHolds > 0 ? (liveRegistrationState.holds?.[0]?.owner === 'finance' ? 'Finance Office' : 'Registrar Office') : 'No office required'
+    const authorityText = liveRegistrationState.aiInterpretation?.finalAuthority || 'Institutional authority'
+    const decisionText = liveRegistrationState.decisionStatus === 'clear'
+      ? 'Clear to proceed'
+      : liveRegistrationState.decisionStatus === 'requires_review'
+        ? 'Pending review'
+        : 'Blocked pending action'
+    const policyBasisText = (liveRegistrationState.aiInterpretation?.policyBasis || []).map((item) => item.rule).slice(0, 2).join(' • ') || 'Institution policy governs registration readiness.'
+    const holdReasonText = liveRegistrationState.holdReason || 'No active hold is affecting registration.'
+    const nextStepText = liveRegistrationState.nextStep || 'Review the preferred schedule and submit registration.'
     const readinessLabel = liveRegistrationState.readiness.registrationEligible
       ? `Registration ready: ${liveRegistrationState.workflowStates.registrationWorkflow}`
       : blockers.length
@@ -2230,6 +2261,12 @@ const renderWidgetContent = ({
               <button type="button" data-action="registration-accept-waitlist" ${waitlistOffers > 0 ? '' : 'disabled'}>Accept waitlist seat</button>
               <button type="button" data-action="registration-decline-waitlist" ${waitlistOffers > 0 ? '' : 'disabled'}>Decline waitlist seat</button>
             </div>
+            <p><strong>Why:</strong> ${escapeHtml(holdReasonText)}</p>
+            <p><strong>Next step:</strong> ${escapeHtml(nextStepText)}</p>
+            <p><strong>Office owner:</strong> ${escapeHtml(holdOwnerText)}</p>
+            <p><strong>Authority:</strong> ${escapeHtml(authorityText)}</p>
+            <p><strong>Decision status:</strong> ${escapeHtml(decisionText)}</p>
+            <p class="muted"><strong>Policy basis:</strong> ${escapeHtml(policyBasisText)}</p>
           </article>
           <article class="widget-pane registration-status-pane">
             <h4>Workflow status</h4>
@@ -2706,6 +2743,22 @@ const buildRegistrationStateModel = (student, schedulePreferences = {}) => {
   const scheduleValid = Boolean((schedulePreferences?.preferredModalities?.length || 0) > 0) || activeHolds === 0
   const registrationEligible = isMatriculated && holdsCleared && scheduleValid
   const overrideRequired = activeHolds > 0 || waitlistOffers > 0 || !registrationEligible
+  const hasBlockingHold = activeHolds > 0
+  const hasWaitlist = waitlistOffers > 0
+  const holdReason = String(status.holdReason || status.holdReasonText || '').trim() || (
+    hasBlockingHold
+      ? 'A financial hold is active because an account or aid review is still unresolved.'
+      : hasWaitlist
+        ? 'A course waitlist offer needs a decision before the final schedule is confirmed.'
+        : 'No active hold is preventing registration.'
+  )
+  const nextStep = String(status.nextStep || status.nextAction || '').trim() || (
+    hasBlockingHold
+      ? 'Contact the Finance Office to clear the hold or request an exception review.'
+      : hasWaitlist
+        ? 'Review the waitlist offer and confirm an alternate schedule or seat preference.'
+        : 'Review the preferred schedule and submit registration.'
+  )
 
   const parentLifecycleState = isMatriculated
     ? 'matriculated'
@@ -2715,17 +2768,101 @@ const buildRegistrationStateModel = (student, schedulePreferences = {}) => {
         ? 'admitted'
         : 'prospect'
 
+  const registrationWorkflow = registrationEligible
+    ? 'ready_for_submission'
+    : hasBlockingHold
+      ? 'blocked_by_holds'
+      : hasWaitlist
+        ? 'waitlist_review'
+        : 'not_started'
+
+  const decisionStatus = registrationEligible
+    ? 'clear'
+    : hasBlockingHold
+      ? 'requires_review'
+      : hasWaitlist
+        ? 'requires_review'
+        : 'blocked'
+
+  const policyContext = {
+    source: 'institution_policy_repo',
+    documentIds: [
+      'policy.financial-aid-holds-2026',
+      'policy.registration-readiness-2026',
+      'policy.override-approval-2026',
+    ],
+    institutionalAuthorities: [
+      'Finance Office',
+      'Registrar Office',
+      'Student Success Administration',
+    ],
+    allowAiInterpretation: true,
+  }
+
+  const aiInterpretation = {
+    summary: hasBlockingHold
+      ? 'Registration is paused because a financial hold remains active. The student is matriculated, but registration cannot proceed until the hold is cleared or an approved exception is granted.'
+      : hasWaitlist
+        ? 'Registration is not blocked by a hold, but a waitlist follow-up is still required before the schedule can be confirmed.'
+        : 'Registration is ready to proceed. The student remains on the standard path with no blocking hold or required override.',
+    policyBasis: [
+      {
+        documentId: 'policy.financial-aid-holds-2026',
+        rule: hasBlockingHold
+          ? 'Unresolved financial obligations block registration until cleared or formally approved.'
+          : 'Registration readiness is contingent on the institution’s active policy and any unresolved holds.',
+      },
+      {
+        documentId: 'policy.override-approval-2026',
+        rule: 'Administrative override requires documented review and approval by the designated authority.',
+      },
+    ],
+    primaryOffice: hasBlockingHold ? 'Finance Office' : 'Registrar Office',
+    secondaryOffice: hasBlockingHold ? 'Registrar Office' : 'Advisor Office',
+    finalAuthority: 'Student Success Administration',
+    overridePath: {
+      isAllowed: hasBlockingHold || hasWaitlist,
+      requiresReview: hasBlockingHold || hasWaitlist,
+      reviewOwner: hasBlockingHold ? 'admin' : 'advisor',
+      decisionStatus: hasBlockingHold ? 'pending_review' : hasWaitlist ? 'pending_review' : 'not_applicable',
+      evidenceRequired: hasBlockingHold
+        ? ['Aid status documentation', 'Student account verification', 'Exception rationale']
+        : ['Waitlist decision', 'Alternate schedule review'],
+    },
+    recommendedAction: hasBlockingHold
+      ? 'Resolve the aid reconciliation issue or initiate a formal exception review through the designated admin authority.'
+      : hasWaitlist
+        ? 'Review the waitlist offer and confirm the alternate schedule plan.'
+        : 'Proceed with the preferred schedule and submit registration.',
+    confidence: 'high',
+  }
+
+  const portalRenderSpec = {
+    showBanner: overrideRequired || registrationWorkflow === 'blocked_by_holds' || registrationWorkflow === 'waitlist_review',
+    bannerTone: hasBlockingHold ? 'critical' : hasWaitlist ? 'warning' : 'success',
+    title: hasBlockingHold
+      ? 'Registration blocked'
+      : hasWaitlist
+        ? 'Waitlist follow-up required'
+        : 'Registration ready',
+    subtitle: hasBlockingHold
+      ? 'A financial hold is preventing registration. Work with the Finance Office to resolve it or request an exception review.'
+      : hasWaitlist
+        ? 'Your schedule is still pending a waitlist path or alternate plan.'
+        : 'You are clear to review and submit your selected schedule.',
+    ctaLabel: hasBlockingHold
+      ? 'Contact Finance Office'
+      : hasWaitlist
+        ? 'Review waitlist'
+        : 'Go to registration',
+    ctaTarget: hasBlockingHold ? 'finance-office' : 'registration',
+  }
+
   return {
     parentLifecycleState,
     workflowStates: {
       enrollmentWorkflow: isMatriculated ? 'matriculated' : hasEnrollmentIntent ? 'ready_for_matriculation' : 'not_started',
-      registrationWorkflow: registrationEligible
-        ? 'ready_for_submission'
-        : activeHolds > 0
-          ? 'blocked_by_hold'
-          : waitlistOffers > 0
-            ? 'waitlist_review'
-            : 'not_started',
+      registrationWorkflow,
     },
     readiness: {
       offerAccepted: hasEnrollmentIntent,
@@ -2737,18 +2874,29 @@ const buildRegistrationStateModel = (student, schedulePreferences = {}) => {
     },
     holds: [{
       holdId: 'live-hold-state',
-      holdType: activeHolds > 0 ? 'financial' : 'none',
-      severity: activeHolds > 0 ? (holdSeverity || 'medium') : 'none',
-      owner: activeHolds > 0 ? 'finance' : 'student',
-      isBlocking: activeHolds > 0,
-      overrideAllowed: activeHolds > 0,
-      reviewRequired: activeHolds > 0 || waitlistOffers > 0,
+      holdType: hasBlockingHold ? 'financial' : 'none',
+      severity: hasBlockingHold ? (holdSeverity || 'medium') : 'none',
+      owner: hasBlockingHold ? 'finance' : 'student',
+      isBlocking: hasBlockingHold,
+      overrideAllowed: hasBlockingHold || hasWaitlist,
+      reviewRequired: hasBlockingHold || hasWaitlist,
+      status: hasBlockingHold ? 'review_in_progress' : hasWaitlist ? 'exception_requested' : 'resolved',
+      exceptionReason: hasBlockingHold ? 'Pending aid reconciliation' : null,
+      expiresAt: null,
+      resolvedAt: null,
     }],
-    fallbackPlan: activeHolds > 0
+    policyContext,
+    aiInterpretation,
+    portalRenderSpec,
+    decisionStatus,
+    holdReason,
+    nextStep,
+    fallbackPlan: hasBlockingHold
       ? 'Resolve the blocking hold, then return to preferred schedule selection.'
-      : waitlistOffers > 0
+      : hasWaitlist
         ? 'Review waitlist offer or use alternate schedule fallback.'
         : 'Proceed with the preferred plan and save a backup schedule.',
+    updatedAt: new Date().toISOString(),
   }
 }
 
@@ -2811,21 +2959,22 @@ const render = () => {
       : liveRegistrationState.parentLifecycleState === 'admitted'
         ? 'Prospective student'
         : 'Student status'
-  const registrationReadiness = liveRegistrationState.readiness.registrationEligible
-    ? 'Ready for registration submission'
-    : liveRegistrationState.readiness.holdsCleared
-      ? 'Waitlist review required'
-      : 'Blocked by active hold'
-  const nextActionText = liveRegistrationState.readiness.registrationEligible
-    ? 'Review the preferred plan and submit registration'
-    : liveRegistrationState.readiness.holdsCleared
-      ? 'Review waitlist offer and confirm your alternate schedule'
-      : 'Resolve the active hold in finance or the registrar workflow'
-  const hasAttention = liveRegistrationState.readiness.overrideRequired
-    || liveRegistrationState.workflowStates.registrationWorkflow === 'blocked_by_hold'
-    || liveRegistrationState.workflowStates.registrationWorkflow === 'waitlist_review'
-    || Boolean(registrationProfile.savedAt || registrationProfile.submittedAt)
-    || String(student.status?.holdSeverity || 'none') === 'high'
+  const registrationReadiness = liveRegistrationState.portalRenderSpec.title || (
+    liveRegistrationState.readiness.registrationEligible
+      ? 'Ready for registration submission'
+      : liveRegistrationState.readiness.holdsCleared
+        ? 'Waitlist review required'
+        : 'Blocked by active hold'
+  )
+  const nextActionText = liveRegistrationState.nextStep || liveRegistrationState.aiInterpretation?.recommendedAction || (
+    liveRegistrationState.readiness.registrationEligible
+      ? 'Review the preferred plan and submit registration'
+      : liveRegistrationState.readiness.holdsCleared
+        ? 'Review waitlist offer and confirm your alternate schedule'
+        : 'Resolve the active hold in finance or the registrar workflow'
+  )
+  const holdReasonText = liveRegistrationState.holdReason || 'No active hold is affecting registration.'
+  const hasAttention = false
   const quickLinks = ['Academics', 'Registration', 'Records', 'Support', 'Finances']
 
   applyTheme()
@@ -2907,30 +3056,16 @@ const render = () => {
       </header>
 
       <section class="home-screen widget" data-home-screen>
-        ${hasAttention ? `
-          <div class="status-banner" aria-live="polite">
-            <div class="status-banner-copy">
-              <p class="eyebrow">Student status</p>
-              <h2>${escapeHtml(lifecycleStage)}</h2>
-              <p class="status-banner-meta">${escapeHtml(registrationReadiness)} · ${escapeHtml(nextActionText)}</p>
-            </div>
-            <div class="status-banner-actions">
-              <span class="status-pill">${escapeHtml(registrationReadiness)}</span>
-              <button type="button" class="secondary-button" data-action="open-widget" data-widget-id="registration">Review registration</button>
-            </div>
-          </div>
-        ` : ''}
-
         <div class="summary-grid">
+          <article class="summary-card">
+            <p class="summary-label">Why this is blocked</p>
+            <h3>${Number(student.status?.activeHolds || 0) > 0 ? 'Hold in place' : 'No active hold'}</h3>
+            <p>${escapeHtml(holdReasonText)}</p>
+          </article>
           <article class="summary-card">
             <p class="summary-label">Next step</p>
             <h3>${Number(student.status?.activeHolds || 0) > 0 ? 'Resolve blockers' : 'Confirm plan'}</h3>
             <p>${escapeHtml(nextActionText)}</p>
-          </article>
-          <article class="summary-card">
-            <p class="summary-label">Holds</p>
-            <h3>${Number(student.status?.activeHolds || 0)} active</h3>
-            <p>${Number(student.status?.activeHolds || 0) > 0 ? 'Visit finance or registrar to clear restrictions.' : 'No active holds affecting registration.'}</p>
           </article>
           <article class="summary-card">
             <p class="summary-label">Schedule</p>
