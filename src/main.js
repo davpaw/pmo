@@ -20,6 +20,10 @@ import {
 import { buildLogMapCohortViewModel } from './integrations/logmap-client.js'
 import { syncCampusIncidentToJira } from './integrations/jira-client.js'
 import {
+  createIMBaselineInterview,
+  resumeIMBaselineInterview,
+} from './integrations/im-interview-script.js'
+import {
   academicsWorkspaceModel,
   aiInteractionModel,
   admissionsWorkspaceModel,
@@ -86,6 +90,7 @@ const STORAGE_KEYS = {
   friendShareLog: 'highered-friend-share-log',
   friendAi: 'highered-friend-ai-state',
   studentPortal: 'highered-student-portal-state',
+  financialAidWorkPortal: 'highered-financial-aid-work-portal-state',
 }
 const TIME_WINDOW_OPTIONS = ['8:00 AM', '9:00 AM', '9:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '12:00 PM', '1:30 PM', '5:30 PM', '6:00 PM', '6:30 PM', '8:00 PM']
 const GRADEBOOK_GRADE_OPTIONS = ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F', 'P', 'NP', 'I']
@@ -9984,6 +9989,186 @@ const WORKSPACE_RENDERERS = {
   parking: renderParkingWorkspace,
 }
 
+const getFinancialAidWorkPortalState = () => {
+  try {
+    const rawState = window.localStorage.getItem(STORAGE_KEYS.financialAidWorkPortal)
+    if (!rawState) {
+      return createIMBaselineInterview({
+        studentId: 'stu-123',
+        studentName: 'Avery Patel',
+      }).saveState()
+    }
+
+    return JSON.parse(rawState)
+  } catch (error) {
+    return createIMBaselineInterview({
+      studentId: 'stu-123',
+      studentName: 'Avery Patel',
+    }).saveState()
+  }
+}
+
+const saveFinancialAidWorkPortalState = (state) => {
+  window.localStorage.setItem(STORAGE_KEYS.financialAidWorkPortal, JSON.stringify(state))
+}
+
+const renderFinancialAidWorkPortal = () => {
+  const interview = resumeIMBaselineInterview(getFinancialAidWorkPortalState())
+  const currentStep = interview.steps[interview.currentStepIndex] || interview.steps[0]
+  const completedFields = Object.keys(interview.answers)
+  const remainingFields = interview.steps.filter((step) => !completedFields.includes(step.field) && !interview.skippedFields.includes(step.field))
+  const stepTimeMap = {
+    dependency_status: 3,
+    household_income: 5,
+    household_size: 3,
+    residency: 4,
+    enrollment_load: 3,
+    program_cost: 5,
+    estimated_family_contribution: 5,
+    special_circumstances: 8,
+    verification_status: 4,
+    documents_needed: 6,
+    aid_tracking_notes: 4,
+  }
+
+  const faqChecklist = [
+    { label: 'Dependency status', status: completedFields.includes('dependency_status') ? 'done' : 'pending', note: 'Financial aid profile' },
+    { label: 'Household income', status: completedFields.includes('household_income') ? 'done' : 'pending', note: 'Current aid year' },
+    { label: 'Special circumstances', status: completedFields.includes('special_circumstances') ? 'done' : 'pending', note: 'Review required' },
+    { label: 'Verification checklist', status: completedFields.includes('verification_status') ? 'done' : 'pending', note: 'Document routing' },
+    { label: 'Signed forms', status: completedFields.includes('documents_needed') ? 'done' : 'pending', note: 'Ready for filing' },
+  ]
+
+  const faSteps = interview.steps.map((step, index) => {
+    const status = interview.answers[step.field]
+      ? 'done'
+      : interview.skippedFields.includes(step.field)
+        ? 'skipped'
+        : index === interview.currentStepIndex
+          ? 'current'
+          : 'upcoming'
+
+    return {
+      ...step,
+      status,
+      estimateMinutes: stepTimeMap[step.field] || 4,
+    }
+  })
+
+  const completedStepCount = faSteps.filter((step) => step.status === 'done').length
+  const remainingStepCount = faSteps.filter((step) => step.status !== 'done').length
+
+  return `
+    <section class="hero-panel fa-work-hero">
+      <div class="hero-copy">
+        <p class="eyebrow accent">FA work portal</p>
+        <h3>Financial aid setup</h3>
+        <p>Compact aid operations view for financial aid setup, IM intake, document review, and follow-up routing without mixing into the student portal.</p>
+      </div>
+      <div class="hero-stat-grid fa-hero-stats">
+        <div class="stat-box">
+          <span>Setup progress</span>
+          <strong>${interview.completion.percent}%</strong>
+        </div>
+        <div class="stat-box">
+          <span>Steps done</span>
+          <strong>${completedStepCount}</strong>
+        </div>
+        <div class="stat-box">
+          <span>Est. time left</span>
+          <strong>${remainingFields.reduce((sum, step) => sum + (stepTimeMap[step.field] || 4), 0)} min</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="info-grid module-grid">
+      <div class="panel fa-work-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Current task</p>
+            <h3>Institutional Methodology intake</h3>
+          </div>
+        </div>
+        <p><strong>${currentStep ? currentStep.prompt : 'All IM steps are complete.'}</strong></p>
+        <p>${currentStep ? currentStep.followUp : 'The baseline interview has been completed and can be reviewed with the campus aid team.'}</p>
+        <div class="fa-step-progress">
+          <div class="fa-progress-bar">
+            <span style="width: ${interview.completion.percent}%"></span>
+          </div>
+          <small>${completedStepCount} complete · ${remainingStepCount} remaining</small>
+        </div>
+        <div class="award-pill-row fa-inline-pills">
+          <span class="payment-pill">IM baseline</span>
+          <span class="payment-pill">Document review</span>
+          <span class="payment-pill">Aid packaging</span>
+        </div>
+      </div>
+
+      <div class="panel fa-work-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Checklist</p>
+            <h3>Document tracking</h3>
+          </div>
+        </div>
+        <ul class="fa-checklist">
+          ${faqChecklist
+            .map(
+              (item) => `
+                <li class="fa-checklist-item ${item.status === 'done' ? 'is-done' : ''}">
+                  <span class="fa-checkmark">${item.status === 'done' ? '✓' : '•'}</span>
+                  <div>
+                    <strong>${item.label}</strong>
+                    <small>${item.note}</small>
+                  </div>
+                </li>
+              `,
+            )
+            .join('')}
+        </ul>
+      </div>
+    </section>
+
+    <section class="panel fa-work-panel fa-wizard-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Wizard steps</p>
+          <h3>Progress by step</h3>
+        </div>
+      </div>
+
+      <div class="fa-step-list">
+        ${faSteps
+          .map(
+            (step) => `
+              <div class="fa-step-row ${step.status === 'done' ? 'is-done' : step.status === 'current' ? 'is-current' : ''}">
+                <div class="fa-step-marker">${step.status === 'done' ? '✓' : step.status === 'current' ? '→' : step.status === 'skipped' ? '–' : index + 1}</div>
+                <div class="fa-step-body">
+                  <div class="fa-step-head">
+                    <strong>${step.field.replace(/_/g, ' ')}</strong>
+                    <span>${step.status === 'done' ? 'Completed' : step.status === 'current' ? 'In progress' : step.status === 'skipped' ? 'Skipped' : 'Pending'}</span>
+                  </div>
+                  <p>${step.prompt}</p>
+                  <div class="fa-step-meta">
+                    <span>${step.estimateMinutes} min</span>
+                    <span>${step.status === 'done' ? 'answered' : step.status === 'skipped' ? 'deferred' : 'next up'}</span>
+                  </div>
+                </div>
+              </div>
+            `,
+          )
+          .join('')}
+      </div>
+
+      <div class="workflow-template-row fa-work-actions">
+        <button type="button" class="secondary-button" data-fa-work-action="back">Go back</button>
+        <button type="button" class="secondary-button" data-fa-work-action="skip">Skip step</button>
+        <button type="button" class="secondary-button selected" data-fa-work-action="save">Save & resume</button>
+      </div>
+    </section>
+  `
+}
+
 const renderOverview = () => {
   const user = getActiveUser()
   const roadmapHtml = projectRoadmap
@@ -11022,13 +11207,16 @@ const renderApp = () => {
   const currentRoute = getCurrentRoute()
   const { sectionId, itemId, childIndex } = parseRoute(currentRoute)
   const friendShareModalHtml = renderFriendShareModal()
-  const content = currentRoute === 'overview'
-    ? renderOverview()
-    : childIndex !== null
-      ? renderSubproject(currentRoute)
-      : itemId
-      ? renderModule(currentRoute)
-      : renderDomain(sectionId)
+  const isWorkPortal = currentRoute === 'work-portal'
+  const content = isWorkPortal
+    ? renderFinancialAidWorkPortal()
+    : currentRoute === 'overview'
+      ? renderOverview()
+      : childIndex !== null
+        ? renderSubproject(currentRoute)
+        : itemId
+          ? renderModule(currentRoute)
+          : renderDomain(sectionId)
   const roleList = user.roles
     .map((role) => `<span class="role-pill role-${role}">${roleProfiles[role].label}</span>`)
     .join('')
@@ -11083,6 +11271,10 @@ const renderApp = () => {
             </div>
             <button type="button" class="menu-button ${currentRoute === 'overview' ? 'active' : ''}" data-route="overview">
               <span>Opening portal</span>
+              <span class="menu-arrow">→</span>
+            </button>
+            <button type="button" class="menu-button ${currentRoute === 'work-portal' ? 'active' : ''}" data-route="work-portal">
+              <span>Work portal</span>
               <span class="menu-arrow">→</span>
             </button>
           </section>
@@ -12293,6 +12485,29 @@ const renderApp = () => {
     button.addEventListener('click', () => {
       const route = button.dataset.route
       window.location.hash = route
+    })
+  })
+
+  document.querySelectorAll('[data-fa-work-action]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const action = button.dataset.faWorkAction
+      const interview = resumeIMBaselineInterview(getFinancialAidWorkPortalState())
+
+      if (action === 'back') {
+        interview.goBack(1)
+        saveFinancialAidWorkPortalState(interview.saveState())
+      }
+
+      if (action === 'skip') {
+        interview.skipCurrentStep('Student chose to skip for now.')
+        saveFinancialAidWorkPortalState(interview.saveState())
+      }
+
+      if (action === 'save') {
+        saveFinancialAidWorkPortalState(interview.saveState())
+      }
+
+      renderApp()
     })
   })
 }

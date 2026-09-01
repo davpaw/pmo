@@ -950,6 +950,165 @@ select {
   gap: 12px;
 }
 
+.fa-work-hero {
+  background: linear-gradient(135deg, rgba(34, 78, 145, 0.18), rgba(12, 20, 35, 0.4));
+}
+
+.fa-hero-stats .stat-box strong {
+  font-size: 1.2rem;
+}
+
+.fa-work-panel {
+  display: grid;
+  gap: 14px;
+}
+
+.fa-step-progress {
+  display: grid;
+  gap: 8px;
+}
+
+.fa-progress-bar {
+  height: 10px;
+  width: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.fa-progress-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 52%, white));
+}
+
+.fa-inline-pills {
+  margin-top: 4px;
+}
+
+.fa-checklist {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fa-checklist-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  padding: 10px 12px;
+}
+
+.fa-checklist-item.is-done {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-elevated));
+}
+
+.fa-checkmark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg));
+  color: var(--accent);
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.fa-checklist-item div {
+  display: grid;
+  gap: 2px;
+}
+
+.fa-checklist-item strong {
+  font-size: 0.92rem;
+}
+
+.fa-checklist-item small {
+  color: var(--text-soft);
+}
+
+.fa-wizard-panel {
+  padding: 18px;
+}
+
+.fa-step-list {
+  display: grid;
+  gap: 12px;
+}
+
+.fa-step-row {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  padding: 12px;
+}
+
+.fa-step-row.is-done {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+}
+
+.fa-step-row.is-current {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+
+.fa-step-marker {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-weight: 700;
+}
+
+.fa-step-body {
+  display: grid;
+  gap: 6px;
+}
+
+.fa-step-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.fa-step-head span,
+.fa-step-meta {
+  color: var(--text-soft);
+  font-size: 0.82rem;
+}
+
+.fa-step-body p {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+.fa-step-meta {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.fa-work-actions {
+  margin-top: 12px;
+}
+
 .stat-box {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
