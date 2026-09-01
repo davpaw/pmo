@@ -2988,40 +2988,80 @@ const render = () => {
   applyBackground(brand)
   cssForBrand(brand)
 
+  const currentLifecycleStage = portalLifecycleStatus.lifecycle.lifecycleStage
+  const recordsReady = ['registered', 'active_student'].includes(currentLifecycleStage)
+  const supportNeedsReview = portalLifecycleStatus.lifecycle.readiness.overrideRequired
+
   const moduleStatusCards = [
     {
       module: 'Student status',
       status: portalLifecycleStatus.stageMeta.label,
       nextStep: portalLifecycleStatus.lifecycle.nextAction,
-      actionLabel: 'Open status',
+      actionLabel: 'View status',
       actionTarget: 'status',
       tone: 'status',
     },
     {
       module: 'Aid',
-      status: aidIntegrationStatus.aidStatus,
-      nextStep: aidIntegrationStatus.nextAction,
-      actionLabel: 'Open aid',
+      status: aidIntegrationStatus.aidStatus === 'in_review' ? 'In review' : 'Action needed',
+      nextStep: aidIntegrationStatus.nextAction || 'Submit any missing documentation to keep your aid on track.',
+      actionLabel: 'Review aid',
       actionTarget: 'finance-records',
       tone: 'aid',
     },
     {
       module: 'Records',
-      status: 'Transcript active',
-      nextStep: 'Review your official record and document status before the next advising checkpoint.',
-      actionLabel: 'Open records',
+      status: recordsReady ? 'Transcript current' : 'Review pending',
+      nextStep: recordsReady
+        ? 'Your academic record is ready for the next advising or registration checkpoint.'
+        : 'Complete the record review so the next step can proceed without delay.',
+      actionLabel: 'Open record',
       actionTarget: 'records',
       tone: 'records',
     },
     {
       module: 'Support',
-      status: 'Case ready',
-      nextStep: 'A support handoff is available if you need an advisor, an accommodation request, or a care follow-up.',
-      actionLabel: 'Open support',
+      status: supportNeedsReview ? 'Case review' : 'No action needed',
+      nextStep: supportNeedsReview
+        ? 'Support is reviewing your current exception or hold and will confirm the next move.'
+        : 'You can reach support anytime if you need advising, disability services, or a care follow-up.',
+      actionLabel: 'Contact support',
       actionTarget: 'support-ai',
       tone: 'support',
     },
   ]
+
+  const visibleModuleStatusCards = moduleStatusCards.filter((card) => {
+    if (card.tone === 'status') return true
+    if (card.tone === 'aid') return ['in_review', 'pending', 'needs_action'].includes(String(aidIntegrationStatus.aidStatus || '').toLowerCase().replace(/\s+/g, '_')) || Number(student.status?.activeHolds || 0) > 0
+    if (card.tone === 'records') return !recordsReady || !!portalLifecycleStatus.actionCards.find((entry) => entry.id === 'register')
+    if (card.tone === 'support') return supportNeedsReview || !!portalLifecycleStatus.actionCards.find((entry) => entry.id === 'exception-review')
+    return false
+  })
+  const shouldShowModuleStatusGrid = hasAttention || portalLifecycleStatus.actionCards.length > 0 || visibleModuleStatusCards.length > 1
+  const primaryAttention = portalLifecycleStatus.actionCards[0] || null
+  const primaryAttentionTarget = primaryAttention?.id === 'resolve-hold'
+    ? 'finance-records'
+    : primaryAttention?.id === 'register'
+      ? 'registration'
+      : primaryAttention?.id === 'accept-offer'
+        ? 'status'
+        : primaryAttention?.id === 'exception-review'
+          ? 'support-ai'
+          : primaryAttention?.id === 'registered'
+            ? 'status'
+            : 'status'
+  const primaryAttentionSummary = primaryAttention?.id === 'resolve-hold'
+    ? `Your ${portalLifecycleStatus.stageMeta.label.toLowerCase()} path is paused by a hold. Clear the blocker before the next registration step can continue.`
+    : primaryAttention?.id === 'accept-offer'
+      ? 'You have an admission offer and need to accept it to move into enrollment and term activation.'
+      : primaryAttention?.id === 'register'
+        ? 'You are enrolled and the final registration review is still open. Review the schedule plan, confirm the fallback path, and submit before the term window closes.'
+        : primaryAttention?.id === 'exception-review'
+          ? 'A support review is active, and staff are checking the exception before the next step is approved.'
+          : primaryAttention?.id === 'registered'
+            ? 'Your schedule is confirmed and the term is active. The next step is to move into the active-student experience.'
+            : `${portalLifecycleStatus.stageMeta.label} is in progress. Your next action is clear and will move you forward as soon as this step is complete.`
 
   const topRowCards = {
     weather: `
@@ -3102,21 +3142,36 @@ const render = () => {
       </header>
 
       <section class="home-screen widget" data-home-screen>
-        <div class="module-status-grid">
-          ${moduleStatusCards.map((item) => `
-            <article class="module-status-card module-status-${item.tone}" aria-label="${escapeHtml(item.module)} status card">
-              <div class="module-status-head">
-                <span class="module-status-label">${escapeHtml(item.module)}</span>
-                <span class="module-status-pill">${escapeHtml(item.status)}</span>
-              </div>
-              <p class="module-status-next"><strong>Next step:</strong> ${escapeHtml(item.nextStep)}</p>
-              <div class="module-status-action-row">
-                <span class="module-status-action-copy">Action</span>
-                <button type="button" class="module-status-action" data-action="open-widget" data-widget-id="${escapeHtml(item.actionTarget)}">${escapeHtml(item.actionLabel)}</button>
-              </div>
-            </article>
-          `).join('')}
-        </div>
+        ${primaryAttention ? `
+          <article class="needs-attention-card" aria-live="polite">
+            <div class="needs-attention-head">
+              <span class="needs-attention-kicker">Needs attention</span>
+              <span class="needs-attention-pill">${escapeHtml(portalLifecycleStatus.stageMeta.label)}</span>
+            </div>
+            <p class="needs-attention-copy">${escapeHtml(primaryAttentionSummary)}</p>
+            <div class="needs-attention-action-row">
+              <span class="needs-attention-action-copy">Next step</span>
+              <button type="button" class="needs-attention-action" data-action="open-widget" data-widget-id="${escapeHtml(primaryAttentionTarget)}">${escapeHtml(primaryAttention.label)}</button>
+            </div>
+          </article>
+        ` : ''}
+        ${shouldShowModuleStatusGrid ? `
+          <div class="module-status-grid">
+            ${visibleModuleStatusCards.map((item) => `
+              <article class="module-status-card module-status-${item.tone}" aria-label="${escapeHtml(item.module)} status card">
+                <div class="module-status-head">
+                  <span class="module-status-label">${escapeHtml(item.module)}</span>
+                  <span class="module-status-pill">${escapeHtml(item.status)}</span>
+                </div>
+                <p class="module-status-next"><strong>Next step:</strong> ${escapeHtml(item.nextStep)}</p>
+                <div class="module-status-action-row">
+                  <span class="module-status-action-copy">Action</span>
+                  <button type="button" class="module-status-action" data-action="open-widget" data-widget-id="${escapeHtml(item.actionTarget)}">${escapeHtml(item.actionLabel)}</button>
+                </div>
+              </article>
+            `).join('')}
+          </div>
+        ` : ''}
         <div class="home-top-row" data-drop-zone="top-row">
           ${topRowOrder.map((cardId) => topRowCards[cardId] || '').join('')}
         </div>

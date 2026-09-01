@@ -8,6 +8,34 @@ export const studentRegistrationModule = {
   lifecycleModel: STUDENT_LIFECYCLE_STATE_MODEL,
   activeWhen: ['enrolled', 'registered'],
   focusAreas: ['schedule_submission', 'fallback_plan', 'hold_resolution', 'waitlist_review'],
+  workflow: {
+    label: 'Registration workflow',
+    stages: [
+      'readiness_check',
+      'schedule_review',
+      'waitlist_decision',
+      'submit_registration',
+      'confirmation'
+    ],
+    readinessRequirements: [
+      'Student has completed matriculation or is otherwise eligible for term registration.',
+      'All blocking holds or required account checks have been cleared or formally reviewed.',
+      'At least one acceptable plan exists for the preferred term and schedule constraints.'
+    ],
+    fallbackPaths: [
+      'Alternate schedule review when the preferred plan is full or conflicts with constraints.',
+      'Waitlist action if the student is eligible and the seat can be requested.',
+      'Exception review when a hold, prerequisite, or policy-based blocker requires staff approval.'
+    ],
+    owner: 'Registrar',
+    handoffFrom: 'Enrollment',
+    handoffTo: 'Active student',
+  },
+  policies: [
+    'Registration should only begin after the student has moved through the matriculation and readiness checks.',
+    'Holds, waitlists, and override decisions must stay visible so the student can understand the next action and owner.',
+    'The student-facing flow should present a preferred schedule and a fallback path rather than a single ambiguous submission step.'
+  ],
 }
 
 export default studentRegistrationModule

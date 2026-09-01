@@ -44,12 +44,20 @@ export const buildPortalLifecycleStatus = (student = {}) => {
             tone: 'warning',
           }
         : null,
-      lifecycle.readiness.registrationEligible === false && lifecycle.lifecycleStage === 'enrolled'
+      lifecycle.lifecycleStage === 'enrolled' && lifecycle.readiness.registrationEligible === false
         ? {
             id: 'register',
-            label: 'Complete registration',
-            summary: 'Submit a schedule plan and clear any registration checks.',
+            label: 'Review registration plan',
+            summary: 'Choose a valid schedule, review the waitlist path, and submit the registration plan.',
             tone: 'warning',
+          }
+        : null,
+      lifecycle.lifecycleStage === 'registered' && lifecycle.readiness.registrationEligible
+        ? {
+            id: 'registered',
+            label: 'Registration confirmed',
+            summary: 'Your schedule is active and the term is ready for academic work.',
+            tone: 'success',
           }
         : null,
       lifecycle.readiness.overrideRequired
