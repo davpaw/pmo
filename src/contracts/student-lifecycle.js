@@ -313,13 +313,13 @@ export const buildStudentLifecycleState = ({
     })),
     nextAction:
       blockingHolds.length > 0
-        ? 'Resolve the blocking hold before continuing the student lifecycle.'
+        ? 'The system is pausing progression until the active hold is reviewed, cleared, or routed through exception approval. The beneficiary is notified when the status changes.'
         : pendingException
-          ? 'A case exception is being reviewed; keep the student informed of the next decision window.'
+          ? 'The system is routing the case for exception review and will notify the beneficiary when a decision or next step is ready.'
           : registrationStatus === 'ready_to_submit'
-            ? workflowProfile.nextStepTemplate
+            ? `The system is preparing the next valid ${workflowProfile.id === 'continuing_education' ? 'course sequence' : 'registration plan'} and will notify the beneficiary when the review completes.`
             : applicationStatus === 'submitted'
-              ? 'Wait for admissions review or provide any missing documents.'
-              : workflowProfile.nextStepTemplate || 'Continue the current student journey and monitor the next required action.',
+              ? 'The system is waiting on admissions review and will notify the beneficiary when a decision or missing-document request is ready.'
+              : workflowProfile.nextStepTemplate || 'The system is continuing the current student journey and will notify the beneficiary when the next required action is ready.',
   }
 }

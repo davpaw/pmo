@@ -2991,11 +2991,24 @@ const render = () => {
   const currentLifecycleStage = portalLifecycleStatus.lifecycle.lifecycleStage
   const recordsReady = ['registered', 'active_student'].includes(currentLifecycleStage)
   const supportNeedsReview = portalLifecycleStatus.lifecycle.readiness.overrideRequired
+  const signalMarkup = (tone = 'yellow', label = '', done = false) => {
+    const normalizedTone = ['green', 'yellow', 'red', 'blue'].includes(tone) ? tone : 'yellow'
+    const signalLabel = done ? 'Complete' : label
+    const signalText = done ? '✓' : '●'
+    return `
+      <span class="signal-badge signal-${normalizedTone}">
+        <span class="signal-mark">${signalText}</span>
+        <span>${escapeHtml(signalLabel || 'Status')}</span>
+      </span>
+    `
+  }
 
   const moduleStatusCards = [
     {
       module: 'Student status',
       status: portalLifecycleStatus.stageMeta.label,
+      signal: ['registered', 'active_student'].includes(currentLifecycleStage) ? 'green' : (currentLifecycleStage === 'enrolled' ? 'yellow' : 'red'),
+      done: ['registered', 'active_student'].includes(currentLifecycleStage),
       nextStep: portalLifecycleStatus.lifecycle.nextAction,
       actionLabel: 'View status',
       actionTarget: 'status',
@@ -3004,6 +3017,8 @@ const render = () => {
     {
       module: 'Aid',
       status: aidIntegrationStatus.aidStatus === 'in_review' ? 'In review' : 'Action needed',
+      signal: aidIntegrationStatus.aidStatus === 'in_review' || Number(student.status?.activeHolds || 0) > 0 ? 'yellow' : 'green',
+      done: aidIntegrationStatus.aidStatus === 'active' || aidIntegrationStatus.aidStatus === 'awarded',
       nextStep: aidIntegrationStatus.nextAction || 'Submit any missing documentation to keep your aid on track.',
       actionLabel: 'Review aid',
       actionTarget: 'finance-records',
@@ -3012,6 +3027,8 @@ const render = () => {
     {
       module: 'Records',
       status: recordsReady ? 'Transcript current' : 'Review pending',
+      signal: recordsReady ? 'green' : 'yellow',
+      done: recordsReady,
       nextStep: recordsReady
         ? 'Your academic record is ready for the next advising or registration checkpoint.'
         : 'Complete the record review so the next step can proceed without delay.',
@@ -3022,6 +3039,8 @@ const render = () => {
     {
       module: 'Support',
       status: supportNeedsReview ? 'Case review' : 'No action needed',
+      signal: supportNeedsReview ? 'yellow' : 'green',
+      done: !supportNeedsReview,
       nextStep: supportNeedsReview
         ? 'Support is reviewing your current exception or hold and will confirm the next move.'
         : 'You can reach support anytime if you need advising, disability services, or a care follow-up.',
@@ -3051,6 +3070,13 @@ const render = () => {
           : primaryAttention?.id === 'registered'
             ? 'status'
             : 'status'
+  const primaryAttentionSignal = primaryAttention?.id === 'resolve-hold'
+    ? 'red'
+    : primaryAttention?.id === 'accept-offer' || primaryAttention?.id === 'register' || primaryAttention?.id === 'exception-review'
+      ? 'yellow'
+      : primaryAttention?.id === 'registered'
+        ? 'blue'
+        : 'yellow'
   const primaryAttentionSummary = primaryAttention?.id === 'resolve-hold'
     ? `Your ${portalLifecycleStatus.stageMeta.label.toLowerCase()} path is paused by a hold. Clear the blocker before the next registration step can continue.`
     : primaryAttention?.id === 'accept-offer'
@@ -3146,7 +3172,7 @@ const render = () => {
           <article class="needs-attention-card" aria-live="polite">
             <div class="needs-attention-head">
               <span class="needs-attention-kicker">Needs attention</span>
-              <span class="needs-attention-pill">${escapeHtml(portalLifecycleStatus.stageMeta.label)}</span>
+              ${signalMarkup(primaryAttentionSignal, portalLifecycleStatus.stageMeta.label, primaryAttentionSignal === 'blue')}
             </div>
             <p class="needs-attention-copy">${escapeHtml(primaryAttentionSummary)}</p>
             <div class="needs-attention-action-row">
@@ -3161,7 +3187,7 @@ const render = () => {
               <article class="module-status-card module-status-${item.tone}" aria-label="${escapeHtml(item.module)} status card">
                 <div class="module-status-head">
                   <span class="module-status-label">${escapeHtml(item.module)}</span>
-                  <span class="module-status-pill">${escapeHtml(item.status)}</span>
+                  ${signalMarkup(item.signal, item.status, item.done)}
                 </div>
                 <p class="module-status-next"><strong>Next step:</strong> ${escapeHtml(item.nextStep)}</p>
                 <div class="module-status-action-row">

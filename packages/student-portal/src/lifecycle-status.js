@@ -40,44 +40,44 @@ export const buildPortalLifecycleStatus = (student = {}) => {
       lifecycle.holds.some((hold) => hold.isBlocking)
         ? {
             id: 'resolve-hold',
-            label: 'Resolve hold',
+            label: 'Hold resolution',
             summary: lifecycle.workflowProfile.label === 'Continuing education'
-              ? 'Your course timing is paused until the active hold is cleared or an exception is approved.'
-              : 'The next step is to clear the active hold before continuing.',
+              ? 'The system is pausing progression until the active hold is reviewed, cleared, or routed through exception approval. The beneficiary is notified as soon as the status changes.'
+              : 'The system is pausing progression until the active hold is reviewed, cleared, or routed through exception approval. The beneficiary is notified as soon as the status changes.',
             tone: 'critical',
           }
         : null,
       lifecycle.readiness.offerAccepted === false && lifecycle.lifecycleStage === 'admitted'
         ? {
             id: 'accept-offer',
-            label: 'Accept offer',
-            summary: 'Confirm the offer and complete the enrollment steps.',
+            label: 'Offer tracking',
+            summary: 'The system is tracking offer acceptance and the enrollment handoff for the student record. A status update is sent when the offer completes the enrollment step.',
             tone: 'warning',
           }
         : null,
       lifecycle.lifecycleStage === 'enrolled' && lifecycle.readiness.registrationEligible === false
         ? {
             id: 'register',
-            label: 'Review registration plan',
+            label: 'Registration review',
             summary: lifecycle.workflowProfile.id === 'continuing_education'
-              ? 'Confirm the next available course sequence and choose the best-fit option for your schedule.'
-              : 'Choose a valid schedule, review the waitlist path, and submit the registration plan.',
+              ? 'The system is checking the next available course sequence and preparing the best-fit registration path, with a fallback plan if a preferred option is blocked.'
+              : 'The system is checking academic eligibility and preparing the next valid registration plan, including fallback or waitlist routing when needed.',
             tone: 'warning',
           }
         : null,
       lifecycle.lifecycleStage === 'registered' && lifecycle.readiness.registrationEligible
         ? {
             id: 'registered',
-            label: 'Registration confirmed',
-            summary: 'Your schedule is active and the term is ready for academic work.',
+            label: 'Registration status',
+            summary: 'The system has confirmed the active schedule and is publishing the current term status to the student record.',
             tone: 'success',
           }
         : null,
       lifecycle.readiness.overrideRequired
         ? {
             id: 'exception-review',
-            label: 'Review exception',
-            summary: 'A support or admin review may be required.',
+            label: 'Exception routing',
+            summary: 'The system is routing the case for exception review and will notify the beneficiary when a decision or next step is ready.',
             tone: 'support',
           }
         : null,
