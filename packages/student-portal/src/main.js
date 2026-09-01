@@ -3010,7 +3010,7 @@ const render = () => {
       status: 'Transcript active',
       nextStep: 'Review your official record and document status before the next advising checkpoint.',
       actionLabel: 'Open records',
-      actionTarget: 'classes',
+      actionTarget: 'records',
       tone: 'records',
     },
     {

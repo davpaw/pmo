@@ -5,9 +5,31 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUN_DIR="$ROOT_DIR/.run"
 PID_FILE="$RUN_DIR/highered-vite.pid"
+LOG_FILE="$RUN_DIR/highered-vite.log"
 PORT=4173
 
 cd "$ROOT_DIR"
+
+cleanup_pid_tree() {
+  local target_pid="${1:-}"
+  if [[ -z "$target_pid" ]] || ! [[ "$target_pid" =~ ^[0-9]+$ ]]; then
+    return 0
+  fi
+
+  for child_pid in $(pgrep -P "$target_pid" 2>/dev/null || true); do
+    cleanup_pid_tree "$child_pid"
+  done
+
+  if kill -0 "$target_pid" 2>/dev/null; then
+    echo "Stopping HigherEd (PID $target_pid)..."
+    kill "$target_pid" 2>/dev/null || true
+    sleep 1
+    if kill -0 "$target_pid" 2>/dev/null; then
+      echo "Process did not exit gracefully; forcing stop."
+      kill -9 "$target_pid" 2>/dev/null || true
+    fi
+  fi
+}
 
 find_running_pid() {
   local port_pid port_cmd
@@ -27,22 +49,9 @@ find_running_pid() {
 
 stop_pid() {
   local target_pid="$1"
-  echo "Stopping HigherEd (PID $target_pid)..."
-  kill "$target_pid"
-
-  for _ in {1..10}; do
-    if ! kill -0 "$target_pid" 2>/dev/null; then
-      rm -f "$PID_FILE"
-      echo "Stopped successfully."
-      return 0
-    fi
-
-    sleep 1
-  done
-
-  echo "Process did not exit gracefully; forcing stop."
-  kill -9 "$target_pid"
+  cleanup_pid_tree "$target_pid"
   rm -f "$PID_FILE"
+  rm -f "$LOG_FILE"
   echo "Stopped successfully."
   return 0
 }
@@ -56,6 +65,7 @@ if [[ ! -f "$PID_FILE" ]]; then
   fi
 
   echo "HigherEd is not running."
+  rm -f "$LOG_FILE"
   exit 0
 fi
 
