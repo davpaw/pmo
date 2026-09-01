@@ -123,6 +123,7 @@ export const sampleUsers = [
     id: 'student-full',
     name: 'Priya Shah',
     persona: 'Full-time student',
+    studentType: 'traditional_4_year',
     roles: ['student-full'],
     status: {
       studyLoad: 'Full-time',
@@ -149,6 +150,7 @@ export const sampleUsers = [
     id: 'student-part-staff',
     name: 'Ariana Lee',
     persona: 'Work-study staff learner',
+    studentType: 'continuing_education',
     roles: ['staff', 'student-part'],
     status: {
       studyLoad: 'Part-time',
