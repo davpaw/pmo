@@ -2,5 +2,6 @@
   "name": "@highered/student-academics",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "description": "Student academics, advising, and degree-planning module."
 }

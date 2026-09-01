@@ -2660,6 +2660,118 @@ h4 {
   white-space: nowrap;
 }
 
+.status-lifecycle-overview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid rgba(255,255,255,0.12);
+}
+
+.status-lifecycle-overview h4 {
+  margin: 0.12rem 0;
+  font-size: 1.1rem;
+}
+
+.status-lifecycle-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.38rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.12);
+  color: var(--ink);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.status-lifecycle-rail {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.7rem 0 0.2rem;
+}
+
+.status-lifecycle-stage {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem;
+  align-items: start;
+  padding: 0.4rem 0.2rem;
+  border-radius: 0.8rem;
+  opacity: 0.8;
+}
+
+.status-lifecycle-stage.done {
+  opacity: 1;
+}
+
+.status-lifecycle-stage.current {
+  background: rgba(59, 130, 246, 0.08);
+  border: 1px solid rgba(59, 130, 246, 0.18);
+  padding: 0.5rem 0.55rem;
+  opacity: 1;
+}
+
+.status-lifecycle-bullet {
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-top: 0.2rem;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.9);
+  box-shadow: 0 0 0 4px rgba(148, 163, 184, 0.14);
+}
+
+.status-lifecycle-stage.done .status-lifecycle-bullet {
+  background: #22c55e;
+  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.14);
+}
+
+.status-lifecycle-stage.current .status-lifecycle-bullet {
+  background: #3b82f6;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.18);
+}
+
+.status-lifecycle-stage strong {
+  display: block;
+  font-size: 0.82rem;
+}
+
+.status-lifecycle-stage small {
+  display: block;
+  margin-top: 0.2rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.status-readiness-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.status-readiness-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 0.7rem;
+  background: rgba(255,255,255,0.04);
+  font-size: 0.76rem;
+}
+
+.status-readiness-list li strong {
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
 label {
   display: grid;
   gap: 0.34rem;

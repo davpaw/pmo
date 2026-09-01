@@ -15,6 +15,7 @@ import { buildLogMapChannelsViewModel } from '../../../src/integrations/logmap-c
 import { buildMockStudentScheduleOptions, buildSampleStudentAIRouterPayload, deriveAIRouterTaskForStudent } from '../../../src/integrations/ai-router-client.js'
 import { buildJiraIssuePayload, getJiraRuntimeConfig } from '../../../src/integrations/jira-client.js'
 import { buildPortalLifecycleStatus } from './lifecycle-status.js'
+import { STUDENT_LIFECYCLE_STATE_MODEL } from '../../../src/contracts/student-lifecycle.js'
 
 const STORAGE_KEY = 'highered-student-portal-branding-v1'
 const WIDGET_STORAGE_KEY = 'highered-student-portal-widgets-v1'
@@ -2348,9 +2349,67 @@ const renderWidgetContent = ({
   }
 
   if (widgetId === 'status') {
+    const lifecycle = portalLifecycleStatus?.lifecycle || buildPortalLifecycleStatus(student).lifecycle
+    const lifecycleMeta = STUDENT_LIFECYCLE_STATE_MODEL.states.find((entry) => entry.id === lifecycle.lifecycleStage) || STUDENT_LIFECYCLE_STATE_MODEL.states[0]
+    const workflowMeta = lifecycle.workflowProfile || STUDENT_LIFECYCLE_STATE_MODEL.workflowTypes.traditional_4_year
+    const currentStageIndex = STUDENT_LIFECYCLE_STATE_MODEL.orderedStages.indexOf(lifecycle.lifecycleStage)
+    const lifecycleStages = STUDENT_LIFECYCLE_STATE_MODEL.orderedStages.map((stageId, index) => {
+      const stateMeta = STUDENT_LIFECYCLE_STATE_MODEL.states.find((entry) => entry.id === stageId) || { label: stageId }
+      const stageIsCurrent = stageId === lifecycle.lifecycleStage
+      const stageIsDone = index <= currentStageIndex
+      return `
+        <div class="status-lifecycle-stage ${stageIsCurrent ? 'current' : ''} ${stageIsDone ? 'done' : ''}">
+          <span class="status-lifecycle-bullet"></span>
+          <div>
+            <strong>${escapeHtml(stateMeta.label)}</strong>
+            <small>${escapeHtml(stateMeta.summary || '')}</small>
+          </div>
+        </div>
+      `
+    }).join('')
+
+    const readinessList = Object.entries(lifecycle.readiness || {}).map(([key, isReady]) => {
+      const labelMap = {
+        applicationSubmitted: 'Application submitted',
+        offerAccepted: 'Offer accepted',
+        matriculationComplete: 'Matriculation complete',
+        holdsCleared: 'Holds cleared',
+        registrationEligible: 'Registration eligible',
+        overrideRequired: 'Override review',
+      }
+      return `<li><span>${labelMap[key] || key}</span><strong>${isReady ? 'Ready' : 'Pending'}</strong></li>`
+    })
+
     return `
       <article class="widget-sheet-block">
-        <h3>Live status</h3>
+        <h3>Lifecycle status</h3>
+        <div class="status-lifecycle-overview">
+          <div>
+            <p class="eyebrow">Current stage</p>
+            <h4>${escapeHtml(lifecycleMeta.label)}</h4>
+            <p class="muted">${escapeHtml(lifecycleMeta.summary || '')}</p>
+          </div>
+          <div class="status-lifecycle-pill">${escapeHtml(workflowMeta.label)}</div>
+        </div>
+
+        <div class="status-lifecycle-rail">
+          ${lifecycleStages}
+        </div>
+
+        <div class="split">
+          <article class="widget-pane">
+            <h4>Readiness gates</h4>
+            <ul class="status-readiness-list">${readinessList.join('')}</ul>
+          </article>
+          <article class="widget-pane">
+            <h4>Workflow path</h4>
+            <p class="muted">${escapeHtml(workflowMeta.summary || '')}</p>
+            <ul class="status-readiness-list">
+              ${(workflowMeta.registrationFlow || []).map((step) => `<li><span>${escapeHtml(step.replaceAll('_', ' '))}</span></li>`).join('')}
+            </ul>
+          </article>
+        </div>
+
         <label>
           Academic phase focus
           <select data-action="phase-focus">
@@ -3003,10 +3062,16 @@ const render = () => {
     `
   }
 
+  const studentStatusBadge = ['registered', 'active_student'].includes(currentLifecycleStage)
+    ? 'Ready'
+    : currentLifecycleStage === 'enrolled'
+      ? 'In review'
+      : 'Action required'
+
   const moduleStatusCards = [
     {
       module: 'Student status',
-      status: portalLifecycleStatus.stageMeta.label,
+      status: studentStatusBadge,
       signal: ['registered', 'active_student'].includes(currentLifecycleStage) ? 'green' : (currentLifecycleStage === 'enrolled' ? 'yellow' : 'red'),
       done: ['registered', 'active_student'].includes(currentLifecycleStage),
       nextStep: portalLifecycleStatus.lifecycle.nextAction,
@@ -3016,7 +3081,7 @@ const render = () => {
     },
     {
       module: 'Aid',
-      status: aidIntegrationStatus.aidStatus === 'in_review' ? 'In review' : 'Action needed',
+      status: aidIntegrationStatus.aidStatus === 'in_review' ? 'In review' : Number(student.status?.activeHolds || 0) > 0 ? 'Action required' : 'Ready',
       signal: aidIntegrationStatus.aidStatus === 'in_review' || Number(student.status?.activeHolds || 0) > 0 ? 'yellow' : 'green',
       done: aidIntegrationStatus.aidStatus === 'active' || aidIntegrationStatus.aidStatus === 'awarded',
       nextStep: aidIntegrationStatus.nextAction || 'Submit any missing documentation to keep your aid on track.',
@@ -3026,7 +3091,7 @@ const render = () => {
     },
     {
       module: 'Records',
-      status: recordsReady ? 'Transcript current' : 'Review pending',
+      status: recordsReady ? 'Ready' : 'In review',
       signal: recordsReady ? 'green' : 'yellow',
       done: recordsReady,
       nextStep: recordsReady
@@ -3038,7 +3103,7 @@ const render = () => {
     },
     {
       module: 'Support',
-      status: supportNeedsReview ? 'Case review' : 'No action needed',
+      status: supportNeedsReview ? 'In review' : 'Ready',
       signal: supportNeedsReview ? 'yellow' : 'green',
       done: !supportNeedsReview,
       nextStep: supportNeedsReview
@@ -3077,6 +3142,17 @@ const render = () => {
       : primaryAttention?.id === 'registered'
         ? 'blue'
         : 'yellow'
+  const primaryAttentionBadgeLabel = primaryAttention?.id === 'resolve-hold'
+    ? 'Action required'
+    : primaryAttention?.id === 'accept-offer'
+      ? 'Decision needed'
+      : primaryAttention?.id === 'register'
+        ? 'In review'
+        : primaryAttention?.id === 'exception-review'
+          ? 'In review'
+          : primaryAttention?.id === 'registered'
+            ? 'Complete'
+            : 'In review'
   const primaryAttentionSummary = primaryAttention?.id === 'resolve-hold'
     ? `Your ${portalLifecycleStatus.stageMeta.label.toLowerCase()} path is paused by a hold. Clear the blocker before the next registration step can continue.`
     : primaryAttention?.id === 'accept-offer'
@@ -3172,7 +3248,7 @@ const render = () => {
           <article class="needs-attention-card" aria-live="polite">
             <div class="needs-attention-head">
               <span class="needs-attention-kicker">Needs attention</span>
-              ${signalMarkup(primaryAttentionSignal, portalLifecycleStatus.stageMeta.label, primaryAttentionSignal === 'blue')}
+              ${signalMarkup(primaryAttentionSignal, primaryAttentionBadgeLabel, primaryAttentionSignal === 'blue')}
             </div>
             <p class="needs-attention-copy">${escapeHtml(primaryAttentionSummary)}</p>
             <div class="needs-attention-action-row">
@@ -3278,6 +3354,7 @@ const render = () => {
               schedulePreferences,
               priorityCards,
               phaseQuestions,
+              portalLifecycleStatus,
             })}
           </div>
         </section>

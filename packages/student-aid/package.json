@@ -2,5 +2,6 @@
   "name": "@highered/student-aid",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "description": "Student aid and financial-support module fed by an external aid integration contract."
 }
