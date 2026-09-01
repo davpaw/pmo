@@ -954,6 +954,131 @@ select {
   background: linear-gradient(135deg, rgba(34, 78, 145, 0.18), rgba(12, 20, 35, 0.4));
 }
 
+.aid-discovery-hero {
+  background: linear-gradient(135deg, rgba(38, 140, 118, 0.18), rgba(12, 20, 35, 0.4));
+}
+
+.aid-discovery-stats .stat-box strong {
+  font-size: 1.15rem;
+}
+
+.aid-discovery-form,
+.aid-discovery-summary,
+.aid-discovery-results-panel {
+  display: grid;
+  gap: 18px;
+}
+
+.aid-discovery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.aid-discovery-grid label,
+.aid-discovery-form label {
+  display: grid;
+  gap: 8px;
+}
+
+.aid-discovery-grid span,
+.aid-discovery-form span {
+  color: var(--text-soft);
+  font-size: 0.82rem;
+}
+
+.aid-discovery-grid select,
+.aid-discovery-form select {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  padding: 10px 12px;
+  font: inherit;
+}
+
+.aid-discovery-actions {
+  margin-top: 8px;
+}
+
+.ai-summary-line {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.aid-discovery-results-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.aid-discovery-card {
+  display: grid;
+  gap: 14px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 18px;
+}
+
+.aid-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: start;
+}
+
+.aid-card-head h4 {
+  margin: 0;
+}
+
+.aid-likelihood {
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-elevated));
+  border-radius: 999px;
+  padding: 7px 10px;
+  color: var(--text);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.aid-card-values {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.aid-card-values strong {
+  font-size: 1.2rem;
+}
+
+.aid-card-values span,
+.aid-card-meta,
+.aid-card-meta span,
+.aid-discovery-card p {
+  color: var(--text-soft);
+}
+
+.aid-card-meta {
+  display: grid;
+  gap: 4px;
+  font-size: 0.8rem;
+}
+
+.aid-requirements-list {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-soft);
+  display: grid;
+  gap: 6px;
+}
+
 .fa-hero-stats .stat-box strong {
   font-size: 1.2rem;
 }

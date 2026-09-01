@@ -47,6 +47,16 @@ export const buildStudentAidIntegrationPayload = ({
   includeHoldSummary,
 })
 
+export const resolveStudentAidStatus = ({ financialAid = '', activeHolds = 0 } = {}) => {
+  const normalized = String(financialAid || '').trim().toLowerCase()
+  if (['accepted', 'active', 'awarded'].includes(normalized)) return 'awarded'
+  if (['pending', 'in review', 'in_review'].includes(normalized)) return activeHolds > 0 ? 'blocked' : 'in_review'
+  if (['denied', 'rejected'].includes(normalized)) return 'rejected'
+  if (['not started', 'not_started', 'n/a', 'na'].includes(normalized)) return 'not_started'
+  if (normalized === 'needs_action') return 'pending'
+  return activeHolds > 0 ? 'blocked' : 'not_started'
+}
+
 export const buildStudentAidIntegrationResponse = ({
   studentId = 'student-unknown',
   lifecycleStage = 'admitted',

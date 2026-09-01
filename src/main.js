@@ -24,6 +24,22 @@ import {
   resumeIMBaselineInterview,
 } from './integrations/im-interview-script.js'
 import {
+  applyAidDecisionToStudentRecord,
+  getSystemEmailRuntimeConfig,
+} from './integrations/system-email-client.js'
+import {
+  getFAProviderRuntimeConfig,
+  buildInstitutionalAidSchedulerPlan,
+} from './integrations/fa-provider-client.js'
+import {
+  exportSEIMEvent,
+  getSEIMRuntimeConfig,
+} from './integrations/seim-client.js'
+import {
+  getKubernetesStatusSummary,
+  getKubernetesRuntimeConfig,
+} from './integrations/kubernetes-client.js'
+import {
   academicsWorkspaceModel,
   aiInteractionModel,
   admissionsWorkspaceModel,
@@ -91,6 +107,8 @@ const STORAGE_KEYS = {
   friendAi: 'highered-friend-ai-state',
   studentPortal: 'highered-student-portal-state',
   financialAidWorkPortal: 'highered-financial-aid-work-portal-state',
+  studentAidDiscovery: 'highered-student-aid-discovery-state',
+  systemEmailInbox: 'highered-system-email-inbox-state',
 }
 const TIME_WINDOW_OPTIONS = ['8:00 AM', '9:00 AM', '9:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '12:00 PM', '1:30 PM', '5:30 PM', '6:00 PM', '6:30 PM', '8:00 PM']
 const GRADEBOOK_GRADE_OPTIONS = ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F', 'P', 'NP', 'I']
@@ -1490,6 +1508,17 @@ const normalizeStudentPortalState = (state = {}) => {
   const supportContexts = Array.isArray(state.supportContexts)
     ? state.supportContexts.map((value) => String(value)).filter((value) => STUDENT_PORTAL_SUPPORT_CONTEXT_OPTIONS.some((option) => option.value === value))
     : []
+  const inboxMessages = Array.isArray(state.inboxMessages)
+    ? state.inboxMessages.map((message) => ({
+        id: String(message.id || `msg-${Math.random().toString(36).slice(2, 8)}`),
+        source: String(message.source || 'Financial aid'),
+        subject: String(message.subject || 'Portal message'),
+        preview: String(message.preview || ''),
+        sentAt: String(message.sentAt || new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })),
+        unread: Number(message.unread || 0),
+        channel: String(message.channel || 'financial-aid'),
+      })).slice(0, 8)
+    : []
 
   return {
     language: STUDENT_PORTAL_LANGUAGE_OPTIONS.some((option) => option.value === language) ? language : 'en',
@@ -1505,6 +1534,7 @@ const normalizeStudentPortalState = (state = {}) => {
     escalationStatus: String(state.escalationStatus || '').trim(),
     escalationQueuedAt: String(state.escalationQueuedAt || '').trim(),
     escalationChannel: String(state.escalationChannel || '').trim(),
+    inboxMessages,
     lastUpdatedAt: String(state.lastUpdatedAt || '').trim(),
   }
 }
@@ -1517,6 +1547,58 @@ const saveStudentPortalState = (userId, nextState) => {
     [userId]: normalizeStudentPortalState(nextState),
   }
   writeStudentPortalOverrides()
+}
+
+const readSystemEmailInbox = () => {
+  const stored = window.localStorage.getItem(STORAGE_KEYS.systemEmailInbox)
+  if (!stored) {
+    return []
+  }
+
+  try {
+    const parsed = JSON.parse(stored)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+const writeSystemEmailInbox = (items = []) => {
+  window.localStorage.setItem(STORAGE_KEYS.systemEmailInbox, JSON.stringify(Array.isArray(items) ? items : []))
+}
+
+const processIncomingAidDecisionEmail = ({ studentId, email }) => {
+  const user = getUserById(studentId)
+  const result = applyAidDecisionToStudentRecord({ student: user, inboundEmail: email })
+
+  if (!result.applied) {
+    return { ...result, updated: false }
+  }
+
+  const currentStudentState = getStudentPortalState(studentId)
+  const inboxMessages = Array.isArray(currentStudentState.inboxMessages) ? currentStudentState.inboxMessages : []
+  inboxMessages.unshift(result.portalMessage)
+  saveStudentPortalState(studentId, {
+    ...currentStudentState,
+    inboxMessages: inboxMessages.slice(0, 8),
+    lastUpdatedAt: new Date().toISOString(),
+  })
+
+  const userIndex = sampleUsers.findIndex((entry) => entry.id === studentId)
+  if (userIndex >= 0) {
+    sampleUsers[userIndex] = {
+      ...sampleUsers[userIndex],
+      status: {
+        ...(sampleUsers[userIndex].status || {}),
+        ...result.updatedStudent.status,
+      },
+    }
+  }
+
+  return {
+    ...result,
+    updated: true,
+  }
 }
 
 const buildStudentSuccessCopilotModel = (user, portalState) => {
@@ -10012,6 +10094,326 @@ const saveFinancialAidWorkPortalState = (state) => {
   window.localStorage.setItem(STORAGE_KEYS.financialAidWorkPortal, JSON.stringify(state))
 }
 
+const defaultStudentAidDiscoveryProfile = () => ({
+  enrollment: 'full_time',
+  program: 'engineering',
+  gpa: '3.7',
+  residency: 'in_state',
+  incomeBand: 'low',
+  firstGen: true,
+  major: 'computer-science',
+  campus: 'on_campus',
+})
+
+const studentAidOpportunityCatalog = [
+  {
+    id: 'pitt-foundation-scholarship',
+    name: 'Pitt Foundation Scholarship',
+    type: 'scholarship',
+    value: 2500,
+    deadline: '2026-10-31',
+    eligibility: ['in_state', 'full_time', '3.0+'],
+    requirements: ['Essay', 'Official transcript', 'Financial need statement'],
+    criteria: { residency: ['in_state', 'out_of_state'], program: ['computer-science', 'engineering', 'business', 'health-sciences'], gpa: 3.0, incomeBand: ['low', 'moderate'] },
+    autoApply: true,
+  },
+  {
+    id: 'future-leaders-grant',
+    name: 'Future Leaders Grant',
+    type: 'grant',
+    value: 4000,
+    deadline: '2026-11-15',
+    eligibility: ['first_gen', 'community_service'],
+    requirements: ['Leadership essay', 'Service verification', 'FAFSA or FAFSA equivalent'],
+    criteria: { residency: ['in_state', 'out_of_state'], program: ['engineering', 'business', 'education', 'public-policy'], gpa: 3.2, incomeBand: ['low', 'moderate'], firstGen: true },
+    autoApply: false,
+  },
+  {
+    id: 'stem-access-award',
+    name: 'STEM Access Award',
+    type: 'scholarship',
+    value: 3200,
+    deadline: '2026-09-30',
+    eligibility: ['engineering', 'computer_science', 'gpa'],
+    requirements: ['STEM resume', 'Recommendation letter', 'Demonstrated financial need'],
+    criteria: { residency: ['in_state', 'out_of_state'], program: ['engineering', 'computer-science', 'data-science'], gpa: 3.4, incomeBand: ['low', 'moderate'] },
+    autoApply: true,
+  },
+  {
+    id: 'community-bridge-grant',
+    name: 'Community Bridge Grant',
+    type: 'grant',
+    value: 1800,
+    deadline: '2026-10-12',
+    eligibility: ['commuter', 'work_student'],
+    requirements: ['Role summary', 'Budget sheet', 'Enrollment verification'],
+    criteria: { residency: ['in_state', 'regional'], program: ['business', 'education', 'liberal-arts'], gpa: 2.8, incomeBand: ['low', 'moderate', 'high'], campus: ['commuter', 'off_campus'] },
+    autoApply: false,
+  },
+  {
+    id: 'veterans-success-scholarship',
+    name: 'Veterans Success Scholarship',
+    type: 'scholarship',
+    value: 6000,
+    deadline: '2026-12-01',
+    eligibility: ['military_affiliation'],
+    requirements: ['Certificate of service', 'Academic progress report'],
+    criteria: { residency: ['in_state', 'out_of_state'], program: ['all'], gpa: 2.5, incomeBand: ['low', 'moderate', 'high'] },
+    autoApply: true,
+  },
+  {
+    id: 'rural-innovation-bursary',
+    name: 'Rural Innovation Bursary',
+    type: 'grant',
+    value: 2200,
+    deadline: '2026-10-20',
+    eligibility: ['rural_community'],
+    requirements: ['Applicant statement', 'Community service detail', 'Enrollment status'],
+    criteria: { residency: ['regional', 'in_state'], program: ['agriculture', 'engineering', 'community-health', 'education'], gpa: 2.9, incomeBand: ['low', 'moderate'], campus: ['on_campus', 'commuter'] },
+    autoApply: false,
+  },
+]
+
+const getStudentAidDiscoveryState = () => {
+  try {
+    const rawState = window.localStorage.getItem(STORAGE_KEYS.studentAidDiscovery)
+    if (!rawState) {
+      return {
+        profile: defaultStudentAidDiscoveryProfile(),
+        appliedIds: [],
+      }
+    }
+
+    const parsed = JSON.parse(rawState)
+    return {
+      profile: { ...defaultStudentAidDiscoveryProfile(), ...(parsed.profile || {}) },
+      appliedIds: Array.isArray(parsed.appliedIds) ? parsed.appliedIds : [],
+    }
+  } catch (error) {
+    return {
+      profile: defaultStudentAidDiscoveryProfile(),
+      appliedIds: [],
+    }
+  }
+}
+
+const saveStudentAidDiscoveryState = (state) => {
+  window.localStorage.setItem(STORAGE_KEYS.studentAidDiscovery, JSON.stringify(state))
+}
+
+const formatCurrency = (value) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value)
+
+const getStudentAidMatches = (profile) => {
+  return studentAidOpportunityCatalog
+    .map((opportunity) => {
+      const criteria = opportunity.criteria
+      const residencyMatch = criteria.residency.includes('all') || criteria.residency.includes(profile.residency)
+      const programMatch = criteria.program.includes('all') || criteria.program.includes(profile.program)
+      const gpaMatch = Number(profile.gpa) >= Number(criteria.gpa || 0)
+      const incomeMatch = criteria.incomeBand ? criteria.incomeBand.includes(profile.incomeBand) : true
+      const firstGenMatch = criteria.firstGen === undefined || profile.firstGen === criteria.firstGen
+      const campusMatch = criteria.campus ? criteria.campus.includes(profile.campus) : true
+      const isMatch = residencyMatch && programMatch && gpaMatch && incomeMatch && firstGenMatch && campusMatch
+
+      const likelihood = Math.max(
+        32,
+        Math.min(
+          97,
+          Math.round(
+            (Number(profile.gpa) >= 3.5 ? 24 : 12) +
+              (profile.incomeBand === 'low' ? 22 : profile.incomeBand === 'moderate' ? 16 : 10) +
+              (profile.firstGen ? 14 : 6) +
+              (programMatch ? 16 : 0) +
+              (residencyMatch ? 10 : 0),
+          ),
+        ),
+      )
+
+      return {
+        ...opportunity,
+        isMatch,
+        likelihood,
+        lastDay: opportunity.deadline,
+        valueDisplay: formatCurrency(opportunity.value),
+      }
+    })
+    .filter((opportunity) => opportunity.isMatch)
+    .sort((a, b) => b.likelihood - a.likelihood)
+}
+
+const renderStudentAidDiscoveryPage = () => {
+  const state = getStudentAidDiscoveryState()
+  const profile = state.profile
+  const matches = getStudentAidMatches(profile)
+  const totalPotential = matches.reduce((sum, item) => sum + item.value, 0)
+  const topMatch = matches[0]
+
+  return `
+    <section class="hero-panel aid-discovery-hero">
+      <div class="hero-copy">
+        <p class="eyebrow accent">Funding fit</p>
+        <h3>Grant and scholarship finder</h3>
+        <p>The AI interview reviews your current profile and surfaces every relevant scholarship, grant, and campus-supported funding option that matches your criteria.</p>
+      </div>
+      <div class="hero-stat-grid aid-discovery-stats">
+        <div class="stat-box">
+          <span>Matches</span>
+          <strong>${matches.length}</strong>
+        </div>
+        <div class="stat-box">
+          <span>Potential value</span>
+          <strong>${formatCurrency(totalPotential)}</strong>
+        </div>
+        <div class="stat-box">
+          <span>Top fit</span>
+          <strong>${topMatch ? `${topMatch.likelihood}%` : '0%'}</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="info-grid module-grid">
+      <form id="student-aid-discovery-form" class="panel aid-discovery-form">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">AI interview</p>
+            <h3>Tell us about your student profile</h3>
+          </div>
+        </div>
+
+        <div class="aid-discovery-grid">
+          <label>
+            <span>Enrollment status</span>
+            <select name="enrollment">
+              <option value="full_time" ${profile.enrollment === 'full_time' ? 'selected' : ''}>Full-time</option>
+              <option value="part_time" ${profile.enrollment === 'part_time' ? 'selected' : ''}>Part-time</option>
+            </select>
+          </label>
+
+          <label>
+            <span>Program</span>
+            <select name="program">
+              <option value="engineering" ${profile.program === 'engineering' ? 'selected' : ''}>Engineering</option>
+              <option value="computer-science" ${profile.program === 'computer-science' ? 'selected' : ''}>Computer science</option>
+              <option value="business" ${profile.program === 'business' ? 'selected' : ''}>Business</option>
+              <option value="education" ${profile.program === 'education' ? 'selected' : ''}>Education</option>
+              <option value="liberal-arts" ${profile.program === 'liberal-arts' ? 'selected' : ''}>Liberal arts</option>
+              <option value="health-sciences" ${profile.program === 'health-sciences' ? 'selected' : ''}>Health sciences</option>
+            </select>
+          </label>
+
+          <label>
+            <span>Current GPA</span>
+            <select name="gpa">
+              <option value="3.9" ${profile.gpa === '3.9' ? 'selected' : ''}>3.9+</option>
+              <option value="3.7" ${profile.gpa === '3.7' ? 'selected' : ''}>3.7</option>
+              <option value="3.4" ${profile.gpa === '3.4' ? 'selected' : ''}>3.4</option>
+              <option value="3.0" ${profile.gpa === '3.0' ? 'selected' : ''}>3.0</option>
+              <option value="2.8" ${profile.gpa === '2.8' ? 'selected' : ''}>2.8</option>
+            </select>
+          </label>
+
+          <label>
+            <span>Residency</span>
+            <select name="residency">
+              <option value="in_state" ${profile.residency === 'in_state' ? 'selected' : ''}>In-state</option>
+              <option value="out_of_state" ${profile.residency === 'out_of_state' ? 'selected' : ''}>Out-of-state</option>
+              <option value="regional" ${profile.residency === 'regional' ? 'selected' : ''}>Regional</option>
+            </select>
+          </label>
+
+          <label>
+            <span>Financial need</span>
+            <select name="incomeBand">
+              <option value="low" ${profile.incomeBand === 'low' ? 'selected' : ''}>Low income</option>
+              <option value="moderate" ${profile.incomeBand === 'moderate' ? 'selected' : ''}>Moderate income</option>
+              <option value="high" ${profile.incomeBand === 'high' ? 'selected' : ''}>Higher income</option>
+            </select>
+          </label>
+
+          <label>
+            <span>Campus living</span>
+            <select name="campus">
+              <option value="on_campus" ${profile.campus === 'on_campus' ? 'selected' : ''}>On campus</option>
+              <option value="commuter" ${profile.campus === 'commuter' ? 'selected' : ''}>Commuter</option>
+              <option value="off_campus" ${profile.campus === 'off_campus' ? 'selected' : ''}>Off campus</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="toggle-row">
+          <input type="checkbox" name="firstGen" ${profile.firstGen ? 'checked' : ''}>
+          <span>I am a first-generation student</span>
+        </label>
+
+        <div class="workflow-template-row aid-discovery-actions">
+          <button type="submit" class="secondary-button selected">Find funding</button>
+          <button type="button" class="secondary-button" data-aid-reset="true">Reset profile</button>
+        </div>
+      </form>
+
+      <div class="panel aid-discovery-summary">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">AI forecast</p>
+            <h3>Best next action</h3>
+          </div>
+        </div>
+        <p class="ai-summary-line"><strong>${topMatch ? topMatch.name : 'No exact matches yet'}</strong></p>
+        <p>${topMatch ? `This is your strongest funding option with a ${topMatch.likelihood}% fit and a ${topMatch.autoApply ? 'one-click auto-apply path' : 'manual application path'}.` : 'Adjust your profile or answer a few more questions to surface scholarship matches.'}</p>
+        <ul class="policy-list compact-policy-list">
+          <li>${topMatch ? `Deadline: ${topMatch.deadline}` : 'No match deadline yet'}</li>
+          <li>${topMatch ? `Value: ${topMatch.valueDisplay}` : 'No dollar estimate yet'}</li>
+          <li>${topMatch ? (topMatch.autoApply ? 'Auto-apply available' : 'Manual follow-up required') : 'Application status pending'}</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="panel aid-discovery-results-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Search results</p>
+          <h3>Available funding matches</h3>
+        </div>
+      </div>
+
+      ${matches.length
+        ? `<div class="aid-discovery-results-grid">
+            ${matches
+              .map(
+                (opportunity) => `
+                  <article class="aid-discovery-card">
+                    <div class="aid-card-head">
+                      <div>
+                        <p class="eyebrow">${opportunity.type}</p>
+                        <h4>${opportunity.name}</h4>
+                      </div>
+                      <span class="aid-likelihood">${opportunity.likelihood}% fit</span>
+                    </div>
+                    <div class="aid-card-values">
+                      <strong>${opportunity.valueDisplay}</strong>
+                      <span>Apply by ${opportunity.deadline}</span>
+                    </div>
+                    <p>${opportunity.autoApply ? 'Auto-application available with one click.' : 'Manual application required. Student must submit supporting materials.'}</p>
+                    <div class="aid-card-meta">
+                      <span>Criteria: ${opportunity.criteria.program.includes('all') ? 'Open to most programs' : opportunity.criteria.program.join(', ')}</span>
+                      <span>Residency: ${opportunity.criteria.residency.join(', ')}</span>
+                    </div>
+                    <ul class="aid-requirements-list">
+                      ${opportunity.requirements.map((requirement) => `<li>${requirement}</li>`).join('')}
+                    </ul>
+                    <button type="button" class="secondary-button ${state.appliedIds.includes(opportunity.id) ? 'selected' : ''}" data-aid-apply="${opportunity.id}" ${opportunity.autoApply ? '' : 'disabled'}>
+                      ${state.appliedIds.includes(opportunity.id) ? 'Applied' : opportunity.autoApply ? 'Auto-apply' : 'Apply manually'}
+                    </button>
+                  </article>
+                `,
+              )
+              .join('')}
+          </div>`
+        : `<div class="panel secondary-panel"><p>No funding options currently match this profile. Update the interview answers to broaden the search.</p></div>`}
+    </section>
+  `
+}
+
 const renderFinancialAidWorkPortal = () => {
   const interview = resumeIMBaselineInterview(getFinancialAidWorkPortalState())
   const currentStep = interview.steps[interview.currentStepIndex] || interview.steps[0]
@@ -10058,12 +10460,77 @@ const renderFinancialAidWorkPortal = () => {
   const completedStepCount = faSteps.filter((step) => step.status === 'done').length
   const remainingStepCount = faSteps.filter((step) => step.status !== 'done').length
 
+  const user = getActiveUser()
+  const systemEmailConfig = getSystemEmailRuntimeConfig()
+  const faProviderConfig = getFAProviderRuntimeConfig()
+  const seimConfig = getSEIMRuntimeConfig()
+  const k8sConfig = getKubernetesRuntimeConfig()
+  const k8sSummary = getKubernetesStatusSummary({
+    clusterName: k8sConfig.clusterName,
+    namespace: k8sConfig.namespace,
+    context: k8sConfig.context,
+  })
+  const portalState = getStudentPortalState(user.id)
+  const decisionInbox = readSystemEmailInbox()
+  const latestDecision = decisionInbox.length
+    ? decisionInbox[0]
+    : portalState.inboxMessages[0]
+  const decisionSummary = latestDecision?.preview || latestDecision?.subject || 'No decision email processed yet.'
+  const seimExport = exportSEIMEvent({
+    taskName: 'financial-aid-ops-dashboard',
+    status: 'running',
+    severity: 'info',
+    details: {
+      mailbox: systemEmailConfig.mailbox,
+      cluster: k8sConfig.clusterName,
+      namespace: k8sConfig.namespace,
+    },
+  })
+  const runningTasks = [
+    {
+      name: 'Federal aid sync',
+      state: faProviderConfig.mode === 'live' ? 'Running' : 'Mock mode',
+      owner: 'IT operations',
+      nextRun: 'Every 60 minutes',
+    },
+    {
+      name: 'System inbox polling',
+      state: systemEmailConfig.mode === 'live' ? 'Running' : 'Monitoring disabled',
+      owner: 'Institutional aid ops',
+      nextRun: `${systemEmailConfig.pollingIntervalMinutes} minutes`,
+    },
+    {
+      name: 'IM intake review',
+      state: interview.completion.percent >= 100 ? 'Ready for review' : 'In progress',
+      owner: 'Aid desk',
+      nextRun: `${Math.max(0, 100 - interview.completion.percent)}% remaining`,
+    },
+    {
+      name: 'Document verification',
+      state: completedFields.includes('documents_needed') ? 'Queued for review' : 'Waiting on documents',
+      owner: 'Records team',
+      nextRun: 'Next check-in 30 min',
+    },
+    {
+      name: 'Outbound SIEM export',
+      state: seimExport.mode === 'live' ? 'Streaming' : 'Mock transport',
+      owner: 'Security operations',
+      nextRun: 'Every 5 minutes',
+    },
+    {
+      name: 'Kubernetes workload status',
+      state: `${k8sSummary.readyCount}/${k8sSummary.totalCount} ready`,
+      owner: 'Platform engineering',
+      nextRun: 'Continuous',
+    },
+  ]
+
   return `
     <section class="hero-panel fa-work-hero">
       <div class="hero-copy">
-        <p class="eyebrow accent">FA work portal</p>
-        <h3>Financial aid setup</h3>
-        <p>Compact aid operations view for financial aid setup, IM intake, document review, and follow-up routing without mixing into the student portal.</p>
+        <p class="eyebrow accent">IT operations</p>
+        <h3>Financial aid operations dashboard</h3>
+        <p>IT-facing operations view for aid setup, inbox monitoring, system configuration, review queues, and scheduled tasks. This dashboard is built for staff and operational owners rather than the student portal.</p>
       </div>
       <div class="hero-stat-grid fa-hero-stats">
         <div class="stat-box">
@@ -10071,8 +10538,8 @@ const renderFinancialAidWorkPortal = () => {
           <strong>${interview.completion.percent}%</strong>
         </div>
         <div class="stat-box">
-          <span>Steps done</span>
-          <strong>${completedStepCount}</strong>
+          <span>Running tasks</span>
+          <strong>${runningTasks.length}</strong>
         </div>
         <div class="stat-box">
           <span>Est. time left</span>
@@ -10125,6 +10592,110 @@ const renderFinancialAidWorkPortal = () => {
               `,
             )
             .join('')}
+        </ul>
+      </div>
+
+      <div class="panel fa-work-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">System inbox</p>
+            <h3>Decision mailbox</h3>
+          </div>
+        </div>
+        <p><strong>Configured account:</strong> ${systemEmailConfig.mailbox}</p>
+        <p><strong>Mode:</strong> ${systemEmailConfig.mode}</p>
+        <p>${decisionSummary}</p>
+        <div class="workflow-template-row fa-work-actions">
+          <button type="button" class="secondary-button selected" data-fa-email-action="process">Process inbox</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel fa-work-panel fa-wizard-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Dashboard</p>
+          <h3>Running tasks</h3>
+        </div>
+      </div>
+
+      <div class="fa-step-list">
+        ${runningTasks
+          .map(
+            (task) => `
+              <div class="fa-step-row is-current">
+                <div class="fa-step-marker">•</div>
+                <div class="fa-step-body">
+                  <div class="fa-step-head">
+                    <strong>${task.name}</strong>
+                    <span>${task.state}</span>
+                  </div>
+                  <p>Owner: ${task.owner}</p>
+                  <div class="fa-step-meta">
+                    <span>Next run: ${task.nextRun}</span>
+                  </div>
+                </div>
+              </div>
+            `,
+          )
+          .join('')}
+      </div>
+    </section>
+
+    <section class="info-grid module-grid">
+      <div class="panel fa-work-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Configuration</p>
+            <h3>System settings</h3>
+          </div>
+        </div>
+        <dl class="summary-list">
+          <div>
+            <dt>Internal email account</dt>
+            <dd>${systemEmailConfig.mailbox}</dd>
+          </div>
+          <div>
+            <dt>Email polling</dt>
+            <dd>${systemEmailConfig.pollingIntervalMinutes} minutes</dd>
+          </div>
+          <div>
+            <dt>FA provider endpoint</dt>
+            <dd>${faProviderConfig.endpoint || 'Not configured'}</dd>
+          </div>
+          <div>
+            <dt>Provider mode</dt>
+            <dd>${faProviderConfig.mode}</dd>
+          </div>
+          <div>
+            <dt>Scheduler cadence</dt>
+            <dd>${buildInstitutionalAidSchedulerPlan({ studentId: user.id }).cadence}</dd>
+          </div>
+          <div>
+            <dt>SIEM export</dt>
+            <dd>${seimConfig.endpoint}</dd>
+          </div>
+          <div>
+            <dt>Kubernetes cluster</dt>
+            <dd>${k8sConfig.kubeConfig}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="panel fa-work-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Operational status</p>
+            <h3>Latest task health</h3>
+          </div>
+        </div>
+        <ul class="policy-list compact-policy-list">
+          <li>Success path: ${systemEmailConfig.mode === 'live' ? 'Monitoring active' : 'Mocked until configuration is set'}</li>
+          <li>Provider feed: ${faProviderConfig.enabled ? 'Enabled and ready' : 'Disabled in configuration'}</li>
+          <li>Decision queue: ${decisionInbox.length ? `${decisionInbox.length} messages available` : 'No new decisions yet'}</li>
+          <li>IM intake: ${interview.completion.percent >= 100 ? 'Complete and ready for sign-off' : 'Awaiting further input'}</li>
+          <li>SIEM export: ${seimExport.exported ? 'Outbound event queued' : 'No outbound export configured'}</li>
+          <li>Kubernetes: ${k8sSummary.status === 'stable' ? 'All workloads ready' : 'Watchlist active'} (${k8sSummary.readyCount}/${k8sSummary.totalCount} ready)</li>
         </ul>
       </div>
     </section>
@@ -11208,15 +11779,18 @@ const renderApp = () => {
   const { sectionId, itemId, childIndex } = parseRoute(currentRoute)
   const friendShareModalHtml = renderFriendShareModal()
   const isWorkPortal = currentRoute === 'work-portal'
+  const isStudentAidFinder = currentRoute === 'student-aid-finder'
   const content = isWorkPortal
     ? renderFinancialAidWorkPortal()
-    : currentRoute === 'overview'
-      ? renderOverview()
-      : childIndex !== null
-        ? renderSubproject(currentRoute)
-        : itemId
-          ? renderModule(currentRoute)
-          : renderDomain(sectionId)
+    : isStudentAidFinder
+      ? renderStudentAidDiscoveryPage()
+      : currentRoute === 'overview'
+        ? renderOverview()
+        : childIndex !== null
+          ? renderSubproject(currentRoute)
+          : itemId
+            ? renderModule(currentRoute)
+            : renderDomain(sectionId)
   const roleList = user.roles
     .map((role) => `<span class="role-pill role-${role}">${roleProfiles[role].label}</span>`)
     .join('')
@@ -11275,6 +11849,10 @@ const renderApp = () => {
             </button>
             <button type="button" class="menu-button ${currentRoute === 'work-portal' ? 'active' : ''}" data-route="work-portal">
               <span>Work portal</span>
+              <span class="menu-arrow">→</span>
+            </button>
+            <button type="button" class="menu-button ${currentRoute === 'student-aid-finder' ? 'active' : ''}" data-route="student-aid-finder">
+              <span>Funding finder</span>
               <span class="menu-arrow">→</span>
             </button>
           </section>
@@ -12507,6 +13085,83 @@ const renderApp = () => {
         saveFinancialAidWorkPortalState(interview.saveState())
       }
 
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-fa-email-action]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const user = getActiveUser()
+      const inbox = readSystemEmailInbox()
+      const seededEmail = [
+        {
+          from: 'aid-decisions@campus.example',
+          subject: 'Aid award decision: accepted',
+          body: `Student ID: ${user.id}\nAward amount: $12,500.\nCongratulations, your aid package was approved and your financial aid status has been updated.`,
+          studentId: user.id,
+        },
+        {
+          from: 'aid-decisions@campus.example',
+          subject: 'Aid award decision: denied',
+          body: `Student ID: ${user.id}\nWe are unable to award funding this cycle. Additional documentation is required before reconsideration.`,
+          studentId: user.id,
+        },
+      ]
+      const nextInbox = inbox.length ? inbox : seededEmail
+      const processed = nextInbox
+        .map((message) => processIncomingAidDecisionEmail({ studentId: user.id, email: message }))
+        .filter((entry) => entry.updated)
+
+      if (processed.length) {
+        const latestMessage = processed[processed.length - 1].portalMessage
+        const persistedInbox = [...nextInbox, latestMessage]
+        writeSystemEmailInbox(persistedInbox)
+      }
+
+      renderApp()
+    })
+  })
+
+  const aidForm = document.querySelector('#student-aid-discovery-form')
+  if (aidForm) {
+    aidForm.addEventListener('submit', (event) => {
+      event.preventDefault()
+      const formData = new FormData(aidForm)
+      const nextState = getStudentAidDiscoveryState()
+      nextState.profile = {
+        ...nextState.profile,
+        enrollment: formData.get('enrollment') || 'full_time',
+        program: formData.get('program') || 'engineering',
+        gpa: formData.get('gpa') || '3.7',
+        residency: formData.get('residency') || 'in_state',
+        incomeBand: formData.get('incomeBand') || 'low',
+        campus: formData.get('campus') || 'on_campus',
+        firstGen: formData.get('firstGen') === 'on',
+      }
+      saveStudentAidDiscoveryState(nextState)
+      renderApp()
+    })
+  }
+
+  const aidResetButton = document.querySelector('[data-aid-reset="true"]')
+  if (aidResetButton) {
+    aidResetButton.addEventListener('click', () => {
+      saveStudentAidDiscoveryState({
+        profile: defaultStudentAidDiscoveryProfile(),
+        appliedIds: [],
+      })
+      renderApp()
+    })
+  }
+
+  document.querySelectorAll('[data-aid-apply]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const opportunityId = button.dataset.aidApply
+      const nextState = getStudentAidDiscoveryState()
+      const appliedIds = new Set(nextState.appliedIds)
+      appliedIds.add(opportunityId)
+      nextState.appliedIds = [...appliedIds]
+      saveStudentAidDiscoveryState(nextState)
       renderApp()
     })
   })

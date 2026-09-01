@@ -10,7 +10,10 @@ import {
   studentDomainModel,
   supportWorkspaceModel,
 } from '../../../src/portal-data.js'
-import { buildStudentAidIntegrationResponse } from '../../../src/contracts/student-aid-integration.js'
+import {
+  buildStudentAidIntegrationResponse,
+  resolveStudentAidStatus,
+} from '../../../src/contracts/student-aid-integration.js'
 import { buildLogMapChannelsViewModel } from '../../../src/integrations/logmap-client.js'
 import { buildMockStudentScheduleOptions, buildSampleStudentAIRouterPayload, deriveAIRouterTaskForStudent } from '../../../src/integrations/ai-router-client.js'
 import { buildJiraIssuePayload, getJiraRuntimeConfig } from '../../../src/integrations/jira-client.js'
@@ -28,6 +31,7 @@ const SUPPORT_TICKET_STORAGE_KEY = 'highered-student-portal-support-ticket-v1'
 const SUPPORT_TICKET_RESULT_STORAGE_KEY = 'highered-student-portal-support-ticket-result-v1'
 const BRAND_SOURCE_STORAGE_KEY = 'highered-student-portal-brand-source-v1'
 const REGISTRATION_PLAN_STORAGE_KEY = 'highered-student-portal-registration-plan-v1'
+const CATALOG_STATE_STORAGE_KEY = 'highered-student-portal-catalog-state-v1'
 const app = document.querySelector('#app')
 const studentCandidates = sampleUsers.filter((user) => (user.roles || []).some((role) => ['student-full', 'student-part', 'enrollee'].includes(role)))
 const defaultStudent = studentCandidates[0] || sampleUsers[0]
@@ -262,6 +266,7 @@ const WIDGET_REGISTRY = [
   { id: 'traffic', label: 'Traffic', glyph: 'road', size: 'small' },
   { id: 'transit', label: 'Transit', glyph: 'route', size: 'small' },
   { id: 'messages', label: 'Messages', glyph: 'chat', size: 'medium' },
+  { id: 'catalog-browser', label: 'Continuing Ed', glyph: 'spark', size: 'medium' },
   { id: 'busmap', label: 'BusMap', glyph: 'map', size: 'small' },
   { id: 'priorities', label: 'Focus', glyph: 'target', size: 'large' },
   { id: 'schedule', label: 'Schedule', glyph: 'calendar', size: 'medium' },
@@ -269,7 +274,7 @@ const WIDGET_REGISTRY = [
   { id: 'support-ai', label: 'Support', glyph: 'lifebuoy', size: 'medium' },
   { id: 'profile', label: 'Profile', glyph: 'person', size: 'small' },
 ]
-const DEFAULT_WIDGETS = ['classes', 'registration', 'traffic', 'transit', 'messages']
+const DEFAULT_WIDGETS = ['classes', 'registration', 'traffic', 'transit', 'messages', 'catalog-browser']
 
 const STUDENT_MODULE_WIDGET_IDS = new Set([
   'admissions',
@@ -586,6 +591,24 @@ const saveRegistrationPlanStore = () => {
   window.localStorage.setItem(REGISTRATION_PLAN_STORAGE_KEY, JSON.stringify(state.registrationPlanProfiles))
 }
 
+const parseCatalogStateStore = () => {
+  const raw = window.localStorage.getItem(CATALOG_STATE_STORAGE_KEY)
+  if (!raw) {
+    return {}
+  }
+
+  try {
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+const saveCatalogStateStore = () => {
+  window.localStorage.setItem(CATALOG_STATE_STORAGE_KEY, JSON.stringify(state.catalogStateProfiles))
+}
+
 const normalizeDomain = (value = '') => {
   const cleaned = String(value || '').trim().toLowerCase()
   if (!cleaned) {
@@ -732,6 +755,7 @@ const state = {
   supportTicketProfiles: parseSupportTicketStore(),
   supportTicketResultProfiles: parseSupportTicketResultStore(),
   registrationPlanProfiles: parseRegistrationPlanStore(),
+  catalogStateProfiles: parseCatalogStateStore(),
   themeId: readTheme(),
   phaseOverride: 'auto',
   aiQuestion: '',
@@ -746,6 +770,9 @@ const state = {
   brandCarouselOpen: false,
   brandCarouselDomain: '',
   brandCarouselOptions: [],
+  catalogDetailPackageId: null,
+  catalogCheckoutOpen: false,
+  catalogCertificateOpen: false,
   lastWidgetDropAt: 0,
   lastTopCardDropAt: 0,
 }
@@ -1367,6 +1394,88 @@ const createSupportTicketScaffold = ({ student, phase }) => {
   return result
 }
 
+const buildCatalogPackages = ({ student }) => {
+  const isContinuingEd = String(student.studentType || student.status?.studyLoad || '').toLowerCase().includes('continuing')
+    || Array.isArray(student.roles) && student.roles.includes('student-part')
+  const isPayAsYouGo = String(student.status?.studyLoad || '').toLowerCase().includes('part-time') || String(student.studentType || '').toLowerCase().includes('online')
+
+  return [
+    {
+      id: 'cpa-biannual-cert',
+      track: 'Continuing ed',
+      title: 'Bi-annual CPA Certification',
+      summary: 'A structured credential sequence covering auditing, tax, and business law over two semesters.',
+      price: '$4,800',
+      schedule: 'Jan / Jul cohort',
+      modules: ['Auditing Fundamentals', 'Tax Strategy', 'Business Law', 'Ethics & Practice'],
+      intensity: 'Full cohort',
+      badge: 'High-demand',
+      eligible: isContinuingEd || true,
+      completionWindow: '2 semesters',
+    },
+    {
+      id: 'project-ops',
+      track: 'Pay-as-you-go',
+      title: 'Project Operations Bootcamp',
+      summary: 'Modular coursework for working professionals who need a practical, month-to-month learning path.',
+      price: '$1,450',
+      schedule: 'Flexible start',
+      modules: ['Lean Operations', 'Stakeholder Planning', 'Data dashboards', 'Portfolio health'],
+      intensity: 'Self-paced',
+      badge: 'Popular',
+      eligible: isPayAsYouGo || true,
+      completionWindow: '3 months',
+    },
+    {
+      id: 'digital-marketing',
+      track: 'Pay-as-you-go',
+      title: 'Digital Marketing Essentials',
+      summary: 'A stackable credential for professionals building campaign strategy, analytics, and customer journeys.',
+      price: '$980',
+      schedule: '3-month track',
+      modules: ['SEO strategy', 'Paid media', 'Analytics insight', 'Content planning'],
+      intensity: 'Weekend + online',
+      badge: 'Stackable',
+      eligible: isPayAsYouGo || true,
+      completionWindow: '8 weeks',
+    },
+    {
+      id: 'healthcare-admin',
+      track: 'Continuing ed',
+      title: 'Healthcare Administration Fundamentals',
+      summary: 'Flexible, applied course sequence for healthcare professionals seeking operational and compliance skills.',
+      price: '$2,300',
+      schedule: 'Evening cohort',
+      modules: ['Operations', 'Compliance', 'Quality improvement', 'Leadership'],
+      intensity: 'Hybrid',
+      badge: 'Career-ready',
+      eligible: isContinuingEd || true,
+      completionWindow: '1 semester',
+    },
+  ]
+}
+
+const getCatalogProfile = (student) => {
+  const existing = state.catalogStateProfiles[student.id] || {}
+  return {
+    savedPackages: Array.isArray(existing.savedPackages) ? existing.savedPackages : [],
+    selectedPackageId: existing.selectedPackageId || null,
+    paymentStatus: existing.paymentStatus || 'not_started',
+    isCompleted: Boolean(existing.isCompleted),
+    certificateIssued: Boolean(existing.certificateIssued),
+    receipt: existing.receipt || null,
+    savedAt: existing.savedAt || null,
+    paidAt: existing.paidAt || null,
+    completedAt: existing.completedAt || null,
+    checkoutSelection: existing.checkoutSelection || {},
+  }
+}
+
+const saveCatalogProfile = (student, nextProfile) => {
+  state.catalogStateProfiles[student.id] = nextProfile
+  saveCatalogStateStore()
+}
+
 const getWidgetBadge = (widgetId, { student, priorityCards, phaseQuestions }) => {
   const status = student.status || {}
   const selectedPlanId = state.registrationPlanProfiles[student.id]?.selectedPlanId || ''
@@ -1377,6 +1486,10 @@ const getWidgetBadge = (widgetId, { student, priorityCards, phaseQuestions }) =>
     selectedPlanId,
   })
   const phase = resolveAcademicPhase()
+
+  if (widgetId === 'catalog-browser') {
+    return buildCatalogPackages({ student }).length
+  }
 
   if (widgetId === 'classes') {
     return buildClassesBadge({ student, phase })
@@ -2075,6 +2188,7 @@ const renderWidgetContent = ({
   schedulePreferences,
   priorityCards,
   phaseQuestions,
+  portalLifecycleStatus,
 }) => {
   const registrationProfile = state.registrationPlanProfiles[student.id] || {}
   const mobility = buildCampusMobilitySnapshot({
@@ -2530,18 +2644,45 @@ const renderWidgetContent = ({
   }
 
   if (widgetId === 'finance-records') {
+    const aidStatus = resolveStudentAidStatus({
+      financialAid: student.status?.financialAid,
+      activeHolds: Number(student.status?.activeHolds || 0),
+    })
+    const awardSummary = aidStatus === 'awarded'
+      ? 'Your aid award is active and ready for the term.'
+      : aidStatus === 'in_review'
+        ? 'Your aid file is under review by the financial aid office.'
+        : aidStatus === 'blocked'
+          ? 'A financial or documentation hold is still blocking the aid review.'
+          : aidStatus === 'rejected'
+            ? 'This aid decision requires follow-up with the aid office.'
+            : 'Aid has not started for this student yet.'
+
     return `
       <article class="widget-sheet-block">
-        <h3>Money and records</h3>
+        <h3>Financial aid</h3>
         <div class="split">
+          <article class="widget-pane">
+            <h4>Aid contract</h4>
+            <p class="muted">Status: <strong>${aidStatus}</strong></p>
+            <p>${awardSummary}</p>
+            <ul>
+              <li><strong>Next action:</strong> ${escapeHtml(buildStudentAidIntegrationResponse({
+                studentId: student.id,
+                lifecycleStage: portalLifecycleStatus?.lifecycle?.lifecycleStage || 'admitted',
+                aidStatus,
+                awardSummary,
+                requiredDocuments: ['Submit missing verification items', 'Review aid checklist'],
+                activeHolds: Number(student.status?.activeHolds || 0) > 0 ? [{ id: 'aid-hold', type: 'financial', severity: String(student.status?.holdSeverity || 'medium').toLowerCase(), isBlocking: true, owner: 'aid' }] : [],
+                nextAction: student.status?.financialAid && String(student.status.financialAid).toLowerCase() === 'pending' ? 'Submit missing requirements to resume review.' : 'Review next steps with the aid office.',
+              }).nextAction)}</li>
+              <li><strong>Required docs:</strong> ${['Submit missing verification items', 'Review aid checklist'].join(', ')}</li>
+            </ul>
+          </article>
           <article class="widget-pane">
             <h4>Funding paths</h4>
             <ul>${financeModel.fundingSources.map((item) => `<li><strong>${item.label}</strong>: ${item.description}</li>`).join('')}</ul>
             <p class="muted">Methods: ${financeModel.paymentMethods.join(', ')}.</p>
-          </article>
-          <article class="widget-pane">
-            <h4>Records queues</h4>
-            <ul>${recordsWorkspaceModel.recordQueues.slice(0, 3).map((item) => `<li>${item}</li>`).join('')}</ul>
           </article>
         </div>
       </article>
@@ -2661,6 +2802,111 @@ const renderWidgetContent = ({
             </article>
           `).join('')}
         </div>
+      </article>
+    `
+  }
+
+  if (widgetId === 'catalog-browser') {
+    const packages = buildCatalogPackages({ student })
+    const profile = getCatalogProfile(student)
+    const selectedPackage = packages.find((pkg) => pkg.id === profile.selectedPackageId) || packages[0]
+    const receipt = profile.receipt || null
+    const savedPackageCount = profile.savedPackages.length
+    const statusBadge = profile.paymentStatus === 'paid' ? 'Paid' : profile.paymentStatus === 'in_progress' ? 'In progress' : 'Not started'
+    const requirementsReminder = [
+      'Attendance requirement: 80% course completion',
+      'Payment confirmation required before course access unlocks',
+      'Assessment requirement: final quiz or portfolio meeting standard',
+      'Certificate preview requires all requirements to be satisfied in the config model',
+    ]
+
+    return `
+      <article class="widget-sheet-block">
+        <h3>Continuing Education catalog</h3>
+        <p class="muted">Separate from the regular class catalog: this is the professional education and continuing-ed pathway for adults, working learners, and pay-as-you-go students.</p>
+
+        <div class="split">
+          <article class="widget-pane">
+            <h4>Current cohort path</h4>
+            <div class="alert-row">
+              <strong>${escapeHtml(selectedPackage.title)}</strong>
+              <span class="severity-pill severity-${selectedPackage.track === 'Continuing ed' ? 'moderate' : 'watch'}">${escapeHtml(selectedPackage.track)}</span>
+            </div>
+            <p>${escapeHtml(selectedPackage.summary)}</p>
+            <div class="tag-grid">
+              <span class="tag">${escapeHtml(selectedPackage.price)}</span>
+              <span class="tag">${escapeHtml(selectedPackage.schedule)}</span>
+              <span class="tag">${escapeHtml(selectedPackage.completionWindow)}</span>
+            </div>
+            <div class="button-stack compact">
+              <button type="button" data-action="catalog-open-detail" data-package-id="${selectedPackage.id}">View details</button>
+              <button type="button" data-action="catalog-save" data-package-id="${selectedPackage.id}">${profile.savedPackages.includes(selectedPackage.id) ? 'Saved for later' : 'Save for later'}</button>
+              <button type="button" data-action="catalog-open-checkout" data-package-id="${selectedPackage.id}">Pay now</button>
+              <button type="button" data-action="catalog-complete" data-package-id="${selectedPackage.id}">Mark complete</button>
+              <button type="button" data-action="catalog-open-certificate" data-package-id="${selectedPackage.id}">Certificate preview</button>
+            </div>
+            <p class="muted">Status: ${escapeHtml(statusBadge)} · ${savedPackageCount} saved package${savedPackageCount === 1 ? '' : 's'}</p>
+          </article>
+
+          <article class="widget-pane">
+            <h4>Receipt & certificate</h4>
+            ${receipt ? `
+              <p><strong>Receipt:</strong> ${escapeHtml(receipt.id)}</p>
+              <p><strong>Amount:</strong> ${escapeHtml(receipt.amount)}</p>
+              <p><strong>Paid:</strong> ${escapeHtml(receipt.paidAt)}</p>
+            ` : '<p class="muted">No payment receipt yet.</p>'}
+            ${profile.certificateIssued ? `
+              <div class="certificate-box">
+                <strong>Certificate issued</strong>
+                <p>${escapeHtml(selectedPackage.title)} successful completion certificate is ready.</p>
+              </div>
+            ` : '<p class="muted">Certificate will appear after the class is completed.</p>'}
+          </article>
+        </div>
+
+        <article class="widget-pane">
+          <h4>Requirements definition reminder</h4>
+          <ul>
+            ${requirementsReminder.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
+          </ul>
+        </article>
+
+        <article class="widget-pane">
+          <h4>Browse all packages</h4>
+          <div class="alert-list">
+            ${packages.map((pkg) => {
+              const isSelected = profile.selectedPackageId === pkg.id
+              const isSaved = profile.savedPackages.includes(pkg.id)
+              const isPaid = profile.paymentStatus === 'paid' && profile.selectedPackageId === pkg.id
+              const isCertificateReady = profile.certificateIssued && profile.selectedPackageId === pkg.id
+
+              return `
+                <article class="alert-card">
+                  <div class="alert-row">
+                    <h4>${escapeHtml(pkg.title)}</h4>
+                    <span class="severity-pill severity-${pkg.track === 'Continuing ed' ? 'moderate' : 'watch'}">${escapeHtml(pkg.track)}</span>
+                  </div>
+                  <p>${escapeHtml(pkg.summary)}</p>
+                  <div class="tag-grid">
+                    <span class="tag">${escapeHtml(pkg.price)}</span>
+                    <span class="tag">${escapeHtml(pkg.schedule)}</span>
+                    <span class="tag">${escapeHtml(pkg.intensity)}</span>
+                  </div>
+                  <ul>
+                    ${pkg.modules.map((module) => `<li>${escapeHtml(module)}</li>`).join('')}
+                  </ul>
+                  <div class="button-stack compact">
+                    <button type="button" data-action="catalog-open-detail" data-package-id="${pkg.id}">Details</button>
+                    <button type="button" data-action="catalog-pick" data-package-id="${pkg.id}">${isSelected ? 'Selected' : 'Pick'}</button>
+                    <button type="button" data-action="catalog-save" data-package-id="${pkg.id}">${isSaved ? 'Saved' : 'Save'}</button>
+                    <button type="button" data-action="catalog-open-checkout" data-package-id="${pkg.id}">${isPaid ? 'Paid' : 'Pay'}</button>
+                  </div>
+                  <p class="muted">${isCertificateReady ? 'Certificate ready' : isPaid ? 'Payment complete' : isSaved ? 'Saved for later' : 'Available'}</p>
+                </article>
+              `
+            }).join('')}
+          </div>
+        </article>
       </article>
     `
   }
@@ -2952,12 +3198,15 @@ const render = () => {
   const aidIntegrationStatus = buildStudentAidIntegrationResponse({
     studentId: student.id,
     lifecycleStage: portalLifecycleStatus.lifecycle.lifecycleStage,
-    aidStatus: String(student.status?.financialAid || 'not_started').toLowerCase() === 'n/a'
-      ? 'not_started'
-      : ['pending', 'in review', 'in_review'].includes(String(student.status?.financialAid || '').toLowerCase())
-        ? 'in_review'
-        : 'not_started',
-    awardSummary: 'Aid status is supplied by the external aid integration and refreshed with the current term.',
+    aidStatus: resolveStudentAidStatus({
+      financialAid: student.status?.financialAid,
+      activeHolds: Number(student.status?.activeHolds || 0),
+    }),
+    awardSummary: String(student.status?.financialAid || '').toLowerCase() === 'accepted' || String(student.status?.financialAid || '').toLowerCase() === 'active'
+      ? 'Aid has been accepted and is active for the term.'
+      : String(student.status?.financialAid || '').toLowerCase() === 'denied'
+        ? 'Aid was not awarded and requires a follow-up review.'
+        : 'Aid status is supplied by the external aid integration and refreshed with the current term.',
     requiredDocuments: ['Finance aid checklist', 'Any missing verification items'],
     activeHolds: Number(student.status?.activeHolds || 0) > 0 ? [{
       id: 'aid-hold',
@@ -3740,6 +3989,273 @@ const bind = () => {
     const isExpanded = event.currentTarget.getAttribute('aria-expanded') === 'true'
     event.currentTarget.setAttribute('aria-expanded', String(!isExpanded))
     panel.hidden = isExpanded
+  })
+
+  const renderCatalogModal = (student, packageId) => {
+    const packages = buildCatalogPackages({ student })
+    const pkg = packages.find((item) => item.id === packageId) || packages[0]
+    const profile = getCatalogProfile(student)
+    const quantity = Number(profile.checkoutSelection?.[pkg.id] || 1)
+    const total = Number.parseFloat(String(pkg.price).replace(/[$,]/g, '')) * quantity
+    const amount = Number.isFinite(total) ? `$${total.toFixed(2)}` : pkg.price
+
+    const overlay = document.createElement('div')
+    overlay.className = 'widget-overlay'
+    overlay.innerHTML = `
+      <div class="widget-sheet widget" role="dialog" aria-modal="true" aria-label="${escapeHtml(pkg.title)} details" style="max-width: 760px;">
+        <header class="widget-sheet-head">
+          <h2>${escapeHtml(pkg.title)}</h2>
+          <button type="button" data-action="catalog-close-modal">Close</button>
+        </header>
+        <div class="split">
+          <article class="widget-pane">
+            <h4>Program details</h4>
+            <p>${escapeHtml(pkg.summary)}</p>
+            <div class="tag-grid">
+              <span class="tag">${escapeHtml(pkg.track)}</span>
+              <span class="tag">${escapeHtml(pkg.price)}</span>
+              <span class="tag">${escapeHtml(pkg.schedule)}</span>
+              <span class="tag">${escapeHtml(pkg.intensity)}</span>
+            </div>
+            <ul>
+              ${pkg.modules.map((module) => `<li>${escapeHtml(module)}</li>`).join('')}
+            </ul>
+            <h5>Requirements definition</h5>
+            <ul>
+              <li>Attendance requirement: 80% completion</li>
+              <li>Final assessment or portfolio standard</li>
+              <li>Payment confirmation before access unlocks</li>
+              <li>Certificate preview requires configuration approval in the program rules model</li>
+            </ul>
+          </article>
+          <article class="widget-pane">
+            <h4>Fast checkout</h4>
+            <div class="button-stack compact">
+              <button type="button" data-action="catalog-qty-minus" data-package-id="${pkg.id}">−</button>
+              <span>${quantity}</span>
+              <button type="button" data-action="catalog-qty-plus" data-package-id="${pkg.id}">+</button>
+            </div>
+            <label>
+              Payment method
+              <select data-action="catalog-payment-method" data-package-id="${pkg.id}">
+                <option value="card" selected>Credit / debit card</option>
+                <option value="ach">ACH / bank transfer</option>
+                <option value="invoice">Invoice</option>
+              </select>
+            </label>
+            <p><strong>Total:</strong> ${escapeHtml(amount)}</p>
+            <button type="button" data-action="catalog-confirm-payment" data-package-id="${pkg.id}">Confirm payment</button>
+          </article>
+        </div>
+      </div>
+    `
+    document.body.appendChild(overlay)
+    overlay.querySelector('[data-action="catalog-close-modal"]')?.addEventListener('click', () => overlay.remove())
+    overlay.querySelector('[data-action="catalog-qty-minus"]')?.addEventListener('click', () => {
+      const student = getStudent()
+      const currentProfile = getCatalogProfile(student)
+      const nextQty = Math.max(1, Number(currentProfile.checkoutSelection?.[pkg.id] || 1) - 1)
+      saveCatalogProfile(student, { ...currentProfile, checkoutSelection: { ...(currentProfile.checkoutSelection || {}), [pkg.id]: nextQty } })
+      overlay.remove()
+      render()
+    })
+    overlay.querySelector('[data-action="catalog-qty-plus"]')?.addEventListener('click', () => {
+      const student = getStudent()
+      const currentProfile = getCatalogProfile(student)
+      const nextQty = Math.max(1, Number(currentProfile.checkoutSelection?.[pkg.id] || 1) + 1)
+      saveCatalogProfile(student, { ...currentProfile, checkoutSelection: { ...(currentProfile.checkoutSelection || {}), [pkg.id]: nextQty } })
+      overlay.remove()
+      render()
+    })
+    overlay.querySelector('[data-action="catalog-confirm-payment"]')?.addEventListener('click', () => {
+      const student = getStudent()
+      const currentProfile = getCatalogProfile(student)
+      const selectedQty = Math.max(1, Number(currentProfile.checkoutSelection?.[pkg.id] || 1))
+      const receiptId = `RCPT-${Date.now().toString().slice(-6)}`
+      const paidAmount = Number.parseFloat(String(pkg.price).replace(/[$,]/g, '')) * selectedQty
+      const nextProfile = {
+        ...currentProfile,
+        selectedPackageId: pkg.id,
+        checkoutSelection: { ...(currentProfile.checkoutSelection || {}), [pkg.id]: selectedQty },
+        paymentStatus: 'paid',
+        receipt: {
+          id: receiptId,
+          amount: `$${paidAmount.toFixed(2)}`,
+          paidAt: new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }),
+        },
+      }
+      saveCatalogProfile(student, nextProfile)
+      state.portalAiAnswer = `${pkg.title} confirmed. Receipt ${receiptId} has been stored for your continuing-ed enrollment.`
+      overlay.remove()
+      render()
+    })
+  }
+
+  document.querySelectorAll('[data-action="catalog-open-detail"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const student = getStudent()
+      const pkgId = button.dataset.packageId
+      state.catalogDetailPackageId = pkgId || null
+      renderCatalogModal(student, pkgId || state.catalogDetailPackageId)
+    })
+  })
+
+  document.querySelectorAll('[data-action="catalog-open-checkout"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const student = getStudent()
+      const pkgId = button.dataset.packageId
+      state.catalogCheckoutOpen = true
+      state.catalogDetailPackageId = pkgId || null
+      renderCatalogModal(student, pkgId || state.catalogDetailPackageId)
+    })
+  })
+
+  document.querySelectorAll('[data-action="catalog-open-certificate"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const student = getStudent()
+      const pkgId = button.dataset.packageId
+      const pkg = buildCatalogPackages({ student }).find((item) => item.id === pkgId) || buildCatalogPackages({ student })[0]
+      state.catalogCertificateOpen = true
+      state.portalAiAnswer = `Certificate preview opened for ${pkg.title}. This preview is generated after the final assessment requirement is satisfied.`
+      render()
+    })
+  })
+
+  document.querySelectorAll('[data-action="catalog-pick"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const student = getStudent()
+      const packageId = button.dataset.packageId
+      const profile = getCatalogProfile(student)
+      const nextProfile = {
+        ...profile,
+        selectedPackageId: packageId,
+        savedPackages: profile.savedPackages.includes(packageId) ? profile.savedPackages : [...profile.savedPackages, packageId],
+      }
+      saveCatalogProfile(student, nextProfile)
+      state.portalAiAnswer = `Package selected: ${packageId}. You can resume it anytime before payment.`
+      render()
+    })
+  })
+
+  document.querySelectorAll('[data-action="catalog-save"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const student = getStudent()
+      const packageId = button.dataset.packageId
+      const profile = getCatalogProfile(student)
+      const savedPackages = profile.savedPackages.includes(packageId)
+        ? profile.savedPackages
+        : [...profile.savedPackages, packageId]
+      const nextProfile = {
+        ...profile,
+        selectedPackageId: packageId,
+        savedPackages,
+        savedAt: new Date().toISOString(),
+      }
+      saveCatalogProfile(student, nextProfile)
+      state.portalAiAnswer = `Saved ${packageId} for later. You can resume this cohort path anytime.`
+      render()
+    })
+  })
+
+  const renderCertificatePreview = (student, packageId) => {
+    const pkg = buildCatalogPackages({ student }).find((item) => item.id === packageId) || buildCatalogPackages({ student })[0]
+    const overlay = document.createElement('div')
+    overlay.className = 'widget-overlay'
+    overlay.innerHTML = `
+      <div class="widget-sheet widget" role="dialog" aria-modal="true" aria-label="${escapeHtml(pkg.title)} certificate preview" style="max-width: 780px;">
+        <header class="widget-sheet-head">
+          <h2>Certificate preview</h2>
+          <button type="button" data-action="catalog-close-certificate">Close</button>
+        </header>
+        <div class="certificate-preview-shell" style="padding: 1.5rem; border: 1px solid rgba(255,255,255,0.18); border-radius: 20px; background: linear-gradient(135deg, rgba(15,23,42,0.82), rgba(30,64,175,0.5)); color: white; min-height: 420px; display: flex; align-items: center; justify-content: center;">
+          <div style="width: min(90%, 600px); border: 3px solid rgba(245,158,11,0.8); border-radius: 18px; padding: 2rem; background: rgba(255,255,255,0.04); text-align: center;">
+            <p style="letter-spacing: 0.24em; text-transform: uppercase; font-size: 0.8rem; opacity: 0.8;">Continuing Education</p>
+            <h3 style="font-size: clamp(2rem, 4vw, 3rem); margin: 0.5rem 0 1rem;">Certificate of Completion</h3>
+            <p style="font-size: 1.15rem; margin-bottom: 1rem;">This certifies that</p>
+            <h4 style="font-size: 1.8rem; margin: 0 0 1rem;">${escapeHtml(student.name)}</h4>
+            <p style="margin: 0.5rem 0;">has successfully completed</p>
+            <h5 style="font-size: 1.4rem; margin: 0 0 1.25rem;">${escapeHtml(pkg.title)}</h5>
+            <div style="display: flex; justify-content: space-between; gap: 1rem; font-size: 0.8rem; opacity: 0.9; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 1rem; margin-top: 1rem;">
+              <span>Issued: ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+              <span>Program status: Complete</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    `
+    document.body.appendChild(overlay)
+    overlay.querySelector('[data-action="catalog-close-certificate"]')?.addEventListener('click', () => overlay.remove())
+  }
+
+  document.querySelectorAll('[data-action="catalog-resume"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const student = getStudent()
+      const packageId = button.dataset.packageId
+      const profile = getCatalogProfile(student)
+      const nextProfile = {
+        ...profile,
+        selectedPackageId: packageId,
+      }
+      saveCatalogProfile(student, nextProfile)
+      state.portalAiAnswer = `Resumed ${packageId}. Continue with checkout or keep this package saved.`
+      render()
+    })
+  })
+
+  document.querySelectorAll('[data-action="catalog-open-certificate"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const student = getStudent()
+      const packageId = button.dataset.packageId
+      renderCertificatePreview(student, packageId)
+    })
+  })
+
+  document.querySelectorAll('[data-action="catalog-pay"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const student = getStudent()
+      const packageId = button.dataset.packageId
+      const profile = getCatalogProfile(student)
+      const pkg = buildCatalogPackages({ student }).find((item) => item.id === packageId)
+      const receipt = {
+        id: `RCPT-${Date.now().toString().slice(-6)}`,
+        amount: pkg?.price || '$0',
+        paidAt: new Date().toLocaleString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        }),
+      }
+      const nextProfile = {
+        ...profile,
+        selectedPackageId: packageId,
+        paymentStatus: 'paid',
+        receipt,
+        paidAt: new Date().toISOString(),
+      }
+      saveCatalogProfile(student, nextProfile)
+      state.portalAiAnswer = `Payment complete for ${packageId}. Receipt ${receipt.id} has been stored.`
+      render()
+    })
+  })
+
+  document.querySelectorAll('[data-action="catalog-complete"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const student = getStudent()
+      const packageId = button.dataset.packageId
+      const profile = getCatalogProfile(student)
+      const nextProfile = {
+        ...profile,
+        selectedPackageId: packageId,
+        paymentStatus: 'paid',
+        isCompleted: true,
+        certificateIssued: true,
+        completedAt: new Date().toISOString(),
+      }
+      saveCatalogProfile(student, nextProfile)
+      state.portalAiAnswer = `Completed ${packageId}. A certificate has been issued for successful completion.`
+      render()
+    })
   })
 
   document.querySelector('[data-action="registration-message-registrar"]')?.addEventListener('click', () => {
