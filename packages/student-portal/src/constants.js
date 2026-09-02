@@ -65,43 +65,49 @@ export const BRANDING_SOURCE_PRESETS = {
   },
 }
 
-// Theme registry for user-selectable themes
+// Theme registry for user-selectable themes.
+// Presentation lives entirely in tokens.css as `:root[data-theme='<id>']`.
+// This registry only drives selection + the swatch picker, so a theme is
+// added by appending one entry here and one block in tokens.css.
 export const THEME_REGISTRY = [
   {
-    id: 'white',
-    label: 'White Canvas',
-    cssThemeId: 'mist',
-    vars: {
-      bgA: '#f3f7fb',
-      bgB: '#edf4ff',
-      bgC: '#e6edf7',
-      surface: 'rgba(255,255,255,0.82)',
-      surfaceStrong: 'rgba(255,255,255,0.94)',
-      text: '#1e2a3a',
-      muted: '#51607a',
-      stroke: 'rgba(148, 163, 184, 0.34)',
-      accent: '#003594',
-      accentSoft: '#eaf1ff',
-    },
+    id: 'daylight',
+    label: 'Daylight',
+    mode: 'light',
+    description: 'Clean light neutral with Pitt royal blue.',
+    swatch: ['#eef2f8', '#ffffff', '#00308f'],
   },
   {
-    id: 'black-grey',
-    label: 'Black / Grey',
-    cssThemeId: 'graphite',
-    vars: {
-      bgA: '#050505',
-      bgB: '#111111',
-      bgC: '#1f1f1f',
-      surface: 'rgba(24,24,27,0.82)',
-      surfaceStrong: 'rgba(39,39,42,0.94)',
-      text: '#f5f5f5',
-      muted: '#d4d4d8',
-      stroke: 'rgba(255,255,255,0.10)',
-      accent: '#a3a3a3',
-      accentSoft: '#3f3f46',
-    },
+    id: 'midnight',
+    label: 'Midnight',
+    mode: 'dark',
+    description: 'Deep navy with a soft blue accent.',
+    swatch: ['#0a1020', '#141c30', '#7aa7ff'],
+  },
+  {
+    id: 'graphite',
+    label: 'Graphite',
+    mode: 'dark',
+    description: 'True neutral dark, no hue cast.',
+    swatch: ['#09090b', '#1c1c21', '#60a5fa'],
+  },
+  {
+    id: 'spirit',
+    label: 'Spirit',
+    mode: 'dark',
+    description: 'Navy and gold school colours.',
+    swatch: ['#071634', '#0f2350', '#ffc043'],
+  },
+  {
+    id: 'paper',
+    label: 'Paper',
+    mode: 'light',
+    description: 'Warm low-blue-light reading mode.',
+    swatch: ['#eee6d5', '#fffdf7', '#8a4b1f'],
   },
 ]
+
+export const DEFAULT_THEME_ID = 'daylight'
 
 // Widget registry - all available widgets for the portal
 export const WIDGET_REGISTRY = [
@@ -131,7 +137,7 @@ export const WIDGET_REGISTRY = [
 ]
 
 // Default widgets shown for new users
-export const DEFAULT_WIDGETS = ['classes', 'registration', 'dorms', 'busmap', 'traffic', 'transit', 'messages']
+export const DEFAULT_WIDGETS = ['classes', 'registration', 'traffic', 'transit', 'messages', 'catalog-browser']
 
 // Set of student module widget IDs for categorization
 export const STUDENT_MODULE_WIDGET_IDS = new Set([

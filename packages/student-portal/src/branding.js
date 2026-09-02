@@ -8,6 +8,7 @@ import {
   THEME_STORAGE_KEY,
   BRAND_SOURCE_STORAGE_KEY,
   THEME_REGISTRY,
+  DEFAULT_THEME_ID,
   BRANDING_SOURCE_PRESETS
 } from './constants.js'
 
@@ -125,14 +126,11 @@ export const saveBrandSourceStore = (brandSourceProfiles) => {
  */
 export const readTheme = (portalBranding = {}) => {
   const raw = window.localStorage.getItem(THEME_STORAGE_KEY)
-  if (!raw) {
-    return portalBranding.defaultTheme || 'midnight'
+  const isKnown = (id) => THEME_REGISTRY.some((theme) => theme.id === id)
+  if (isKnown(raw)) {
+    return raw
   }
-  return THEME_REGISTRY.some((theme) => theme.id === raw) 
-    ? raw 
-    : (THEME_REGISTRY.some((theme) => theme.id === portalBranding.defaultTheme) 
-        ? portalBranding.defaultTheme 
-        : 'midnight')
+  return isKnown(portalBranding.defaultTheme) ? portalBranding.defaultTheme : DEFAULT_THEME_ID
 }
 
 /**
@@ -354,8 +352,7 @@ export const getBrand = (student = {}, state = {}, portalBranding = {}) => {
   const defaults = buildDefaultBrand(student, portalBranding)
   const theme = getTheme(state.themeId)
   const themeBrand = {
-    accent: theme.vars?.accent || defaults.accent,
-    accentSoft: theme.vars?.accentSoft || defaults.accentSoft,
+    accent: theme.swatch?.[2] || defaults.accent,
   }
   const sourceDomain = normalizeDomain(state.brandSourceProfiles?.[student.id] || '')
   const derivedSource = buildBrandingFromDomain(sourceDomain)
@@ -377,13 +374,13 @@ export const getBrand = (student = {}, state = {}, portalBranding = {}) => {
  */
 export const getWidgetAccentColor = (widgetId = '', theme = {}, portalBranding = {}) => {
   if (widgetId === 'weather') {
-    return '#ffb81c'
+    return 'var(--warn)'
   }
 
   if (widgetId === 'portal-ai') {
-    return theme.vars?.accent || portalBranding.schoolColors?.primary || '#003594'
+    return theme.swatch?.[2] || portalBranding.schoolColors?.primary || '#00308f'
   }
 
   // Default color for other widgets
-  return theme.vars?.accent || '#003594'
+  return theme.swatch?.[2] || '#00308f'
 }

@@ -79,6 +79,7 @@ import {
   WIDGET_REGISTRY,
   DEFAULT_WIDGETS,
   THEME_REGISTRY,
+  DEFAULT_THEME_ID,
   PHASE_LABELS
 } from './constants.js'
 
@@ -91,7 +92,7 @@ test('constants are properly exported', () => {
   assert.ok(DEFAULT_WIDGETS.includes('classes'))
   
   assert.ok(Array.isArray(THEME_REGISTRY))
-  assert.ok(THEME_REGISTRY.some(t => t.id === 'white'))
+  assert.ok(THEME_REGISTRY.some(t => t.id === DEFAULT_THEME_ID))
   
   assert.ok(STUDENT_MODULE_WIDGET_IDS instanceof Set)
   assert.ok(STUDENT_MODULE_WIDGET_IDS.has('admissions'))
@@ -177,3 +178,86 @@ test('buildDormSelectionModel returns campus-first residence options with rank o
 })
 
 console.log('✅ All Student Portal tests completed')
+
+
+// Every theme must be complete: a registry entry the picker can render, and a
+// matching token block in tokens.css. This is what used to break — `midnight`
+// had 98 CSS selectors and no registry entry, so it could never be selected,
+// while portal-branding.json named it as the default.
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import portalBranding from './portal-branding.json' with { type: 'json' }
+
+const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '')
+const tokensCss = stripComments(readFileSync(fileURLToPath(new URL('./tokens.css', import.meta.url)), 'utf8'))
+
+test('every registered theme has a token block in tokens.css', () => {
+  for (const theme of THEME_REGISTRY) {
+    assert.ok(
+      tokensCss.includes(`[data-theme='${theme.id}']`),
+      `theme "${theme.id}" is in the registry but has no :root[data-theme='${theme.id}'] block`
+    )
+  }
+})
+
+test('every theme block in tokens.css is a registered theme', () => {
+  const declared = [...tokensCss.matchAll(/\[data-theme='([a-z-]+)'\]/g)].map((m) => m[1])
+  for (const id of new Set(declared)) {
+    assert.ok(
+      THEME_REGISTRY.some((theme) => theme.id === id),
+      `tokens.css styles theme "${id}" but no registry entry can select it`
+    )
+  }
+})
+
+test('every theme declares the full token contract', () => {
+  const required = [
+    '--bg', '--bg-elev', '--surface-1', '--surface-2', '--surface-3',
+    '--text', '--text-muted', '--text-subtle', '--border', '--border-strong',
+    '--accent', '--accent-hover', '--on-accent', '--accent-soft', '--accent-contrast',
+    '--ok', '--ok-soft', '--ok-text', '--warn', '--warn-soft', '--warn-text',
+    '--danger', '--danger-soft', '--danger-text', '--info', '--info-soft', '--info-text',
+    '--on-ok', '--on-warn', '--on-danger', '--on-info',
+    '--channel-1', '--channel-2', '--channel-3', '--channel-4',
+    '--channel-5', '--channel-6', '--channel-7',
+    '--shadow-1', '--shadow-2', '--shadow-3', '--ring', '--scrim', '--overlay',
+  ]
+  for (const theme of THEME_REGISTRY) {
+    const start = tokensCss.indexOf(`[data-theme='${theme.id}']`)
+    const block = tokensCss.slice(start, tokensCss.indexOf('}', start))
+    for (const token of required) {
+      assert.ok(block.includes(`${token}:`), `theme "${theme.id}" is missing ${token}`)
+    }
+  }
+})
+
+test('theme registry entries are shaped for the swatch picker', () => {
+  for (const theme of THEME_REGISTRY) {
+    assert.match(theme.id, /^[a-z][a-z-]*$/, 'theme id must be a css-safe slug')
+    assert.ok(theme.label, `theme "${theme.id}" needs a label`)
+    assert.ok(['light', 'dark'].includes(theme.mode), `theme "${theme.id}" needs mode light|dark`)
+    assert.equal(theme.swatch?.length, 3, `theme "${theme.id}" needs a 3-colour swatch`)
+    for (const colour of theme.swatch) {
+      assert.match(colour, /^#[0-9a-f]{6}$/i, `theme "${theme.id}" swatch must be #rrggbb`)
+    }
+  }
+})
+
+test('the branding default theme resolves to a real theme', () => {
+  // portal-branding.json used to name a theme that was not in the registry, so
+  // theme resolution silently fell through to the first entry.
+  assert.ok(
+    THEME_REGISTRY.some((theme) => theme.id === portalBranding.defaultTheme),
+    `portal-branding.json defaultTheme "${portalBranding.defaultTheme}" is not a registered theme`
+  )
+})
+
+test('components never hardcode a colour; every colour is a token', () => {
+  const componentCss = readFileSync(fileURLToPath(new URL('./style.css', import.meta.url)), 'utf8')
+  const literals = stripComments(componentCss).match(/(rgba?\([^)]*\)|#[0-9a-fA-F]{3,8}\b)/g) || []
+  // the theme-picker swatch previews are the one exception: they render the
+  // registry's own colours through inline --sw-* properties.
+  const allowed = new Set(['rgb(0 0 0 / 0.12)'])
+  const offenders = literals.filter((value) => !allowed.has(value))
+  assert.deepEqual(offenders, [], `style.css must use tokens, found: ${offenders.join(', ')}`)
+})

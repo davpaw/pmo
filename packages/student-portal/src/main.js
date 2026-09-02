@@ -1,5 +1,6 @@
+import './tokens.css'
 import './style.css'
-import './mobile-styles.css'
+import './responsive.css'
 import portalBranding from './portal-branding.json'
 import { studentPortalDefaults, studentPortalPackage } from './index.js'
 import { loadWidget, preloadWidget, preloadWidgets, getWidgetStatus, canLazyLoadWidget } from './widget-loader.js'
@@ -24,141 +25,36 @@ import { buildMockStudentScheduleOptions, buildSampleStudentAIRouterPayload, der
 import { buildJiraIssuePayload, getJiraRuntimeConfig } from '../../../src/integrations/jira-client.js'
 import { buildPortalLifecycleStatus } from './lifecycle-status.js'
 import { STUDENT_LIFECYCLE_STATE_MODEL } from '../../../src/contracts/student-lifecycle.js'
+import {
+  BRANDING_SOURCE_PRESETS,
+  BRAND_SOURCE_STORAGE_KEY,
+  CATALOG_STATE_STORAGE_KEY,
+  CLASS_ATTACHMENT_STORAGE_KEY,
+  CLASS_LOCATION_ROTATION,
+  CLASS_MESSAGE_STORAGE_KEY,
+  DEFAULT_THEME_ID,
+  DEFAULT_WIDGETS,
+  ICON_ORDER_STORAGE_KEY,
+  PHASE_LABELS,
+  PHASE_ORDER,
+  REGISTRATION_MODALITY_OPTIONS,
+  REGISTRATION_PLAN_STORAGE_KEY,
+  STORAGE_KEY,
+  STUDENT_MODULE_WIDGET_IDS,
+  SUPPORT_TICKET_RESULT_STORAGE_KEY,
+  SUPPORT_TICKET_STORAGE_KEY,
+  THEME_REGISTRY,
+  THEME_STORAGE_KEY,
+  TOP_ROW_CARD_IDS,
+  TOP_ROW_ORDER_STORAGE_KEY,
+  WEEKDAY_ORDER,
+  WIDGET_REGISTRY,
+  WIDGET_STORAGE_KEY,
+} from './constants.js'
 
-const STORAGE_KEY = 'highered-student-portal-branding-v1'
-const WIDGET_STORAGE_KEY = 'highered-student-portal-widgets-v1'
-const THEME_STORAGE_KEY = 'highered-student-portal-theme-v1'
-const ICON_ORDER_STORAGE_KEY = 'highered-student-portal-icon-order-v1'
-const TOP_ROW_ORDER_STORAGE_KEY = 'highered-student-portal-top-row-order-v1'
-const CLASS_MESSAGE_STORAGE_KEY = 'highered-student-portal-class-messages-v1'
-const CLASS_ATTACHMENT_STORAGE_KEY = 'highered-student-portal-class-attachments-v1'
-const SUPPORT_TICKET_STORAGE_KEY = 'highered-student-portal-support-ticket-v1'
-const SUPPORT_TICKET_RESULT_STORAGE_KEY = 'highered-student-portal-support-ticket-result-v1'
-const BRAND_SOURCE_STORAGE_KEY = 'highered-student-portal-brand-source-v1'
-const REGISTRATION_PLAN_STORAGE_KEY = 'highered-student-portal-registration-plan-v1'
-const CATALOG_STATE_STORAGE_KEY = 'highered-student-portal-catalog-state-v1'
 const app = document.querySelector('#app')
 const studentCandidates = sampleUsers.filter((user) => (user.roles || []).some((role) => ['student-full', 'student-part', 'enrollee'].includes(role)))
 const defaultStudent = studentCandidates[0] || sampleUsers[0]
-const PHASE_LABELS = {
-  add_drop: 'Start of semester',
-  midterm: 'Midterm checkpoint',
-  finals: 'End of semester / finals',
-  break: 'Break and prep',
-}
-const PHASE_ORDER = ['add_drop', 'midterm', 'finals', 'break']
-const WEEKDAY_ORDER = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
-const REGISTRATION_MODALITY_OPTIONS = ['onsite', 'online', 'hybrid']
-const TOP_ROW_CARD_IDS = ['classes', 'schedule']
-const CLASS_LOCATION_ROTATION = [
-  'Cathedral of Learning · Floor 2',
-  'Benedum Hall · Room 124',
-  'Hillman Library · Seminar B',
-  'Posvar Hall · Room 1510',
-  'Chevron Science Center · Lab 4',
-]
-const BRANDING_SOURCE_PRESETS = {
-  'steelers.com': {
-    accent: '#ffb612',
-    accentSoft: '#fff0b8',
-    panelGlow: '#101820',
-    motto: 'Black and gold focus mode',
-    bgA: '#1a1a1a',
-    bgB: '#43310a',
-    bgC: '#120f08',
-    brandingLogoUrl: 'https://static.clubs.nfl.com/image/upload/steelers/lh2l9pnrtc560pbbsydy',
-    brandingBackgroundUrl: 'https://static.clubs.nfl.com/image/upload/t_landscape_tablet/f_auto/steelers/pedf9tc9qbedismlkd8b.jpg',
-  },
-  'geaerospace.com': {
-    accent: '#0b5cab',
-    accentSoft: '#dcecff',
-    panelGlow: '#0e213d',
-    motto: 'Future of flight mode',
-    bgA: '#e9f3ff',
-    bgB: '#c6def8',
-    bgC: '#e2ebf5',
-  },
-}
-
-const THEME_REGISTRY = [
-  {
-    id: 'white',
-    label: 'White Canvas',
-    cssThemeId: 'mist',
-    vars: {
-      bgA: '#f3f7fb',
-      bgB: '#edf4ff',
-      bgC: '#e6edf7',
-      surface: 'rgba(255,255,255,0.82)',
-      surfaceStrong: 'rgba(255,255,255,0.94)',
-      text: '#1e2a3a',
-      muted: '#51607a',
-      stroke: 'rgba(148, 163, 184, 0.34)',
-      accent: '#003594',
-      accentSoft: '#eaf1ff',
-    },
-  },
-  {
-    id: 'black-grey',
-    label: 'Black / Grey',
-    cssThemeId: 'graphite',
-    vars: {
-      bgA: '#050505',
-      bgB: '#111111',
-      bgC: '#1f1f1f',
-      surface: 'rgba(24,24,27,0.82)',
-      surfaceStrong: 'rgba(39,39,42,0.94)',
-      text: '#f5f5f5',
-      muted: '#d4d4d8',
-      stroke: 'rgba(255,255,255,0.10)',
-      accent: '#a3a3a3',
-      accentSoft: '#3f3f46',
-    },
-  },
-]
-
-const WIDGET_REGISTRY = [
-  { id: 'classes', label: 'Classes', glyph: 'calendar', size: 'medium' },
-  { id: 'admissions', label: 'Admissions', glyph: 'target', size: 'medium' },
-  { id: 'enrollment', label: 'Enrollment', glyph: 'status', size: 'medium' },
-  { id: 'registration', label: 'Registration', glyph: 'target', size: 'medium' },
-  { id: 'academics', label: 'Academics', glyph: 'calendar', size: 'medium' },
-  { id: 'records', label: 'Records', glyph: 'status', size: 'medium' },
-  { id: 'finances', label: 'Finances', glyph: 'wallet', size: 'medium' },
-  { id: 'support', label: 'Support Module', glyph: 'lifebuoy', size: 'medium' },
-  { id: 'dorms', label: 'Dorms', glyph: 'person', size: 'medium' },
-  { id: 'food-plans', label: 'Food Plans', glyph: 'spark', size: 'medium' },
-  { id: 'student-id', label: 'Student ID', glyph: 'person', size: 'medium' },
-  { id: 'parking', label: 'Parking', glyph: 'road', size: 'medium' },
-  { id: 'student-health', label: 'Student Health', glyph: 'shield', size: 'medium' },
-  { id: 'traffic', label: 'Traffic', glyph: 'road', size: 'small' },
-  { id: 'transit', label: 'Transit', glyph: 'route', size: 'small' },
-  { id: 'messages', label: 'Messages', glyph: 'chat', size: 'medium' },
-  { id: 'catalog-browser', label: 'Continuing Ed', glyph: 'spark', size: 'medium' },
-  { id: 'busmap', label: 'BusMap', glyph: 'map', size: 'small' },
-  { id: 'priorities', label: 'Focus', glyph: 'target', size: 'large' },
-  { id: 'schedule', label: 'Schedule', glyph: 'calendar', size: 'medium' },
-  { id: 'finance-records', label: 'Money', glyph: 'wallet', size: 'medium' },
-  { id: 'support-ai', label: 'Support', glyph: 'lifebuoy', size: 'medium' },
-  { id: 'profile', label: 'Profile', glyph: 'person', size: 'small' },
-]
-const DEFAULT_WIDGETS = ['classes', 'registration', 'traffic', 'transit', 'messages', 'catalog-browser']
-
-const STUDENT_MODULE_WIDGET_IDS = new Set([
-  'admissions',
-  'enrollment',
-  'registration',
-  'academics',
-  'records',
-  'finances',
-  'support',
-  'dorms',
-  'food-plans',
-  'student-id',
-  'parking',
-  'student-health',
-])
-
 const toDisplayLabelFromId = (value = '') => {
   return String(value)
     .split('-')
@@ -172,7 +68,7 @@ const getWidgetRegistryProfile = (widgetId = '') => {
     return {
       category: 'Student / Academics',
       author: 'Academic Experience Team',
-      color: '#2563eb',
+      color: 'var(--channel-1)',
       description: 'Instructor messages, class notes, and attachment quick actions in one place.',
       sneakPeek: ['Teacher message thread', 'Read/clear toggle', 'Quick attachment upload'],
     }
@@ -182,7 +78,7 @@ const getWidgetRegistryProfile = (widgetId = '') => {
     return {
       category: 'Student / Registration',
       author: 'Enrollment Systems Team',
-      color: '#9333ea',
+      color: 'var(--channel-2)',
       description: 'Compare schedule options with constraints before final enrollment actions.',
       sneakPeek: ['A/B/C schedule options', 'Rule-aware constraints', 'Weekly lineup summary'],
     }
@@ -192,7 +88,7 @@ const getWidgetRegistryProfile = (widgetId = '') => {
     return {
       category: 'Student / Communication',
       author: 'Student Communications Team',
-      color: '#0f766e',
+      color: 'var(--channel-5)',
       description: 'Channel-style inbox for advisor, class, and support updates.',
       sneakPeek: ['Unread badges', 'Urgent channel highlight', 'Thread-style message cards'],
     }
@@ -202,7 +98,7 @@ const getWidgetRegistryProfile = (widgetId = '') => {
     return {
       category: 'Student / Planning',
       author: 'Planning and Advising Team',
-      color: '#dc2626',
+      color: 'var(--channel-6)',
       description: 'Weekly calendar plus calendar alerts for add/drop and milestone windows.',
       sneakPeek: ['Week grid + async lane', 'Academic alerts tab', 'Enrollment reminder tab'],
     }
@@ -212,7 +108,7 @@ const getWidgetRegistryProfile = (widgetId = '') => {
     return {
       category: 'Student / Campus life',
       author: 'Housing and Residence Life',
-      color: '#0f766e',
+      color: 'var(--channel-5)',
       description: 'Compare residence hall options on a campus map and rank preferred housing by route, bus access, and fit.',
       sneakPeek: ['Campus map view', 'Busline-aware ranking', 'Residence hall comparison'],
     }
@@ -222,7 +118,7 @@ const getWidgetRegistryProfile = (widgetId = '') => {
     return {
       category: 'Student / Campus mobility',
       author: 'Mobility and Transit Team',
-      color: '#1d4ed8',
+      color: 'var(--channel-6)',
       description: 'Check routes, shuttle timing, and parking changes before class trips and evening campus travel.',
       sneakPeek: ['Route timing', 'Busline view', 'Campus access updates'],
     }
@@ -232,7 +128,7 @@ const getWidgetRegistryProfile = (widgetId = '') => {
     return {
       category: 'Student / Support',
       author: 'Student Success Support Team',
-      color: '#ea580c',
+      color: 'var(--channel-3)',
       description: 'Support intake with Jira scaffold and LogMap routing transparency.',
       sneakPeek: ['Ticket draft form', 'Payload preview', 'Queue and ETA route trace'],
     }
@@ -243,7 +139,7 @@ const getWidgetRegistryProfile = (widgetId = '') => {
     return {
       category: 'Student / Module shell',
       author: 'HigherEd Platform Team',
-      color: '#1d4ed8',
+      color: 'var(--channel-6)',
       description: `${label} module widget with context-safe starter actions and AI-ready shell content.`,
       sneakPeek: ['Module context snapshot', 'Starter actions', 'Extensible shell scaffold'],
     }
@@ -252,7 +148,7 @@ const getWidgetRegistryProfile = (widgetId = '') => {
   return {
     category: 'Student / Utility',
     author: 'HigherEd Core Widgets Team',
-    color: '#475569',
+    color: 'var(--channel-7)',
     description: 'Widget is available in the student launcher and can be enabled for quick access.',
     sneakPeek: ['Icon launcher shortcut', 'Home-screen placement', 'Extensible widget surface'],
   }
@@ -619,12 +515,17 @@ const applyBrandingSourceFromAI = (question = '') => {
   return `Branding source set to ${appliedDomain}. Select a background from the image carousel.`
 }
 
+const isKnownTheme = (id = '') => THEME_REGISTRY.some((theme) => theme.id === id)
+
 const readTheme = () => {
-  const raw = window.localStorage.getItem(THEME_STORAGE_KEY)
-  if (!raw) {
-    return THEME_REGISTRY.some((theme) => theme.id === portalBranding.defaultTheme) ? portalBranding.defaultTheme : 'midnight'
+  const stored = window.localStorage.getItem(THEME_STORAGE_KEY)
+  if (isKnownTheme(stored)) {
+    return stored
   }
-  return THEME_REGISTRY.some((theme) => theme.id === raw) ? raw : (THEME_REGISTRY.some((theme) => theme.id === portalBranding.defaultTheme) ? portalBranding.defaultTheme : 'midnight')
+  if (isKnownTheme(portalBranding.defaultTheme)) {
+    return portalBranding.defaultTheme
+  }
+  return DEFAULT_THEME_ID
 }
 
 const writeTheme = () => {
@@ -878,8 +779,7 @@ const getBrand = () => {
   const defaults = buildDefaultBrand(student)
   const theme = getTheme()
   const themeBrand = {
-    accent: theme.vars.accent || defaults.accent,
-    accentSoft: theme.vars.accentSoft || defaults.accentSoft,
+    accent: theme.swatch?.[2] || defaults.accent,
   }
   const sourceDomain = normalizeDomain(state.brandSourceProfiles[student.id] || '')
   const derivedSource = buildBrandingFromDomain(sourceDomain)
@@ -893,14 +793,14 @@ const getBrand = () => {
 
 const getWidgetAccentColor = (widgetId = '') => {
   if (widgetId === 'weather') {
-    return '#ffb81c'
+    return 'var(--warn)'
   }
 
   if (widgetId === 'portal-ai') {
-    return getTheme().vars.accent || portalBranding.schoolColors.primary || '#003594'
+    return getThemeAccent()
   }
 
-  return getWidgetRegistryProfile(widgetId).color || getTheme().vars.accent || '#003594'
+  return getWidgetRegistryProfile(widgetId).color || getThemeAccent()
 }
 
 const prioritizeScheduleOptions = (scheduleOptions = [], selectedPlanId = '') => {
@@ -1029,37 +929,43 @@ const getTheme = () => {
   return THEME_REGISTRY.find((theme) => theme.id === state.themeId) || THEME_REGISTRY[0]
 }
 
+// The accent a theme ships with. Themes declare it in tokens.css; the registry
+// swatch mirrors it so JS can reason about it without reading computed styles.
+const getThemeAccent = () => getTheme().swatch?.[2] || portalBranding.schoolColors?.primary || '#00308f'
+
+// Relative luminance, so a custom accent gets readable text on top of it.
+const relativeLuminance = (hex = '#000000') => {
+  const value = String(hex).replace('#', '')
+  const full = value.length === 3 ? value.split('').map((char) => char + char).join('') : value
+  const channels = (full.match(/../g) || ['0', '0', '0']).map((pair) => {
+    const channel = parseInt(pair, 16) / 255
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+}
+
+const readableOn = (hex) => (relativeLuminance(hex) > 0.42 ? '#10151f' : '#ffffff')
+
+// Themes are pure CSS: applying one only swaps the data-theme attribute, which
+// re-points every token in tokens.css. No per-property writes, so nothing here
+// can fight the stylesheet.
 const applyTheme = () => {
   const theme = getTheme()
-  const isWhiteTheme = theme.id === 'white'
-
-  document.documentElement.setAttribute('data-theme', theme.cssThemeId || theme.id)
-  document.documentElement.style.setProperty('--theme-bg-a', theme.vars.bgA)
-  document.documentElement.style.setProperty('--theme-bg-b', theme.vars.bgB)
-  document.documentElement.style.setProperty('--theme-bg-c', theme.vars.bgC)
-  document.documentElement.style.setProperty('--surface', theme.vars.surface)
-  document.documentElement.style.setProperty('--surface-strong', theme.vars.surfaceStrong)
-  document.documentElement.style.setProperty('--ink', theme.vars.text)
-  document.documentElement.style.setProperty('--muted', theme.vars.muted)
-  document.documentElement.style.setProperty('--stroke', theme.vars.stroke)
-  document.documentElement.style.setProperty('--brand-accent', theme.vars.accent || portalBranding.schoolColors.primary || '#003594')
-  document.documentElement.style.setProperty('--brand-accent-soft', theme.vars.accentSoft || portalBranding.schoolColors.panel || '#eaf1ff')
-  document.documentElement.style.setProperty('--portal-background-opacity', isWhiteTheme ? '0.54' : '0.24')
-  document.documentElement.style.setProperty('--portal-background-scrim', isWhiteTheme ? 'rgba(15, 23, 42, 0.22)' : 'rgba(255, 255, 255, 0.06)')
+  document.documentElement.setAttribute('data-theme', theme.id)
+  document.documentElement.dataset.themeMode = theme.mode
 }
 
 const applyBackground = (brand) => {
   const backgroundUrl = brand?.brandingBackgroundUrl
     || portalBranding.backgroundImageUrl
     || (brand?.brandingSourceDomain ? `https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1600&q=80&sig=${encodeURIComponent(brand.brandingSourceDomain)}` : '')
-  const backgroundPosition = portalBranding.backgroundImagePosition || 'center center'
-  const backgroundOpacity = Number.isFinite(portalBranding.backgroundImageOpacity)
-    ? portalBranding.backgroundImageOpacity
-    : 0.24
 
-  document.documentElement.style.setProperty('--portal-background-image', backgroundUrl ? `url('${backgroundUrl}')` : 'none')
-  document.documentElement.style.setProperty('--portal-background-position', backgroundPosition)
-  document.documentElement.style.setProperty('--portal-background-opacity', String(backgroundOpacity))
+  const root = document.documentElement
+  root.style.setProperty('--photo-image', backgroundUrl ? `url('${backgroundUrl}')` : 'none')
+  root.style.setProperty('--photo-position', portalBranding.backgroundImagePosition || 'center center')
+  // Photo strength is a theme concern: the scrim token veils the image by a
+  // fixed amount per theme, so text contrast never depends on which pixel of
+  // the photo happens to sit behind it.
 }
 
 const buildMessageChannels = ({ student, phase }) => {
@@ -1571,6 +1477,35 @@ const renderDialogLauncherCard = ({ widget }) => {
   `
 }
 
+// Theme picker. Each option previews its own palette using the registry
+// swatch (page ground / card surface / accent), so the choice is visible
+// rather than a word in a dropdown.
+const renderThemeSwatch = (theme, { showLabel = true } = {}) => `
+  <button
+    type="button"
+    class="theme-swatch ${state.themeId === theme.id ? 'selected' : ''}"
+    data-action="set-theme"
+    data-theme-id="${escapeHtml(theme.id)}"
+    role="radio"
+    aria-checked="${state.themeId === theme.id ? 'true' : 'false'}"
+    title="${escapeHtml(theme.description || theme.label)}"
+    aria-label="${escapeHtml(theme.label)} theme — ${escapeHtml(theme.description || '')}"
+    style="--sw-bg: ${theme.swatch[0]}; --sw-surface: ${theme.swatch[1]}; --sw-accent: ${theme.swatch[2]};"
+  >
+    <span class="theme-swatch-preview" aria-hidden="true">
+      <span class="theme-swatch-card"></span>
+      <span class="theme-swatch-accent"></span>
+    </span>
+    ${showLabel ? `<span class="theme-swatch-label">${escapeHtml(theme.label)}</span>` : ''}
+  </button>
+`
+
+const renderThemePicker = ({ compact = false } = {}) => `
+  <div class="theme-picker ${compact ? 'theme-picker-compact' : ''}" role="radiogroup" aria-label="Portal colour theme">
+    ${THEME_REGISTRY.map((theme) => renderThemeSwatch(theme, { showLabel: !compact })).join('')}
+  </div>
+`
+
 const iconSvg = (glyph) => {
   if (glyph === 'microphone') {
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V7a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3z"/><path d="M6 11a6 6 0 0 0 12 0"/><path d="M12 17v4M9 21h6"/></svg>'
@@ -2060,15 +1995,46 @@ const closeWidgetDialog = () => {
   state.widgetDialogOpen = false
 }
 
+// A brand override is an *override*: only write inline properties when the
+// student has actually chosen something other than the theme's own accent, and
+// remove them otherwise so the theme block in tokens.css stays authoritative.
+// index.html ships only the two default families. The brand editor's other
+// faces are fetched on demand, so picking one costs a request and the default
+// path costs none.
+const loadedBrandFonts = new Set(['IBM Plex Sans', 'Space Grotesk'])
+
+const loadBrandFont = (family = '') => {
+  if (!family || loadedBrandFonts.has(family)) {
+    return
+  }
+  loadedBrandFonts.add(family)
+  const link = document.createElement('link')
+  link.rel = 'stylesheet'
+  link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family).replace(/%20/g, '+')}:wght@400;500;600;700&display=swap`
+  document.head.append(link)
+}
+
 const cssForBrand = (brand) => {
-  document.documentElement.style.setProperty('--brand-accent', brand.accent)
-  document.documentElement.style.setProperty('--brand-accent-soft', brand.accentSoft)
-  document.documentElement.style.setProperty('--brand-panel-glow', brand.panelGlow)
-  document.documentElement.style.setProperty('--theme-bg-a', brand.bgA || getTheme().vars.bgA)
-  document.documentElement.style.setProperty('--theme-bg-b', brand.bgB || getTheme().vars.bgB)
-  document.documentElement.style.setProperty('--theme-bg-c', brand.bgC || getTheme().vars.bgC)
-  document.documentElement.style.setProperty('--brand-heading-font', `'${brand.headingFont}', sans-serif`)
-  document.documentElement.style.setProperty('--brand-body-font', `'${brand.bodyFont}', sans-serif`)
+  const root = document.documentElement
+  const accentTokens = ['--accent', '--accent-hover', '--on-accent', '--accent-soft', '--accent-contrast']
+  const themeAccent = getThemeAccent()
+  const hasCustomAccent = Boolean(brand.accent) && brand.accent.toLowerCase() !== themeAccent.toLowerCase()
+
+  if (hasCustomAccent) {
+    const isDark = getTheme().mode === 'dark'
+    root.style.setProperty('--accent', brand.accent)
+    root.style.setProperty('--accent-hover', `color-mix(in srgb, ${brand.accent} 82%, ${isDark ? '#ffffff' : '#000000'})`)
+    root.style.setProperty('--on-accent', readableOn(brand.accent))
+    root.style.setProperty('--accent-soft', `color-mix(in srgb, ${brand.accent} ${isDark ? '22%' : '12%'}, var(--surface-1))`)
+    root.style.setProperty('--accent-contrast', isDark ? `color-mix(in srgb, ${brand.accent} 70%, #ffffff)` : `color-mix(in srgb, ${brand.accent} 80%, #000000)`)
+  } else {
+    accentTokens.forEach((token) => root.style.removeProperty(token))
+  }
+
+  loadBrandFont(brand.headingFont)
+  loadBrandFont(brand.bodyFont)
+  root.style.setProperty('--font-heading', `'${brand.headingFont}', ui-sans-serif, system-ui, sans-serif`)
+  root.style.setProperty('--font-body', `'${brand.bodyFont}', ui-sans-serif, system-ui, sans-serif`)
 }
 
 const renderWidgetContent = ({
@@ -2370,16 +2336,15 @@ const renderWidgetContent = ({
             ${studentCandidates.map((user) => `<option value="${user.id}" ${user.id === student.id ? 'selected' : ''}>${user.name} · ${user.persona}</option>`).join('')}
           </select>
         </label>
-        <div class="field-row">
-          <label>
-            Accent color
-            <input type="color" data-control="accent" value="${toHex(brand.accent)}" />
-          </label>
-          <label>
-            Soft accent
-            <input type="color" data-control="accentSoft" value="${toHex(brand.accentSoft)}" />
-          </label>
-        </div>
+        <fieldset class="theme-fieldset">
+          <legend>Theme</legend>
+          ${renderThemePicker()}
+        </fieldset>
+        <label>
+          Accent colour
+          <input type="color" data-control="accent" value="${toHex(brand.accent)}" />
+        </label>
+        <p class="muted">Leave the accent on the theme's own colour to follow the theme. Soft fills, hover states and readable text on the accent are derived from it.</p>
         <label>
           Motto
           <input type="text" data-control="motto" value="${escapeHtml(brand.motto)}" />
@@ -3408,11 +3373,7 @@ const render = () => {
           <div class="chips">${roleTags.map((label) => `<span class="chip">${label}</span>`).join('')}</div>
         </div>
         <div class="hero-actions">
-          <label>
-            <select data-action="theme-switcher" aria-label="Portal color theme">
-              ${THEME_REGISTRY.map((item) => `<option value="${item.id}" ${state.themeId === item.id ? 'selected' : ''}>${item.label}</option>`).join('')}
-            </select>
-          </label>
+          ${renderThemePicker({ compact: true })}
           <button type="button" class="top-action-pill" data-action="open-safety" aria-label="Open campus safety options">
             <span class="icon-glyph">${iconSvg('shield')}</span>
             <span>Safety</span>
@@ -3636,10 +3597,13 @@ const render = () => {
   bind()
 }
 
+// Normalises whatever the brand profile holds into the #rrggbb that
+// <input type="color"> requires. Falls back to the theme's own accent rather
+// than an unrelated literal.
 const toHex = (cssColor) => {
   const context = document.createElement('canvas').getContext('2d')
   if (!context) {
-    return '#0ea5a6'
+    return getThemeAccent()
   }
   context.fillStyle = cssColor
   const normalized = context.fillStyle
@@ -3653,7 +3617,7 @@ const toHex = (cssColor) => {
     const channels = rgbMatch.slice(1).map((value) => Number.parseInt(value, 10).toString(16).padStart(2, '0'))
     return `#${channels.join('')}`
   }
-  return '#0ea5a6'
+  return getThemeAccent()
 }
 
 const bind = () => {
@@ -4770,10 +4734,16 @@ const bind = () => {
     })
   })
 
-  document.querySelector('[data-action="theme-switcher"]')?.addEventListener('change', (event) => {
-    state.themeId = event.target.value
-    writeTheme()
-    render()
+  document.querySelectorAll('[data-action="set-theme"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const nextThemeId = button.dataset.themeId
+      if (!nextThemeId || nextThemeId === state.themeId) {
+        return
+      }
+      state.themeId = nextThemeId
+      writeTheme()
+      render()
+    })
   })
 
   const homeScreen = document.querySelector('[data-home-screen]')
