@@ -190,9 +190,12 @@ import { fileURLToPath } from 'node:url'
 import portalBranding from './portal-branding.json' with { type: 'json' }
 
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '')
-const tokensCss = stripComments(readFileSync(fileURLToPath(new URL('./tokens.css', import.meta.url)), 'utf8'))
+// tokens.css moved to @highered/shared-personalization, which owns the token
+// contract; these tests still assert the registry agrees with it.
+const tokensCss = stripComments(readFileSync(
+  fileURLToPath(new URL('../../shared-personalization/src/tokens.css', import.meta.url)), 'utf8'))
 
-test('every registered theme has a token block in tokens.css', () => {
+test('every registered theme has a token block in the shared tokens', () => {
   for (const theme of THEME_REGISTRY) {
     assert.ok(
       tokensCss.includes(`[data-theme='${theme.id}']`),
@@ -201,7 +204,7 @@ test('every registered theme has a token block in tokens.css', () => {
   }
 })
 
-test('every theme block in tokens.css is a registered theme', () => {
+test('every theme block in the shared tokens is a registered theme', () => {
   const declared = [...tokensCss.matchAll(/\[data-theme='([a-z-]+)'\]/g)].map((m) => m[1])
   for (const id of new Set(declared)) {
     assert.ok(
@@ -289,7 +292,7 @@ test('spacing uses the scale, not ad-hoc values', () => {
 })
 
 test('the type, radius and space scales are the only ones', () => {
-  const tokens = stripComments(readFileSync(fileURLToPath(new URL('./tokens.css', import.meta.url)), 'utf8'))
+  const tokens = tokensCss
   const scaleOf = (prefix) => [...tokens.matchAll(new RegExp(`(--${prefix}-[a-z0-9-]+)\\s*:`, 'g'))]
     .map((m) => m[1])
   const unique = (list) => [...new Set(list)]

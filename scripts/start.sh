@@ -8,7 +8,7 @@ PID_FILE="$RUN_DIR/highered-vite.pid"
 LOG_FILE="$RUN_DIR/highered-vite.log"
 STAMP_FILE="$RUN_DIR/deps-installed.stamp"
 HOST="${HOST:-127.0.0.1}"
-PORT="${PORT:-4173}"
+PORT="${PORT:-4170}"
 
 cleanup_pid_tree() {
   local target_pid="${1:-}"

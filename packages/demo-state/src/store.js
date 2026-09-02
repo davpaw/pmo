@@ -1,0 +1,156 @@
+/**
+ * The shared demo store.
+ *
+ * There is no backend in this repo — every surface persists to its own
+ * localStorage namespace, so an action taken in one is invisible to the others.
+ * That is fine for four independent prototypes and fatal for a demo, because
+ * every compelling higher-ed story is a hand-off.
+ *
+ * This is one namespaced key, one schema, plus a BroadcastChannel so surfaces
+ * open at the same time update live. Reads go through selectors and writes
+ * through named actions, so the storage layer can be swapped for HTTP later
+ * without touching a caller.
+ */
+
+export const STORE_KEY = 'highered-demo-state-v1'
+export const STORE_VERSION = 1
+const CHANNEL_NAME = 'highered-demo-state'
+
+/** @typedef {{ status?: Record<string, unknown>, registrationPlanId?: string, submittedAt?: string }} StudentOverride */
+
+export const emptyState = () => ({
+  version: STORE_VERSION,
+  scenario: null,
+  /** Per-student overrides merged over the sample data by each surface. */
+  students: {},
+  /** Messages published by campus-life, read by the student portal feed. */
+  campusMessages: [],
+  /** Course rosters, keyed by course code, written when a student registers. */
+  rosters: {},
+  /** Append-only trace of what happened, so a demo can show the hand-off. */
+  events: [],
+})
+
+const hasStorage = () => {
+  try {
+    return typeof globalThis.localStorage !== 'undefined'
+  } catch {
+    return false
+  }
+}
+
+/** Coerce anything read from storage into a valid state object. */
+export const normalizeState = (raw) => {
+  const base = emptyState()
+  if (!raw || typeof raw !== 'object') {
+    return base
+  }
+  return {
+    ...base,
+    scenario: typeof raw.scenario === 'string' ? raw.scenario : null,
+    students: raw.students && typeof raw.students === 'object' ? raw.students : {},
+    campusMessages: Array.isArray(raw.campusMessages) ? raw.campusMessages : [],
+    rosters: raw.rosters && typeof raw.rosters === 'object' ? raw.rosters : {},
+    events: Array.isArray(raw.events) ? raw.events.slice(-100) : [],
+  }
+}
+
+export const readState = () => {
+  if (!hasStorage()) return emptyState()
+  try {
+    const stored = globalThis.localStorage.getItem(STORE_KEY)
+    if (!stored) return emptyState()
+    const parsed = JSON.parse(stored)
+    // a state written by an older schema is discarded rather than guessed at
+    if (parsed?.version !== STORE_VERSION) return emptyState()
+    return normalizeState(parsed)
+  } catch {
+    return emptyState()
+  }
+}
+
+let channel = null
+const getChannel = () => {
+  if (channel !== null) return channel
+  try {
+    if (typeof globalThis.BroadcastChannel !== 'function') {
+      channel = false
+      return channel
+    }
+    const bus = new globalThis.BroadcastChannel(CHANNEL_NAME)
+    // Node's BroadcastChannel holds the event loop open, which would hang any
+    // test process that touches the store. Browsers have no unref.
+    if (typeof bus.unref === 'function') bus.unref()
+    channel = bus
+  } catch {
+    channel = false
+  }
+  return channel
+}
+
+export const writeState = (next) => {
+  const state = normalizeState(next)
+  if (hasStorage()) {
+    try {
+      globalThis.localStorage.setItem(STORE_KEY, JSON.stringify(state))
+    } catch {
+      // a full or blocked store must not take the demo down
+    }
+  }
+  const bus = getChannel()
+  if (bus) {
+    try {
+      bus.postMessage({ type: 'demo-state', state })
+    } catch {
+      // a closed channel is not fatal
+    }
+  }
+  return state
+}
+
+/**
+ * Apply a change and record what it was, so the demo can show the hand-off
+ * rather than asserting it happened.
+ *
+ * @param {(state: ReturnType<emptyState>) => ReturnType<emptyState>} change
+ * @param {{ type: string, detail?: string }} [event]
+ */
+export const update = (change, event) => {
+  const current = readState()
+  const next = normalizeState(change(structuredClone(current)))
+  if (event?.type) {
+    next.events = [
+      ...next.events,
+      { type: event.type, detail: event.detail || '', at: new Date().toISOString() },
+    ].slice(-100)
+  }
+  return writeState(next)
+}
+
+/**
+ * Observe changes from this tab and from any other surface.
+ *
+ * @param {(state: ReturnType<emptyState>) => void} listener
+ * @returns {() => void} unsubscribe
+ */
+export const subscribe = (listener) => {
+  const onMessage = (event) => {
+    if (event?.data?.type === 'demo-state') listener(normalizeState(event.data.state))
+  }
+  const onStorage = (event) => {
+    if (event.key === STORE_KEY) listener(readState())
+  }
+  const bus = getChannel()
+  if (bus) bus.addEventListener('message', onMessage)
+  if (typeof globalThis.addEventListener === 'function') {
+    globalThis.addEventListener('storage', onStorage)
+  }
+  return () => {
+    if (bus) bus.removeEventListener('message', onMessage)
+    if (typeof globalThis.removeEventListener === 'function') {
+      globalThis.removeEventListener('storage', onStorage)
+    }
+  }
+}
+
+export const clearState = () => writeState(emptyState())

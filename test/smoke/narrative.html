@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>narrative walk</title>
+<style>html,body{margin:0;font:12px monospace}iframe{width:640px;height:420px;border:1px solid #ccc}</style>
+<pre id="result">PENDING</pre>
+<iframe id="portal"></iframe>
+<iframe id="shell"></iframe>
+<script type="module">
+/**
+ * Walk narrative B across two surfaces at once and report what each shows.
+ *
+ * This is the test that matters most for the demo: it proves the hand-off is
+ * real rather than asserted. It only works because every surface is served
+ * from one origin — localStorage and BroadcastChannel are origin-scoped.
+ */
+import {
+  loadScenario, acceptOfferAndMatriculate, confirmAid, selectRegistrationPlan,
+  submitRegistration, startTerm, publishCampusMessages, resetScenario,
+} from './demo-state.js'
+
+const beats = []
+const portal = document.getElementById('portal')
+const shell = document.getElementById('shell')
+const textOf = (frame) => (frame.contentDocument?.body?.innerText || '').replace(/\s+/g, ' ')
+
+const portalStage = (text) =>
+  /You are enrolled/.test(text) ? 'enrolled'
+    : /schedule is confirmed/.test(text) ? 'registered'
+      : /Next class/.test(text) ? 'quiet'
+        : 'unknown'
+
+const record = async (name, act) => {
+  if (act) act()
+  await new Promise((resolve) => setTimeout(resolve, 900))
+  const portalText = textOf(portal)
+  const shellText = textOf(shell)
+  beats.push({
+    beat: name,
+    portalStage: portalStage(portalText),
+    shellRosterHasStudent: /CHEM-201: 1/.test(shellText),
+    shellTraceEvents: (shellText.match(/enrollment\.accepted|aid\.confirmed|registration\.submitted|term\.started|campus\.published/g) || []).length,
+    portalNodes: portal.contentDocument.querySelectorAll('.portal-shell *').length,
+  })
+}
+
+let ready = 0
+const start = async () => {
+  if (++ready < 2) return
+  await new Promise((resolve) => setTimeout(resolve, 1800))
+  try {
+    resetScenario()
+    await record('seed', () => loadScenario('narrative-b'))
+    await record('accept', () => acceptOfferAndMatriculate('enrollee', { name: 'Mateo' }))
+    await record('aid', () => confirmAid('enrollee', { name: 'Mateo' }))
+    await record('plan', () => selectRegistrationPlan('enrollee', 'plan-b', { name: 'Mateo' }))
+    await record('submit', () => submitRegistration('enrollee', { name: 'Mateo Brooks', planId: 'plan-b', courses: ['CHEM-201'] }))
+    await record('term', () => startTerm('enrollee', { name: 'Mateo' }))
+    await record('publish', () => publishCampusMessages([
+      { id: 'm1', title: 'Welcome Mixer', body: 'Friday 6pm', status: 'approved', endDate: '2099-01-01' },
+      { id: 'm2', title: 'Unapproved draft', body: 'never', status: 'pending_admin', endDate: '2099-01-01' },
+    ]))
+    const portalText = textOf(portal)
+    document.getElementById('result').textContent = JSON.stringify({
+      beats,
+      unapprovedLeaked: /Unapproved draft/.test(portalText),
+    })
+  } catch (error) {
+    document.getElementById('result').textContent = JSON.stringify({ probeError: String(error) })
+  }
+}
+
+portal.addEventListener('load', start)
+shell.addEventListener('load', start)
+portal.src = '/portal/'
+shell.src = '/'
+</script>

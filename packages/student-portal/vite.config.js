@@ -5,6 +5,11 @@ import { fileURLToPath } from 'url'
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
 
 export default defineConfig({
+  // Served from one origin under this path by scripts/serve-demo.mjs.
+  // localStorage and BroadcastChannel are origin-scoped, and a port is part of
+  // the origin — running the surfaces on separate ports meant they shared
+  // nothing, so cross-surface state was impossible.
+  base: '/portal/',
   root: __dirname,
   publicDir: resolve(__dirname, 'public'),
   build: {
@@ -27,7 +32,9 @@ export default defineConfig({
     extensions: ['.js', '.ts', '.jsx', '.tsx', '.json'],
   },
   server: {
-    port: 3000,
+    // pinned for the multi-surface demo; see docs/MVP-DEMO-PLAN.md
+    port: 5171,
+    strictPort: true,
     open: true,
     hmr: {
       overlay: true,
@@ -35,7 +42,8 @@ export default defineConfig({
     },
   },
   preview: {
-    port: 4173,
+    port: 4171,
+    strictPort: true,
   },
   css: {
     devSourcemap: true,

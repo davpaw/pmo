@@ -6,7 +6,8 @@
   "description": "Shared theme, accessibility, and personalization defaults for HigherEd modules.",
   "main": "./src/index.js",
   "exports": {
-    ".": "./src/index.js"
+    ".": "./src/index.js",
+    "./tokens.css": "./src/tokens.css"
   },
   "license": "UNLICENSED",
   "sideEffects": false,

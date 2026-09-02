@@ -1,4 +1,4 @@
-import './tokens.css'
+import '@highered/shared-personalization/tokens.css'
 import './style.css'
 import './responsive.css'
 import portalBranding from './portal-branding.json'
@@ -24,6 +24,13 @@ import { buildDormSelectionModel } from './dorm-selection.js'
 import { buildMockStudentScheduleOptions, buildSampleStudentAIRouterPayload, deriveAIRouterTaskForStudent } from '../../../src/integrations/ai-router-client.js'
 import { buildJiraIssuePayload, getJiraRuntimeConfig } from '../../../src/integrations/jira-client.js'
 import { buildPortalLifecycleStatus } from './lifecycle-status.js'
+import {
+  applyStudentOverride,
+  getCampusMessages,
+  getStudentOverride,
+  readState as readDemoState,
+  subscribe as subscribeDemoState,
+} from '@highered/demo-state'
 import { STUDENT_LIFECYCLE_STATE_MODEL } from '../../../src/contracts/student-lifecycle.js'
 import {
   BRANDING_SOURCE_PRESETS,
@@ -573,8 +580,13 @@ const answerQuestionWithContext = ({ question, student, phase, aiPayload }) => {
   return `Contextual answer (${PHASE_LABELS[phase]}): prioritize blockers first (holds, waitlist, tasks), then execute the top student action. Suggested action lane: ${nextActions[0] || 'general guidance'}.`
 }
 
+// Overrides from @highered/demo-state are merged over the sample record, so a
+// stage advanced on another surface is reflected here. The lifecycle stage
+// itself is still derived by the contract from these status flags — nothing
+// stores a stage.
 const getStudent = () => {
-  return studentCandidates.find((student) => student.id === state.studentId) || defaultStudent
+  const base = studentCandidates.find((student) => student.id === state.studentId) || defaultStudent
+  return applyStudentOverride(base)
 }
 
 const getBrand = () => {
@@ -774,6 +786,10 @@ const applyBackground = (brand) => {
 const buildMessageChannels = ({ student, phase }) => {
   const waitlist = Number(student.status?.waitlistOffers || 0)
   const tasks = Number(student.status?.openTasks || 0)
+  // Real messages published by campus-life after Portal Admin approval. The
+  // feed used to be entirely synthetic, so nothing an author wrote could ever
+  // reach a student — the two surfaces had no connection at all.
+  const campusMessages = getCampusMessages()
 
   return [
     {
@@ -805,6 +821,15 @@ const buildMessageChannels = ({ student, phase }) => {
       label: 'Clubs',
       unread: tasks > 1 ? 2 : 1,
       detail: 'Club announcements, event reminders, and invites.',
+    },,
+    {
+      id: 'campus-life',
+      label: 'Campus life',
+      unread: campusMessages.length,
+      detail: campusMessages.length
+        ? `${campusMessages.length} approved campus update${campusMessages.length === 1 ? '' : 's'} published for students.`
+        : 'Campus updates appear here once Portal Admin approves them.',
+      messages: campusMessages,
     },
   ]
 }
@@ -832,21 +857,28 @@ const buildMessageInboxRows = ({ student, phase }) => {
         'financial-aid': 'Action required for aid status',
         athletics: 'Game day and campus activities',
         clubs: 'New event and membership update',
+        'campus-life': 'Campus update',
       }[channel.id] || channel.label
 
-      const preview = channel.detail
+      // A real published message carries its own subject and body; the
+      // synthetic channels fall back to their static description.
+      const published = channel.messages?.[0]
+      const preview = published ? published.body : channel.detail
       const sentAt = timeLabels[index % timeLabels.length]
 
       return {
         id: channel.id,
         source: channel.label,
-        subject,
+        subject: published ? published.title : subject,
         preview,
         sentAt,
         unread,
         isNew: unread > 0,
         urgent,
-        priority: (unread > 0 ? 3 : 0) + (urgent ? 2 : 0) + (channel.id === 'financial-aid' ? 1 : 0),
+        priority: (unread > 0 ? 3 : 0) + (urgent ? 2 : 0)
+          + (channel.id === 'financial-aid' ? 1 : 0)
+          // a real published message outranks synthetic filler
+          + (published ? 4 : 0),
       }
     })
     .sort((left, right) => right.priority - left.priority || right.unread - left.unread || Number(right.urgent) - Number(left.urgent))
@@ -1548,7 +1580,11 @@ const getClassLocation = (course = '') => {
 }
 
 const buildNextClassSnapshot = ({ student, phase, schedulePreferences }) => {
-  const selectedPlanId = state.registrationPlanProfiles[student.id]?.selectedPlanId || ''
+  // A plan submitted from the registrar surface wins over a local draft: it is
+  // the one the student actually registered for.
+  const selectedPlanId = getStudentOverride(student.id).registrationPlanId
+    || state.registrationPlanProfiles[student.id]?.selectedPlanId
+    || ''
   const mobility = buildCampusMobilitySnapshot({ student, phase, schedulePreferences, selectedPlanId })
   const calendar = buildCalendarModel(mobility.scheduleOptions)
   const ranked = calendar.parsed
@@ -3219,10 +3255,19 @@ const render = () => {
         </div>
         <div class="icon-grid" data-drop-zone="icons">
           ${(() => {
-            const regularWidgets = homeIconWidgets.filter((widget) => getWidgetBadge(widget.id, { student, priorityCards, phaseQuestions }) === 0)
+            // getWidgetSurfaceBuckets routes *badged* widgets into this bucket
+            // so they surface. This used to filter them straight back out
+            // (`badge === 0`), which meant a widget needing attention was the
+            // one guaranteed not to be shown — the inverse of the intent.
+            // Badged first, so the thing needing action leads.
+            const withBadges = homeIconWidgets
+              .map((widget) => ({
+                widget,
+                badge: getWidgetBadge(widget.id, { student, priorityCards, phaseQuestions }),
+              }))
+              .sort((left, right) => right.badge - left.badge)
 
-            return regularWidgets.map((widget) => {
-              const badge = getWidgetBadge(widget.id, { student, priorityCards, phaseQuestions })
+            return withBadges.map(({ widget, badge }) => {
               return `
                 <button type="button" class="app-icon" data-action="open-widget" data-widget-id="${widget.id}" data-drag-widget-id="${widget.id}" draggable="true" style="--widget-edge-color: ${getWidgetAccentColor(widget.id)};">
                   <span class="icon-tile"><span class="icon-glyph">${iconSvg(widget.glyph)}</span>${iconBadge(badge)}</span>
@@ -4603,3 +4648,9 @@ preloadWidgets(essentialWidgets)
   .catch(error => console.warn('Widget preloading failed:', error))
 
 render()
+
+// Re-render when another surface changes shared state, so a hand-off is visible
+// without a reload — a registrar submitting a schedule shows up here live.
+subscribeDemoState(() => {
+  render()
+})

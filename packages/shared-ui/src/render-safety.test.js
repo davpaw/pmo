@@ -20,6 +20,8 @@ const PACKAGES_DIR = fileURLToPath(new URL('../..', import.meta.url))
 
 const WEB_SURFACES = ['campus-life', 'file-ingestion-manager', 'student-portal']
 
+const REPO = fileURLToPath(new URL('../../..', import.meta.url))
+
 const sourcesOf = (pkg) => {
   const dir = join(PACKAGES_DIR, pkg, 'src')
   if (!existsSync(dir)) return []
@@ -171,3 +173,56 @@ test('file ingestion bounds every upload before decompressing or parsing', async
   assert.ok(main.indexOf('maxArchiveBytes') < main.indexOf('JSZip.loadAsync'),
     'the archive size limit must be checked before JSZip.loadAsync buffers the file')
 })
+
+
+test('the opening portal escapes every untrusted field it puts into markup', () => {
+  // src/main.js renders ~2,100 interpolations from a single innerHTML with
+  // per-value escaping. Seven fields were proven to execute injected markup
+  // from stored state before this was fixed; this keeps the escaping
+  // exhaustive as the file grows.
+  const src = readFileSync(join(REPO, 'src', 'main.js'), 'utf8')
+
+  // Receivers whose values originate in user input and are persisted to
+  // localStorage. Config objects loaded from portal-data.js are trusted.
+  const UNTRUSTED_RECEIVERS = [
+    'gradebookState', 'studentPortalState', 'catalogWorkbenchState', 'friendAiState',
+    'recruitingState', 'recruitingWorkbenchState', 'lifecycleSimulationState',
+    'aidState', 'currentStudentState', 'finalizedState', 'customThemeState',
+    'activeStudent',
+  ]
+  // Fields that carry free text a user typed or pasted.
+  const UNTRUSTED_FIELDS = [
+    'teacherName', 'className', 'assignment', 'section', 'rosterText', 'ocrText',
+    'studentSearch', 'comment', 'importStatus', 'finalizedBy', 'grade', 'note',
+    'queryText', 'activeQuestion', 'memoryDraft', 'lastSummary',
+    'escalationStatus', 'escalationChannel', 'name',
+  ]
+
+  const pattern = new RegExp(
+    '\\$\\{\\s*(' + UNTRUSTED_RECEIVERS.join('|') + ')\\.('
+    + UNTRUSTED_FIELDS.join('|') + ')\\b([^{}]*)\\}',
+    'g'
+  )
+
+  const offenders = []
+  for (const match of src.matchAll(pattern)) {
+    if (/escapeHtml\(/.test(match[0])) continue
+    // `${state.field === x ? 'a' : 'b'}` outputs a literal, not the field, so
+    // the value never reaches markup and needs no escaping.
+    const tail = match[3] || ''
+    if (/^\s*(===|!==|==|!=)/.test(tail)) continue
+    const line = src.slice(0, match.index).split('\n').length
+    offenders.push(`src/main.js:${line}  ${match[0].replace(/\s+/g, ' ').slice(0, 90)}`)
+  }
+  assert.deepEqual(offenders, [],
+    'unescaped untrusted field in the opening portal:\n' + offenders.join('\n'))
+})
+
+/*
+ * A static check for `.map((x) => ... index ...)` was tried here and removed:
+ * a regex cannot tell where a callback body ends, so it produced 56 false
+ * positives by reading into unrelated code. The real guard is empirical —
+ * `smoke: every route the opening portal advertises renders` in
+ * test/smoke.test.js loads all 78 routes and fails if one renders nothing,
+ * which is how the original bug would have been caught.
+ */

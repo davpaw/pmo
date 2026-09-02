@@ -63,6 +63,17 @@ export const STUDENT_LIFECYCLE_STATES = Object.freeze([
     nextAllowed: ['registered'],
     defaultReadiness: ['recorded_active_term'],
   },
+  {
+    id: 'denied',
+    label: 'Denied',
+    owner: 'Admissions',
+    summary: 'Application was reviewed and not admitted for the requested term.',
+    // Terminal and off the forward path: a denial does not progress toward a
+    // term, so it is deliberately absent from orderedStages. Reapplying starts
+    // a new cycle at prospect.
+    nextAllowed: ['prospect'],
+    defaultReadiness: ['decision_issued'],
+  },
 ])
 
 export const STUDENT_LIFECYCLE_WORKFLOW_TYPES = Object.freeze({
@@ -117,7 +128,10 @@ export const STUDENT_LIFECYCLE_STATE_MODEL = Object.freeze({
   version: '2026-08-31',
   states: STUDENT_LIFECYCLE_STATES,
   workflowTypes: STUDENT_LIFECYCLE_WORKFLOW_TYPES,
+  // The forward progression only. States that are valid but not part of it are
+  // listed in terminalStages, so code can tell "not yet there" from "off-path".
   orderedStages: ['prospect', 'applicant', 'more_info_needed', 'admitted', 'waitlisted', 'enrolled', 'registered', 'active_student'],
+  terminalStages: ['denied'],
   transitionRules: [
     'Prospect -> Applicant when the student submits an application or self-initiates an inquiry that qualifies for admissions processing.',
     'Applicant -> More info needed when a required asset, transcript, test score, or required detail is missing or under review.',
@@ -126,6 +140,7 @@ export const STUDENT_LIFECYCLE_STATE_MODEL = Object.freeze({
     'Admitted -> Enrolled after the student accepts the offer and completes matriculation readiness checks.',
     'Enrolled -> Registered after the term schedule is validated, holds are cleared, and the registration plan is submitted.',
     'Registered -> Active student after classes start and the student becomes part of the live academic record.',
+    'Applicant -> Denied when a completed file does not pass admissions rules; reapplying starts a new cycle at prospect.',
   ],
   readinessChecks: {
     application_submitted: 'Application or interest form has been submitted and routed to admissions.',
@@ -135,6 +150,7 @@ export const STUDENT_LIFECYCLE_STATE_MODEL = Object.freeze({
     term_schedule_confirmed: 'Registration submission is accepted and the schedule is active for the term.',
     recorded_active_term: 'The student has a recorded active term and can access academic/support services.',
     program_interest_confirmed: 'Program fit and next-step interest have been confirmed for a guided inquiry or recruitment cycle.',
+    decision_issued: 'An admissions decision has been issued and communicated to the student.',
     waitlist_decision_pending: 'The student is on a waitlist or hold path pending a later decision or seat offer.',
   },
   holdPolicy: [
@@ -272,7 +288,12 @@ export const buildStudentLifecycleState = ({
     lifecycleStage = 'more_info_needed'
   }
 
-  if (hasActiveTerm && lifecycleStage !== 'registered') {
+  // Classes have started. This used to read `lifecycleStage !== 'registered'`,
+  // which contradicted the contract in both directions: it blocked the one
+  // documented transition into this stage ("Registered -> Active student after
+  // classes start"), while promoting any *other* stage — a prospect with a
+  // stray activeTerm flag included — straight to active_student.
+  if (hasActiveTerm && ['enrolled', 'registered'].includes(lifecycleStage)) {
     lifecycleStage = 'active_student'
   }
 

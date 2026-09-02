@@ -1,0 +1,124 @@
+#!/usr/bin/env node
+/**
+ * Serve every HigherEd surface from ONE origin.
+ *
+ * This exists for a specific reason: localStorage and BroadcastChannel are
+ * scoped to an origin, and a port is part of an origin. Running the four
+ * surfaces on 4170-4173 meant they could share nothing — reading another
+ * surface's storage threw SecurityError — so cross-surface state was
+ * impossible and neither demo narrative could show a hand-off.
+ *
+ * Mounted under one port, @highered/demo-state works: an action on one surface
+ * is visible on the others, live.
+ *
+ *   node scripts/serve-demo.mjs [--port 4180]
+ *
+ * Each app is built with a matching `base` so its asset URLs resolve here.
+ */
+
+import { createServer } from 'node:http'
+import { readFile, stat } from 'node:fs/promises'
+import { join, extname, normalize } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const REPO = fileURLToPath(new URL('..', import.meta.url))
+
+/** Longest prefix wins, so /portal/ is matched before /. */
+const MOUNTS = [
+  { prefix: '/portal/', dist: 'packages/student-portal/dist', label: 'Student portal' },
+  { prefix: '/campus/', dist: 'packages/campus-life/dist', label: 'Campus Life' },
+  { prefix: '/ingest/', dist: 'packages/file-ingestion-manager/dist', label: 'File ingestion' },
+  { prefix: '/', dist: 'dist', label: 'Opening portal' },
+].sort((a, b) => b.prefix.length - a.prefix.length)
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.map': 'application/json; charset=utf-8',
+  '.pdf': 'application/pdf',
+  '.csv': 'text/csv; charset=utf-8',
+  '.tsv': 'text/tab-separated-values; charset=utf-8',
+}
+
+const portFromArgv = () => {
+  const index = process.argv.indexOf('--port')
+  const value = index >= 0 ? Number(process.argv[index + 1]) : Number(process.env.PORT)
+  return Number.isInteger(value) && value > 0 ? value : 4180
+}
+
+const resolveFile = async (pathname) => {
+  const mount = MOUNTS.find((entry) => pathname.startsWith(entry.prefix))
+  if (!mount) return null
+
+  let relative = pathname.slice(mount.prefix.length) || 'index.html'
+  if (relative.endsWith('/')) relative += 'index.html'
+
+  // reject any traversal before it touches the filesystem
+  const safe = normalize(relative).replace(/^(\.\.[/\\])+/, '')
+  if (safe.startsWith('..') || safe.includes('\0')) return null
+
+  const full = join(REPO, mount.dist, safe)
+  if (!full.startsWith(join(REPO, mount.dist))) return null
+
+  try {
+    const info = await stat(full)
+    if (info.isDirectory()) {
+      return resolveFile(`${pathname.replace(/\/?$/, '/')}index.html`)
+    }
+    return full
+  } catch {
+    // a client-side route: fall back to that mount's index.html
+    const fallback = join(REPO, mount.dist, 'index.html')
+    try {
+      await stat(fallback)
+      return fallback
+    } catch {
+      return null
+    }
+  }
+}
+
+const server = createServer(async (request, response) => {
+  const url = new URL(request.url, 'http://localhost')
+  const file = await resolveFile(decodeURIComponent(url.pathname))
+
+  if (!file) {
+    response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
+    response.end('Not found')
+    return
+  }
+
+  try {
+    const body = await readFile(file)
+    response.writeHead(200, {
+      'content-type': MIME[extname(file)] || 'application/octet-stream',
+      // a demo should never serve a stale bundle after a rebuild
+      'cache-control': 'no-store',
+    })
+    response.end(body)
+  } catch (error) {
+    response.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' })
+    response.end(`Failed to read ${file}: ${error.message}`)
+  }
+})
+
+const port = portFromArgv()
+server.listen(port, '127.0.0.1', () => {
+  const base = `http://127.0.0.1:${port}`
+  process.stdout.write('\nHigherEd demo — one origin, shared state\n\n')
+  for (const mount of [...MOUNTS].reverse()) {
+    process.stdout.write(`  ${mount.label.padEnd(16)} ${base}${mount.prefix}\n`)
+  }
+  process.stdout.write('\n  Ctrl+C to stop\n\n')
+})

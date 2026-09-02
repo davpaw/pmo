@@ -1,5 +1,20 @@
 import './style.css'
 import {
+  SCENARIOS,
+  acceptOfferAndMatriculate,
+  applyStudentOverride,
+  confirmAid,
+  getEvents,
+  getRosters,
+  loadScenario,
+  readState as readDemoState,
+  resetScenario,
+  selectRegistrationPlan,
+  startTerm,
+  submitRegistration,
+  subscribe as subscribeDemoState,
+} from '@highered/demo-state'
+import {
   GRADEBOOK_SOURCE_OPTIONS,
   buildDemoGradeSourceRows,
   buildGradeCompletionMessage,
@@ -1730,7 +1745,7 @@ const appendGradebookAuditEntry = (state = {}, entry = {}) => {
     lockHistory: [
       ...existing,
       {
-        id: String(entry.id || `${entry.action || 'event'}-${Date.now()}`),
+        id: String(entry.id || `${escapeHtml(entry.action || 'event')}-${Date.now()}`),
         action: String(entry.action || '').trim().toLowerCase(),
         timestamp: String(entry.timestamp || new Date().toISOString()).trim(),
         actor: String(entry.actor || '').trim() || 'Unknown',
@@ -2325,9 +2340,18 @@ const buildRecruitingWorkbenchViewModel = (user) => {
     id: slugifyLabel(tile.label),
   }))
   const selectedMapRegion = mapTiles.find((tile) => tile.id === workbenchState.selectedMapRegion) || mapTiles[0]
+  // Hoisted because routingSuggestions below needs it, and it cannot reference
+  // selectedRegionDetail from inside the object literal that defines it. It
+  // previously read selectedMapRegion.recruiterOwner, which never existed —
+  // the resulting TypeError left the whole recruiting workspace blank.
+  const selectedRecruiterOwner = selectedMapRegion.intensity === 'high'
+    ? 'Metro recruiting pod'
+    : selectedMapRegion.intensity === 'medium'
+      ? 'Regional recruiter'
+      : 'Specialty follow-up pod'
   const selectedRegionDetail = {
     label: selectedMapRegion.label,
-    recruiterOwner: selectedMapRegion.intensity === 'high' ? 'Metro recruiting pod' : selectedMapRegion.intensity === 'medium' ? 'Regional recruiter' : 'Specialty follow-up pod',
+    recruiterOwner: selectedRecruiterOwner,
     alumniOwner: selectedMapRegion.label === 'International' ? 'Virtual alumni ambassador team' : 'Nearby alumni interview team',
     territorySummary: selectedMapRegion.note,
     metrics: [
@@ -2357,7 +2381,7 @@ const buildRecruitingWorkbenchViewModel = (user) => {
       },
     ],
     routingSuggestions: [
-      `Assign ${selectedMapRegion.label} to ${selectedMapRegion.recruiterOwner.toLowerCase()} with ${meetingMode.label.toLowerCase()} outreach.`,
+      `Assign ${selectedMapRegion.label} to ${selectedRecruiterOwner.toLowerCase()} with ${meetingMode.label.toLowerCase()} outreach.`,
       selectedMapRegion.label === 'International'
         ? 'Keep travel disabled and route meetings into visa-aware virtual follow-up.'
         : 'Offer in-person meetings first where alumni coverage and visit density are strong.',
@@ -3282,7 +3306,12 @@ const resetScheduleEditOverride = (userId) => {
 }
 
 const getActiveUser = () => {
-  return mergeUserScheduleEdits(mergeUserSchedulePreferences(getUserById(activeScenarioId)))
+  // applyStudentOverride merges @highered/demo-state last, so a stage advanced
+  // on any surface is reflected here. The lifecycle stage is still derived by
+  // the contract from these flags — nothing stores a stage.
+  return applyStudentOverride(
+    mergeUserScheduleEdits(mergeUserSchedulePreferences(getUserById(activeScenarioId)))
+  )
 }
 
 const readCatalogWorkbenchOverrides = () => {
@@ -3615,6 +3644,92 @@ const scenarioOptions = sampleUsers
   .map((user) => `<option value="${user.id}">${user.persona}</option>`)
   .join('')
 
+
+/**
+ * Demo control bar.
+ *
+ * A demo has to start identically every time and has to be recoverable when
+ * something goes sideways mid-story. This gives the driver a scenario picker,
+ * the beats of the active narrative as buttons, a reset, and a visible trace of
+ * what has happened so the audience can see the hand-off rather than take it on
+ * trust.
+ */
+const NARRATIVE_B_BEATS = [
+  { id: 'accept', label: '1 · Accept + matriculate', action: (id, name) => acceptOfferAndMatriculate(id, { name }) },
+  { id: 'aid', label: '2 · Aid confirmed', action: (id, name) => confirmAid(id, { name }) },
+  { id: 'plan', label: '3 · Select schedule', action: (id, name) => selectRegistrationPlan(id, 'plan-b', { name }) },
+  { id: 'submit', label: '4 · Submit registration', action: (id, name) => submitRegistration(id, { name, planId: 'plan-b', courses: ['CHEM-201', 'MATH-140'] }) },
+  { id: 'term', label: '5 · Term starts', action: (id, name) => startTerm(id, { name }) },
+]
+
+const renderDemoBar = () => {
+  const demo = readDemoState()
+  const active = SCENARIOS.find((scenario) => scenario.id === demo.scenario) || null
+  const events = getEvents(demo).slice(-4).reverse()
+  const rosters = getRosters(demo)
+  const rosterSummary = Object.entries(rosters)
+    .map(([course, roster]) => `${course}: ${roster.length}`)
+    .join(' · ')
+
+  return `
+    <section class="demo-bar" aria-label="Demo controls">
+      <div class="demo-bar-row">
+        <span class="demo-bar-label">Demo</span>
+        <select data-demo-action="load-scenario" aria-label="Demo scenario">
+          <option value="">No scenario</option>
+          ${SCENARIOS.map((scenario) => `
+            <option value="${scenario.id}" ${demo.scenario === scenario.id ? 'selected' : ''}>${escapeHtml(scenario.label)}</option>
+          `).join('')}
+        </select>
+        <button type="button" class="secondary-button" data-demo-action="reset">Reset</button>
+        ${active ? `<span class="demo-bar-note">${escapeHtml(active.summary)}</span>` : '<span class="demo-bar-note">Pick a narrative to seed a deterministic starting state.</span>'}
+      </div>
+      ${demo.scenario === 'narrative-b' ? `
+        <div class="demo-bar-row demo-bar-beats">
+          ${NARRATIVE_B_BEATS.map((beat) => `
+            <button type="button" class="secondary-button" data-demo-beat="${beat.id}">${escapeHtml(beat.label)}</button>
+          `).join('')}
+        </div>
+      ` : ''}
+      ${events.length ? `
+        <ol class="demo-bar-trace">
+          ${events.map((event) => `<li><code>${escapeHtml(event.type)}</code> ${escapeHtml(event.detail)}</li>`).join('')}
+        </ol>
+      ` : ''}
+      ${rosterSummary ? `<p class="demo-bar-note">Rosters — ${escapeHtml(rosterSummary)}</p>` : ''}
+    </section>
+  `
+}
+
+const bindDemoBar = () => {
+  const student = 'enrollee'
+  const name = 'Mateo Brooks'
+
+  document.querySelector('[data-demo-action="load-scenario"]')?.addEventListener('change', (event) => {
+    const id = event.target.value
+    if (id) {
+      loadScenario(id)
+    } else {
+      resetScenario()
+    }
+    renderApp()
+  })
+
+  document.querySelector('[data-demo-action="reset"]')?.addEventListener('click', () => {
+    resetScenario()
+    renderApp()
+  })
+
+  document.querySelectorAll('[data-demo-beat]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const beat = NARRATIVE_B_BEATS.find((entry) => entry.id === button.dataset.demoBeat)
+      if (!beat) return
+      beat.action(student, name)
+      renderApp()
+    })
+  })
+}
+
 const getCurrentRoute = () => {
   const hash = window.location.hash.replace('#', '').trim()
   return hash || 'overview'
@@ -3835,7 +3950,7 @@ const renderMetricCards = (entries, cardClass, labelClass) => {
         <article class="${cardClass}">
           <span class="${labelClass}">${entry.label}</span>
           <strong>${entry.value}</strong>
-          <p>${entry.note}</p>
+          <p>${escapeHtml(entry.note)}</p>
         </article>
       `,
     )
@@ -4532,8 +4647,8 @@ const renderLifecycleChainDashboard = ({ userId }) => {
               <span>${scenario.stageLabel}</span>
             </div>
             <p><strong>${scenario.workflowLabel}</strong></p>
-            <p>${scenario.note}</p>
-            <span class="workflow-state-badge simulation-result-badge simulation-result-${slugifyLabel(scenario.result)}">${scenario.result}</span>
+            <p>${escapeHtml(scenario.note)}</p>
+            <span class="workflow-state-badge simulation-result-badge simulation-result-${slugifyLabel(scenario.result)}">${escapeHtml(scenario.result)}</span>
           </article>
         `,
       )
@@ -4767,8 +4882,8 @@ const renderLifecycleJourney = ({
               <span>${scenario.stageLabel}</span>
             </div>
             <p><strong>${scenario.path}</strong></p>
-            <p>${scenario.note}</p>
-            <span class="workflow-state-badge simulation-result-badge simulation-result-${slugifyLabel(scenario.result)}">${scenario.result}</span>
+            <p>${escapeHtml(scenario.note)}</p>
+            <span class="workflow-state-badge simulation-result-badge simulation-result-${slugifyLabel(scenario.result)}">${escapeHtml(scenario.result)}</span>
           </article>
         `,
       )
@@ -5535,7 +5650,7 @@ const renderStudentDomain = (section, user) => {
           </label>
           <label class="scenario-switch">
             <span>Student question</span>
-            <textarea rows="4" data-student-portal-control="activeQuestion" placeholder="What should I do next to stay on track this week?">${studentPortalState.activeQuestion}</textarea>
+            <textarea rows="4" data-student-portal-control="activeQuestion" placeholder="What should I do next to stay on track this week?">${escapeHtml(studentPortalState.activeQuestion)}</textarea>
           </label>
           <div class="student-success-chip-row">
             ${studentDomainModel.commonQuestionCards
@@ -5550,7 +5665,7 @@ const renderStudentDomain = (section, user) => {
           <div class="student-success-check-grid">${supportContextOptionHtml}</div>
           <label class="scenario-switch">
             <span>Add memory note</span>
-            <input type="text" data-student-portal-control="memoryDraft" value="${studentPortalState.memoryDraft}" placeholder="I work Monday-Thursday mornings and commute from off campus." />
+            <input type="text" data-student-portal-control="memoryDraft" value="${escapeHtml(studentPortalState.memoryDraft)}" placeholder="I work Monday-Thursday mornings and commute from off campus." />
           </label>
           <div class="workflow-template-row">
             <button type="button" class="secondary-button" data-student-portal-action="add-memory">Add memory</button>
@@ -5572,7 +5687,7 @@ const renderStudentDomain = (section, user) => {
           <button type="button" class="secondary-button" data-student-portal-action="queue-escalation" ${studentPortalState.escalationStatus === 'queued' ? 'disabled' : ''}>${studentCopilotModel.queueEscalationLabel}</button>
           <button type="button" class="secondary-button" data-student-portal-action="clear-escalation" ${studentPortalState.escalationStatus === 'queued' ? '' : 'disabled'}>${studentCopilotModel.clearEscalationLabel}</button>
         </div>
-        ${studentPortalState.escalationQueuedAt ? `<p><strong>${studentCopilotModel.escalatedLabel}</strong> ${new Date(studentPortalState.escalationQueuedAt).toLocaleString()} via ${studentPortalState.escalationChannel || 'in_app'}.</p>` : ''}
+        ${studentPortalState.escalationQueuedAt ? `<p><strong>${studentCopilotModel.escalatedLabel}</strong> ${new Date(studentPortalState.escalationQueuedAt).toLocaleString()} via ${escapeHtml(studentPortalState.escalationChannel || 'in_app')}.</p>` : ''}
         <p>${studentCopilotModel.memoryLine}</p>
         ${studentPortalState.lastUpdatedAt ? `<p><strong>Last updated</strong> ${new Date(studentPortalState.lastUpdatedAt).toLocaleString()}</p>` : ''}
       </div>
@@ -6673,7 +6788,7 @@ const renderRecruitingWorkspace = (section, item, user) => {
           ${renderPillRow(campaign.team)}
           <p><strong>Suspects</strong> ${campaign.suspects}</p>
           <p><strong>Prospects</strong> ${campaign.prospects}</p>
-          <p>${campaign.note}</p>
+          <p>${escapeHtml(campaign.note)}</p>
         </article>
       `,
     )
@@ -7135,7 +7250,7 @@ const renderFinanceWorkspace = (section, item, user) => {
         <article class="finance-summary-card">
           <span class="finance-summary-label">${entry.label}</span>
           <strong>${entry.value}</strong>
-          <p>${entry.note}</p>
+          <p>${escapeHtml(entry.note)}</p>
         </article>
       `,
     )
@@ -7656,7 +7771,7 @@ const renderRegistrationWorkspace = (section, item, user) => {
             <span>${scenario.status}</span>
           </div>
           <p><strong>${scenario.owner}</strong></p>
-          <p>${scenario.note}</p>
+          <p>${escapeHtml(scenario.note)}</p>
           <p><strong>Calendar impact</strong> ${scenario.calendarImpact}</p>
         </article>
       `,
@@ -7708,7 +7823,7 @@ const renderRegistrationWorkspace = (section, item, user) => {
             <h4>${scenario.label}</h4>
             <span>${scenario.status}</span>
           </div>
-          <p>${scenario.note}</p>
+          <p>${escapeHtml(scenario.note)}</p>
         </article>
       `,
     )
@@ -8225,12 +8340,12 @@ const renderRecordsWorkspace = (section, item, user) => {
       .map((student, index) => `
         <article class="catalog-card">
           <div class="object-card-top">
-            <h4>${index + 1}. ${student.name}</h4>
-            <span>${student.grade || 'Pending'}</span>
+            <h4>${index + 1}. ${escapeHtml(student.name)}</h4>
+            <span>${escapeHtml(student.grade || 'Pending')}</span>
           </div>
           <p><strong>Source</strong> ${normalizeGradebookSourceName(student.source || 'manual')}</p>
-          <p><strong>Assignment</strong> ${gradebookState.assignment || 'All assignments'}</p>
-          <p>${student.comment || 'No comment yet.'}</p>
+          <p><strong>Assignment</strong> ${escapeHtml(gradebookState.assignment || 'All assignments')}</p>
+          <p>${escapeHtml(student.comment || 'No comment yet.')}</p>
         </article>
       `)
       .join('')
@@ -8239,7 +8354,7 @@ const renderRecordsWorkspace = (section, item, user) => {
     .map((grade) => `<option value="${grade}" ${activeStudent?.grade === grade ? 'selected' : ''}>${grade}</option>`)
     .join('')
   const lockStatusText = gradebookLocked
-    ? `Finalized${gradebookState.finalizedBy ? ` by ${gradebookState.finalizedBy}` : ''}${gradebookState.finalizedAt ? ` on ${new Date(gradebookState.finalizedAt).toLocaleString()}` : ''}`
+    ? `Finalized${gradebookState.finalizedBy ? ` by ${escapeHtml(gradebookState.finalizedBy)}` : ''}${gradebookState.finalizedAt ? ` on ${new Date(gradebookState.finalizedAt).toLocaleString()}` : ''}`
     : 'Draft (editable)'
   const accessBadgeClass = canEditGradebook ? 'gradebook-access-editable' : 'gradebook-access-readonly'
   const accessBadgeLabel = canEditGradebook ? 'Can edit grades' : 'Read-only grades'
@@ -8253,8 +8368,8 @@ const renderRecordsWorkspace = (section, item, user) => {
             <h4>${entry.action === 'finalize' ? 'Finalized' : 'Unlocked'}</h4>
             <span>${entry.timestamp ? new Date(entry.timestamp).toLocaleString() : 'Timestamp unavailable'}</span>
           </div>
-          <p><strong>Actor</strong> ${entry.actor}</p>
-          ${entry.note ? `<p>${entry.note}</p>` : ''}
+          <p><strong>Actor</strong> ${escapeHtml(entry.actor)}</p>
+          ${entry.note ? `<p>${escapeHtml(entry.note)}</p>` : ''}
         </article>
       `)
       .join('')
@@ -8352,15 +8467,15 @@ const renderRecordsWorkspace = (section, item, user) => {
             <h3>Teacher and class setup</h3>
             <label class="scenario-switch">
               <span>Teacher name</span>
-              <input data-grades-teacher type="text" value="${gradebookState.teacherName}" placeholder="Ms. Rivera" ${gradebookEditable ? '' : 'disabled'} />
+              <input data-grades-teacher type="text" value="${escapeHtml(gradebookState.teacherName)}" placeholder="Ms. Rivera" ${gradebookEditable ? '' : 'disabled'} />
             </label>
             <label class="scenario-switch">
               <span>Class</span>
-              <input data-grades-class type="text" value="${gradebookState.className}" placeholder="Biology 201 - Period 2" ${gradebookEditable ? '' : 'disabled'} />
+              <input data-grades-class type="text" value="${escapeHtml(gradebookState.className)}" placeholder="Biology 201 - Period 2" ${gradebookEditable ? '' : 'disabled'} />
             </label>
             <label class="scenario-switch">
               <span>Roster (one student per line)</span>
-              <textarea data-grades-roster rows="7" placeholder="Alex Kim&#10;Riya Patel&#10;Noah Green" ${gradebookEditable ? '' : 'disabled'}>${gradebookState.rosterText}</textarea>
+              <textarea data-grades-roster rows="7" placeholder="Alex Kim&#10;Riya Patel&#10;Noah Green" ${gradebookEditable ? '' : 'disabled'}>${escapeHtml(gradebookState.rosterText)}</textarea>
             </label>
             <div class="workflow-template-row">
               <button type="button" class="secondary-button" data-grades-action="save-metadata" ${gradebookEditable ? '' : 'disabled'}>Save teacher + class</button>
@@ -8372,8 +8487,8 @@ const renderRecordsWorkspace = (section, item, user) => {
           <div class="panel records-panel-block">
             <h3>Prompt teacher student-by-student</h3>
             ${activeStudent ? `
-              <p><strong>Current student</strong> ${activeStudent.name}</p>
-              <p><strong>Teacher</strong> ${gradebookState.teacherName || 'Not set'} · <strong>Class</strong> ${gradebookState.className || 'Not set'}</p>
+              <p><strong>Current student</strong> ${escapeHtml(activeStudent.name)}</p>
+              <p><strong>Teacher</strong> ${escapeHtml(gradebookState.teacherName || 'Not set')} · <strong>Class</strong> ${escapeHtml(gradebookState.className || 'Not set')}</p>
               <label class="scenario-switch">
                 <span>Grade</span>
                 <select data-grades-grade ${gradebookEditable ? '' : 'disabled'}>
@@ -8383,14 +8498,14 @@ const renderRecordsWorkspace = (section, item, user) => {
               </label>
               <label class="scenario-switch">
                 <span>Comment (optional)</span>
-                <textarea data-grades-comment rows="4" placeholder="Strong lab participation and clear write-ups." ${gradebookEditable ? '' : 'disabled'}>${activeStudent.comment || ''}</textarea>
+                <textarea data-grades-comment rows="4" placeholder="Strong lab participation and clear write-ups." ${gradebookEditable ? '' : 'disabled'}>${escapeHtml(activeStudent.comment || '')}</textarea>
               </label>
               <div class="workflow-template-row">
                 <button type="button" class="secondary-button" data-grades-action="previous-student" ${gradebookEditable ? '' : 'disabled'}>Previous</button>
                 <button type="button" class="secondary-button" data-grades-action="save-next" data-grades-student-index="${activeIndex}" ${gradebookEditable ? '' : 'disabled'}>Save grade and next student</button>
               </div>
             ` : '<p class="muted">Load students to begin interactive grading prompts.</p>'}
-            ${gradebookState.importStatus ? `<p><strong>Status</strong> ${gradebookState.importStatus}</p>` : ''}
+            ${gradebookState.importStatus ? `<p><strong>Status</strong> ${escapeHtml(gradebookState.importStatus)}</p>` : ''}
           </div>
         </div>
 
@@ -8429,7 +8544,7 @@ const renderRecordsWorkspace = (section, item, user) => {
             </div>
             <label class="scenario-switch">
               <span>OCR text</span>
-              <textarea data-grades-ocr-text rows="7" placeholder="Teacher: Ms. Rivera&#10;Class: Biology 201 - Period 2&#10;Alex Kim - A - Great analysis" ${gradebookEditable ? '' : 'disabled'}>${gradebookState.ocrText}</textarea>
+              <textarea data-grades-ocr-text rows="7" placeholder="Teacher: Ms. Rivera&#10;Class: Biology 201 - Period 2&#10;Alex Kim - A - Great analysis" ${gradebookEditable ? '' : 'disabled'}>${escapeHtml(gradebookState.ocrText)}</textarea>
             </label>
             <button type="button" class="secondary-button" data-grades-action="parse-ocr-text" ${gradebookEditable ? '' : 'disabled'}>Parse OCR text into grades</button>
           </div>
@@ -8544,7 +8659,7 @@ const renderTeacherPortalPage = (user = getActiveUser()) => {
     .map((grade) => `<option value="${grade}" ${activeStudent?.grade === grade ? 'selected' : ''}>${grade}</option>`)
     .join('')
   const lockStatusText = gradebookLocked
-    ? `Finalized${gradebookState.finalizedBy ? ` by ${gradebookState.finalizedBy}` : ''}${gradebookState.finalizedAt ? ` on ${new Date(gradebookState.finalizedAt).toLocaleString()}` : ''}`
+    ? `Finalized${gradebookState.finalizedBy ? ` by ${escapeHtml(gradebookState.finalizedBy)}` : ''}${gradebookState.finalizedAt ? ` on ${new Date(gradebookState.finalizedAt).toLocaleString()}` : ''}`
     : 'Draft (editable)'
   const accessBadgeClass = canEditGradebook ? 'gradebook-access-editable' : 'gradebook-access-readonly'
   const accessBadgeLabel = canEditGradebook ? 'Can edit grades' : 'Read-only grades'
@@ -8558,8 +8673,8 @@ const renderTeacherPortalPage = (user = getActiveUser()) => {
             <h4>${entry.action === 'finalize' ? 'Finalized' : 'Unlocked'}</h4>
             <span>${entry.timestamp ? new Date(entry.timestamp).toLocaleString() : 'Timestamp unavailable'}</span>
           </div>
-          <p><strong>Actor</strong> ${entry.actor}</p>
-          ${entry.note ? `<p>${entry.note}</p>` : ''}
+          <p><strong>Actor</strong> ${escapeHtml(entry.actor)}</p>
+          ${entry.note ? `<p>${escapeHtml(entry.note)}</p>` : ''}
         </article>
       `)
       .join('')
@@ -8569,12 +8684,12 @@ const renderTeacherPortalPage = (user = getActiveUser()) => {
       .map((student, index) => `
         <article class="catalog-card">
           <div class="object-card-top">
-            <h4>${index + 1}. ${student.name}</h4>
-            <span>${student.grade || 'Pending'}</span>
+            <h4>${index + 1}. ${escapeHtml(student.name)}</h4>
+            <span>${escapeHtml(student.grade || 'Pending')}</span>
           </div>
           <p><strong>Source</strong> ${normalizeGradebookSourceName(student.source || 'manual')}</p>
-          <p><strong>Assignment</strong> ${gradebookState.assignment || 'All assignments'}</p>
-          <p>${student.comment || 'No comment yet.'}</p>
+          <p><strong>Assignment</strong> ${escapeHtml(gradebookState.assignment || 'All assignments')}</p>
+          <p>${escapeHtml(student.comment || 'No comment yet.')}</p>
         </article>
       `)
       .join('')
@@ -8635,15 +8750,15 @@ const renderTeacherPortalPage = (user = getActiveUser()) => {
         <h3>Teacher and class setup</h3>
         <label class="scenario-switch">
           <span>Teacher name</span>
-          <input data-grades-teacher type="text" value="${gradebookState.teacherName}" placeholder="Ms. Rivera" ${gradebookEditable ? '' : 'disabled'} />
+          <input data-grades-teacher type="text" value="${escapeHtml(gradebookState.teacherName)}" placeholder="Ms. Rivera" ${gradebookEditable ? '' : 'disabled'} />
         </label>
         <label class="scenario-switch">
           <span>Class</span>
-          <input data-grades-class type="text" value="${gradebookState.className}" placeholder="Biology 201 - Period 2" ${gradebookEditable ? '' : 'disabled'} />
+          <input data-grades-class type="text" value="${escapeHtml(gradebookState.className)}" placeholder="Biology 201 - Period 2" ${gradebookEditable ? '' : 'disabled'} />
         </label>
         <label class="scenario-switch">
           <span>Roster (one student per line)</span>
-          <textarea data-grades-roster rows="7" placeholder="Alex Kim&#10;Riya Patel&#10;Noah Green" ${gradebookEditable ? '' : 'disabled'}>${gradebookState.rosterText}</textarea>
+          <textarea data-grades-roster rows="7" placeholder="Alex Kim&#10;Riya Patel&#10;Noah Green" ${gradebookEditable ? '' : 'disabled'}>${escapeHtml(gradebookState.rosterText)}</textarea>
         </label>
         <div class="workflow-template-row">
           <button type="button" class="secondary-button" data-grades-action="save-metadata" ${gradebookEditable ? '' : 'disabled'}>Save teacher + class</button>
@@ -8655,8 +8770,8 @@ const renderTeacherPortalPage = (user = getActiveUser()) => {
       <div class="panel records-panel-block">
         <h3>Prompt teacher student-by-student</h3>
         ${activeStudent ? `
-          <p><strong>Current student</strong> ${activeStudent.name}</p>
-          <p><strong>Teacher</strong> ${gradebookState.teacherName || 'Not set'} · <strong>Class</strong> ${gradebookState.className || 'Not set'}</p>
+          <p><strong>Current student</strong> ${escapeHtml(activeStudent.name)}</p>
+          <p><strong>Teacher</strong> ${escapeHtml(gradebookState.teacherName || 'Not set')} · <strong>Class</strong> ${escapeHtml(gradebookState.className || 'Not set')}</p>
           <label class="scenario-switch">
             <span>Grade</span>
             <select data-grades-grade ${gradebookEditable ? '' : 'disabled'}>
@@ -8666,14 +8781,14 @@ const renderTeacherPortalPage = (user = getActiveUser()) => {
           </label>
           <label class="scenario-switch">
             <span>Comment (optional)</span>
-            <textarea data-grades-comment rows="4" placeholder="Strong lab participation and clear write-ups." ${gradebookEditable ? '' : 'disabled'}>${activeStudent.comment || ''}</textarea>
+            <textarea data-grades-comment rows="4" placeholder="Strong lab participation and clear write-ups." ${gradebookEditable ? '' : 'disabled'}>${escapeHtml(activeStudent.comment || '')}</textarea>
           </label>
           <div class="workflow-template-row">
             <button type="button" class="secondary-button" data-grades-action="previous-student" ${gradebookEditable ? '' : 'disabled'}>Previous</button>
             <button type="button" class="secondary-button" data-grades-action="save-next" data-grades-student-index="${activeIndex}" ${gradebookEditable ? '' : 'disabled'}>Save grade and next student</button>
           </div>
         ` : '<p class="muted">Load students to begin interactive grading prompts.</p>'}
-        ${gradebookState.importStatus ? `<p><strong>Status</strong> ${gradebookState.importStatus}</p>` : ''}
+        ${gradebookState.importStatus ? `<p><strong>Status</strong> ${escapeHtml(gradebookState.importStatus)}</p>` : ''}
       </div>
     </div>
 
@@ -8712,7 +8827,7 @@ const renderTeacherPortalPage = (user = getActiveUser()) => {
         </div>
         <label class="scenario-switch">
           <span>OCR text</span>
-          <textarea data-grades-ocr-text rows="7" placeholder="Teacher: Ms. Rivera&#10;Class: Biology 201 - Period 2&#10;Alex Kim - A - Great analysis" ${gradebookEditable ? '' : 'disabled'}>${gradebookState.ocrText}</textarea>
+          <textarea data-grades-ocr-text rows="7" placeholder="Teacher: Ms. Rivera&#10;Class: Biology 201 - Period 2&#10;Alex Kim - A - Great analysis" ${gradebookEditable ? '' : 'disabled'}>${escapeHtml(gradebookState.ocrText)}</textarea>
         </label>
         <button type="button" class="secondary-button" data-grades-action="parse-ocr-text" ${gradebookEditable ? '' : 'disabled'}>Parse OCR text into grades</button>
       </div>
@@ -8835,7 +8950,7 @@ const renderAcademicsWorkspace = (section, item, user) => {
             <h4>${scenario.label}</h4>
             <span>${scenario.status}</span>
           </div>
-          <p>${scenario.note}</p>
+          <p>${escapeHtml(scenario.note)}</p>
         </article>
       `,
     )
@@ -11138,7 +11253,7 @@ const renderFinancialAidWorkPortal = () => {
       <div class="fa-step-list">
         ${faSteps
           .map(
-            (step) => `
+            (step, index) => `
               <div class="fa-step-row ${step.status === 'done' ? 'is-done' : step.status === 'current' ? 'is-current' : ''}">
                 <div class="fa-step-marker">${step.status === 'done' ? '✓' : step.status === 'current' ? '→' : step.status === 'skipped' ? '–' : index + 1}</div>
                 <div class="fa-step-body">
@@ -11173,7 +11288,7 @@ const renderOverview = () => {
     .map(
       (item) => `
         <article class="roadmap-card">
-          <div class="roadmap-meta">${item.status}</div>
+          <div class="roadmap-meta roadmap-${item.status.toLowerCase().replace(/\s+/g, '-')}">${item.status}</div>
           <h3>${item.title}</h3>
           <p>${item.summary}</p>
         </article>
@@ -12227,6 +12342,7 @@ const renderApp = () => {
 
   app.innerHTML = `
     <div class="portal-shell">
+      ${renderDemoBar()}
       <aside class="sidebar">
         <div class="brand-block">
 <div class="brand-mark">P</div>
@@ -13798,8 +13914,16 @@ const renderApp = () => {
       renderApp()
     })
   })
+
+  bindDemoBar()
 }
 
 root.setAttribute('data-theme', window.localStorage.getItem(STORAGE_KEYS.theme) || 'midnight')
 window.addEventListener('hashchange', renderApp)
 renderApp()
+
+// Re-render when another surface changes shared state, so a student action in
+// the portal shows up on the registrar and educator surfaces live.
+subscribeDemoState(() => {
+  renderApp()
+})

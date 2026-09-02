@@ -3984,3 +3984,74 @@ select {
     grid-template-columns: 1fr;
   }
 }
+
+/* Roadmap status. Built / Planned / Scaffolded read the same without this, so
+   the overview — the demo's first screen — gave no signal about what is real. */
+.roadmap-built {
+  background: color-mix(in srgb, var(--success) 12%, var(--bg-elevated));
+  border-color: color-mix(in srgb, var(--success) 40%, var(--border));
+  color: var(--success);
+}
+
+.roadmap-planned {
+  background: color-mix(in srgb, var(--text-soft) 10%, var(--bg-elevated));
+  border-color: var(--border);
+  color: var(--text-soft);
+}
+
+.roadmap-scaffolded {
+  background: color-mix(in srgb, var(--warning) 12%, var(--bg-elevated));
+  border-color: color-mix(in srgb, var(--warning) 40%, var(--border));
+  color: var(--warning);
+}
+
+/* Demo control bar. Deliberately utilitarian and visually separate from the
+   product: it is a presenter tool, not part of the portal. */
+.demo-bar {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  background: var(--bg-muted);
+  font-size: 0.78rem;
+}
+
+.demo-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.demo-bar-label {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+  font-size: 0.68rem;
+}
+
+.demo-bar-note {
+  color: var(--text-soft);
+}
+
+.demo-bar-beats {
+  padding-top: 2px;
+  border-top: 1px dashed var(--border);
+}
+
+.demo-bar-trace {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 2px;
+  color: var(--text-soft);
+}
+
+.demo-bar-trace code {
+  color: var(--accent);
+  font-size: 0.72rem;
+}

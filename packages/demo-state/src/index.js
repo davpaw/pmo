@@ -1,0 +1,31 @@
+export {
+  STORE_KEY, STORE_VERSION, emptyState, normalizeState,
+  readState, writeState, update, subscribe, clearState,
+} from './store.js'
+
+export {
+  getStudentOverride, applyStudentOverride,
+  acceptOfferAndMatriculate, confirmAid, selectRegistrationPlan,
+  submitRegistration, startTerm,
+  getRoster, getRosters,
+  publishCampusMessages, getCampusMessages,
+  getEvents,
+} from './actions.js'
+
+export { SCENARIOS, getScenario, loadScenario, resetScenario } from './scenarios.js'
+
+export const demoStatePackage = {
+  name: '@highered/demo-state',
+  scope: 'shared',
+  title: 'Demo state',
+  summary: 'Shared, seeded, resettable state so an action on one surface is visible on the others, standing in for a backend the repo does not have.',
+  policies: [
+    'The lifecycle stage is derived from status flags by the lifecycle contract, never stored here; actions set the flags the contract already reads.',
+    'Every surface merges overrides over its sample data through applyStudentOverride, so no surface keeps its own copy of student state.',
+    'A scenario is a complete starting state, not a diff, so loading one twice gives the same result.',
+    'Reads go through selectors and writes through named actions, so this can be swapped for HTTP without touching a caller.',
+    'Only messages that cleared campus-life review are published; a student surface can never read an unapproved one.',
+  ],
+}
+
+export default demoStatePackage

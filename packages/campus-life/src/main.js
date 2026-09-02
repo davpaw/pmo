@@ -1,5 +1,7 @@
+import './style.css'
 import { html, raw, toHtml } from '@highered/shared-ui'
 import { resolveScreeningConfig } from './index.js'
+import { publishCampusMessages } from '@highered/demo-state'
 
 // The review bar is configuration, not a literal buried in the scan function.
 const SCREENING = resolveScreeningConfig()
@@ -95,6 +97,10 @@ function loadMessages() {
 
 function saveMessages() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state.messages))
+  // Hand off to the student surfaces. Only approved messages cross, so an
+  // unapproved draft can never reach a student — the publish boundary is the
+  // approval decision, not the save.
+  publishCampusMessages(state.messages)
 }
 
 function safeText(value = '', maxLength = 0) {

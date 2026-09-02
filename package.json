@@ -11,6 +11,8 @@
     "stop:launcher": "./scripts/stop.sh",
     "start:local": "./scripts/start.sh",
     "stop:local": "./scripts/stop.sh",
+    "demo": "npm run build && npm run build:all && node scripts/serve-demo.mjs",
+    "demo:serve": "node scripts/serve-demo.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",

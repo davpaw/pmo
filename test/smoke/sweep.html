@@ -1,0 +1,30 @@
+<!doctype html><meta charset=utf-8><title>sweep</title>
+<style>html,body{margin:0}iframe{width:1200px;height:500px;border:0}</style>
+<pre id=out>...</pre><iframe id=f></iframe>
+<script>
+const f = document.getElementById('f');
+const results = [];
+let routes = [];
+f.src = new URLSearchParams(location.search).get('mount') || '/';
+f.addEventListener('load', function first() {
+  f.removeEventListener('load', first);
+  setTimeout(async () => {
+    const d = f.contentDocument;
+    routes = [...new Set([...d.querySelectorAll('[data-route]')].map(e => e.dataset.route))].filter(Boolean);
+    for (const r of routes) {
+      const errs = [];
+      const onErr = (e) => { const m = e.message; if (!errs.includes(m)) errs.push(m) };
+      f.contentWindow.addEventListener('error', onErr);
+      f.contentWindow.location.hash = r;
+      await new Promise(res => setTimeout(res, 260));
+      const doc = f.contentDocument;
+      const nodes = doc.querySelector('#app')?.querySelectorAll('*').length ?? 0;
+      results.push({ r, nodes, err: errs[0] || '' });
+      f.contentWindow.removeEventListener('error', onErr);
+    }
+    document.getElementById('out').textContent =
+      results.filter(x => x.nodes < 40).map(x => `DEAD  ${x.r}  nodes=${x.nodes}  ${x.err}`).join('\n')
+      + `\n---\nchecked ${results.length} routes; dead ${results.filter(x=>x.nodes<40).length}`;
+  }, 2200);
+});
+</script>

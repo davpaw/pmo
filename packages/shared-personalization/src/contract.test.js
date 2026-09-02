@@ -16,8 +16,9 @@ import {
   TOKEN_NAMESPACES, auditThemeTokens, sharedPersonalizationModule,
 } from './index.js'
 
-const TOKENS_CSS = fileURLToPath(new URL('../../student-portal/src/tokens.css', import.meta.url))
-const css = readFileSync(TOKENS_CSS, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const TOKENS_CSS = fileURLToPath(new URL('./tokens.css', import.meta.url))
+const stripComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '')
+const css = stripComments(readFileSync(TOKENS_CSS, 'utf8'))
 
 const themeBlocks = () => {
   const blocks = {}
@@ -27,7 +28,7 @@ const themeBlocks = () => {
   return blocks
 }
 
-test('student-portal implements exactly the declared theme-token contract', () => {
+test('the shared token implementation matches the declared contract', () => {
   const blocks = themeBlocks()
   assert.ok(Object.keys(blocks).length >= 5, 'expected the five shipped themes')
   for (const [theme, declared] of Object.entries(blocks)) {
@@ -126,4 +127,70 @@ test('the manifest exposes the contract it documents', () => {
   assert.equal(sharedPersonalizationModule.themeTokens, THEME_TOKENS)
   assert.equal(sharedPersonalizationModule.accessibilityDefaults, ACCESSIBILITY_DEFAULTS)
   assert.ok(sharedPersonalizationModule.policies.length >= 4)
+})
+
+
+test('every surface stylesheet resolves against the shared token contract', () => {
+  // A surface may only reference tokens the contract declares (plus its own
+  // documented locals). campus-life used --line, which nothing declared, so
+  // those borders silently rendered as nothing.
+  const declared = new Set([
+    ...THEME_TOKENS,
+    ...Object.values(SCALE_TOKENS).flat(),
+    '--border-width', '--accent-bar', '--shell-max', '--tap-min',
+    '--photo-image', '--photo-position', '--radius-pill',
+  ])
+  const LOCALS = new Set([
+    '--widget-edge-color', '--widget-color', '--channel-accent',
+    '--sw-bg', '--sw-surface', '--sw-accent',
+  ])
+
+  const SHEETS = [
+    ['student-portal', 'style.css'], ['student-portal', 'responsive.css'],
+    ['campus-life', 'style.css'], ['file-ingestion-manager', 'style.css'],
+  ]
+  const offenders = []
+  for (const [pkg, file] of SHEETS) {
+    const path = fileURLToPath(new URL(`../../${pkg}/src/${file}`, import.meta.url))
+    const sheet = stripComments(readFileSync(path, 'utf8'))
+    const localDecls = new Set([...sheet.matchAll(/^\s*(--[a-z0-9-]+)\s*:/gm)].map((m) => m[1]))
+    for (const used of new Set([...sheet.matchAll(/var\(\s*(--[a-z0-9-]+)/g)].map((m) => m[1]))) {
+      if (declared.has(used) || LOCALS.has(used) || localDecls.has(used)) continue
+      offenders.push(`${pkg}/src/${file}: var(${used}) is not in the contract`)
+    }
+  }
+  assert.deepEqual(offenders, [], offenders.join('\n'))
+})
+
+test('student-facing surfaces contain no literal colours', () => {
+  // Every colour flows through a token, so a theme switch reaches everything.
+  const LITERAL = /rgba?\([^)]*\)|#[0-9a-fA-F]{3,8}\b/g
+  const offenders = []
+  for (const [pkg, file] of [
+    ['student-portal', 'style.css'], ['student-portal', 'responsive.css'],
+    ['campus-life', 'style.css'], ['file-ingestion-manager', 'style.css'],
+  ]) {
+    const path = fileURLToPath(new URL(`../../${pkg}/src/${file}`, import.meta.url))
+    const sheet = stripComments(readFileSync(path, 'utf8'))
+    // the print block intentionally pins black/white, and the swatch preview
+    // paints the registry's own colours through inline properties
+    const found = (sheet.match(LITERAL) || []).filter((v) => v !== 'rgb(0 0 0 / 0.12)')
+    const inPrint = (sheet.match(/@media print\s*\{[^}]*\}/g) || []).join('')
+    const printLiterals = new Set(inPrint.match(LITERAL) || [])
+    const real = found.filter((v) => !printLiterals.has(v))
+    if (real.length) offenders.push(`${pkg}/src/${file}: ${[...new Set(real)].join(', ')}`)
+  }
+  assert.deepEqual(offenders, [], offenders.join('\n'))
+})
+
+test('the opening portal stylesheet does not accumulate more literal colours', () => {
+  // src/style.css has not been migrated yet — that is Phase 3 of the demo plan
+  // and it is the largest of the four. This is a ratchet: the count may fall,
+  // never rise, so new work uses tokens even before the migration lands.
+  const BASELINE = 240
+  const path = fileURLToPath(new URL('../../../src/style.css', import.meta.url))
+  const sheet = stripComments(readFileSync(path, 'utf8'))
+  const count = (sheet.match(/rgba?\([^)]*\)|#[0-9a-fA-F]{3,8}\b/g) || []).length
+  assert.ok(count <= BASELINE,
+    `src/style.css now has ${count} literal colours, baseline is ${BASELINE} — use tokens instead`)
 })

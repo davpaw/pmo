@@ -4737,17 +4737,32 @@ export const securityPolicies = [
 export const projectRoadmap = [
   {
     title: 'Student Portal',
-    summary: 'Learner-facing dashboard, course access, records, and financial services.',
-    status: 'Planned',
+    summary: 'Learner-facing dashboard with five contrast-validated themes, adaptive next-action surfacing, and a per-student widget registry. Runs as @highered/student-portal.',
+    status: 'Built',
   },
   {
     title: 'Institution Portal',
-    summary: 'Governance layer for staff, faculty, program administration, and reporting.',
+    summary: 'Governance surfaces for staff, faculty, program administration, and reporting, reachable from the institution domain of this shell.',
+    status: 'Built',
+  },
+  {
+    title: 'Campus Life',
+    summary: 'Message authoring with AI pre-screening, Portal Admin approval, and automatic expiry. Runs as @highered/campus-life.',
+    status: 'Built',
+  },
+  {
+    title: 'File Ingestion',
+    summary: 'Staged file intake with template validation, automatic header resolution, duplicate handling, and archive governance. Runs as @highered/file-ingestion-manager.',
+    status: 'Built',
+  },
+  {
+    title: 'Cross-surface state',
+    summary: 'A shared, seeded, resettable store so an action on one surface is visible on the others. Each surface currently persists to its own localStorage namespace.',
     status: 'Planned',
   },
   {
     title: 'Nested Subprojects',
-    summary: 'Future child modules can be attached under Student or Institution without breaking the shell.',
+    summary: 'Child modules attach under Student or Institution without breaking the shell. Ten domain packages are declared and contract-validated.',
     status: 'Scaffolded',
   },
 ]

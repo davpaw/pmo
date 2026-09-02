@@ -1,0 +1,121 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>smoke probe</title>
+<style>html,body{margin:0}iframe{border:0;display:block}</style>
+<pre id="result">PENDING</pre>
+<iframe id="frame"></iframe>
+<script>
+/**
+ * Smoke probe. Served from the surface's own dist/ so it is same-origin with
+ * the app and can inspect the iframe and seed localStorage.
+ *
+ * Query params:
+ *   w        iframe width in px (default 1280)
+ *   seed     comma-separated localStorage keys to fill with XSS payloads
+ *   settle   ms to wait after load before measuring (default 2500)
+ */
+const params = new URLSearchParams(location.search)
+const width = Number(params.get('w') || 1280)
+const settle = Number(params.get('settle') || 2500)
+const route = params.get('route') || ''
+const mount = params.get('mount') || '/'
+
+const findings = { xssHits: [], consoleErrors: [], pageErrors: [] }
+window.__xss = (where) => {
+  if (!findings.xssHits.includes(where)) findings.xssHits.push(where)
+}
+
+/**
+ * Seed fixtures come from the runner as base64 JSON: { storageKey: value }.
+ * They must match each app's real state schema — a generic shape is silently
+ * discarded by the app's own normalizer, which produces a false pass.
+ * `__XSS__:label` placeholders are expanded here into executable markup.
+ */
+const expandPayloads = (value) => {
+  if (typeof value === 'string') {
+    const hit = value.match(/^__XSS__:(.+)$/)
+    if (hit) return `<img src=x onerror="parent.__xss('${hit[1]}')">`
+    const esc = value.match(/^__XSSESC__:(.+)$/)
+    if (esc) return `</textarea><img src=x onerror="parent.__xss('${esc[1]}')">`
+    return value
+  }
+  if (Array.isArray(value)) return value.map(expandPayloads)
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, expandPayloads(v)]))
+  }
+  return value
+}
+
+try {
+  const encoded = params.get('fixtures')
+  if (encoded) {
+    const fixtures = JSON.parse(decodeURIComponent(escape(atob(encoded))))
+    for (const [key, value] of Object.entries(fixtures)) {
+      localStorage.setItem(key, JSON.stringify(expandPayloads(value)))
+    }
+  }
+} catch (error) {
+  document.getElementById('result').textContent =
+    JSON.stringify({ probeError: `fixture seeding failed: ${error}` })
+}
+
+const frame = document.getElementById('frame')
+frame.style.width = `${width}px`
+frame.style.height = '2400px'
+
+const report = (extra) => {
+  document.getElementById('result').textContent = JSON.stringify({ ...findings, ...extra }, null, 0)
+}
+
+frame.addEventListener('load', () => {
+  const win = frame.contentWindow
+  const doc = frame.contentDocument
+
+  win.addEventListener('error', (e) => findings.pageErrors.push(String(e.message).slice(0, 200)))
+  const nativeError = win.console.error
+  win.console.error = (...args) => {
+    findings.consoleErrors.push(args.map(String).join(' ').slice(0, 200))
+    nativeError.apply(win.console, args)
+  }
+
+  setTimeout(() => {
+    try {
+      const root = doc.querySelector('#app') || doc.body
+      const viewport = doc.documentElement.clientWidth
+      const overflowing = [...doc.querySelectorAll('*')].filter((el) => {
+        const r = el.getBoundingClientRect()
+        return r.width > viewport + 1 || r.right > viewport + 1
+      }).length
+
+      report({
+        rendered: root ? root.querySelectorAll('*').length : 0,
+        title: doc.title,
+        viewport,
+        scrollWidth: doc.documentElement.scrollWidth,
+        overflowing,
+        injectedImages: doc.querySelectorAll('img[src="x"]').length,
+        payloadVisibleAsText: (doc.body.innerText || '').includes('<img src=x'),
+        // The signature failure of converting to a tagged template: an array of
+        // markup markers that is still .join('')-ed stringifies to this.
+        objectObjectLeaks: ((doc.body.innerText || '').match(/\[object Object\]/g) || []).length,
+        // A markup template that was NOT tagged renders as visible tag text.
+        escapedTagLeaks: ((doc.body.innerText || '').match(/<(?:div|span|p|section|article|button|table|tr|td|li|ul|h[1-6])[ >]/g) || []).length,
+        stylesheetsApplied: doc.styleSheets.length,
+        // Rule count proves a stylesheet was parsed, not merely linked. Same
+        // origin, so cssRules is readable. Body background is NOT a usable
+        // signal: student-portal deliberately paints html and leaves body
+        // transparent so the background photo layer shows through.
+        cssRuleCount: [...doc.styleSheets].reduce((total, sheet) => {
+          try { return total + sheet.cssRules.length } catch { return total }
+        }, 0),
+        bodyFontFamily: win.getComputedStyle(doc.body).fontFamily,
+        htmlBackground: win.getComputedStyle(doc.documentElement).backgroundColor,
+      })
+    } catch (error) {
+      report({ probeError: String(error).slice(0, 200) })
+    }
+  }, settle)
+})
+
+frame.src = route ? `${mount}#${route}` : mount
+</script>
