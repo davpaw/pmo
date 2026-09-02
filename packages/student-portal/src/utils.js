@@ -34,7 +34,7 @@ export const getWidgetRegistryProfile = (widgetId = '') => {
     return {
       category: 'Student / Academics',
       author: 'Academic Experience Team',
-      color: '#2563eb',
+      color: 'var(--channel-1)',
       description: 'Instructor messages, class notes, and attachment quick actions in one place.',
       sneakPeek: ['Teacher message thread', 'Read/clear toggle', 'Quick attachment upload'],
     }
@@ -44,7 +44,7 @@ export const getWidgetRegistryProfile = (widgetId = '') => {
     return {
       category: 'Student / Registration',
       author: 'Enrollment Systems Team',
-      color: '#9333ea',
+      color: 'var(--channel-2)',
       description: 'Compare schedule options with constraints before final enrollment actions.',
       sneakPeek: ['A/B/C schedule options', 'Rule-aware constraints', 'Weekly lineup summary'],
     }
@@ -54,7 +54,7 @@ export const getWidgetRegistryProfile = (widgetId = '') => {
     return {
       category: 'Student / Communication',
       author: 'Student Communications Team',
-      color: '#0f766e',
+      color: 'var(--channel-5)',
       description: 'Channel-style inbox for advisor, class, and support updates.',
       sneakPeek: ['Unread badges', 'Urgent channel highlight', 'Thread-style message cards'],
     }
@@ -64,9 +64,29 @@ export const getWidgetRegistryProfile = (widgetId = '') => {
     return {
       category: 'Student / Planning',
       author: 'Planning and Advising Team',
-      color: '#dc2626',
+      color: 'var(--channel-6)',
       description: 'Weekly calendar plus calendar alerts for add/drop and milestone windows.',
       sneakPeek: ['Week grid + async lane', 'Academic alerts tab', 'Enrollment reminder tab'],
+    }
+  }
+
+  if (widgetId === 'dorms') {
+    return {
+      category: 'Student / Campus life',
+      author: 'Housing and Residence Life',
+      color: 'var(--channel-5)',
+      description: 'Compare residence hall options on a campus map and rank preferred housing by route, bus access, and fit.',
+      sneakPeek: ['Campus map view', 'Busline-aware ranking', 'Residence hall comparison'],
+    }
+  }
+
+  if (widgetId === 'busmap') {
+    return {
+      category: 'Student / Campus mobility',
+      author: 'Mobility and Transit Team',
+      color: 'var(--channel-6)',
+      description: 'Check routes, shuttle timing, and parking changes before class trips and evening campus travel.',
+      sneakPeek: ['Route timing', 'Busline view', 'Campus access updates'],
     }
   }
 
@@ -74,7 +94,7 @@ export const getWidgetRegistryProfile = (widgetId = '') => {
     return {
       category: 'Student / Support',
       author: 'Student Success Support Team',
-      color: '#ea580c',
+      color: 'var(--channel-3)',
       description: 'Support intake with Jira scaffold and LogMap routing transparency.',
       sneakPeek: ['Ticket draft form', 'Payload preview', 'Queue and ETA route trace'],
     }
@@ -85,7 +105,7 @@ export const getWidgetRegistryProfile = (widgetId = '') => {
     return {
       category: 'Student / Module shell',
       author: 'HigherEd Platform Team',
-      color: '#1d4ed8',
+      color: 'var(--channel-6)',
       description: `${label} module widget with context-safe starter actions and AI-ready shell content.`,
       sneakPeek: ['Module context snapshot', 'Starter actions', 'Extensible shell scaffold'],
     }
@@ -94,7 +114,7 @@ export const getWidgetRegistryProfile = (widgetId = '') => {
   return {
     category: 'Student / Utility',
     author: 'HigherEd Core Widgets Team',
-    color: '#475569',
+    color: 'var(--channel-7)',
     description: 'Widget is available in the student launcher and can be enabled for quick access.',
     sneakPeek: ['Icon launcher shortcut', 'Home-screen placement', 'Extensible widget surface'],
   }
@@ -244,7 +264,7 @@ export const inferBrandingDomainFromPrompt = (question = '') => {
  */
 export const extractBrandingDomainFromPrompt = (question = '') => {
   const text = String(question || '')
-  const commandMatch = text.match(/(?:brand(?:ing)?\s+(?:site|source|content)|use\s+site|use\s+for\s+branding|set\s+branding\s+source)\s*[:=-]?\s*(https?:\/\/)?([a-z0-9.-]+\.[a-z]{2,})(\/[\w\-./?%&=]*)?/i)
+  const commandMatch = text.match(/(?:brand(?:ing)?\s+(?:site|source|content)|use\s+site|use\s+for\s+branding|set\s+branding\s+source)\s*[:=-]?\s*(https?:\/\/)?([a-z0-9.-]+\.[a-z]{2,})(?:\/[\w\-./?%&=]*)?/i)
   if (commandMatch) {
     return normalizeDomain(commandMatch[2])
   }

@@ -38,14 +38,14 @@
 input,
 select,
 textarea {
-  font-size: max(var(--text-sm), 16px);
+  font-size: max(var(--size-sm), 16px);
 }
 
 @media (min-width: 640px) {
   input,
   select,
   textarea {
-    font-size: var(--text-sm);
+    font-size: var(--size-sm);
   }
 }
 
@@ -203,7 +203,7 @@ textarea {
   width: 1px;
   height: 1px;
   padding: 0;
-  margin: -1px;
+  margin: -1px; /* not spacing: part of the sr-only clip trick */
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;

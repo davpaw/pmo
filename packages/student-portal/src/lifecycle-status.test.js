@@ -184,7 +184,8 @@ console.log('✅ All Student Portal tests completed')
 // matching token block in tokens.css. This is what used to break — `midnight`
 // had 98 CSS selectors and no registry entry, so it could never be selected,
 // while portal-branding.json named it as the default.
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import portalBranding from './portal-branding.json' with { type: 'json' }
 
@@ -260,4 +261,87 @@ test('components never hardcode a colour; every colour is a token', () => {
   const allowed = new Set(['rgb(0 0 0 / 0.12)'])
   const offenders = literals.filter((value) => !allowed.has(value))
   assert.deepEqual(offenders, [], `style.css must use tokens, found: ${offenders.join(', ')}`)
+})
+
+
+test('spacing uses the scale, not ad-hoc values', () => {
+  // Before normalisation the components used 52 distinct spacing values, 80% of
+  // them between 2px and 14px. Everything is now a --space-* token so the
+  // rhythm is predictable and a new component cannot invent a 13th step.
+  const props = '(?:padding|margin|gap|row-gap|column-gap)'
+    + '(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?'
+  const pattern = new RegExp(`\\b(${props})\\s*:\\s*([^;}]+)`, 'g')
+  const offenders = []
+
+  for (const file of ['style.css', 'responsive.css']) {
+    const css = stripComments(readFileSync(fileURLToPath(new URL(`./${file}`, import.meta.url)), 'utf8'))
+    for (const match of css.matchAll(pattern)) {
+      for (const token of match[2].trim().split(/\s+/)) {
+        // zero needs no unit, and a negative value is a nudge or a clip trick
+        if (/^-/.test(token) || /^0(?:px|rem)?$/.test(token)) continue
+        if (/^(?:\d*\.)?\d+(?:rem|px)$/.test(token)) {
+          offenders.push(`${file}: ${match[1]}: ${token}`)
+        }
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], `use a --space-* token, found: ${offenders.join(', ')}`)
+})
+
+test('the type, radius and space scales are the only ones', () => {
+  const tokens = stripComments(readFileSync(fileURLToPath(new URL('./tokens.css', import.meta.url)), 'utf8'))
+  const scaleOf = (prefix) => [...tokens.matchAll(new RegExp(`(--${prefix}-[a-z0-9-]+)\\s*:`, 'g'))]
+    .map((m) => m[1])
+  const unique = (list) => [...new Set(list)]
+  assert.equal(unique(scaleOf('size')).length, 8, 'type size scale changed')
+  // --text-* must stay colour-only, so the two never blur again
+  assert.deepEqual(unique(scaleOf('text')).sort(), ['--text-muted', '--text-subtle'])
+  assert.equal(unique(scaleOf('radius')).length, 4, 'radius scale must stay at sm/md/lg/pill')
+  assert.equal(unique(scaleOf('space')).length, 11, 'space scale changed')
+  assert.equal(unique(scaleOf('shadow')).length, 3, 'elevation must stay at three steps')
+})
+
+
+test('no module redefines what constants.js or utils.js already export', () => {
+  // main.js used to carry its own copies of the registries and 10 pure helpers.
+  // Two of those copies had already drifted: utils.js still had the old
+  // hardcoded widget hexes, and main.js had the weaker normalizeDomain. This
+  // test is the reason that cannot happen again.
+  const read = (f) => readFileSync(fileURLToPath(new URL(`./${f}`, import.meta.url)), 'utf8')
+  const exportsOf = (src) => new Set(
+    [...src.matchAll(/^export const ([a-zA-Z_$][\w$]*)\s*=/gm)].map((m) => m[1])
+  )
+  const localsOf = (src) => new Set(
+    [...src.matchAll(/^const ([a-zA-Z_$][\w$]*)\s*=/gm)].map((m) => m[1])
+  )
+
+  const shared = new Set([...exportsOf(read('constants.js')), ...exportsOf(read('utils.js'))])
+  const collisions = [...localsOf(read('main.js'))].filter((name) => shared.has(name))
+  assert.deepEqual(
+    collisions, [],
+    `main.js redeclares shared exports instead of importing them: ${collisions.join(', ')}`
+  )
+})
+
+test('every source module is reachable from the entry point or a test', () => {
+  // main.modular.js, state.js and branding.js formed a closed cycle that only
+  // imported each other — 933 lines duplicating main.js that nothing could run.
+  const dir = fileURLToPath(new URL('.', import.meta.url))
+  const files = readdirSync(dir).filter((f) => f.endsWith('.js'))
+  const graph = new Map(
+    files.map((f) => [
+      f,
+      [...readFileSync(join(dir, f), 'utf8').matchAll(/from\s+['"]\.\/([\w.-]+\.js)['"]/g)].map((m) => m[1]),
+    ])
+  )
+  const roots = files.filter((f) => f === 'main.js' || f.endsWith('.test.js'))
+  const seen = new Set(roots)
+  const queue = [...roots]
+  while (queue.length) {
+    for (const dep of graph.get(queue.pop()) || []) {
+      if (!seen.has(dep)) { seen.add(dep); queue.push(dep) }
+    }
+  }
+  const orphans = files.filter((f) => !seen.has(f))
+  assert.deepEqual(orphans, [], `unreachable module(s): ${orphans.join(', ')}`)
 })

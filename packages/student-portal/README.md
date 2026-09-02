@@ -52,9 +52,19 @@ Three stylesheets, loaded in this order by `src/main.js`:
    Breakpoints are 640 / 1024 / 1280.
 3. **Three radius steps** (`--radius-sm|md|lg` plus `--radius-pill`) and
    **three elevation steps** (`--shadow-1|2|3`). Nothing else.
-4. **Cards compose from the shared primitive** at the top of `style.css`.
+4. **All spacing is a `--space-*` token.** The scale is 4px-based with explicit
+   half-steps (2/4/6/8/10/12/16/20/24/32/40) because this UI is genuinely
+   dense — before normalisation it used 52 distinct spacing values, 80% of them
+   between 2px and 14px.
+5. **`--size-*` is type size; `--text-*` is ink colour.** These used to share
+   the `--text-` prefix, which made `--text-sm` and `--text-muted` look
+   related.
+6. **Cards compose from the shared primitive** at the top of `style.css`.
    A card variant should only declare what makes it different — padding,
    layout, its accent colour — never background/border/radius/shadow.
+
+Tests enforce 1, 4 and 5, plus the theme contract and the module graph below —
+`npm --workspace @highered/student-portal test`.
 
 ### Adding a theme
 
@@ -80,6 +90,32 @@ each `*-text`/`*-soft` pair, and the seven categorical channel colours.
 A widget's accent comes from `getWidgetRegistryProfile()` in `main.js` and must
 be one of `var(--channel-1…7)`, so it adapts per theme. `--channel-4` is the
 red one and is reserved — use it for alarm, not for a feature's identity.
+
+## Modules
+
+`index.html` loads `src/main.js`, which is still the monolith. Shared code has
+been pulled out of it in the two places where duplication was actively costing
+something:
+
+| Module | Owns | Imported by |
+| --- | --- | --- |
+| `constants.js` | Registries, storage keys, phase config | `main.js`, `widget-loader.js`, `utils.js` |
+| `utils.js` | Pure helpers (no app state) | `main.js` |
+
+Nothing may redeclare what these export — a test fails otherwise. `main.js` used
+to carry its own copy of every registry and 11 pure helpers, and two of those
+copies had already drifted apart, so a fix applied to one had no effect on the
+running app.
+
+`main.modular.js`, `state.js` and `branding.js` were deleted: they formed a
+closed import cycle that only referenced each other, duplicating 40 of
+`main.js`'s functions with incompatible signatures. They are in git history if
+that architecture is ever picked back up. A test now asserts every module is
+reachable from `main.js` or a test file, so an unreachable branch cannot
+silently accumulate again.
+
+`application-status.js` is reachable only from tests — it is complete and not
+duplicated anywhere, just not wired into the UI yet.
 
 ## Notes
 

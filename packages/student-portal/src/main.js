@@ -51,113 +51,23 @@ import {
   WIDGET_REGISTRY,
   WIDGET_STORAGE_KEY,
 } from './constants.js'
+import {
+  buildBrandingFromDomain,
+  detectAcademicPhase,
+  escapeHtml,
+  extractBrandingDomainFromPrompt,
+  formatCurrency,
+  getWidgetRegistryProfile,
+  hashCode,
+  inferBrandingDomainFromPrompt,
+  normalizeDomain,
+  toDisplayLabelFromId,
+  toMonthDayNumber,
+} from './utils.js'
 
 const app = document.querySelector('#app')
 const studentCandidates = sampleUsers.filter((user) => (user.roles || []).some((role) => ['student-full', 'student-part', 'enrollee'].includes(role)))
 const defaultStudent = studentCandidates[0] || sampleUsers[0]
-const toDisplayLabelFromId = (value = '') => {
-  return String(value)
-    .split('-')
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ')
-}
-
-const getWidgetRegistryProfile = (widgetId = '') => {
-  if (widgetId === 'classes') {
-    return {
-      category: 'Student / Academics',
-      author: 'Academic Experience Team',
-      color: 'var(--channel-1)',
-      description: 'Instructor messages, class notes, and attachment quick actions in one place.',
-      sneakPeek: ['Teacher message thread', 'Read/clear toggle', 'Quick attachment upload'],
-    }
-  }
-
-  if (widgetId === 'registration') {
-    return {
-      category: 'Student / Registration',
-      author: 'Enrollment Systems Team',
-      color: 'var(--channel-2)',
-      description: 'Compare schedule options with constraints before final enrollment actions.',
-      sneakPeek: ['A/B/C schedule options', 'Rule-aware constraints', 'Weekly lineup summary'],
-    }
-  }
-
-  if (widgetId === 'messages') {
-    return {
-      category: 'Student / Communication',
-      author: 'Student Communications Team',
-      color: 'var(--channel-5)',
-      description: 'Channel-style inbox for advisor, class, and support updates.',
-      sneakPeek: ['Unread badges', 'Urgent channel highlight', 'Thread-style message cards'],
-    }
-  }
-
-  if (widgetId === 'schedule') {
-    return {
-      category: 'Student / Planning',
-      author: 'Planning and Advising Team',
-      color: 'var(--channel-6)',
-      description: 'Weekly calendar plus calendar alerts for add/drop and milestone windows.',
-      sneakPeek: ['Week grid + async lane', 'Academic alerts tab', 'Enrollment reminder tab'],
-    }
-  }
-
-  if (widgetId === 'dorms') {
-    return {
-      category: 'Student / Campus life',
-      author: 'Housing and Residence Life',
-      color: 'var(--channel-5)',
-      description: 'Compare residence hall options on a campus map and rank preferred housing by route, bus access, and fit.',
-      sneakPeek: ['Campus map view', 'Busline-aware ranking', 'Residence hall comparison'],
-    }
-  }
-
-  if (widgetId === 'busmap') {
-    return {
-      category: 'Student / Campus mobility',
-      author: 'Mobility and Transit Team',
-      color: 'var(--channel-6)',
-      description: 'Check routes, shuttle timing, and parking changes before class trips and evening campus travel.',
-      sneakPeek: ['Route timing', 'Busline view', 'Campus access updates'],
-    }
-  }
-
-  if (widgetId === 'support-ai' || widgetId === 'support') {
-    return {
-      category: 'Student / Support',
-      author: 'Student Success Support Team',
-      color: 'var(--channel-3)',
-      description: 'Support intake with Jira scaffold and LogMap routing transparency.',
-      sneakPeek: ['Ticket draft form', 'Payload preview', 'Queue and ETA route trace'],
-    }
-  }
-
-  if (STUDENT_MODULE_WIDGET_IDS.has(widgetId)) {
-    const label = toDisplayLabelFromId(widgetId)
-    return {
-      category: 'Student / Module shell',
-      author: 'HigherEd Platform Team',
-      color: 'var(--channel-6)',
-      description: `${label} module widget with context-safe starter actions and AI-ready shell content.`,
-      sneakPeek: ['Module context snapshot', 'Starter actions', 'Extensible shell scaffold'],
-    }
-  }
-
-  return {
-    category: 'Student / Utility',
-    author: 'HigherEd Core Widgets Team',
-    color: 'var(--channel-7)',
-    description: 'Widget is available in the student launcher and can be enabled for quick access.',
-    sneakPeek: ['Icon launcher shortcut', 'Home-screen placement', 'Extensible widget surface'],
-  }
-}
-
-const hashCode = (value = '') => {
-  return [...String(value)].reduce((result, char) => (result * 31 + char.charCodeAt(0)) % 360, 23)
-}
-
 const buildDefaultBrand = (student) => {
   const hue = hashCode(student.id || student.name)
   const schoolColors = portalBranding.schoolColors || {}
@@ -393,39 +303,6 @@ const saveCatalogStateStore = () => {
   window.localStorage.setItem(CATALOG_STATE_STORAGE_KEY, JSON.stringify(state.catalogStateProfiles))
 }
 
-const normalizeDomain = (value = '') => {
-  const cleaned = String(value || '').trim().toLowerCase()
-  if (!cleaned) {
-    return ''
-  }
-
-  const withProtocol = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`
-  try {
-    const parsed = new URL(withProtocol)
-    return parsed.hostname.replace(/^www\./, '')
-  } catch {
-    return ''
-  }
-}
-
-const buildBrandingFromDomain = (domain = '') => {
-  if (!domain) {
-    return {
-      brandingSourceDomain: '',
-      brandingLogoUrl: '',
-      brandingBackgroundUrl: '',
-    }
-  }
-
-  const preset = BRANDING_SOURCE_PRESETS[domain] || {}
-
-  return {
-    brandingSourceDomain: domain,
-    brandingLogoUrl: preset.brandingLogoUrl || `https://logo.clearbit.com/${domain}`,
-    brandingBackgroundUrl: preset.brandingBackgroundUrl || `https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1600&q=80&sig=${encodeURIComponent(domain)}`,
-  }
-}
-
 const setBrandSourceDomain = (domainValue = '') => {
   const student = getStudent()
   const normalized = normalizeDomain(domainValue)
@@ -440,44 +317,6 @@ const setBrandSourceDomain = (domainValue = '') => {
   saveBrandSourceStore()
   setBrand(buildBrandThemeFromSource(normalized, student))
   return normalized
-}
-
-const inferBrandingDomainFromPrompt = (question = '') => {
-  const text = String(question || '').toLowerCase()
-  const namedBrandMatch = text.match(/(?:use|set|switch to|change to|brand)\s+([a-z0-9 .&-]+?)\s*(?:for\s+branding|branding|theme|colors|look)?$/i)
-  const fromBrandMatch = text.match(/(?:branding|theme|colors|look)(?:\s+from|\s+for)?\s+([a-z0-9 .&-]+)/i)
-  const rawCandidate = namedBrandMatch?.[1] || fromBrandMatch?.[1] || ''
-  if (!rawCandidate) {
-    return ''
-  }
-
-  const slug = rawCandidate
-    .replace(/[^a-z0-9 ]/gi, ' ')
-    .split(/\s+/)
-    .filter(Boolean)
-    .filter((token) => !['the', 'site', 'branding', 'brand', 'theme', 'colors', 'look'].includes(token))
-    .join('')
-
-  return slug ? normalizeDomain(`${slug}.com`) : ''
-}
-
-const extractBrandingDomainFromPrompt = (question = '') => {
-  const text = String(question || '')
-  const commandMatch = text.match(/(?:brand(?:ing)?\s+(?:site|source|content)|use\s+site|use\s+for\s+branding|set\s+branding\s+source)\s*[:=-]?\s*(https?:\/\/)?([a-z0-9.-]+\.[a-z]{2,})(?:\/[\w\-./?%&=]*)?/i)
-  if (commandMatch) {
-    return normalizeDomain(commandMatch[2])
-  }
-
-  const domainFallback = text.match(/\b([a-z0-9.-]+\.[a-z]{2,})\b/i)
-  if (!domainFallback) {
-    return inferBrandingDomainFromPrompt(text)
-  }
-
-  if (!/(brand|branding|theme|logo|background)/i.test(text)) {
-    return inferBrandingDomainFromPrompt(text)
-  }
-
-  return normalizeDomain(domainFallback[1]) || inferBrandingDomainFromPrompt(text)
 }
 
 const applyBrandingSourceFromAI = (question = '') => {
@@ -566,50 +405,11 @@ const state = {
   lastTopCardDropAt: 0,
 }
 
-const escapeHtml = (value = '') => {
-  return String(value)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;')
-}
-
-const formatCurrency = (value = 0) => {
-  const numericValue = Number(value)
-  if (!Number.isFinite(numericValue)) {
-    return '$0.00'
-  }
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(numericValue)
-}
-
-const toMonthDayNumber = (dateValue = new Date()) => {
-  const month = String(dateValue.getMonth() + 1).padStart(2, '0')
-  const day = String(dateValue.getDate()).padStart(2, '0')
-  return Number.parseInt(`${month}${day}`, 10)
-}
-
-const detectAcademicPhase = (dateValue = new Date()) => {
-  const target = toMonthDayNumber(dateValue)
-  const windows = studentDomainModel.academicCalendarWindows || []
-  for (const window of windows) {
-    const start = Number.parseInt(String(window.start || '').replace('-', ''), 10)
-    const end = Number.parseInt(String(window.end || '').replace('-', ''), 10)
-    if (target >= start && target <= end) {
-      return window.phase
-    }
-  }
-  return 'midterm'
-}
-
 const resolveAcademicPhase = () => {
   if (state.phaseOverride !== 'auto') {
     return state.phaseOverride
   }
-  return detectAcademicPhase(new Date())
+  return detectAcademicPhase(new Date(), studentDomainModel.academicCalendarWindows)
 }
 
 const buildPriorityCards = ({ student, phase }) => {
