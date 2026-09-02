@@ -3,5 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Shared theme, accessibility, and personalization defaults for HigherEd modules."
+  "description": "Shared theme, accessibility, and personalization defaults for HigherEd modules.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false,
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  }
 }

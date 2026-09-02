@@ -1,0 +1,173 @@
+/**
+ * Cross-package render-safety contract.
+ *
+ * Every HigherEd web surface builds its DOM with innerHTML. These assertions
+ * hold each of them to the auto-escaping template, so a new interpolation is
+ * escaped by default instead of relying on the author remembering.
+ *
+ * Both apps had a proven stored XSS before this landed: campus-life escaped
+ * its form inputs but not the rendered message cards, and
+ * file-ingestion-manager escaped nothing at all while parsing uploaded files.
+ */
+
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync, existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
+
+const PACKAGES_DIR = fileURLToPath(new URL('../..', import.meta.url))
+
+const WEB_SURFACES = ['campus-life', 'file-ingestion-manager', 'student-portal']
+
+const sourcesOf = (pkg) => {
+  const dir = join(PACKAGES_DIR, pkg, 'src')
+  if (!existsSync(dir)) return []
+  return readdirSync(dir)
+    .filter((f) => f.endsWith('.js') && !f.endsWith('.test.js'))
+    .map((f) => [`${pkg}/src/${f}`, readFileSync(join(dir, f), 'utf8')])
+}
+
+const stripComments = (src) =>
+  src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+
+test('every innerHTML assignment uses one of the two sanctioned strategies', () => {
+  // Two strategies are acceptable: the auto-escaping html`` template (preferred,
+  // used by campus-life and file-ingestion-manager), or per-value escapeHtml at
+  // every user-data interpolation (student-portal, verified by the next test).
+  const PER_VALUE = new Set(['student-portal'])
+  const offenders = []
+  for (const pkg of WEB_SURFACES) {
+    for (const [name, src] of sourcesOf(pkg)) {
+      for (const match of stripComments(src).matchAll(/\.innerHTML\s*=\s*([^\n]*)/g)) {
+        const rhs = match[1].trim()
+        if (rhs.startsWith('toHtml(') || rhs.startsWith("''") || rhs.startsWith('""')) continue
+        if (rhs.startsWith('`') && !PER_VALUE.has(pkg)) {
+          offenders.push(`${name}: innerHTML = \`…\` — use toHtml(html\`…\`)`)
+        }
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], offenders.join('\n'))
+})
+
+test('student-portal escapes every user-writable field it puts into markup', () => {
+  // student-portal renders with per-value escapeHtml rather than html``. That is
+  // sound only while it stays exhaustive, so enumerate the fields a user (or a
+  // tampered localStorage entry) controls and require each interpolation *into
+  // markup* to be escaped. A live probe with payloads in every one of these
+  // fields produced zero executions; this keeps it that way.
+  const src = readFileSync(join(PACKAGES_DIR, 'student-portal', 'src', 'main.js'), 'utf8')
+  const USER_WRITABLE = new RegExp([
+    'brand\\.(motto|brandingSourceDomain|brandingLogoUrl|brandingBackgroundUrl)',
+    'state\\.(portalAiQuestion|portalAiAnswer|aiAnswer|safetyNotice|brandCarouselDomain)',
+    '(draft|ticket)\\.(summary|description|labels|projectKey|issueKey)',
+  ].join('|'))
+
+  /** The template literal that encloses `index`, or null. */
+  const enclosingTemplate = (index) => {
+    const open = src.lastIndexOf('`', index)
+    if (open < 0) return null
+    let end = open + 1
+    let depth = 0
+    while (end < src.length) {
+      if (src[end] === '\\') { end += 2; continue }
+      if (src.startsWith('${', end)) { depth += 1; end += 2; continue }
+      if (src[end] === '}' && depth) { depth -= 1 }
+      else if (src[end] === '`' && depth === 0) break
+      end += 1
+    }
+    return end > index ? src.slice(open, end) : null
+  }
+
+  const offenders = []
+  for (const match of src.matchAll(/\$\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g)) {
+    const expr = match[1]
+    if (!USER_WRITABLE.test(expr)) continue
+    if (/escapeHtml\(|encodeURIComponent\(|toHex\(/.test(expr)) continue
+    // a template with no tags builds a plain string (a status message, a query),
+    // not markup — those are covered by the escaped-sink test below
+    const template = enclosingTemplate(match.index)
+    if (!template || !/<[a-zA-Z/]/.test(template)) continue
+    const line = src.slice(0, match.index).split('\n').length
+    offenders.push(`main.js:${line}  \${${expr.replace(/\s+/g, ' ').slice(0, 80)}}`)
+  }
+  assert.deepEqual(offenders, [], 'unescaped user-writable field in markup:\n' + offenders.join('\n'))
+})
+
+test('student-portal escapes the AI answer sinks that user text flows into', () => {
+  // draft.projectKey and brandCarouselDomain are interpolated unescaped into
+  // state.portalAiAnswer / state.aiAnswer. That is only safe because those two
+  // fields are escaped wherever they render, so assert exactly that — every
+  // markup interpolation of them must be wrapped.
+  const src = readFileSync(join(PACKAGES_DIR, 'student-portal', 'src', 'main.js'), 'utf8')
+  for (const sink of ['state.portalAiAnswer', 'state.aiAnswer']) {
+    // tolerate one level of nested ${…} so a ternary with a fallback template matches
+    const inner = '(?:[^{}]|\\{[^{}]*\\})*'
+    const pattern = new RegExp('\\$\\{' + inner + sink.replace('.', '\\.') + inner + '\\}', 'g')
+    const sites = [...src.matchAll(pattern)]
+    assert.ok(sites.length > 0, `expected ${sink} to be rendered somewhere`)
+    for (const site of sites) {
+      assert.match(site[0], /escapeHtml\(/,
+        `${sink} reaches markup unescaped at ${site[0].slice(0, 70)} — user text flows into it`)
+    }
+  }
+})
+
+test('the brand editor validates a stored font before it reaches CSS or a URL', async () => {
+  const { isAllowedFont, HEADING_FONTS, BODY_FONTS } =
+    await import('@highered/student-portal/constants')
+  assert.ok(isAllowedFont(HEADING_FONTS[0], 'heading'))
+  assert.ok(isAllowedFont(BODY_FONTS[0], 'body'))
+  assert.ok(!isAllowedFont("Evil'; background: url(x)", 'heading'))
+  assert.ok(!isAllowedFont(undefined, 'body'))
+  // heading and body lists are distinct menus, not one shared list
+  assert.ok(!isAllowedFont(HEADING_FONTS[0], 'body'))
+})
+
+test('apps converted to html`` leave no untagged nested template in the render', () => {
+  // A bare `…` inside an html`` template is a value, which is fine, but a bare
+  // template that *produces markup* would render as visible text. Catch the
+  // markup-shaped ones.
+  const offenders = []
+  for (const pkg of ['campus-life', 'file-ingestion-manager']) {
+    for (const [name, src] of sourcesOf(pkg)) {
+      for (const match of stripComments(src).matchAll(/(?<!html)`\s*<[a-z][^`]*`/g)) {
+        const snippet = match[0].replace(/\s+/g, ' ').slice(0, 70)
+        offenders.push(`${name}: untagged markup template ${snippet}`)
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], offenders.join('\n'))
+})
+
+test('the converted apps import the shared primitives rather than re-implementing', () => {
+  for (const pkg of ['campus-life', 'file-ingestion-manager']) {
+    const main = readFileSync(join(PACKAGES_DIR, pkg, 'src', 'main.js'), 'utf8')
+    assert.match(main, /from '@highered\/shared-ui'/,
+      `${pkg} should import escaping from @highered/shared-ui`)
+    assert.doesNotMatch(main, /^(function|const) escapeHtml/m,
+      `${pkg} should not define its own escapeHtml`)
+  }
+})
+
+test('file ingestion bounds every upload before decompressing or parsing', async () => {
+  const { DEFAULT_INGESTION_LIMITS, resolveIngestionLimits } =
+    await import('@highered/file-ingestion-manager')
+  for (const key of ['maxFileBytes', 'maxArchiveBytes', 'maxArchiveEntries',
+                     'maxArchiveEntryBytes', 'maxRows', 'maxTextLength']) {
+    assert.ok(DEFAULT_INGESTION_LIMITS[key] > 0, `${key} must be a positive limit`)
+  }
+  // an archive must be capped lower than a plain file, because it expands
+  assert.ok(DEFAULT_INGESTION_LIMITS.maxArchiveBytes < DEFAULT_INGESTION_LIMITS.maxFileBytes)
+  // overrides are validated, not trusted
+  const limits = resolveIngestionLimits({ maxRows: -1, maxFileBytes: 0, unknownKey: 5 })
+  assert.equal(limits.maxRows, DEFAULT_INGESTION_LIMITS.maxRows)
+  assert.equal(limits.maxFileBytes, DEFAULT_INGESTION_LIMITS.maxFileBytes)
+  assert.ok(!('unknownKey' in limits))
+
+  const main = readFileSync(join(PACKAGES_DIR, 'file-ingestion-manager', 'src', 'main.js'), 'utf8')
+  // the size check must precede the buffering call, or it is decoration
+  assert.ok(main.indexOf('maxArchiveBytes') < main.indexOf('JSZip.loadAsync'),
+    'the archive size limit must be checked before JSZip.loadAsync buffers the file')
+})

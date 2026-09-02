@@ -1,0 +1,16 @@
+export { escapeHtml, escapeUrl, escapeRecord } from './escape.js'
+export { html, raw, toHtml, isRaw } from './html.js'
+
+export const sharedUiPackage = {
+  name: '@highered/shared-ui',
+  scope: 'shared',
+  title: 'Shared UI primitives',
+  summary: 'DOM-safety and render primitives shared by every HigherEd web surface.',
+  policies: [
+    'Any value that did not originate in code — form input, uploaded file content or name, stored state — must be escaped before it reaches innerHTML.',
+    'Prefer the html`` tagged template over manual escapeHtml calls so new interpolations are safe by default.',
+    'URLs rendered into href or src must pass through escapeUrl so script-bearing schemes cannot execute.',
+  ],
+}
+
+export default sharedUiPackage

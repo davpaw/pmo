@@ -109,6 +109,15 @@ export const THEME_REGISTRY = [
 
 export const DEFAULT_THEME_ID = 'daylight'
 
+// Fonts the brand editor may select. This is an allowlist, not a menu: the
+// chosen value is persisted, interpolated into a CSS custom property and used
+// to build a Google Fonts URL, so an arbitrary stored value must not pass.
+export const HEADING_FONTS = ['Space Grotesk', 'Sora', 'Plus Jakarta Sans']
+export const BODY_FONTS = ['IBM Plex Sans', 'Public Sans', 'Manrope']
+
+export const isAllowedFont = (family = '', kind = 'body') =>
+  (kind === 'heading' ? HEADING_FONTS : BODY_FONTS).includes(String(family))
+
 // Widget registry - all available widgets for the portal
 export const WIDGET_REGISTRY = [
   { id: 'classes', label: 'Classes', glyph: 'calendar', size: 'medium' },

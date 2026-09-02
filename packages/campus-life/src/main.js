@@ -1,4 +1,19 @@
+import { html, raw, toHtml } from '@highered/shared-ui'
+import { resolveScreeningConfig } from './index.js'
+
+// The review bar is configuration, not a literal buried in the scan function.
+const SCREENING = resolveScreeningConfig()
 const STORAGE_KEY = 'campus-life-messages-v1'
+
+/** ISO date `days` after `isoDate`, used to default an open-ended message. */
+const addDays = (isoDate, days = 0) => {
+  const date = new Date(`${isoDate}T00:00:00`)
+  if (Number.isNaN(date.getTime())) {
+    return isoDate
+  }
+  date.setDate(date.getDate() + days)
+  return date.toISOString().slice(0, 10)
+}
 
 const todayIso = (shiftDays = 0) => {
   const date = new Date()
@@ -82,8 +97,9 @@ function saveMessages() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state.messages))
 }
 
-function safeText(value = '') {
-  return String(value || '').trim()
+function safeText(value = '', maxLength = 0) {
+  const text = String(value || '').trim()
+  return maxLength > 0 ? text.slice(0, maxLength) : text
 }
 
 function getVisibleMessages() {
@@ -101,27 +117,15 @@ function getVisibleMessages() {
 
 function scanForAppropriateness({ title, body, type, source }) {
   const text = `${title || ''} ${body || ''}`.toLowerCase()
-  const riskTerms = [
-    'hate',
-    'harass',
-    'threat',
-    'attack',
-    'violent',
-    'discriminatory',
-    'illegal',
-    'sexual',
-    'explicit',
-    'bribe',
-    'blackmail',
-    'pressure',
-    'unsafe',
-  ]
 
-  const flaggedTerms = riskTerms.filter((term) => text.includes(term))
-  const isSuspicious = flaggedTerms.length > 0 || source === 'external' && type === 'safety'
-  const risk = flaggedTerms.length > 1 || source === 'external' && type === 'safety'
+  const flaggedTerms = SCREENING.riskTerms.filter((term) => text.includes(term))
+  const alwaysReview = SCREENING.alwaysReview.some(
+    (rule) => rule.source === source && rule.type === type
+  )
+  const isSuspicious = flaggedTerms.length > 0 || alwaysReview
+  const risk = flaggedTerms.length > SCREENING.highRiskTermCount || alwaysReview
     ? 'high'
-    : flaggedTerms.length === 1
+    : flaggedTerms.length > 0
       ? 'medium'
       : 'low'
 
@@ -131,22 +135,30 @@ function scanForAppropriateness({ title, body, type, source }) {
       ? `AI review flagged this message for human follow-up. Risk terms: ${flaggedTerms.join(', ') || 'sensitive external source / safety context'}.`
       : 'AI review found no obvious appropriateness concerns.',
     requiresAdmin: isSuspicious,
+    flaggedTerms,
   }
 }
+
 
 function createMessageFromForm(event) {
   event.preventDefault()
 
   const draft = { ...state.form }
-  const title = safeText(draft.title)
-  const body = safeText(draft.body)
+  const title = safeText(draft.title, SCREENING.maxTitleLength)
+  const body = safeText(draft.body, SCREENING.maxBodyLength)
 
   if (!title || !body) {
     window.alert('Please add both a title and message body before publishing.')
     return
   }
 
-  if (new Date(draft.endDate) < new Date(draft.startDate)) {
+  // A message with no end date used to live in the feed forever. Rather than
+  // asking the author to go back and set one, default it to the configured
+  // visibility window — the feed still cleans itself up.
+  const startDate = draft.startDate || todayIso(0)
+  const endDate = draft.endDate || addDays(startDate, SCREENING.defaultVisibilityDays)
+
+  if (new Date(endDate) < new Date(startDate)) {
     window.alert('The end date must be after the start date.')
     return
   }
@@ -165,8 +177,8 @@ function createMessageFromForm(event) {
     type: draft.type,
     source: draft.source,
     audience: draft.audience,
-    startDate: draft.startDate,
-    endDate: draft.endDate,
+    startDate,
+    endDate,
     status: aiReview.requiresAdmin ? 'pending_admin' : 'approved',
     aiReview: {
       ...aiReview,
@@ -219,7 +231,7 @@ function deleteMessage(messageId) {
 function renderMessageCard(message) {
   const isPending = message.status === 'pending_admin'
 
-  return `
+  return html`
     <article class="message-card">
       <div class="message-head">
         <div>
@@ -244,7 +256,7 @@ function renderMessageCard(message) {
         <strong>AI scan:</strong> ${message.aiReview?.summary || 'No review recorded.'}
       </div>
 
-      ${isPending ? `
+      ${isPending ? html`
         <div class="approval-actions">
           <button type="button" class="small-btn primary-btn" data-action="approve-message" data-message-id="${message.id}">Approve</button>
           <button type="button" class="small-btn warn-btn" data-action="reject-message" data-message-id="${message.id}">Reject</button>
@@ -266,19 +278,19 @@ function formatDate(value) {
 }
 
 function renderMessageComposer() {
-  return `
+  return html`
     <section class="panel">
       <h2>Create a message</h2>
       <form id="message-form">
         <div class="form-grid">
           <div class="field full">
             <label for="message-title">Title</label>
-            <input id="message-title" name="title" value="${escapeHtml(state.form.title)}" data-form-field="title" placeholder="Festival kickoff, staffing update, event reminder..." />
+            <input id="message-title" name="title" value="${state.form.title}" data-form-field="title" maxlength="${SCREENING.maxTitleLength}" placeholder="Festival kickoff, staffing update, event reminder..." />
           </div>
 
           <div class="field full">
             <label for="message-body">Message body</label>
-            <textarea id="message-body" name="body" data-form-field="body" placeholder="Write the message students will see in the campus portal.">${escapeHtml(state.form.body)}</textarea>
+            <textarea id="message-body" name="body" data-form-field="body" maxlength="${SCREENING.maxBodyLength}" placeholder="Write the message students will see in the campus portal.">${state.form.body}</textarea>
           </div>
 
           <div class="field">
@@ -337,7 +349,7 @@ function renderOverview(messages, pendingReview) {
   const approvedCount = messages.filter((message) => message.status === 'approved').length
   const totalCount = messages.length
 
-  return `
+  return html`
     <div class="layout landing-layout">
       <main class="panel">
         <div class="overview-header">
@@ -388,7 +400,7 @@ function renderOverview(messages, pendingReview) {
           <button type="button" class="secondary-btn" data-view="messages">Open widget</button>
         </div>
         <div class="widget-list compact-list">
-          ${messages.length ? messages.slice(0, 4).map(renderMessageCard).join('') : '<div class="empty-state">No active messages in the widget feed.</div>'}
+          ${messages.length ? messages.slice(0, 4).map(renderMessageCard) : raw('<div class="empty-state">No active messages in the widget feed.</div>')}
         </div>
       </aside>
     </div>
@@ -396,14 +408,14 @@ function renderOverview(messages, pendingReview) {
 }
 
 function renderMessagesView(messages) {
-  return `
+  return html`
     <section class="panel">
       <div class="panel-head">
         <h2>Messages widget</h2>
         <button type="button" class="primary-btn" data-view="compose">New message</button>
       </div>
       <div class="widget-list">
-        ${messages.length ? messages.map(renderMessageCard).join('') : '<div class="empty-state">No active messages are available right now.</div>'}
+        ${messages.length ? messages.map(renderMessageCard) : raw('<div class="empty-state">No active messages are available right now.</div>')}
       </div>
     </section>
   `
@@ -412,7 +424,7 @@ function renderMessagesView(messages) {
 function renderApprovalsView(messages) {
   const pendingReview = messages.filter((message) => message.status === 'pending_admin')
 
-  return `
+  return html`
     <section class="panel">
       <div class="panel-head">
         <h2>Portal Admin approval queue</h2>
@@ -420,7 +432,7 @@ function renderApprovalsView(messages) {
       </div>
       <div class="approval-queue">
         ${pendingReview.length
-          ? pendingReview.map((message) => `
+          ? pendingReview.map((message) => html`
             <div class="approval-card">
               <strong>${message.title}</strong>
               <p>${message.body}</p>
@@ -436,8 +448,8 @@ function renderApprovalsView(messages) {
                 <button type="button" class="small-btn warn-btn" data-action="reject-message" data-message-id="${message.id}">Reject</button>
               </div>
             </div>
-          `).join('')
-          : '<div class="empty-state">There are no messages waiting for Portal Admin review.</div>'}
+          `)
+          : raw('<div class="empty-state">There are no messages waiting for Portal Admin review.</div>')}
       </div>
     </section>
   `
@@ -447,7 +459,7 @@ function render() {
   const messages = getVisibleMessages()
   const pendingReview = messages.filter((message) => message.status === 'pending_admin')
 
-  app.innerHTML = `
+  app.innerHTML = toHtml(html`
     <div class="portal-shell">
       <header class="hero">
         <div>
@@ -470,7 +482,7 @@ function render() {
       ${state.view === 'approvals' ? renderApprovalsView(messages) : ''}
       ${state.view === 'compose' ? renderMessageComposer() : ''}
     </div>
-  `
+  `)
 
   document.querySelectorAll('[data-view]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -546,13 +558,5 @@ function render() {
   })
 }
 
-function escapeHtml(value = '') {
-  return String(value)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;')
-}
 
 render()

@@ -3,5 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Aid eligibility rules and workflow orchestration scaffold for HigherEd finance operations."
+  "description": "Aid eligibility rules and workflow orchestration scaffold for HigherEd finance operations.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false,
+  "scripts": {}
 }

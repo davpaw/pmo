@@ -1,5 +1,11 @@
+import { html, raw, toHtml } from '@highered/shared-ui'
 import './style.css'
 import JSZip from 'jszip'
+import { resolveIngestionLimits, formatBytes } from './index.js'
+import { resolveHeaders, describeResolution } from './header-mapping.js'
+
+// Enforced before anything is decompressed or parsed. See DEFAULT_INGESTION_LIMITS.
+const LIMITS = resolveIngestionLimits()
 
 const STORAGE_KEY = 'highered-file-ingestion-manager'
 
@@ -464,9 +470,19 @@ const parseDelimitedObjectRows = (rawText = '') => {
 }
 
 const readFileAsText = (file) => {
+  if (file.size > LIMITS.maxTextLength) {
+    return Promise.reject(new Error(`File is ${formatBytes(file.size)}; the text limit is ${formatBytes(LIMITS.maxTextLength)}.`))
+  }
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result || ''))
+    reader.onload = () => {
+      const text = String(reader.result || '')
+      if (text.length > LIMITS.maxTextLength) {
+        reject(new Error(`File decodes to more than the ${formatBytes(LIMITS.maxTextLength)} text limit.`))
+        return
+      }
+      resolve(text)
+    }
     reader.onerror = () => reject(reader.error || new Error('Unable to read file.'))
     reader.readAsText(file)
   })
@@ -499,8 +515,17 @@ const parseJsonObjectRows = (rawText = '') => {
 }
 
 const parseDipArchive = async (file) => {
+  // Compressed size first: loadAsync buffers the whole archive.
+  if (file.size > LIMITS.maxArchiveBytes) {
+    throw new Error(`Archive is ${formatBytes(file.size)}; the limit is ${formatBytes(LIMITS.maxArchiveBytes)}.`)
+  }
+
   const zip = await JSZip.loadAsync(file)
   const entries = Object.values(zip.files).filter((entry) => !entry.dir)
+
+  if (entries.length > LIMITS.maxArchiveEntries) {
+    throw new Error(`Archive holds ${entries.length} entries; the limit is ${LIMITS.maxArchiveEntries}.`)
+  }
 
   const manifestEntry = entries.find((entry) => /(^|\/)(manifest|index)\.(csv|tsv|tab|txt)$/i.test(entry.name))
     || entries.find((entry) => /\.(csv|tsv|tab|txt)$/i.test(entry.name))
@@ -509,7 +534,17 @@ const parseDipArchive = async (file) => {
     throw new Error('DIP ZIP requires a delimited manifest file (manifest/index .csv/.tsv/.tab/.txt).')
   }
 
+  // The manifest is the only entry decompressed, so bounding it bounds the
+  // compression ratio an attacker can exploit.
+  const declaredSize = manifestEntry._data?.uncompressedSize
+  if (Number.isFinite(declaredSize) && declaredSize > LIMITS.maxArchiveEntryBytes) {
+    throw new Error(`Manifest expands to ${formatBytes(declaredSize)}; the limit is ${formatBytes(LIMITS.maxArchiveEntryBytes)}.`)
+  }
+
   const manifestText = await manifestEntry.async('string')
+  if (manifestText.length > LIMITS.maxArchiveEntryBytes) {
+    throw new Error(`Manifest expands beyond the ${formatBytes(LIMITS.maxArchiveEntryBytes)} entry limit.`)
+  }
   const parsedManifest = parseDelimitedObjectRows(manifestText)
   const normalizedHeaders = parsedManifest.headers.map((header) => header.toLowerCase())
   const fileNameHeader = normalizedHeaders.find((header) => header === 'file_name' || header === 'filename')
@@ -808,7 +843,7 @@ const completeRun = ({
 
 const runImportSequential = async ({ definition, rows, processDate, startedIso, start, runId }) => {
   const existing = state.stagedRecords
-  const seen = new Set(existing.map((record) => `${record.integrationId}|${record.externalId}|${record.processDate}`))
+  const seen = new Set(existing.map((record) => html`${record.integrationId}|${record.externalId}|${record.processDate}`))
   const seenRun = new Set()
 
   let imported = 0
@@ -918,7 +953,7 @@ const runImportSequential = async ({ definition, rows, processDate, startedIso, 
 }
 
 const runImportWorker = async ({ definition, rows, processDate, startedIso, start, runId }) => {
-  const existingKeys = state.stagedRecords.map((record) => `${record.integrationId}|${record.externalId}|${record.processDate}`)
+  const existingKeys = state.stagedRecords.map((record) => html`${record.integrationId}|${record.externalId}|${record.processDate}`)
   const heartbeatMs = state.heartbeatSeconds * 1000
 
   await new Promise((resolve, reject) => {
@@ -1087,7 +1122,7 @@ const renderMetrics = () => {
   const unprocessed = state.stagedRecords.length - processed
   const duplicates = state.stagedRecords.filter((record) => record.duplicate).length
 
-  return `
+  return html`
     <section class="metrics">
       <article class="metric">
         <strong>${state.stagedRecords.length}</strong>
@@ -1122,7 +1157,7 @@ const render = () => {
   const previewChunkCount = Math.max(1, Math.ceil(runRows.length / state.chunkSize))
   const canRetry = Boolean(state.currentForensicAnalysis?.addressed) && !state.isProcessing
 
-  app.innerHTML = `
+  app.innerHTML = toHtml(html`
     <div class="shell">
       <header class="hero">
         <small>Infrastructure tool</small>
@@ -1138,19 +1173,19 @@ const render = () => {
           <label>
             Integration definition
             <select data-control="selectedIntegrationId">
-              ${MODEL.integrationDefinitions.map((item) => `<option value="${item.id}" ${item.id === state.selectedIntegrationId ? 'selected' : ''}>${item.name} · v${item.version}</option>`).join('')}
+              ${MODEL.integrationDefinitions.map((item) => html`<option value="${item.id}" ${item.id === state.selectedIntegrationId ? 'selected' : ''}>${item.name} · v${item.version}</option>`)}
             </select>
           </label>
           <label>
             Template
             <select data-control="selectedTemplateId">
-              ${MODEL.templateCatalog.map((item) => `<option value="${item.id}" ${item.id === state.selectedTemplateId ? 'selected' : ''}>${item.name} · v${item.version}</option>`).join('')}
+              ${MODEL.templateCatalog.map((item) => html`<option value="${item.id}" ${item.id === state.selectedTemplateId ? 'selected' : ''}>${item.name} · v${item.version}</option>`)}
             </select>
           </label>
           <label>
             Scheduler profile
             <select data-control="schedulerProfile">
-              ${MODEL.schedulerProfiles.map((item) => `<option value="${item.label}" ${item.label === state.schedulerProfile ? 'selected' : ''}>${item.label} (${item.cadence})</option>`).join('')}
+              ${MODEL.schedulerProfiles.map((item) => html`<option value="${item.label}" ${item.label === state.schedulerProfile ? 'selected' : ''}>${item.label} (${item.cadence})</option>`)}
             </select>
           </label>
           <label>
@@ -1205,7 +1240,7 @@ const render = () => {
           <p class="muted">Last run: ${state.lastRunAt ? `${new Date(state.lastRunAt).toLocaleString()} (${state.lastProcessSeconds.toFixed(2)}s)` : 'none'}</p>
           <p class="muted">Loaded file: ${state.sourceFileName || 'none'} ${state.sourceRowsOverride.length ? `(${state.sourceRowsOverride.length} rows)` : ''}</p>
           <p class="muted">Run plan: ${runRows.length} row(s), ${previewChunkCount} chunk(s), large-file mode ${runRows.length >= state.largeFileThreshold ? 'on' : 'off'}.</p>
-          ${state.sourceLoadSummary ? `<p class="muted">Load details: ${state.sourceLoadSummary}</p>` : ''}
+          ${state.sourceLoadSummary ? html`<p class="muted">Load details: ${state.sourceLoadSummary}</p>` : ''}
         </article>
 
         <article class="card">
@@ -1215,11 +1250,11 @@ const render = () => {
               <tr><th>Directory</th><th>Path</th><th>Purpose</th></tr>
             </thead>
             <tbody>
-              ${MODEL.directoryProfiles.map((item) => `<tr><td>${item.label}</td><td>${item.path}</td><td>${item.purpose}</td></tr>`).join('')}
+              ${MODEL.directoryProfiles.map((item) => html`<tr><td>${item.label}</td><td>${item.path}</td><td>${item.purpose}</td></tr>`)}
             </tbody>
           </table>
           <div class="chips">
-            ${template.requiredHeaders.map((header) => `<span class="chip">${header}</span>`).join('')}
+            ${template.requiredHeaders.map((header) => html`<span class="chip">${header}</span>`)}
           </div>
           <p class="muted">Provider: ${definition.provider || 'n/a'} | Transport: ${definition.transport || 'n/a'}</p>
           <p class="muted">Template format: ${template.fileFormat} | Delimiter: ${template.delimiter === '\t' ? 'tab' : 'comma'}</p>
@@ -1241,13 +1276,13 @@ const render = () => {
           <button data-action="retry-run" type="button" ${canRetry ? '' : 'disabled'}>Retry last run</button>
           <button data-action="reset-run-state" type="button" ${state.isProcessing ? 'disabled' : ''}>Reset run state</button>
         </div>
-        ${state.currentForensicAnalysis ? `
+        ${state.currentForensicAnalysis ? html`
           <p class="muted">Generated: ${state.currentForensicAnalysis.generatedAt ? new Date(state.currentForensicAnalysis.generatedAt).toLocaleString() : 'n/a'}</p>
           <p class="muted">Cause: ${state.currentForensicAnalysis.cause}</p>
           <p class="muted">Evidence: ${state.currentForensicAnalysis.evidence}</p>
           <p class="muted">Remediation: ${state.currentForensicAnalysis.remediation}</p>
           <p class="muted">Addressed: ${state.currentForensicAnalysis.addressed ? 'yes' : 'no'}</p>
-        ` : '<p class="muted">No forensic report yet.</p>'}
+        ` : raw('<p class="muted">No forensic report yet.</p>')}
       </section>
 
       <section class="card">
@@ -1260,7 +1295,7 @@ const render = () => {
             ${MODEL.integrationDefinitions.map((item) => {
               const itemTemplate = MODEL.templateCatalog.find((templateItem) => templateItem.id === item.templateId)
               const itemScheduler = MODEL.schedulerProfiles.find((profile) => profile.label === item.schedulerProfile)
-              return `<tr>
+              return html`<tr>
                 <td>${item.name} v${item.version}</td>
                 <td>${item.provider || 'n/a'}</td>
                 <td>${item.transport || 'n/a'}</td>
@@ -1268,12 +1303,12 @@ const render = () => {
                 <td>${itemTemplate?.fileFormat || 'delimited'}</td>
                 <td>${(itemTemplate?.acceptedExtensions || []).join(', ')}</td>
               </tr>`
-            }).join('')}
+            })}
           </tbody>
         </table>
       </section>
 
-      ${state.mappingPreviewVisible ? `
+      ${state.mappingPreviewVisible ? html`
         <section class="card">
           <h2>Mapping preview</h2>
           <table class="table">
@@ -1281,7 +1316,7 @@ const render = () => {
               <tr><th>Source</th><th>Target</th><th>Required</th></tr>
             </thead>
             <tbody>
-              ${mappingRows.map((item) => `<tr><td>${item.source}</td><td>${item.target}</td><td>${item.required ? 'yes' : 'no'}</td></tr>`).join('')}
+              ${mappingRows.map((item) => html`<tr><td>${item.source}</td><td>${item.target}</td><td>${item.required ? 'yes' : 'no'}</td></tr>`)}
             </tbody>
           </table>
         </section>
@@ -1312,18 +1347,19 @@ const render = () => {
               <tr><th>External id</th><th>Integration</th><th>Process date</th><th>Flags</th><th>Message</th></tr>
             </thead>
             <tbody>
-              ${filteredRecords.map((record) => `
+              ${filteredRecords.map((record) => html`
                 <tr>
                   <td>${record.externalId || 'missing-id'}</td>
                   <td>${record.integrationId} v${record.version}</td>
                   <td>${record.processDate}</td>
                   <td>
                     <span class="flag ${record.processed ? 'ok' : 'warn'}">${record.processed ? 'processed' : 'unprocessed'}</span>
-                    ${record.duplicate ? '<span class="flag err">duplicate</span>' : ''}
+                    ${record.duplicate ? raw('<span class="flag err">duplicate</span>') : ''}
                   </td>
                   <td>${record.message}</td>
                 </tr>
-              `).join('') || '<tr><td colspan="5">No records found.</td></tr>'}
+              `)}
+              ${filteredRecords.length ? '' : raw('<tr><td colspan="5">No records found.</td></tr>')}
             </tbody>
           </table>
         </article>
@@ -1347,7 +1383,7 @@ const render = () => {
               <tr><th>File</th><th>Integration</th><th>Archived at</th><th>Status</th><th>Records</th></tr>
             </thead>
             <tbody>
-              ${filteredArchive.map((entry) => `
+              ${filteredArchive.map((entry) => html`
                 <tr>
                   <td>${entry.fileName}</td>
                   <td>${entry.integrationId} v${entry.version}</td>
@@ -1355,13 +1391,14 @@ const render = () => {
                   <td>${entry.status}</td>
                   <td>${entry.records}</td>
                 </tr>
-              `).join('') || '<tr><td colspan="5">No archive entries found.</td></tr>'}
+              `)}
+              ${filteredArchive.length ? '' : raw('<tr><td colspan="5">No archive entries found.</td></tr>')}
             </tbody>
           </table>
         </article>
       </section>
     </div>
-  `
+  `)
 
   bindEvents()
 }
@@ -1437,6 +1474,13 @@ const bindEvents = () => {
           return
         }
 
+        if (file.size > LIMITS.maxFileBytes) {
+          state.statusMessage = `File is ${formatBytes(file.size)}; the limit is ${formatBytes(LIMITS.maxFileBytes)}.`
+          writeState()
+          render()
+          return
+        }
+
         const extension = getFileExtension(file.name)
         if (!acceptedExtensions.includes(extension)) {
           state.statusMessage = `File extension ${extension || '(none)'} is not valid for ${definition.name}. Allowed: ${acceptedExtensions.join(', ')}`
@@ -1469,9 +1513,37 @@ const bindEvents = () => {
             loadSummary = `Delimited rows: ${parsed.rows.length}; delimiter: ${parsed.delimiter === '\t' ? 'tab' : 'comma'}`
           }
 
-          const expectedHeaders = definition.mapping.map((row) => row.source.toLowerCase())
-          const actualHeaders = parsedHeaders.map((header) => header.toLowerCase())
-          const missing = expectedHeaders.filter((header) => !actualHeaders.includes(header))
+          if (parsedRows.length > LIMITS.maxRows) {
+            throw new Error(`Source holds ${parsedRows.length} rows; the limit is ${LIMITS.maxRows}.`)
+          }
+
+          // Resolve what can be resolved: the same column arrives as
+          // `student_id`, `Student ID` or `Student Number` depending on the
+          // provider. Only a column that genuinely is not in the file stops
+          // the load, and the run log records every automatic match.
+          const expectedHeaders = definition.mapping.map((row) => row.source)
+          const resolution = resolveHeaders(expectedHeaders, parsedHeaders)
+          const missing = resolution.missing
+          const resolutionNote = describeResolution(resolution)
+          if (resolutionNote) {
+            loadSummary = loadSummary ? `${loadSummary}; ${resolutionNote}` : resolutionNote
+          }
+          // rewrite each row onto the template's own header names so every
+          // downstream mapping step sees the canonical shape
+          const autoMatched = [...resolution.normalized, ...resolution.aliased]
+          if (autoMatched.length) {
+            parsedRows = parsedRows.map((row) => {
+              const next = { ...row }
+              for (const { expected, actual } of autoMatched) {
+                if (next[expected] === undefined) {
+                  next[expected] = row[actual]
+                }
+              }
+              return next
+            })
+            parsedHeaders = expectedHeaders.filter((header) => resolution.resolved[header] !== undefined)
+              .concat(resolution.unused)
+          }
           const chunkCount = Math.max(1, Math.ceil(parsedRows.length / state.chunkSize))
           const isLarge = parsedRows.length >= state.largeFileThreshold
 
@@ -1485,7 +1557,7 @@ const bindEvents = () => {
             sourceChunkCount: chunkCount,
             sourceIsLarge: isLarge,
             statusMessage: missing.length
-              ? `Loaded ${parsedRows.length} rows. Missing headers: ${missing.join(', ')}`
+              ? `Loaded ${parsedRows.length} rows. Columns not present in the file: ${missing.join(', ')}`
               : isLarge
               ? `Loaded ${parsedRows.length} rows from ${file.name}. Large file detected; split into ${chunkCount} chunks.`
               : `Loaded ${parsedRows.length} rows from ${file.name}.`,

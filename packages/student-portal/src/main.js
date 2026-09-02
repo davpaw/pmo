@@ -32,11 +32,14 @@ import {
   CLASS_ATTACHMENT_STORAGE_KEY,
   CLASS_LOCATION_ROTATION,
   CLASS_MESSAGE_STORAGE_KEY,
+  BODY_FONTS,
   DEFAULT_THEME_ID,
   DEFAULT_WIDGETS,
+  HEADING_FONTS,
   ICON_ORDER_STORAGE_KEY,
   PHASE_LABELS,
   PHASE_ORDER,
+  isAllowedFont,
   REGISTRATION_MODALITY_OPTIONS,
   REGISTRATION_PLAN_STORAGE_KEY,
   STORAGE_KEY,
@@ -1831,10 +1834,15 @@ const cssForBrand = (brand) => {
     accentTokens.forEach((token) => root.style.removeProperty(token))
   }
 
-  loadBrandFont(brand.headingFont)
-  loadBrandFont(brand.bodyFont)
-  root.style.setProperty('--font-heading', `'${brand.headingFont}', ui-sans-serif, system-ui, sans-serif`)
-  root.style.setProperty('--font-body', `'${brand.bodyFont}', ui-sans-serif, system-ui, sans-serif`)
+  // Stored state is untrusted input: fall back to the default rather than
+  // letting an arbitrary value reach a custom property or a font URL.
+  const headingFont = isAllowedFont(brand.headingFont, 'heading') ? brand.headingFont : HEADING_FONTS[0]
+  const bodyFont = isAllowedFont(brand.bodyFont, 'body') ? brand.bodyFont : BODY_FONTS[0]
+
+  loadBrandFont(headingFont)
+  loadBrandFont(bodyFont)
+  root.style.setProperty('--font-heading', `'${headingFont}', ui-sans-serif, system-ui, sans-serif`)
+  root.style.setProperty('--font-body', `'${bodyFont}', ui-sans-serif, system-ui, sans-serif`)
 }
 
 const renderWidgetContent = ({
@@ -2108,7 +2116,7 @@ const renderWidgetContent = ({
         <article class="widget-pane">
           <h4>Quick guidance</h4>
           <p>Use ride assist when walking conditions, weather, or route timing feel unsafe. Use emergency reporting for immediate threats and active incidents.</p>
-          <p class="muted">${state.safetyNotice || 'No active safety request yet.'}</p>
+          <p class="muted">${escapeHtml(state.safetyNotice || 'No active safety request yet.')}</p>
         </article>
         <div class="card-grid">
           <article class="card">
@@ -2152,13 +2160,13 @@ const renderWidgetContent = ({
         <label>
           Heading font
           <select data-control="headingFont">
-            ${['Space Grotesk', 'Sora', 'Plus Jakarta Sans'].map((font) => `<option value="${font}" ${brand.headingFont === font ? 'selected' : ''}>${font}</option>`).join('')}
+            ${HEADING_FONTS.map((font) => `<option value="${font}" ${brand.headingFont === font ? 'selected' : ''}>${font}</option>`).join('')}
           </select>
         </label>
         <label>
           Body font
           <select data-control="bodyFont">
-            ${['IBM Plex Sans', 'Public Sans', 'Manrope'].map((font) => `<option value="${font}" ${brand.bodyFont === font ? 'selected' : ''}>${font}</option>`).join('')}
+            ${BODY_FONTS.map((font) => `<option value="${font}" ${brand.bodyFont === font ? 'selected' : ''}>${font}</option>`).join('')}
           </select>
         </label>
         <button data-action="reset-brand" type="button">Reset brand for this student</button>

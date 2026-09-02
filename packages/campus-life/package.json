@@ -8,5 +8,11 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": true,
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
   }
 }
