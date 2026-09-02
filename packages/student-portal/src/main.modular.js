@@ -17,17 +17,17 @@ import {
   schedulingModel,
   studentDomainModel,
   supportWorkspaceModel,
-} from '../../src/portal-data.js'
+} from '../../../src/portal-data.js'
 
 import {
   buildStudentAidIntegrationResponse,
   resolveStudentAidStatus,
-} from '../../src/contracts/student-aid-integration.js'
+} from '../../../src/contracts/student-aid-integration.js'
 
-import { buildLogMapChannelsViewModel } from '../../src/integrations/logmap-client.js'
-import { buildMockStudentScheduleOptions, buildSampleStudentAIRouterPayload, deriveAIRouterTaskForStudent } from '../../src/integrations/ai-router-client.js'
-import { buildJiraIssuePayload, getJiraRuntimeConfig } from '../../src/integrations/jira-client.js'
-import { STUDENT_LIFECYCLE_STATE_MODEL } from '../../src/contracts/student-lifecycle.js'
+import { buildLogMapChannelsViewModel } from '../../../src/integrations/logmap-client.js'
+import { buildMockStudentScheduleOptions, buildSampleStudentAIRouterPayload, deriveAIRouterTaskForStudent } from '../../../src/integrations/ai-router-client.js'
+import { buildJiraIssuePayload, getJiraRuntimeConfig } from '../../../src/integrations/jira-client.js'
+import { STUDENT_LIFECYCLE_STATE_MODEL } from '../../../src/contracts/student-lifecycle.js'
 
 // Import local modules
 import { buildPortalLifecycleStatus } from './lifecycle-status.js'

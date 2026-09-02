@@ -131,7 +131,7 @@ export const WIDGET_REGISTRY = [
 ]
 
 // Default widgets shown for new users
-export const DEFAULT_WIDGETS = ['classes', 'registration', 'traffic', 'transit', 'messages', 'catalog-browser']
+export const DEFAULT_WIDGETS = ['classes', 'registration', 'dorms', 'busmap', 'traffic', 'transit', 'messages']
 
 // Set of student module widget IDs for categorization
 export const STUDENT_MODULE_WIDGET_IDS = new Set([

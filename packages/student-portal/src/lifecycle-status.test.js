@@ -6,6 +6,7 @@ import { STUDENT_LIFECYCLE_STATE_MODEL } from '../../../src/contracts/student-li
 
 // Import the portal lifecycle function
 import { buildPortalLifecycleStatus } from './lifecycle-status.js'
+import { buildDormSelectionModel } from './dorm-selection.js'
 
 // Create a mock for the STUDENT_LIFECYCLE_STATE_MODEL that the module needs
 // We'll need to check how the module actually uses this
@@ -157,6 +158,22 @@ test('normalizeDomain handles various domain formats', () => {
   assert.equal(normalizeDomain(''), '')
   assert.equal(normalizeDomain('   '), '')
   assert.equal(normalizeDomain('not-a-domain'), '')
+})
+
+test('buildDormSelectionModel returns campus-first residence options with rank order', () => {
+  const model = buildDormSelectionModel({
+    student: { id: 's-100', name: 'Ava Chen' },
+    selectedDormId: 'north-hall',
+    preferredRanks: ['north-hall', 'oak-terrace'],
+  })
+
+  assert.ok(Array.isArray(model.options))
+  assert.ok(model.options.length >= 3)
+  assert.ok(model.options.some((option) => option.id === 'north-hall'))
+  assert.equal(model.campusSummary.location, 'Oakland Campus')
+  assert.ok(model.rankChoice.includes('north-hall'))
+  assert.ok(model.rankChoice.includes('oak-terrace'))
+  assert.ok(model.mapLabel.includes('Campus'))
 })
 
 console.log('✅ All Student Portal tests completed')

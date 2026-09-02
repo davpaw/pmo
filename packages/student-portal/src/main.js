@@ -1,6 +1,10 @@
 import './style.css'
+import './mobile-styles.css'
 import portalBranding from './portal-branding.json'
 import { studentPortalDefaults, studentPortalPackage } from './index.js'
+import { loadWidget, preloadWidget, preloadWidgets, getWidgetStatus, canLazyLoadWidget } from './widget-loader.js'
+import { initializeA11y, runA11yAudit, WCAG_GUIDELINES, addA11yViolation, getA11yReport } from './a11y.js'
+import { initializeI18n, translate, DEFAULT_LOCALE, SUPPORTED_LOCALES, setLocale, getCurrentLocale } from './i18n.js'
 import {
   financeModel,
   recordsWorkspaceModel,
@@ -15,6 +19,7 @@ import {
   resolveStudentAidStatus,
 } from '../../../src/contracts/student-aid-integration.js'
 import { buildLogMapChannelsViewModel } from '../../../src/integrations/logmap-client.js'
+import { buildDormSelectionModel } from './dorm-selection.js'
 import { buildMockStudentScheduleOptions, buildSampleStudentAIRouterPayload, deriveAIRouterTaskForStudent } from '../../../src/integrations/ai-router-client.js'
 import { buildJiraIssuePayload, getJiraRuntimeConfig } from '../../../src/integrations/jira-client.js'
 import { buildPortalLifecycleStatus } from './lifecycle-status.js'
@@ -200,6 +205,26 @@ const getWidgetRegistryProfile = (widgetId = '') => {
       color: '#dc2626',
       description: 'Weekly calendar plus calendar alerts for add/drop and milestone windows.',
       sneakPeek: ['Week grid + async lane', 'Academic alerts tab', 'Enrollment reminder tab'],
+    }
+  }
+
+  if (widgetId === 'dorms') {
+    return {
+      category: 'Student / Campus life',
+      author: 'Housing and Residence Life',
+      color: '#0f766e',
+      description: 'Compare residence hall options on a campus map and rank preferred housing by route, bus access, and fit.',
+      sneakPeek: ['Campus map view', 'Busline-aware ranking', 'Residence hall comparison'],
+    }
+  }
+
+  if (widgetId === 'busmap') {
+    return {
+      category: 'Student / Campus mobility',
+      author: 'Mobility and Transit Team',
+      color: '#1d4ed8',
+      description: 'Check routes, shuttle timing, and parking changes before class trips and evening campus travel.',
+      sneakPeek: ['Route timing', 'Busline view', 'Campus access updates'],
     }
   }
 
@@ -2238,8 +2263,8 @@ const renderWidgetContent = ({
   if (widgetId === 'busmap') {
     return `
       <article class="widget-sheet-block">
-        <h3>BusMap links</h3>
-        <p class="muted">Quick links for campus transit and parking routing.</p>
+        <h3>Campus mobility map</h3>
+        <p class="muted">Quick access to the busline and parking map used for residence, class, and safety routing.</p>
         <div class="link-grid">
           ${mobility.busMapLinks.map((item) => `
             <a class="link-card" href="${item.href}" target="_blank" rel="noreferrer">
@@ -2252,6 +2277,52 @@ const renderWidgetContent = ({
           <h4>Best time to check</h4>
           <p>Check BusMap before class transitions, shuttle departures, or leaving campus for a commute block.</p>
         </article>
+      </article>
+    `
+  }
+
+  if (widgetId === 'dorms') {
+    const dormModel = buildDormSelectionModel({
+      student,
+      selectedDormId: state.registrationPlanProfiles?.[student.id]?.selectedDormId || 'north-hall',
+      preferredRanks: state.registrationPlanProfiles?.[student.id]?.dormRanks || ['north-hall', 'oak-terrace'],
+    })
+
+    return `
+      <article class="widget-sheet-block">
+        <h3>Residence hall selection</h3>
+        <p class="muted">Campus-first housing options mapped to busline access and building proximity.</p>
+        <div class="split">
+          <article class="widget-pane">
+            <h4>${escapeHtml(dormModel.campusSummary.mapLabel)}</h4>
+            <p><strong>Campus:</strong> ${escapeHtml(dormModel.campusSummary.location)}</p>
+            <p><strong>Current rank order:</strong> ${escapeHtml(dormModel.rankLabel)}</p>
+            <div class="alert-list">
+              ${dormModel.options.map((option) => `
+                <article class="alert-card">
+                  <div class="alert-row">
+                    <h4>${escapeHtml(option.name)}</h4>
+                    <span class="severity-pill severity-${option.occupancy === 'Available' ? 'moderate' : option.occupancy === 'Limited' ? 'watch' : 'red'}">${escapeHtml(option.occupancy)}</span>
+                  </div>
+                  <p>${escapeHtml(option.vibe)} · ${escapeHtml(option.distance)} from your next class cluster.</p>
+                  <div class="tag-grid">
+                    <span class="tag">${escapeHtml(option.block)}</span>
+                    ${option.busLines.map((line) => `<span class="tag">${escapeHtml(line)}</span>`).join('')}
+                  </div>
+                </article>
+              `).join('')}
+            </div>
+          </article>
+          <article class="widget-pane">
+            <h4>Priority choice</h4>
+            <div class="button-stack compact">
+              ${dormModel.options.map((option) => `
+                <button type="button" data-action="dorm-rank-select" data-dorm-id="${escapeHtml(option.id)}">Rank ${escapeHtml(String(option.rank || 1))}: ${escapeHtml(option.name)}</button>
+              `).join('')}
+            </div>
+            <p class="muted">LogMap campus routing keeps this choice connected to bus access, safety, and move-in needs.</p>
+          </article>
+        </div>
       </article>
     `
   }
@@ -3366,12 +3437,10 @@ const render = () => {
         ${shouldShowModuleStatusGrid ? `
           <div class="module-status-grid">
             ${visibleModuleStatusCards.map((item) => `
-              <article class="module-status-card module-status-${item.tone}" data-action="open-widget" data-widget-id="${escapeHtml(item.actionTarget)}" aria-label="${escapeHtml(item.module)} status card" tabindex="0" role="button" aria-label="Open ${escapeHtml(item.actionLabel)}">
-                <div class="module-status-head">
-                  <span class="module-status-label">${escapeHtml(item.module)}</span>
-                  ${signalMarkup(item.signal, item.status, item.done)}
-                </div>
-                <p class="module-status-next"><strong>Next step:</strong> ${escapeHtml(item.nextStep)}</p>
+              <article class="widget-sheet-block" data-action="open-widget" data-widget-id="${escapeHtml(item.actionTarget)}" aria-label="${escapeHtml(item.module)} status card" tabindex="0" role="button" aria-label="Open ${escapeHtml(item.actionLabel)}">
+                <h4>${escapeHtml(item.module)} ${signalMarkup(item.signal, item.status, item.done)}</h4>
+                <p class="muted"><strong>Status:</strong> ${escapeHtml(item.status)}</p>
+                <p class="muted"><strong>Next step:</strong> ${escapeHtml(item.nextStep)}</p>
               </article>
             `).join('')}
           </div>
@@ -4414,6 +4483,27 @@ const bind = () => {
     recognition.start()
   })
 
+  document.querySelectorAll('[data-action="dorm-rank-select"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const student = getStudent()
+      const dormId = button.dataset.dormId
+      if (!dormId) {
+        return
+      }
+      const existing = state.registrationPlanProfiles[student.id] || {}
+      const campusRanks = Array.isArray(existing.dormRanks) ? existing.dormRanks.slice() : ['north-hall', 'oak-terrace', 'civic-gardens', 'river-view']
+      const nextRanks = campusRanks.includes(dormId) ? campusRanks : [dormId, ...campusRanks.filter((item) => item !== dormId)]
+      state.registrationPlanProfiles[student.id] = {
+        ...existing,
+        selectedDormId: dormId,
+        dormRanks: nextRanks,
+        status: 'dorm_rank_selected',
+      }
+      state.portalAiAnswer = `Residence hall preference saved: ${dormId}. Your campus route and busline access will update with this choice.`
+      render()
+    })
+  })
+
   document.querySelector('[data-action="safety-ride"]')?.addEventListener('click', () => {
     const student = getStudent()
     const phase = resolveAcademicPhase()
@@ -4710,5 +4800,28 @@ const bind = () => {
     homeScreen.addEventListener('pointercancel', cancelLongPress)
   }
 }
+
+// Initialize i18n with default locale
+initializeI18n({
+  defaultLocale: DEFAULT_LOCALE,
+  supportedLocales: SUPPORTED_LOCALES,
+  onLocaleChange: (locale) => {
+    console.log('Locale changed to:', locale)
+    render() // Re-render on locale change
+  }
+})
+
+// Initialize accessibility audit
+initializeA11y({
+  guidelines: WCAG_GUIDELINES,
+  runAutomaticChecks: true,
+  logViolations: true
+})
+
+// Preload essential widgets for better performance
+const essentialWidgets = ['classes', 'schedule', 'messages', 'registration']
+preloadWidgets(essentialWidgets)
+  .then(() => console.log('Essential widgets preloaded:', essentialWidgets))
+  .catch(error => console.warn('Widget preloading failed:', error))
 
 render()

@@ -176,14 +176,15 @@ export const detectAcademicPhase = (dateValue = new Date(), academicCalendarWind
  */
 export const normalizeDomain = (value = '') => {
   const cleaned = String(value || '').trim().toLowerCase()
-  if (!cleaned) {
+  if (!cleaned || !cleaned.includes('.')) {
     return ''
   }
 
   const withProtocol = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`
   try {
     const parsed = new URL(withProtocol)
-    return parsed.hostname.replace(/^www\./, '')
+    const hostname = parsed.hostname.replace(/^www\./, '')
+    return hostname.includes('.') ? hostname : ''
   } catch {
     return ''
   }
