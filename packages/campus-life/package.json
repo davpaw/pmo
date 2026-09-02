@@ -1,0 +1,12 @@
+{
+  "name": "@highered/campus-life",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Campus Life portal for publishing and approving campus communications.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  }
+}

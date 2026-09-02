@@ -1,5 +1,11 @@
 import './style.css'
 import {
+  GRADEBOOK_SOURCE_OPTIONS,
+  buildDemoGradeSourceRows,
+  buildGradeCompletionMessage,
+  normalizeGradebookSourceName,
+} from './gradebook-demo.js'
+import {
   buildMockCalendarIcsDownload,
   buildMockCalendarSyncOutcome,
   buildMockScheduleSubmissionTrace,
@@ -95,6 +101,7 @@ const app = document.querySelector('#app')
 const root = document.documentElement
 const STORAGE_KEYS = {
   theme: 'highered-theme',
+  customTheme: 'highered-custom-theme',
   scenario: 'highered-scenario',
   schedulePreferences: 'highered-schedule-preferences',
   scheduleEdits: 'highered-schedule-edits',
@@ -1745,6 +1752,9 @@ const normalizeGradebookState = (state = {}) => {
   return {
     teacherName: String(state.teacherName || '').trim(),
     className: String(state.className || '').trim(),
+    assignment: String(state.assignment || 'All assignments').trim() || 'All assignments',
+    section: String(state.section || 'All sections').trim() || 'All sections',
+    studentSearch: String(state.studentSearch || '').trim(),
     rosterText: String(state.rosterText || '').trim(),
     ocrText: String(state.ocrText || '').trim(),
     importStatus: String(state.importStatus || '').trim(),
@@ -1994,6 +2004,41 @@ const clampNumber = (value, min, max, fallback) => {
   }
 
   return Math.min(max, Math.max(min, parsedValue))
+}
+
+const getStudentPortalClassMessageStore = () => {
+  const raw = window.localStorage.getItem('highered-student-portal-class-messages-v1')
+  if (!raw) {
+    return {}
+  }
+
+  try {
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+const saveStudentPortalClassMessageStore = (nextStore = {}) => {
+  window.localStorage.setItem('highered-student-portal-class-messages-v1', JSON.stringify(nextStore))
+}
+
+const sendGradebookCompletionToStudentPortal = ({ studentName, teacherName, className, grade, source, comment }) => {
+  const message = buildGradeCompletionMessage({ studentName, teacherName, className, grade, source, comment })
+  const targetId = sampleUsers.find((student) => student.name.toLowerCase() === String(studentName || '').trim().toLowerCase())?.id
+    || sampleUsers.find((student) => student.name.split(' ')[0].toLowerCase() === String(studentName || '').trim().split(' ')[0].toLowerCase())?.id
+    || 'student-full'
+
+  const nextStore = getStudentPortalClassMessageStore()
+  nextStore[targetId] = {
+    ...message,
+    teacherName: message.teacherName || 'Instructor message',
+    updatedAt: message.updatedAt,
+    isRead: false,
+  }
+  saveStudentPortalClassMessageStore(nextStore)
+  return { targetId, message }
 }
 
 const normalizeRecruitingWorkbenchState = (state = {}) => {
@@ -3470,6 +3515,97 @@ const buildCatalogSchedulePlanner = (user = {}) => {
       : 'No schedule attempts could be generated yet.',
   }
 }
+
+const defaultCustomTheme = {
+  bg: '#f3f7fb',
+  bgElevated: '#ffffff',
+  bgMuted: '#dfeaf5',
+  panel: '#edf4ff',
+  border: '#d1dce7',
+  text: '#1e2a3a',
+  textSoft: '#51607a',
+  accent: '#1d4ed8',
+  accentStrong: '#0f172a',
+}
+
+const getCustomThemeState = () => {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(STORAGE_KEYS.customTheme) || '{}')
+    return {
+      ...defaultCustomTheme,
+      ...parsed,
+    }
+  } catch (error) {
+    return { ...defaultCustomTheme }
+  }
+}
+
+const applyCustomThemePalette = (customTheme = getCustomThemeState()) => {
+  const palette = {
+    bg: customTheme.bg || defaultCustomTheme.bg,
+    bgElevated: customTheme.bgElevated || defaultCustomTheme.bgElevated,
+    bgMuted: customTheme.bgMuted || defaultCustomTheme.bgMuted,
+    panel: customTheme.panel || defaultCustomTheme.panel,
+    border: customTheme.border || defaultCustomTheme.border,
+    text: customTheme.text || defaultCustomTheme.text,
+    textSoft: customTheme.textSoft || defaultCustomTheme.textSoft,
+    accent: customTheme.accent || defaultCustomTheme.accent,
+    accentStrong: customTheme.accentStrong || defaultCustomTheme.accentStrong,
+  }
+
+  root.style.setProperty('--bg', palette.bg)
+  root.style.setProperty('--bg-elevated', palette.bgElevated)
+  root.style.setProperty('--bg-muted', palette.bgMuted)
+  root.style.setProperty('--panel', palette.panel)
+  root.style.setProperty('--border', palette.border)
+  root.style.setProperty('--text', palette.text)
+  root.style.setProperty('--text-soft', palette.textSoft)
+  root.style.setProperty('--accent', palette.accent)
+  root.style.setProperty('--accent-strong', palette.accentStrong)
+}
+
+const resetCustomThemePalette = () => {
+  root.style.removeProperty('--bg')
+  root.style.removeProperty('--bg-elevated')
+  root.style.removeProperty('--bg-muted')
+  root.style.removeProperty('--panel')
+  root.style.removeProperty('--border')
+  root.style.removeProperty('--text')
+  root.style.removeProperty('--text-soft')
+  root.style.removeProperty('--accent')
+  root.style.removeProperty('--accent-strong')
+  window.localStorage.setItem(STORAGE_KEYS.customTheme, JSON.stringify(defaultCustomTheme))
+}
+
+const THEME_PRESET_GALLERY = [
+  {
+    id: 'midnight',
+    label: 'Midnight',
+    colors: ['#0f172a', '#1d4ed8', '#f3f7fb', '#ffffff'],
+  },
+  {
+    id: 'forest',
+    label: 'Forest',
+    colors: ['#17362a', '#166534', '#edf7f2', '#ffffff'],
+  },
+  {
+    id: 'sunset',
+    label: 'Sunset',
+    colors: ['#3b2a1d', '#c2410c', '#fff7ed', '#fffdfb'],
+  },
+  {
+    id: 'access',
+    label: 'High Contrast',
+    colors: ['#000000', '#facc15', '#111111', '#f5f5f5'],
+  },
+]
+
+const THEME_PREVIEW_SECTIONS = [
+  { id: 'overview', label: 'Overview', subtitle: 'Opening portal' },
+  { id: 'student', label: 'Student', subtitle: 'Academic services' },
+  { id: 'teacher', label: 'Teacher', subtitle: 'Grading workflow' },
+  { id: 'work', label: 'Work', subtitle: 'Operations portal' },
+]
 
 const themeOptions = portalThemes
   .map((theme) => `<option value="${theme.value}">${theme.label}</option>`)
@@ -8043,16 +8179,25 @@ const renderRecordsWorkspace = (section, item, user) => {
     surface: item.experience.surface,
     primaryPovs: 'Returning Student, Registrar',
   })
-  const totalStudents = gradebookState.students.length
-  const gradedStudents = gradebookState.students.filter((student) => student.grade).length
-  const averageGpaValues = gradebookState.students
+  const gradebookAssignments = ['All assignments', 'Midterm Exam', 'Lab 3', 'Reading Reflection', 'Final project']
+  const gradebookSections = ['All sections', 'Section A', 'Section B', 'Section C']
+  const studentSearchText = String(gradebookState.studentSearch || '').trim().toLowerCase()
+  const filteredStudents = gradebookState.students.filter((student) => {
+    const matchesAssignment = gradebookState.assignment === 'All assignments' || gradebookState.assignment === '' || gradebookState.assignment === 'All assignments'
+    const matchesSection = gradebookState.section === 'All sections' || gradebookState.section === '' || gradebookState.section === 'All sections'
+    const matchesSearch = !studentSearchText || student.name.toLowerCase().includes(studentSearchText)
+    return matchesAssignment && matchesSection && matchesSearch
+  })
+  const totalStudents = filteredStudents.length
+  const gradedStudents = filteredStudents.filter((student) => student.grade).length
+  const averageGpaValues = filteredStudents
     .map((student) => GRADEBOOK_POINTS[student.grade])
     .filter((value) => typeof value === 'number')
   const averageGpa = averageGpaValues.length
     ? (averageGpaValues.reduce((sum, value) => sum + value, 0) / averageGpaValues.length).toFixed(2)
     : 'N/A'
-  const activeIndex = Math.max(0, Math.min(gradebookState.activeIndex, Math.max(0, totalStudents - 1)))
-  const activeStudent = gradebookState.students[activeIndex] || null
+  const activeIndex = Math.max(0, Math.min(gradebookState.activeIndex, Math.max(0, filteredStudents.length - 1)))
+  const activeStudent = filteredStudents[activeIndex] || gradebookState.students[0] || null
   const gradebookSummaryHtml = renderMetricCards([
     {
       label: 'Roster size',
@@ -8076,19 +8221,20 @@ const renderRecordsWorkspace = (section, item, user) => {
     },
   ], 'records-summary-card', 'records-summary-label')
   const gradebookRowsHtml = totalStudents
-    ? gradebookState.students
+    ? filteredStudents
       .map((student, index) => `
         <article class="catalog-card">
           <div class="object-card-top">
             <h4>${index + 1}. ${student.name}</h4>
             <span>${student.grade || 'Pending'}</span>
           </div>
-          <p><strong>Source</strong> ${student.source || 'manual'}</p>
+          <p><strong>Source</strong> ${normalizeGradebookSourceName(student.source || 'manual')}</p>
+          <p><strong>Assignment</strong> ${gradebookState.assignment || 'All assignments'}</p>
           <p>${student.comment || 'No comment yet.'}</p>
         </article>
       `)
       .join('')
-    : '<p class="muted">No students loaded yet. Paste a roster, upload a spreadsheet, or parse OCR text.</p>'
+    : '<p class="muted">No students match the current teacher portal filters.</p>'
   const gradeOptionsHtml = GRADEBOOK_GRADE_OPTIONS
     .map((grade) => `<option value="${grade}" ${activeStudent?.grade === grade ? 'selected' : ''}>${grade}</option>`)
     .join('')
@@ -8159,9 +8305,27 @@ const renderRecordsWorkspace = (section, item, user) => {
         </section>
 
         <div class="panel records-panel-block">
-          <h3>Gradebook controls</h3>
+          <h3>Teacher portal</h3>
           <div class="gradebook-access-row">
             <span class="workflow-state-badge ${accessBadgeClass}">${accessBadgeLabel}</span>
+          </div>
+          <div class="info-grid module-grid">
+            <label class="scenario-switch">
+              <span>Assignment</span>
+              <select data-grades-assignment ${gradebookEditable ? '' : 'disabled'}>
+                ${gradebookAssignments.map((assignment) => `<option value="${assignment}" ${gradebookState.assignment === assignment ? 'selected' : ''}>${assignment}</option>`).join('')}
+              </select>
+            </label>
+            <label class="scenario-switch">
+              <span>Section</span>
+              <select data-grades-section ${gradebookEditable ? '' : 'disabled'}>
+                ${gradebookSections.map((section) => `<option value="${section}" ${gradebookState.section === section ? 'selected' : ''}>${section}</option>`).join('')}
+              </select>
+            </label>
+            <label class="scenario-switch">
+              <span>Student search</span>
+              <input data-grades-student-search type="search" value="${escapeHtml(gradebookState.studentSearch || '')}" placeholder="Search student name" ${gradebookEditable ? '' : 'disabled'} />
+            </label>
           </div>
           <p><strong>Status</strong> ${lockStatusText}</p>
           <p>${canEditGradebook ? (gradebookLocked ? 'This gradebook is locked. Unlock to edit values.' : 'You can edit and finalize this gradebook.') : 'Read-only view. Only teacher or registrar personas can edit grades.'}</p>
@@ -8232,6 +8396,16 @@ const renderRecordsWorkspace = (section, item, user) => {
 
         <div class="info-grid module-grid">
           <div class="panel records-panel-block">
+            <h3>Demo grade sources</h3>
+            <p>Preload realistic grade data from common workflows: AI interview, spreadsheet imports, OCR scans, and legacy Excel records.</p>
+            <div class="workflow-template-row">
+              ${GRADEBOOK_SOURCE_OPTIONS.map((source) => `
+                <button type="button" class="secondary-button" data-grades-demo-source="${source.id}" ${gradebookEditable ? '' : 'disabled'}>${source.label}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="panel records-panel-block">
             <h3>Import from spreadsheet</h3>
             <p>Upload CSV or TSV with columns like <code>student,grade,comment</code>. Teacher and class columns are optional.</p>
             <label class="scenario-switch">
@@ -8240,7 +8414,9 @@ const renderRecordsWorkspace = (section, item, user) => {
             </label>
             <button type="button" class="secondary-button" data-grades-action="import-sheet" ${gradebookEditable ? '' : 'disabled'}>Load spreadsheet grades</button>
           </div>
+        </div>
 
+        <div class="info-grid module-grid">
           <div class="panel records-panel-block">
             <h3>Scan document (OCR)</h3>
             <p>Upload an image to run OCR in-browser, or paste OCR text directly. Expected row format: <code>Student Name - B+ - comment</code>.</p>
@@ -8256,6 +8432,13 @@ const renderRecordsWorkspace = (section, item, user) => {
               <textarea data-grades-ocr-text rows="7" placeholder="Teacher: Ms. Rivera&#10;Class: Biology 201 - Period 2&#10;Alex Kim - A - Great analysis" ${gradebookEditable ? '' : 'disabled'}>${gradebookState.ocrText}</textarea>
             </label>
             <button type="button" class="secondary-button" data-grades-action="parse-ocr-text" ${gradebookEditable ? '' : 'disabled'}>Parse OCR text into grades</button>
+          </div>
+
+          <div class="panel records-panel-block">
+            <h3>Source reference</h3>
+            <ul class="policy-list compact-policy-list">
+              ${GRADEBOOK_SOURCE_OPTIONS.map((source) => `<li><strong>${source.label}</strong> — ${source.description}</li>`).join('')}
+            </ul>
           </div>
         </div>
 
@@ -8307,6 +8490,250 @@ const renderRecordsWorkspace = (section, item, user) => {
       title: 'Records and disclosure questions',
       pointOfViews: item.pointOfViews,
     })}
+  `
+}
+
+const renderTeacherPortalPage = (user = getActiveUser()) => {
+  const canEditGradebook = hasGradebookEditAccess(user)
+  const gradebookState = getGradebookState(user.id)
+  const gradebookLocked = Boolean(gradebookState.finalized)
+  const gradebookEditable = canEditGradebook && !gradebookLocked
+  const finalizeValidation = getGradebookFinalizeValidation(gradebookState)
+  const totalStudents = gradebookState.students.length
+  const gradedStudents = gradebookState.students.filter((student) => student.grade).length
+  const averageGpaValues = gradebookState.students
+    .map((student) => GRADEBOOK_POINTS[student.grade])
+    .filter((value) => typeof value === 'number')
+  const averageGpa = averageGpaValues.length
+    ? (averageGpaValues.reduce((sum, value) => sum + value, 0) / averageGpaValues.length).toFixed(2)
+    : 'N/A'
+  const activeIndex = Math.max(0, Math.min(gradebookState.activeIndex, Math.max(0, totalStudents - 1)))
+  const activeStudent = gradebookState.students[activeIndex] || null
+  const gradebookAssignments = ['All assignments', 'Midterm Exam', 'Lab 3', 'Reading Reflection', 'Final project']
+  const gradebookSections = ['All sections', 'Section A', 'Section B', 'Section C']
+  const studentSearchText = String(gradebookState.studentSearch || '').trim().toLowerCase()
+  const filteredStudents = gradebookState.students.filter((student) => {
+    const matchesSearch = !studentSearchText || student.name.toLowerCase().includes(studentSearchText)
+    const matchesAssignment = gradebookState.assignment === 'All assignments' || gradebookState.assignment === '' || gradebookState.assignment === undefined
+    const matchesSection = gradebookState.section === 'All sections' || gradebookState.section === '' || gradebookState.section === undefined
+    return matchesAssignment && matchesSection && matchesSearch
+  })
+  const gradebookSummaryHtml = renderMetricCards([
+    {
+      label: 'Roster size',
+      value: `${filteredStudents.length}`,
+      note: 'Students currently visible for this assignment view.',
+    },
+    {
+      label: 'Graded',
+      value: `${filteredStudents.filter((student) => student.grade).length}`,
+      note: 'Students with a saved grade value.',
+    },
+    {
+      label: 'Remaining',
+      value: `${Math.max(0, filteredStudents.length - filteredStudents.filter((student) => student.grade).length)}`,
+      note: 'Students still awaiting a grade entry.',
+    },
+    {
+      label: 'Average GPA',
+      value: `${averageGpa}`,
+      note: 'Computed from A-F grades only.',
+    },
+  ], 'records-summary-card', 'records-summary-label')
+  const gradeOptionsHtml = GRADEBOOK_GRADE_OPTIONS
+    .map((grade) => `<option value="${grade}" ${activeStudent?.grade === grade ? 'selected' : ''}>${grade}</option>`)
+    .join('')
+  const lockStatusText = gradebookLocked
+    ? `Finalized${gradebookState.finalizedBy ? ` by ${gradebookState.finalizedBy}` : ''}${gradebookState.finalizedAt ? ` on ${new Date(gradebookState.finalizedAt).toLocaleString()}` : ''}`
+    : 'Draft (editable)'
+  const accessBadgeClass = canEditGradebook ? 'gradebook-access-editable' : 'gradebook-access-readonly'
+  const accessBadgeLabel = canEditGradebook ? 'Can edit grades' : 'Read-only grades'
+  const auditTrailHtml = gradebookState.lockHistory.length
+    ? gradebookState.lockHistory
+      .slice()
+      .reverse()
+      .map((entry) => `
+        <article class="gradebook-audit-item">
+          <div class="object-card-top">
+            <h4>${entry.action === 'finalize' ? 'Finalized' : 'Unlocked'}</h4>
+            <span>${entry.timestamp ? new Date(entry.timestamp).toLocaleString() : 'Timestamp unavailable'}</span>
+          </div>
+          <p><strong>Actor</strong> ${entry.actor}</p>
+          ${entry.note ? `<p>${entry.note}</p>` : ''}
+        </article>
+      `)
+      .join('')
+    : '<p class="muted">No finalize or unlock actions recorded yet.</p>'
+  const gradebookRowsHtml = filteredStudents.length
+    ? filteredStudents
+      .map((student, index) => `
+        <article class="catalog-card">
+          <div class="object-card-top">
+            <h4>${index + 1}. ${student.name}</h4>
+            <span>${student.grade || 'Pending'}</span>
+          </div>
+          <p><strong>Source</strong> ${normalizeGradebookSourceName(student.source || 'manual')}</p>
+          <p><strong>Assignment</strong> ${gradebookState.assignment || 'All assignments'}</p>
+          <p>${student.comment || 'No comment yet.'}</p>
+        </article>
+      `)
+      .join('')
+    : '<p class="muted">No students match the current teacher portal filters.</p>'
+
+  return `
+    <section class="domain-hero module-hero records-hero">
+      <p class="eyebrow accent">Teacher portal</p>
+      <h3>Instructor gradebook</h3>
+      <p>Manage class records, assignment scoring, and communication with students from a dedicated teacher workspace.</p>
+      <div class="object-badge-row">${renderObjectBadges(['person', 'organization'])}</div>
+    </section>
+
+    <section class="records-summary-grid">
+      ${gradebookSummaryHtml}
+    </section>
+
+    <div class="panel records-panel-block">
+      <h3>Teacher portal</h3>
+      <div class="gradebook-access-row">
+        <span class="workflow-state-badge ${accessBadgeClass}">${accessBadgeLabel}</span>
+      </div>
+      <div class="info-grid module-grid">
+        <label class="scenario-switch">
+          <span>Assignment</span>
+          <select data-grades-assignment ${gradebookEditable ? '' : 'disabled'}>
+            ${gradebookAssignments.map((assignment) => `<option value="${assignment}" ${gradebookState.assignment === assignment ? 'selected' : ''}>${assignment}</option>`).join('')}
+          </select>
+        </label>
+        <label class="scenario-switch">
+          <span>Section</span>
+          <select data-grades-section ${gradebookEditable ? '' : 'disabled'}>
+            ${gradebookSections.map((section) => `<option value="${section}" ${gradebookState.section === section ? 'selected' : ''}>${section}</option>`).join('')}
+          </select>
+        </label>
+        <label class="scenario-switch">
+          <span>Student search</span>
+          <input data-grades-student-search type="search" value="${escapeHtml(gradebookState.studentSearch || '')}" placeholder="Search student name" ${gradebookEditable ? '' : 'disabled'} />
+        </label>
+      </div>
+      <p><strong>Status</strong> ${lockStatusText}</p>
+      <p>${canEditGradebook ? (gradebookLocked ? 'This gradebook is locked. Unlock to edit values.' : 'You can edit and finalize this gradebook.') : 'Read-only view. Only teacher or registrar personas can edit grades.'}</p>
+      ${!gradebookLocked && filteredStudents.length > 0 && !finalizeValidation.canFinalize ? `
+        <div class="gradebook-warning-block">
+          <p><strong>Finalize check</strong> ${finalizeValidation.missingCount} student(s) are missing a grade.</p>
+          <p>Missing: ${finalizeValidation.missingNames.join(', ')}${finalizeValidation.hasMoreMissing ? ', ...' : ''}</p>
+        </div>
+      ` : ''}
+      <div class="workflow-template-row">
+        <button type="button" class="secondary-button" data-grades-action="export-csv" ${filteredStudents.length ? '' : 'disabled'}>Export grades CSV</button>
+        <button type="button" class="secondary-button" data-grades-action="finalize-gradebook" ${canEditGradebook && !gradebookLocked && finalizeValidation.canFinalize ? '' : 'disabled'}>Finalize gradebook</button>
+        <button type="button" class="secondary-button" data-grades-action="unlock-gradebook" ${canEditGradebook && gradebookLocked ? '' : 'disabled'}>Unlock gradebook</button>
+      </div>
+    </div>
+
+    <div class="info-grid module-grid">
+      <div class="panel records-panel-block">
+        <h3>Teacher and class setup</h3>
+        <label class="scenario-switch">
+          <span>Teacher name</span>
+          <input data-grades-teacher type="text" value="${gradebookState.teacherName}" placeholder="Ms. Rivera" ${gradebookEditable ? '' : 'disabled'} />
+        </label>
+        <label class="scenario-switch">
+          <span>Class</span>
+          <input data-grades-class type="text" value="${gradebookState.className}" placeholder="Biology 201 - Period 2" ${gradebookEditable ? '' : 'disabled'} />
+        </label>
+        <label class="scenario-switch">
+          <span>Roster (one student per line)</span>
+          <textarea data-grades-roster rows="7" placeholder="Alex Kim&#10;Riya Patel&#10;Noah Green" ${gradebookEditable ? '' : 'disabled'}>${gradebookState.rosterText}</textarea>
+        </label>
+        <div class="workflow-template-row">
+          <button type="button" class="secondary-button" data-grades-action="save-metadata" ${gradebookEditable ? '' : 'disabled'}>Save teacher + class</button>
+          <button type="button" class="secondary-button" data-grades-action="load-roster" ${gradebookEditable ? '' : 'disabled'}>Load roster list</button>
+          <button type="button" class="secondary-button" data-grades-action="reset-gradebook" ${gradebookEditable ? '' : 'disabled'}>Reset gradebook</button>
+        </div>
+      </div>
+
+      <div class="panel records-panel-block">
+        <h3>Prompt teacher student-by-student</h3>
+        ${activeStudent ? `
+          <p><strong>Current student</strong> ${activeStudent.name}</p>
+          <p><strong>Teacher</strong> ${gradebookState.teacherName || 'Not set'} · <strong>Class</strong> ${gradebookState.className || 'Not set'}</p>
+          <label class="scenario-switch">
+            <span>Grade</span>
+            <select data-grades-grade ${gradebookEditable ? '' : 'disabled'}>
+              <option value="">Select grade</option>
+              ${gradeOptionsHtml}
+            </select>
+          </label>
+          <label class="scenario-switch">
+            <span>Comment (optional)</span>
+            <textarea data-grades-comment rows="4" placeholder="Strong lab participation and clear write-ups." ${gradebookEditable ? '' : 'disabled'}>${activeStudent.comment || ''}</textarea>
+          </label>
+          <div class="workflow-template-row">
+            <button type="button" class="secondary-button" data-grades-action="previous-student" ${gradebookEditable ? '' : 'disabled'}>Previous</button>
+            <button type="button" class="secondary-button" data-grades-action="save-next" data-grades-student-index="${activeIndex}" ${gradebookEditable ? '' : 'disabled'}>Save grade and next student</button>
+          </div>
+        ` : '<p class="muted">Load students to begin interactive grading prompts.</p>'}
+        ${gradebookState.importStatus ? `<p><strong>Status</strong> ${gradebookState.importStatus}</p>` : ''}
+      </div>
+    </div>
+
+    <div class="info-grid module-grid">
+      <div class="panel records-panel-block">
+        <h3>Demo grade sources</h3>
+        <p>Preload realistic grade data from common workflows: AI interview, spreadsheet imports, OCR scans, and legacy Excel records.</p>
+        <div class="workflow-template-row">
+          ${GRADEBOOK_SOURCE_OPTIONS.map((source) => `
+            <button type="button" class="secondary-button" data-grades-demo-source="${source.id}" ${gradebookEditable ? '' : 'disabled'}>${source.label}</button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="panel records-panel-block">
+        <h3>Import from spreadsheet</h3>
+        <p>Upload CSV or TSV with columns like <code>student,grade,comment</code>. Teacher and class columns are optional.</p>
+        <label class="scenario-switch">
+          <span>Spreadsheet file</span>
+          <input data-grades-sheet-file type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values,text/plain" ${gradebookEditable ? '' : 'disabled'} />
+        </label>
+        <button type="button" class="secondary-button" data-grades-action="import-sheet" ${gradebookEditable ? '' : 'disabled'}>Load spreadsheet grades</button>
+      </div>
+    </div>
+
+    <div class="info-grid module-grid">
+      <div class="panel records-panel-block">
+        <h3>Scan document (OCR)</h3>
+        <p>Upload an image to run OCR in-browser, or paste OCR text directly. Expected row format: <code>Student Name - B+ - comment</code>.</p>
+        <label class="scenario-switch">
+          <span>Scan file (image/text/CSV)</span>
+          <input data-grades-ocr-file type="file" accept="image/*,.txt,.csv,.tsv,text/plain,text/csv" ${gradebookEditable ? '' : 'disabled'} />
+        </label>
+        <div class="workflow-template-row">
+          <button type="button" class="secondary-button" data-grades-action="run-ocr-file" ${gradebookEditable ? '' : 'disabled'}>Run OCR and load</button>
+        </div>
+        <label class="scenario-switch">
+          <span>OCR text</span>
+          <textarea data-grades-ocr-text rows="7" placeholder="Teacher: Ms. Rivera&#10;Class: Biology 201 - Period 2&#10;Alex Kim - A - Great analysis" ${gradebookEditable ? '' : 'disabled'}>${gradebookState.ocrText}</textarea>
+        </label>
+        <button type="button" class="secondary-button" data-grades-action="parse-ocr-text" ${gradebookEditable ? '' : 'disabled'}>Parse OCR text into grades</button>
+      </div>
+
+      <div class="panel records-panel-block">
+        <h3>Source reference</h3>
+        <ul class="policy-list compact-policy-list">
+          ${GRADEBOOK_SOURCE_OPTIONS.map((source) => `<li><strong>${source.label}</strong> — ${source.description}</li>`).join('')}
+        </ul>
+      </div>
+    </div>
+
+    <div class="panel records-panel-block">
+      <h3>Student grades</h3>
+      <div class="catalog-grid compact-catalog-grid">${gradebookRowsHtml}</div>
+    </div>
+
+    <div class="panel records-panel-block">
+      <h3>Finalize and unlock audit trail</h3>
+      <div class="catalog-grid compact-catalog-grid">${auditTrailHtml}</div>
+    </div>
   `
 }
 
@@ -11780,17 +12207,20 @@ const renderApp = () => {
   const friendShareModalHtml = renderFriendShareModal()
   const isWorkPortal = currentRoute === 'work-portal'
   const isStudentAidFinder = currentRoute === 'student-aid-finder'
+  const isTeacherPortal = currentRoute === 'teacher-portal'
   const content = isWorkPortal
     ? renderFinancialAidWorkPortal()
     : isStudentAidFinder
       ? renderStudentAidDiscoveryPage()
-      : currentRoute === 'overview'
-        ? renderOverview()
-        : childIndex !== null
-          ? renderSubproject(currentRoute)
-          : itemId
-            ? renderModule(currentRoute)
-            : renderDomain(sectionId)
+      : isTeacherPortal
+        ? renderTeacherPortalPage(user)
+        : currentRoute === 'overview'
+          ? renderOverview()
+          : childIndex !== null
+            ? renderSubproject(currentRoute)
+            : itemId
+              ? renderModule(currentRoute)
+              : renderDomain(sectionId)
   const roleList = user.roles
     .map((role) => `<span class="role-pill role-${role}">${roleProfiles[role].label}</span>`)
     .join('')
@@ -11838,6 +12268,57 @@ const renderApp = () => {
           </dl>
         </section>
 
+        <section class="panel theme-editor-card">
+          <p class="eyebrow">Theme editor</p>
+          <label class="scenario-switch" for="theme-select">
+            <span>Preset</span>
+            <select id="theme-select">${themeOptions}</select>
+          </label>
+          <div class="theme-preset-gallery">
+            ${THEME_PRESET_GALLERY.map((preset) => `
+              <button type="button" class="theme-preset-button ${root.getAttribute('data-theme') === preset.id ? 'is-selected' : ''}" data-theme-preset="${preset.id}" title="Apply ${preset.label} theme">
+                <span class="theme-preset-label">${preset.label}</span>
+                <span class="theme-preset-swatches" aria-hidden="true">
+                  ${preset.colors.map((color) => `<span style="background:${color}"></span>`).join('')}
+                </span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="theme-editor-grid">
+            <label class="theme-color-field">
+              <span>Accent</span>
+              <input id="theme-editor-accent" type="color" value="${getCustomThemeState().accent}" />
+            </label>
+            <label class="theme-color-field">
+              <span>Bg</span>
+              <input id="theme-editor-bg" type="color" value="${getCustomThemeState().bg}" />
+            </label>
+            <label class="theme-color-field">
+              <span>Panel</span>
+              <input id="theme-editor-panel" type="color" value="${getCustomThemeState().panel}" />
+            </label>
+            <label class="theme-color-field">
+              <span>Text</span>
+              <input id="theme-editor-text" type="color" value="${getCustomThemeState().text}" />
+            </label>
+          </div>
+          <div class="theme-preview-grid">
+            ${THEME_PREVIEW_SECTIONS.map((section) => `
+              <article class="theme-preview-card" data-theme-preview-section="${section.id}">
+                <span class="theme-preview-card-label">${section.label}</span>
+                <strong>${section.subtitle}</strong>
+                <div class="theme-preview-card-body">
+                  <span class="preview-pill"></span>
+                  <span class="preview-pill muted"></span>
+                </div>
+              </article>
+            `).join('')}
+          </div>
+          <div class="workflow-template-row theme-editor-actions">
+            <button type="button" class="secondary-button" data-theme-action="reset" aria-label="Reset portal theme">Reset</button>
+          </div>
+        </section>
+
         <nav class="portal-nav" aria-label="Main navigation">
           <section class="nav-group overview-group">
             <div class="group-header">
@@ -11855,6 +12336,12 @@ const renderApp = () => {
               <span>Funding finder</span>
               <span class="menu-arrow">→</span>
             </button>
+            ${user.roles.includes('educator') || user.roles.includes('institution-admin') ? `
+              <button type="button" class="menu-button ${currentRoute === 'teacher-portal' ? 'active' : ''}" data-route="teacher-portal">
+                <span>Teacher portal</span>
+                <span class="menu-arrow">→</span>
+              </button>
+            ` : ''}
           </section>
           ${renderNavigation(currentRoute)}
         </nav>
@@ -11866,10 +12353,6 @@ const renderApp = () => {
             <p class="eyebrow">Role-aware access</p>
             <h2>Pitt academic access portal</h2>
           </div>
-          <label class="theme-switch">
-            <span>Theme</span>
-            <select id="theme-select">${themeOptions}</select>
-          </label>
         </header>
 
         ${content}
@@ -11879,11 +12362,22 @@ const renderApp = () => {
   `
 
   const themeSelect = document.querySelector('#theme-select')
+  const customAccentInput = document.querySelector('#theme-editor-accent')
+  const customBgInput = document.querySelector('#theme-editor-bg')
+  const customPanelInput = document.querySelector('#theme-editor-panel')
+  const customTextInput = document.querySelector('#theme-editor-text')
   const scenarioSelect = document.querySelector('#scenario-select')
 
   const applyTheme = (value) => {
-    root.setAttribute('data-theme', value)
-    window.localStorage.setItem(STORAGE_KEYS.theme, value)
+    const nextTheme = value || 'midnight'
+    root.setAttribute('data-theme', nextTheme)
+    window.localStorage.setItem(STORAGE_KEYS.theme, nextTheme)
+
+    if (nextTheme === 'custom') {
+      applyCustomThemePalette(getCustomThemeState())
+    } else {
+      resetCustomThemePalette()
+    }
   }
 
   const currentTheme = root.getAttribute('data-theme') || window.localStorage.getItem(STORAGE_KEYS.theme) || 'midnight'
@@ -11891,6 +12385,71 @@ const renderApp = () => {
     themeSelect.value = currentTheme
     themeSelect.addEventListener('change', (event) => applyTheme(event.target.value))
   }
+
+  const syncCustomThemeInputs = () => {
+    const customTheme = getCustomThemeState()
+    if (customAccentInput) customAccentInput.value = customTheme.accent
+    if (customBgInput) customBgInput.value = customTheme.bg
+    if (customPanelInput) customPanelInput.value = customTheme.panel
+    if (customTextInput) customTextInput.value = customTheme.text
+  }
+
+  syncCustomThemeInputs()
+
+  const onCustomThemeInput = (field, value) => {
+    const nextTheme = {
+      ...getCustomThemeState(),
+      [field]: value,
+    }
+    window.localStorage.setItem(STORAGE_KEYS.customTheme, JSON.stringify(nextTheme))
+    applyCustomThemePalette(nextTheme)
+    root.setAttribute('data-theme', 'custom')
+    window.localStorage.setItem(STORAGE_KEYS.theme, 'custom')
+    if (themeSelect) {
+      themeSelect.value = 'custom'
+    }
+  }
+
+  if (customAccentInput) {
+    customAccentInput.addEventListener('input', (event) => onCustomThemeInput('accent', event.target.value))
+  }
+  if (customBgInput) {
+    customBgInput.addEventListener('input', (event) => onCustomThemeInput('bg', event.target.value))
+  }
+  if (customPanelInput) {
+    customPanelInput.addEventListener('input', (event) => onCustomThemeInput('panel', event.target.value))
+  }
+  if (customTextInput) {
+    customTextInput.addEventListener('input', (event) => onCustomThemeInput('text', event.target.value))
+  }
+
+  document.querySelectorAll('[data-theme-action="reset"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const fallbackTheme = portalThemes.find((theme) => theme.value === 'midnight') || portalThemes[0]
+      const nextCustomTheme = { ...defaultCustomTheme }
+      window.localStorage.setItem(STORAGE_KEYS.customTheme, JSON.stringify(nextCustomTheme))
+      window.localStorage.setItem(STORAGE_KEYS.theme, fallbackTheme.value)
+      root.setAttribute('data-theme', fallbackTheme.value)
+      resetCustomThemePalette()
+      syncCustomThemeInputs()
+      if (themeSelect) {
+        themeSelect.value = fallbackTheme.value
+      }
+    })
+  })
+
+  document.querySelectorAll('[data-theme-preset]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const presetId = button.dataset.themePreset
+      const presetTheme = portalThemes.find((theme) => theme.value === presetId)
+      if (!presetTheme) {
+        return
+      }
+
+      applyTheme(presetTheme.value)
+      renderApp()
+    })
+  })
 
   document.querySelectorAll('[data-friend-share-action]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -12283,6 +12842,33 @@ const renderApp = () => {
 
   const canEditGradebook = hasGradebookEditAccess(user)
 
+  document.querySelectorAll('[data-grades-assignment], [data-grades-section], [data-grades-student-search]').forEach((control) => {
+    control.addEventListener('input', (event) => {
+      const currentState = getGradebookState(user.id)
+      if (!canEditGradebook || currentState.finalized) {
+        return
+      }
+      const nextState = {
+        ...currentState,
+        assignment: control.dataset.gradesAssignment ? event.target.value : currentState.assignment,
+        section: control.dataset.gradesSection ? event.target.value : currentState.section,
+        studentSearch: control.dataset.gradesStudentSearch ? event.target.value : currentState.studentSearch,
+      }
+      saveGradebookState(user.id, nextState)
+    })
+    control.addEventListener('change', (event) => {
+      const currentState = getGradebookState(user.id)
+      const nextState = {
+        ...currentState,
+        assignment: control.dataset.gradesAssignment ? event.target.value : currentState.assignment,
+        section: control.dataset.gradesSection ? event.target.value : currentState.section,
+        studentSearch: control.dataset.gradesStudentSearch ? event.target.value : currentState.studentSearch,
+      }
+      saveGradebookState(user.id, nextState)
+      renderApp()
+    })
+  })
+
   document.querySelectorAll('[data-grades-roster]').forEach((textarea) => {
     textarea.addEventListener('input', (event) => {
       const currentState = getGradebookState(user.id)
@@ -12306,6 +12892,32 @@ const renderApp = () => {
         ...currentState,
         ocrText: event.target.value,
       })
+    })
+  })
+
+  document.querySelectorAll('[data-grades-demo-source]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const currentState = getGradebookState(user.id)
+      const sourceId = button.dataset.gradesDemoSource
+      const seededRows = buildDemoGradeSourceRows(sourceId)
+
+      saveGradebookStatus(
+        {
+          ...currentState,
+          teacherName: String(document.querySelector('[data-grades-teacher]')?.value || currentState.teacherName || '').trim(),
+          className: String(document.querySelector('[data-grades-class]')?.value || currentState.className || '').trim(),
+          students: seededRows.map((row, index) => ({
+            id: row.id || `student-${index + 1}`,
+            name: row.name,
+            grade: row.grade,
+            comment: row.comment,
+            source: row.source,
+          })),
+          activeIndex: 0,
+        },
+        `Loaded demo grades from ${normalizeGradebookSourceName(sourceId)}.`,
+      )
+      renderApp()
     })
   })
 
@@ -12386,20 +12998,30 @@ const renderApp = () => {
         }
 
         const finalizedBy = String(teacherInput?.value || currentState.teacherName || user.name || '').trim() || user.name
-        saveGradebookStatus(
-          appendGradebookAuditEntry({
-            ...currentState,
-            finalized: true,
-            finalizedAt: new Date().toISOString(),
-            finalizedBy,
-          }, {
-            action: 'finalize',
-            actor: finalizedBy,
-            timestamp: new Date().toISOString(),
-            note: `Finalized ${currentState.students.length} student records.`,
-          }),
-          'Gradebook finalized. Export CSV or unlock to continue edits.',
-        )
+        const finalizedState = appendGradebookAuditEntry({
+          ...currentState,
+          finalized: true,
+          finalizedAt: new Date().toISOString(),
+          finalizedBy,
+        }, {
+          action: 'finalize',
+          actor: finalizedBy,
+          timestamp: new Date().toISOString(),
+          note: `Finalized ${currentState.students.length} student records.`,
+        })
+        saveGradebookStatus(finalizedState, 'Gradebook finalized. Export CSV or unlock to continue edits.')
+        finalizedState.students.forEach((student) => {
+          if (student.name && student.grade) {
+            sendGradebookCompletionToStudentPortal({
+              studentName: student.name,
+              teacherName: finalizedBy,
+              className: finalizedState.className || currentState.className || 'Course',
+              grade: student.grade,
+              source: student.source || 'teacher_prompt',
+              comment: student.comment,
+            })
+          }
+        })
         renderApp()
         return
       }
@@ -12501,7 +13123,7 @@ const renderApp = () => {
             ...student,
             grade: GRADEBOOK_GRADE_OPTIONS.includes(grade) ? grade : '',
             comment,
-            source: 'teacher_prompt',
+            source: student.source || 'teacher_prompt',
           }
         })
 
@@ -12510,6 +13132,7 @@ const renderApp = () => {
           ? nextPendingIndex
           : Math.min(activeIndex + 1, Math.max(0, students.length - 1))
 
+        const savedStudent = students[activeIndex]
         saveGradebookStatus(
           {
             ...currentState,
@@ -12518,8 +13141,18 @@ const renderApp = () => {
             students,
             activeIndex: nextIndex,
           },
-          `Saved grade for ${students[activeIndex].name}.`,
+          `Saved grade for ${savedStudent.name}.`,
         )
+        if (savedStudent?.name && savedStudent?.grade) {
+          sendGradebookCompletionToStudentPortal({
+            studentName: savedStudent.name,
+            teacherName: String(teacherInput?.value || currentState.teacherName || user.name || '').trim(),
+            className: String(classInput?.value || currentState.className || '').trim(),
+            grade: savedStudent.grade,
+            source: savedStudent.source || 'teacher_prompt',
+            comment: savedStudent.comment,
+          })
+        }
         renderApp()
         return
       }

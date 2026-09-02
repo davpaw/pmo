@@ -17,6 +17,9 @@
     "dev:student-portal": "npm --workspace @highered/student-portal run dev",
     "build:student-portal": "npm --workspace @highered/student-portal run build",
     "preview:student-portal": "npm --workspace @highered/student-portal run preview",
+    "dev:campus-life": "npm --workspace @highered/campus-life run dev",
+    "build:campus-life": "npm --workspace @highered/campus-life run build",
+    "preview:campus-life": "npm --workspace @highered/campus-life run preview",
     "dev:ingestor": "npm --workspace @highered/file-ingestion-manager run dev",
     "build:ingestor": "npm --workspace @highered/file-ingestion-manager run build",
     "preview:ingestor": "npm --workspace @highered/file-ingestion-manager run preview"

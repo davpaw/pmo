@@ -77,105 +77,20 @@ const BRANDING_SOURCE_PRESETS = {
 
 const THEME_REGISTRY = [
   {
-    id: 'pitt-colors',
-    label: 'Pitt Colors',
-    cssThemeId: 'pitt-colors',
-    vars: {
-      bgA: '#ffefb8',
-      bgB: '#d7e4ff',
-      bgC: '#fff8dc',
-      surface: 'rgba(255, 255, 255, 0.62)',
-      surfaceStrong: 'rgba(255, 255, 255, 0.84)',
-      text: '#10203a',
-      muted: '#5a667a',
-      stroke: 'rgba(255,255,255,0.36)',
-      accent: '#003594',
-      accentSoft: '#ffb81c',
-    },
-  },
-  {
-    id: 'midnight',
-    label: 'Pitt Midnight',
-    cssThemeId: 'midnight',
-    vars: {
-      bgA: '#0f1730',
-      bgB: '#132147',
-      bgC: '#1e335f',
-      surface: 'rgba(16, 23, 45, 0.58)',
-      surfaceStrong: 'rgba(21, 31, 58, 0.84)',
-      text: '#f5f7fc',
-      muted: '#c6cfdf',
-      stroke: 'rgba(255,255,255,0.12)',
-      accent: '#003594',
-      accentSoft: '#ffb81c',
-    },
-  },
-  {
-    id: 'mist',
-    label: 'Mist Blue',
-    cssThemeId: 'mist',
-    vars: {
-      bgA: '#edf2fb',
-      bgB: '#e6ecf8',
-      bgC: '#eaf0f9',
-      surface: 'rgba(255,255,255,0.80)',
-      surfaceStrong: 'rgba(255,255,255,0.93)',
-      text: '#1c2333',
-      muted: '#5f6a81',
-      stroke: 'rgba(255,255,255,0.70)',
-      accent: '#0b5cab',
-      accentSoft: '#dbeafe',
-    },
-  },
-  {
     id: 'white',
     label: 'White Canvas',
     cssThemeId: 'mist',
     vars: {
-      bgA: '#ffffff',
-      bgB: '#ffffff',
-      bgC: '#f8fafc',
-      surface: 'rgba(255,255,255,0.92)',
-      surfaceStrong: 'rgba(255,255,255,0.98)',
-      text: '#142033',
-      muted: '#64748b',
-      stroke: 'rgba(148, 163, 184, 0.28)',
-      accent: '#0f4c81',
-      accentSoft: '#dbeafe',
-    },
-  },
-  {
-    id: 'sand',
-    label: 'Soft Sand',
-    cssThemeId: 'sand',
-    vars: {
-      bgA: '#f7f2ea',
-      bgB: '#f3ebdf',
-      bgC: '#f8f3ea',
+      bgA: '#f3f7fb',
+      bgB: '#edf4ff',
+      bgC: '#e6edf7',
       surface: 'rgba(255,255,255,0.82)',
-      surfaceStrong: 'rgba(255,255,255,0.95)',
-      text: '#20212a',
-      muted: '#6b685f',
-      stroke: 'rgba(255,255,255,0.74)',
-      accent: '#9a3412',
-      accentSoft: '#fed7aa',
-    },
-  },
-  {
-    id: 'graphite',
-    label: 'Graphite Night',
-    cssThemeId: 'graphite',
-    vars: {
-      bgA: '#202534',
-      bgB: '#171c28',
-      bgC: '#252c3d',
-      surface: 'rgba(36,44,60,0.76)',
-      surfaceStrong: 'rgba(46,55,74,0.92)',
-      text: '#f3f5fa',
-      muted: '#bcc3d7',
-      stroke: 'rgba(255,255,255,0.10)',
-      accent: '#94a3b8',
-      accentSoft: '#334155',
+      surfaceStrong: 'rgba(255,255,255,0.94)',
+      text: '#1e2a3a',
+      muted: '#51607a',
+      stroke: 'rgba(148, 163, 184, 0.34)',
+      accent: '#003594',
+      accentSoft: '#eaf1ff',
     },
   },
   {
@@ -195,57 +110,6 @@ const THEME_REGISTRY = [
       accentSoft: '#3f3f46',
     },
   },
-  {
-    id: 'black-blue',
-    label: 'Black / Blue',
-    cssThemeId: 'midnight',
-    vars: {
-      bgA: '#020617',
-      bgB: '#081226',
-      bgC: '#0f2147',
-      surface: 'rgba(7,14,28,0.82)',
-      surfaceStrong: 'rgba(11,24,46,0.94)',
-      text: '#eff6ff',
-      muted: '#bfdbfe',
-      stroke: 'rgba(255,255,255,0.10)',
-      accent: '#2563eb',
-      accentSoft: '#1d4ed8',
-    },
-  },
-  {
-    id: 'umich',
-    label: 'U Michigan',
-    cssThemeId: 'pitt-colors',
-    vars: {
-      bgA: '#ffefad',
-      bgB: '#d8e6ff',
-      bgC: '#fff8d2',
-      surface: 'rgba(255,255,255,0.76)',
-      surfaceStrong: 'rgba(255,255,255,0.92)',
-      text: '#00274c',
-      muted: '#37516e',
-      stroke: 'rgba(255,255,255,0.42)',
-      accent: '#00274c',
-      accentSoft: '#ffcb05',
-    },
-  },
-  {
-    id: 'psu',
-    label: 'PSU Colors',
-    cssThemeId: 'midnight',
-    vars: {
-      bgA: '#041e42',
-      bgB: '#0b2a59',
-      bgC: '#143a73',
-      surface: 'rgba(9, 25, 54, 0.74)',
-      surfaceStrong: 'rgba(15, 36, 73, 0.9)',
-      text: '#f8fbff',
-      muted: '#c9d7eb',
-      stroke: 'rgba(255,255,255,0.14)',
-      accent: '#041e42',
-      accentSoft: '#7fa9d6',
-    },
-  },
 ]
 
 const WIDGET_REGISTRY = [
@@ -262,7 +126,6 @@ const WIDGET_REGISTRY = [
   { id: 'student-id', label: 'Student ID', glyph: 'person', size: 'medium' },
   { id: 'parking', label: 'Parking', glyph: 'road', size: 'medium' },
   { id: 'student-health', label: 'Student Health', glyph: 'shield', size: 'medium' },
-  { id: 'status', label: 'Status', glyph: 'status', size: 'small' },
   { id: 'traffic', label: 'Traffic', glyph: 'road', size: 'small' },
   { id: 'transit', label: 'Transit', glyph: 'route', size: 'small' },
   { id: 'messages', label: 'Messages', glyph: 'chat', size: 'medium' },
@@ -1143,6 +1006,8 @@ const getTheme = () => {
 
 const applyTheme = () => {
   const theme = getTheme()
+  const isWhiteTheme = theme.id === 'white'
+
   document.documentElement.setAttribute('data-theme', theme.cssThemeId || theme.id)
   document.documentElement.style.setProperty('--theme-bg-a', theme.vars.bgA)
   document.documentElement.style.setProperty('--theme-bg-b', theme.vars.bgB)
@@ -1154,6 +1019,8 @@ const applyTheme = () => {
   document.documentElement.style.setProperty('--stroke', theme.vars.stroke)
   document.documentElement.style.setProperty('--brand-accent', theme.vars.accent || portalBranding.schoolColors.primary || '#003594')
   document.documentElement.style.setProperty('--brand-accent-soft', theme.vars.accentSoft || portalBranding.schoolColors.panel || '#eaf1ff')
+  document.documentElement.style.setProperty('--portal-background-opacity', isWhiteTheme ? '0.54' : '0.24')
+  document.documentElement.style.setProperty('--portal-background-scrim', isWhiteTheme ? 'rgba(15, 23, 42, 0.22)' : 'rgba(255, 255, 255, 0.06)')
 }
 
 const applyBackground = (brand) => {
@@ -1520,7 +1387,7 @@ const getWidgetBadge = (widgetId, { student, priorityCards, phaseQuestions }) =>
   }
 
   if (widgetId === 'status') {
-    return Math.max(0, Number(status.activeHolds || 0) + Number(status.waitlistOffers || 0))
+    return 0
   }
 
   if (widgetId === 'traffic') {
@@ -1680,6 +1547,9 @@ const renderDialogLauncherCard = ({ widget }) => {
 }
 
 const iconSvg = (glyph) => {
+  if (glyph === 'microphone') {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V7a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3z"/><path d="M6 11a6 6 0 0 0 12 0"/><path d="M12 17v4M9 21h6"/></svg>'
+  }
   if (glyph === 'status') {
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 8v4l3 2"/></svg>'
   }
@@ -2190,7 +2060,7 @@ const renderWidgetContent = ({
   phaseQuestions,
   portalLifecycleStatus,
 }) => {
-  const registrationProfile = state.registrationPlanProfiles[student.id] || {}
+  const registrationProfile = state.registrationPlanProfiles?.[student.id] || {}
   const mobility = buildCampusMobilitySnapshot({
     student,
     phase,
@@ -2251,7 +2121,6 @@ const renderWidgetContent = ({
   }
 
   if (widgetId === 'registration') {
-    const registrationProfile = state.registrationPlanProfiles[student.id] || {}
     const optionCards = mobility.scheduleOptions.slice(0, 2)
     const selectedPlanId = optionCards.some((option) => option.label === registrationProfile.selectedPlanId)
       ? registrationProfile.selectedPlanId
@@ -3319,16 +3188,6 @@ const render = () => {
 
   const moduleStatusCards = [
     {
-      module: 'Student status',
-      status: studentStatusBadge,
-      signal: ['registered', 'active_student'].includes(currentLifecycleStage) ? 'green' : (currentLifecycleStage === 'enrolled' ? 'yellow' : 'red'),
-      done: ['registered', 'active_student'].includes(currentLifecycleStage),
-      nextStep: portalLifecycleStatus.lifecycle.nextAction,
-      actionLabel: 'View status',
-      actionTarget: 'status',
-      tone: 'status',
-    },
-    {
       module: 'Aid',
       status: aidIntegrationStatus.aidStatus === 'in_review' ? 'In review' : Number(student.status?.activeHolds || 0) > 0 ? 'Action required' : 'Ready',
       signal: aidIntegrationStatus.aidStatus === 'in_review' || Number(student.status?.activeHolds || 0) > 0 ? 'yellow' : 'green',
@@ -3365,7 +3224,6 @@ const render = () => {
   ]
 
   const visibleModuleStatusCards = moduleStatusCards.filter((card) => {
-    if (card.tone === 'status') return true
     if (card.tone === 'aid') return ['in_review', 'pending', 'needs_action'].includes(String(aidIntegrationStatus.aidStatus || '').toLowerCase().replace(/\s+/g, '_')) || Number(student.status?.activeHolds || 0) > 0
     if (card.tone === 'records') return !recordsReady || !!portalLifecycleStatus.actionCards.find((entry) => entry.id === 'register')
     if (card.tone === 'support') return supportNeedsReview || !!portalLifecycleStatus.actionCards.find((entry) => entry.id === 'exception-review')
@@ -3488,13 +3346,12 @@ const render = () => {
             <span class="icon-glyph">${iconSvg('shield')}</span>
             <span>Safety</span>
           </button>
-          <button type="button" class="menu-button" data-action="open-widget-dialog" aria-label="Open widget selector">☰</button>
         </div>
       </header>
 
       <section class="home-screen widget" data-home-screen>
         ${primaryAttention ? `
-          <article class="needs-attention-card" aria-live="polite">
+          <article class="needs-attention-card" data-action="open-widget" data-widget-id="${escapeHtml(primaryAttentionTarget)}" aria-live="polite" tabindex="0" role="button" aria-label="Open ${escapeHtml(primaryAttention.label)}">
             <div class="needs-attention-head">
               <span class="needs-attention-kicker">Needs attention</span>
               ${signalMarkup(primaryAttentionSignal, primaryAttentionBadgeLabel, primaryAttentionSignal === 'blue')}
@@ -3502,23 +3359,19 @@ const render = () => {
             <p class="needs-attention-copy">${escapeHtml(primaryAttentionSummary)}</p>
             <div class="needs-attention-action-row">
               <span class="needs-attention-action-copy">Next step</span>
-              <button type="button" class="needs-attention-action" data-action="open-widget" data-widget-id="${escapeHtml(primaryAttentionTarget)}">${escapeHtml(primaryAttention.label)}</button>
+              <span class="needs-attention-action">${escapeHtml(primaryAttention.label)}</span>
             </div>
           </article>
         ` : ''}
         ${shouldShowModuleStatusGrid ? `
           <div class="module-status-grid">
             ${visibleModuleStatusCards.map((item) => `
-              <article class="module-status-card module-status-${item.tone}" aria-label="${escapeHtml(item.module)} status card">
+              <article class="module-status-card module-status-${item.tone}" data-action="open-widget" data-widget-id="${escapeHtml(item.actionTarget)}" aria-label="${escapeHtml(item.module)} status card" tabindex="0" role="button" aria-label="Open ${escapeHtml(item.actionLabel)}">
                 <div class="module-status-head">
                   <span class="module-status-label">${escapeHtml(item.module)}</span>
                   ${signalMarkup(item.signal, item.status, item.done)}
                 </div>
                 <p class="module-status-next"><strong>Next step:</strong> ${escapeHtml(item.nextStep)}</p>
-                <div class="module-status-action-row">
-                  <span class="module-status-action-copy">Action</span>
-                  <button type="button" class="module-status-action" data-action="open-widget" data-widget-id="${escapeHtml(item.actionTarget)}">${escapeHtml(item.actionLabel)}</button>
-                </div>
               </article>
             `).join('')}
           </div>
@@ -3566,7 +3419,6 @@ const render = () => {
             <h3>Student message AI</h3>
           </div>
           <label class="portal-ai-label">
-            Student-management support only. Prefer SMS, Teams, or campus chat.
             <div class="portal-ai-entry">
               <input
                 type="text"
@@ -3574,11 +3426,17 @@ const render = () => {
                 value="${escapeHtml(state.aiQuestion)}"
                 placeholder="Send in a message: e.g. 'I have a registration hold and need the next step'"
               />
-              <button type="button" data-action="portal-ai-submit">Send</button>
+              <button type="button" class="portal-ai-voice" data-action="portal-ai-voice" aria-label="Use voice input" title="Use voice input">
+                <span class="icon-glyph">${iconSvg('microphone')}</span>
+              </button>
             </div>
           </label>
+          <div class="portal-ai-suggestions">
+            ${phaseQuestions.slice(0, 3).map((question) => `
+              <button type="button" data-action="portal-ai-suggest" data-question="${escapeHtml(question)}">${escapeHtml(question)}</button>
+            `).join('')}
+          </div>
           <div class="portal-ai-row">
-            <span class="muted">Message-first support: secure SMS, internal chat, or campus back-office messaging is the default for sensitive student work. This assistant can help with status, holds, registration, records, billing, aid, and routing only.</span>
             ${state.portalAiAnswer ? `<span class="muted">${escapeHtml(state.portalAiAnswer)}</span>` : ''}
           </div>
         </article>
@@ -3782,10 +3640,9 @@ const bind = () => {
       if (!widgetId) {
         return
       }
-      const selected = getSelectedWidgets().includes(widgetId)
       toggleWidgetSelection(widgetId)
       state.widgetDialogPreviewId = widgetId
-      state.activeWidgetId = selected ? null : widgetId
+      state.activeWidgetId = null
       state.widgetDialogOpen = false
       render()
     })
@@ -4162,22 +4019,43 @@ const bind = () => {
     const overlay = document.createElement('div')
     overlay.className = 'widget-overlay'
     overlay.innerHTML = `
-      <div class="widget-sheet widget" role="dialog" aria-modal="true" aria-label="${escapeHtml(pkg.title)} certificate preview" style="max-width: 780px;">
+      <div class="widget-sheet widget" role="dialog" aria-modal="true" aria-label="${escapeHtml(pkg.title)} certificate preview" style="max-width: 860px;">
         <header class="widget-sheet-head">
           <h2>Certificate preview</h2>
           <button type="button" data-action="catalog-close-certificate">Close</button>
         </header>
-        <div class="certificate-preview-shell" style="padding: 1.5rem; border: 1px solid rgba(255,255,255,0.18); border-radius: 20px; background: linear-gradient(135deg, rgba(15,23,42,0.82), rgba(30,64,175,0.5)); color: white; min-height: 420px; display: flex; align-items: center; justify-content: center;">
-          <div style="width: min(90%, 600px); border: 3px solid rgba(245,158,11,0.8); border-radius: 18px; padding: 2rem; background: rgba(255,255,255,0.04); text-align: center;">
-            <p style="letter-spacing: 0.24em; text-transform: uppercase; font-size: 0.8rem; opacity: 0.8;">Continuing Education</p>
-            <h3 style="font-size: clamp(2rem, 4vw, 3rem); margin: 0.5rem 0 1rem;">Certificate of Completion</h3>
-            <p style="font-size: 1.15rem; margin-bottom: 1rem;">This certifies that</p>
-            <h4 style="font-size: 1.8rem; margin: 0 0 1rem;">${escapeHtml(student.name)}</h4>
-            <p style="margin: 0.5rem 0;">has successfully completed</p>
-            <h5 style="font-size: 1.4rem; margin: 0 0 1.25rem;">${escapeHtml(pkg.title)}</h5>
-            <div style="display: flex; justify-content: space-between; gap: 1rem; font-size: 0.8rem; opacity: 0.9; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 1rem; margin-top: 1rem;">
-              <span>Issued: ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
-              <span>Program status: Complete</span>
+        <div class="certificate-preview-shell" style="position: relative; overflow: hidden; padding: 2.25rem; border: 1px solid rgba(255,255,255,0.18); border-radius: 24px; background: linear-gradient(135deg, rgba(15,23,42,0.9) 0%, rgba(30,64,175,0.78) 40%, rgba(24,48,72,0.88) 100%); color: #eef5ff; min-height: 560px; display: flex; align-items: center; justify-content: center;">
+          <div style="position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; opacity: 0.18; font-size: clamp(3rem, 11vw, 10rem); font-weight: 800; color: rgba(255,255,255,0.45); transform: rotate(-18deg); letter-spacing: 0.12em; user-select: none;">UNOFFICIAL</div>
+          <div style="position: relative; z-index: 1; width: min(90%, 700px); border: 3px solid rgba(250,204,21,0.9); border-radius: 22px; padding: 2.5rem 2rem; background: rgba(255,255,255,0.04); text-align: center; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1), 0 22px 50px rgba(15, 23, 42, 0.3);">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 0.75rem; margin-bottom: 1.25rem; color: rgba(255,255,255,0.82); letter-spacing: 0.2em; text-transform: uppercase; font-size: 0.74rem;">
+              <span style="display: inline-block; width: 40px; height: 1px; background: rgba(255,255,255,0.4);"></span>
+              <span>Continuing Education</span>
+              <span style="display: inline-block; width: 40px; height: 1px; background: rgba(255,255,255,0.4);"></span>
+            </div>
+            <h3 style="font-size: clamp(2rem, 4vw, 3rem); margin: 0 0 1rem; line-height: 1.1; letter-spacing: 0.06em; text-transform: uppercase;">Certificate of Completion</h3>
+            <p style="font-size: 1.08rem; margin: 0.5rem 0 0.75rem; color: rgba(255,255,255,0.82);">This certifies that</p>
+            <h4 style="font-size: clamp(1.8rem, 4vw, 2.6rem); margin: 0; font-weight: 700; letter-spacing: 0.04em;">${escapeHtml(student.name)}</h4>
+            <p style="margin: 1rem 0 0.5rem; color: rgba(255,255,255,0.82);">has successfully completed the program</p>
+            <h5 style="font-size: clamp(1.4rem, 3vw, 2rem); margin: 0 0 1.5rem; color: #f8fafc; font-weight: 700;">${escapeHtml(pkg.title)}</h5>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 1rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid rgba(255,255,255,0.22); text-align: left; color: rgba(255,255,255,0.82); font-size: 0.78rem;">
+              <div>
+                <div style="text-transform: uppercase; letter-spacing: 0.12em; opacity: 0.75; margin-bottom: 0.35rem;">Issued</div>
+                <div>${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
+              </div>
+              <div>
+                <div style="text-transform: uppercase; letter-spacing: 0.12em; opacity: 0.75; margin-bottom: 0.35rem;">Status</div>
+                <div>Complete</div>
+              </div>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: end; gap: 1.5rem; margin-top: 1.75rem; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 1rem;">
+              <div style="text-align: left; min-width: 140px;">
+                <div style="border-top: 2px solid rgba(255,255,255,0.8); width: 100%; margin-bottom: 0.45rem;"></div>
+                <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em; opacity: 0.78;">Program Director</div>
+              </div>
+              <div style="text-align: right; min-width: 120px;">
+                <div style="border-top: 2px solid rgba(255,255,255,0.8); width: 100%; margin-bottom: 0.45rem;"></div>
+                <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em; opacity: 0.78;">Institution</div>
+              </div>
             </div>
           </div>
         </div>
@@ -4429,7 +4307,7 @@ const bind = () => {
       return
     }
     event.preventDefault()
-    document.querySelector('[data-action="portal-ai-submit"]')?.click()
+    submitAiQuestion()
   })
 
   document.querySelectorAll('[data-action="portal-ai-suggest"]').forEach((button) => {
@@ -4439,11 +4317,22 @@ const bind = () => {
     })
   })
 
-  document.querySelector('[data-action="portal-ai-submit"]')?.addEventListener('click', () => {
-    const brandingUpdate = applyBrandingSourceFromAI(state.aiQuestion)
+  const submitAiQuestion = ({ voiceResponse = false } = {}) => {
+    const question = String(state.aiQuestion || '').trim()
+    if (!question) {
+      return
+    }
+
+    const brandingUpdate = applyBrandingSourceFromAI(question)
     if (brandingUpdate) {
       state.portalAiAnswer = brandingUpdate
       state.aiAnswer = brandingUpdate
+      if (voiceResponse) {
+        const utterance = new SpeechSynthesisUtterance(brandingUpdate)
+        utterance.lang = 'en-US'
+        window.speechSynthesis.cancel()
+        window.speechSynthesis.speak(utterance)
+      }
       render()
       return
     }
@@ -4452,17 +4341,77 @@ const bind = () => {
     const phase = resolveAcademicPhase()
     const task = deriveAIRouterTaskForStudent(student)
     const aiPayload = buildSampleStudentAIRouterPayload(student, { task })
-    const channelRoute = buildLogMapChannelsViewModel({ student, phase, intent: 'portal_ai', question: state.aiQuestion })
+    const channelRoute = buildLogMapChannelsViewModel({ student, phase, intent: 'portal_ai', question })
     const routeTrail = channelRoute.response.channelEvents.map((item) => item.channel).join(' -> ')
-    state.portalAiAnswer = answerQuestionWithContext({
-      question: state.aiQuestion,
+    const answer = answerQuestionWithContext({
+      question,
       student,
       phase,
       aiPayload,
     })
-    state.portalAiAnswer = `${state.portalAiAnswer} [via ${routeTrail}]`
+    state.portalAiAnswer = `${answer} [via ${routeTrail}]`
     state.aiAnswer = state.portalAiAnswer
+
+    if (voiceResponse) {
+      const spokenAnswer = answer
+      const utterance = new SpeechSynthesisUtterance(spokenAnswer)
+      utterance.lang = 'en-US'
+      window.speechSynthesis.cancel()
+      window.speechSynthesis.speak(utterance)
+    }
+
     render()
+  }
+
+  document.querySelector('[data-action="portal-ai-voice"]')?.addEventListener('click', () => {
+    const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (!SpeechRecognitionCtor) {
+      state.portalAiAnswer = 'Voice input is not available in this browser.'
+      render()
+      return
+    }
+
+    const recognition = new SpeechRecognitionCtor()
+    recognition.lang = 'en-US'
+    recognition.continuous = false
+    recognition.interimResults = false
+
+    let recognitionFinished = false
+
+    recognition.onresult = (event) => {
+      const transcript = Array.from(event.results)
+        .map((result) => result[0]?.transcript || '')
+        .join(' ')
+        .trim()
+
+      if (!transcript) {
+        return
+      }
+
+      state.aiQuestion = transcript
+      render()
+    }
+
+    recognition.onend = () => {
+      if (recognitionFinished) {
+        return
+      }
+      recognitionFinished = true
+      if (String(state.aiQuestion || '').trim()) {
+        submitAiQuestion({ voiceResponse: true })
+      }
+    }
+
+    recognition.onerror = () => {
+      if (recognitionFinished) {
+        return
+      }
+      recognitionFinished = true
+      state.portalAiAnswer = 'Voice input was not understood. Please try again.'
+      render()
+    }
+
+    recognition.start()
   })
 
   document.querySelector('[data-action="safety-ride"]')?.addEventListener('click', () => {

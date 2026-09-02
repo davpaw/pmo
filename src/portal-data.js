@@ -11,6 +11,7 @@ export const portalThemes = [
   { value: 'forest', label: 'Forest' },
   { value: 'sunset', label: 'Sunset' },
   { value: 'access', label: 'High Contrast' },
+  { value: 'custom', label: 'Custom theme' },
 ]
 
 export const roleProfiles = {
