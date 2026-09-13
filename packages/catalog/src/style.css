@@ -1,0 +1,51 @@
+:root {
+  color: var(--text);
+  background: var(--bg);
+  font-family: var(--font-body);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; background: var(--bg); }
+button, input, select { font: inherit; }
+button { min-height: var(--tap-min); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--accent); color: var(--on-accent); padding: var(--space-2) var(--space-3); cursor: pointer; }
+button:disabled { cursor: default; opacity: .58; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+input, select { width: 100%; min-height: var(--tap-min); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-1); color: var(--text); padding: var(--space-2); }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-family: var(--font-heading); }
+.studio-shell { width: min(100% - var(--space-6), 1040px); margin: 0 auto; padding: var(--space-6) 0 var(--space-10); }
+.studio-head, .detail-head, .assignment-panel, .student-row { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; }
+.studio-head { align-items: start; margin-bottom: var(--space-5); }
+.eyebrow { color: var(--text-muted); font-size: var(--size-xs); font-weight: var(--weight-semibold); letter-spacing: .08em; text-transform: uppercase; }
+.muted { color: var(--text-muted); margin-top: var(--space-1); }
+.notice { margin-bottom: var(--space-4); border: 1px solid var(--info); border-radius: var(--radius-md); background: var(--info-soft); color: var(--info-text); padding: var(--space-3); }
+.studio-grid { display: grid; grid-template-columns: minmax(200px, .8fr) minmax(0, 2fr); gap: var(--space-4); }
+.template-list, .schedule-detail, .create-panel { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--shadow-1); }
+.template-list { height: fit-content; padding: var(--space-2); display: grid; gap: var(--space-1); }
+.template-row { display: grid; text-align: left; background: transparent; color: var(--text); }
+.template-row span { color: var(--text-muted); font-size: var(--size-xs); }
+.template-row.is-selected { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-contrast); }
+.schedule-detail { padding: var(--space-5); }
+.status { border-radius: var(--radius-pill); background: var(--ok-soft); color: var(--ok-text); padding: var(--space-1) var(--space-2); font-size: var(--size-xs); font-weight: var(--weight-semibold); }
+.course-list, .student-list { list-style: none; margin: var(--space-5) 0; padding: 0; display: grid; gap: var(--space-2); }
+.course-list li, .student-row { border-bottom: 1px solid var(--border); padding: var(--space-2) 0; }
+.course-list li { display: flex; justify-content: space-between; gap: var(--space-3); }
+.course-list span { color: var(--text-muted); }
+.assignment-panel { align-items: start; border-top: 1px solid var(--border); padding-top: var(--space-4); }
+.workflow-note { color: var(--text-muted); font-size: var(--size-sm); }
+.student-list { flex: 1; margin: 0; }
+.quiet-button { margin-top: var(--space-2); background: var(--surface-2); color: var(--text); }
+.overlay { position: fixed; inset: 0; display: grid; place-items: center; background: var(--scrim); padding: var(--space-3); }
+.create-panel { width: min(100%, 620px); max-height: calc(100vh - var(--space-6)); overflow: auto; padding: var(--space-5); display: grid; gap: var(--space-3); }
+label, fieldset { display: grid; gap: var(--space-1); color: var(--text-muted); font-size: var(--size-sm); }
+fieldset { border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-3); }
+legend { color: var(--text); font-weight: var(--weight-semibold); }
+.form-grid, .course-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.course-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 100px; }
+@media (max-width: 640px) {
+  .studio-shell { width: min(100% - var(--space-4), 1040px); padding-top: var(--space-4); }
+  .studio-head, .detail-head, .assignment-panel { align-items: stretch; flex-direction: column; }
+  .studio-grid { grid-template-columns: 1fr; }
+  .course-list li, .student-row { align-items: start; flex-direction: column; }
+  .form-grid, .course-fields { grid-template-columns: 1fr; }
+}

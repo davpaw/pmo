@@ -1,0 +1,36 @@
+import { STUDENT_LIFECYCLE_STATE_MODEL } from '../../../src/contracts/student-lifecycle.js'
+
+export * from './costs.js'
+export * from './experience.js'
+export * from './next-term-plans.js'
+export * from './fixed-schedules.js'
+export * from './scheduler-workflows.js'
+
+/**
+ * The catalog is institution-owned, but its published releases are consumed
+ * by applicants, students, advising, and registration.  It owns academic
+ * definitions and their prices; billing, aid, payment, and ledger posting
+ * remain in their respective finance packages.
+ */
+export const catalogModule = {
+  name: '@highered/catalog',
+  scope: 'institution',
+  title: 'Academic catalog',
+  summary: 'Versioned academic definitions, course-cost relations, and explainable estimates for student planning and registration.',
+  lifecycleModel: STUDENT_LIFECYCLE_STATE_MODEL,
+  activeWhen: ['prospect', 'applicant', 'admitted', 'enrolled', 'registered', 'active_student'],
+  focusAreas: ['catalog_authoring', 'requirement_mapping', 'course_costs', 'student_fit', 'guided_discovery', 'next_term_planning', 'fixed_schedule_assignment', 'scheduler_workflows'],
+  policies: [
+    'Published catalog revisions and their cost relations are effective-dated and never silently rewritten.',
+    'Catalog cost estimates are itemized planning information; billing, aid, payment, tax, and ledger posting remain owned by finance operations.',
+    'A cost estimate must identify every applied relation, its version window, and the student or offering facts used to qualify it.',
+    'Student-specific eligibility may shape an estimate, but no student financial record is stored in the catalog.',
+    'Catalog discovery is a minimal, guided planning experience: reveal only the next decision and let AI ask one narrowing question at a time.',
+    'Catalog discovery must not be driven by a transaction. It may hand an informed plan to registration or finance, but it does not register, reserve seats, bill, or collect payment.',
+    'Next-term plans are editable drafts. Any later registration action must re-run the registration service eligibility, conflict, and inventory checks.',
+    'Administrators may assign published fixed schedules to eligible program cohorts, but assignment creates a traceable draft handoff rather than enrollment or seat reservation.',
+    'Scheduler workflow drafts are stored as a task-plus-flow handoff with an idempotency key. Only Scheduler activation and execution history determine whether downstream workflow steps run.'
+  ],
+}
+
+export default catalogModule

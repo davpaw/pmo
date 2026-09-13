@@ -1,0 +1,23 @@
+{
+  "name": "@highered/catalog",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Version-safe academic catalog, course-cost relations, and explainable cost estimates.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./costs": "./src/costs.js"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test src/*.test.js"
+  },
+  "devDependencies": {
+    "vite": "^8.2.2"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": true
+}
