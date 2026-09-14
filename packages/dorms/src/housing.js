@@ -8,6 +8,8 @@ export const BED_SPACE_AVAILABILITY = Object.freeze(['available', 'unavailable',
 export const HOUSING_ELIGIBLE_STAGES = Object.freeze(['admitted', 'enrolled', 'registered', 'active_student'])
 export const RESIDENCE_INVENTORY_STATES = Object.freeze(['draft', 'published', 'retired'])
 export const HOUSING_ADMIN_ROLE = 'housing_admin'
+export const FLOOR_RESIDENCY_MODES = Object.freeze(['coed', 'single_group', 'configured'])
+export const BATHROOM_ACCESS_MODES = Object.freeze(['all_residents', 'limited_groups', 'private'])
 
 const list = (value) => Array.isArray(value) ? value : []
 const unique = (value) => [...new Set(list(value).map((item) => String(item || '').trim()).filter(Boolean))]
@@ -15,16 +17,25 @@ const normal = (value) => String(value || '').trim().toLowerCase().replace(/[\s-
 const stableId = (prefix, values) => `${prefix}-${values.map((value) => String(value || '').trim()).join('-').replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase()}`
 const clone = (value) => JSON.parse(JSON.stringify(value))
 
-export const createResidenceInventory = ({ id, termId, campusId, halls = [], rooms = [], bedSpaces = [], status = 'draft', updatedAt = new Date().toISOString() } = {}) => ({
+export const createResidenceInventory = ({ id, termId, campusId, halls = [], floors = [], bathrooms = [], rooms = [], bedSpaces = [], status = 'draft', updatedAt = new Date().toISOString() } = {}) => ({
   id: String(id || '').trim(), termId: String(termId || '').trim(), campusId: String(campusId || '').trim(), status: normal(status), updatedAt,
   halls: list(halls).map((hall) => ({
     id: String(hall.id || '').trim(), name: String(hall.name || '').trim(), campusId: String(hall.campusId || campusId || '').trim(), spatialMapSiteId: String(hall.spatialMapSiteId || '').trim() || null,
     amenities: unique(hall.amenities), walkMinutes: Number.isFinite(Number(hall.walkMinutes)) ? Number(hall.walkMinutes) : null,
     audience: { programIds: unique(hall.audience?.programIds), cohortIds: unique(hall.audience?.cohortIds), classLevels: unique(hall.audience?.classLevels), studentTypes: unique(hall.audience?.studentTypes).map(normal) },
   })),
+  floors: list(floors).map((floor) => ({
+    id: String(floor.id || '').trim(), hallId: String(floor.hallId || '').trim(), label: String(floor.label || '').trim(),
+    residency: normalizeResidency(floor.residency || floor.residencyPolicy),
+  })),
+  bathrooms: list(bathrooms).map((bathroom) => ({
+    id: String(bathroom.id || '').trim(), hallId: String(bathroom.hallId || '').trim(), floorId: String(bathroom.floorId || '').trim(), label: String(bathroom.label || '').trim(),
+    access: normalizeBathroomAccess(bathroom.access || bathroom.accessPolicy),
+  })),
   rooms: list(rooms).map((room) => ({
     id: String(room.id || '').trim(), hallId: String(room.hallId || '').trim(), label: String(room.label || '').trim(), occupancyType: normal(room.occupancyType || 'standard'), attributes: unique(room.attributes),
     spatial: { floorId: String(room.spatial?.floorId || '').trim(), zoneId: String(room.spatial?.zoneId || '').trim() },
+    bathroomIds: unique(room.bathroomIds),
     metadata: clone(room.metadata || {}),
   })),
   bedSpaces: list(bedSpaces).map((space) => ({ id: String(space.id || '').trim(), roomId: String(space.roomId || '').trim(), availability: normal(space.availability || 'available'), ratePlanId: String(space.ratePlanId || '').trim() || null })),
@@ -44,10 +55,31 @@ export const validateResidenceInventory = (inventory = {}) => {
     hallIds.add(hall.id)
   }
   const roomIds = new Set()
+  const floorIds = new Set()
+  for (const floor of list(inventory.floors)) {
+    if (!floor.id) errors.push('each floor needs id')
+    if (!hallIds.has(floor.hallId)) errors.push(`floor ${floor.id || '(unknown)'} references an unknown hall`)
+    if (floorIds.has(floor.id)) errors.push(`duplicate floor.id: ${floor.id}`)
+    if (!FLOOR_RESIDENCY_MODES.includes(floor.residency?.mode)) errors.push(`floor ${floor.id || '(unknown)'} has invalid residency mode`)
+    if (floor.residency?.mode === 'single_group' && floor.residency.allowedResidentGroups.length !== 1) errors.push(`floor ${floor.id || '(unknown)'} single_group residency needs exactly one placement group`)
+    floorIds.add(floor.id)
+  }
+  const bathroomIds = new Set()
+  for (const bathroom of list(inventory.bathrooms)) {
+    if (!bathroom.id) errors.push('each bathroom needs id')
+    if (!hallIds.has(bathroom.hallId)) errors.push(`bathroom ${bathroom.id || '(unknown)'} references an unknown hall`)
+    if (floorIds.size && !floorIds.has(bathroom.floorId)) errors.push(`bathroom ${bathroom.id || '(unknown)'} references an unknown floor`)
+    if (!BATHROOM_ACCESS_MODES.includes(bathroom.access?.mode)) errors.push(`bathroom ${bathroom.id || '(unknown)'} has invalid access mode`)
+    if (bathroom.access?.mode === 'limited_groups' && !bathroom.access.allowedResidentGroups.length) errors.push(`bathroom ${bathroom.id || '(unknown)'} limited_groups access needs a placement group`)
+    if (bathroomIds.has(bathroom.id)) errors.push(`duplicate bathroom.id: ${bathroom.id}`)
+    bathroomIds.add(bathroom.id)
+  }
   for (const room of list(inventory.rooms)) {
     if (!room.id) errors.push('each room needs id')
     if (!hallIds.has(room.hallId)) errors.push(`room ${room.id || '(unknown)'} references an unknown hall`)
     if (roomIds.has(room.id)) errors.push(`duplicate room.id: ${room.id}`)
+    if (floorIds.size && room.spatial?.floorId && !floorIds.has(room.spatial.floorId)) errors.push(`room ${room.id || '(unknown)'} references an unknown floor`)
+    if (room.bathroomIds.some((bathroomId) => !bathroomIds.has(bathroomId))) errors.push(`room ${room.id || '(unknown)'} references an unknown bathroom`)
     roomIds.add(room.id)
   }
   const spaceIds = new Set()
@@ -64,9 +96,22 @@ export const validateResidenceInventory = (inventory = {}) => {
 const stageFor = (student = {}) => normal(student.lifecycleStage || student.status?.lifecycleStage || student.status || '')
 const studentCampus = (student = {}) => String(student.campusId || student.academicProfile?.campusId || '').trim()
 const profile = (student = {}) => student.housingProfile || {}
+const residencePlacementGroup = (student = {}) => normal(student.housingProfile?.residencyGroup || student.residencyGroup || '')
+
+function normalizeResidency(value = {}) {
+  const raw = typeof value === 'string' ? { mode: value } : value
+  const mode = normal(raw.mode || 'coed')
+  return { mode: FLOOR_RESIDENCY_MODES.includes(mode) ? mode : mode, allowedResidentGroups: unique(raw.allowedResidentGroups).map(normal) }
+}
+
+function normalizeBathroomAccess(value = {}) {
+  const raw = typeof value === 'string' ? { mode: value } : value
+  const mode = normal(raw.mode || 'all_residents')
+  return { mode: BATHROOM_ACCESS_MODES.includes(mode) ? mode : mode, allowedResidentGroups: unique(raw.allowedResidentGroups).map(normal) }
+}
 
 /** Explain whether a student can consider a published hall without revealing resident data. */
-export const evaluateHousingEligibility = ({ hall = {}, student = {} } = {}) => {
+export const evaluateHousingEligibility = ({ hall = {}, floor = null, student = {} } = {}) => {
   const reasons = []
   const stage = stageFor(student)
   const campusId = studentCampus(student)
@@ -82,6 +127,12 @@ export const evaluateHousingEligibility = ({ hall = {}, student = {} } = {}) => 
   if (list(audience.cohortIds).length && !list(audience.cohortIds).some((id) => studentCohorts.includes(id))) reasons.push('cohort is not eligible for this hall')
   if (list(audience.classLevels).length && !list(audience.classLevels).includes(classLevel)) reasons.push('class level is not eligible for this hall')
   if (list(audience.studentTypes).length && !list(audience.studentTypes).map(normal).includes(studentType)) reasons.push('student type is not eligible for this hall')
+  const residency = floor?.residency
+  if (residency?.allowedResidentGroups?.length) {
+    const group = residencePlacementGroup(student)
+    if (!group) reasons.push('residence placement group is needed for this floor')
+    else if (!residency.allowedResidentGroups.includes(group)) reasons.push('residence placement group is not eligible for this floor')
+  }
   return { eligible: reasons.length === 0, reasons }
 }
 
@@ -94,20 +145,23 @@ export const buildHousingOptions = ({ inventory, student = {}, preferences = {},
   const desiredAmenities = unique(preferences.amenities).map(normal)
   const maximumWalkMinutes = Number.isFinite(Number(preferences.maximumWalkMinutes)) ? Number(preferences.maximumWalkMinutes) : null
   const halls = new Map(inventory.halls.map((hall) => [hall.id, hall]))
+  const floors = new Map(list(inventory.floors).map((floor) => [floor.id, floor]))
+  const bathrooms = new Map(list(inventory.bathrooms).map((bathroom) => [bathroom.id, bathroom]))
   const rooms = new Map(inventory.rooms.map((room) => [room.id, room]))
   const grouped = new Map()
   for (const space of inventory.bedSpaces.filter((item) => item.availability === 'available')) {
     const room = rooms.get(space.roomId)
     const hall = room && halls.get(room.hallId)
+    const floor = room && floors.get(room.spatial?.floorId)
     if (!room || !hall) continue
-    const eligibility = evaluateHousingEligibility({ hall, student })
+    const eligibility = evaluateHousingEligibility({ hall, floor, student })
     if (!eligibility.eligible) continue
-    const entry = grouped.get(room.id) || { hall, room, bedSpaceIds: [], ratePlanIds: [] }
+    const entry = grouped.get(room.id) || { hall, floor, room, bedSpaceIds: [], ratePlanIds: [] }
     entry.bedSpaceIds.push(space.id)
     if (space.ratePlanId) entry.ratePlanIds.push(space.ratePlanId)
     grouped.set(room.id, entry)
   }
-  const options = [...grouped.values()].map(({ hall, room, bedSpaceIds, ratePlanIds }) => {
+  const options = [...grouped.values()].map(({ hall, floor, room, bedSpaceIds, ratePlanIds }) => {
     const factors = []
     let score = 0
     const rank = preferredHallIds.indexOf(hall.id)
@@ -115,7 +169,14 @@ export const buildHousingOptions = ({ inventory, student = {}, preferences = {},
     const amenityMatches = desiredAmenities.filter((amenity) => hall.amenities.map(normal).includes(amenity))
     if (amenityMatches.length) { score += amenityMatches.length * 10; factors.push(`matches ${amenityMatches.join(', ')}`) }
     if (maximumWalkMinutes !== null && hall.walkMinutes !== null && hall.walkMinutes <= maximumWalkMinutes) { score += 5; factors.push(`within ${maximumWalkMinutes}-minute walk preference`) }
-    return { id: room.id, hallId: hall.id, hallName: hall.name, roomLabel: room.label, occupancyType: room.occupancyType, attributes: room.attributes, availableBedCount: bedSpaceIds.length, bedSpaceIds, ratePlanIds: unique(ratePlanIds), score, factors }
+    const roomBedSpaces = inventory.bedSpaces.filter(space => space.roomId === room.id)
+    const roomBathrooms = room.bathroomIds.map(id => bathrooms.get(id)).filter(Boolean)
+    return {
+      id: room.id, hallId: hall.id, hallName: hall.name, floorId: room.spatial?.floorId || null, floorLabel: floor?.label || room.spatial?.floorId || null,
+      floorResidency: floor?.residency || null, roomLabel: room.label, occupancyType: room.occupancyType, attributes: room.attributes,
+      bedCapacity: roomBedSpaces.length, availableBedCount: bedSpaceIds.length, bedSpaceIds, ratePlanIds: unique(ratePlanIds),
+      bathroomAccess: roomBathrooms.map(bathroom => ({ id: bathroom.id, label: bathroom.label || bathroom.id, access: bathroom.access })), score, factors,
+    }
   }).sort((left, right) => right.score - left.score || left.hallName.localeCompare(right.hallName) || left.roomLabel.localeCompare(right.roomLabel)).slice(0, Math.max(1, Number(limit) || 3))
   const housingProfile = profile(student)
   const question = options.length ? null : housingProfile.accessibilityNeeds?.length
@@ -153,12 +214,13 @@ export const proposeHousingAssignment = ({ inventory, student = {}, preference, 
   const space = list(inventory?.bedSpaces).find((item) => item.id === bedSpaceId)
   const room = list(inventory?.rooms).find((item) => item.id === space?.roomId)
   const hall = list(inventory?.halls).find((item) => item.id === room?.hallId)
+  const floor = list(inventory?.floors).find((item) => item.id === room?.spatial?.floorId)
   if (!preference || preference.state !== 'preference_submitted') errors.push('a submitted housing preference is required')
   if (preference && preference.studentId !== student.id) errors.push('preference does not belong to student')
   if (preference && preference.termId !== inventory?.termId) errors.push('preference must match the inventory term')
   if (!space) errors.push('bed space was not found')
   if (space && space.availability !== 'available') errors.push('bed space is not currently available')
-  const eligibility = hall ? evaluateHousingEligibility({ hall, student }) : { eligible: false, reasons: ['hall was not found'] }
+  const eligibility = hall ? evaluateHousingEligibility({ hall, floor, student }) : { eligible: false, reasons: ['hall was not found'] }
   if (!eligibility.eligible) errors.push(...eligibility.reasons)
   if (list(existingAssignments).some((assignment) => assignment.studentId === student.id && assignment.termId === inventory?.termId && assignment.state !== 'cancelled')) errors.push('student already has an active housing assignment for this term')
   if (errors.length) return { assignment: null, errors }
@@ -175,6 +237,8 @@ export const proposeHousingAssignment = ({ inventory, student = {}, preference, 
 /** Minimal AI-first UI contract: ask only for the missing information before showing choices. */
 export const buildHousingSelectionView = ({ inventory, student = {}, preferences = {} } = {}) => {
   if (!studentCampus(student)) return { title: 'Housing', options: [], question: 'Which campus are you planning to live on?', nextAction: 'collect_campus' }
+  const restrictedFloors = list(inventory?.floors).filter(floor => floor.residency?.allowedResidentGroups?.length)
+  if (restrictedFloors.length && !residencePlacementGroup(student)) return { title: 'Housing', options: [], question: 'Which residence placement group should guide your housing options?', nextAction: 'collect_residence_placement_group' }
   const result = buildHousingOptions({ inventory, student, preferences })
   return { title: 'Housing', options: result.options, question: result.question, nextAction: result.options.length ? 'rank_options' : 'collect_housing_preferences', errors: result.errors }
 }
