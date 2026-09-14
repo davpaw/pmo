@@ -8,9 +8,10 @@ import {
   upsertCatalogCourse,
   upsertCatalogSection,
 } from './catalog-releases.js'
+import { CATALOG_ADMIN_ROLE } from './roles.js'
 
 const release = () => createCatalogRelease({
-  id: 'fall-2026', title: 'Fall 2026 Catalog', termId: '2026-fall', effectiveFrom: '2026-08-01', createdBy: 'Registrar', createdAt: '2026-01-01T00:00:00Z',
+  id: 'fall-2026', title: 'Fall 2026 Catalog', termId: '2026-fall', effectiveFrom: '2026-08-01', createdBy: CATALOG_ADMIN_ROLE, createdAt: '2026-01-01T00:00:00Z',
 })
 
 test('an editable release holds standard courses and extensible local fields', () => {
@@ -22,6 +23,7 @@ test('an editable release holds standard courses and extensible local fields', (
   }).release
   assert.equal(next.courses[0].extensions['northstar.clinical'].required, true)
   assert.equal(next.courses[0].sections[0].capacity, 28)
+  assert.equal(next.audit.at(-1).actor, CATALOG_ADMIN_ROLE)
 })
 
 test('reviewed import rows require both approvals and then publish as a frozen snapshot', () => {

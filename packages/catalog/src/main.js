@@ -13,6 +13,7 @@ import {
   upsertCatalogCourse,
   upsertCatalogSection,
 } from './catalog-releases.js'
+import { CATALOG_ADMIN_ROLE } from './roles.js'
 import { html, toHtml } from '@highered/shared-ui'
 import { createBrowserInstallationRegistry } from '@highered/setup-orchestrator'
 
@@ -38,8 +39,8 @@ const nursingTemplate = publishFixedScheduleTemplate(createFixedScheduleTemplate
     { courseId: 'NUR-301', sectionId: 'NUR-301-12', credits: 3 },
     { courseId: 'BIO-220', sectionId: 'BIO-220-04', credits: 4 },
   ],
-  createdBy: 'Registrar office',
-}), { publishedBy: 'Registrar office' }).template
+  createdBy: CATALOG_ADMIN_ROLE,
+}), { publishedBy: CATALOG_ADMIN_ROLE }).template
 
 const continuingEdTemplate = createFixedScheduleTemplate({
   id: 'hca-evening-fall-2026',
@@ -51,14 +52,14 @@ const continuingEdTemplate = createFixedScheduleTemplate({
     { courseId: 'HCA-101', sectionId: 'HCA-101-EVE', credits: 3 },
     { courseId: 'HCA-115', sectionId: 'HCA-115-EVE', credits: 3 },
   ],
-  createdBy: 'Continuing education office',
+  createdBy: CATALOG_ADMIN_ROLE,
 })
 
 const state = {
   activeView: 'content',
   release: createCatalogRelease({
     id: `release-${firstTerm.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-    title: `${firstTerm} Catalog`, termId: firstTerm, effectiveFrom: '2026-08-01', createdBy: 'Catalog administrator',
+    title: `${firstTerm} Catalog`, termId: firstTerm, effectiveFrom: '2026-08-01', createdBy: CATALOG_ADMIN_ROLE,
   }),
   releaseEditorOpen: false,
   templates: [nursingTemplate, continuingEdTemplate],
@@ -227,7 +228,7 @@ const bindEvents = () => {
   document.querySelector('[data-action="open-release-editor"]')?.addEventListener('click', () => { state.releaseEditorOpen = true; render() })
   document.querySelector('[data-action="close-release-editor"]')?.addEventListener('click', () => { state.releaseEditorOpen = false; render() })
   document.querySelector('[data-action="publish-release"]')?.addEventListener('click', () => {
-    const result = publishCatalogRelease(state.release, { actor: 'Catalog administrator' })
+    const result = publishCatalogRelease(state.release, { actor: CATALOG_ADMIN_ROLE })
     state.notice = result.errors.length ? `Cannot publish: ${result.errors.join('; ')}` : `${state.release.title} is published as an immutable release.`
     if (result.release) state.release = result.release
     render()
@@ -260,7 +261,7 @@ const bindEvents = () => {
   }))
   document.querySelector('[data-action="publish-template"]')?.addEventListener('click', () => {
     const template = selectedTemplate()
-    const result = publishFixedScheduleTemplate(template, { publishedBy: 'Catalog administrator' })
+    const result = publishFixedScheduleTemplate(template, { publishedBy: CATALOG_ADMIN_ROLE })
     if (result.errors.length) {
       state.notice = `Cannot publish: ${result.errors.join('; ')}`
     } else {
@@ -272,7 +273,7 @@ const bindEvents = () => {
   document.querySelectorAll('[data-action="assign-student"]').forEach((button) => button.addEventListener('click', () => {
     const student = students.find((item) => item.id === button.dataset.studentId)
     const result = assignFixedScheduleToStudent({
-      template: selectedTemplate(), student, assignedBy: 'Catalog administrator', assignedAt: `${currentDate}T09:00:00Z`, existingAssignments: state.assignments,
+      template: selectedTemplate(), student, assignedBy: CATALOG_ADMIN_ROLE, assignedAt: `${currentDate}T09:00:00Z`, existingAssignments: state.assignments,
     })
     state.notice = result.errors.length
       ? `Assignment not created: ${result.errors.join('; ')}`
@@ -281,7 +282,7 @@ const bindEvents = () => {
       state.assignments = [...state.assignments, result.assignment]
       const workflow = buildFixedScheduleWorkflowDraft({
         assignment: result.assignment,
-        createdBy: 'Catalog administrator',
+        createdBy: CATALOG_ADMIN_ROLE,
         registrationWindow: { availableFrom: '2026-08-01T00:00:00Z', availableUntil: '2026-08-31T23:59:59Z' },
       })
       if (workflow.workflowRecord) {
@@ -305,7 +306,7 @@ const bindEvents = () => {
     const form = new FormData(event.currentTarget)
     const template = createFixedScheduleTemplate({
       title: form.get('title'), programType: form.get('programType'), termId: form.get('termId'), effectiveFrom: currentDate,
-      courses: state.draft.courses, createdBy: 'Catalog administrator',
+      courses: state.draft.courses, createdBy: CATALOG_ADMIN_ROLE,
     })
     state.templates = [...state.templates, template]
     state.selectedTemplateId = template.id

@@ -6,6 +6,7 @@
  * handoff/audit record; Scheduler persists the task, its graph, and execution
  * history after the two requests in `storagePlan` are completed.
  */
+import { CATALOG_ADMIN_ROLE } from './roles.js'
 
 export const SCHEDULER_WORKFLOW_STORAGE_STATES = Object.freeze([
   'draft_stored', 'task_created', 'flow_stored', 'failed',
@@ -44,7 +45,7 @@ export const validateFixedScheduleWorkflowInput = ({ assignment, registrationWin
 export const buildFixedScheduleWorkflowDraft = ({
   assignment,
   registrationWindow,
-  createdBy = 'Catalog administrator',
+  createdBy = CATALOG_ADMIN_ROLE,
   createdAt = new Date().toISOString(),
   higherEdApiBaseUrl = '',
 } = {}) => {

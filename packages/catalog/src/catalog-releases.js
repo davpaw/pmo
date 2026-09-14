@@ -8,6 +8,7 @@
  */
 export const CATALOG_RELEASE_VERSION = '2026-09-13.catalog-release.v1'
 export const CATALOG_RELEASE_STATES = Object.freeze(['draft', 'in_review', 'published', 'superseded', 'retired'])
+import { CATALOG_ADMIN_ROLE } from './roles.js'
 
 const clone = (value) => JSON.parse(JSON.stringify(value))
 const freeze = (value) => Object.freeze(value)
@@ -108,7 +109,7 @@ const changed = (release, { actor, at, type, detail, courses }) => ({
 const canEdit = (release) => release?.status === 'draft' || release?.status === 'in_review'
 
 /** Upsert a standard course definition while the release is still editable. */
-export const upsertCatalogCourse = (release, course, { actor = 'Catalog administrator', at = new Date().toISOString() } = {}) => {
+export const upsertCatalogCourse = (release, course, { actor = CATALOG_ADMIN_ROLE, at = new Date().toISOString() } = {}) => {
   if (!canEdit(release)) return { release: null, errors: ['only draft or in_review releases may be edited'] }
   const normalized = {
     ...clone(course || {}), id: String(course?.id || '').trim(), code: String(course?.code || '').trim(), title: String(course?.title || '').trim(),
@@ -123,7 +124,7 @@ export const upsertCatalogCourse = (release, course, { actor = 'Catalog administ
 }
 
 /** Add or revise a section under an existing course without changing the course definition. */
-export const upsertCatalogSection = (release, courseId, section, { actor = 'Catalog administrator', at = new Date().toISOString() } = {}) => {
+export const upsertCatalogSection = (release, courseId, section, { actor = CATALOG_ADMIN_ROLE, at = new Date().toISOString() } = {}) => {
   if (!canEdit(release)) return { release: null, errors: ['only draft or in_review releases may be edited'] }
   const errors = validateCatalogSection(section)
   const course = release.courses.find((item) => item.id === courseId)
@@ -144,7 +145,7 @@ export const upsertCatalogSection = (release, courseId, section, { actor = 'Cata
  * refuses raw files and unreviewed handoffs.
  */
 export const applyReviewedCatalogRows = (release, {
-  rows = [], review = {}, actor = 'Catalog administrator', at = new Date().toISOString(),
+  rows = [], review = {}, actor = CATALOG_ADMIN_ROLE, at = new Date().toISOString(),
 } = {}) => {
   if (!review.mappingApproved || !review.catalogReleaseApproved) {
     return { release: null, errors: ['mapping and catalog release review must be approved before rows are applied'] }
@@ -182,7 +183,7 @@ export const applyReviewedCatalogRows = (release, {
 }
 
 /** Publish an immutable release snapshot. Later corrections require a new release. */
-export const publishCatalogRelease = (release, { actor = 'Registrar', at = new Date().toISOString() } = {}) => {
+export const publishCatalogRelease = (release, { actor = CATALOG_ADMIN_ROLE, at = new Date().toISOString() } = {}) => {
   if (release?.status !== 'draft' && release?.status !== 'in_review') return { release: null, errors: ['only draft or in_review releases may be published'] }
   const errors = validateCatalogRelease(release)
   if (errors.length) return { release: null, errors }

@@ -1,6 +1,7 @@
 import { STUDENT_LIFECYCLE_STATE_MODEL } from '../../../src/contracts/student-lifecycle.js'
 
 export * from './costs.js'
+export * from './roles.js'
 export * from './catalog-releases.js'
 export * from './experience.js'
 export * from './next-term-plans.js'
