@@ -10,5 +10,7 @@
   },
   "license": "UNLICENSED",
   "sideEffects": false,
-  "scripts": {}
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  }
 }

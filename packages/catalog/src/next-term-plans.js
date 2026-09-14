@@ -76,6 +76,48 @@ const normalizedConstraints = ({ student = {}, constraints = {} } = {}) => ({
   workBlocks: (constraints.workBlocks || student.schedulePreferences?.workBlocks || []).map(parseWorkBlock),
 })
 
+const completedCourseIds = (student = {}, constraints = {}) => {
+  const attempts = [...(student.academicHistory?.attempts || []), ...(student.attempts || []), ...(constraints.attempts || [])]
+  return new Set([
+    ...(student.completedCourseIds || []),
+    ...(constraints.completedCourseIds || []),
+    ...attempts.filter((attempt) => ['completed', 'transfer_completed'].includes(String(attempt.status || '').toLowerCase()))
+      .map((attempt) => attempt.courseId),
+  ].map((id) => String(id || '').trim()).filter(Boolean))
+}
+
+const isCompetencyBasedLearner = (student = {}, constraints = {}) =>
+  constraints.learningModel === 'competency_based'
+  || student.learningModel === 'competency_based'
+  || student.academicProfile?.learningModel === 'competency_based'
+
+const progressionSequence = (course = {}, section = {}) => Number(section.progressionSequence ?? course.progressionSequence ?? 0)
+
+/** A same-term prerequisite is valid only when its courses are explicitly sequenced. */
+const canTakeAfterSelectedPrerequisites = (course, section, selections, completed, allowSameTermProgression) => {
+  const prerequisites = (course.prerequisiteCourseIds || []).map(String)
+  if (!prerequisites.length) return true
+  const selectedByCourseId = new Map(selections.map((selection) => [selection.course.id, selection]))
+  return prerequisites.every((courseId) => {
+    if (completed.has(courseId)) return true
+    const predecessor = selectedByCourseId.get(courseId)
+    if (!allowSameTermProgression || !predecessor) return false
+    const predecessorSequence = progressionSequence(predecessor.course, predecessor.section)
+    const candidateSequence = progressionSequence(course, section)
+    return predecessorSequence > 0 && candidateSequence > predecessorSequence
+  })
+}
+
+const prerequisiteDepth = (course, courseById, visiting = new Set()) => {
+  if (visiting.has(course.id)) return 10_000 // cyclic prerequisites cannot become a same-term progression
+  const prerequisites = course.prerequisiteCourseIds || []
+  if (!prerequisites.length) return 0
+  const nextVisiting = new Set(visiting).add(course.id)
+  return 1 + Math.max(...prerequisites.map((id) => courseById.get(id)
+    ? prerequisiteDepth(courseById.get(id), courseById, nextVisiting)
+    : 0))
+}
+
 const isSectionViable = (section, constraints) => {
   if (String(section.availability || 'open').toLowerCase() === 'closed') return false
   const meetings = sectionMeetings(section)
@@ -131,6 +173,8 @@ const candidatePlan = (selections, constraints, variation) => {
     score: planScore(selections, constraints, variation),
     explanation: [
       `${credits} planned credit${credits === 1 ? '' : 's'}`,
+      ...selections.filter(({ course }) => (course.prerequisiteCourseIds || []).length)
+        .map(({ course }) => `${course.title} follows its competency progression`),
       ...selections.map(({ course }) => course.requirementIds?.length
         ? `${course.title} advances ${course.requirementIds.join(', ')}`
         : `${course.title} is an eligible elective`),
@@ -156,10 +200,15 @@ export const buildNextTermPlans = ({
   maxCandidates = 500,
 } = {}) => {
   const normalized = normalizedConstraints({ student, constraints })
+  const completed = completedCourseIds(student, constraints)
+  const allowSameTermProgression = isCompetencyBasedLearner(student, constraints)
+    && constraints.allowSameTermProgression !== false
   const choices = courseOptions
     .map((course) => ({ ...course, sections: (course.sections || []).filter((section) => isSectionViable(section, normalized)) }))
     .filter((course) => course.sections.length)
-    .sort((left, right) => Number(right.priority || 0) - Number(left.priority || 0))
+  const courseById = new Map(choices.map((course) => [course.id, course]))
+  choices.sort((left, right) => prerequisiteDepth(left, courseById) - prerequisiteDepth(right, courseById)
+    || Number(right.priority || 0) - Number(left.priority || 0))
   const candidates = []
 
   const visit = (index, selections, credits) => {
@@ -172,7 +221,9 @@ export const buildNextTermPlans = ({
     const course = choices[index]
     for (const section of course.sections) {
       const next = [...selections, { course, section }]
-      if (!planHasConflicts(next)) visit(index + 1, next, credits + Number(course.credits || 0))
+      if (canTakeAfterSelectedPrerequisites(course, section, selections, completed, allowSameTermProgression) && !planHasConflicts(next)) {
+        visit(index + 1, next, credits + Number(course.credits || 0))
+      }
     }
   }
   visit(0, [], 0)
@@ -188,6 +239,7 @@ export const buildNextTermPlans = ({
     constraints: normalized,
     plans,
     skippedCourseCount: courseOptions.length - choices.length,
+    sameTermProgressionEnabled: allowSameTermProgression,
     message: plans.length
       ? `${plans.length} editable next-term plan${plans.length === 1 ? '' : 's'} ready. Registration will validate the selected plan later.`
       : 'No draft plan meets the current hard constraints. Adjust one preference or ask an advisor for help.',

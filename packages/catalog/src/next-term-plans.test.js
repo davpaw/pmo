@@ -60,3 +60,16 @@ test('minimal planner UI exposes one plan and modification/spin controls only', 
   assert.deepEqual(view.controls.map((control) => control.id), ['modify_plan', 'spin_plan'])
   assert.deepEqual(view.excludedActions, ['reserve_seat', 'submit_registration', 'pay_now'])
 })
+
+test('competency-based learners can plan a verified 101-to-301 progression within one term', () => {
+  const courseOptions = [
+    { id: 'CBE-101', title: 'Competency 101', credits: 3, sections: [{ id: '101-a', progressionSequence: 1, meetings: [{ days: ['Mon'], start: '9:00 AM', end: '10:00 AM' }] }] },
+    { id: 'CBE-201', title: 'Competency 201', credits: 3, prerequisiteCourseIds: ['CBE-101'], sections: [{ id: '201-a', progressionSequence: 2, meetings: [{ days: ['Tue'], start: '9:00 AM', end: '10:00 AM' }] }] },
+    { id: 'CBE-301', title: 'Competency 301', credits: 3, prerequisiteCourseIds: ['CBE-201'], sections: [{ id: '301-a', progressionSequence: 3, meetings: [{ days: ['Wed'], start: '9:00 AM', end: '10:00 AM' }] }] },
+  ]
+  const cbePlan = buildNextTermPlans({ courseOptions, student: { learningModel: 'competency_based' }, targetCredits: 9, minimumCredits: 9 })
+  const traditionalPlan = buildNextTermPlans({ courseOptions, student: { learningModel: 'traditional' }, targetCredits: 9, minimumCredits: 9 })
+  assert.equal(cbePlan.sameTermProgressionEnabled, true)
+  assert.deepEqual(cbePlan.plans[0].courses.map((course) => course.courseId), ['CBE-101', 'CBE-201', 'CBE-301'])
+  assert.deepEqual(traditionalPlan.plans, [])
+})

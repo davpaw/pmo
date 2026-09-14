@@ -8,6 +8,8 @@ export const aidEligibilityPackage = {
   },
 }
 
+export * from './sap.js'
+
 export const financialAidModule = {
   name: '@highered/aid-eligibility',
   scope: 'institution',
@@ -56,7 +58,8 @@ export const financialAidModule = {
     'Traditional student aid should favor credit-hour and term-based assumptions while the CBE path should evaluate milestones and mastery progress instead of only fixed-term credit load.',
     'FAFSA and similar provider outputs are imported as external inputs rather than serving as the primary internal logic model.',
     'Posting readiness must be a separate decision state from eligibility itself so downstream operations can review exceptions safely.',
-    'Manual review and policy exceptions should preserve student context and escalate to the correct queue without mutating the source record.'
+    'Manual review and policy exceptions should preserve student context and escalate to the correct queue without mutating the source record.',
+    'SAP evaluation consumes a versioned academic-progress snapshot and institution-configured thresholds; it is not itself an aid eligibility, award, or disbursement decision.'
   ],
 }
 
