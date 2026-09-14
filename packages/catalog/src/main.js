@@ -8,9 +8,11 @@ import {
 } from './fixed-schedules.js'
 import { buildFixedScheduleWorkflowDraft } from './scheduler-workflows.js'
 import { html, toHtml } from '@highered/shared-ui'
+import { createBrowserInstallationRegistry } from '@highered/setup-orchestrator'
 
 const app = document.querySelector('#app')
 const currentDate = '2026-09-01'
+const catalogInstallation = createBrowserInstallationRegistry().getActiveModule('catalog')
 
 const students = [
   { id: 'priya-shah', name: 'Priya Shah', academicProfile: { program: 'BSN', cohortIds: ['cohort-12'] } },
@@ -78,6 +80,8 @@ const render = () => {
         </div>
         <button type="button" data-action="open-create">Create schedule</button>
       </header>
+
+      ${catalogInstallation ? html`<p class="setup-context">Configured for ${catalogInstallation.configuration.firstTerm || 'the selected term'} · catalog release remains ${catalogInstallation.installation.resources.catalogReleaseState || 'draft'}.</p>` : ''}
 
       ${state.notice ? html`<p class="notice" role="status">${state.notice}</p>` : ''}
 

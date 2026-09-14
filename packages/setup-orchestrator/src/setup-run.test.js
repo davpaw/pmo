@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { catalogSetupAdapter, getNextSetupPrompt } from './catalog-adapter.js'
 import { createCatalogImportHandoff } from './catalog-import.js'
 import { schedulerSetupAdapter } from './scheduler-adapter.js'
+import { createBrowserInstallationRegistry } from './installation-registry.js'
 import {
   activateSetupRun,
   answerSetupPrompt,
@@ -99,4 +100,21 @@ test('secret references are stored without retaining secret material', () => {
   const result = recordSecretReference(createSetupRun(), { key: 'scheduler_token', reference: 'vault://highered/scheduler/token' })
   assert.equal(result.run.secretReferences.scheduler_token, 'vault://highered/scheduler/token')
   assert.equal(JSON.stringify(result.run).includes('super-secret-value'), false)
+})
+
+test('activation creates a safe, consumable installation descriptor', () => {
+  const activeRun = {
+    ...createSetupRun({ institution: { name: 'Northstar University' } }),
+    state: 'active',
+    activatedAt: '2026-09-13T10:00:00Z',
+    moduleConfig: { catalog: { firstTerm: 'Fall 2026' } },
+    secretReferences: { scheduler_token: 'vault://northstar/scheduler/token' },
+    moduleInstallations: { catalog: { state: 'installed', installedAt: '2026-09-13T09:00:00Z', resources: { catalogReleaseState: 'draft' } } },
+  }
+  const values = new Map()
+  const storage = { getItem: (key) => values.get(key) || null, setItem: (key, value) => values.set(key, value) }
+  const registry = createBrowserInstallationRegistry(storage)
+  assert.deepEqual(registry.recordActivation(activeRun).errors, [])
+  assert.equal(registry.getActiveModule('catalog').configuration.firstTerm, 'Fall 2026')
+  assert.equal(JSON.stringify(registry.load()).includes('scheduler_token'), false)
 })

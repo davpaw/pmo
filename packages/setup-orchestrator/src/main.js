@@ -3,6 +3,7 @@ import './style.css'
 import { html, toHtml } from '@highered/shared-ui'
 import { catalogSetupAdapter, getNextSetupPrompt } from './catalog-adapter.js'
 import { schedulerSetupAdapter } from './scheduler-adapter.js'
+import { createBrowserInstallationRegistry } from './installation-registry.js'
 import {
   activateSetupRun,
   answerSetupPrompt,
@@ -17,6 +18,7 @@ import {
 
 const app = document.querySelector('#app')
 const store = createBrowserSetupRunStore()
+const installationRegistry = createBrowserInstallationRegistry()
 let run = store.loadAll()[0] || beginDetection(createSetupRun(), {
   detections: { catalogSourceAvailable: false, schedulerAvailable: false },
 })
@@ -98,7 +100,10 @@ const bindEvents = (prompt) => {
     const result = activateSetupRun(run)
     if (result.run) run = result.run
     persist()
-    notice = result.errors.length ? result.errors.join(' · ') : 'Catalog is active. You can now continue into catalog authoring.'
+    const registryResult = result.run ? installationRegistry.recordActivation(run) : { errors: [] }
+    notice = result.errors.length || registryResult.errors.length
+      ? [...result.errors, ...registryResult.errors].join(' · ')
+      : 'Catalog is active. You can now continue into catalog authoring.'
     render()
   })
   document.querySelector('[data-action="install"]')?.addEventListener('click', () => {

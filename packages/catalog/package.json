@@ -18,6 +18,9 @@
   "devDependencies": {
     "vite": "^8.2.2"
   },
+  "dependencies": {
+    "@highered/setup-orchestrator": "workspace:*"
+  },
   "license": "UNLICENSED",
   "sideEffects": true
 }
