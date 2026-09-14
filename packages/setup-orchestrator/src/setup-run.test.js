@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import { catalogSetupAdapter, getNextSetupPrompt } from './catalog-adapter.js'
+import { createCatalogImportHandoff } from './catalog-import.js'
 import { schedulerSetupAdapter } from './scheduler-adapter.js'
 import {
   activateSetupRun,
@@ -23,7 +24,9 @@ test('Catalog setup progresses one necessary prompt at a time', () => {
   run = answer(run, 'institution_name', 'Northstar University')
   assert.equal(getNextSetupPrompt(run).id, 'catalog_start')
   run = answer(run, 'catalog_start', 'import')
-  assert.equal(getNextSetupPrompt(run).id, 'catalog_term')
+  assert.equal(getNextSetupPrompt(run).id, 'catalog_import_format')
+  run = answer(run, 'catalog_import_format', 'csv')
+  assert.equal(getNextSetupPrompt(run).id, 'catalog_import_source_name')
 })
 
 test('run storage persists valid runs and excludes malformed data', () => {
@@ -42,6 +45,8 @@ test('readiness requires Catalog configuration and explicit activation', () => {
   run = beginDetection(run, { detections: { catalogSourceAvailable: true }, at: '2026-09-13T09:01:00Z' })
   run = answer(run, 'institution_name', 'Northstar University')
   run = answer(run, 'catalog_start', 'import')
+  run = answer(run, 'catalog_import_format', 'csv')
+  run = answer(run, 'catalog_import_source_name', 'Registrar Fall 2026 export')
   run = answer(run, 'catalog_term', 'Fall 2026')
   run = answer(run, 'program_model', 'nursing')
   run = setModuleConfiguration(run, { moduleId: 'catalog', config: catalogSetupAdapter.buildConfig(run), at: '2026-09-13T09:02:00Z' }).run
@@ -52,10 +57,20 @@ test('readiness requires Catalog configuration and explicit activation', () => {
   assert.equal(activateSetupRun(run).errors[0], 'setup run must be ready_to_activate before activation')
 })
 
+test('an existing catalog source becomes a File Ingestion Manager review handoff, never an automatic import', () => {
+  const result = createCatalogImportHandoff({ sourceName: 'Registrar Fall 2026 export', format: 'csv' })
+  assert.deepEqual(result.errors, [])
+  assert.equal(result.handoff.owner, '@highered/file-ingestion-manager')
+  assert.equal(result.handoff.status, 'draft_mapping_review')
+  assert.ok(result.handoff.requiredReview.includes('catalog_release_approval'))
+})
+
 test('Scheduler is prompted only when a cohort program explicitly opts into workflow handoffs', () => {
   let run = createSetupRun({ createdAt: '2026-09-13T09:00:00Z' })
   run = answer(run, 'institution_name', 'Northstar University')
   run = answer(run, 'catalog_start', 'import')
+  run = answer(run, 'catalog_import_format', 'csv')
+  run = answer(run, 'catalog_import_source_name', 'Registrar Fall 2026 export')
   run = answer(run, 'catalog_term', 'Fall 2026')
   run = answer(run, 'program_model', 'nursing')
   assert.equal(getNextSetupPrompt(run).id, 'scheduler_handoff')

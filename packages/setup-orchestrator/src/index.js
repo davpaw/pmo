@@ -3,6 +3,7 @@ import { STUDENT_LIFECYCLE_STATE_MODEL } from '../../../src/contracts/student-li
 export * from './setup-run.js'
 export * from './catalog-adapter.js'
 export * from './scheduler-adapter.js'
+export * from './catalog-import.js'
 
 export const setupOrchestratorModule = {
   name: '@highered/setup-orchestrator',

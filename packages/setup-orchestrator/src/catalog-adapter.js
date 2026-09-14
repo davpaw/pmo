@@ -1,3 +1,5 @@
+import { createCatalogImportHandoff } from './catalog-import.js'
+
 /** Catalog is the first setup adapter and proves the module-contract pattern. */
 export const catalogSetupAdapter = {
   id: 'catalog',
@@ -20,6 +22,13 @@ export const catalogSetupAdapter = {
       id: 'catalog_start', label: 'How should the first catalog begin?', kind: 'choice', required: true,
       options: [{ value: 'import', label: 'Import existing catalog data' }, { value: 'start_clean', label: 'Start with an empty catalog' }],
     })
+    if (answers.catalog_start === 'import' && !answers.catalog_import_format) prompts.push({
+      id: 'catalog_import_format', label: 'What format is the existing catalog?', kind: 'choice', required: true,
+      options: [{ value: 'csv', label: 'CSV spreadsheet' }, { value: 'tsv', label: 'TSV spreadsheet' }, { value: 'json', label: 'JSON export' }, { value: 'document_package', label: 'Catalog document package' }],
+    })
+    if (answers.catalog_start === 'import' && !answers.catalog_import_source_name) prompts.push({
+      id: 'catalog_import_source_name', label: 'What should this catalog source be called?', kind: 'text', required: true, placeholder: 'e.g. Registrar Fall 2026 export',
+    })
     if (!answers.catalog_term) prompts.push({ id: 'catalog_term', label: 'What is the first academic term?', kind: 'text', required: true, placeholder: 'e.g. Fall 2026' })
     if (!answers.program_model) prompts.push({
       id: 'program_model', label: 'Which program model should be configured first?', kind: 'choice', required: true,
@@ -33,6 +42,9 @@ export const catalogSetupAdapter = {
   },
   buildConfig(run) {
     const answers = run.answers || {}
+    const importResult = answers.catalog_start === 'import'
+      ? createCatalogImportHandoff({ sourceName: answers.catalog_import_source_name, format: answers.catalog_import_format })
+      : { handoff: null }
     return {
       source: answers.catalog_start || '',
       firstTerm: answers.catalog_term || '',
@@ -40,6 +52,7 @@ export const catalogSetupAdapter = {
       institutionName: answers.institution_name || '',
       fixedSchedulesEnabled: ['nursing', 'continuing_education'].includes(answers.program_model),
       schedulerHandoff: answers.scheduler_handoff === 'connect',
+      importHandoff: importResult.handoff,
     }
   },
   validate(run) {
@@ -47,6 +60,7 @@ export const catalogSetupAdapter = {
     const findings = []
     if (!config.institutionName) findings.push('institution name is required')
     if (!config.source) findings.push('catalog starting point is required')
+    if (config.source === 'import' && !config.importHandoff) findings.push('catalog import source and format are required')
     if (!config.firstTerm) findings.push('first academic term is required')
     if (!config.programModel) findings.push('first program model is required')
     return findings
