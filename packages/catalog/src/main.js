@@ -14,6 +14,8 @@ import {
   upsertCatalogSection,
 } from './catalog-releases.js'
 import { CATALOG_ADMIN_ROLE } from './roles.js'
+import { createAcademicPlan } from './program-requirements.js'
+import { buildDegreeAuditFlowDesign, createDegreeAuditFlowDesignerHost } from './degree-audit-flow.js'
 import { html, toHtml } from '@highered/shared-ui'
 import { createBrowserInstallationRegistry } from '@highered/setup-orchestrator'
 
@@ -21,6 +23,21 @@ const app = document.querySelector('#app')
 const currentDate = '2026-09-01'
 const catalogInstallation = createBrowserInstallationRegistry().getActiveModule('catalog')
 const firstTerm = catalogInstallation?.configuration.firstTerm || 'Fall 2026'
+
+const auditFlowPlan = createAcademicPlan({
+  id: 'studio-core', title: 'Studio Core', type: 'certificate', programId: 'CORE', catalogReleaseId: 'studio-release',
+  counters: [
+    { id: 'science', label: 'Science', scope: { creditTypes: ['science'] } },
+    { id: 'liberal_arts', label: 'Liberal Arts', scope: { fulfills: ['liberal_arts'] } },
+  ],
+  requirements: [{ id: 'science-credit', label: 'Science credit', type: 'rule', rule: { type: 'counter_minimum', counterId: 'science', metric: 'credits', minimum: 3 } }],
+})
+const auditFlow = buildDegreeAuditFlowDesign({ academicPlan: auditFlowPlan }).flow
+const auditPreviewCatalog = [{ id: 'BIO-101', creditType: 'science' }, { id: 'ART-101', fulfills: ['liberal_arts'] }]
+const auditPreviewAttempts = [
+  { courseId: 'BIO-101', credits: 3, grade: 'B', status: 'completed' },
+  { courseId: 'ART-101', credits: 3, grade: 'A', status: 'completed' },
+]
 
 const students = [
   { id: 'priya-shah', name: 'Priya Shah', academicProfile: { program: 'BSN', cohortIds: ['cohort-12'] } },
@@ -57,6 +74,7 @@ const continuingEdTemplate = createFixedScheduleTemplate({
 
 const state = {
   activeView: 'content',
+  selectedAuditCourseId: 'BIO-101',
   release: createCatalogRelease({
     id: `release-${firstTerm.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
     title: `${firstTerm} Catalog`, termId: firstTerm, effectiveFrom: '2026-08-01', createdBy: CATALOG_ADMIN_ROLE,
@@ -99,6 +117,33 @@ const renderRelease = () => html`
   </section>
 `
 
+const renderAuditFlow = () => {
+  const host = createDegreeAuditFlowDesignerHost(auditFlow)
+  const validationErrors = host.validate()
+  const preview = host.previewTranscript({ attempts: auditPreviewAttempts, catalogCourses: auditPreviewCatalog })
+  const selectedTrace = preview.traces.find((trace) => trace.courseId === state.selectedAuditCourseId) || preview.traces[0]
+  return html`
+    <section class="audit-flow-panel">
+      <div class="detail-head">
+        <div>
+          <p class="eyebrow">Flow Designer host</p>
+          <h2>${auditFlow.title}</h2>
+          <p class="muted">${validationErrors.length ? `${validationErrors.length} path issue${validationErrors.length === 1 ? '' : 's'}` : 'All required paths are connected.'}</p>
+        </div>
+        <span class="status">${validationErrors.length ? 'Needs review' : 'Valid'}</span>
+      </div>
+      <div class="flow-canvas" aria-label="Degree Audit flow">
+        ${auditFlow.nodes.map((flowNode) => html`<div class="flow-node flow-node-${flowNode.type}"><span>${flowNode.type}</span><strong>${flowNode.label}</strong></div>`)}
+      </div>
+      <section class="trace-panel">
+        <div><h3>Transcript preview</h3><p class="muted">Choose an entry to see its counter branches. This preview is read-only.</p></div>
+        <div class="trace-choices">${auditPreviewAttempts.map((attempt) => html`<button type="button" class="trace-choice ${attempt.courseId === selectedTrace?.courseId ? 'is-selected' : ''}" data-action="preview-audit-entry" data-course-id="${attempt.courseId}">${attempt.courseId} · ${attempt.grade}</button>`)}</div>
+        ${selectedTrace ? html`<div class="trace-result"><strong>${selectedTrace.courseId}</strong>${selectedTrace.routes.map((route) => html`<span class="trace-route ${route.branch === 'included' ? 'is-included' : ''}">${route.counterId}: ${route.branch}</span>`)}</div>` : ''}
+      </section>
+    </section>
+  `
+}
+
 const render = () => {
   const template = selectedTemplate()
   const eligible = template ? eligibleStudents(template) : []
@@ -109,8 +154,8 @@ const render = () => {
       <header class="studio-head">
         <div>
           <p class="eyebrow">Catalog Studio</p>
-          <h1>${state.activeView === 'content' ? 'Catalog content' : 'Fixed schedules'}</h1>
-          <p class="muted">${state.activeView === 'content' ? 'Build the release students and planners will read. Publish only when the review is complete.' : 'Assign a prescribed Nursing or Continuing Education schedule. Registration confirms the final result.'}</p>
+          <h1>${state.activeView === 'content' ? 'Catalog content' : state.activeView === 'schedules' ? 'Fixed schedules' : 'Audit flow'}</h1>
+          <p class="muted">${state.activeView === 'content' ? 'Build the release students and planners will read. Publish only when the review is complete.' : state.activeView === 'schedules' ? 'Assign a prescribed Nursing or Continuing Education schedule. Registration confirms the final result.' : 'Inspect the degree-audit decision path before a policy is used for student progress.'}</p>
         </div>
         ${state.activeView === 'schedules' ? html`<button type="button" data-action="open-create">Create schedule</button>` : ''}
       </header>
@@ -122,9 +167,11 @@ const render = () => {
       <nav class="studio-tabs" aria-label="Catalog Studio views">
         <button type="button" class="tab ${state.activeView === 'content' ? 'is-selected' : ''}" data-action="show-content">Content</button>
         <button type="button" class="tab ${state.activeView === 'schedules' ? 'is-selected' : ''}" data-action="show-schedules">Fixed schedules</button>
+        <button type="button" class="tab ${state.activeView === 'audit' ? 'is-selected' : ''}" data-action="show-audit">Audit flow</button>
       </nav>
 
       ${state.activeView === 'content' ? renderRelease() : ''}
+      ${state.activeView === 'audit' ? renderAuditFlow() : ''}
 
       <div class="studio-grid ${state.activeView === 'schedules' ? '' : 'is-hidden'}">
         <nav class="template-list" aria-label="Fixed schedule templates">
@@ -225,6 +272,11 @@ const render = () => {
 const bindEvents = () => {
   document.querySelector('[data-action="show-content"]')?.addEventListener('click', () => { state.activeView = 'content'; state.notice = ''; render() })
   document.querySelector('[data-action="show-schedules"]')?.addEventListener('click', () => { state.activeView = 'schedules'; state.notice = ''; render() })
+  document.querySelector('[data-action="show-audit"]')?.addEventListener('click', () => { state.activeView = 'audit'; state.notice = ''; render() })
+  document.querySelectorAll('[data-action="preview-audit-entry"]').forEach((button) => button.addEventListener('click', () => {
+    state.selectedAuditCourseId = button.dataset.courseId
+    render()
+  }))
   document.querySelector('[data-action="open-release-editor"]')?.addEventListener('click', () => { state.releaseEditorOpen = true; render() })
   document.querySelector('[data-action="close-release-editor"]')?.addEventListener('click', () => { state.releaseEditorOpen = false; render() })
   document.querySelector('[data-action="publish-release"]')?.addEventListener('click', () => {
