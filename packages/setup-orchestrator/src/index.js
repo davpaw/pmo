@@ -1,0 +1,23 @@
+import { STUDENT_LIFECYCLE_STATE_MODEL } from '../../../src/contracts/student-lifecycle.js'
+
+export * from './setup-run.js'
+export * from './catalog-adapter.js'
+export * from './scheduler-adapter.js'
+
+export const setupOrchestratorModule = {
+  name: '@highered/setup-orchestrator',
+  scope: 'institution',
+  title: 'Setup orchestrator',
+  summary: 'Resumable institution setup runs that install and configure selected HigherEd modules through minimal, approval-aware prompts.',
+  lifecycleModel: STUDENT_LIFECYCLE_STATE_MODEL,
+  focusAreas: ['platform_bootstrap', 'institution_configuration', 'module_readiness', 'activation_governance'],
+  policies: [
+    'Setup asks only for decisions that are missing or materially affect configuration; safe defaults and detected values remain visible for review.',
+    'Inferred configuration is always labeled and must be approved before module activation.',
+    'Setup records secret references, never secret values, in its durable run state.',
+    'A module can be installed and configured independently; an optional external integration must not block unrelated module readiness.',
+    'Activation is explicit, validation-gated, and audit recorded. A setup run never activates modules silently.'
+  ],
+}
+
+export default setupOrchestratorModule

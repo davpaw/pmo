@@ -1,0 +1,105 @@
+import '@highered/shared-personalization/tokens.css'
+import './style.css'
+import { html, toHtml } from '@highered/shared-ui'
+import { catalogSetupAdapter, getNextSetupPrompt } from './catalog-adapter.js'
+import { schedulerSetupAdapter } from './scheduler-adapter.js'
+import {
+  activateSetupRun,
+  answerSetupPrompt,
+  assessSetupReadiness,
+  beginDetection,
+  createBrowserSetupRunStore,
+  createSetupRun,
+  setModuleConfiguration,
+  selectSetupModule,
+} from './setup-run.js'
+
+const app = document.querySelector('#app')
+const store = createBrowserSetupRunStore()
+let run = store.loadAll()[0] || beginDetection(createSetupRun(), {
+  detections: { catalogSourceAvailable: false, schedulerAvailable: false },
+})
+let notice = ''
+
+const persist = () => store.save(run)
+const readinessLabel = () => run.state.replaceAll('_', ' ')
+
+const render = () => {
+  const adapters = [catalogSetupAdapter, schedulerSetupAdapter]
+  const prompt = getNextSetupPrompt(run, adapters)
+  const catalogReadiness = run.moduleReadiness.catalog
+  const selectedModuleLabels = run.selectedModules.map((moduleId) => adapters.find((adapter) => adapter.id === moduleId)?.title || moduleId).join(' + ')
+  app.innerHTML = toHtml(html`
+    <section class="setup-shell">
+      <header>
+        <p class="eyebrow">Institution setup</p>
+        <h1>Set up what matters first</h1>
+        <p class="muted">Your progress is saved automatically. We will ask only for the next decision needed to configure Catalog.</p>
+      </header>
+
+      <div class="status-row"><span>${selectedModuleLabels}</span><strong>${readinessLabel()}</strong></div>
+      ${notice ? html`<p class="notice" role="status">${notice}</p>` : ''}
+
+      ${prompt ? html`
+        <form class="decision-card" data-action="answer-prompt">
+          <p class="eyebrow">${prompt.moduleTitle}</p>
+          <h2>${prompt.label}</h2>
+          ${prompt.kind === 'choice'
+            ? html`<div class="choice-list">${prompt.options.map((option) => html`<label><input required type="radio" name="answer" value="${option.value}" />${option.label}</label>`)}</div>`
+            : html`<input required name="answer" placeholder="${prompt.placeholder || ''}" autofocus />`}
+          <button type="submit">Continue</button>
+        </form>
+      ` : html`
+        <section class="decision-card">
+          <h2>Catalog configuration is complete</h2>
+          ${catalogReadiness?.findings?.length ? html`<ul>${catalogReadiness.findings.map((finding) => html`<li>${finding}</li>`)}</ul>` : html`<p class="muted">Review readiness before activation. This does not publish a catalog or contact students.</p>`}
+          <div class="actions">
+            <button type="button" data-action="validate">Check readiness</button>
+            ${run.state === 'ready_to_activate' ? html`<button type="button" data-action="activate">Activate Catalog</button>` : ''}
+          </div>
+        </section>
+      `}
+    </section>
+  `)
+  bindEvents(prompt)
+}
+
+const bindEvents = (prompt) => {
+  document.querySelector('[data-action="answer-prompt"]')?.addEventListener('submit', (event) => {
+    event.preventDefault()
+    const answer = new FormData(event.currentTarget).get('answer')
+    const result = answerSetupPrompt(run, { promptId: prompt.id, value: answer })
+    run = result.run
+    if (prompt.id === 'scheduler_handoff' && answer === 'connect') {
+      run = selectSetupModule(run, { moduleId: 'scheduler' }).run
+    }
+    if (!getNextSetupPrompt(run, adapters)) {
+      const config = catalogSetupAdapter.buildConfig(run)
+      run = setModuleConfiguration(run, { moduleId: 'catalog', config }).run
+      if (run.selectedModules.includes('scheduler')) {
+        const schedulerConfig = schedulerSetupAdapter.buildConfig(run)
+        run = setModuleConfiguration(run, { moduleId: 'scheduler', config: schedulerConfig }).run
+      }
+    }
+    persist()
+    notice = 'Saved. You can continue later.'
+    render()
+  })
+  document.querySelector('[data-action="validate"]')?.addEventListener('click', () => {
+    const result = assessSetupReadiness(run, { adapters })
+    run = result.run
+    persist()
+    notice = result.errors.length ? result.errors.join(' · ') : 'Catalog is ready for activation.'
+    render()
+  })
+  document.querySelector('[data-action="activate"]')?.addEventListener('click', () => {
+    const result = activateSetupRun(run)
+    if (result.run) run = result.run
+    persist()
+    notice = result.errors.length ? result.errors.join(' · ') : 'Catalog is active. You can now continue into catalog authoring.'
+    render()
+  })
+}
+
+persist()
+render()
