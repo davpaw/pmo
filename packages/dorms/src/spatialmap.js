@@ -17,10 +17,11 @@ export const DORM_SPATIAL_ROOM_TYPE = 'residence_room'
 export const DORM_SPATIALMAP_HANDOFF_VERSION = '2026-09-14.dorm-spatialmap-handoff.v1'
 export const DORM_SPATIALMAP_BUILDING_SCHEMA = Object.freeze({
   id: 'highered.dorms.building',
-  version: '2026-09-14.highered-dorms-building.v1',
+  version: '2026-09-14.highered-dorms-building.v2',
   contextTypeId: 'multi-story',
-  buildingFields: ['buildingId', 'campusId', 'termId'],
+  buildingFields: ['buildingId', 'campusId', 'termId', 'approvedSpatialRevisions'],
   roomLinkFields: ['hallId', 'roomId', 'floorId', 'zoneId'],
+  approvedSpatialRevisionFields: ['buildingId', 'floorId', 'revision', 'state', 'publishedAt'],
   editableRoomMetadata: ['roomType', 'amenities', 'accessibilityFeatures', 'moveInReadiness', 'maintenanceStatus', 'selectionVisible'],
 })
 export const DORM_SPATIAL_METADATA_SCHEMA = Object.freeze([
@@ -54,6 +55,11 @@ export const buildDormSpatialMapSite = ({ inventory, buildingName = '', floors =
   const floorById = new Map(list(floors).map((floor) => [floor.id, floor]))
   const mappingErrors = []
   const spatialFloors = list(floors).map((floor) => {
+    const revision = normalizeApprovedSpatialRevision(floor?.spatialRevision)
+    if (!revision) mappingErrors.push(`floor ${floor?.id || 'unknown'} must use a published spatial revision`)
+    else if (hall?.id && revision.buildingId !== hall.id) mappingErrors.push(`floor ${floor.id} spatial revision does not match hall ${hall.id}`)
+    else if (revision.floorId !== floor.id) mappingErrors.push(`floor ${floor.id} spatial revision has a mismatched floor id`)
+    else if (floor?.spatialModel?.review?.revision && Number(floor.spatialModel.review.revision) !== revision.revision) mappingErrors.push(`floor ${floor.id} uses a stale spatial revision`)
     const floorRooms = inventoryRooms.flatMap((room) => {
       if (room.spatial?.floorId !== floor.id) return []
       const zone = zoneFor(floor, room.spatial.zoneId)
@@ -79,9 +85,13 @@ export const buildDormSpatialMapSite = ({ inventory, buildingName = '', floors =
       id: floor.id, label: floor.label || floor.id, planImage: floor.planImage || null, zones: clone(floor.zones || []),
       wallSegments: clone(floor.wallSegments || []), rooms: clone(floor.rooms || []), stairwells: clone(floor.stairwells || []),
       utilities: clone(floor.utilities || []), dimensions: clone(floor.dimensions || []), pageWidth: floor.pageWidth || null, pageHeight: floor.pageHeight || null,
+      spatialRevision: revision,
       inventory: { rooms: floorRooms, objects: [] },
     }
   })
+  const approvedBuildingIds = unique(spatialFloors.map((floor) => floor.spatialRevision?.buildingId))
+  if (approvedBuildingIds.length > 1) mappingErrors.push('floors cannot be exported with spatial revisions from different buildings')
+  const resolvedBuildingId = hall?.id || approvedBuildingIds[0] || null
   for (const room of inventoryRooms) {
     if (!room.spatial?.floorId || !room.spatial?.zoneId) mappingErrors.push(`room ${room.id} needs a floorId and zoneId spatial link`)
     else if (!floorById.has(room.spatial.floorId)) mappingErrors.push(`room ${room.id} references an unknown floor ${room.spatial.floorId}`)
@@ -92,7 +102,10 @@ export const buildDormSpatialMapSite = ({ inventory, buildingName = '', floors =
       contextTypeId: 'multi-story',
       metadata: {
         buildingName: buildingName || hall?.name || inventory.id,
-        spatialSchema: { id: DORM_SPATIALMAP_BUILDING_SCHEMA.id, version: DORM_SPATIALMAP_BUILDING_SCHEMA.version, buildingId: hall?.id || null, campusId: inventory.campusId, termId: inventory.termId },
+        spatialSchema: {
+          id: DORM_SPATIALMAP_BUILDING_SCHEMA.id, version: DORM_SPATIALMAP_BUILDING_SCHEMA.version, buildingId: resolvedBuildingId, campusId: inventory.campusId, termId: inventory.termId,
+          approvedSpatialRevisions: Object.fromEntries(spatialFloors.filter(floor => floor.spatialRevision).map(floor => [floor.id, clone(floor.spatialRevision)])),
+        },
         floors: spatialFloors,
       },
       integration: { provider: 'SpatialMap', mode: 'plan', inventoryId: inventory.id, termId: inventory.termId, hallId: hall?.id || null, spatialMapSiteId: targetSiteId },
@@ -148,6 +161,13 @@ export const recoverDormSpatialMapHandoff = (handoff = {}) => {
   if (handoff.schemaVersion !== DORM_SPATIALMAP_HANDOFF_VERSION) return { handoff: null, errors: ['unsupported Dorms SpatialMap handoff version'] }
   if (!handoff.source?.inventoryId || !handoff.source?.termId) return { handoff: null, errors: ['handoff source inventory and term are required'] }
   if (handoff.site?.contextTypeId !== 'multi-story' || !Array.isArray(handoff.site?.metadata?.floors)) return { handoff: null, errors: ['handoff does not contain a multi-story SpatialMap site'] }
+  const schema = handoff.site?.metadata?.spatialSchema
+  if (schema?.id !== DORM_SPATIALMAP_BUILDING_SCHEMA.id || schema?.version !== DORM_SPATIALMAP_BUILDING_SCHEMA.version) return { handoff: null, errors: ['handoff does not use the approved Dorms building schema revision'] }
+  for (const floor of handoff.site.metadata.floors) {
+    const revision = normalizeApprovedSpatialRevision(floor?.spatialRevision)
+    if (!revision || revision.floorId !== floor.id || revision.buildingId !== schema.buildingId) return { handoff: null, errors: [`floor ${floor?.id || 'unknown'} does not have the approved spatial revision`] }
+    if (Number(schema.approvedSpatialRevisions?.[floor.id]?.revision) !== revision.revision) return { handoff: null, errors: [`floor ${floor.id} uses a stale spatial revision`] }
+  }
   return { handoff: clone(handoff), errors: [] }
 }
 
@@ -159,4 +179,12 @@ export const applyDormSpatialMapHandoff = ({ inventory, handoff, actor = 'housin
     return { inventory: null, changes: [], errors: ['handoff does not match this residence inventory and term'] }
   }
   return applyDormSpatialMapMetadata({ inventory, site: recovered.handoff.site, actor, at })
+}
+
+function normalizeApprovedSpatialRevision(value) {
+  const revision = Number(value?.revision)
+  const buildingId = metadataText(value?.buildingId)
+  const floorId = metadataText(value?.floorId)
+  if (!buildingId || !floorId || !Number.isInteger(revision) || revision < 1 || value?.state !== 'published' || !metadataText(value?.publishedAt)) return null
+  return { buildingId, floorId, revision, state: 'published', publishedAt: metadataText(value.publishedAt) }
 }

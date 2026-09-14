@@ -9,7 +9,7 @@ const inventory = (status = 'draft') => createResidenceInventory({
   rooms: [{ id: 'north-101', hallId: 'north', label: '101', attributes: ['study lounge'], spatial: { floorId: 'floor-1', zoneId: 'zone-101' } }],
   bedSpaces: [{ id: 'north-101-a', roomId: 'north-101' }],
 })
-const floors = () => [{ id: 'floor-1', label: 'First floor', planImage: 'data:image/png;base64,plan', zones: [{ id: 'zone-101', guid: 'zone-101', label: '101', polygon: [[0, 0], [1, 0], [1, 1]] }] }]
+const floors = () => [{ id: 'floor-1', label: 'First floor', planImage: 'data:image/png;base64,plan', zones: [{ id: 'zone-101', guid: 'zone-101', label: '101', polygon: [[0, 0], [1, 0], [1, 1]] }], spatialRevision: { buildingId: 'north', floorId: 'floor-1', revision: 1, state: 'published', publishedAt: '2026-09-14T12:00:00Z' } }]
 
 test('Dorms emits a multi-story SpatialMap plan without resident or assignment data', () => {
   const result = buildDormSpatialMapSite({ inventory: inventory('published'), buildingName: 'North Hall', floors: floors() })
@@ -55,7 +55,20 @@ test('a hall can bind to an existing SpatialMap building site and exports the sh
   const result = buildDormSpatialMapSite({ inventory: source, hallId: 'north', floors: floors() })
   assert.equal(result.site.id, 'north-hall-spatial-site')
   assert.deepEqual(result.site.metadata.spatialSchema, {
-    id: 'highered.dorms.building', version: '2026-09-14.highered-dorms-building.v1', buildingId: 'north', campusId: 'oakland', termId: 'fall-2026',
+    id: 'highered.dorms.building', version: '2026-09-14.highered-dorms-building.v2', buildingId: 'north', campusId: 'oakland', termId: 'fall-2026',
+    approvedSpatialRevisions: { 'floor-1': { buildingId: 'north', floorId: 'floor-1', revision: 1, state: 'published', publishedAt: '2026-09-14T12:00:00Z' } },
   })
   assert.match(buildDormSpatialMapSite({ inventory: source, hallId: 'north', spatialMapSiteId: 'another-site', floors: floors() }).errors.join(' '), /does not match/)
+})
+
+test('Dorms rejects draft, mismatched-building, and stale spatial revisions', () => {
+  const draftFloors = floors()
+  draftFloors[0].spatialRevision.state = 'review'
+  assert.match(buildDormSpatialMapSite({ inventory: inventory(), floors: draftFloors }).errors.join(' '), /published spatial revision/)
+  const mismatched = floors()
+  mismatched[0].spatialRevision.buildingId = 'other-hall'
+  assert.match(buildDormSpatialMapSite({ inventory: inventory(), hallId: 'north', floors: mismatched }).errors.join(' '), /does not match hall/)
+  const exported = createDormSpatialMapHandoff({ inventory: inventory(), floors: floors() }).handoff
+  exported.site.metadata.spatialSchema.approvedSpatialRevisions['floor-1'].revision = 2
+  assert.match(applyDormSpatialMapHandoff({ inventory: inventory(), handoff: exported }).errors.join(' '), /stale/)
 })
