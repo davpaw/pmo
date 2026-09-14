@@ -7,12 +7,19 @@ import {
   publishFixedScheduleTemplate,
 } from './fixed-schedules.js'
 import { buildFixedScheduleWorkflowDraft } from './scheduler-workflows.js'
+import {
+  createCatalogRelease,
+  publishCatalogRelease,
+  upsertCatalogCourse,
+  upsertCatalogSection,
+} from './catalog-releases.js'
 import { html, toHtml } from '@highered/shared-ui'
 import { createBrowserInstallationRegistry } from '@highered/setup-orchestrator'
 
 const app = document.querySelector('#app')
 const currentDate = '2026-09-01'
 const catalogInstallation = createBrowserInstallationRegistry().getActiveModule('catalog')
+const firstTerm = catalogInstallation?.configuration.firstTerm || 'Fall 2026'
 
 const students = [
   { id: 'priya-shah', name: 'Priya Shah', academicProfile: { program: 'BSN', cohortIds: ['cohort-12'] } },
@@ -48,6 +55,12 @@ const continuingEdTemplate = createFixedScheduleTemplate({
 })
 
 const state = {
+  activeView: 'content',
+  release: createCatalogRelease({
+    id: `release-${firstTerm.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+    title: `${firstTerm} Catalog`, termId: firstTerm, effectiveFrom: '2026-08-01', createdBy: 'Catalog administrator',
+  }),
+  releaseEditorOpen: false,
   templates: [nursingTemplate, continuingEdTemplate],
   selectedTemplateId: nursingTemplate.id,
   assignments: [],
@@ -65,6 +78,26 @@ const eligibleStudents = (template) => getAssignableFixedSchedules({ templates: 
   ? students.filter((student) => getAssignableFixedSchedules({ templates: [template], student, termId: template.termId, at: currentDate }).length)
   : []
 
+const renderRelease = () => html`
+  <section class="release-panel">
+    <div class="detail-head">
+      <div>
+        <p class="eyebrow">${state.release.termId}</p>
+        <h2>${state.release.title}</h2>
+        <p class="muted">${state.release.courses.length} course${state.release.courses.length === 1 ? '' : 's'} · ${state.release.status}</p>
+      </div>
+      ${state.release.status === 'published'
+        ? html`<span class="status">Published</span>`
+        : html`<div class="actions"><button type="button" data-action="open-release-editor">Add course</button><button type="button" class="quiet-button" data-action="publish-release" ${state.release.courses.length ? '' : 'disabled'}>Publish release</button></div>`}
+    </div>
+    ${state.release.courses.length ? html`
+      <ul class="course-list" aria-label="Catalog courses">
+        ${state.release.courses.map((course) => html`<li><strong>${course.code}</strong><span>${course.title} · ${course.credits} credits${course.sections.length ? ` · ${course.sections.length} section${course.sections.length === 1 ? '' : 's'}` : ''}</span></li>`)}
+      </ul>
+    ` : html`<p class="empty-state">Add the first course, or apply an approved import review. Nothing is published automatically.</p>`}
+  </section>
+`
+
 const render = () => {
   const template = selectedTemplate()
   const eligible = template ? eligibleStudents(template) : []
@@ -75,17 +108,24 @@ const render = () => {
       <header class="studio-head">
         <div>
           <p class="eyebrow">Catalog Studio</p>
-          <h1>Fixed schedules</h1>
-          <p class="muted">Assign a prescribed Nursing or Continuing Education schedule. Registration confirms the final result.</p>
+          <h1>${state.activeView === 'content' ? 'Catalog content' : 'Fixed schedules'}</h1>
+          <p class="muted">${state.activeView === 'content' ? 'Build the release students and planners will read. Publish only when the review is complete.' : 'Assign a prescribed Nursing or Continuing Education schedule. Registration confirms the final result.'}</p>
         </div>
-        <button type="button" data-action="open-create">Create schedule</button>
+        ${state.activeView === 'schedules' ? html`<button type="button" data-action="open-create">Create schedule</button>` : ''}
       </header>
 
       ${catalogInstallation ? html`<p class="setup-context">Configured for ${catalogInstallation.configuration.firstTerm || 'the selected term'} · catalog release remains ${catalogInstallation.installation.resources.catalogReleaseState || 'draft'}.</p>` : ''}
 
       ${state.notice ? html`<p class="notice" role="status">${state.notice}</p>` : ''}
 
-      <div class="studio-grid">
+      <nav class="studio-tabs" aria-label="Catalog Studio views">
+        <button type="button" class="tab ${state.activeView === 'content' ? 'is-selected' : ''}" data-action="show-content">Content</button>
+        <button type="button" class="tab ${state.activeView === 'schedules' ? 'is-selected' : ''}" data-action="show-schedules">Fixed schedules</button>
+      </nav>
+
+      ${state.activeView === 'content' ? renderRelease() : ''}
+
+      <div class="studio-grid ${state.activeView === 'schedules' ? '' : 'is-hidden'}">
         <nav class="template-list" aria-label="Fixed schedule templates">
           ${state.templates.map((item) => html`
             <button type="button" class="template-row ${item.id === template?.id ? 'is-selected' : ''}" data-action="select-template" data-template-id="${item.id}">
@@ -158,12 +198,59 @@ const render = () => {
           </form>
         </div>
       ` : ''}
+
+      ${state.releaseEditorOpen ? html`
+        <div class="overlay">
+          <form class="create-panel" data-action="create-release-course">
+            <div class="detail-head"><h2>Add course</h2><button type="button" data-action="close-release-editor">Close</button></div>
+            <p class="muted">Only the fields needed to establish an editable course. Add additional detail through an approved import or a later edit.</p>
+            <div class="form-grid">
+              <label>Course code<input required name="code" placeholder="e.g. BIO-220" autofocus /></label>
+              <label>Credits<input required type="number" min="0" step=".5" name="credits" value="3" /></label>
+            </div>
+            <label>Course title<input required name="title" placeholder="e.g. Anatomy and Physiology" /></label>
+            <fieldset><legend>Optional first section</legend>
+              <div class="form-grid"><label>Section code<input name="sectionCode" placeholder="e.g. 04" /></label><label>Capacity<input type="number" min="0" step="1" name="capacity" placeholder="e.g. 28" /></label></div>
+            </fieldset>
+            <button type="submit">Add to draft</button>
+          </form>
+        </div>
+      ` : ''}
     </section>
   `)
   bindEvents()
 }
 
 const bindEvents = () => {
+  document.querySelector('[data-action="show-content"]')?.addEventListener('click', () => { state.activeView = 'content'; state.notice = ''; render() })
+  document.querySelector('[data-action="show-schedules"]')?.addEventListener('click', () => { state.activeView = 'schedules'; state.notice = ''; render() })
+  document.querySelector('[data-action="open-release-editor"]')?.addEventListener('click', () => { state.releaseEditorOpen = true; render() })
+  document.querySelector('[data-action="close-release-editor"]')?.addEventListener('click', () => { state.releaseEditorOpen = false; render() })
+  document.querySelector('[data-action="publish-release"]')?.addEventListener('click', () => {
+    const result = publishCatalogRelease(state.release, { actor: 'Catalog administrator' })
+    state.notice = result.errors.length ? `Cannot publish: ${result.errors.join('; ')}` : `${state.release.title} is published as an immutable release.`
+    if (result.release) state.release = result.release
+    render()
+  })
+  document.querySelector('[data-action="create-release-course"]')?.addEventListener('submit', (event) => {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const code = String(form.get('code')).trim()
+    const result = upsertCatalogCourse(state.release, { id: code, code, title: form.get('title'), credits: Number(form.get('credits')) })
+    if (result.errors.length) { state.notice = `Course was not added: ${result.errors.join('; ')}`; render(); return }
+    state.release = result.release
+    const sectionCode = String(form.get('sectionCode') || '').trim()
+    if (sectionCode) {
+      const sectionResult = upsertCatalogSection(state.release, code, {
+        id: `${code}-${sectionCode}`, code: sectionCode, capacity: form.get('capacity') === '' ? undefined : Number(form.get('capacity')),
+      })
+      if (sectionResult.errors.length) { state.notice = `Course added, but section needs attention: ${sectionResult.errors.join('; ')}`; render(); return }
+      state.release = sectionResult.release
+    }
+    state.releaseEditorOpen = false
+    state.notice = `${code} was added to the draft release.`
+    render()
+  })
   document.querySelector('[data-action="open-create"]')?.addEventListener('click', () => { state.createOpen = true; render() })
   document.querySelector('[data-action="close-create"]')?.addEventListener('click', () => { state.createOpen = false; render() })
   document.querySelectorAll('[data-action="select-template"]').forEach((button) => button.addEventListener('click', () => {

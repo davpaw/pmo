@@ -20,6 +20,13 @@ h1, h2, h3 { font-family: var(--font-heading); }
 .muted { color: var(--text-muted); margin-top: var(--space-1); }
 .notice { margin-bottom: var(--space-4); border: 1px solid var(--info); border-radius: var(--radius-md); background: var(--info-soft); color: var(--info-text); padding: var(--space-3); }
 .setup-context { margin: calc(-1 * var(--space-3)) 0 var(--space-4); color: var(--text-muted); font-size: var(--size-sm); }
+.studio-tabs { display: flex; gap: var(--space-2); margin: 0 0 var(--space-4); }
+.tab { background: transparent; color: var(--text-muted); }
+.tab.is-selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-contrast); }
+.release-panel { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--shadow-1); padding: var(--space-5); }
+.actions { display: flex; align-items: center; gap: var(--space-2); }
+.empty-state { color: var(--text-muted); margin-top: var(--space-5); }
+.is-hidden { display: none; }
 .studio-grid { display: grid; grid-template-columns: minmax(200px, .8fr) minmax(0, 2fr); gap: var(--space-4); }
 .template-list, .schedule-detail, .create-panel { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--shadow-1); }
 .template-list { height: fit-content; padding: var(--space-2); display: grid; gap: var(--space-1); }
@@ -46,6 +53,7 @@ legend { color: var(--text); font-weight: var(--weight-semibold); }
 @media (max-width: 640px) {
   .studio-shell { width: min(100% - var(--space-4), 1040px); padding-top: var(--space-4); }
   .studio-head, .detail-head, .assignment-panel { align-items: stretch; flex-direction: column; }
+  .actions { align-items: stretch; flex-direction: column; }
   .studio-grid { grid-template-columns: 1fr; }
   .course-list li, .student-row { align-items: start; flex-direction: column; }
   .form-grid, .course-fields { grid-template-columns: 1fr; }
