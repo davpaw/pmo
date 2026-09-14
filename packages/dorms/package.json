@@ -1,0 +1,16 @@
+{
+  "name": "@highered/dorms",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Housing inventory, eligibility-aware residence options, and assignment-review handoffs.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false
+}
