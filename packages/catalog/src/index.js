@@ -1,6 +1,7 @@
 import { STUDENT_LIFECYCLE_STATE_MODEL } from '../../../src/contracts/student-lifecycle.js'
 
 export * from './costs.js'
+export * from './catalog-releases.js'
 export * from './experience.js'
 export * from './next-term-plans.js'
 export * from './fixed-schedules.js'
@@ -19,9 +20,10 @@ export const catalogModule = {
   summary: 'Versioned academic definitions, course-cost relations, and explainable estimates for student planning and registration.',
   lifecycleModel: STUDENT_LIFECYCLE_STATE_MODEL,
   activeWhen: ['prospect', 'applicant', 'admitted', 'enrolled', 'registered', 'active_student'],
-  focusAreas: ['catalog_authoring', 'requirement_mapping', 'course_costs', 'student_fit', 'guided_discovery', 'next_term_planning', 'fixed_schedule_assignment', 'scheduler_workflows'],
+  focusAreas: ['catalog_authoring', 'catalog_releases', 'requirement_mapping', 'course_costs', 'student_fit', 'guided_discovery', 'next_term_planning', 'fixed_schedule_assignment', 'scheduler_workflows'],
   policies: [
     'Published catalog revisions and their cost relations are effective-dated and never silently rewritten.',
+    'Catalog rows from an external source enter a draft release only after mapping and catalog-release review; published releases are immutable snapshots.',
     'Catalog cost estimates are itemized planning information; billing, aid, payment, tax, and ledger posting remain owned by finance operations.',
     'A cost estimate must identify every applied relation, its version window, and the student or offering facts used to qualify it.',
     'Student-specific eligibility may shape an estimate, but no student financial record is stored in the catalog.',
