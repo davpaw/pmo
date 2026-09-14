@@ -6,29 +6,68 @@ const counterFor = (ruleset, phrase) => {
   return (ruleset.academicPlans || []).flatMap((plan) => (plan.counters || []).map((counter) => ({ plan, counter })))
     .find(({ counter }) => slug(counter.id) === wanted || slug(counter.label) === wanted)
 }
+const courseFor = (ruleset, phrase) => {
+  const wanted = String(phrase || '').trim().toUpperCase().replace(/\s+/g, '-')
+  return (ruleset.catalogReleaseSnapshot?.courses || [])
+    .find((course) => [course.id, course.code].some((value) => String(value || '').trim().toUpperCase() === wanted))
+}
+const planForCourse = (ruleset, courseId) => (ruleset.academicPlans || []).find((plan) =>
+  (plan.requirements || []).some((requirement) => (requirement.courseIds || []).includes(courseId)))
+const planProposal = ({ ruleset, plan, prefix, label, rule, source }) => ({
+  id: nextId(ruleset, prefix), target: 'plan_requirement', academicPlanId: plan.id, label, source,
+  requirement: { id: nextId(ruleset, 'requirement'), label, type: 'rule', rule },
+})
+const counterProposal = ({ ruleset, phrase, prefix, label, rule, source }) => {
+  const matched = counterFor(ruleset, phrase)
+  if (!matched) return { proposal: null, clarification: `Should I use an existing counter for “${phrase.trim()}”, or should a catalog_admin create that counter first?` }
+  return { proposal: planProposal({ ruleset, plan: matched.plan, prefix, label, rule: { ...rule, counterId: matched.counter.id }, source }), clarification: null }
+}
 
 /** Parse a deliberately small, auditable language surface; never infer a missing category. */
 export const interpretDegreeAuditRuleLanguage = ({ message = '', ruleset } = {}) => {
-  const text = String(message).trim().toLowerCase()
+  const source = String(message).trim()
+  const text = source.toLowerCase()
   if (!text) return { proposal: null, clarification: 'What policy should this rule express?' }
+  const scopedGpa = text.match(/(?:minimum|at least|require) +(\d(?:\.\d+)?) +gpa +(?:in|for) +(.+)/)
+  if (scopedGpa) {
+    const [, minimum, phrase] = scopedGpa
+    const matched = counterFor(ruleset, phrase)
+    if (!matched) return { proposal: null, clarification: `Should I use an existing counter for “${phrase.trim()}” to define the GPA scope, or should a catalog_admin create that counter first?` }
+    return { proposal: planProposal({ ruleset, plan: matched.plan, prefix: 'nlp_scoped_gpa', label: `${matched.counter.label} GPA of ${minimum}`, rule: { type: 'gpa_minimum', ...matched.counter.scope, minimum: Number(minimum) }, source }), clarification: null }
+  }
   const gpa = text.match(/(?:minimum|at least|require) +(\d(?:\.\d+)?) +(?:overall\s+)?gpa/)
-  if (gpa) return { proposal: { id: nextId(ruleset, 'nlp_gpa'), target: 'institution_template', label: `Overall GPA of ${gpa[1]}`, rule: { type: 'metric_minimum', metricId: 'gpa', value: Number(gpa[1]) } }, clarification: null }
+  if (gpa) return { proposal: { id: nextId(ruleset, 'nlp_gpa'), target: 'institution_template', label: `Overall GPA of ${gpa[1]}`, source, rule: { type: 'metric_minimum', metricId: 'gpa', value: Number(gpa[1]) } }, clarification: null }
   const failed = text.match(/(?:no more than|at most|maximum) +(\d+(?:\.\d+)?) +failed\s+credits?/)
-  if (failed) return { proposal: { id: nextId(ruleset, 'nlp_failed'), target: 'institution_template', label: `No more than ${failed[1]} failed credits`, rule: { type: 'metric_maximum', metricId: 'credits_failed', value: Number(failed[1]) } }, clarification: null }
+  if (failed) return { proposal: { id: nextId(ruleset, 'nlp_failed'), target: 'institution_template', label: `No more than ${failed[1]} failed credits`, source, rule: { type: 'metric_maximum', metricId: 'credits_failed', value: Number(failed[1]) } }, clarification: null }
   const totalCredits = text.match(/(?:minimum|at least|require) +(\d+(?:\.\d+)?) +(?:total|overall)\s+credits?/)
-  if (totalCredits) return { proposal: { id: nextId(ruleset, 'nlp_credits'), target: 'institution_template', label: `${totalCredits[1]} total credits`, rule: { type: 'metric_minimum', metricId: 'credits_taken', value: Number(totalCredits[1]) } }, clarification: null }
+  if (totalCredits) return { proposal: { id: nextId(ruleset, 'nlp_credits'), target: 'institution_template', label: `${totalCredits[1]} total credits`, source, rule: { type: 'metric_minimum', metricId: 'credits_taken', value: Number(totalCredits[1]) } }, clarification: null }
+  const grade = text.match(/(?:minimum|at least|require) +(?:a +)?([a-f][+-]?) +(?:or better|or higher) +(?:in|for) +(.+)/)
+  if (grade) {
+    const [, minimumGrade, phrase] = grade
+    const matched = counterFor(ruleset, phrase)
+    if (matched) return { proposal: planProposal({ ruleset, plan: matched.plan, prefix: 'nlp_grade', label: `${minimumGrade.toUpperCase()} or better in ${matched.counter.label}`, rule: { type: 'grade_minimum', ...matched.counter.scope, minimumGrade: minimumGrade.toUpperCase() }, source }), clarification: null }
+    const course = courseFor(ruleset, phrase)
+    const plan = course && planForCourse(ruleset, course.id)
+    if (course && plan) return { proposal: planProposal({ ruleset, plan, prefix: 'nlp_grade', label: `${minimumGrade.toUpperCase()} or better in ${course.code || course.id}`, rule: { type: 'grade_minimum', courseIds: [course.id], minimumGrade: minimumGrade.toUpperCase() }, source }), clarification: null }
+    return { proposal: null, clarification: 'Should this grade requirement apply to an existing counter or a catalog course already used by an academic plan?' }
+  }
+  const namedCourse = text.match(/(?:complete|require) +([a-z]{2,10}[- ]?\d{2,4}[a-z]?)$/)
+  if (namedCourse) {
+    const course = courseFor(ruleset, namedCourse[1])
+    if (!course) return { proposal: null, clarification: `I could not find “${namedCourse[1].toUpperCase()}” in this ruleset’s catalog snapshot. Which published catalog course should I use?` }
+    const plan = planForCourse(ruleset, course.id)
+    if (!plan) return { proposal: null, clarification: `${course.code || course.id} is in the catalog but not yet assigned to an academic-plan requirement. Which plan should own this rule?` }
+    return { proposal: planProposal({ ruleset, plan, prefix: 'nlp_course', label: `${course.code || course.id} completed`, rule: { type: 'course_completed', courseId: course.id }, source }), clarification: null }
+  }
   const category = text.match(/(?:minimum|at least|require) +(\d+(?:\.\d+)?)\s+(.+?)\s+(courses?|classes?|credits?)/)
   if (category) {
     const [, quantityText, phrase, unit] = category
-    const matched = counterFor(ruleset, phrase)
-    if (!matched) return { proposal: null, clarification: `Should I use an existing counter for “${phrase.trim()}”, or should a catalog_admin create that counter first?` }
     const metric = unit.startsWith('credit') ? 'credits' : 'courses'
-    return {
-      proposal: { id: nextId(ruleset, 'nlp_counter'), target: 'plan_requirement', academicPlanId: matched.plan.id, label: `${quantityText} ${matched.counter.label} ${metric}`, requirement: { id: nextId(ruleset, 'requirement'), label: `${quantityText} ${matched.counter.label} ${metric}`, type: 'rule', rule: { type: 'counter_minimum', counterId: matched.counter.id, metric, minimum: Number(quantityText) } } },
-      clarification: null,
-    }
+    const matched = counterFor(ruleset, phrase)
+    const label = matched ? `${quantityText} ${matched.counter.label} ${metric}` : `${quantityText} ${phrase.trim()} ${metric}`
+    return counterProposal({ ruleset, phrase, prefix: 'nlp_counter', label, rule: { type: 'counter_minimum', metric, minimum: Number(quantityText) }, source })
   }
-  return { proposal: null, clarification: 'Should I set a GPA, total-credit, failed-credit, or existing-category requirement?' }
+  return { proposal: null, clarification: 'Should I set a GPA, grade, named-course, total-credit, failed-credit, or existing-category requirement?' }
 }
 
 /** Apply a reviewed proposal only to a draft ruleset and preserve the audit trail. */
@@ -49,6 +88,6 @@ export const applyDegreeAuditRuleProposal = (ruleset, proposal, { actor = 'catal
     template.rules.push(proposal.rule)
   } else return { ruleset: null, errors: ['proposal target is unsupported'] }
   next.updatedAt = at
-  next.audit.push({ id: `ruleset-event-${next.audit.length + 1}`, type: 'nlp_rule_proposal_applied', actor, at, detail: proposal.label })
+  next.audit.push({ id: `ruleset-event-${next.audit.length + 1}`, type: 'nlp_rule_proposal_applied', actor, at, detail: proposal.label, source: proposal.source || null })
   return { ruleset: next, errors: [] }
 }

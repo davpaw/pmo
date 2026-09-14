@@ -194,6 +194,7 @@ const renderAuditFlow = () => {
       </div>
       <form class="nlp-rule-window" data-action="interpret-rule">
         <label>Write a rule in plain language<textarea name="ruleText" ${ruleset.state === 'locked' ? 'disabled' : ''} placeholder="e.g. Require 2 Science classes">${state.nlpRuleText}</textarea></label>
+        <p class="muted">One rule at a time: category quantity, total/failed credits, overall or scoped GPA, grade threshold, or a known course.</p>
         <div class="actions"><button type="submit" ${ruleset.state === 'locked' ? 'disabled' : ''}>Preview rule</button>${state.nlpRuleResult?.proposal ? html`<button type="button" class="quiet-button" data-action="apply-nlp-rule">Add to draft</button>` : ''}</div>
         ${state.nlpRuleResult?.proposal ? html`<p class="nlp-result">Proposed: ${state.nlpRuleResult.proposal.label}</p>` : state.nlpRuleResult?.clarification ? html`<p class="nlp-result">${state.nlpRuleResult.clarification}</p>` : ''}
       </form>
