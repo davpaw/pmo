@@ -13,6 +13,7 @@ export * from './tiered-audit.js'
 export * from './degree-audit-fixtures.js'
 export * from './degree-audit-flow.js'
 export * from './degree-audit-rulesets.js'
+export * from './rule-authoring-nlp.js'
 export * from './fixed-schedules.js'
 export * from './scheduler-workflows.js'
 

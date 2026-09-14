@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createCatalogRelease, validateCatalogRelease } from './catalog-releases.js'
+import { createCatalogRelease, upsertClassMetadataDefinition, validateCatalogRelease } from './catalog-releases.js'
 
 test('a catalog release can configure instructor, learning-support, and cost metadata per class', () => {
   const release = createCatalogRelease({
@@ -23,4 +23,12 @@ test('a catalog release can configure instructor, learning-support, and cost met
   assert.deepEqual(validateCatalogRelease(release), [])
   release.courses[0].metadata.unknown_fee = 100
   assert.ok(validateCatalogRelease(release).some((error) => error.includes('metadata field is not defined')))
+})
+
+test('catalog admins can add a class metadata definition only before release publication', () => {
+  const release = createCatalogRelease({ id: 'fall-2026', title: 'Fall 2026', termId: 'fall-2026', effectiveFrom: '2026-08-01', createdBy: 'catalog_admin' })
+  const result = upsertClassMetadataDefinition(release, { id: 'book_cost', label: 'Book cost', valueType: 'money_minor', appliesTo: 'course', costUsage: 'flat_cost' })
+  assert.deepEqual(result.errors, [])
+  assert.equal(result.release.classMetadataDefinitions[0].id, 'book_cost')
+  assert.match(result.release.audit.at(-1).type, /metadata_definition/)
 })

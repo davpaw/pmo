@@ -10,6 +10,7 @@ import { buildFixedScheduleWorkflowDraft } from './scheduler-workflows.js'
 import {
   createCatalogRelease,
   publishCatalogRelease,
+  upsertClassMetadataDefinition,
   upsertCatalogCourse,
   upsertCatalogSection,
 } from './catalog-releases.js'
@@ -23,6 +24,7 @@ import {
   exportDegreeAuditRulesetArchive,
   lockDegreeAuditRuleset,
 } from './degree-audit-rulesets.js'
+import { applyDegreeAuditRuleProposal, interpretDegreeAuditRuleLanguage } from './rule-authoring-nlp.js'
 import { html, toHtml } from '@highered/shared-ui'
 import { createBrowserInstallationRegistry } from '@highered/setup-orchestrator'
 
@@ -105,11 +107,14 @@ const state = {
     metadata: { ownerRole: CATALOG_ADMIN_ROLE, purpose: 'Audit Flow preview' }, createdBy: CATALOG_ADMIN_ROLE,
   }),
   auditArchive: null,
+  nlpRuleText: '',
+  nlpRuleResult: null,
   release: createCatalogRelease({
     id: `release-${firstTerm.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
     title: `${firstTerm} Catalog`, termId: firstTerm, effectiveFrom: '2026-08-01', createdBy: CATALOG_ADMIN_ROLE,
   }),
   releaseEditorOpen: false,
+  metadataEditorOpen: false,
   templates: [nursingTemplate, continuingEdTemplate],
   selectedTemplateId: nursingTemplate.id,
   assignments: [],
@@ -137,18 +142,35 @@ const renderRelease = () => html`
       </div>
       ${state.release.status === 'published'
         ? html`<span class="status">Published</span>`
-        : html`<div class="actions"><button type="button" data-action="open-release-editor">Add course</button><button type="button" class="quiet-button" data-action="publish-release" ${state.release.courses.length ? '' : 'disabled'}>Publish release</button></div>`}
+        : html`<div class="actions"><button type="button" class="quiet-button" data-action="open-metadata-editor">Class fields</button><button type="button" data-action="open-release-editor">Add course</button><button type="button" class="quiet-button" data-action="publish-release" ${state.release.courses.length ? '' : 'disabled'}>Publish release</button></div>`}
     </div>
     ${state.release.courses.length ? html`
       <ul class="course-list" aria-label="Catalog courses">
         ${state.release.courses.map((course) => html`<li><strong>${course.code}</strong><span>${course.title} · ${course.credits} credits${course.sections.length ? ` · ${course.sections.length} section${course.sections.length === 1 ? '' : 's'}` : ''}</span></li>`)}
       </ul>
     ` : html`<p class="empty-state">Add the first course, or apply an approved import review. Nothing is published automatically.</p>`}
+    ${state.release.classMetadataDefinitions.length ? html`<p class="metadata-summary">${state.release.classMetadataDefinitions.length} configured class field${state.release.classMetadataDefinitions.length === 1 ? '' : 's'} · ${state.release.classMetadataDefinitions.map((field) => field.label).join(', ')}</p>` : ''}
   </section>
 `
 
+const metadataInputs = (scope) => state.release.classMetadataDefinitions
+  .filter((definition) => definition.appliesTo === scope || definition.appliesTo === 'both')
+  .map((definition) => definition.valueType === 'boolean'
+    ? html`<label class="metadata-checkbox"><input type="checkbox" data-metadata-scope="${scope}" data-metadata-id="${definition.id}" data-metadata-type="boolean" />${definition.label}</label>`
+    : html`<label>${definition.label}<input data-metadata-scope="${scope}" data-metadata-id="${definition.id}" data-metadata-type="${definition.valueType}" type="${['number', 'money_minor'].includes(definition.valueType) ? 'number' : 'text'}" min="0" step="${definition.valueType === 'money_minor' ? '1' : 'any'}" placeholder="${definition.valueType === 'list' ? 'Comma-separated values' : ''}" /></label>`)
+
+const readMetadata = (form, scope) => Object.fromEntries([...form.querySelectorAll(`[data-metadata-scope="${scope}"]`)].flatMap((input) => {
+  if (input.type === 'checkbox') return input.checked ? [[input.dataset.metadataId, true]] : []
+  if (!input.value.trim()) return []
+  const type = input.dataset.metadataType
+  const value = type === 'list' ? input.value.split(',').map((item) => item.trim()).filter(Boolean)
+    : ['number', 'money_minor'].includes(type) ? Number(input.value) : input.value.trim()
+  return [[input.dataset.metadataId, value]]
+}))
+
 const renderAuditFlow = () => {
-  const host = createDegreeAuditFlowDesignerHost(auditFlow)
+  const flow = buildDegreeAuditFlowDesign({ academicPlan: state.auditRuleset.academicPlans[0], ruleTemplates: state.auditRuleset.ruleTemplates }).flow
+  const host = createDegreeAuditFlowDesignerHost(flow)
   const validationErrors = host.validate()
   const preview = host.previewTranscript({ attempts: auditPreviewAttempts, catalogCourses: auditPreviewCatalog })
   const selectedTrace = preview.traces.find((trace) => trace.courseId === state.selectedAuditCourseId) || preview.traces[0]
@@ -158,7 +180,7 @@ const renderAuditFlow = () => {
       <div class="detail-head">
         <div>
           <p class="eyebrow">Flow Designer host</p>
-          <h2>${auditFlow.title}</h2>
+          <h2>${flow.title}</h2>
           <p class="muted">${validationErrors.length ? `${validationErrors.length} path issue${validationErrors.length === 1 ? '' : 's'}` : 'All required paths are connected.'}</p>
         </div>
         <div class="actions">
@@ -168,8 +190,13 @@ const renderAuditFlow = () => {
       </div>
       <p class="ruleset-context">${ruleset.state === 'locked' ? `Locked against ${ruleset.catalogReleaseSnapshot.title} · ${ruleset.integrityHash}` : `Draft is bound to ${ruleset.catalogReleaseSnapshot.title}; lock before using it for student audit.`}${state.auditArchive ? ' Archive stored locally.' : ''}</p>
       <div class="flow-canvas" aria-label="Degree Audit flow">
-        ${auditFlow.nodes.map((flowNode) => html`<div class="flow-node flow-node-${flowNode.type}"><span>${flowNode.type}</span><strong>${flowNode.label}</strong></div>`)}
+        ${flow.nodes.map((flowNode) => html`<div class="flow-node flow-node-${flowNode.type}"><span>${flowNode.type}</span><strong>${flowNode.label}</strong></div>`)}
       </div>
+      <form class="nlp-rule-window" data-action="interpret-rule">
+        <label>Write a rule in plain language<textarea name="ruleText" ${ruleset.state === 'locked' ? 'disabled' : ''} placeholder="e.g. Require 2 Science classes">${state.nlpRuleText}</textarea></label>
+        <div class="actions"><button type="submit" ${ruleset.state === 'locked' ? 'disabled' : ''}>Preview rule</button>${state.nlpRuleResult?.proposal ? html`<button type="button" class="quiet-button" data-action="apply-nlp-rule">Add to draft</button>` : ''}</div>
+        ${state.nlpRuleResult?.proposal ? html`<p class="nlp-result">Proposed: ${state.nlpRuleResult.proposal.label}</p>` : state.nlpRuleResult?.clarification ? html`<p class="nlp-result">${state.nlpRuleResult.clarification}</p>` : ''}
+      </form>
       <section class="trace-panel">
         <div><h3>Transcript preview</h3><p class="muted">Choose an entry to see its counter branches. This preview is read-only.</p></div>
         <div class="trace-choices">${auditPreviewAttempts.map((attempt) => html`<button type="button" class="trace-choice ${attempt.courseId === selectedTrace?.courseId ? 'is-selected' : ''}" data-action="preview-audit-entry" data-course-id="${attempt.courseId}">${attempt.courseId} · ${attempt.grade}</button>`)}</div>
@@ -292,10 +319,26 @@ const render = () => {
               <label>Credits<input required type="number" min="0" step=".5" name="credits" value="3" /></label>
             </div>
             <label>Course title<input required name="title" placeholder="e.g. Anatomy and Physiology" /></label>
+            <label>Pricing basis<select name="pricingBasis"><option value="credit_hour">Credit hour</option><option value="pass_fail">Pass / fail</option><option value="certificate">Certificate</option><option value="audit">Audit</option></select></label>
+            ${state.release.classMetadataDefinitions.some((definition) => definition.appliesTo === 'course' || definition.appliesTo === 'both') ? html`<fieldset><legend>Course details</legend>${metadataInputs('course')}</fieldset>` : ''}
             <fieldset><legend>Optional first section</legend>
               <div class="form-grid"><label>Section code<input name="sectionCode" placeholder="e.g. 04" /></label><label>Capacity<input type="number" min="0" step="1" name="capacity" placeholder="e.g. 28" /></label></div>
+              ${state.release.classMetadataDefinitions.some((definition) => definition.appliesTo === 'section' || definition.appliesTo === 'both') ? html`<div class="metadata-fields">${metadataInputs('section')}</div>` : ''}
             </fieldset>
             <button type="submit">Add to draft</button>
+          </form>
+        </div>
+      ` : ''}
+
+      ${state.metadataEditorOpen ? html`
+        <div class="overlay">
+          <form class="create-panel" data-action="create-metadata-field">
+            <div class="detail-head"><h2>Add class field</h2><button type="button" data-action="close-metadata-editor">Close</button></div>
+            <p class="muted">Use fields only when they affect class information or an explainable cost relation.</p>
+            <div class="form-grid"><label>Field ID<input required name="id" placeholder="e.g. books_cost" pattern="[a-zA-Z0-9_.-]+" /></label><label>Label<input required name="label" placeholder="e.g. Books" /></label></div>
+            <div class="form-grid"><label>Type<select name="valueType"><option value="text">Text</option><option value="reference">Reference</option><option value="list">List</option><option value="number">Number</option><option value="money_minor">Money (minor units)</option><option value="boolean">Yes / no</option></select></label><label>Apply to<select name="appliesTo"><option value="course">Course</option><option value="section">Section</option><option value="both">Both</option></select></label></div>
+            <label>Cost usage<select name="costUsage"><option value="informational">Informational</option><option value="flat_cost">Flat cost</option><option value="per_credit_cost">Per-credit cost</option></select></label>
+            <button type="submit">Add field</button>
           </form>
         </div>
       ` : ''}
@@ -325,8 +368,30 @@ const bindEvents = () => {
     state.notice = stored.errors.length ? `Archive was not exported: ${stored.errors.join('; ')}` : `Ruleset v${state.auditRuleset.version} archive was stored and downloaded.`
     render()
   })
+  document.querySelector('[data-action="interpret-rule"]')?.addEventListener('submit', (event) => {
+    event.preventDefault()
+    state.nlpRuleText = new FormData(event.currentTarget).get('ruleText')
+    state.nlpRuleResult = interpretDegreeAuditRuleLanguage({ message: state.nlpRuleText, ruleset: state.auditRuleset })
+    render()
+  })
+  document.querySelector('[data-action="apply-nlp-rule"]')?.addEventListener('click', () => {
+    const result = applyDegreeAuditRuleProposal(state.auditRuleset, state.nlpRuleResult?.proposal, { actor: CATALOG_ADMIN_ROLE })
+    if (result.ruleset) { state.auditRuleset = result.ruleset; state.nlpRuleResult = null; state.nlpRuleText = '' }
+    state.notice = result.errors.length ? `Rule was not added: ${result.errors.join('; ')}` : 'Rule proposal added to the draft ruleset.'
+    render()
+  })
   document.querySelector('[data-action="open-release-editor"]')?.addEventListener('click', () => { state.releaseEditorOpen = true; render() })
   document.querySelector('[data-action="close-release-editor"]')?.addEventListener('click', () => { state.releaseEditorOpen = false; render() })
+  document.querySelector('[data-action="open-metadata-editor"]')?.addEventListener('click', () => { state.metadataEditorOpen = true; render() })
+  document.querySelector('[data-action="close-metadata-editor"]')?.addEventListener('click', () => { state.metadataEditorOpen = false; render() })
+  document.querySelector('[data-action="create-metadata-field"]')?.addEventListener('submit', (event) => {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const result = upsertClassMetadataDefinition(state.release, Object.fromEntries(form), { actor: CATALOG_ADMIN_ROLE })
+    if (result.release) { state.release = result.release; state.metadataEditorOpen = false }
+    state.notice = result.errors.length ? `Class field was not added: ${result.errors.join('; ')}` : 'Class field added to this draft release.'
+    render()
+  })
   document.querySelector('[data-action="publish-release"]')?.addEventListener('click', () => {
     const result = publishCatalogRelease(state.release, { actor: CATALOG_ADMIN_ROLE })
     state.notice = result.errors.length ? `Cannot publish: ${result.errors.join('; ')}` : `${state.release.title} is published as an immutable release.`
@@ -337,13 +402,13 @@ const bindEvents = () => {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const code = String(form.get('code')).trim()
-    const result = upsertCatalogCourse(state.release, { id: code, code, title: form.get('title'), credits: Number(form.get('credits')) })
+    const result = upsertCatalogCourse(state.release, { id: code, code, title: form.get('title'), credits: Number(form.get('credits')), pricingBasis: form.get('pricingBasis'), metadata: readMetadata(event.currentTarget, 'course') })
     if (result.errors.length) { state.notice = `Course was not added: ${result.errors.join('; ')}`; render(); return }
     state.release = result.release
     const sectionCode = String(form.get('sectionCode') || '').trim()
     if (sectionCode) {
       const sectionResult = upsertCatalogSection(state.release, code, {
-        id: `${code}-${sectionCode}`, code: sectionCode, capacity: form.get('capacity') === '' ? undefined : Number(form.get('capacity')),
+        id: `${code}-${sectionCode}`, code: sectionCode, capacity: form.get('capacity') === '' ? undefined : Number(form.get('capacity')), metadata: readMetadata(event.currentTarget, 'section'),
       })
       if (sectionResult.errors.length) { state.notice = `Course added, but section needs attention: ${sectionResult.errors.join('; ')}`; render(); return }
       state.release = sectionResult.release

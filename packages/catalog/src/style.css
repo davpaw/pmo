@@ -37,8 +37,15 @@ h1, h2, h3 { font-family: var(--font-heading); }
 .trace-choice.is-selected { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-contrast); }
 .trace-route { border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text-muted); padding: var(--space-1) var(--space-2); font-size: var(--size-xs); }
 .trace-route.is-included { background: var(--ok-soft); color: var(--ok-text); }
+.nlp-rule-window { display: grid; gap: var(--space-3); border-top: 1px solid var(--border); padding: var(--space-4) 0; }
+textarea { width: 100%; min-height: 92px; resize: vertical; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-1); color: var(--text); padding: var(--space-2); font: inherit; }
+.nlp-result { color: var(--text-muted); font-size: var(--size-sm); }
 .actions { display: flex; align-items: center; gap: var(--space-2); }
 .empty-state { color: var(--text-muted); margin-top: var(--space-5); }
+.metadata-summary { color: var(--text-muted); margin-top: var(--space-3); font-size: var(--size-sm); }
+.metadata-fields { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+.metadata-checkbox { display: flex; align-items: center; gap: var(--space-2); }
+.metadata-checkbox input { width: auto; min-height: auto; }
 .is-hidden { display: none; }
 .studio-grid { display: grid; grid-template-columns: minmax(200px, .8fr) minmax(0, 2fr); gap: var(--space-4); }
 .template-list, .schedule-detail, .create-panel { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--shadow-1); }

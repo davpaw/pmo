@@ -130,7 +130,11 @@ export const upsertCatalogCourse = (release, course, { actor = CATALOG_ADMIN_ROL
     ...clone(course || {}), id: String(course?.id || '').trim(), code: String(course?.code || '').trim(), title: String(course?.title || '').trim(),
     credits: Number(course?.credits), pricingBasis: course?.pricingBasis || 'credit_hour', sections: clone(course?.sections || []), extensions: clone(course?.extensions || {}), metadata: clone(course?.metadata || {}),
   }
-  const errors = validateCatalogCourse(normalized)
+  const errors = [
+    ...validateCatalogCourse(normalized),
+    ...validateClassMetadataValues(normalized.metadata, release.classMetadataDefinitions || [], 'course'),
+    ...normalized.sections.flatMap((section) => validateClassMetadataValues(section.metadata || {}, release.classMetadataDefinitions || [], 'section').map((error) => `${normalized.code}: ${error}`)),
+  ]
   if (errors.length) return { release: null, errors }
   const duplicate = release.courses.find((item) => item.id !== normalized.id && item.code === normalized.code)
   if (duplicate) return { release: null, errors: [`duplicate course.code: ${normalized.code}`] }
@@ -138,10 +142,23 @@ export const upsertCatalogCourse = (release, course, { actor = CATALOG_ADMIN_ROL
   return { release: changed(release, { actor, at, type: 'course_upserted', detail: normalized.code, courses }), errors: [] }
 }
 
+/** Add or revise one institution-configured class field while a release is editable. */
+export const upsertClassMetadataDefinition = (release, definition, { actor = CATALOG_ADMIN_ROLE, at = new Date().toISOString() } = {}) => {
+  if (!canEdit(release)) return { release: null, errors: ['only draft or in_review releases may be edited'] }
+  const normalized = {
+    id: String(definition?.id || '').trim(), label: String(definition?.label || '').trim(),
+    valueType: definition?.valueType, appliesTo: definition?.appliesTo || 'both', costUsage: definition?.costUsage || 'informational', required: Boolean(definition?.required),
+  }
+  const errors = validateClassMetadataDefinition(normalized)
+  if (errors.length) return { release: null, errors }
+  const classMetadataDefinitions = [...(release.classMetadataDefinitions || []).filter((item) => item.id !== normalized.id), normalized]
+  return { release: { ...changed(release, { actor, at, type: 'class_metadata_definition_upserted', detail: normalized.id }), classMetadataDefinitions }, errors: [] }
+}
+
 /** Add or revise a section under an existing course without changing the course definition. */
 export const upsertCatalogSection = (release, courseId, section, { actor = CATALOG_ADMIN_ROLE, at = new Date().toISOString() } = {}) => {
   if (!canEdit(release)) return { release: null, errors: ['only draft or in_review releases may be edited'] }
-  const errors = validateCatalogSection(section)
+  const errors = [...validateCatalogSection(section), ...validateClassMetadataValues(section.metadata || {}, release.classMetadataDefinitions || [], 'section')]
   const course = release.courses.find((item) => item.id === courseId)
   if (!course) errors.push('courseId was not found in this release')
   if (errors.length) return { release: null, errors }
