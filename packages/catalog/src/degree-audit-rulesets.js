@@ -4,6 +4,7 @@ import { runTieredDegreeAudit, validateAuditRuleTemplate } from './tiered-audit.
 export const DEGREE_AUDIT_RULESET_VERSION = '2026-09-14.degree-audit-ruleset.v1'
 export const DEGREE_AUDIT_ARCHIVE_VERSION = '2026-09-14.degree-audit-archive.v1'
 export const DEGREE_AUDIT_RULESET_STATES = Object.freeze(['draft', 'locked', 'retired'])
+export const DEGREE_AUDIT_ARCHIVE_STORAGE_KEY = 'highered-degree-audit-archives-v1'
 
 const clone = (value) => JSON.parse(JSON.stringify(value))
 const freezeDeep = (value) => {
@@ -145,3 +146,41 @@ export const runHistoricalDegreeAudit = ({ archive, attempts = [], auditedAt = n
     errors: audit.errors,
   }
 }
+
+/**
+ * Browser-prototype archive repository. The interface is intentionally small
+ * so production can replace local storage with an institution-controlled
+ * immutable archive service without changing audit callers.
+ */
+export const createBrowserDegreeAuditArchiveStore = (
+  storage = globalThis.localStorage,
+  key = DEGREE_AUDIT_ARCHIVE_STORAGE_KEY,
+) => ({
+  loadAll() {
+    try {
+      const values = JSON.parse(storage?.getItem(key) || '[]')
+      return Array.isArray(values) ? values.filter((archive) => !recoverDegreeAuditRulesetArchive(archive).errors.length) : []
+    } catch { return [] }
+  },
+  save(archive) {
+    const recovered = recoverDegreeAuditRulesetArchive(archive)
+    if (recovered.errors.length) return { archive: null, errors: recovered.errors }
+    const existing = this.loadAll()
+    const match = existing.find((item) => item.ruleset.id === archive.ruleset.id && item.ruleset.version === archive.ruleset.version)
+    if (match && match.integrityHash !== archive.integrityHash) return { archive: null, errors: ['an archive already exists for this ruleset version with a different integrity hash'] }
+    if (match) return { archive: match, errors: [] }
+    try { storage?.setItem(key, JSON.stringify([...existing, clone(archive)])) } catch { return { archive: null, errors: ['archive store could not persist this ruleset'] } }
+    return { archive, errors: [] }
+  },
+  get(rulesetId, version) {
+    const archive = this.loadAll().find((item) => item.ruleset.id === rulesetId && item.ruleset.version === version)
+    return archive ? recoverDegreeAuditRulesetArchive(archive) : { ruleset: null, errors: ['ruleset archive was not found'] }
+  },
+  listMetadata() {
+    return this.loadAll().map((archive) => ({
+      rulesetId: archive.ruleset.id, version: archive.ruleset.version, title: archive.ruleset.title,
+      catalogReleaseId: archive.ruleset.catalogReleaseId, lockedAt: archive.ruleset.lockedAt,
+      integrityHash: archive.integrityHash, exportedAt: archive.exportedAt,
+    })).sort((left, right) => left.rulesetId.localeCompare(right.rulesetId) || right.version - left.version)
+  },
+})

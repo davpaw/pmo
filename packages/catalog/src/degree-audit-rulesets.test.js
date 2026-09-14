@@ -5,6 +5,7 @@ import { createAuditRuleTemplate } from './tiered-audit.js'
 import {
   createDegreeAuditRuleset,
   createDegreeAuditRulesetRevision,
+  createBrowserDegreeAuditArchiveStore,
   exportDegreeAuditRulesetArchive,
   lockDegreeAuditRuleset,
   recoverDegreeAuditRulesetArchive,
@@ -42,4 +43,18 @@ test('ruleset changes occur through a later draft version and tampered exports a
   archive.ruleset.metadata.policyReference = 'tampered'
   assert.deepEqual(recoverDegreeAuditRulesetArchive(archive).errors, ['archive integrity verification failed'])
   assert.deepEqual(createDegreeAuditRulesetRevision(draft()).errors, ['only a locked ruleset may be revised'])
+})
+
+test('archive storage recovers an exact version and refuses a conflicting replacement', () => {
+  const values = new Map()
+  const storage = { getItem: (key) => values.get(key) || null, setItem: (key, value) => values.set(key, value) }
+  const locked = lockDegreeAuditRuleset(draft()).ruleset
+  const archive = exportDegreeAuditRulesetArchive(locked).archive
+  const store = createBrowserDegreeAuditArchiveStore(storage)
+  assert.deepEqual(store.save(archive).errors, [])
+  assert.equal(store.get('northstar-undergrad', 1).ruleset.integrityHash, locked.integrityHash)
+  const conflicting = structuredClone(archive)
+  conflicting.integrityHash = 'fnv1a-conflict'
+  assert.deepEqual(store.save(conflicting).errors, ['archive integrity verification failed'])
+  assert.equal(store.listMetadata()[0].catalogReleaseId, 'fall-2026')
 })
