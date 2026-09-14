@@ -16,6 +16,13 @@ import {
 import { CATALOG_ADMIN_ROLE } from './roles.js'
 import { createAcademicPlan } from './program-requirements.js'
 import { buildDegreeAuditFlowDesign, createDegreeAuditFlowDesignerHost } from './degree-audit-flow.js'
+import { createAuditRuleTemplate } from './tiered-audit.js'
+import {
+  createBrowserDegreeAuditArchiveStore,
+  createDegreeAuditRuleset,
+  exportDegreeAuditRulesetArchive,
+  lockDegreeAuditRuleset,
+} from './degree-audit-rulesets.js'
 import { html, toHtml } from '@highered/shared-ui'
 import { createBrowserInstallationRegistry } from '@highered/setup-orchestrator'
 
@@ -24,6 +31,11 @@ const currentDate = '2026-09-01'
 const catalogInstallation = createBrowserInstallationRegistry().getActiveModule('catalog')
 const firstTerm = catalogInstallation?.configuration.firstTerm || 'Fall 2026'
 
+const auditPreviewCatalog = [{ id: 'BIO-101', creditType: 'science' }, { id: 'ART-101', fulfills: ['liberal_arts'] }]
+const auditPreviewAttempts = [
+  { courseId: 'BIO-101', credits: 3, grade: 'B', status: 'completed' },
+  { courseId: 'ART-101', credits: 3, grade: 'A', status: 'completed' },
+]
 const auditFlowPlan = createAcademicPlan({
   id: 'studio-core', title: 'Studio Core', type: 'certificate', programId: 'CORE', catalogReleaseId: 'studio-release',
   counters: [
@@ -32,12 +44,24 @@ const auditFlowPlan = createAcademicPlan({
   ],
   requirements: [{ id: 'science-credit', label: 'Science credit', type: 'rule', rule: { type: 'counter_minimum', counterId: 'science', metric: 'credits', minimum: 3 } }],
 })
-const auditFlow = buildDegreeAuditFlowDesign({ academicPlan: auditFlowPlan }).flow
-const auditPreviewCatalog = [{ id: 'BIO-101', creditType: 'science' }, { id: 'ART-101', fulfills: ['liberal_arts'] }]
-const auditPreviewAttempts = [
-  { courseId: 'BIO-101', credits: 3, grade: 'B', status: 'completed' },
-  { courseId: 'ART-101', credits: 3, grade: 'A', status: 'completed' },
-]
+const auditRuleTemplates = [createAuditRuleTemplate({
+  id: 'studio-gpa', title: 'Overall GPA', tier: 'institution', scope: { kind: 'institution' },
+  rules: [{ type: 'metric_minimum', metricId: 'gpa', value: 2 }],
+})]
+const auditCatalogSnapshot = {
+  id: 'studio-release', title: 'Studio Catalog', status: 'published', effectiveFrom: '2026-08-01',
+  publishedAt: '2026-07-01T00:00:00Z', courses: auditPreviewCatalog,
+}
+const auditFlow = buildDegreeAuditFlowDesign({ academicPlan: auditFlowPlan, ruleTemplates: auditRuleTemplates }).flow
+const auditArchiveStore = createBrowserDegreeAuditArchiveStore()
+const downloadAuditArchive = (archive) => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(archive, null, 2)], { type: 'application/json' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${archive.ruleset.id}-v${archive.ruleset.version}.json`
+  link.click()
+  URL.revokeObjectURL(url)
+}
 
 const students = [
   { id: 'priya-shah', name: 'Priya Shah', academicProfile: { program: 'BSN', cohortIds: ['cohort-12'] } },
@@ -75,6 +99,12 @@ const continuingEdTemplate = createFixedScheduleTemplate({
 const state = {
   activeView: 'content',
   selectedAuditCourseId: 'BIO-101',
+  auditRuleset: createDegreeAuditRuleset({
+    id: 'studio-core-v1', title: 'Studio Core rules', institutionId: 'studio', catalogReleaseId: auditCatalogSnapshot.id,
+    catalogReleaseSnapshot: auditCatalogSnapshot, academicPlans: [auditFlowPlan], ruleTemplates: auditRuleTemplates,
+    metadata: { ownerRole: CATALOG_ADMIN_ROLE, purpose: 'Audit Flow preview' }, createdBy: CATALOG_ADMIN_ROLE,
+  }),
+  auditArchive: null,
   release: createCatalogRelease({
     id: `release-${firstTerm.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
     title: `${firstTerm} Catalog`, termId: firstTerm, effectiveFrom: '2026-08-01', createdBy: CATALOG_ADMIN_ROLE,
@@ -122,6 +152,7 @@ const renderAuditFlow = () => {
   const validationErrors = host.validate()
   const preview = host.previewTranscript({ attempts: auditPreviewAttempts, catalogCourses: auditPreviewCatalog })
   const selectedTrace = preview.traces.find((trace) => trace.courseId === state.selectedAuditCourseId) || preview.traces[0]
+  const ruleset = state.auditRuleset
   return html`
     <section class="audit-flow-panel">
       <div class="detail-head">
@@ -130,8 +161,12 @@ const renderAuditFlow = () => {
           <h2>${auditFlow.title}</h2>
           <p class="muted">${validationErrors.length ? `${validationErrors.length} path issue${validationErrors.length === 1 ? '' : 's'}` : 'All required paths are connected.'}</p>
         </div>
-        <span class="status">${validationErrors.length ? 'Needs review' : 'Valid'}</span>
+        <div class="actions">
+          <span class="status">${validationErrors.length ? 'Needs review' : ruleset.state === 'locked' ? `Locked v${ruleset.version}` : 'Draft v1'}</span>
+          ${ruleset.state === 'draft' ? html`<button type="button" data-action="lock-audit-ruleset" ${validationErrors.length ? 'disabled' : ''}>Lock rules</button>` : html`<button type="button" class="quiet-button" data-action="export-audit-ruleset">Export archive</button>`}
+        </div>
       </div>
+      <p class="ruleset-context">${ruleset.state === 'locked' ? `Locked against ${ruleset.catalogReleaseSnapshot.title} · ${ruleset.integrityHash}` : `Draft is bound to ${ruleset.catalogReleaseSnapshot.title}; lock before using it for student audit.`}${state.auditArchive ? ' Archive stored locally.' : ''}</p>
       <div class="flow-canvas" aria-label="Degree Audit flow">
         ${auditFlow.nodes.map((flowNode) => html`<div class="flow-node flow-node-${flowNode.type}"><span>${flowNode.type}</span><strong>${flowNode.label}</strong></div>`)}
       </div>
@@ -277,6 +312,19 @@ const bindEvents = () => {
     state.selectedAuditCourseId = button.dataset.courseId
     render()
   }))
+  document.querySelector('[data-action="lock-audit-ruleset"]')?.addEventListener('click', () => {
+    const result = lockDegreeAuditRuleset(state.auditRuleset, { actor: CATALOG_ADMIN_ROLE })
+    if (result.ruleset) state.auditRuleset = result.ruleset
+    state.notice = result.errors.length ? `Ruleset was not locked: ${result.errors.join('; ')}` : `Audit ruleset v${state.auditRuleset.version} is locked to its Catalog snapshot.`
+    render()
+  })
+  document.querySelector('[data-action="export-audit-ruleset"]')?.addEventListener('click', () => {
+    const exported = exportDegreeAuditRulesetArchive(state.auditRuleset, { exportedBy: CATALOG_ADMIN_ROLE })
+    const stored = exported.archive ? auditArchiveStore.save(exported.archive) : { errors: exported.errors }
+    if (stored.archive) { state.auditArchive = stored.archive; downloadAuditArchive(stored.archive) }
+    state.notice = stored.errors.length ? `Archive was not exported: ${stored.errors.join('; ')}` : `Ruleset v${state.auditRuleset.version} archive was stored and downloaded.`
+    render()
+  })
   document.querySelector('[data-action="open-release-editor"]')?.addEventListener('click', () => { state.releaseEditorOpen = true; render() })
   document.querySelector('[data-action="close-release-editor"]')?.addEventListener('click', () => { state.releaseEditorOpen = false; render() })
   document.querySelector('[data-action="publish-release"]')?.addEventListener('click', () => {

@@ -114,9 +114,11 @@ export const validateCostRelation = (relation = {}) => {
   if (relation.status && !['draft', 'published', 'retired'].includes(relation.status)) errors.push('status is invalid')
 
   const calculation = relation.calculation || {}
-  if (!['flat', 'per_credit', 'percentage_of_subtotal'].includes(calculation.kind)) errors.push('calculation.kind is invalid')
+  if (!['flat', 'per_credit', 'percentage_of_subtotal', 'metadata_amount', 'metadata_per_credit'].includes(calculation.kind)) errors.push('calculation.kind is invalid')
   if (calculation.kind === 'percentage_of_subtotal') {
     if (!Number.isInteger(calculation.rateBasisPoints)) errors.push('percentage calculation requires integer rateBasisPoints')
+  } else if (['metadata_amount', 'metadata_per_credit'].includes(calculation.kind)) {
+    if (!/^((course|section)\.metadata\.)[a-zA-Z0-9_.-]+$/.test(String(calculation.fact || ''))) errors.push('metadata calculation requires a course.metadata or section.metadata fact')
   } else if (!Number.isInteger(calculation.amountMinor)) {
     errors.push('flat and per_credit calculations require integer amountMinor')
   }
@@ -130,6 +132,8 @@ const getCalculationAmount = (relation, context, subtotalMinor) => {
   const calculation = relation.calculation
   if (calculation.kind === 'flat') return calculation.amountMinor
   if (calculation.kind === 'per_credit') return calculation.amountMinor * Number(context.course?.credits || 0)
+  if (calculation.kind === 'metadata_amount') return Number(getQuoteFact(context, calculation.fact) || 0)
+  if (calculation.kind === 'metadata_per_credit') return Number(getQuoteFact(context, calculation.fact) || 0) * Number(context.course?.credits || 0)
   // Basis points: 500 equals five percent. Financial rounding happens once,
   // at the minor-unit boundary, rather than through decimal currency values.
   return Math.round(subtotalMinor * calculation.rateBasisPoints / 10_000)
@@ -140,6 +144,9 @@ const toEvaluation = (relation, context, at) => {
   if (relation.status !== 'published') reasons.push('not published')
   if (!isCostRelationEffective(relation, at)) reasons.push('outside effective date range')
   if (!matchesCostTarget(relation, context)) reasons.push('target does not match selected offering')
+  if (relation.calculation?.kind === 'metadata_per_credit' && context.course?.pricingBasis && context.course.pricingBasis !== 'credit_hour') {
+    reasons.push('course pricing basis does not use per-credit charges')
+  }
   const failedConditions = (relation.conditions || []).filter((condition) => !conditionMatches(condition, context))
   if (failedConditions.length) reasons.push(`${failedConditions.length} eligibility condition did not match`)
   return { relationId: relation.id, applied: reasons.length === 0, reasons }
@@ -216,3 +223,22 @@ export const calculateCatalogCostEstimate = ({
 
 export const formatMoney = (amountMinor = 0, currency = 'USD', locale = 'en-US') =>
   new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amountMinor / 100)
+
+/** Sum explainable estimates across a planned schedule without duplicating shared term or plan costs. */
+export const calculateCatalogEducationCostEstimate = ({ selections = [], relations = [], academicPlan, student, term, at = new Date() } = {}) => {
+  const sharedTargets = new Set(['catalog', 'academic_plan', 'term'])
+  const estimates = selections.map(({ course, section }, index) => calculateCatalogCostEstimate({
+    relations: index === 0 ? relations : relations.filter((relation) => !sharedTargets.has(relation.target?.type)),
+    course, section, academicPlan, student, term, at,
+  }))
+  const errors = estimates.flatMap((estimate, index) => estimate.errors.map((error) => ({ selectionIndex: index, ...error })))
+  const currencies = new Set(estimates.map((estimate) => estimate.currency).filter(Boolean))
+  if (currencies.size > 1) errors.push({ message: 'education estimate cannot combine currencies' })
+  return {
+    currency: currencies.values().next().value || null,
+    selections: estimates.map((estimate, index) => ({ selectionIndex: index, ...estimate })),
+    lineItems: estimates.flatMap((estimate, index) => estimate.lineItems.map((item) => ({ selectionIndex: index, ...item }))),
+    totalMinor: estimates.reduce((total, estimate) => total + estimate.totalMinor, 0),
+    errors,
+  }
+}

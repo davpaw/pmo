@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
+  calculateCatalogEducationCostEstimate,
   calculateCatalogCostEstimate,
   conditionMatches,
   formatMoney,
@@ -117,4 +118,37 @@ test('adds a percentage charge after direct relations and rejects invalid author
     validateCostRelation(relation({ calculation: { kind: 'flat', amountMinor: 12.5 } })),
     ['flat and per_credit calculations require integer amountMinor'],
   )
+})
+
+test('uses configured class metadata for per-credit, books, lab, and equipment costs in an education estimate', () => {
+  const course = { id: 'BIO-220', credits: 4, metadata: { cost_per_credit: 10000, books_cost: 12000 } }
+  const section = { id: 'BIO-220-04', metadata: { lab_fee: 5000, goggles_cost: 2500 } }
+  const metadataRelation = (id, target, calculation) => ({ id, target, category: 'other', label: id, currency: 'USD', effectiveFrom: '2026-01-01', status: 'published', calculation })
+  const relations = [
+    metadataRelation('per-credit', { type: 'course', id: 'BIO-220' }, { kind: 'metadata_per_credit', fact: 'course.metadata.cost_per_credit' }),
+    metadataRelation('books', { type: 'course', id: 'BIO-220' }, { kind: 'metadata_amount', fact: 'course.metadata.books_cost' }),
+    metadataRelation('lab', { type: 'section', id: 'BIO-220-04' }, { kind: 'metadata_amount', fact: 'section.metadata.lab_fee' }),
+    metadataRelation('goggles', { type: 'section', id: 'BIO-220-04' }, { kind: 'metadata_amount', fact: 'section.metadata.goggles_cost' }),
+    metadataRelation('term-fee', { type: 'term', id: 'fall-2026' }, { kind: 'flat', amountMinor: 1000 }),
+  ]
+  const estimate = calculateCatalogEducationCostEstimate({ selections: [{ course, section }, { course: { id: 'ENG-101', credits: 3 }, section: { id: 'ENG-101-01' } }], relations, term: { id: 'fall-2026' }, at: '2026-09-01' })
+  assert.deepEqual(estimate.errors, [])
+  assert.equal(estimate.totalMinor, 60_500)
+  assert.equal(estimate.lineItems.filter((item) => item.relationId === 'term-fee').length, 1)
+})
+
+test('pass/fail, certificate, and audit classes do not apply metadata per-credit charges', () => {
+  const price = (pricingBasis) => calculateCatalogCostEstimate({
+    course: { id: 'CBE-101', credits: 3, pricingBasis, metadata: { cost_per_credit: 10000, books_cost: 5000 } },
+    relations: [
+      { id: 'per-credit', target: { type: 'course', id: 'CBE-101' }, category: 'tuition', label: 'Per credit', currency: 'USD', effectiveFrom: '2026-01-01', status: 'published', calculation: { kind: 'metadata_per_credit', fact: 'course.metadata.cost_per_credit' } },
+      { id: 'books', target: { type: 'course', id: 'CBE-101' }, category: 'materials_fee', label: 'Books', currency: 'USD', effectiveFrom: '2026-01-01', status: 'published', calculation: { kind: 'metadata_amount', fact: 'course.metadata.books_cost' } },
+    ], at: '2026-09-01',
+  })
+  for (const pricingBasis of ['pass_fail', 'certificate', 'audit']) {
+    const estimate = price(pricingBasis)
+    assert.equal(estimate.totalMinor, 5000)
+    assert.deepEqual(estimate.evaluations[0].reasons, ['course pricing basis does not use per-credit charges'])
+  }
+  assert.equal(price('credit_hour').totalMinor, 35000)
 })

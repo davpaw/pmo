@@ -25,6 +25,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
 .tab.is-selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-contrast); }
 .release-panel { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--shadow-1); padding: var(--space-5); }
 .audit-flow-panel { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--shadow-1); padding: var(--space-5); }
+.ruleset-context { margin: var(--space-3) 0 0; color: var(--text-muted); font-size: var(--size-sm); }
 .flow-canvas { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-2); margin: var(--space-5) 0; }
 .flow-node { min-height: 96px; display: grid; align-content: start; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
 .flow-node span { color: var(--text-muted); font-size: var(--size-xs); text-transform: uppercase; }

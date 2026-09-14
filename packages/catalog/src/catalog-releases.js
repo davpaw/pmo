@@ -9,6 +9,7 @@
 export const CATALOG_RELEASE_VERSION = '2026-09-13.catalog-release.v1'
 export const CATALOG_RELEASE_STATES = Object.freeze(['draft', 'in_review', 'published', 'superseded', 'retired'])
 import { CATALOG_ADMIN_ROLE } from './roles.js'
+import { CLASS_PRICING_BASES, validateClassMetadataDefinition, validateClassMetadataValues } from './class-metadata.js'
 
 const clone = (value) => JSON.parse(JSON.stringify(value))
 const freeze = (value) => Object.freeze(value)
@@ -33,6 +34,7 @@ export const createCatalogRelease = ({
   createdBy,
   createdAt = new Date().toISOString(),
   extensions = {},
+  classMetadataDefinitions = [],
 } = {}) => ({
   id: id || `catalog-release-${String(termId || 'draft').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
   schemaVersion: CATALOG_RELEASE_VERSION,
@@ -46,6 +48,7 @@ export const createCatalogRelease = ({
   createdAt,
   updatedAt: createdAt,
   courses: [],
+  classMetadataDefinitions: clone(classMetadataDefinitions),
   extensions: isObject(extensions) ? clone(extensions) : {},
   audit: [{ type: 'release_created', actor: String(createdBy || 'system'), at: createdAt }],
 })
@@ -58,6 +61,8 @@ export const validateCatalogCourse = (course = {}) => {
   if (!Number.isFinite(Number(course.credits)) || Number(course.credits) < 0) errors.push('course.credits must be zero or greater')
   if (course.sections !== undefined && !Array.isArray(course.sections)) errors.push('course.sections must be an array')
   if (course.extensions !== undefined && !isObject(course.extensions)) errors.push('course.extensions must be an object')
+  if (course.metadata !== undefined && !isObject(course.metadata)) errors.push('course.metadata must be an object')
+  if (course.pricingBasis !== undefined && !CLASS_PRICING_BASES.includes(course.pricingBasis)) errors.push('course.pricingBasis is invalid')
   return errors
 }
 
@@ -68,6 +73,7 @@ export const validateCatalogSection = (section = {}) => {
   if (section.capacity !== undefined && (!Number.isInteger(section.capacity) || section.capacity < 0)) errors.push('section.capacity must be a non-negative integer')
   if (section.meetings !== undefined && !Array.isArray(section.meetings)) errors.push('section.meetings must be an array')
   if (section.extensions !== undefined && !isObject(section.extensions)) errors.push('section.extensions must be an object')
+  if (section.metadata !== undefined && !isObject(section.metadata)) errors.push('section.metadata must be an object')
   return errors
 }
 
@@ -82,16 +88,25 @@ export const validateCatalogRelease = (release = {}) => {
   if (release.effectiveFrom && release.effectiveTo && utcDate(release.effectiveFrom) > utcDate(release.effectiveTo)) errors.push('release.effectiveTo must be on or after effectiveFrom')
   if (!CATALOG_RELEASE_STATES.includes(release.status)) errors.push('release.status is invalid')
   if (!Array.isArray(release.courses)) errors.push('release.courses must be an array')
+  if (!Array.isArray(release.classMetadataDefinitions)) errors.push('release.classMetadataDefinitions must be an array')
+  const metadataIds = new Set()
+  for (const definition of release.classMetadataDefinitions || []) {
+    errors.push(...validateClassMetadataDefinition(definition))
+    if (metadataIds.has(definition.id)) errors.push(`duplicate metadata definition.id: ${definition.id}`)
+    metadataIds.add(definition.id)
+  }
   const codes = new Set()
   const ids = new Set()
   for (const course of release.courses || []) {
     errors.push(...validateCatalogCourse(course))
+    errors.push(...validateClassMetadataValues(course.metadata || {}, release.classMetadataDefinitions || [], 'course').map((error) => `${course.code || course.id}: ${error}`))
     if (ids.has(course.id)) errors.push(`duplicate course.id: ${course.id}`)
     if (codes.has(course.code)) errors.push(`duplicate course.code: ${course.code}`)
     ids.add(course.id); codes.add(course.code)
     const sectionIds = new Set()
     for (const section of course.sections || []) {
       errors.push(...validateCatalogSection(section).map((error) => `${course.code}: ${error}`))
+      errors.push(...validateClassMetadataValues(section.metadata || {}, release.classMetadataDefinitions || [], 'section').map((error) => `${course.code}: ${error}`))
       if (sectionIds.has(section.id)) errors.push(`${course.code}: duplicate section.id: ${section.id}`)
       sectionIds.add(section.id)
     }
@@ -113,7 +128,7 @@ export const upsertCatalogCourse = (release, course, { actor = CATALOG_ADMIN_ROL
   if (!canEdit(release)) return { release: null, errors: ['only draft or in_review releases may be edited'] }
   const normalized = {
     ...clone(course || {}), id: String(course?.id || '').trim(), code: String(course?.code || '').trim(), title: String(course?.title || '').trim(),
-    credits: Number(course?.credits), sections: clone(course?.sections || []), extensions: clone(course?.extensions || {}),
+    credits: Number(course?.credits), pricingBasis: course?.pricingBasis || 'credit_hour', sections: clone(course?.sections || []), extensions: clone(course?.extensions || {}), metadata: clone(course?.metadata || {}),
   }
   const errors = validateCatalogCourse(normalized)
   if (errors.length) return { release: null, errors }
@@ -130,7 +145,7 @@ export const upsertCatalogSection = (release, courseId, section, { actor = CATAL
   const course = release.courses.find((item) => item.id === courseId)
   if (!course) errors.push('courseId was not found in this release')
   if (errors.length) return { release: null, errors }
-  const normalized = { ...clone(section), id: String(section.id).trim(), code: String(section.code).trim(), meetings: clone(section.meetings || []), extensions: clone(section.extensions || {}) }
+  const normalized = { ...clone(section), id: String(section.id).trim(), code: String(section.code).trim(), meetings: clone(section.meetings || []), extensions: clone(section.extensions || {}), metadata: clone(section.metadata || {}) }
   const duplicate = course.sections.find((item) => item.id !== normalized.id && item.code === normalized.code)
   if (duplicate) return { release: null, errors: [`duplicate section.code: ${normalized.code}`] }
   const courses = release.courses.map((item) => item.id !== courseId ? item : {
