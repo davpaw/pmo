@@ -10,6 +10,7 @@ import {
   beginDetection,
   createBrowserSetupRunStore,
   createSetupRun,
+  installSetupModules,
   setModuleConfiguration,
   selectSetupModule,
 } from './setup-run.js'
@@ -55,6 +56,7 @@ const render = () => {
           ${catalogReadiness?.findings?.length ? html`<ul>${catalogReadiness.findings.map((finding) => html`<li>${finding}</li>`)}</ul>` : html`<p class="muted">Review readiness before activation. This does not publish a catalog or contact students.</p>`}
           <div class="actions">
             <button type="button" data-action="validate">Check readiness</button>
+            ${run.state === 'ready_to_install' ? html`<button type="button" data-action="install">Install selected modules</button>` : ''}
             ${run.state === 'ready_to_activate' ? html`<button type="button" data-action="activate">Activate Catalog</button>` : ''}
           </div>
         </section>
@@ -97,6 +99,13 @@ const bindEvents = (prompt) => {
     if (result.run) run = result.run
     persist()
     notice = result.errors.length ? result.errors.join(' · ') : 'Catalog is active. You can now continue into catalog authoring.'
+    render()
+  })
+  document.querySelector('[data-action="install"]')?.addEventListener('click', () => {
+    const result = installSetupModules(run, { adapters })
+    if (result.run) run = result.run
+    persist()
+    notice = result.errors.length ? result.errors.join(' · ') : 'Selected modules are installed. Review and activate when ready.'
     render()
   })
 }

@@ -31,6 +31,17 @@ export const schedulerSetupAdapter = {
       workflowStorage: 'ScheduledTaskCreate + FlowGraphUpdate',
     }
   },
+  install(run) {
+    const config = run.moduleConfig?.scheduler || this.buildConfig(run)
+    return {
+      resources: {
+        apiBaseUrl: config.apiBaseUrl,
+        credentialReference: config.tokenReference,
+        connectionState: 'configured_not_activated',
+        workflowStorage: config.workflowStorage,
+      },
+    }
+  },
   validate(run) {
     const config = run.moduleConfig?.scheduler || this.buildConfig(run)
     const findings = []

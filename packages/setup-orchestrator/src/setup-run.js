@@ -1,7 +1,7 @@
 /** Durable, versioned state for an institution's self-guided setup. */
 export const SETUP_RUN_VERSION = '2026-09-13.setup-run.v1'
 export const SETUP_RUN_STATES = Object.freeze([
-  'draft', 'detecting', 'collecting_config', 'validating', 'needs_attention', 'ready_to_activate', 'active',
+  'draft', 'detecting', 'collecting_config', 'validating', 'needs_attention', 'ready_to_install', 'installing', 'ready_to_activate', 'active',
 ])
 
 const clone = (value) => JSON.parse(JSON.stringify(value))
@@ -32,6 +32,7 @@ export const createSetupRun = ({
   detections: {},
   suggestions: [],
   moduleReadiness: {},
+  moduleInstallations: {},
   createdBy,
   createdAt,
   updatedAt: createdAt,
@@ -127,10 +128,47 @@ export const assessSetupReadiness = (run, { adapters = [], actor = 'system', at 
   }
   const unresolvedRequired = (run.suggestions || []).filter((item) => item.required && item.status !== 'approved')
   errors.push(...unresolvedRequired.map((item) => `suggestion: ${item.label} requires approval`))
-  const state = errors.length ? 'needs_attention' : 'ready_to_activate'
+  const state = errors.length ? 'needs_attention' : 'ready_to_install'
   return {
     run: update(run, { state, moduleReadiness }, {
-      type: 'readiness_assessed', actor, detail: errors.length ? `${errors.length} item(s) need attention.` : 'All selected modules are ready to activate.', at,
+      type: 'readiness_assessed', actor, detail: errors.length ? `${errors.length} item(s) need attention.` : 'All selected modules are ready to install.', at,
+    }),
+    errors,
+  }
+}
+
+/**
+ * Persist each selected module's local installation result. An adapter must be
+ * idempotent: repeating this action preserves the existing installed record.
+ * External services are only registered here; they are not remotely activated.
+ */
+export const installSetupModules = (run, { adapters = [], actor = 'system', at = new Date().toISOString() } = {}) => {
+  if (run.state !== 'ready_to_install') return { run: null, errors: ['setup run must be ready_to_install before installation'] }
+  const adapterById = new Map(adapters.map((adapter) => [adapter.id, adapter]))
+  const moduleInstallations = { ...(run.moduleInstallations || {}) }
+  const errors = []
+  for (const moduleId of run.selectedModules || []) {
+    if (moduleInstallations[moduleId]?.state === 'installed') continue
+    const adapter = adapterById.get(moduleId)
+    if (!adapter?.install) {
+      errors.push(`${moduleId}: no installer is available`)
+      continue
+    }
+    const result = adapter.install(run) || {}
+    if (result.errors?.length) {
+      errors.push(...result.errors.map((error) => `${moduleId}: ${error}`))
+      continue
+    }
+    moduleInstallations[moduleId] = {
+      state: 'installed',
+      installedAt: at,
+      installedBy: actor,
+      resources: clone(result.resources || {}),
+    }
+  }
+  return {
+    run: update(run, { state: errors.length ? 'needs_attention' : 'ready_to_activate', moduleInstallations }, {
+      type: 'module_installation_completed', actor, detail: errors.length ? `${errors.length} module installation item(s) need attention.` : 'Selected modules installed and ready to activate.', at,
     }),
     errors,
   }
@@ -138,6 +176,8 @@ export const assessSetupReadiness = (run, { adapters = [], actor = 'system', at 
 
 export const activateSetupRun = (run, { actor = 'Institution administrator', at = new Date().toISOString() } = {}) => {
   if (run.state !== 'ready_to_activate') return { run: null, errors: ['setup run must be ready_to_activate before activation'] }
+  const notInstalled = (run.selectedModules || []).filter((moduleId) => run.moduleInstallations?.[moduleId]?.state !== 'installed')
+  if (notInstalled.length) return { run: null, errors: [`selected modules are not installed: ${notInstalled.join(', ')}`] }
   return {
     run: update(run, { state: 'active', activatedBy: actor, activatedAt: at }, {
       type: 'setup_activated', actor, detail: 'Selected modules activated after readiness approval.', at,

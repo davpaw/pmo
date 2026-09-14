@@ -55,6 +55,17 @@ export const catalogSetupAdapter = {
       importHandoff: importResult.handoff,
     }
   },
+  install(run) {
+    const config = run.moduleConfig?.catalog || this.buildConfig(run)
+    return {
+      resources: {
+        catalogReleaseState: 'draft',
+        firstTerm: config.firstTerm,
+        importHandoffId: config.importHandoff?.id || null,
+        fixedSchedulesEnabled: config.fixedSchedulesEnabled,
+      },
+    }
+  },
   validate(run) {
     const config = run.moduleConfig?.catalog || this.buildConfig(run)
     const findings = []

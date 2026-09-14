@@ -11,6 +11,7 @@ import {
   beginDetection,
   createBrowserSetupRunStore,
   createSetupRun,
+  installSetupModules,
   recordSecretReference,
   setModuleConfiguration,
   selectSetupModule,
@@ -51,10 +52,19 @@ test('readiness requires Catalog configuration and explicit activation', () => {
   run = answer(run, 'program_model', 'nursing')
   run = setModuleConfiguration(run, { moduleId: 'catalog', config: catalogSetupAdapter.buildConfig(run), at: '2026-09-13T09:02:00Z' }).run
   const assessment = assessSetupReadiness(run, { adapters: [catalogSetupAdapter], at: '2026-09-13T09:03:00Z' })
-  const activation = activateSetupRun(assessment.run, { at: '2026-09-13T09:04:00Z' })
+  const installation = installSetupModules(assessment.run, { adapters: [catalogSetupAdapter], at: '2026-09-13T09:04:00Z' })
+  const activation = activateSetupRun(installation.run, { at: '2026-09-13T09:05:00Z' })
   assert.deepEqual(assessment.errors, [])
+  assert.equal(assessment.run.state, 'ready_to_install')
+  assert.equal(installation.run.moduleInstallations.catalog.resources.catalogReleaseState, 'draft')
   assert.equal(activation.run.state, 'active')
   assert.equal(activateSetupRun(run).errors[0], 'setup run must be ready_to_activate before activation')
+})
+
+test('activation is refused until every selected module has an installation record', () => {
+  const run = { ...createSetupRun(), state: 'ready_to_activate' }
+  assert.deepEqual(activateSetupRun(run).errors, ['selected modules are not installed: catalog'])
+  assert.deepEqual(installSetupModules(run, { adapters: [catalogSetupAdapter] }).errors, ['setup run must be ready_to_install before installation'])
 })
 
 test('an existing catalog source becomes a File Ingestion Manager review handoff, never an automatic import', () => {
