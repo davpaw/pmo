@@ -22,6 +22,7 @@ export const DORM_SPATIALMAP_BUILDING_SCHEMA = Object.freeze({
   buildingFields: ['buildingId', 'campusId', 'termId', 'approvedSpatialRevisions'],
   roomLinkFields: ['hallId', 'roomId', 'floorId', 'zoneId'],
   approvedSpatialRevisionFields: ['buildingId', 'floorId', 'revision', 'state', 'publishedAt'],
+  operationalRoomFields: ['bedCapacity'],
   editableRoomMetadata: ['roomType', 'amenities', 'accessibilityFeatures', 'moveInReadiness', 'maintenanceStatus', 'selectionVisible'],
 })
 export const DORM_SPATIAL_METADATA_SCHEMA = Object.freeze([
@@ -76,9 +77,12 @@ export const buildDormSpatialMapSite = ({ inventory, buildingName = '', floors =
         maintenanceStatus: room.metadata?.maintenanceStatus || 'normal',
         selectionVisible: room.metadata?.selectionVisible ?? true,
       }
+      // Capacity is a non-personal physical characteristic of a room. Live
+      // availability and every resident/assignment record remain in Dorms.
+      const bedCapacity = inventory.bedSpaces.filter(space => space.roomId === room.id).length
       return [{
         id: room.id, guid: zone.guid || zone.id, kind: 'room', roomType: DORM_SPATIAL_ROOM_TYPE, label: room.label || zone.label || room.id,
-        boundary: zone.polygon || [], metadataSchema: clone(DORM_SPATIAL_METADATA_SCHEMA), metadata,
+        boundary: zone.polygon || [], metadataSchema: clone(DORM_SPATIAL_METADATA_SCHEMA), metadata, bedCapacity,
       }]
     })
     return {
