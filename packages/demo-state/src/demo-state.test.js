@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {
   STORE_KEY, emptyState, readState, writeState, normalizeState, clearState,
   applyStudentOverride, acceptOfferAndMatriculate, confirmAid,
-  selectRegistrationPlan, submitRegistration, startTerm,
+  selectRegistrationPlan, respondToWaitlistOffer, submitRegistration, startTerm,
   getRoster, publishCampusMessages, getCampusMessages, getEvents,
 } from './index.js'
 import { SCENARIOS, getScenario, loadScenario, resetScenario } from './scenarios.js'
@@ -77,6 +77,16 @@ test('applyStudentOverride preserves a selected schedule across a surface read',
   const merged = applyStudentOverride(MATEO)
   assert.equal(merged.registrationPlanId, 'plan-b')
   assert.equal(MATEO.registrationPlanId, undefined, 'the sample record is not mutated')
+})
+
+test('a waitlist response records a decision without creating a roster assignment', () => {
+  writeState({ students: { enrollee: { status: { waitlistOffers: 1, waitlistExpiryHours: 2 } } } })
+  respondToWaitlistOffer('enrollee', 'accept', { name: 'Mateo' })
+  const state = readState()
+  assert.equal(state.students.enrollee.status.waitlistOffers, 0)
+  assert.equal(state.students.enrollee.status.waitlistResponse, 'accept')
+  assert.deepEqual(state.rosters, {})
+  assert.equal(getEvents().at(-1).type, 'registration.waitlist_accepted')
 })
 
 /* ------------------------------------------------------------ narrative B */

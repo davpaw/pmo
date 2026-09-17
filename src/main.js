@@ -3,12 +3,16 @@ import './style.css'
 import { GLOBAL_THEME_IDS, GLOBAL_THEME_STORAGE_KEY } from '@highered/shared-personalization'
 import {
   applyStudentOverride,
+  respondToWaitlistOffer,
+  selectRegistrationPlan,
   subscribe as subscribeDemoState,
 } from '@highered/demo-state'
 import { bindDemoControls, renderDemoControls } from './demo-controls.js'
 import { bindModuleScreenMockups, renderModuleScreenMockups } from './module-screen-mockups.js'
 import { normalizeCatalogMarketplaceState, renderCatalogMarketplace } from './catalog-marketplace.js'
 import { renderRegistrationStudio } from './registration-studio.js'
+import { renderRegistrationRequestBoard } from './registration-request-board.js'
+import { bindFinanceStudio, renderFinanceStudio } from './finance-studio.js'
 import {
   GRADEBOOK_SOURCE_OPTIONS,
   buildDemoGradeSourceRows,
@@ -7221,6 +7225,7 @@ const renderFinanceWorkspace = (section, item, user) => {
   const paymentMethods = financeModel.paymentMethods
     .map((method) => `<span class="payment-pill">${method}</span>`)
     .join('')
+  const financeStudioHtml = renderFinanceStudio({ escapeHtml })
 
   return `
     <section class="domain-hero module-hero finance-hero">
@@ -7233,6 +7238,8 @@ const renderFinanceWorkspace = (section, item, user) => {
     <section class="finance-summary-grid">
       ${balanceHtml}
     </section>
+
+    ${financeStudioHtml}
 
     <section class="info-grid module-grid">
       <div class="panel finance-panel-block">
@@ -7755,6 +7762,12 @@ const renderRegistrationWorkspace = (section, item, user) => {
     user,
     escapeHtml,
   })
+  const registrationRequestBoardHtml = renderRegistrationRequestBoard({
+    user,
+    courses: courseCatalogModel.catalogCourses,
+    preferences: user.schedulePreferences || {},
+    escapeHtml,
+  })
   const workspaceSummaryHtml = renderSummaryList({
     activeRoles,
     surface: item.experience.surface,
@@ -7774,6 +7787,8 @@ const renderRegistrationWorkspace = (section, item, user) => {
     </section>
 
     ${registrationStudioHtml}
+
+    ${registrationRequestBoardHtml}
 
     ${renderWorkspaceSection({
       sectionClass: 'enrollment-workspace-panel',
@@ -12744,7 +12759,7 @@ const renderApp = () => {
     })
   }
 
-  document.querySelectorAll('[data-registration-studio-view], [data-registration-studio-plan], [data-registration-studio-action], [data-registration-match-consent]').forEach((button) => {
+  document.querySelectorAll('[data-registration-studio-view], [data-registration-studio-plan], [data-registration-studio-action], [data-registration-match-consent], [data-registration-schedule-display]').forEach((button) => {
     button.addEventListener('click', () => {
       if (button.disabled) {
         return
@@ -12766,7 +12781,63 @@ const renderApp = () => {
       if (button.dataset.registrationMatchConsent) {
         nextSchedulePreferences.registrationMatchConsent = button.dataset.registrationMatchConsent === 'on'
       }
+      if (button.dataset.registrationScheduleDisplay) {
+        nextSchedulePreferences.registrationScheduleDisplay = button.dataset.registrationScheduleDisplay
+      }
       saveSchedulePreferenceOverride(user.id, nextSchedulePreferences)
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-registration-request-view], [data-registration-course-select]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const baseSchedulePreferences = getBaseSchedulePreferences(user.id)
+      const nextSchedulePreferences = {
+        ...baseSchedulePreferences,
+        ...(user.schedulePreferences || {}),
+      }
+      if (button.dataset.registrationRequestView) {
+        nextSchedulePreferences.registrationRequestView = button.dataset.registrationRequestView
+      }
+      if (button.dataset.registrationCourseSelect) {
+        nextSchedulePreferences.registrationSelectedCourse = button.dataset.registrationCourseSelect
+        nextSchedulePreferences.registrationRequestView = 'request'
+      }
+      saveSchedulePreferenceOverride(user.id, nextSchedulePreferences)
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-registration-course-query]').forEach((control) => {
+    control.addEventListener('input', (event) => {
+      const baseSchedulePreferences = getBaseSchedulePreferences(user.id)
+      saveSchedulePreferenceOverride(user.id, {
+        ...baseSchedulePreferences,
+        ...(user.schedulePreferences || {}),
+        registrationCourseQuery: event.target.value,
+      })
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-registration-seat-request]').forEach((button) => {
+    button.addEventListener('click', () => {
+      selectRegistrationPlan(user.id, user.schedulePreferences?.primaryPlanId || 'plan-a', { name: user.name })
+      const baseSchedulePreferences = getBaseSchedulePreferences(user.id)
+      saveSchedulePreferenceOverride(user.id, {
+        ...baseSchedulePreferences,
+        ...(user.schedulePreferences || {}),
+        registrationSelectedCourse: button.dataset.registrationSeatRequest,
+        registrationSeatRequestCourse: button.dataset.registrationSeatRequest,
+        registrationRequestView: 'request',
+      })
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-registration-waitlist-response]').forEach((button) => {
+    button.addEventListener('click', () => {
+      respondToWaitlistOffer(user.id, button.dataset.registrationWaitlistResponse, { name: user.name })
       renderApp()
     })
   })
@@ -13909,6 +13980,7 @@ const renderApp = () => {
 
   bindDemoControls(renderApp)
   bindModuleScreenMockups(renderApp)
+  bindFinanceStudio(renderApp)
 }
 
 const initialTheme = window.localStorage.getItem(STORAGE_KEYS.theme) || 'midnight'

@@ -86,6 +86,28 @@ export const selectRegistrationPlan = (studentId, planId, { name = 'Student' } =
   patchStudent(studentId, { registrationPlanId: String(planId || '') },
     { type: 'registration.plan_selected', detail: `${name} selected plan ${planId}` })
 
+/** Record a time-bound waitlist decision without pretending it is a final roster write. */
+export const respondToWaitlistOffer = (studentId, response, { name = 'Student' } = {}) => {
+  const normalized = response === 'accept' ? 'accept' : 'decline'
+  return update((state) => {
+    const current = state.students[studentId] || {}
+    const offers = Math.max(0, Number(current.status?.waitlistOffers || 0))
+    state.students[studentId] = {
+      ...current,
+      status: {
+        ...(current.status || {}),
+        waitlistOffers: Math.max(0, offers - 1),
+        waitlistExpiryHours: null,
+        waitlistResponse: normalized,
+      },
+    }
+    return state
+  }, {
+    type: `registration.waitlist_${normalized === 'accept' ? 'accepted' : 'declined'}`,
+    detail: `${name} ${normalized === 'accept' ? 'accepted' : 'declined'} a waitlist offer; final roster assignment remains governed by registration rules`,
+  })
+}
+
 /* ---------------------------------------------------------------- beat 4 */
 
 /**

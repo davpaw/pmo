@@ -5,7 +5,7 @@ export {
 
 export {
   getStudentOverride, applyStudentOverride,
-  acceptOfferAndMatriculate, confirmAid, selectRegistrationPlan,
+  acceptOfferAndMatriculate, confirmAid, selectRegistrationPlan, respondToWaitlistOffer,
   submitRegistration, startTerm,
   getRoster, getRosters,
   publishCampusMessages, getCampusMessages,

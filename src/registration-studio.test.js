@@ -33,3 +33,13 @@ test('matching uses approved academic context and names its guardrails', () => {
   assert.match(match.exclusions.join(' '), /protected traits/)
   assert.match(match.exclusions.join(' '), /pass or fail/)
 })
+
+test('students can switch a schedule to calendar view while roster access stays role-scoped', () => {
+  const calendar = renderRegistrationStudio({
+    preferences: { registrationStudioView: 'flexible', registrationScheduleDisplay: 'calendar' },
+    scheduleOptions: [{ id: 'plan-a', label: 'Schedule A', status: 'Ready', fit: 'Fit', risk: 'Low', classes: ['BIO-220 Mon/Wed 11:00 AM'], restrictionOutcome: 'Valid', passed: true }],
+    escapeHtml: String,
+  })
+  assert.match(calendar, /weekly schedule/)
+  assert.doesNotMatch(calendar, /Assigned-student access/)
+})

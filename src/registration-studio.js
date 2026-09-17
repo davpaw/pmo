@@ -22,9 +22,33 @@ export const normalizeRegistrationStudioState = (preferences = {}) => ({
     ? preferences.registrationStudioExploreAction
     : '',
   matchConsent: preferences.registrationMatchConsent === true,
+  scheduleDisplay: ['list', 'calendar'].includes(preferences.registrationScheduleDisplay)
+    ? preferences.registrationScheduleDisplay
+    : 'list',
 })
 
 const optionFor = (options, id) => options.find((option) => option.id === id) || options[0]
+
+const DAYS = [
+  ['Mon', 'Mon'], ['Tue', 'Tue'], ['Wed', 'Wed'], ['Thu', 'Thu'], ['Fri', 'Fri'],
+]
+
+const classForDay = (course, day) => {
+  const dayPattern = new RegExp(`\\b${day}(?:/|\\b)`, 'i')
+  return dayPattern.test(course)
+}
+
+const renderScheduleLens = ({ option, display, scopeLabel, escapeHtml }) => {
+  const classes = option?.classes || []
+  const list = `<ul class="registration-schedule-list">${classes.map((course) => `<li><strong>${escapeHtml(course.split(' ')[0])}</strong><span>${escapeHtml(course.slice(course.indexOf(' ') + 1))}</span></li>`).join('')}</ul>`
+  const calendar = `<div class="registration-week" role="grid" aria-label="${escapeHtml(scopeLabel)} weekly schedule">${DAYS.map(([day, label]) => `<section role="gridcell"><strong>${label}</strong>${classes.filter((course) => classForDay(course, day)).map((course) => `<span>${escapeHtml(course)}</span>`).join('') || '<small>Open</small>'}</section>`).join('')}</div>`
+  return `
+    <div class="registration-schedule-lens-head"><div><p class="eyebrow">${escapeHtml(scopeLabel)}</p><h4>${escapeHtml(option?.label || 'Schedule')} · ${display === 'calendar' ? 'week view' : 'class list'}</h4></div><div class="registration-schedule-display" role="group" aria-label="Schedule display"><button type="button" class="${display === 'list' ? 'is-active' : ''}" data-registration-schedule-display="list" aria-pressed="${display === 'list'}">List</button><button type="button" class="${display === 'calendar' ? 'is-active' : ''}" data-registration-schedule-display="calendar" aria-pressed="${display === 'calendar'}">Calendar</button></div></div>
+    ${display === 'calendar' ? calendar : list}
+  `
+}
+
+const canViewAssignedSchedules = (user = {}) => (user.roles || []).some((role) => ['educator', 'academic-advisor', 'staff', 'registrar'].includes(role))
 
 /**
  * A recommendation explanation, not a hidden suitability score. The inputs
@@ -97,17 +121,19 @@ const renderFlexible = ({ options, state, user, escapeHtml }) => {
   <div class="registration-studio-hero"><div><p class="eyebrow">Flexible planning</p><h4>Build around your life, then prove the schedule works.</h4><p>AI turns preferences into candidate schedules; the rules engine decides eligibility and the student chooses the plan to submit.</p></div><span class="registration-studio-badge">Rules re-check on every edit</span></div>
   <section class="registration-match-panel"><div><p class="eyebrow">Your trusted schedule advisor</p><h4>${match.consent ? 'Curated options, with the evidence visible' : 'Use your approved context to curate options'}</h4><p>${match.consent ? 'These recommendations combine your declared goal, transcript-backed prerequisite evidence, and stated life and learning preferences. They are suggestions—not suitability judgments.' : 'Turn this on to let the planner use the academic and life preferences you choose to share. You can review or withdraw it at any time.'}</p></div><button type="button" class="${match.consent ? 'secondary-button selected' : 'primary-button'}" data-registration-match-consent="${match.consent ? 'off' : 'on'}">${match.consent ? 'Using my approved context' : 'Use my approved context'}</button></section>
   ${match.consent ? `<div class="registration-match-evidence"><section><h4>Why these plans fit</h4><ul>${match.evidence.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul></section><section><h4>Matching guardrails</h4><ul>${match.exclusions.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul></section></div>` : ''}
+  <section class="registration-schedule-lens">${renderScheduleLens({ option: optionFor(options, state.primaryPlanId), display: state.scheduleDisplay, scopeLabel: 'My schedule', escapeHtml })}</section>
   <div class="registration-studio-plan-grid">${options.map((option) => `<article class="registration-studio-plan ${option.id === state.primaryPlanId ? 'is-primary' : ''} ${option.passed ? 'is-valid' : 'is-blocked'}"><div class="object-card-top"><h4>${escapeHtml(option.label)}</h4><span>${escapeHtml(option.status)}</span></div><p><strong>${escapeHtml(option.fit)}</strong> · ${escapeHtml(option.risk)}</p><ul>${option.classes.map((course) => `<li>${escapeHtml(course)}</li>`).join('')}</ul><p class="registration-studio-rule">${escapeHtml(option.restrictionOutcome)}</p><button type="button" class="${option.id === state.primaryPlanId ? 'secondary-button selected' : 'secondary-button'}" data-registration-studio-plan="${escapeHtml(option.id)}" ${option.passed ? '' : 'disabled'}>${option.id === state.primaryPlanId ? 'Primary plan' : 'Make primary'}</button></article>`).join('')}</div>
   <div class="registration-studio-ai-note"><strong>AI’s job:</strong> interpret plain-language needs, generate alternatives, explain tradeoffs, and prepare the next action. <strong>Your job:</strong> confirm the schedule. <strong>The institution’s job:</strong> apply published rules consistently and preserve a decision trace.</div>
 `
 }
 
-const renderOperations = ({ options, escapeHtml }) => {
+const renderOperations = ({ options, state, user, escapeHtml }) => {
   const valid = options.filter((option) => option.passed).length
   return `
     <div class="registration-studio-hero"><div><p class="eyebrow">Fair access operations</p><h4>Manage supply without making students guess.</h4><p>Capacity, reserves, waitlists, and exceptions are visible as policy-backed decisions—not secret queues.</p></div><span class="registration-studio-badge">${valid} validated fallback${valid === 1 ? '' : 's'} available</span></div>
     <div class="registration-studio-operations"><article><span>Demand signal</span><strong>312</strong><small>active schedule requests</small></article><article><span>At capacity</span><strong>46</strong><small>plans need a waitlist or alternative</small></article><article><span>Protected progress</span><strong>129</strong><small>students have a valid backup plan</small></article><article><span>Human review</span><strong>27</strong><small>exceptions await accountable approval</small></article></div>
     <div class="registration-studio-columns"><section class="registration-studio-card"><p class="eyebrow">AI-assisted operations</p><ol class="registration-studio-sequence"><li><span>1</span><div><strong>Forecast pressure</strong><small>Model likely requests and viable alternates by requirement group.</small></div></li><li><span>2</span><div><strong>Protect fairness</strong><small>Apply published priority, reserve, and waitlist rules—not opaque scoring.</small></div></li><li><span>3</span><div><strong>Offer next best action</strong><small>Explain the result, preserve the trace, and route true exceptions to people.</small></div></li></ol></section><aside class="registration-studio-card registration-studio-side"><p class="eyebrow">Never automatic</p><ul><li>AI cannot waive prerequisites, holds, or capacity.</li><li>AI cannot choose a student’s final schedule.</li><li>AI cannot create an override without an owner and audit trail.</li></ul></aside></div>
+    ${canViewAssignedSchedules(user) ? `<section class="registration-schedule-lens registration-assigned-schedule"><div class="registration-assigned-note"><strong>Assigned-student access</strong><span>Educators and advisors see only students in their roster; access is logged and the same calendar/list lens is used.</span></div>${renderScheduleLens({ option: optionFor(options, state.primaryPlanId), display: state.scheduleDisplay, scopeLabel: 'Assigned student schedule', escapeHtml })}</section>` : ''}
   `
 }
 
@@ -118,7 +144,7 @@ export const renderRegistrationStudio = ({ scheduleOptions = [], preferences = {
     : state.registrationStudioView === 'flexible'
       ? renderFlexible({ options: scheduleOptions, state, user, escapeHtml })
     : state.registrationStudioView === 'operations'
-      ? renderOperations({ options: scheduleOptions, escapeHtml })
+      ? renderOperations({ options: scheduleOptions, state, user, escapeHtml })
       : renderGuided({ options: scheduleOptions, state, escapeHtml })
 
   return `
