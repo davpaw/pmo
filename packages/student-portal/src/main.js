@@ -1,6 +1,7 @@
 import '@highered/shared-personalization/tokens.css'
 import './style.css'
 import './responsive.css'
+import { GLOBAL_THEME_STORAGE_KEY, readGlobalTheme } from '@highered/shared-personalization'
 import portalBranding from './portal-branding.json'
 import { studentPortalDefaults, studentPortalPackage } from './index.js'
 import { loadWidget, preloadWidget, preloadWidgets, getWidgetStatus, canLazyLoadWidget } from './widget-loader.js'
@@ -367,6 +368,12 @@ const applyBrandingSourceFromAI = (question = '') => {
 const isKnownTheme = (id = '') => THEME_REGISTRY.some((theme) => theme.id === id)
 
 const readTheme = () => {
+  // The shell choice wins on entry so a presenter can move from the portal to
+  // this dedicated surface without resetting appearance manually.
+  const globalTheme = readGlobalTheme()
+  if (isKnownTheme(globalTheme)) {
+    return globalTheme
+  }
   const stored = window.localStorage.getItem(THEME_STORAGE_KEY)
   if (isKnownTheme(stored)) {
     return stored
@@ -769,6 +776,17 @@ const applyTheme = () => {
   document.documentElement.setAttribute('data-theme', theme.id)
   document.documentElement.dataset.themeMode = theme.mode
 }
+
+window.addEventListener('storage', (event) => {
+  if (event.key !== GLOBAL_THEME_STORAGE_KEY) {
+    return
+  }
+  const globalTheme = readGlobalTheme()
+  if (globalTheme && globalTheme !== state.themeId) {
+    state.themeId = globalTheme
+    render()
+  }
+})
 
 const applyBackground = (brand) => {
   const backgroundUrl = brand?.brandingBackgroundUrl

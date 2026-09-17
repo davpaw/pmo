@@ -27,6 +27,8 @@ test('BusMap is a selectable global theme with a dedicated map-grid shell token'
   assert.ok(portalThemes.some((theme) => theme.value === 'busmap' && theme.label === 'BusMap'))
   const css = await readFile(tokenStyles, 'utf8')
   assert.match(css, /:root\[data-theme='busmap'\][\s\S]*--portal-background:/)
+  const source = await readFile(main, 'utf8')
+  assert.match(source, /GLOBAL_THEME_STORAGE_KEY/)
 })
 
 test('the root app loads tokens before component styles', async () => {

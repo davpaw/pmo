@@ -105,6 +105,34 @@ export const THEME_REGISTRY = [
     description: 'Warm low-blue-light reading mode.',
     swatch: ['#eee6d5', '#fffdf7', '#8a4b1f'],
   },
+  {
+    id: 'busmap',
+    label: 'BusMap',
+    mode: 'dark',
+    description: 'Night transit map with bright route-blue signals.',
+    swatch: ['#071728', '#0d2238', '#38bdf8'],
+  },
+  {
+    id: 'forest',
+    label: 'Forest',
+    mode: 'light',
+    description: 'Calm botanical light mode.',
+    swatch: ['#eaf5ef', '#ffffff', '#166534'],
+  },
+  {
+    id: 'sunset',
+    label: 'Sunset',
+    mode: 'light',
+    description: 'Warm light mode with a burnt-orange accent.',
+    swatch: ['#ffefdc', '#fffdfb', '#c2410c'],
+  },
+  {
+    id: 'access',
+    label: 'High Contrast',
+    mode: 'dark',
+    description: 'High-contrast black, white, and yellow interface.',
+    swatch: ['#000000', '#171717', '#facc15'],
+  },
 ]
 
 export const DEFAULT_THEME_ID = 'daylight'

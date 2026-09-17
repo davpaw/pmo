@@ -1,5 +1,6 @@
 import './style.css'
 import { html, raw, toHtml } from '@highered/shared-ui'
+import { applyGlobalTheme, GLOBAL_THEME_STORAGE_KEY } from '@highered/shared-personalization'
 import { resolveScreeningConfig } from './index.js'
 import { publishCampusMessages } from '@highered/demo-state'
 
@@ -79,6 +80,13 @@ const state = {
     endDate: todayIso(10),
   },
 }
+
+applyGlobalTheme()
+window.addEventListener('storage', (event) => {
+  if (event.key === GLOBAL_THEME_STORAGE_KEY) {
+    applyGlobalTheme()
+  }
+})
 
 const app = document.querySelector('#app')
 

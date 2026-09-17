@@ -13,7 +13,8 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {
   THEME_TOKENS, SCALE_TOKENS, ACCESSIBILITY_DEFAULTS,
-  TOKEN_NAMESPACES, auditThemeTokens, sharedPersonalizationModule,
+  TOKEN_NAMESPACES, GLOBAL_THEME_IDS, GLOBAL_THEME_STORAGE_KEY,
+  readGlobalTheme, auditThemeTokens, sharedPersonalizationModule,
 } from './index.js'
 
 const TOKENS_CSS = fileURLToPath(new URL('./tokens.css', import.meta.url))
@@ -127,6 +128,12 @@ test('the manifest exposes the contract it documents', () => {
   assert.equal(sharedPersonalizationModule.themeTokens, THEME_TOKENS)
   assert.equal(sharedPersonalizationModule.accessibilityDefaults, ACCESSIBILITY_DEFAULTS)
   assert.ok(sharedPersonalizationModule.policies.length >= 4)
+})
+
+test('global theme preference accepts only complete cross-surface themes', () => {
+  assert.ok(GLOBAL_THEME_IDS.includes('busmap'))
+  assert.equal(readGlobalTheme({ getItem: (key) => key === GLOBAL_THEME_STORAGE_KEY ? 'busmap' : '' }), 'busmap')
+  assert.equal(readGlobalTheme({ getItem: () => 'custom' }), '')
 })
 
 

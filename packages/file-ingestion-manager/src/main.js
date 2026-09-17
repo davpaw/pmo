@@ -1,5 +1,6 @@
 import { html, raw, toHtml } from '@highered/shared-ui'
 import './style.css'
+import { applyGlobalTheme, GLOBAL_THEME_STORAGE_KEY } from '@highered/shared-personalization'
 import JSZip from 'jszip'
 import { resolveIngestionLimits, formatBytes } from './index.js'
 import { resolveHeaders, describeResolution } from './header-mapping.js'
@@ -8,6 +9,13 @@ import { resolveHeaders, describeResolution } from './header-mapping.js'
 const LIMITS = resolveIngestionLimits()
 
 const STORAGE_KEY = 'highered-file-ingestion-manager'
+
+applyGlobalTheme()
+window.addEventListener('storage', (event) => {
+  if (event.key === GLOBAL_THEME_STORAGE_KEY) {
+    applyGlobalTheme()
+  }
+})
 
 const ERROR_MODES = {
   abort: 'abort',

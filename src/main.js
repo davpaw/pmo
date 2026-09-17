@@ -1,11 +1,13 @@
 import './tokens.css'
 import './style.css'
+import { GLOBAL_THEME_IDS, GLOBAL_THEME_STORAGE_KEY } from '@highered/shared-personalization'
 import {
   applyStudentOverride,
   subscribe as subscribeDemoState,
 } from '@highered/demo-state'
 import { bindDemoControls, renderDemoControls } from './demo-controls.js'
 import { bindModuleScreenMockups, renderModuleScreenMockups } from './module-screen-mockups.js'
+import { normalizeCatalogMarketplaceState, renderCatalogMarketplace } from './catalog-marketplace.js'
 import {
   GRADEBOOK_SOURCE_OPTIONS,
   buildDemoGradeSourceRows,
@@ -3349,6 +3351,7 @@ const getCatalogWorkbenchDefaults = (user = {}) => {
   return {
     roleKey,
     queryText: roleProfile.prompts[0] || 'What classes fit my role and schedule?',
+    ...normalizeCatalogMarketplaceState({}, user),
   }
 }
 
@@ -3361,6 +3364,7 @@ const normalizeCatalogWorkbenchState = (state = {}, user = {}) => {
   return {
     roleKey,
     queryText: queryText || fallbackQuery,
+    ...normalizeCatalogMarketplaceState(state, user),
   }
 }
 
@@ -8918,6 +8922,12 @@ const renderAcademicsWorkspace = (section, item, user) => {
     )
     .join('')
   const catalogCourses = courseCatalogModel.getCatalogCoursesForUser(user)
+  const catalogMarketplaceHtml = renderCatalogMarketplace({
+    user,
+    courses: courseCatalogModel.catalogCourses,
+    state: catalogWorkbenchState,
+    escapeHtml,
+  })
   const periodPills = renderPillRow(courseCatalogModel.academicPeriods.map((period) => period.label))
   const catalogVersionHtml = courseCatalogModel.catalogVersions
     .map(
@@ -9033,6 +9043,8 @@ const renderAcademicsWorkspace = (section, item, user) => {
       title: 'Reusable progress-resolution engine',
       context: 'Resolve student progress using the same ordered-rule approach, but aim it at requirement satisfaction, eligibility, and intervention triggers instead of pricing.',
     })}
+
+    ${catalogMarketplaceHtml}
 
     <section class="panel academics-workspace-panel">
       <div class="section-heading">
@@ -12381,6 +12393,15 @@ const renderApp = () => {
     root.setAttribute('data-theme', nextTheme)
     window.localStorage.setItem(STORAGE_KEYS.theme, nextTheme)
 
+    // Keep presentation continuity when this flow opens one of the standalone
+    // surfaces. Custom palettes belong to this shell, so they deliberately do
+    // not leak as an incomplete token contract.
+    if (GLOBAL_THEME_IDS.includes(nextTheme)) {
+      window.localStorage.setItem(GLOBAL_THEME_STORAGE_KEY, nextTheme)
+    } else {
+      window.localStorage.removeItem(GLOBAL_THEME_STORAGE_KEY)
+    }
+
     if (nextTheme === 'custom') {
       applyCustomThemePalette(getCustomThemeState())
     } else {
@@ -12411,8 +12432,7 @@ const renderApp = () => {
     }
     window.localStorage.setItem(STORAGE_KEYS.customTheme, JSON.stringify(nextTheme))
     applyCustomThemePalette(nextTheme)
-    root.setAttribute('data-theme', 'custom')
-    window.localStorage.setItem(STORAGE_KEYS.theme, 'custom')
+    applyTheme('custom')
     if (themeSelect) {
       themeSelect.value = 'custom'
     }
@@ -12436,8 +12456,7 @@ const renderApp = () => {
       const fallbackTheme = portalThemes.find((theme) => theme.value === 'midnight') || portalThemes[0]
       const nextCustomTheme = { ...defaultCustomTheme }
       window.localStorage.setItem(STORAGE_KEYS.customTheme, JSON.stringify(nextCustomTheme))
-      window.localStorage.setItem(STORAGE_KEYS.theme, fallbackTheme.value)
-      root.setAttribute('data-theme', fallbackTheme.value)
+      applyTheme(fallbackTheme.value)
       resetCustomThemePalette()
       syncCustomThemeInputs()
       if (themeSelect) {
@@ -12825,6 +12844,44 @@ const renderApp = () => {
   document.querySelectorAll('[data-reset-catalog-rag]').forEach((button) => {
     button.addEventListener('click', () => {
       resetCatalogWorkbenchOverride(button.dataset.resetCatalogRag)
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-catalog-marketplace-view]').forEach((button) => {
+    button.addEventListener('click', () => {
+      saveCatalogWorkbenchOverride(user.id, {
+        ...getCatalogWorkbenchState(user.id, user),
+        catalogView: button.dataset.catalogMarketplaceView,
+      }, user)
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-catalog-interest]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const current = getCatalogWorkbenchState(user.id, user)
+      const interest = button.dataset.catalogInterest
+      const interests = current.interests.includes(interest)
+        ? current.interests.filter((value) => value !== interest)
+        : [...current.interests, interest]
+      saveCatalogWorkbenchOverride(user.id, { ...current, interests }, user)
+      renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-catalog-marketplace-action]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const action = button.dataset.catalogMarketplaceAction
+      const queryText = action === 'scenario'
+        ? 'Which additional sections have validated demand, staffing, room, and margin evidence?'
+        : action === 'brief'
+          ? 'What evidence and approvals are required before publishing a new curriculum?'
+          : `Why is ${button.dataset.catalogCourse || 'this option'} in or out of my virtual catalog?`
+      saveCatalogWorkbenchOverride(user.id, {
+        ...getCatalogWorkbenchState(user.id, user),
+        queryText,
+      }, user)
       renderApp()
     })
   })
@@ -13811,7 +13868,13 @@ const renderApp = () => {
   bindModuleScreenMockups(renderApp)
 }
 
-root.setAttribute('data-theme', window.localStorage.getItem(STORAGE_KEYS.theme) || 'midnight')
+const initialTheme = window.localStorage.getItem(STORAGE_KEYS.theme) || 'midnight'
+root.setAttribute('data-theme', initialTheme)
+if (GLOBAL_THEME_IDS.includes(initialTheme)) {
+  window.localStorage.setItem(GLOBAL_THEME_STORAGE_KEY, initialTheme)
+} else {
+  window.localStorage.removeItem(GLOBAL_THEME_STORAGE_KEY)
+}
 window.addEventListener('hashchange', renderApp)
 renderApp()
 

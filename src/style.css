@@ -1686,6 +1686,330 @@ select {
   gap: 10px;
 }
 
+.catalog-marketplace {
+  display: grid;
+  gap: 20px;
+  border-top: 4px solid var(--accent);
+}
+
+.catalog-marketplace-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.catalog-marketplace-tabs button {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--palette-rgba-15-23-42-0-02);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.catalog-marketplace-tabs button small,
+.catalog-marketplace-course small,
+.catalog-demand-row small {
+  color: var(--text-soft);
+}
+
+.catalog-marketplace-tabs button.is-active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-elevated));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, var(--palette-transparent));
+}
+
+.catalog-marketplace-window {
+  display: grid;
+  gap: 16px;
+}
+
+.catalog-marketplace-signal {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+}
+
+.catalog-marketplace-signal span {
+  color: var(--text-soft);
+  text-align: right;
+}
+
+.catalog-marketplace-kpis,
+.catalog-curriculum-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.catalog-marketplace-kpis article {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.catalog-marketplace-kpis span,
+.catalog-marketplace-kpis small {
+  color: var(--text-soft);
+}
+
+.catalog-marketplace-kpis strong {
+  font-size: 1.65rem;
+  line-height: 1;
+}
+
+.catalog-marketplace-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.8fr);
+  gap: 16px;
+}
+
+.catalog-marketplace-panel {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-elevated);
+}
+
+.catalog-marketplace-panel h4,
+.catalog-marketplace-panel p {
+  margin-top: 0;
+}
+
+.catalog-marketplace-section-head,
+.catalog-marketplace-operator-head,
+.catalog-marketplace-definition {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.catalog-marketplace-trust {
+  flex: none;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--accent-strong);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.catalog-marketplace-course-list,
+.catalog-marketplace-blockers,
+.catalog-marketplace-steps {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.catalog-marketplace-course {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.catalog-marketplace-course:last-child {
+  border-bottom: 0;
+}
+
+.catalog-marketplace-course p {
+  margin: 4px 0;
+  color: var(--text-soft);
+}
+
+.catalog-marketplace-blockers li {
+  display: grid;
+  gap: 3px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.catalog-marketplace-blockers li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.catalog-marketplace-blockers span,
+.catalog-marketplace-note,
+.catalog-marketplace-gap {
+  color: var(--text-soft);
+}
+
+.catalog-marketplace-interest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.9fr);
+  gap: 16px;
+  padding: 18px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+}
+
+.catalog-marketplace-interest h4 {
+  margin: 0 0 6px;
+}
+
+.catalog-marketplace-interest p {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+.catalog-marketplace-interest-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 8px;
+}
+
+.catalog-marketplace-interest-options button {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 8px 10px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.catalog-marketplace-interest-options button.is-selected {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.catalog-demand-table {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.catalog-demand-row {
+  display: grid;
+  grid-template-columns: 1.35fr 0.7fr 0.7fr 1fr 1fr;
+  gap: 12px;
+  min-width: 760px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.catalog-demand-row:last-child {
+  border-bottom: 0;
+}
+
+.catalog-demand-row > span {
+  display: grid;
+  gap: 3px;
+}
+
+.catalog-demand-heading {
+  background: var(--panel);
+  color: var(--text-soft);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.catalog-marketplace-steps {
+  padding-left: 20px;
+  list-style: decimal;
+}
+
+.catalog-marketplace-steps li {
+  padding-left: 4px;
+}
+
+.catalog-curriculum-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.catalog-curriculum-card {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.catalog-curriculum-card h4,
+.catalog-curriculum-card p {
+  margin: 0;
+}
+
+.catalog-curriculum-card .secondary-button {
+  margin-top: 4px;
+  justify-self: start;
+}
+
+.catalog-marketplace-definition dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.catalog-marketplace-definition dl div {
+  display: grid;
+  gap: 5px;
+}
+
+.catalog-marketplace-definition dt {
+  font-weight: 700;
+}
+
+.catalog-marketplace-definition dd {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+@media (max-width: 860px) {
+  .catalog-marketplace-tabs,
+  .catalog-marketplace-kpis,
+  .catalog-curriculum-grid,
+  .catalog-marketplace-definition dl {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .catalog-marketplace-columns,
+  .catalog-marketplace-interest {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .catalog-marketplace-tabs,
+  .catalog-marketplace-kpis,
+  .catalog-curriculum-grid,
+  .catalog-marketplace-definition dl {
+    grid-template-columns: 1fr;
+  }
+
+  .catalog-marketplace-section-head,
+  .catalog-marketplace-operator-head,
+  .catalog-marketplace-definition,
+  .catalog-marketplace-course,
+  .catalog-marketplace-signal {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .catalog-marketplace-signal span {
+    text-align: left;
+  }
+}
+
 .course-catalog-filters {
   display: flex;
   flex-wrap: wrap;

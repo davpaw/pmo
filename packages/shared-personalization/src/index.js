@@ -34,6 +34,33 @@ export const THEME_TOKENS = Object.freeze([
   '--shadow-1', '--shadow-2', '--shadow-3', '--ring', '--scrim', '--overlay',
 ])
 
+/**
+ * The shell-owned choice shared by independently mounted demo surfaces.
+ * A surface may still offer a per-user appearance override; this value is the
+ * common starting point when the presenter moves between applications.
+ */
+export const GLOBAL_THEME_STORAGE_KEY = 'highered-global-theme-v1'
+export const GLOBAL_THEME_IDS = Object.freeze([
+  'midnight', 'busmap', 'forest', 'sunset', 'access',
+])
+
+export const readGlobalTheme = (storage = globalThis?.localStorage) => {
+  try {
+    const theme = storage?.getItem(GLOBAL_THEME_STORAGE_KEY)
+    return GLOBAL_THEME_IDS.includes(theme) ? theme : ''
+  } catch {
+    return ''
+  }
+}
+
+export const applyGlobalTheme = (documentRoot = globalThis?.document?.documentElement) => {
+  const theme = readGlobalTheme()
+  if (theme && documentRoot) {
+    documentRoot.setAttribute('data-theme', theme)
+  }
+  return theme
+}
+
 /** Theme-independent scales. Shared so density reads the same everywhere. */
 export const SCALE_TOKENS = Object.freeze({
   size: ['--size-2xs', '--size-xs', '--size-sm', '--size-md', '--size-lg', '--size-xl', '--size-2xl', '--size-3xl'],
