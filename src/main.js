@@ -14,6 +14,8 @@ import { renderRegistrationStudio } from './registration-studio.js'
 import { renderRegistrationRequestBoard } from './registration-request-board.js'
 import { bindFinanceStudio, renderFinanceStudio } from './finance-studio.js'
 import { bindRecruitmentFunnel, renderRecruitmentFunnel } from './recruitment-funnel.js'
+import { bindAcceptanceStudio, renderAcceptanceStudio } from './enrollment-acceptance-studio.js'
+import { bindRecruitmentGeoStudio, renderRecruitmentGeoStudio } from './recruitment-geo-studio.js'
 import {
   GRADEBOOK_SOURCE_OPTIONS,
   buildDemoGradeSourceRows,
@@ -6662,6 +6664,7 @@ const renderCampusMapVisualizer = () => {
 
 const renderRecruitingWorkspace = (section, item, user) => {
   const activeRoles = getActiveRolesLabel(user)
+  const recruitmentGeoStudioHtml = renderRecruitmentGeoStudio({ escapeHtml })
   const campaignPlan = buildRecruitingCampaignPlanModel(user)
   const campaignDraft = buildRecruitingCampaignDraftModel(user)
   const campaignDashboard = buildRecruitingCampaignDashboardModel(user)
@@ -6761,6 +6764,8 @@ const renderRecruitingWorkspace = (section, item, user) => {
     <section class="admissions-stage-grid">
       ${summaryHtml}
     </section>
+
+    ${recruitmentGeoStudioHtml}
 
     ${renderWorkspaceSection({
       sectionClass: 'admissions-panel',
@@ -7427,6 +7432,7 @@ const renderFinanceWorkspace = (section, item, user) => {
 
 const renderEnrollmentWorkspace = (section, item, user) => {
   const activeRoles = getActiveRolesLabel(user)
+  const acceptanceStudioHtml = renderAcceptanceStudio({ escapeHtml })
   const summaryHtml = renderMetricCards(enrollmentWorkspaceModel.matriculationSummary, 'enrollment-summary-card', 'enrollment-summary-label')
   const modeHtml = renderPillRow(enrollmentWorkspaceModel.matriculationModes)
   const signalHtml = renderPillRow(enrollmentWorkspaceModel.readinessSignals)
@@ -7451,6 +7457,8 @@ const renderEnrollmentWorkspace = (section, item, user) => {
     <section class="enrollment-summary-grid">
       ${summaryHtml}
     </section>
+
+    ${acceptanceStudioHtml}
 
     <section class="info-grid module-grid">
       <div class="panel enrollment-panel-block">
@@ -13986,6 +13994,8 @@ const renderApp = () => {
   bindModuleScreenMockups(renderApp)
   bindFinanceStudio(renderApp)
   bindRecruitmentFunnel(renderApp)
+  bindAcceptanceStudio(renderApp)
+  bindRecruitmentGeoStudio(renderApp)
 }
 
 const initialTheme = window.localStorage.getItem(STORAGE_KEYS.theme) || 'midnight'

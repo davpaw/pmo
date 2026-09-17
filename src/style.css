@@ -2658,6 +2658,477 @@ select {
   color: var(--accent-strong);
 }
 
+.acceptance-studio {
+  display: grid;
+  gap: 18px;
+  border-top: 4px solid var(--accent);
+}
+
+.acceptance-studio-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.acceptance-studio-tabs button {
+  display: grid;
+  gap: 4px;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--palette-rgba-15-23-42-0-02);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.acceptance-studio-tabs small,
+.acceptance-studio-metrics small,
+.acceptance-simulation-table small {
+  color: var(--text-soft);
+}
+
+.acceptance-studio-tabs button.is-active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-elevated));
+}
+
+.acceptance-studio-window,
+.acceptance-yield-bands,
+.acceptance-rules-list,
+.acceptance-api-list {
+  display: grid;
+  gap: 12px;
+}
+
+.acceptance-studio-metrics,
+.acceptance-yield-bands {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.acceptance-studio-metrics article,
+.acceptance-yield-bands article {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.acceptance-studio-metrics strong {
+  color: var(--accent-strong);
+  font-size: 1.45rem;
+}
+
+.acceptance-studio-metrics span,
+.acceptance-yield-bands h4 {
+  margin: 0;
+  font-weight: 700;
+}
+
+.acceptance-yield-bands strong {
+  color: var(--accent-strong);
+}
+
+.acceptance-yield-bands span,
+.acceptance-yield-bands p {
+  color: var(--text-soft);
+}
+
+.acceptance-yield-bands p {
+  margin: 3px 0 0;
+  font-size: 0.86rem;
+}
+
+.acceptance-studio-next,
+.acceptance-workflow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent) 9%, var(--panel));
+}
+
+.acceptance-studio-next h4,
+.acceptance-studio-next p,
+.acceptance-workflow h4,
+.acceptance-workflow p {
+  margin-top: 0;
+}
+
+.acceptance-studio-next p:last-child,
+.acceptance-workflow p:last-child {
+  margin-bottom: 0;
+  color: var(--text-soft);
+}
+
+.acceptance-studio-promise,
+.acceptance-simulation-logic {
+  display: flex;
+  gap: 10px;
+  padding: 13px 15px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+}
+
+.acceptance-studio-promise span,
+.acceptance-simulation-logic span {
+  color: var(--text-soft);
+}
+
+.acceptance-simulation-controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.acceptance-simulation-controls label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.acceptance-simulation-controls input,
+.acceptance-simulation-controls select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+
+.acceptance-simulation-table {
+  display: grid;
+  gap: 8px;
+}
+
+.acceptance-simulation-table article {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(200px, 1.2fr) minmax(180px, 0.9fr);
+  gap: 12px;
+  align-items: center;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--bg-elevated);
+}
+
+.acceptance-simulation-table article.is-selected {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, var(--palette-transparent));
+}
+
+.acceptance-simulation-logic {
+  align-items: flex-start;
+}
+
+.acceptance-simulation-logic em {
+  margin-left: auto;
+  color: var(--accent-strong);
+  font-size: 0.8rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.acceptance-rules-list article {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.65fr) minmax(0, 1.35fr);
+  gap: 12px;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--bg-elevated);
+}
+
+.acceptance-rules-list span {
+  color: var(--text-soft);
+}
+
+.acceptance-workflow > span {
+  flex: none;
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--accent-strong);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.acceptance-api-list code {
+  display: block;
+  overflow-wrap: anywhere;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  color: var(--accent-strong);
+}
+
+.recruitment-geo-studio {
+  display: grid;
+  gap: 18px;
+  border-top: 4px solid var(--accent-strong);
+}
+
+.recruitment-geo-layout {
+  display: grid;
+  grid-template-columns: minmax(230px, 0.7fr) minmax(0, 1.8fr);
+  gap: 14px;
+}
+
+.recruitment-geo-filters {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.recruitment-geo-filters > div {
+  display: grid;
+  gap: 4px;
+}
+
+.recruitment-geo-filters small,
+.recruitment-geo-filters label {
+  color: var(--text-soft);
+}
+
+.recruitment-geo-filters label {
+  display: grid;
+  gap: 5px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.recruitment-geo-filters select,
+.recruitment-geo-filters input {
+  width: 100%;
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+
+.recruitment-geo-filters .secondary-button {
+  justify-self: start;
+}
+
+.recruitment-geo-content {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.recruitment-geo-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.recruitment-geo-tabs button {
+  display: grid;
+  gap: 3px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.recruitment-geo-tabs small {
+  color: var(--text-soft);
+}
+
+.recruitment-geo-tabs button.is-active {
+  border-color: var(--accent-strong);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-elevated));
+}
+
+.recruitment-geo-map {
+  position: relative;
+  min-height: 300px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 6%, var(--panel)) 1px, var(--palette-transparent) 1px),
+    linear-gradient(color-mix(in srgb, var(--accent) 6%, var(--panel)) 1px, var(--palette-transparent) 1px),
+    var(--bg-elevated);
+  background-size: 42px 42px;
+}
+
+.recruitment-geo-map::before {
+  position: absolute;
+  inset: 18% 8%;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--palette-transparent));
+  border-radius: 45% 53% 48% 42%;
+  content: '';
+  opacity: 0.72;
+}
+
+.recruitment-geo-region {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  width: 112px;
+  gap: 2px;
+  padding: 10px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 13%, var(--panel));
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--text) 9%, var(--palette-transparent));
+}
+
+.recruitment-geo-region strong {
+  color: var(--accent-strong);
+  font-size: 1.05rem;
+}
+
+.recruitment-geo-region span {
+  color: var(--text-soft);
+  font-size: 0.75rem;
+}
+
+.recruitment-geo-region.north-america { left: 12%; top: 28%; }
+.recruitment-geo-region.latin-america { left: 26%; top: 63%; }
+.recruitment-geo-region.europe { left: 48%; top: 22%; }
+.recruitment-geo-region.africa { left: 51%; top: 57%; }
+.recruitment-geo-region.south-asia { left: 66%; top: 48%; }
+.recruitment-geo-region.east-asia { left: 78%; top: 26%; }
+.recruitment-geo-region.oceania { left: 80%; top: 71%; }
+
+.recruitment-geo-map-summary,
+.recruitment-geo-note,
+.recruitment-geo-guardrail,
+.recruitment-geo-api {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--accent-strong);
+  border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+}
+
+.recruitment-geo-map-summary span,
+.recruitment-geo-note span,
+.recruitment-geo-guardrail span,
+.recruitment-geo-api span {
+  color: var(--text-soft);
+}
+
+.recruitment-geo-trends {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+  min-height: 235px;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.recruitment-geo-trends article {
+  display: grid;
+  grid-template-rows: auto 118px auto auto;
+  gap: 6px;
+}
+
+.recruitment-geo-trends article > div {
+  display: flex;
+  align-items: end;
+  padding: 0 7px;
+  border-bottom: 1px solid var(--border);
+}
+
+.recruitment-geo-trends i {
+  display: block;
+  width: 100%;
+  height: var(--cohort-height);
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(var(--accent), var(--accent-strong));
+}
+
+.recruitment-geo-trends span,
+.recruitment-geo-trends small {
+  color: var(--text-soft);
+  font-size: 0.78rem;
+}
+
+.recruitment-consent-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.recruitment-consent-summary article {
+  display: grid;
+  gap: 5px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.recruitment-consent-summary strong {
+  color: var(--accent-strong);
+  font-size: 1.35rem;
+}
+
+.recruitment-consent-summary small {
+  color: var(--text-soft);
+}
+
+.recruitment-campaign-handoff {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--success) 9%, var(--panel));
+}
+
+.recruitment-campaign-handoff h4,
+.recruitment-campaign-handoff p {
+  margin-top: 0;
+}
+
+.recruitment-campaign-handoff p:last-child {
+  margin-bottom: 0;
+  color: var(--text-soft);
+}
+
+.recruitment-geo-api {
+  align-items: center;
+}
+
+.recruitment-geo-api code {
+  overflow-wrap: anywhere;
+  color: var(--accent-strong);
+}
+
 .registration-request-board {
   display: grid;
   gap: 16px;
@@ -2876,7 +3347,13 @@ select {
   .registration-studio-explore-grid,
   .finance-studio-tabs,
   .recruitment-funnel-tabs,
+  .acceptance-studio-tabs,
+  .recruitment-geo-tabs,
   .recruitment-funnel-stages,
+  .acceptance-studio-metrics,
+  .acceptance-yield-bands,
+  .recruitment-geo-trends,
+  .recruitment-consent-summary,
   .registration-request-steps {
     grid-template-columns: 1fr 1fr;
   }
@@ -2884,7 +3361,8 @@ select {
   .catalog-marketplace-columns,
   .catalog-marketplace-interest,
   .registration-studio-columns,
-  .registration-match-evidence {
+  .registration-match-evidence,
+  .recruitment-geo-layout {
     grid-template-columns: 1fr;
   }
 }
@@ -2897,7 +3375,10 @@ select {
   .registration-studio-tabs,
   .registration-studio-plan-grid,
   .registration-studio-operations,
-  .registration-studio-explore-grid {
+  .registration-studio-explore-grid,
+  .acceptance-studio-tabs,
+  .acceptance-studio-metrics,
+  .acceptance-yield-bands {
     grid-template-columns: 1fr;
   }
 
@@ -2916,6 +3397,15 @@ select {
   .recruitment-funnel-promise,
   .recruitment-api-query,
   .recruitment-exception-head,
+  .acceptance-studio-next,
+  .acceptance-workflow,
+  .acceptance-studio-promise,
+  .acceptance-simulation-logic,
+  .recruitment-geo-map-summary,
+  .recruitment-geo-note,
+  .recruitment-geo-guardrail,
+  .recruitment-geo-api,
+  .recruitment-campaign-handoff,
   .registration-schedule-lens-head,
   .registration-assigned-note,
   .registration-request-results article,
@@ -2934,7 +3424,9 @@ select {
   .finance-studio-timeline article,
   .finance-studio-exceptions article,
   .recruitment-source-health article,
-  .recruitment-exception-list article {
+  .recruitment-exception-list article,
+  .acceptance-simulation-table article,
+  .acceptance-rules-list article {
     grid-template-columns: 1fr;
   }
 }
