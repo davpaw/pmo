@@ -8,6 +8,7 @@ import {
 import { bindDemoControls, renderDemoControls } from './demo-controls.js'
 import { bindModuleScreenMockups, renderModuleScreenMockups } from './module-screen-mockups.js'
 import { normalizeCatalogMarketplaceState, renderCatalogMarketplace } from './catalog-marketplace.js'
+import { renderRegistrationStudio } from './registration-studio.js'
 import {
   GRADEBOOK_SOURCE_OPTIONS,
   buildDemoGradeSourceRows,
@@ -7741,6 +7742,19 @@ const renderRegistrationWorkspace = (section, item, user) => {
   const scheduleViewHtml = renderListItems(courseCatalogModel.scheduleViews)
   const rulesEngineHtml = renderListItems(courseCatalogModel.rulesEngineChecks)
   const classTypeHtml = renderClassTypeCards()
+  const registrationStudioOptions = buildMockStudentScheduleOptions(user, {
+    task: 'registration_guidance',
+    context: {
+      schedulePreferences: user.schedulePreferences || {},
+      draftScheduleEdits: user.scheduleEdits || {},
+    },
+  })
+  const registrationStudioHtml = renderRegistrationStudio({
+    scheduleOptions: registrationStudioOptions,
+    preferences: user.schedulePreferences || {},
+    user,
+    escapeHtml,
+  })
   const workspaceSummaryHtml = renderSummaryList({
     activeRoles,
     surface: item.experience.surface,
@@ -7758,6 +7772,8 @@ const renderRegistrationWorkspace = (section, item, user) => {
     <section class="enrollment-summary-grid">
       ${summaryHtml}
     </section>
+
+    ${registrationStudioHtml}
 
     ${renderWorkspaceSection({
       sectionClass: 'enrollment-workspace-panel',
@@ -12727,6 +12743,33 @@ const renderApp = () => {
       renderApp()
     })
   }
+
+  document.querySelectorAll('[data-registration-studio-view], [data-registration-studio-plan], [data-registration-studio-action], [data-registration-match-consent]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (button.disabled) {
+        return
+      }
+      const baseSchedulePreferences = getBaseSchedulePreferences(user.id)
+      const nextSchedulePreferences = {
+        ...baseSchedulePreferences,
+        ...(user.schedulePreferences || {}),
+      }
+      if (button.dataset.registrationStudioView) {
+        nextSchedulePreferences.registrationStudioView = button.dataset.registrationStudioView
+      }
+      if (button.dataset.registrationStudioPlan) {
+        nextSchedulePreferences.primaryPlanId = button.dataset.registrationStudioPlan
+      }
+      if (button.dataset.registrationStudioAction) {
+        nextSchedulePreferences.registrationStudioExploreAction = button.dataset.registrationStudioAction
+      }
+      if (button.dataset.registrationMatchConsent) {
+        nextSchedulePreferences.registrationMatchConsent = button.dataset.registrationMatchConsent === 'on'
+      }
+      saveSchedulePreferenceOverride(user.id, nextSchedulePreferences)
+      renderApp()
+    })
+  })
 
   document.querySelectorAll('[data-schedule-pref]').forEach((control) => {
     control.addEventListener('change', (event) => {

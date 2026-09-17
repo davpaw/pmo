@@ -1974,16 +1974,298 @@ select {
   color: var(--text-soft);
 }
 
+.registration-studio {
+  display: grid;
+  gap: 20px;
+  border-top: 4px solid var(--success);
+}
+
+.registration-studio-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.registration-studio-tabs button {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--palette-rgba-15-23-42-0-02);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.registration-studio-tabs small,
+.registration-studio-card small,
+.registration-studio-operations small {
+  color: var(--text-soft);
+}
+
+.registration-studio-tabs button.is-active {
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 10%, var(--bg-elevated));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--success) 30%, var(--palette-transparent));
+}
+
+.registration-studio-window {
+  display: grid;
+  gap: 16px;
+}
+
+.registration-match-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--border));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-elevated));
+}
+
+.registration-match-panel h4,
+.registration-match-panel p {
+  margin-top: 0;
+}
+
+.registration-match-panel p:last-child {
+  margin-bottom: 0;
+  color: var(--text-soft);
+}
+
+.registration-match-panel .primary-button,
+.registration-match-panel .secondary-button {
+  flex: none;
+}
+
+.registration-match-evidence {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.registration-match-evidence section {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.registration-match-evidence h4,
+.registration-match-evidence ul {
+  margin-top: 0;
+}
+
+.registration-match-evidence ul {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+  margin-bottom: 0;
+}
+
+.registration-studio-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--success) 9%, var(--panel));
+}
+
+.registration-studio-hero h4,
+.registration-studio-hero p {
+  margin-top: 0;
+}
+
+.registration-studio-hero p:last-child {
+  margin-bottom: 0;
+  color: var(--text-soft);
+}
+
+.registration-studio-badge {
+  flex: none;
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--success);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.registration-studio-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.8fr);
+  gap: 16px;
+}
+
+.registration-studio-card {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-elevated);
+}
+
+.registration-studio-card h4,
+.registration-studio-card p {
+  margin-top: 0;
+}
+
+.registration-studio-sequence {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.registration-studio-sequence li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.registration-studio-sequence li:last-child {
+  border-bottom: 0;
+}
+
+.registration-studio-sequence li > span {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--success);
+  color: var(--bg);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.registration-studio-sequence li div {
+  display: grid;
+  gap: 3px;
+}
+
+.registration-studio-side ul,
+.registration-studio-plan ul {
+  display: grid;
+  gap: 7px;
+  padding-left: 18px;
+}
+
+.registration-studio-plan-grid,
+.registration-studio-operations {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.registration-studio-explore-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.registration-studio-explore-grid .registration-studio-card {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.registration-studio-explore-grid .registration-studio-card h4,
+.registration-studio-explore-grid .registration-studio-card p {
+  margin: 0;
+}
+
+.registration-studio-explore-grid .secondary-button {
+  justify-self: start;
+}
+
+.registration-studio-action-result {
+  padding: 13px 15px;
+  border-left: 3px solid var(--success);
+  border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--success) 8%, var(--panel));
+}
+
+.registration-studio-plan {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-elevated);
+}
+
+.registration-studio-plan.is-primary {
+  border-color: var(--success);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--success) 26%, var(--palette-transparent));
+}
+
+.registration-studio-plan.is-blocked {
+  opacity: 0.72;
+}
+
+.registration-studio-plan p,
+.registration-studio-plan ul {
+  margin: 0;
+}
+
+.registration-studio-plan .secondary-button {
+  justify-self: start;
+}
+
+.registration-studio-rule {
+  color: var(--text-soft);
+}
+
+.registration-studio-ai-note {
+  padding: 14px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+}
+
+.registration-studio-operations article {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.registration-studio-operations span {
+  color: var(--text-soft);
+}
+
+.registration-studio-operations strong {
+  font-size: 1.5rem;
+}
+
 @media (max-width: 860px) {
   .catalog-marketplace-tabs,
   .catalog-marketplace-kpis,
   .catalog-curriculum-grid,
-  .catalog-marketplace-definition dl {
+  .catalog-marketplace-definition dl,
+  .registration-studio-tabs,
+  .registration-studio-plan-grid,
+  .registration-studio-operations,
+  .registration-studio-explore-grid {
     grid-template-columns: 1fr 1fr;
   }
 
   .catalog-marketplace-columns,
-  .catalog-marketplace-interest {
+  .catalog-marketplace-interest,
+  .registration-studio-columns,
+  .registration-match-evidence {
     grid-template-columns: 1fr;
   }
 }
@@ -1992,7 +2274,11 @@ select {
   .catalog-marketplace-tabs,
   .catalog-marketplace-kpis,
   .catalog-curriculum-grid,
-  .catalog-marketplace-definition dl {
+  .catalog-marketplace-definition dl,
+  .registration-studio-tabs,
+  .registration-studio-plan-grid,
+  .registration-studio-operations,
+  .registration-studio-explore-grid {
     grid-template-columns: 1fr;
   }
 
@@ -2000,7 +2286,9 @@ select {
   .catalog-marketplace-operator-head,
   .catalog-marketplace-definition,
   .catalog-marketplace-course,
-  .catalog-marketplace-signal {
+  .catalog-marketplace-signal,
+  .registration-studio-hero,
+  .registration-match-panel {
     align-items: flex-start;
     flex-direction: column;
   }
