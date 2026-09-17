@@ -72,6 +72,13 @@ test('applyStudentOverride merges status without dropping existing fields', () =
   assert.equal(MATEO.status.financialAid, 'Pending')
 })
 
+test('applyStudentOverride preserves a selected schedule across a surface read', () => {
+  selectRegistrationPlan('enrollee', 'plan-b', { name: 'Mateo' })
+  const merged = applyStudentOverride(MATEO)
+  assert.equal(merged.registrationPlanId, 'plan-b')
+  assert.equal(MATEO.registrationPlanId, undefined, 'the sample record is not mutated')
+})
+
 /* ------------------------------------------------------------ narrative B */
 
 test('narrative B: the beats advance the real lifecycle contract', () => {

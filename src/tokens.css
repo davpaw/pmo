@@ -1,0 +1,231 @@
+/**
+ * Root portal design tokens.
+ *
+ * Raw palette values and the four selectable themes live here. Component CSS
+ * consumes variables only, keeping theme changes and contrast work contained to
+ * this contract. The palette bridge preserves existing visual treatments while
+ * later refinements can consolidate its primitives behind semantic aliases.
+ */
+
+:root {
+  --palette-transparent: transparent;
+  --palette-rgba-255-255-255-0-85: rgba(255, 255, 255, 0.85);
+  --palette-rgba-241-245-249-0-9: rgba(241, 245, 249, 0.9);
+  --palette-rgba-255-255-255-0-7: rgba(255, 255, 255, 0.7);
+  --palette-rgba-15-23-42-0-04: rgba(15, 23, 42, 0.04);
+  --palette-rgba-15-23-42-0-08: rgba(15, 23, 42, 0.08);
+  --palette-rgba-255-255-255-0-96: rgba(255, 255, 255, 0.96);
+  --palette-rgba-219-234-254-0-9: rgba(219, 234, 254, 0.9);
+  --palette-rgba-29-78-216-0-12: rgba(29, 78, 216, 0.12);
+  --palette-rgba-30-41-59-0-08: rgba(30, 41, 59, 0.08);
+  --palette-rgba-100-116-139-0-14: rgba(100, 116, 139, 0.14);
+  --palette-rgba-14-165-233-0-14: rgba(14, 165, 233, 0.14);
+  --palette-rgba-79-70-229-0-14: rgba(79, 70, 229, 0.14);
+  --palette-rgba-16-185-129-0-14: rgba(16, 185, 129, 0.14);
+  --palette-rgba-245-158-11-0-14: rgba(245, 158, 11, 0.14);
+  --palette-rgba-139-92-246-0-14: rgba(139, 92, 246, 0.14);
+  --palette-rgba-244-63-94-0-14: rgba(244, 63, 94, 0.14);
+  --palette-rgba-20-184-166-0-14: rgba(20, 184, 166, 0.14);
+  --palette-rgba-148-163-184-0-04: rgba(148, 163, 184, 0.04);
+  --palette-rgba-34-78-145-0-18: rgba(34, 78, 145, 0.18);
+  --palette-rgba-12-20-35-0-4: rgba(12, 20, 35, 0.4);
+  --palette-rgba-38-140-118-0-18: rgba(38, 140, 118, 0.18);
+  --palette-rgba-15-23-42-0-02: rgba(15, 23, 42, 0.02);
+  --palette-rgba-15-23-42-0-58: rgba(15, 23, 42, 0.58);
+  --palette-hex-fff: #fff;
+  --palette-rgba-15-23-42-0-24: rgba(15, 23, 42, 0.24);
+  --palette-hex-8ca0c0: #8ca0c0;
+  --palette-rgba-15-23-42-0-03: rgba(15, 23, 42, 0.03);
+  --palette-hex-5aa9ff: #5aa9ff;
+  --palette-hex-35b588: #35b588;
+  --palette-hex-f0b429: #f0b429;
+  --palette-hex-f59e0b: #f59e0b;
+  --palette-hex-6366f1: #6366f1;
+  --palette-hex-10b981: #10b981;
+  --palette-hex-ef4444: #ef4444;
+  --palette-hex-93c5fd: #93c5fd;
+  --palette-hex-86efac: #86efac;
+  --palette-hex-fdba74: #fdba74;
+  --palette-hex-fde68a: #fde68a;
+  --palette-rgba-148-163-184-0-12: rgba(148, 163, 184, 0.12);
+  --palette-rgba-15-118-110-0-12: rgba(15, 118, 110, 0.12);
+  --palette-rgba-255-255-255-0-82: rgba(255, 255, 255, 0.82);
+  --palette-rgba-15-23-42-0-18: rgba(15, 23, 42, 0.18);
+  --palette-rgba-148-163-184-0-6: rgba(148, 163, 184, 0.6);
+  --palette-rgba-255-255-255-0-2: rgba(255, 255, 255, 0.2);
+  --palette-rgba-15-23-42-0-06: rgba(15, 23, 42, 0.06);
+  --palette-rgba-15-23-42-0-16: rgba(15, 23, 42, 0.16);
+  --palette-rgba-148-163-184-0-72: rgba(148, 163, 184, 0.72);
+  --palette-rgba-255-255-255-0-6: rgba(255, 255, 255, 0.6);
+  --palette-rgba-15-23-42-0-12: rgba(15, 23, 42, 0.12);
+  --palette-rgba-255-255-255-0-22: rgba(255, 255, 255, 0.22);
+  --palette-rgba-15-23-42-0-9: rgba(15, 23, 42, 0.9);
+  --palette-rgba-148-163-184-0-55: rgba(148, 163, 184, 0.55);
+  --palette-rgba-255-255-255-0-45: rgba(255, 255, 255, 0.45);
+  --palette-rgba-30-64-175-0-82: rgba(30, 64, 175, 0.82);
+  --palette-rgba-96-165-250-0-58: rgba(96, 165, 250, 0.58);
+  --palette-rgba-191-219-254-0-52: rgba(191, 219, 254, 0.52);
+  --palette-rgba-30-64-175-0-8: rgba(30, 64, 175, 0.8);
+  --palette-rgba-255-255-255-0-66: rgba(255, 255, 255, 0.66);
+  --palette-rgba-30-64-175-0-22: rgba(30, 64, 175, 0.22);
+  --palette-rgba-6-95-70-0-76: rgba(6, 95, 70, 0.76);
+  --palette-rgba-16-185-129-0-62: rgba(16, 185, 129, 0.62);
+  --palette-rgba-153-246-228-0-5: rgba(153, 246, 228, 0.5);
+  --palette-rgba-5-150-105-0-8: rgba(5, 150, 105, 0.8);
+  --palette-rgba-6-95-70-0-22: rgba(6, 95, 70, 0.22);
+  --palette-rgba-154-52-18-0-72: rgba(154, 52, 18, 0.72);
+  --palette-rgba-245-158-11-0-62: rgba(245, 158, 11, 0.62);
+  --palette-rgba-253-224-71-0-5: rgba(253, 224, 71, 0.5);
+  --palette-rgba-180-83-9-0-8: rgba(180, 83, 9, 0.8);
+  --palette-rgba-180-83-9-0-22: rgba(180, 83, 9, 0.22);
+  --palette-rgba-88-28-135-0-74: rgba(88, 28, 135, 0.74);
+  --palette-rgba-168-85-247-0-65: rgba(168, 85, 247, 0.65);
+  --palette-rgba-216-180-254-0-52: rgba(216, 180, 254, 0.52);
+  --palette-rgba-109-40-217-0-8: rgba(109, 40, 217, 0.8);
+  --palette-rgba-109-40-217-0-22: rgba(109, 40, 217, 0.22);
+  --palette-rgba-131-24-67-0-72: rgba(131, 24, 67, 0.72);
+  --palette-rgba-244-114-182-0-62: rgba(244, 114, 182, 0.62);
+  --palette-rgba-251-207-232-0-48: rgba(251, 207, 232, 0.48);
+  --palette-rgba-190-24-93-0-8: rgba(190, 24, 93, 0.8);
+  --palette-rgba-190-24-93-0-22: rgba(190, 24, 93, 0.22);
+  --palette-rgba-34-197-94-0-18: rgba(34, 197, 94, 0.18);
+  --palette-rgba-59-130-246-0-18: rgba(59, 130, 246, 0.18);
+  --palette-rgba-234-179-8-0-18: rgba(234, 179, 8, 0.18);
+  --palette-rgba-239-68-68-0-15: rgba(239, 68, 68, 0.15);
+  --palette-rgba-59-130-246-0-16: rgba(59, 130, 246, 0.16);
+  --palette-rgba-248-113-113-0-14: rgba(248, 113, 113, 0.14);
+  --palette-rgba-45-212-191-0-13: rgba(45, 212, 191, 0.13);
+  --palette-rgba-168-85-247-0-14: rgba(168, 85, 247, 0.14);
+  --palette-rgba-99-102-241-0-16: rgba(99, 102, 241, 0.16);
+  --palette-rgba-251-146-60-0-14: rgba(251, 146, 60, 0.14);
+  --palette-hex-f6c453: #f6c453;
+  --palette-hex-d87f2a: #d87f2a;
+  --palette-hex-9d3a0c: #9d3a0c;
+  --palette-rgba-255-255-255-0-8: rgba(255, 255, 255, 0.8);
+  --palette-rgba-15-23-42-0-22: rgba(15, 23, 42, 0.22);
+  --palette-rgba-255-255-255-0-42: rgba(255, 255, 255, 0.42);
+  --palette-rgba-248-180-52-0-45: rgba(248, 180, 52, 0.45);
+  --palette-rgba-255-255-255-0-75: rgba(255, 255, 255, 0.75);
+  --palette-rgba-15-23-42-0-2: rgba(15, 23, 42, 0.2);
+  --palette-hex-059669: #059669;
+  --palette-hex-d97706: #d97706;
+  --palette-hex-b91c1c: #b91c1c;
+  --palette-rgba-127-29-29-0-34: rgba(127, 29, 29, 0.34);
+  --palette-rgba-255-255-255-0-4: rgba(255, 255, 255, 0.4);
+  --palette-rgba-148-163-184-0-28: rgba(148, 163, 184, 0.28);
+  --palette-rgba-59-130-246-0-07: rgba(59, 130, 246, 0.07);
+  --palette-rgba-59-130-246-0-2: rgba(59, 130, 246, 0.2);
+  --palette-rgba-148-163-184-0-35: rgba(148, 163, 184, 0.35);
+  --palette-hex-3b82f6: #3b82f6;
+  --palette-hex-1d4ed8: #1d4ed8;
+  --palette-rgba-59-130-246-0-14: rgba(59, 130, 246, 0.14);
+  --palette-rgba-148-163-184-0-45: rgba(148, 163, 184, 0.45);
+  --palette-rgba-255-255-255-0-5: rgba(255, 255, 255, 0.5);
+  --palette-rgba-59-130-246-0-55: rgba(59, 130, 246, 0.55);
+  --palette-rgba-59-130-246-0-08: rgba(59, 130, 246, 0.08);
+  --palette-rgba-59-130-246-0-06: rgba(59, 130, 246, 0.06);
+  --palette-rgba-59-130-246-0-26: rgba(59, 130, 246, 0.26);
+  --palette-rgba-16-185-129-0-05: rgba(16, 185, 129, 0.05);
+  --palette-rgba-16-185-129-0-24: rgba(16, 185, 129, 0.24);
+  --palette-rgba-148-163-184-0-3: rgba(148, 163, 184, 0.3);
+
+  /* The custom editor starts from the base portal palette, independent of
+     whichever preset happens to be selected when the page opens. */
+  --custom-default-bg: #f3f7fb;
+  --custom-default-bg-elevated: #ffffff;
+  --custom-default-bg-muted: #dfeaf5;
+  --custom-default-panel: #edf4ff;
+  --custom-default-border: #d1dce7;
+  --custom-default-text: #1e2a3a;
+  --custom-default-text-soft: #51607a;
+  --custom-default-accent: #1d4ed8;
+  --custom-default-accent-strong: #0f172a;
+
+  /* Preview-only aliases let the theme gallery show each preset without
+     embedding palette values in rendered HTML. */
+  --preview-midnight-text: #1e2a3a;
+  --preview-midnight-accent: #1d4ed8;
+  --preview-midnight-bg: #f3f7fb;
+  --preview-midnight-surface: #ffffff;
+  --preview-forest-text: #17362a;
+  --preview-forest-accent: #166534;
+  --preview-forest-bg: #edf7f2;
+  --preview-forest-surface: #ffffff;
+  --preview-sunset-text: #3b2a1d;
+  --preview-sunset-accent: #c2410c;
+  --preview-sunset-bg: #fff7ed;
+  --preview-sunset-surface: #fffdfb;
+  --preview-access-text: #000000;
+  --preview-access-accent: #facc15;
+  --preview-access-bg: #111111;
+  --preview-access-surface: #f5f5f5;
+}
+
+:root {
+  --bg: #f3f7fb;
+  --bg-elevated: #ffffff;
+  --bg-muted: #dfeaf5;
+  --panel: #edf4ff;
+  --border: #d1dce7;
+  --text: #1e2a3a;
+  --text-soft: #51607a;
+  --accent: #1d4ed8;
+  --accent-strong: #0f172a;
+  --success: #0f766e;
+  --warning: #b45309;
+  --shadow: 0 20px 40px rgba(15, 23, 42, 0.12);
+  --radius: 20px;
+  --role-cyan: #0ea5e9;
+  --role-indigo: #4f46e5;
+  --role-emerald: #10b981;
+  --role-amber: #f59e0b;
+  --role-violet: #8b5cf6;
+  --role-rose: #f43f5e;
+  --role-slate: #64748b;
+  --role-teal: #14b8a6;
+  font-family: Inter, 'Segoe UI', sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.5;
+  font-weight: 400;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:root[data-theme='forest'] {
+  --bg: #edf7f2;
+  --bg-elevated: #ffffff;
+  --bg-muted: #dfeee6;
+  --panel: #edf9f1;
+  --border: #cfe0d4;
+  --text: #17362a;
+  --text-soft: #496b5d;
+  --accent: #166534;
+  --accent-strong: #122b22;
+}
+
+:root[data-theme='sunset'] {
+  --bg: #fff7ed;
+  --bg-elevated: #fffdfb;
+  --bg-muted: #ffe7d4;
+  --panel: #fff4ea;
+  --border: #f3d4b7;
+  --text: #3b2a1d;
+  --text-soft: #7f5a42;
+  --accent: #c2410c;
+  --accent-strong: #3a1a10;
+}
+
+:root[data-theme='access'] {
+  --bg: #000000;
+  --bg-elevated: #111111;
+  --bg-muted: #1d1d1d;
+  --panel: #171717;
+  --border: #2a2a2a;
+  --text: #f5f5f5;
+  --text-soft: #d1d5db;
+  --accent: #facc15;
+  --accent-strong: #ffffff;
+}

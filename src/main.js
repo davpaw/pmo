@@ -1,19 +1,11 @@
+import './tokens.css'
 import './style.css'
 import {
-  SCENARIOS,
-  acceptOfferAndMatriculate,
   applyStudentOverride,
-  confirmAid,
-  getEvents,
-  getRosters,
-  loadScenario,
-  readState as readDemoState,
-  resetScenario,
-  selectRegistrationPlan,
-  startTerm,
-  submitRegistration,
   subscribe as subscribeDemoState,
 } from '@highered/demo-state'
+import { bindDemoControls, renderDemoControls } from './demo-controls.js'
+import { bindModuleScreenMockups, renderModuleScreenMockups } from './module-screen-mockups.js'
 import {
   GRADEBOOK_SOURCE_OPTIONS,
   buildDemoGradeSourceRows,
@@ -3545,16 +3537,20 @@ const buildCatalogSchedulePlanner = (user = {}) => {
   }
 }
 
+const readToken = (name) => getComputedStyle(root).getPropertyValue(name).trim()
+
+// These are read from tokens.css before the initial theme is applied. That
+// keeps the custom editor's reset palette in the same contract as the presets.
 const defaultCustomTheme = {
-  bg: '#f3f7fb',
-  bgElevated: '#ffffff',
-  bgMuted: '#dfeaf5',
-  panel: '#edf4ff',
-  border: '#d1dce7',
-  text: '#1e2a3a',
-  textSoft: '#51607a',
-  accent: '#1d4ed8',
-  accentStrong: '#0f172a',
+  bg: readToken('--custom-default-bg'),
+  bgElevated: readToken('--custom-default-bg-elevated'),
+  bgMuted: readToken('--custom-default-bg-muted'),
+  panel: readToken('--custom-default-panel'),
+  border: readToken('--custom-default-border'),
+  text: readToken('--custom-default-text'),
+  textSoft: readToken('--custom-default-text-soft'),
+  accent: readToken('--custom-default-accent'),
+  accentStrong: readToken('--custom-default-accent-strong'),
 }
 
 const getCustomThemeState = () => {
@@ -3606,28 +3602,7 @@ const resetCustomThemePalette = () => {
   window.localStorage.setItem(STORAGE_KEYS.customTheme, JSON.stringify(defaultCustomTheme))
 }
 
-const THEME_PRESET_GALLERY = [
-  {
-    id: 'midnight',
-    label: 'Midnight',
-    colors: ['#0f172a', '#1d4ed8', '#f3f7fb', '#ffffff'],
-  },
-  {
-    id: 'forest',
-    label: 'Forest',
-    colors: ['#17362a', '#166534', '#edf7f2', '#ffffff'],
-  },
-  {
-    id: 'sunset',
-    label: 'Sunset',
-    colors: ['#3b2a1d', '#c2410c', '#fff7ed', '#fffdfb'],
-  },
-  {
-    id: 'access',
-    label: 'High Contrast',
-    colors: ['#000000', '#facc15', '#111111', '#f5f5f5'],
-  },
-]
+const THEME_PRESET_GALLERY = portalThemes.filter((theme) => theme.value !== 'custom')
 
 const THEME_PREVIEW_SECTIONS = [
   { id: 'overview', label: 'Overview', subtitle: 'Opening portal' },
@@ -3644,91 +3619,6 @@ const scenarioOptions = sampleUsers
   .map((user) => `<option value="${user.id}">${user.persona}</option>`)
   .join('')
 
-
-/**
- * Demo control bar.
- *
- * A demo has to start identically every time and has to be recoverable when
- * something goes sideways mid-story. This gives the driver a scenario picker,
- * the beats of the active narrative as buttons, a reset, and a visible trace of
- * what has happened so the audience can see the hand-off rather than take it on
- * trust.
- */
-const NARRATIVE_B_BEATS = [
-  { id: 'accept', label: '1 · Accept + matriculate', action: (id, name) => acceptOfferAndMatriculate(id, { name }) },
-  { id: 'aid', label: '2 · Aid confirmed', action: (id, name) => confirmAid(id, { name }) },
-  { id: 'plan', label: '3 · Select schedule', action: (id, name) => selectRegistrationPlan(id, 'plan-b', { name }) },
-  { id: 'submit', label: '4 · Submit registration', action: (id, name) => submitRegistration(id, { name, planId: 'plan-b', courses: ['CHEM-201', 'MATH-140'] }) },
-  { id: 'term', label: '5 · Term starts', action: (id, name) => startTerm(id, { name }) },
-]
-
-const renderDemoBar = () => {
-  const demo = readDemoState()
-  const active = SCENARIOS.find((scenario) => scenario.id === demo.scenario) || null
-  const events = getEvents(demo).slice(-4).reverse()
-  const rosters = getRosters(demo)
-  const rosterSummary = Object.entries(rosters)
-    .map(([course, roster]) => `${course}: ${roster.length}`)
-    .join(' · ')
-
-  return `
-    <section class="demo-bar" aria-label="Demo controls">
-      <div class="demo-bar-row">
-        <span class="demo-bar-label">Demo</span>
-        <select data-demo-action="load-scenario" aria-label="Demo scenario">
-          <option value="">No scenario</option>
-          ${SCENARIOS.map((scenario) => `
-            <option value="${scenario.id}" ${demo.scenario === scenario.id ? 'selected' : ''}>${escapeHtml(scenario.label)}</option>
-          `).join('')}
-        </select>
-        <button type="button" class="secondary-button" data-demo-action="reset">Reset</button>
-        ${active ? `<span class="demo-bar-note">${escapeHtml(active.summary)}</span>` : '<span class="demo-bar-note">Pick a narrative to seed a deterministic starting state.</span>'}
-      </div>
-      ${demo.scenario === 'narrative-b' ? `
-        <div class="demo-bar-row demo-bar-beats">
-          ${NARRATIVE_B_BEATS.map((beat) => `
-            <button type="button" class="secondary-button" data-demo-beat="${beat.id}">${escapeHtml(beat.label)}</button>
-          `).join('')}
-        </div>
-      ` : ''}
-      ${events.length ? `
-        <ol class="demo-bar-trace">
-          ${events.map((event) => `<li><code>${escapeHtml(event.type)}</code> ${escapeHtml(event.detail)}</li>`).join('')}
-        </ol>
-      ` : ''}
-      ${rosterSummary ? `<p class="demo-bar-note">Rosters — ${escapeHtml(rosterSummary)}</p>` : ''}
-    </section>
-  `
-}
-
-const bindDemoBar = () => {
-  const student = 'enrollee'
-  const name = 'Mateo Brooks'
-
-  document.querySelector('[data-demo-action="load-scenario"]')?.addEventListener('change', (event) => {
-    const id = event.target.value
-    if (id) {
-      loadScenario(id)
-    } else {
-      resetScenario()
-    }
-    renderApp()
-  })
-
-  document.querySelector('[data-demo-action="reset"]')?.addEventListener('click', () => {
-    resetScenario()
-    renderApp()
-  })
-
-  document.querySelectorAll('[data-demo-beat]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const beat = NARRATIVE_B_BEATS.find((entry) => entry.id === button.dataset.demoBeat)
-      if (!beat) return
-      beat.action(student, name)
-      renderApp()
-    })
-  })
-}
 
 const getCurrentRoute = () => {
   const hash = window.location.hash.replace('#', '').trim()
@@ -11808,7 +11698,7 @@ const renderModule = (route) => {
 
   const customRenderer = item.workspaceVariant ? WORKSPACE_RENDERERS[item.workspaceVariant] : null
   if (customRenderer) {
-    return customRenderer(section, item, user)
+    return `${renderModuleScreenMockups({ section, item, user, escapeHtml })}${customRenderer(section, item, user)}`
   }
 
   const childList = item.children
@@ -11897,6 +11787,8 @@ const renderModule = (route) => {
       <p>${section.summary}</p>
       <div class="object-badge-row">${renderObjectBadges(item.objects)}</div>
     </section>
+
+    ${renderModuleScreenMockups({ section, item, user, escapeHtml })}
 
     <section class="info-grid module-grid">
       <div class="panel">
@@ -12342,7 +12234,7 @@ const renderApp = () => {
 
   app.innerHTML = `
     <div class="portal-shell">
-      ${renderDemoBar()}
+      ${renderDemoControls(escapeHtml)}
       <aside class="sidebar">
         <div class="brand-block">
 <div class="brand-mark">P</div>
@@ -12394,8 +12286,8 @@ const renderApp = () => {
             ${THEME_PRESET_GALLERY.map((preset) => `
               <button type="button" class="theme-preset-button ${root.getAttribute('data-theme') === preset.id ? 'is-selected' : ''}" data-theme-preset="${preset.id}" title="Apply ${preset.label} theme">
                 <span class="theme-preset-label">${preset.label}</span>
-                <span class="theme-preset-swatches" aria-hidden="true">
-                  ${preset.colors.map((color) => `<span style="background:${color}"></span>`).join('')}
+                <span class="theme-preset-swatches" data-theme-preview="${preset.value}" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span>
                 </span>
               </button>
             `).join('')}
@@ -13915,7 +13807,8 @@ const renderApp = () => {
     })
   })
 
-  bindDemoBar()
+  bindDemoControls(renderApp)
+  bindModuleScreenMockups(renderApp)
 }
 
 root.setAttribute('data-theme', window.localStorage.getItem(STORAGE_KEYS.theme) || 'midnight')

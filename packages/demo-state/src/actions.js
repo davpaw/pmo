@@ -29,6 +29,9 @@ export const applyStudentOverride = (student, state = readState()) => {
   if (!override.status && !override.registrationPlanId) return student
   return {
     ...student,
+    // Keep the complete shared payload. `registrationPlanId` is deliberately
+    // outside status: it is an action outcome, not a lifecycle input.
+    ...override,
     status: { ...(student.status || {}), ...(override.status || {}) },
   }
 }

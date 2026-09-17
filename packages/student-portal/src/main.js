@@ -624,7 +624,7 @@ const prioritizeScheduleOptions = (scheduleOptions = [], selectedPlanId = '') =>
     return options
   }
 
-  const selectedIndex = options.findIndex((option) => option.label === selectedPlanId)
+  const selectedIndex = options.findIndex((option) => option.id === selectedPlanId || option.label === selectedPlanId)
   if (selectedIndex <= 0) {
     return options
   }
@@ -1957,9 +1957,10 @@ const renderWidgetContent = ({
 
   if (widgetId === 'registration') {
     const optionCards = mobility.scheduleOptions.slice(0, 2)
-    const selectedPlanId = optionCards.some((option) => option.label === registrationProfile.selectedPlanId)
-      ? registrationProfile.selectedPlanId
-      : (optionCards[0]?.label || '')
+    const sharedPlanId = getStudentOverride(student.id).registrationPlanId
+    const selectedPlan = optionCards.find((option) => option.id === sharedPlanId || option.id === registrationProfile.selectedPlanId || option.label === registrationProfile.selectedPlanId)
+      || optionCards[0]
+    const selectedPlanId = selectedPlan?.label || ''
     const activeHolds = Number(student.status?.activeHolds || 0)
     const waitlistOffers = Number(student.status?.waitlistOffers || 0)
     const waitlistExpiryHours = Number(student.status?.waitlistExpiryHours || 0)

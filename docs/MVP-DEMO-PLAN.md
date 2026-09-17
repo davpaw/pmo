@@ -215,9 +215,31 @@ Remaining, in dependency order:
 1. **Phase 2 — cross-surface state.** Now required rather than optional, because Narrative B depends on the lifecycle stage advancing and the chosen schedule surviving a surface change.
 2. **Phase 3 — the root app's own token migration.** The other three surfaces are done. `src/style.css` still holds ~227 literal colours and its own four theme presets. A ratchet test now prevents that count from growing.
 3. **Phase 4 — split `src/main.js`.** 13.8k lines in one file. No longer urgent for safety (the XSS is closed and 78 routes are covered), but still the main obstacle to changing anything quickly under demo pressure.
-4. **Phase 5 — guided tour** driven by the two beat sheets.
+4. **Phase 5 — guided tour** driven by the two beat sheets. ✅ Built in the
+   root demo bar: restart, direct-beat selection, persona jumps, surface links,
+   visible “you are here” progress, on-screen proof, and presenter notes.
 
-## 8. Narrative B — built and verified
+## 8. Guided beat sheets — built
+
+The root demo bar is now a presenter console rather than a row of opaque
+buttons. Select either narrative to load its deterministic starting state, then
+use the stepper to keep the current beat, proof, speaker note, target surface,
+and persona in view. Surface links open separately so the presenter console
+does not lose its place. Narrative B’s first five controls still execute the
+real shared-state transition; Narrative A is deliberately an investigation
+through existing operational views.
+
+### Narrative A — One hold, five points of view
+
+| Beat | Persona | Surface | On-screen proof |
+| --- | --- | --- | --- |
+| 1. Student impact | Mateo | Student portal | Blocking registration hold, owner, and next step |
+| 2. Rule context | Mateo | Opening portal · Finances | Aid eligibility explains why the hold fired |
+| 3. Source provenance | Registrar operations | File ingestion manager | Governed registrar-status intake trace |
+| 4. Guard rail | Ariana | Opening portal · Registration | Work-study learner and staff roles remain appropriately constrained |
+| 5. Institutional outcome | Marcus | Opening portal · Compliance | Resolution is visible at governance scope without student-only detail |
+
+### Narrative B — Enroll, register, go to class
 
 Every beat is a real state transition through the existing lifecycle contract, verified end to end in a browser across two surfaces at once.
 

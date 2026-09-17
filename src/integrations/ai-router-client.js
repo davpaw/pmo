@@ -314,6 +314,7 @@ const getScheduleBlueprints = (user = {}) => {
 
   return [
     {
+      id: 'plan-a',
       label: 'Schedule A',
       fit: 'Best-fit plan',
       classes: [
@@ -328,6 +329,7 @@ const getScheduleBlueprints = (user = {}) => {
       preferenceStrength: 'Strongest major sequencing and preferred instructor match',
     },
     {
+      id: 'plan-b',
       label: 'Schedule B',
       fit: 'Balanced fit',
       classes: [
@@ -342,6 +344,7 @@ const getScheduleBlueprints = (user = {}) => {
       preferenceStrength: 'Covers the same academic progress target as Schedule A',
     },
     {
+      id: 'plan-c',
       label: 'Schedule C',
       fit: 'Safety fit',
       classes: [
