@@ -147,6 +147,10 @@
   --preview-midnight-accent: #1d4ed8;
   --preview-midnight-bg: #f3f7fb;
   --preview-midnight-surface: #ffffff;
+  --preview-busmap-text: #f1f7ff;
+  --preview-busmap-accent: #38bdf8;
+  --preview-busmap-bg: #071728;
+  --preview-busmap-surface: #0d2238;
   --preview-forest-text: #17362a;
   --preview-forest-accent: #166534;
   --preview-forest-bg: #edf7f2;
@@ -183,6 +187,8 @@
   --role-rose: #f43f5e;
   --role-slate: #64748b;
   --role-teal: #14b8a6;
+  --portal-background: linear-gradient(180deg, var(--bg) 0%, var(--bg-muted) 100%);
+  --portal-background-size: auto;
   font-family: Inter, 'Segoe UI', sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -192,6 +198,25 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* BusMap — a night transit map: dark stations, bright route lines, and a
+   restrained grid that makes the entire shell feel like an operational map. */
+:root[data-theme='busmap'] {
+  color-scheme: dark;
+  --bg: #071728;
+  --bg-elevated: #0d2238;
+  --bg-muted: #102c45;
+  --panel: #102940;
+  --border: #284b68;
+  --text: #f1f7ff;
+  --text-soft: #b3c8db;
+  --accent: #38bdf8;
+  --accent-strong: #e0f2fe;
+  --success: #2dd4bf;
+  --warning: #fbbf24;
+  --portal-background: linear-gradient(color-mix(in srgb, var(--accent) 10%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--accent) 10%, transparent) 1px, transparent 1px), linear-gradient(180deg, var(--bg) 0%, var(--bg-muted) 100%);
+  --portal-background-size: 26px 26px, 26px 26px, auto;
 }
 
 :root[data-theme='forest'] {

@@ -28,7 +28,8 @@ select {
   display: grid;
   grid-template-columns: 340px 1fr;
   min-height: 100vh;
-  background: linear-gradient(180deg, var(--bg) 0%, var(--bg-muted) 100%);
+  background: var(--portal-background);
+  background-size: var(--portal-background-size);
 }
 
 .sidebar {
@@ -178,6 +179,13 @@ select {
   --theme-preview-accent: var(--preview-midnight-accent);
   --theme-preview-bg: var(--preview-midnight-bg);
   --theme-preview-surface: var(--preview-midnight-surface);
+}
+
+.theme-preset-swatches[data-theme-preview='busmap'] {
+  --theme-preview-text: var(--preview-busmap-text);
+  --theme-preview-accent: var(--preview-busmap-accent);
+  --theme-preview-bg: var(--preview-busmap-bg);
+  --theme-preview-surface: var(--preview-busmap-surface);
 }
 
 .theme-preset-swatches[data-theme-preview='forest'] {
