@@ -2463,6 +2463,201 @@ select {
   color: var(--text-soft);
 }
 
+.recruitment-funnel {
+  display: grid;
+  gap: 18px;
+  border-top: 4px solid var(--success);
+}
+
+.recruitment-funnel-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.recruitment-funnel-tabs button {
+  display: grid;
+  gap: 4px;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--palette-rgba-15-23-42-0-02);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.recruitment-funnel-tabs small,
+.recruitment-funnel-stages small,
+.recruitment-source-health small,
+.recruitment-exception-list small,
+.recruitment-api-list small {
+  color: var(--text-soft);
+}
+
+.recruitment-funnel-tabs button.is-active {
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 10%, var(--bg-elevated));
+}
+
+.recruitment-funnel-window,
+.recruitment-source-health,
+.recruitment-exception-list,
+.recruitment-api-list {
+  display: grid;
+  gap: 12px;
+}
+
+.recruitment-funnel-stages {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.recruitment-funnel-stages article {
+  display: grid;
+  gap: 5px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.recruitment-funnel-stages strong {
+  color: var(--success);
+  font-size: 1.45rem;
+}
+
+.recruitment-funnel-stages span {
+  font-weight: 700;
+}
+
+.recruitment-funnel-focus,
+.recruitment-api-intro {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--success) 9%, var(--panel));
+}
+
+.recruitment-funnel-focus h4,
+.recruitment-funnel-focus p,
+.recruitment-api-intro h4,
+.recruitment-api-intro p {
+  margin-top: 0;
+}
+
+.recruitment-funnel-focus p:last-child,
+.recruitment-api-intro p:last-child,
+.recruitment-source-health p,
+.recruitment-exception-list p,
+.recruitment-api-list p {
+  margin-bottom: 0;
+  color: var(--text-soft);
+}
+
+.recruitment-funnel-promise,
+.recruitment-api-query {
+  display: flex;
+  gap: 10px;
+  padding: 13px 15px;
+  border-left: 3px solid var(--success);
+  border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--success) 7%, var(--panel));
+}
+
+.recruitment-funnel-promise span,
+.recruitment-api-query span {
+  color: var(--text-soft);
+}
+
+.recruitment-source-health article,
+.recruitment-exception-list article {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.9fr) minmax(0, 1.2fr) minmax(120px, 0.5fr);
+  align-items: center;
+  gap: 12px;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--bg-elevated);
+}
+
+.recruitment-source-health article > div,
+.recruitment-exception-list article > div {
+  display: grid;
+  gap: 3px;
+}
+
+.recruitment-source-health em,
+.recruitment-exception-list em {
+  color: var(--success);
+  font-size: 0.8rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.recruitment-source-health em.is-warning {
+  color: var(--warning);
+}
+
+.recruitment-exception-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.recruitment-exception-head h4 {
+  margin: 0;
+}
+
+.recruitment-exception-head > span {
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--warning);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.recruitment-api-list article {
+  display: grid;
+  gap: 7px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.recruitment-api-list p {
+  margin-top: 0;
+}
+
+.recruitment-api-path {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.recruitment-api-path span {
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--success) 13%, var(--panel));
+  color: var(--success);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.recruitment-api-path code {
+  overflow-wrap: anywhere;
+  color: var(--accent-strong);
+}
+
 .registration-request-board {
   display: grid;
   gap: 16px;
@@ -2680,6 +2875,8 @@ select {
   .registration-studio-operations,
   .registration-studio-explore-grid,
   .finance-studio-tabs,
+  .recruitment-funnel-tabs,
+  .recruitment-funnel-stages,
   .registration-request-steps {
     grid-template-columns: 1fr 1fr;
   }
@@ -2714,6 +2911,11 @@ select {
   .finance-studio-next,
   .finance-studio-exception-head,
   .finance-studio-promise,
+  .recruitment-funnel-focus,
+  .recruitment-api-intro,
+  .recruitment-funnel-promise,
+  .recruitment-api-query,
+  .recruitment-exception-head,
   .registration-schedule-lens-head,
   .registration-assigned-note,
   .registration-request-results article,
@@ -2730,7 +2932,9 @@ select {
   }
 
   .finance-studio-timeline article,
-  .finance-studio-exceptions article {
+  .finance-studio-exceptions article,
+  .recruitment-source-health article,
+  .recruitment-exception-list article {
     grid-template-columns: 1fr;
   }
 }

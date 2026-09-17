@@ -13,6 +13,7 @@ import { normalizeCatalogMarketplaceState, renderCatalogMarketplace } from './ca
 import { renderRegistrationStudio } from './registration-studio.js'
 import { renderRegistrationRequestBoard } from './registration-request-board.js'
 import { bindFinanceStudio, renderFinanceStudio } from './finance-studio.js'
+import { bindRecruitmentFunnel, renderRecruitmentFunnel } from './recruitment-funnel.js'
 import {
   GRADEBOOK_SOURCE_OPTIONS,
   buildDemoGradeSourceRows,
@@ -5969,6 +5970,7 @@ const renderInstitutionDomain = (section, user) => {
 
 const renderAdmissionsWorkspace = (section, item, user) => {
   const activeRoles = getActiveRolesLabel(user)
+  const recruitmentFunnelHtml = renderRecruitmentFunnel({ escapeHtml })
 
   const pipelineHtml = renderMetricCards(
     admissionsWorkspaceModel.pipelineStages.map((stage) => ({
@@ -6055,6 +6057,8 @@ const renderAdmissionsWorkspace = (section, item, user) => {
     <section class="admissions-stage-grid">
       ${pipelineHtml}
     </section>
+
+    ${recruitmentFunnelHtml}
 
     <section class="info-grid module-grid">
       <div class="panel admissions-panel-block">
@@ -13981,6 +13985,7 @@ const renderApp = () => {
   bindDemoControls(renderApp)
   bindModuleScreenMockups(renderApp)
   bindFinanceStudio(renderApp)
+  bindRecruitmentFunnel(renderApp)
 }
 
 const initialTheme = window.localStorage.getItem(STORAGE_KEYS.theme) || 'midnight'
