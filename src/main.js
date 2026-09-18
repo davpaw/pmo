@@ -17,6 +17,8 @@ import { bindRecruitmentFunnel, renderRecruitmentFunnel } from './recruitment-fu
 import { bindAcceptanceStudio, renderAcceptanceStudio } from './enrollment-acceptance-studio.js'
 import { bindRecruitmentGeoStudio, renderRecruitmentGeoStudio } from './recruitment-geo-studio.js'
 import { bindApplicationStatusCohorts, renderApplicationStatusCohorts } from './application-status-cohorts.js'
+import { bindHousingMatchStudio, renderHousingMatchStudio } from './housing-match-studio.js'
+import { bindHousingNotificationDesigner, renderHousingNotificationDesigner } from './housing-notification-designer.js'
 import {
   GRADEBOOK_SOURCE_OPTIONS,
   buildDemoGradeSourceRows,
@@ -10142,6 +10144,8 @@ const renderSafetyWorkspace = (section, item, user) => {
 
 const renderDormWorkspace = (section, item, user) => {
   const activeRoles = getActiveRolesLabel(user)
+  const housingMatchStudioHtml = renderHousingMatchStudio({ escapeHtml })
+  const housingNotificationDesignerHtml = renderHousingNotificationDesigner({ escapeHtml })
   const summaryHtml = renderMetricCards(dormWorkspaceModel.housingSummary, 'dorm-summary-card', 'dorm-summary-label')
   const queueHtml = renderListItems(dormWorkspaceModel.housingQueues)
   const signalHtml = renderPillRow(dormWorkspaceModel.housingSignals)
@@ -10181,6 +10185,10 @@ const renderDormWorkspace = (section, item, user) => {
     <section class="dorm-summary-grid">
       ${summaryHtml}
     </section>
+
+    ${housingMatchStudioHtml}
+
+    ${housingNotificationDesignerHtml}
 
     <section class="info-grid module-grid">
       <div class="panel dorm-panel-block">
@@ -14001,6 +14009,8 @@ const renderApp = () => {
   bindAcceptanceStudio(renderApp)
   bindRecruitmentGeoStudio(renderApp)
   bindApplicationStatusCohorts(renderApp)
+  bindHousingMatchStudio(renderApp)
+  bindHousingNotificationDesigner(renderApp)
 }
 
 const initialTheme = window.localStorage.getItem(STORAGE_KEYS.theme) || 'midnight'
