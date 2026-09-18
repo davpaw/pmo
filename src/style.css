@@ -5533,6 +5533,301 @@ select {
   }
 }
 
+.dining-plan-studio {
+  display: grid;
+  gap: 18px;
+  margin-bottom: 20px;
+  border-top: 4px solid var(--success);
+}
+
+.dining-plan-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.dining-plan-tabs button {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--palette-rgba-15-23-42-0-02);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.dining-plan-tabs small,
+.dining-plan-cards p,
+.dining-balance-hero p,
+.dining-balance-cards small {
+  color: var(--text-soft);
+}
+
+.dining-plan-tabs button.is-active {
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 10%, var(--bg-elevated));
+}
+
+.dining-plan-window {
+  display: grid;
+  gap: 13px;
+}
+
+.dining-plan-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dining-plan-cards article {
+  display: grid;
+  align-content: start;
+  gap: 11px;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--bg-elevated);
+}
+
+.dining-plan-cards article.is-selected {
+  border-color: var(--success);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--success) 22%, var(--palette-transparent));
+}
+
+.dining-plan-cards h4,
+.dining-plan-cards p {
+  margin-top: 0;
+}
+
+.dining-plan-cards p:last-child {
+  margin-bottom: 0;
+}
+
+.dining-plan-cards dl {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+}
+
+.dining-plan-cards dl div {
+  display: grid;
+  gap: 2px;
+}
+
+.dining-plan-cards dt {
+  color: var(--text-soft);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.dining-plan-cards dd {
+  margin: 0;
+}
+
+.dining-plan-cards .secondary-button {
+  justify-self: start;
+}
+
+.dining-plan-next,
+.dining-balance-hero,
+.dining-accommodation-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--success) 9%, var(--panel));
+}
+
+.dining-plan-next h4,
+.dining-plan-next p,
+.dining-balance-hero h4,
+.dining-balance-hero p,
+.dining-accommodation-hero h4,
+.dining-accommodation-hero p {
+  margin-top: 0;
+}
+
+.dining-plan-next p:last-child,
+.dining-balance-hero p:last-child,
+.dining-accommodation-hero p:last-child {
+  margin-bottom: 0;
+  color: var(--text-soft);
+}
+
+.dining-balance-hero > span {
+  flex: none;
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--success);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.dining-balance-cards,
+.dining-accommodation-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dining-balance-cards article,
+.dining-accommodation-steps article {
+  display: grid;
+  gap: 5px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.dining-balance-cards strong {
+  color: var(--success);
+  font-size: 1.35rem;
+}
+
+.dining-accommodation-steps span {
+  color: var(--text-soft);
+}
+
+.dining-balance-actions {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-elevated);
+}
+
+.dining-balance-actions span {
+  color: var(--text-soft);
+  font-size: 0.82rem;
+}
+
+.dining-location-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.dining-location-head h4 {
+  margin: 0;
+}
+
+.dining-location-head > span {
+  color: var(--text-soft);
+  font-size: 0.82rem;
+}
+
+.dining-location-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dining-location-grid article {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.dining-location-grid h4,
+.dining-location-grid p {
+  margin-top: 0;
+}
+
+.dining-location-grid p:last-child {
+  margin-bottom: 0;
+  color: var(--text-soft);
+}
+
+.dining-location-grid dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 0;
+}
+
+.dining-location-grid dl div {
+  display: grid;
+  gap: 2px;
+}
+
+.dining-location-grid dt {
+  color: var(--text-soft);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.dining-location-grid dd {
+  margin: 0;
+  font-size: 0.86rem;
+}
+
+.dining-accommodation-note,
+.dining-accommodation-api {
+  display: flex;
+  gap: 10px;
+  padding: 13px 15px;
+  border-left: 3px solid var(--success);
+  border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--success) 7%, var(--panel));
+}
+
+.dining-accommodation-note span,
+.dining-accommodation-api span {
+  color: var(--text-soft);
+}
+
+.dining-accommodation-api code {
+  overflow-wrap: anywhere;
+  color: var(--accent-strong);
+}
+
+@media (max-width: 860px) {
+  .dining-plan-cards,
+  .dining-balance-cards,
+  .dining-accommodation-steps,
+  .dining-location-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .dining-plan-tabs,
+  .dining-plan-cards,
+  .dining-balance-cards,
+  .dining-accommodation-steps,
+  .dining-location-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dining-plan-next,
+  .dining-balance-hero,
+  .dining-accommodation-hero,
+  .dining-balance-actions,
+  .dining-accommodation-note,
+  .dining-accommodation-api {
+    flex-direction: column;
+  }
+
+  .dining-location-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
 .food-hero {
   margin-bottom: 18px;
 }
