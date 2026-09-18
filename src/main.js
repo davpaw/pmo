@@ -16,6 +16,7 @@ import { bindFinanceStudio, renderFinanceStudio } from './finance-studio.js'
 import { bindRecruitmentFunnel, renderRecruitmentFunnel } from './recruitment-funnel.js'
 import { bindAcceptanceStudio, renderAcceptanceStudio } from './enrollment-acceptance-studio.js'
 import { bindRecruitmentGeoStudio, renderRecruitmentGeoStudio } from './recruitment-geo-studio.js'
+import { bindApplicationStatusCohorts, renderApplicationStatusCohorts } from './application-status-cohorts.js'
 import {
   GRADEBOOK_SOURCE_OPTIONS,
   buildDemoGradeSourceRows,
@@ -5973,6 +5974,7 @@ const renderInstitutionDomain = (section, user) => {
 const renderAdmissionsWorkspace = (section, item, user) => {
   const activeRoles = getActiveRolesLabel(user)
   const recruitmentFunnelHtml = renderRecruitmentFunnel({ escapeHtml })
+  const applicationStatusCohortsHtml = renderApplicationStatusCohorts({ escapeHtml })
 
   const pipelineHtml = renderMetricCards(
     admissionsWorkspaceModel.pipelineStages.map((stage) => ({
@@ -6061,6 +6063,8 @@ const renderAdmissionsWorkspace = (section, item, user) => {
     </section>
 
     ${recruitmentFunnelHtml}
+
+    ${applicationStatusCohortsHtml}
 
     <section class="info-grid module-grid">
       <div class="panel admissions-panel-block">
@@ -13996,6 +14000,7 @@ const renderApp = () => {
   bindRecruitmentFunnel(renderApp)
   bindAcceptanceStudio(renderApp)
   bindRecruitmentGeoStudio(renderApp)
+  bindApplicationStatusCohorts(renderApp)
 }
 
 const initialTheme = window.localStorage.getItem(STORAGE_KEYS.theme) || 'midnight'
