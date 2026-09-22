@@ -9,11 +9,27 @@ Every record carries `source.provider`, `source.source_record_id`, and `source.r
 
 These feeds must not carry student identity, balances, purchase history, accommodation cases, diagnoses, or other health information. Allergen and dietary labels are provider-supplied informational data, not a safety guarantee or an accommodation decision.
 
-Supported operations:
+The demo server implements the following versioned operations as an in-memory
+reference service. Production adapters should replace the demo header identity
+with the institution's authentication and authorization layer.
 
 ```text
 POST /v1/dining/imports/locations
 POST /v1/dining/imports/menus
+POST /v1/dining/imports/{import_id}/publish
 GET  /v1/dining/locations?freshness=true
 GET  /v1/dining/menus?location_id={id}&service_date={date}
+GET  /v1/dining/import-exceptions
 ```
+
+All routes require an authenticated subject. `POST` import routes require
+`highered:workspace:food-plans:write`; publishing also requires step-up
+verification. Catalog queries require
+`highered:workspace:food-plans:read`. The demo expresses those claims through
+`X-HigherEd-Demo-Subject`, `X-HigherEd-Scopes`, and
+`X-HigherEd-Step-Up: true` headers, solely to make the API boundary executable;
+it is not production authentication.
+
+An import is validated and staged first. A stale or malformed feed cannot
+publish. Published catalog reads deliberately remove provider source metadata
+and never return student data.

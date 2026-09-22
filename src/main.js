@@ -20,6 +20,7 @@ import { bindApplicationStatusCohorts, renderApplicationStatusCohorts } from './
 import { bindHousingMatchStudio, renderHousingMatchStudio } from './housing-match-studio.js'
 import { bindHousingNotificationDesigner, renderHousingNotificationDesigner } from './housing-notification-designer.js'
 import { bindDiningPlanStudio, renderDiningPlanStudio } from './dining-plan-studio.js'
+import { bindDiningOperationsStudio, renderDiningOperationsStudio } from './dining-operations-studio.js'
 import {
   GRADEBOOK_SOURCE_OPTIONS,
   buildDemoGradeSourceRows,
@@ -10266,6 +10267,7 @@ const renderDormWorkspace = (section, item, user) => {
 const renderFoodPlanWorkspace = (section, item, user) => {
   const activeRoles = getActiveRolesLabel(user)
   const diningPlanStudioHtml = renderDiningPlanStudio({ escapeHtml })
+  const diningOperationsStudioHtml = renderDiningOperationsStudio({ escapeHtml })
   const summaryHtml = renderMetricCards(foodPlanWorkspaceModel.mealSummary, 'food-summary-card', 'food-summary-label')
   const planHtml = renderPillRow(foodPlanWorkspaceModel.planTypes)
   const signalHtml = renderPillRow(foodPlanWorkspaceModel.serviceSignals)
@@ -10292,6 +10294,8 @@ const renderFoodPlanWorkspace = (section, item, user) => {
     </section>
 
     ${diningPlanStudioHtml}
+
+    ${diningOperationsStudioHtml}
 
     <section class="info-grid module-grid">
       <div class="panel food-panel-block">
@@ -14016,6 +14020,7 @@ const renderApp = () => {
   bindHousingMatchStudio(renderApp)
   bindHousingNotificationDesigner(renderApp)
   bindDiningPlanStudio(renderApp)
+  bindDiningOperationsStudio(renderApp)
 }
 
 const initialTheme = window.localStorage.getItem(STORAGE_KEYS.theme) || 'midnight'

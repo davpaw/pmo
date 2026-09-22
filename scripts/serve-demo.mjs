@@ -20,6 +20,7 @@ import { createServer } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
 import { join, extname, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createDiningCatalogService, handleDiningCatalogRequest } from '../src/services/dining-catalog-service.js'
 
 const REPO = fileURLToPath(new URL('..', import.meta.url))
 
@@ -49,6 +50,33 @@ const MIME = {
   '.pdf': 'application/pdf',
   '.csv': 'text/csv; charset=utf-8',
   '.tsv': 'text/tab-separated-values; charset=utf-8',
+}
+
+// The demo server intentionally owns no production identity provider. These
+// explicit headers make its authorization boundary visible while keeping the
+// framework-neutral Dining service independently testable.
+const diningCatalogService = createDiningCatalogService()
+const readJsonBody = async (request) => {
+  if (!['POST', 'PUT', 'PATCH'].includes(request.method || '')) return undefined
+  let raw = ''
+  for await (const chunk of request) {
+    raw += chunk
+    if (raw.length > 1_000_000) throw new Error('Request body exceeds 1 MB.')
+  }
+  if (!raw.trim()) return undefined
+  try { return JSON.parse(raw) } catch { throw new Error('Request body must be valid JSON.') }
+}
+
+const diningRequestContext = (headers) => ({
+  subjectId: String(headers['x-highered-demo-subject'] || ''),
+  authenticated: Boolean(String(headers['x-highered-demo-subject'] || '').trim()),
+  scopes: String(headers['x-highered-scopes'] || '').split(',').map((scope) => scope.trim()).filter(Boolean),
+  stepUpVerified: String(headers['x-highered-step-up'] || '').toLowerCase() === 'true',
+})
+
+const sendJson = (response, status, body) => {
+  response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+  response.end(JSON.stringify(body, null, 2))
 }
 
 const portFromArgv = () => {
@@ -91,6 +119,22 @@ const resolveFile = async (pathname) => {
 
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost')
+  if (url.pathname.startsWith('/v1/dining/')) {
+    try {
+      const result = handleDiningCatalogRequest({
+        service: diningCatalogService,
+        method: request.method || 'GET',
+        pathname: url.pathname,
+        query: Object.fromEntries(url.searchParams),
+        body: await readJsonBody(request),
+        context: diningRequestContext(request.headers),
+      })
+      sendJson(response, result.status, result.body)
+    } catch (error) {
+      sendJson(response, 400, { code: 'DINING_REQUEST_INVALID', message: error instanceof Error ? error.message : 'Dining request could not be processed.' })
+    }
+    return
+  }
   const file = await resolveFile(decodeURIComponent(url.pathname))
 
   if (!file) {

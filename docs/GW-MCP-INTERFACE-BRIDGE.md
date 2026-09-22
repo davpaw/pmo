@@ -10,4 +10,6 @@ Every web, SMS, voice, email, agent-console, or accessibility-device turn follow
 4. Return an answer with citations, next action, and authorization trace.
 5. For changes, prepare a proposal first; validate and execute only through the owning service with step-up authentication and audit evidence.
 
-The initial contract is in [gw-mcp.js](../src/contracts/gw-mcp.js). It defines `answer`, `propose_action`, `execute_action`, and notification-subscription tools for every published workspace. A concrete GW MCP endpoint has not been configured in this repository; the contract is intentionally adapter-ready rather than a simulated external integration.
+The initial contract is in [gw-mcp.js](../src/contracts/gw-mcp.js). It defines `answer`, `propose_action`, `execute_action`, and notification-subscription tools for every published workspace. Dining adds catalog-specific definitions in [dining-mcp.js](../src/contracts/dining-mcp.js): `highered.dining.find_service`, `highered.dining.get_menu`, and the operator-only `highered.dining.get_import_exceptions`. They query the same published Dining Catalog API, not an LLM memory or an incoming provider payload.
+
+A concrete external GW MCP endpoint has not been configured in this repository. The dining adapter is executable and authorization-gated, ready for a gateway host to register; it is not a claim of a deployed third-party MCP server.
