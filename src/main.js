@@ -10,6 +10,7 @@ import {
 import { bindDemoControls, renderDemoControls } from './demo-controls.js'
 import { bindModuleScreenMockups, renderModuleScreenMockups } from './module-screen-mockups.js'
 import { normalizeCatalogMarketplaceState, renderCatalogMarketplace } from './catalog-marketplace.js'
+import { discoverCatalogKnowledge, getQueryCatalogRuntimeConfig, searchCatalogKnowledge } from './services/query-catalog-service.js'
 import { bindFinanceStudio, renderFinanceStudio } from './finance-studio.js'
 import { bindRecruitmentFunnel, renderRecruitmentFunnel } from './recruitment-funnel.js'
 import { bindAcceptanceStudio, renderAcceptanceStudio } from './enrollment-acceptance-studio.js'
@@ -3398,6 +3399,8 @@ const readCatalogWorkbenchOverrides = () => {
 }
 
 let catalogWorkbenchOverrides = readCatalogWorkbenchOverrides()
+let catalogQueryStates = {}
+let catalogQueryRequestSequence = 0
 
 const writeCatalogWorkbenchOverrides = () => {
   window.localStorage.setItem(STORAGE_KEYS.catalogWorkbench, JSON.stringify(catalogWorkbenchOverrides))
@@ -3460,6 +3463,41 @@ const resetCatalogWorkbenchOverride = (userId) => {
     Object.entries(catalogWorkbenchOverrides).filter(([key]) => key !== userId),
   )
   writeCatalogWorkbenchOverrides()
+}
+
+const getCatalogQueryState = (userId) => catalogQueryStates[userId] || {
+  status: 'idle',
+  results: [],
+  documents: 0,
+  error: null,
+  query: '',
+}
+
+const setCatalogQueryState = (userId, state) => {
+  catalogQueryStates = { ...catalogQueryStates, [userId]: state }
+}
+
+const runCatalogQuery = async (user) => {
+  const query = getCatalogWorkbenchState(user.id, user).queryText
+  const config = getQueryCatalogRuntimeConfig()
+  const requestId = ++catalogQueryRequestSequence
+  setCatalogQueryState(user.id, { ...getCatalogQueryState(user.id), status: 'loading', error: null, query })
+  renderApp()
+  try {
+    const documents = await discoverCatalogKnowledge({ config })
+    const results = await searchCatalogKnowledge(query, {
+      config,
+      documentIds: documents.map((document) => document.id),
+    })
+    if (requestId !== catalogQueryRequestSequence) return
+    setCatalogQueryState(user.id, { status: 'success', results, documents: documents.length, error: null, query })
+  } catch (error) {
+    if (requestId !== catalogQueryRequestSequence) return
+    setCatalogQueryState(user.id, {
+      ...getCatalogQueryState(user.id), status: 'error', results: [], error: error.message || 'Catalog retrieval failed.', query,
+    })
+  }
+  renderApp()
 }
 
 const tokenizeCatalogText = (value = '') => {
@@ -9063,6 +9101,25 @@ const renderAcademicsWorkspace = (section, item, user) => {
   })
   const catalogWorkbenchState = getCatalogWorkbenchState(user.id, user)
   const catalogWorkbenchAnswer = buildCatalogRagAnswer(user, catalogWorkbenchState)
+  const catalogQueryConfig = getQueryCatalogRuntimeConfig()
+  const catalogQueryState = getCatalogQueryState(user.id)
+  const liveCatalogResults = catalogQueryState.status === 'success' ? catalogQueryState.results : []
+  const hasLiveCatalogResponse = catalogQueryState.status === 'success'
+  const catalogEvidenceStatus = catalogQueryState.status === 'loading'
+    ? 'Query is retrieving authorized catalog evidence…'
+    : catalogQueryState.status === 'error'
+      ? catalogQueryState.error
+      : hasLiveCatalogResponse
+        ? `Query returned ${liveCatalogResults.length} cited passage${liveCatalogResults.length === 1 ? '' : 's'} from ${catalogQueryState.documents} catalog document${catalogQueryState.documents === 1 ? '' : 's'}.`
+        : catalogQueryConfig.configured
+          ? 'Ready to retrieve evidence from the Query catalog service.'
+          : 'Demo evidence is shown until VITE_QUERY_SERVICE_URL is configured.'
+  const catalogAnswerView = hasLiveCatalogResponse ? {
+    answer: `Query found ${liveCatalogResults.length} catalog source${liveCatalogResults.length === 1 ? '' : 's'} for “${catalogQueryState.query}”.`,
+    recommendation: 'Review the cited source passages below. Catalog discovery does not confirm a section, seat, registration eligibility, or a final degree-audit result.',
+    matchedCourses: [],
+    ruleMatches: liveCatalogResults.flatMap((result) => result.matchedTokens || []).slice(0, 4),
+  } : catalogWorkbenchAnswer
   const catalogSchedulePlanner = buildCatalogSchedulePlanner(user)
   const catalogRoleOptionsHtml = Object.entries(pointOfViewCatalog)
     .map(
@@ -9078,21 +9135,27 @@ const renderAcademicsWorkspace = (section, item, user) => {
       `,
     )
     .join('')
-  const catalogRagCitationCardsHtml = catalogWorkbenchAnswer.topDocs
+  const catalogRagCitationCardsHtml = (hasLiveCatalogResponse ? liveCatalogResults.map((result) => ({
+    title: result.docTitle || result.docId || 'Catalog source',
+    kind: result.reference || result.sourceLabel || 'Source passage',
+    summary: String(result.text || 'No preview returned.').slice(0, 700),
+    citation: `${result.docId || 'catalog'} · v${result.version || 'current'}`,
+    detail: result.matchedTokens?.length ? `Matched: ${result.matchedTokens.join(', ')}` : 'Retrieved by Query catalog search.',
+  })) : catalogWorkbenchAnswer.topDocs)
     .map(
       (doc) => `
         <article class="catalog-card catalog-rag-citation-card">
           <div class="object-card-top">
-            <h4>${doc.title}</h4>
-            <span>${doc.kind}</span>
+            <h4>${escapeHtml(doc.title)}</h4>
+            <span>${escapeHtml(doc.kind)}</span>
           </div>
-          <p>${doc.summary}</p>
-          <p><strong>Citation</strong> ${doc.citation}</p>
-          <p>${doc.detail}</p>
+          <p>${escapeHtml(doc.summary)}</p>
+          <p><strong>Citation</strong> ${escapeHtml(doc.citation)}</p>
+          <p>${escapeHtml(doc.detail)}</p>
         </article>
       `,
     )
-    .join('')
+    .join('') || '<p>No catalog passages matched this question. Try a course code, subject, or topic.</p>'
   const catalogScheduleAttemptsHtml = catalogSchedulePlanner.scheduleOptions
     .map(
       (schedule) => `
@@ -9347,25 +9410,27 @@ const renderAcademicsWorkspace = (section, item, user) => {
       </div>
       <div class="catalog-rag-prompt-row">
         ${catalogPromptButtonsHtml}
+        <button type="button" class="primary-button" data-submit-catalog-query ${catalogQueryState.status === 'loading' ? 'disabled' : ''}>${catalogQueryState.status === 'loading' ? 'Searching Query…' : 'Search Query catalog'}</button>
         <button type="button" class="secondary-button" data-reset-catalog-rag="${user.id}">Reset query</button>
       </div>
+      <p class="catalog-query-service-status ${catalogQueryState.status === 'error' ? 'is-error' : ''}" role="status">${escapeHtml(catalogEvidenceStatus)}</p>
       <div class="info-grid module-grid">
         <div class="panel academics-panel-block">
-          <h3>RAG answer</h3>
-          <p>${catalogWorkbenchAnswer.answer}</p>
-          <p>${catalogWorkbenchAnswer.recommendation}</p>
+          <h3>${hasLiveCatalogResponse ? 'Query evidence' : 'Catalog guidance'}</h3>
+          <p>${escapeHtml(catalogAnswerView.answer)}</p>
+          <p>${escapeHtml(catalogAnswerView.recommendation)}</p>
           <div class="catalog-rag-meta">
             ${renderPillRow([
               catalogWorkbenchAnswer.roleProfile.label,
-              catalogWorkbenchAnswer.roleProfile.audience,
-              `${catalogWorkbenchAnswer.matchedCourses.length} course match${catalogWorkbenchAnswer.matchedCourses.length === 1 ? '' : 'es'}`,
-              `${catalogWorkbenchAnswer.ruleMatches.length} rules cited`,
+              hasLiveCatalogResponse ? 'Query REST retrieval' : catalogWorkbenchAnswer.roleProfile.audience,
+              `${catalogAnswerView.matchedCourses.length} course match${catalogAnswerView.matchedCourses.length === 1 ? '' : 'es'}`,
+              `${catalogAnswerView.ruleMatches.length} ${hasLiveCatalogResponse ? 'terms matched' : 'rules cited'}`,
             ])}
           </div>
-          <ul class="policy-list compact-policy-list">${renderListItems(catalogWorkbenchAnswer.ruleMatches)}</ul>
+          <ul class="policy-list compact-policy-list">${renderListItems(catalogAnswerView.ruleMatches)}</ul>
         </div>
         <div class="panel academics-panel-block">
-          <h3>Top citations</h3>
+          <h3>${hasLiveCatalogResponse ? 'Query citations' : 'Demo citations'}</h3>
           <div class="catalog-grid compact-catalog-grid">
             ${catalogRagCitationCardsHtml}
           </div>
@@ -13130,6 +13195,10 @@ const renderApp = () => {
       }, user)
       renderApp()
     })
+  })
+
+  document.querySelectorAll('[data-submit-catalog-query]').forEach((button) => {
+    button.addEventListener('click', () => { runCatalogQuery(user) })
   })
 
   document.querySelectorAll('[data-reset-catalog-rag]').forEach((button) => {

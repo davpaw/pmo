@@ -1728,6 +1728,16 @@ select {
   min-height: 40px;
 }
 
+.catalog-query-service-status {
+  margin: -6px 0 16px;
+  color: var(--text-soft);
+  font-size: 0.9rem;
+}
+
+.catalog-query-service-status.is-error {
+  color: var(--accent-strong);
+}
+
 .catalog-rag-meta {
   margin-top: 8px;
 }

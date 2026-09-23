@@ -141,6 +141,8 @@ To enable live integration paths instead of mock previews, copy `.env.example` t
 
 For AIRouter, set `VITE_AIROUTER_API_BASE_URL` to either the base host (for example `https://airouter-seven.vercel.app`) or the full endpoint (`https://airouter-seven.vercel.app/ai/complete`).
 
+The Academic Catalog workspace can retrieve cited catalog passages through Query's REST-compatible AIRouter interface. Set `VITE_QUERY_SERVICE_URL` to that service host and, when required, `VITE_QUERY_ACCESS_TOKEN`. The UI first calls `GET /documents` to identify active `catalog`-domain documents, then sends the question and those document IDs to `POST /ai/rag-search`. The browser receives only the returned passages and citations, never the full catalog corpus.
+
 ## Start and stop helpers
 
 ```bash
