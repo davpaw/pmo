@@ -1,0 +1,16 @@
+{
+  "name": "@highered/schedule-optimizer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Governed academic schedule optimization, demand forecasting contracts, and approval-only Scheduler handoffs.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false,
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  }
+}
