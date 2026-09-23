@@ -4509,6 +4509,18 @@ const renderListItems = (items = []) => {
 
 const LIFECYCLE_SIMULATION_BLOCKERS = new Set(['Needs review', 'Build next'])
 
+const getLifecycleBlockerPlan = (scenario) => {
+  const requiresDesign = scenario.result === 'Build next'
+  return {
+    ...scenario,
+    action: requiresDesign ? 'Design the missing branch' : 'Review the exception path',
+    owner: requiresDesign ? `${scenario.owner || scenario.stageLabel} workflow owner` : `${scenario.owner || scenario.stageLabel} and policy owner`,
+    gate: requiresDesign
+      ? 'Add the branch, evidence, and recovery outcome; then rerun this scenario.'
+      : 'Confirm the exception owner, notice, recovery timeline, and approval record.',
+  }
+}
+
 const buildLifecycleSimulationDashboard = ({ selectedStages, simulationState }) => {
   const scenarioEntries = selectedStages.flatMap((stage) => {
     return (stage.workflow?.scenarios || []).map((scenario) => ({
@@ -4516,6 +4528,7 @@ const buildLifecycleSimulationDashboard = ({ selectedStages, simulationState }) 
       stageLabel: stage.label,
       workflowLabel: stage.workflow.label,
       module: stage.module,
+      owner: stage.owner,
     }))
   })
   const blockerCount = scenarioEntries.filter((scenario) => LIFECYCLE_SIMULATION_BLOCKERS.has(scenario.result)).length
@@ -4528,6 +4541,9 @@ const buildLifecycleSimulationDashboard = ({ selectedStages, simulationState }) 
   const filteredScenarios = simulationState.filterMode === 'unresolved'
     ? scenarioEntries.filter((scenario) => LIFECYCLE_SIMULATION_BLOCKERS.has(scenario.result))
     : scenarioEntries
+  const blockers = scenarioEntries
+    .filter((scenario) => LIFECYCLE_SIMULATION_BLOCKERS.has(scenario.result))
+    .map(getLifecycleBlockerPlan)
 
   return {
     currentState,
@@ -4536,6 +4552,7 @@ const buildLifecycleSimulationDashboard = ({ selectedStages, simulationState }) 
     scenarioCount: scenarioEntries.length,
     blockerCount,
     alternateCount,
+    blockers,
     filteredScenarios,
     metrics: [
       {
@@ -4549,9 +4566,9 @@ const buildLifecycleSimulationDashboard = ({ selectedStages, simulationState }) 
         note: simulationState.hasSimulated ? `Last run: ${simulationState.lastRunLabel}` : 'Run a full simulation to validate branch coverage.',
       },
       {
-        label: 'Needs work',
+        label: 'Activation blockers',
         value: `${blockerCount}`,
-        note: blockerCount ? 'Blocking branches still need design or sign-off.' : 'No blocking branches remain for this journey.',
+        note: blockerCount ? 'Named branches need a design decision or accountable sign-off.' : 'No blocking branches remain for this journey.',
       },
       {
         label: 'Parent state',
@@ -4561,10 +4578,25 @@ const buildLifecycleSimulationDashboard = ({ selectedStages, simulationState }) 
     ],
     summary: simulationState.hasSimulated
       ? blockerCount
-        ? `${blockerCount} branch ${blockerCount === 1 ? 'still needs' : 'still need'} attention before activation.`
+        ? `${blockerCount} activation blocker${blockerCount === 1 ? ' needs' : 's need'} an accountable next step before activation.`
         : 'All modeled branches passed simulation and are ready for activation.'
       : 'This workflow set is still in draft. Run simulation before making it active.',
   }
+}
+
+const renderLifecycleBlockerCards = (blockers = []) => {
+  if (!blockers.length) {
+    return '<p class="lifecycle-blocker-clear"><strong>Activation gate clear.</strong> No unresolved branch requires design or sign-off.</p>'
+  }
+
+  return `<div class="catalog-grid compact-catalog-grid lifecycle-blocker-grid">${blockers.map((blocker) => `
+    <article class="catalog-card lifecycle-blocker-card simulation-outcome-${slugifyLabel(blocker.result)}">
+      <div class="object-card-top"><h4>${escapeHtml(blocker.label)}</h4><span>${escapeHtml(blocker.result)}</span></div>
+      <p><strong>${escapeHtml(blocker.action)}</strong></p>
+      <p>${escapeHtml(blocker.gate)}</p>
+      <dl><div><dt>Accountable owner</dt><dd>${escapeHtml(blocker.owner)}</dd></div><div><dt>Evidence to resolve</dt><dd>${escapeHtml(blocker.note)}</dd></div></dl>
+    </article>
+  `).join('')}</div>`
 }
 
 const buildLifecycleJourneySummary = (userId, journeyKey) => {
@@ -4659,8 +4691,13 @@ const renderLifecycleChainDashboard = ({ userId }) => {
       </div>
       <div class="catalog-grid compact-catalog-grid lifecycle-phase-grid">${phaseCardsHtml}</div>
       <div class="panel admissions-panel-block">
-        <h3>Highest-priority lifecycle branches</h3>
-        <p>These scenarios summarize what still needs review across the chained journey before the full lifecycle becomes active.</p>
+        <h3>Activation blockers · ${parentSummary.blockerCount}</h3>
+        <p>Each blocker names the branch, accountable owner, and the exact design or sign-off gate. Promotion stays disabled until they are resolved and re-simulated.</p>
+      </div>
+      ${renderLifecycleBlockerCards(parentSummary.blockers)}
+      <div class="panel admissions-panel-block">
+        <h3>Coverage scenarios</h3>
+        <p>Review happy paths and alternate paths separately from the activation gate.</p>
       </div>
       <div class="catalog-grid compact-catalog-grid">${scenarioCardsHtml}</div>
     `,
@@ -4888,6 +4925,11 @@ const renderLifecycleJourney = ({
           <span>${simulationDashboard.alternateCount} alternate branch${simulationDashboard.alternateCount === 1 ? '' : 'es'} modeled</span>
         </div>
       </div>
+      <div class="panel admissions-panel-block lifecycle-blocker-summary">
+        <h3>Activation blockers · ${simulationDashboard.blockerCount}</h3>
+        <p>Design work and policy sign-off are separate gates. Each branch below identifies which one is needed and who is accountable.</p>
+      </div>
+      ${renderLifecycleBlockerCards(simulationDashboard.blockers)}
       <div class="info-grid module-grid">
         <div class="panel admissions-panel-block">
           <h3>Workflow lifecycle</h3>

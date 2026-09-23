@@ -887,6 +887,58 @@ select {
   color: var(--text-soft);
 }
 
+.lifecycle-blocker-summary {
+  border-left: 3px solid var(--warning);
+}
+
+.lifecycle-blocker-grid {
+  margin-top: -4px;
+}
+
+.lifecycle-blocker-card {
+  display: grid;
+  gap: 8px;
+  border-top: 3px solid var(--warning);
+}
+
+.lifecycle-blocker-card p,
+.lifecycle-blocker-card dl {
+  margin: 0;
+}
+
+.lifecycle-blocker-card dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.lifecycle-blocker-card dl div {
+  padding: 7px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-elevated);
+}
+
+.lifecycle-blocker-card dt {
+  color: var(--text-soft);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.lifecycle-blocker-card dd {
+  margin: 3px 0 0;
+  font-size: 0.82rem;
+}
+
+.lifecycle-blocker-clear {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--success) 34%, var(--border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--success) 8%, var(--bg-elevated));
+}
+
 .lifecycle-phase-grid {
   align-items: stretch;
 }
@@ -8145,6 +8197,10 @@ button.module-mockup-table-row:hover { background: var(--panel); }
   }
 
   .module-mockup-command {
+    grid-template-columns: 1fr;
+  }
+
+  .lifecycle-blocker-card dl {
     grid-template-columns: 1fr;
   }
 
