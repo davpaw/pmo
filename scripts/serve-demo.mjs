@@ -29,6 +29,7 @@ const MOUNTS = [
   { prefix: '/portal/', dist: 'packages/student-portal/dist', label: 'Student portal' },
   { prefix: '/campus/', dist: 'packages/campus-life/dist', label: 'Campus Life' },
   { prefix: '/ingest/', dist: 'packages/file-ingestion-manager/dist', label: 'File ingestion' },
+  { prefix: '/showcase/', dist: 'packages/suite-showcase/dist', label: 'Suite showcase' },
   { prefix: '/', dist: 'dist', label: 'Opening portal' },
 ].sort((a, b) => b.prefix.length - a.prefix.length)
 

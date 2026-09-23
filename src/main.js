@@ -16,6 +16,7 @@ import { bindAcceptanceStudio, renderAcceptanceStudio } from './enrollment-accep
 import { bindRecruitmentGeoStudio, renderRecruitmentGeoStudio } from './recruitment-geo-studio.js'
 import { bindApplicationStatusCohorts, renderApplicationStatusCohorts } from './application-status-cohorts.js'
 import { bindHousingMatchStudio, renderHousingMatchStudio } from './housing-match-studio.js'
+import { bindHousingArrivalStudio, renderHousingArrivalStudio } from './housing-arrival-studio.js'
 import { bindHousingNotificationDesigner, renderHousingNotificationDesigner } from './housing-notification-designer.js'
 import { bindDiningPlanStudio, renderDiningPlanStudio } from './dining-plan-studio.js'
 import { bindDiningOperationsStudio, renderDiningOperationsStudio } from './dining-operations-studio.js'
@@ -10288,6 +10289,7 @@ const renderSafetyWorkspace = (section, item, user) => {
 const renderDormWorkspace = (section, item, user) => {
   const activeRoles = getActiveRolesLabel(user)
   const housingMatchStudioHtml = renderHousingMatchStudio({ escapeHtml })
+  const housingArrivalStudioHtml = renderHousingArrivalStudio({ escapeHtml })
   const housingNotificationDesignerHtml = renderHousingNotificationDesigner({ escapeHtml })
   const summaryHtml = renderMetricCards(dormWorkspaceModel.housingSummary, 'dorm-summary-card', 'dorm-summary-label')
   const queueHtml = renderListItems(dormWorkspaceModel.housingQueues)
@@ -10330,6 +10332,8 @@ const renderDormWorkspace = (section, item, user) => {
     </section>
 
     ${housingMatchStudioHtml}
+
+    ${housingArrivalStudioHtml}
 
     ${housingNotificationDesignerHtml}
 
@@ -14255,6 +14259,7 @@ const renderApp = () => {
   bindRecruitmentGeoStudio(renderApp)
   bindApplicationStatusCohorts(renderApp)
   bindHousingMatchStudio(renderApp)
+  bindHousingArrivalStudio(renderApp)
   bindHousingNotificationDesigner(renderApp)
   bindDiningPlanStudio(renderApp)
   bindDiningOperationsStudio(renderApp)

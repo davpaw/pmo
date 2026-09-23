@@ -5821,8 +5821,226 @@ select {
     flex-direction: column;
   }
 
-  .housing-match-note .secondary-button {
-    margin-left: 0;
+.housing-match-note .secondary-button {
+  margin-left: 0;
+}
+}
+
+.housing-arrival-studio {
+  display: grid;
+  gap: 18px;
+  margin-bottom: 20px;
+  border-top: 4px solid var(--success);
+}
+
+.housing-arrival-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.housing-arrival-tabs button {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--palette-rgba-15-23-42-0-02);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.housing-arrival-tabs small,
+.housing-arrival-card p,
+.housing-arrival-hero p,
+.housing-arrival-section-head p,
+.housing-guest-grid p,
+.housing-arrival-operations small,
+.housing-arrival-exceptions span {
+  color: var(--text-soft);
+}
+
+.housing-arrival-tabs button.is-active {
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 10%, var(--bg-elevated));
+}
+
+.housing-arrival-window,
+.housing-arrival-group {
+  display: grid;
+  gap: 12px;
+}
+
+.housing-arrival-hero,
+.housing-arrival-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--success) 8%, var(--panel));
+}
+
+.housing-arrival-hero h4,
+.housing-arrival-hero p,
+.housing-arrival-section-head h4,
+.housing-arrival-section-head p {
+  margin-top: 0;
+}
+
+.housing-arrival-hero p:last-child,
+.housing-arrival-section-head p:last-child {
+  margin-bottom: 0;
+}
+
+.housing-arrival-hero > span,
+.housing-arrival-section-head > span {
+  flex: none;
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--success);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.housing-arrival-grid,
+.housing-guest-grid,
+.housing-arrival-operations {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.housing-arrival-card,
+.housing-guest-grid article,
+.housing-arrival-operations article {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--bg-elevated);
+}
+
+.housing-arrival-card.is-selected {
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 8%, var(--bg-elevated));
+}
+
+.housing-arrival-card h4,
+.housing-arrival-card p,
+.housing-guest-grid h4,
+.housing-guest-grid p,
+.housing-arrival-operations strong,
+.housing-arrival-operations span,
+.housing-arrival-operations small {
+  margin: 0;
+}
+
+.housing-arrival-card .secondary-button,
+.housing-guest-grid button {
+  justify-self: start;
+}
+
+.housing-arrival-group > h4 {
+  margin: 4px 0 0;
+}
+
+.housing-arrival-note,
+.housing-arrival-api {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 15px;
+  border-left: 3px solid var(--success);
+  border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--success) 7%, var(--panel));
+}
+
+.housing-arrival-note span,
+.housing-arrival-api span {
+  color: var(--text-soft);
+}
+
+.housing-arrival-api code {
+  overflow-wrap: anywhere;
+  color: var(--accent-strong);
+}
+
+.housing-guest-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.housing-arrival-operations article {
+  gap: 5px;
+}
+
+.housing-arrival-operations strong {
+  color: var(--success);
+  font-size: 1.35rem;
+}
+
+.housing-arrival-operations span {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.housing-arrival-exceptions {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.4fr);
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--bg-elevated);
+}
+
+.housing-arrival-exceptions h4,
+.housing-arrival-exceptions p {
+  margin: 0;
+}
+
+.housing-arrival-exceptions ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.housing-arrival-exceptions li {
+  display: grid;
+  gap: 3px;
+  padding: 9px 0 0;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 860px) {
+  .housing-arrival-tabs,
+  .housing-arrival-grid,
+  .housing-arrival-operations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .housing-arrival-tabs,
+  .housing-arrival-grid,
+  .housing-guest-grid,
+  .housing-arrival-operations,
+  .housing-arrival-exceptions {
+    grid-template-columns: 1fr;
+  }
+
+  .housing-arrival-hero,
+  .housing-arrival-section-head,
+  .housing-arrival-note,
+  .housing-arrival-api {
+    flex-direction: column;
   }
 }
 

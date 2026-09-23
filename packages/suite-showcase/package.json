@@ -1,0 +1,21 @@
+{
+  "name": "@highered/suite-showcase",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone role-specific HigherEd suite showcase for sales and solution conversations.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test src/**/*.test.js"
+  },
+  "dependencies": {
+    "@highered/shared-personalization": "file:../shared-personalization"
+  },
+  "devDependencies": {
+    "vite": "^8.2.2"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": true
+}

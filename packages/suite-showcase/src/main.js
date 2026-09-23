@@ -1,0 +1,86 @@
+import '@highered/shared-personalization/tokens.css'
+import './style.css'
+import { applyGlobalTheme, GLOBAL_THEME_STORAGE_KEY } from '@highered/shared-personalization'
+import { buildRoleApplicationView, ROLE_APPLICATIONS } from './showcase-model.js'
+
+const app = document.querySelector('#app')
+
+const escapeHtml = (value) => String(value ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#39;')
+
+const selectedId = () => {
+  const id = new URLSearchParams(window.location.search).get('role') || window.location.hash.slice(1)
+  return ROLE_APPLICATIONS.some((application) => application.id === id) ? id : ROLE_APPLICATIONS[0].id
+}
+
+const render = () => {
+  const role = buildRoleApplicationView(selectedId())
+  app.innerHTML = `
+    <main class="showcase-shell">
+      <header class="showcase-topbar">
+        <a class="wordmark" href="#student-success">HigherEd <span>Suite</span></a>
+        <div><span class="showcase-status">Art-of-the-possible</span><span class="showcase-meta">Standalone role application</span></div>
+      </header>
+
+      <section class="showcase-hero">
+        <div>
+          <p class="eyebrow">${escapeHtml(role.persona)}</p>
+          <h1>${escapeHtml(role.title)}</h1>
+          <p>${escapeHtml(role.summary)}</p>
+          <div class="showcase-actions"><button type="button" class="primary-button" data-showcase-action="tour">Start a guided conversation</button><button type="button" class="secondary-button" data-showcase-action="architecture">See the service boundary</button></div>
+        </div>
+        <aside class="showcase-outcome"><p class="eyebrow">The outcome</p><strong>${escapeHtml(role.outcome)}</strong><span>${role.moduleCount} connected workspaces · ${role.decisionCount} decision moments</span></aside>
+      </section>
+
+      <nav class="role-switcher" aria-label="Role application examples">
+        ${ROLE_APPLICATIONS.map((application) => `<a href="#${application.id}" class="${application.id === role.id ? 'is-active' : ''}"><strong>${escapeHtml(application.label)}</strong><small>${escapeHtml(application.persona)}</small></a>`).join('')}
+      </nav>
+
+      <section class="showcase-command">
+        <div><p class="eyebrow">The experience promise</p><h2>${escapeHtml(role.promise)}</h2></div>
+        <code>GW MCP · ${escapeHtml(role.api)}</code>
+      </section>
+
+      <section class="showcase-metrics" aria-label="Role application indicators">
+        ${role.metrics.map(([value, label]) => `<article><strong>${escapeHtml(value)}</strong><span>${escapeHtml(label)}</span><small>Demo signal, not production data</small></article>`).join('')}
+      </section>
+
+      <section class="showcase-main-grid">
+        <article class="showcase-panel showcase-decisions"><div class="section-title"><div><p class="eyebrow">Decision-first workflow</p><h2>The conversation begins with the next responsible action.</h2></div><span>${role.decisionCount} steps</span></div><ol>${role.decisions.map(([title, detail], index) => `<li><span>${index + 1}</span><div><h3>${escapeHtml(title)}</h3><p>${escapeHtml(detail)}</p></div><button type="button" class="inline-button" data-showcase-decision="${index}">Open</button></li>`).join('')}</ol></article>
+        <aside class="showcase-panel showcase-modules"><p class="eyebrow">Connected workspaces</p><h2>One suite, not a collection of tabs.</h2><ul>${role.modules.map((module) => `<li><span></span>${escapeHtml(module)}</li>`).join('')}</ul><p class="showcase-boundary"><strong>Authorization-aware by design.</strong> The response is shaped by role, purpose, consent, policy, data freshness, and audit requirements.</p></aside>
+      </section>
+
+      <section class="showcase-proof"><div><p class="eyebrow">What a buyer can validate</p><h2>Use each role application as a focused sales story—or run it alone for a workshop.</h2></div><div><strong>Standalone launch</strong><code>npm run dev:suite-showcase</code><span>Use <code>#${escapeHtml(role.id)}</code> to open this role directly.</span></div></section>
+      <div class="showcase-toast" role="status" aria-live="polite"></div>
+    </main>`
+  bind()
+}
+
+const setToast = (message) => {
+  const toast = document.querySelector('.showcase-toast')
+  if (toast) toast.textContent = message
+}
+
+const bind = () => {
+  document.querySelectorAll('[data-showcase-decision]').forEach((button) => button.addEventListener('click', () => {
+    const role = buildRoleApplicationView(selectedId())
+    const [title] = role.decisions[Number(button.dataset.showcaseDecision)] || []
+    setToast(`${title}: demo detail would open with authorized evidence and an auditable next action.`)
+  }))
+  document.querySelector('[data-showcase-action="tour"]')?.addEventListener('click', () => setToast('Guided conversation ready: start with the role’s outcome, then open one decision at a time.'))
+  document.querySelector('[data-showcase-action="architecture"]')?.addEventListener('click', () => setToast('Service boundary: GW MCP connects approved APIs to text, voice, and UI while enforcing authorization before an answer is composed.'))
+}
+
+applyGlobalTheme()
+window.addEventListener('storage', (event) => {
+  if (event.key === GLOBAL_THEME_STORAGE_KEY) {
+    applyGlobalTheme()
+    render()
+  }
+})
+window.addEventListener('hashchange', render)
+render()
