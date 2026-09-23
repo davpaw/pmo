@@ -65,7 +65,7 @@ export const ROLE_APPLICATIONS = Object.freeze([
       ['Work the exception first', 'Use demand and capacity signals to staff the constraint before it becomes a student-facing failure.'],
     ],
     proof: 'Every service is available to visual, text, voice, and governed AI interfaces through an authorization-aware API.',
-    api: 'highered.housing.arrival-operations.answer',
+    api: 'highered.dorms.housing.answer',
   },
 ])
 

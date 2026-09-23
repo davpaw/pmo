@@ -21,6 +21,7 @@ import { readFile, stat } from 'node:fs/promises'
 import { join, extname, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createDiningCatalogService, handleDiningCatalogRequest } from '../src/services/dining-catalog-service.js'
+import { handleShowcaseServiceRequest } from '../src/services/showcase-service-registry.js'
 
 const REPO = fileURLToPath(new URL('..', import.meta.url))
 
@@ -120,6 +121,16 @@ const resolveFile = async (pathname) => {
 
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost')
+  const showcaseServiceResult = handleShowcaseServiceRequest({
+    method: request.method || 'GET',
+    pathname: url.pathname,
+    query: Object.fromEntries(url.searchParams),
+    context: diningRequestContext(request.headers),
+  })
+  if (showcaseServiceResult) {
+    sendJson(response, showcaseServiceResult.status, showcaseServiceResult.body)
+    return
+  }
   if (url.pathname.startsWith('/v1/dining/')) {
     try {
       const result = handleDiningCatalogRequest({

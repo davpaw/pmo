@@ -43,6 +43,36 @@ export const GW_MCP_TOOLS = Object.freeze([
   },
 ])
 
+// This registry is intentionally separate from a tool list. Tools describe
+// how GW MCP speaks; this catalog names the HigherEd services it may call.
+// Every service remains independently authorized by its workspace contract.
+export const GW_MCP_SERVICE_REGISTRY_VERSION = '2026-09-23.showcase.v1'
+export const GW_MCP_SERVICE_REGISTRY = Object.freeze([
+  { id: 'highered.admissions.application.answer', workspaceId: 'admissions', label: 'Application answer', path: '/v1/admissions/applications/answer', operation: 'read' },
+  { id: 'highered.recruiting.cohort.answer', workspaceId: 'recruiting', label: 'Recruiting cohort answer', path: '/v1/recruiting/cohorts/answer', operation: 'read' },
+  { id: 'highered.enrollment.offer.answer', workspaceId: 'enrollment', label: 'Offer strategy answer', path: '/v1/enrollment/offers/answer', operation: 'read' },
+  { id: 'highered.registration.schedule.answer', workspaceId: 'registration', label: 'Schedule answer', path: '/v1/registration/schedules/answer', operation: 'read' },
+  { id: 'highered.academics.progress.answer', workspaceId: 'academics', label: 'Academic progress answer', path: '/v1/academics/progress/answer', operation: 'read' },
+  { id: 'highered.people.access.answer', workspaceId: 'people', label: 'People and access answer', path: '/v1/people/access/answer', operation: 'read' },
+  { id: 'highered.programs.curriculum.answer', workspaceId: 'programs', label: 'Curriculum answer', path: '/v1/programs/curriculum/answer', operation: 'read' },
+  { id: 'highered.records.authorized-answer', workspaceId: 'records', label: 'Authorized records answer', path: '/v1/records/authorized-answer', operation: 'read' },
+  { id: 'highered.finance.account.answer', workspaceId: 'finances', label: 'Student account answer', path: '/v1/finances/accounts/answer', operation: 'read' },
+  { id: 'highered.support.next-step.answer', workspaceId: 'support', label: 'Support next-step answer', path: '/v1/support/next-step/answer', operation: 'read' },
+  { id: 'highered.health.authorized-answer', workspaceId: 'student-health', label: 'Authorized health answer', path: '/v1/student-health/authorized-answer', operation: 'read' },
+  { id: 'highered.dorms.housing.answer', workspaceId: 'dorms', label: 'Housing answer', path: '/v1/housing/answer', operation: 'read' },
+  { id: 'highered.dining.plan.answer', workspaceId: 'food-plans', label: 'Dining plan answer', path: '/v1/dining/plans/answer', operation: 'read' },
+  { id: 'highered.identity.credential.answer', workspaceId: 'student-id', label: 'Credential answer', path: '/v1/identity/credentials/answer', operation: 'read' },
+  { id: 'highered.parking.permit.answer', workspaceId: 'parking', label: 'Parking permit answer', path: '/v1/parking/permits/answer', operation: 'read' },
+  { id: 'highered.safety.incident.answer', workspaceId: 'safety', label: 'Safety incident answer', path: '/v1/safety/incidents/answer', operation: 'read' },
+  { id: 'highered.operations.exception.answer', workspaceId: 'operations', label: 'Operations exception answer', path: '/v1/operations/exceptions/answer', operation: 'read' },
+  { id: 'highered.compliance.obligation.answer', workspaceId: 'compliance', label: 'Compliance obligation answer', path: '/v1/compliance/obligations/answer', operation: 'read' },
+  { id: 'highered.analytics.question.answer', workspaceId: 'reports', label: 'Governed analytics answer', path: '/v1/reports/questions/answer', operation: 'read' },
+])
+
+export const getGatewayMcpService = (serviceId = '') => {
+  return GW_MCP_SERVICE_REGISTRY.find((service) => service.id === String(serviceId || '')) || null
+}
+
 const isKnownChannel = (channel) => INTERFACE_CHANNELS.includes(channel)
 const isKnownWorkspace = (workspaceId) => WORKSPACE_SERVICE_IDS.includes(workspaceId)
 const allowedScope = (scopes, required) => scopes.includes('highered:*') || scopes.includes(required)
@@ -129,6 +159,8 @@ export const gwMcpIntegration = Object.freeze({
   contractVersion: GW_MCP_CONTRACT_VERSION,
   channels: INTERFACE_CHANNELS,
   tools: GW_MCP_TOOLS,
+  serviceRegistryVersion: GW_MCP_SERVICE_REGISTRY_VERSION,
+  services: GW_MCP_SERVICE_REGISTRY,
   nonNegotiables: [
     'Authenticate and authorize before assembling model context or calling a tool.',
     'Return citations, a next action, and an authorization trace for every institutional answer.',
