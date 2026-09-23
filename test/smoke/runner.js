@@ -13,9 +13,10 @@
  */
 
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, copyFileSync, rmSync } from 'node:fs'
-import { join, dirname } from 'node:path'
+import { existsSync, mkdirSync, copyFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { join, dirname, resolve } from 'node:path'
 import { connect } from 'node:net'
+import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -31,6 +32,32 @@ const CHROME_CANDIDATES = [
 ].filter(Boolean)
 
 export const findChrome = () => CHROME_CANDIDATES.find((path) => existsSync(path)) || null
+
+// Running each probe against Chrome's default profile is fragile on macOS: a
+// desktop Chrome instance can retain the profile lock and headless Chrome exits
+// with SIGABRT before it has loaded the probe. An isolated, disposable profile
+// also keeps cookies, extensions, and local browser state out of assertions.
+const runChrome = (chrome, args) => {
+  const profile = mkdtempSync(join(tmpdir(), 'highered-smoke-chrome-'))
+
+  try {
+    return execFileSync(chrome, [
+      `--user-data-dir=${resolve(profile)}`,
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--disable-dev-shm-usage',
+      ...args,
+    ], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] })
+  } catch (error) {
+    const stderr = String(error.stderr || '').trim()
+    if (stderr) {
+      error.message += `\nChrome stderr: ${stderr}`
+    }
+    throw error
+  } finally {
+    rmSync(profile, { recursive: true, force: true })
+  }
+}
 
 /**
  * The four demo surfaces, with the ports pinned in their vite configs and the
@@ -266,6 +293,11 @@ const startServer = () =>
   spawn(process.execPath, [join(REPO, 'scripts', 'serve-demo.mjs'), '--port', String(DEMO_PORT)],
     { cwd: REPO, stdio: 'ignore', detached: true })
 
+const stopServer = (server) => {
+  if (!server?.pid) return
+  try { server.kill('SIGKILL') } catch { /* already gone */ }
+}
+
 /**
  * Load a surface in headless Chrome and return the probe's findings.
  *
@@ -290,12 +322,12 @@ export const probeSurface = async (surface, { width = 1280, settle = 2500, seed 
     }
     const url = `http://127.0.0.1:${DEMO_PORT}${surface.mount}_smoke/probe.html?${query}`
 
-    const dom = execFileSync(chrome, [
-      '--headless', '--disable-gpu', '--no-sandbox', '--hide-scrollbars',
+    const dom = runChrome(chrome, [
+      '--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars',
       `--window-size=${width + 60},1200`,
       `--virtual-time-budget=${settle + 7000}`,
       '--dump-dom', url,
-    ], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] })
+    ])
 
     const match = dom.match(/<pre id="result">([\s\S]*?)<\/pre>/)
     if (!match) throw new Error(`${surface.name}: probe produced no result block`)
@@ -306,7 +338,7 @@ export const probeSurface = async (surface, { width = 1280, settle = 2500, seed 
     if (raw === 'PENDING') throw new Error(`${surface.name}: probe never reported (page may not have loaded)`)
     return JSON.parse(raw)
   } finally {
-    try { process.kill(-server.pid, 'SIGKILL') } catch { /* already gone */ }
+    stopServer(server)
     removeProbe()
   }
 }
@@ -333,11 +365,11 @@ export const sweepRoutes = async (surface) => {
     if (!(await waitForPort(DEMO_PORT))) {
       throw new Error(`demo server did not answer on ${DEMO_PORT}`)
     }
-    const dom = execFileSync(chrome, [
-      '--headless', '--disable-gpu', '--no-sandbox', '--hide-scrollbars',
+    const dom = runChrome(chrome, [
+      '--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars',
       '--window-size=1260,600', '--virtual-time-budget=90000', '--dump-dom',
       `http://127.0.0.1:${DEMO_PORT}${surface.mount}_smoke/sweep.html?mount=${encodeURIComponent(surface.mount)}`,
-    ], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] })
+    ])
 
     const match = dom.match(/<pre id="out">([\s\S]*?)<\/pre>/)
     if (!match) throw new Error('sweep produced no result block')
@@ -349,7 +381,7 @@ export const sweepRoutes = async (surface) => {
     const checked = Number((text.match(/checked (\d+) routes/) || [])[1] || 0)
     return { checked, dead }
   } finally {
-    try { process.kill(-server.pid, 'SIGKILL') } catch { /* already gone */ }
+    stopServer(server)
     removeProbe()
   }
 }
@@ -373,11 +405,11 @@ export const walkNarrativeB = async () => {
     if (!(await waitForPort(DEMO_PORT))) {
       throw new Error(`demo server did not answer on ${DEMO_PORT}`)
     }
-    const dom = execFileSync(chrome, [
-      '--headless', '--disable-gpu', '--no-sandbox', '--hide-scrollbars',
+    const dom = runChrome(chrome, [
+      '--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars',
       '--window-size=1400,1100', '--virtual-time-budget=45000', '--dump-dom',
       `http://127.0.0.1:${DEMO_PORT}/_smoke/narrative.html`,
-    ], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] })
+    ])
 
     const match = dom.match(/<pre id="result">([\s\S]*?)<\/pre>/)
     if (!match) throw new Error('narrative probe produced no result block')
@@ -388,7 +420,7 @@ export const walkNarrativeB = async () => {
     if (raw === 'PENDING') throw new Error('narrative probe never reported')
     return JSON.parse(raw)
   } finally {
-    try { process.kill(-server.pid, 'SIGKILL') } catch { /* already gone */ }
+    stopServer(server)
     removeProbe()
   }
 }

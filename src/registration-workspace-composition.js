@@ -6,7 +6,7 @@
 
 import { renderRegistrationStudio } from './registration-studio.js'
 import { renderRegistrationRequestBoard } from './registration-request-board.js'
-import { renderClassScheduleStudio } from './class-schedule-studio.js'
+import { bindClassScheduleStudio, renderClassScheduleStudio } from './class-schedule-studio.js'
 
 export const renderRegistrationDecisionStudios = ({
   user,
@@ -21,4 +21,8 @@ export const renderRegistrationDecisionStudios = ({
     renderClassScheduleStudio({ user, escapeHtml }),
     renderRegistrationRequestBoard({ user, courses, preferences, escapeHtml }),
   ].join('')
+}
+
+export const bindRegistrationDecisionStudios = (renderApp) => {
+  bindClassScheduleStudio(renderApp)
 }

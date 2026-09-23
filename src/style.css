@@ -7906,6 +7906,44 @@ select {
   background: linear-gradient(180deg, var(--bg-elevated), var(--panel));
 }
 
+.module-mockup-command {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  margin-bottom: 12px;
+  padding: 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-elevated));
+}
+
+.module-mockup-command p,
+.module-mockup-command h4 {
+  margin: 0;
+}
+
+.module-mockup-command h4 {
+  margin-top: 3px;
+  font-size: 1rem;
+}
+
+.module-mockup-command p:last-child {
+  margin-top: 5px;
+  color: var(--text-soft);
+}
+
+.module-mockup-command code {
+  max-width: 260px;
+  padding: 5px 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  color: var(--accent-strong);
+  font-size: 0.7rem;
+  overflow-wrap: anywhere;
+}
+
 .module-mockup-kpis {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -8103,6 +8141,10 @@ button.module-mockup-table-row:hover { background: var(--panel); }
   .module-mockup-kpis,
   .module-mockup-columns,
   .module-mockup-properties {
+    grid-template-columns: 1fr;
+  }
+
+  .module-mockup-command {
     grid-template-columns: 1fr;
   }
 

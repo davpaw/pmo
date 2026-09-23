@@ -10,7 +10,6 @@ import {
 import { bindDemoControls, renderDemoControls } from './demo-controls.js'
 import { bindModuleScreenMockups, renderModuleScreenMockups } from './module-screen-mockups.js'
 import { normalizeCatalogMarketplaceState, renderCatalogMarketplace } from './catalog-marketplace.js'
-import { renderRegistrationDecisionStudios } from './registration-workspace-composition.js'
 import { bindFinanceStudio, renderFinanceStudio } from './finance-studio.js'
 import { bindRecruitmentFunnel, renderRecruitmentFunnel } from './recruitment-funnel.js'
 import { bindAcceptanceStudio, renderAcceptanceStudio } from './enrollment-acceptance-studio.js'
@@ -20,7 +19,6 @@ import { bindHousingMatchStudio, renderHousingMatchStudio } from './housing-matc
 import { bindHousingNotificationDesigner, renderHousingNotificationDesigner } from './housing-notification-designer.js'
 import { bindDiningPlanStudio, renderDiningPlanStudio } from './dining-plan-studio.js'
 import { bindDiningOperationsStudio, renderDiningOperationsStudio } from './dining-operations-studio.js'
-import { bindClassScheduleStudio } from './class-schedule-studio.js'
 import {
   appendGradebookAuditEntry as appendGradebookAuditEntryController,
   getGradebookFinalizeValidation as getGradebookFinalizeValidationController,
@@ -7613,6 +7611,46 @@ const renderEnrollmentWorkspace = (section, item, user) => {
   `
 }
 
+let registrationDecisionStudiosModule = null
+let registrationDecisionStudiosLoad = null
+
+const loadRegistrationDecisionStudios = () => {
+  if (registrationDecisionStudiosModule) {
+    return Promise.resolve(registrationDecisionStudiosModule)
+  }
+
+  if (!registrationDecisionStudiosLoad) {
+    registrationDecisionStudiosLoad = import('./registration-workspace-composition.js')
+      .then((module) => {
+        registrationDecisionStudiosModule = module
+        renderApp()
+        return module
+      })
+      .catch((error) => {
+        registrationDecisionStudiosLoad = null
+        console.error('Unable to load registration decision studios.', error)
+        return null
+      })
+  }
+
+  return registrationDecisionStudiosLoad
+}
+
+const renderRegistrationDecisionStudios = (input) => {
+  if (registrationDecisionStudiosModule) {
+    return registrationDecisionStudiosModule.renderRegistrationDecisionStudios(input)
+  }
+
+  void loadRegistrationDecisionStudios()
+  return `
+    <section class="panel workspace-loading-state" aria-live="polite">
+      <p class="eyebrow">Loading registration workspace</p>
+      <h3>Preparing your planning and seat-request tools</h3>
+      <p>Schedule, section, and request detail load only when this workspace is opened.</p>
+    </section>
+  `
+}
+
 const renderRegistrationWorkspace = (section, item, user) => {
   const activeRoles = getActiveRolesLabel(user)
   const summaryHtml = renderMetricCards(registrationWorkspaceModel.registrationSummary, 'enrollment-summary-card', 'enrollment-summary-label')
@@ -14178,7 +14216,7 @@ const renderApp = () => {
   bindHousingNotificationDesigner(renderApp)
   bindDiningPlanStudio(renderApp)
   bindDiningOperationsStudio(renderApp)
-  bindClassScheduleStudio(renderApp)
+  registrationDecisionStudiosModule?.bindRegistrationDecisionStudios(renderApp)
 }
 
 const initialTheme = window.localStorage.getItem(STORAGE_KEYS.theme) || 'midnight'

@@ -21,7 +21,7 @@
     "vite": "^8.2.2"
   },
   "dependencies": {
-    "@highered/setup-orchestrator": "workspace:*"
+    "@highered/setup-orchestrator": "file:../setup-orchestrator"
   },
   "license": "UNLICENSED",
   "sideEffects": true
