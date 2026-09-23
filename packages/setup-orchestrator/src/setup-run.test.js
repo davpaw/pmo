@@ -19,6 +19,13 @@ import {
 } from './setup-run.js'
 
 const answer = (run, promptId, value) => answerSetupPrompt(run, { promptId, value, at: '2026-09-13T10:00:00Z' }).run
+const completeCatalogSourceSetup = (run) => {
+  run = answer(run, 'catalog_source_transport', 'file')
+  run = answer(run, 'catalog_source_reference', 'Registrar Fall 2026 export folder')
+  run = answer(run, 'catalog_source_profile', 'registrar_delimited')
+  run = answer(run, 'catalog_refresh_cadence', 'termly')
+  return answer(run, 'catalog_query_indexing', 'yes')
+}
 
 test('Catalog setup progresses one necessary prompt at a time', () => {
   let run = createSetupRun({ createdAt: '2026-09-13T09:00:00Z' })
@@ -49,6 +56,7 @@ test('readiness requires Catalog configuration and explicit activation', () => {
   run = answer(run, 'catalog_start', 'import')
   run = answer(run, 'catalog_import_format', 'csv')
   run = answer(run, 'catalog_import_source_name', 'Registrar Fall 2026 export')
+  run = completeCatalogSourceSetup(run)
   run = answer(run, 'catalog_term', 'Fall 2026')
   run = answer(run, 'program_model', 'nursing')
   run = setModuleConfiguration(run, { moduleId: 'catalog', config: catalogSetupAdapter.buildConfig(run), at: '2026-09-13T09:02:00Z' }).run
@@ -82,6 +90,7 @@ test('Scheduler is prompted only when a cohort program explicitly opts into work
   run = answer(run, 'catalog_start', 'import')
   run = answer(run, 'catalog_import_format', 'csv')
   run = answer(run, 'catalog_import_source_name', 'Registrar Fall 2026 export')
+  run = completeCatalogSourceSetup(run)
   run = answer(run, 'catalog_term', 'Fall 2026')
   run = answer(run, 'program_model', 'nursing')
   assert.equal(getNextSetupPrompt(run).id, 'scheduler_handoff')

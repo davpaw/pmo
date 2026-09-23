@@ -4,6 +4,7 @@ export * from './setup-run.js'
 export * from './catalog-adapter.js'
 export * from './scheduler-adapter.js'
 export * from './catalog-import.js'
+export * from './catalog-source-setup.js'
 export * from './installation-registry.js'
 
 export const setupOrchestratorModule = {

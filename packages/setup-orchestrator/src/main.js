@@ -65,10 +65,10 @@ const render = () => {
       `}
     </section>
   `)
-  bindEvents(prompt)
+  bindEvents(prompt, adapters)
 }
 
-const bindEvents = (prompt) => {
+const bindEvents = (prompt, adapters) => {
   document.querySelector('[data-action="answer-prompt"]')?.addEventListener('submit', (event) => {
     event.preventDefault()
     const answer = new FormData(event.currentTarget).get('answer')

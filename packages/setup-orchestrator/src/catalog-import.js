@@ -14,7 +14,7 @@ export const CATALOG_IMPORT_FIELDS = Object.freeze([
   { id: 'capacity', required: false, label: 'Capacity' },
 ])
 
-export const createCatalogImportHandoff = ({ sourceName, format, configuredBy = 'Institution administrator', createdAt = new Date().toISOString() } = {}) => {
+export const createCatalogImportHandoff = ({ sourceName, format, sourceSetup = null, configuredBy = 'Institution administrator', createdAt = new Date().toISOString() } = {}) => {
   const errors = []
   if (!sourceName) errors.push('sourceName is required')
   if (!CATALOG_IMPORT_FORMATS.includes(format)) errors.push('format is invalid')
@@ -26,11 +26,12 @@ export const createCatalogImportHandoff = ({ sourceName, format, configuredBy = 
       destination: '@highered/catalog',
       owner: '@highered/file-ingestion-manager',
       source: { name: sourceName, format },
+      sourceSetup,
       expectedFields: CATALOG_IMPORT_FIELDS,
-      requiredReview: ['header_mapping', 'duplicate_resolution', 'validation_preview', 'catalog_release_approval'],
+      requiredReview: ['source_snapshot', 'header_mapping', 'duplicate_resolution', 'validation_preview', 'catalog_release_approval'],
       configuredBy,
       createdAt,
-      policy: 'This handoff stages data for review. It does not import, publish, or overwrite a catalog release.',
+      policy: 'This handoff stages an immutable source snapshot for review. It does not import, publish, or overwrite a catalog release.',
     },
     errors: [],
   }
