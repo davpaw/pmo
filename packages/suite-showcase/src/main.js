@@ -2,6 +2,7 @@ import '@highered/shared-personalization/tokens.css'
 import './style.css'
 import { applyGlobalTheme, GLOBAL_THEME_STORAGE_KEY } from '@highered/shared-personalization'
 import { startAutoDemo } from './auto-demo.js'
+import { buildRoleDecisionWorkflow, canCompleteDecisionStep, normalizeDecisionWorkflowState, WORKFLOW_STORAGE_KEY } from './decision-workflow.js'
 import { buildRoleApplicationView, buildRoleAutoDemo, ROLE_APPLICATIONS } from './showcase-model.js'
 
 const app = document.querySelector('#app')
@@ -18,8 +19,26 @@ const selectedId = () => {
   return ROLE_APPLICATIONS.some((application) => application.id === id) ? id : ROLE_APPLICATIONS[0].id
 }
 
+const readWorkflowStore = () => {
+  try {
+    const stored = JSON.parse(window.sessionStorage.getItem(WORKFLOW_STORAGE_KEY) || '{}')
+    return stored && typeof stored === 'object' ? stored : {}
+  } catch {
+    return {}
+  }
+}
+
+const getWorkflowState = (roleId) => normalizeDecisionWorkflowState(roleId, readWorkflowStore()[roleId])
+
+const saveWorkflowState = (roleId, state) => {
+  const store = readWorkflowStore()
+  window.sessionStorage.setItem(WORKFLOW_STORAGE_KEY, JSON.stringify({ ...store, [roleId]: normalizeDecisionWorkflowState(roleId, state) }))
+}
+
 const render = () => {
   const role = buildRoleApplicationView(selectedId())
+  const workflow = buildRoleDecisionWorkflow(role.id, getWorkflowState(role.id))
+  const activeStep = workflow.activeStep
   app.innerHTML = `
     <main class="showcase-shell">
       <header class="showcase-topbar">
@@ -51,7 +70,7 @@ const render = () => {
       </section>
 
       <section class="showcase-main-grid">
-        <article class="showcase-panel showcase-decisions" data-demo-anchor="decisions"><div class="section-title"><div><p class="eyebrow">Decision-first workflow</p><h2>The conversation begins with the next responsible action.</h2></div><span>${role.decisionCount} steps</span></div><ol>${role.decisions.map(([title, detail], index) => `<li><span>${index + 1}</span><div><h3>${escapeHtml(title)}</h3><p>${escapeHtml(detail)}</p></div><button type="button" class="inline-button" data-showcase-decision="${index}">Open</button></li>`).join('')}</ol></article>
+        <article class="showcase-panel showcase-decisions" data-demo-anchor="decisions"><div class="section-title"><div><p class="eyebrow">Decision-first workflow</p><h2>The conversation begins with the next responsible action.</h2></div><span>${workflow.completeCount} / ${role.decisionCount} complete</span></div><ol>${workflow.steps.map((step) => `<li class="${step.completed ? 'is-complete' : ''} ${step.index === activeStep.index ? 'is-active' : ''}"><span>${step.completed ? '✓' : step.index + 1}</span><div><small>${escapeHtml(step.status)}</small><h3>${escapeHtml(step.title)}</h3><p>${escapeHtml(step.detail)}</p></div><button type="button" class="inline-button" data-showcase-decision="${step.index}">${step.index === activeStep.index ? 'Reviewing' : 'Open'}</button></li>`).join('')}</ol><section class="showcase-step-detail" aria-live="polite"><div><p class="eyebrow">${escapeHtml(activeStep.phase)} · Step ${activeStep.index + 1}</p><h3>${escapeHtml(activeStep.title)}</h3><p>${escapeHtml(activeStep.detail)}</p></div><dl><div><dt>Authorized input</dt><dd>${escapeHtml(activeStep.input)}</dd></div><div><dt>Service call</dt><dd><code>${escapeHtml(activeStep.service)}</code></dd></div><div><dt>Prepared output</dt><dd>${escapeHtml(activeStep.output)}</dd></div><div><dt>Human checkpoint</dt><dd>${escapeHtml(activeStep.human)}</dd></div></dl><div class="showcase-step-actions"><button type="button" class="${activeStep.completed ? 'secondary-button' : 'primary-button'}" data-showcase-complete="${activeStep.index}" ${activeStep.completed || !activeStep.available ? 'disabled' : ''}>${activeStep.completed ? 'Step recorded' : activeStep.available ? 'Record demo review' : 'Complete prior step first'}</button><button type="button" class="inline-button" data-showcase-reset ${workflow.completeCount ? '' : 'disabled'}>Reset role demo</button></div></section></article>
         <aside class="showcase-panel showcase-modules" data-demo-anchor="modules"><p class="eyebrow">Connected workspaces</p><h2>One suite, not a collection of tabs.</h2><ul>${role.modules.map((module) => `<li><span></span>${escapeHtml(module)}</li>`).join('')}</ul><p class="showcase-boundary"><strong>Authorization-aware by design.</strong> The response is shaped by role, purpose, consent, policy, data freshness, and audit requirements.</p></aside>
       </section>
 
@@ -69,9 +88,27 @@ const setToast = (message) => {
 const bind = () => {
   document.querySelectorAll('[data-showcase-decision]').forEach((button) => button.addEventListener('click', () => {
     const role = buildRoleApplicationView(selectedId())
-    const [title] = role.decisions[Number(button.dataset.showcaseDecision)] || []
-    setToast(`${title}: demo detail would open with authorized evidence and an auditable next action.`)
+    const state = getWorkflowState(role.id)
+    saveWorkflowState(role.id, { ...state, openIndex: Number(button.dataset.showcaseDecision) || 0 })
+    render()
   }))
+  document.querySelectorAll('[data-showcase-complete]').forEach((button) => button.addEventListener('click', () => {
+    const role = buildRoleApplicationView(selectedId())
+    const state = getWorkflowState(role.id)
+    const index = Number(button.dataset.showcaseComplete)
+    if (!canCompleteDecisionStep(role.id, state, index)) return
+    const workflow = buildRoleDecisionWorkflow(role.id, state)
+    const completedIds = [...workflow.completedIds, workflow.steps[index].id]
+    saveWorkflowState(role.id, { openIndex: Math.min(index + 1, workflow.steps.length - 1), completedIds })
+    render()
+    setToast(`${workflow.steps[index].title}: demo review recorded. No institutional record was changed.`)
+  }))
+  document.querySelector('[data-showcase-reset]')?.addEventListener('click', () => {
+    const role = buildRoleApplicationView(selectedId())
+    saveWorkflowState(role.id, { openIndex: 0, completedIds: [] })
+    render()
+    setToast('Role workflow reset to the first decision.')
+  })
   document.querySelector('[data-showcase-action="tour"]')?.addEventListener('click', () => {
     const role = buildRoleApplicationView(selectedId())
     startAutoDemo({ beats: buildRoleAutoDemo(role.id), onClose: () => setToast('Guided story closed. Open any decision to continue the conversation.') })
