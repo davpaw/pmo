@@ -5,6 +5,95 @@ export const GRADEBOOK_SOURCE_OPTIONS = [
   { id: 'xls', label: 'XLS', description: 'Legacy Excel file import with grade and comment fields.' },
 ]
 
+export const GRADE_ENTRY_METHODS = Object.freeze([
+  { id: 'manual_prompt', label: 'Guided manual entry', description: 'Teacher confirms one learner, grade, and comment at a time.' },
+  { id: 'handwritten_scan', label: 'Handwritten scan review', description: 'OCR extracts a scan; the teacher verifies every ambiguous result.' },
+  { id: 'spreadsheet_import', label: 'Spreadsheet import', description: 'CSV or TSV rows map to the current roster with validation.' },
+  { id: 'voice_response', label: 'Voice call-and-response', description: 'A teacher reviews a transcript before it becomes grade data.' },
+  { id: 'default_exceptions', label: 'Default with exceptions', description: 'Apply a documented starting grade, then record named exceptions.' },
+])
+
+export const GRADEBOOK_LETTER_POINTS = Object.freeze({
+  A: 4.0, 'A-': 3.7, 'B+': 3.3, B: 3.0, 'B-': 2.7, 'C+': 2.3,
+  C: 2.0, 'C-': 1.7, 'D+': 1.3, D: 1.0, 'D-': 0.7, F: 0.0,
+})
+
+const gradeOptions = Object.freeze([...Object.keys(GRADEBOOK_LETTER_POINTS), 'P', 'NP', 'I'])
+const normalizeGrade = (value) => {
+  const grade = String(value || '').trim().toUpperCase()
+  return grade === 'INCOMPLETE' ? 'I' : gradeOptions.includes(grade) ? grade : ''
+}
+
+const nearestLetterGrade = (points) => Object.entries(GRADEBOOK_LETTER_POINTS)
+  .sort(([, left], [, right]) => Math.abs(left - points) - Math.abs(right - points))[0]?.[0] || ''
+
+const parseNamedGradeLines = (value = '', source = 'voice_response') => String(value)
+  .split(/\r?\n/)
+  .map((line) => line.trim())
+  .filter(Boolean)
+  .map((line, index) => {
+    const match = line.match(/^(?:\d+[.)]\s*)?(.+?)\s*(?:[|,:;-]|\s+)\s*(A\+|A-|A|B\+|B-|B|C\+|C-|C|D\+|D-|D|F|P|NP|I|INCOMPLETE)(?:\s*[|,:;-]\s*(.*))?$/i)
+    if (!match) return null
+    const name = String(match[1] || '').trim()
+    const grade = normalizeGrade(match[2])
+    return name && grade ? { id: `entry-${source}-${index + 1}`, name, grade, comment: String(match[3] || '').trim(), source } : null
+  })
+  .filter(Boolean)
+
+/** Parse a reviewed voice transcript; microphone capture itself is never grade entry. */
+export const parseVoiceGradeResponses = (transcript = '') => parseNamedGradeLines(transcript, 'voice_response')
+
+/**
+ * Applies a declared default only to the supplied roster, then makes named
+ * exceptions explicit. It never infers an exception from a learner profile.
+ */
+export const applyDefaultGradeWithExceptions = ({ students = [], defaultGrade = '', defaultComment = '', exceptionsText = '' } = {}) => {
+  const grade = normalizeGrade(defaultGrade)
+  if (!grade) return { students: [...students], applied: 0, exceptions: [], error: 'Choose a valid default grade.' }
+  const exceptions = parseNamedGradeLines(exceptionsText, 'default_exception')
+  const byName = new Map(exceptions.map((entry) => [entry.name.toLowerCase(), entry]))
+  const nextStudents = students.map((student) => {
+    const exception = byName.get(String(student.name || '').toLowerCase())
+    return {
+      ...student,
+      grade: exception?.grade || grade,
+      comment: exception?.comment || String(defaultComment || '').trim(),
+      source: exception ? 'default_exception' : 'default_grade',
+    }
+  })
+  return { students: nextStudents, applied: nextStudents.length, exceptions, error: '' }
+}
+
+/** Return a reviewable, non-final curve preview; callers decide whether to apply it. */
+export const buildCurvePreview = ({ students = [], adjustment = 0 } = {}) => {
+  const adjustmentValue = Math.max(-1, Math.min(1, Number(adjustment) || 0))
+  const changes = students.flatMap((student) => {
+    const current = GRADEBOOK_LETTER_POINTS[student.grade]
+    if (typeof current !== 'number') return []
+    const curvedGrade = nearestLetterGrade(Math.max(0, Math.min(4, current + adjustmentValue)))
+    return curvedGrade && curvedGrade !== student.grade ? [{ id: student.id, name: student.name, from: student.grade, to: curvedGrade }] : []
+  })
+  return { adjustment: adjustmentValue, changes, eligibleCount: students.filter((student) => typeof GRADEBOOK_LETTER_POINTS[student.grade] === 'number').length }
+}
+
+/**
+ * An aggregate, rubric-linked signal for one class—not a learner ranking or
+ * grade recommendation. The teacher owns grading and must inspect evidence.
+ */
+export const buildRelativeUnderstandingIndex = (students = []) => {
+  const gradePoints = students.map((student) => GRADEBOOK_LETTER_POINTS[student.grade]).filter((value) => typeof value === 'number')
+  const coverage = students.length ? Math.round((gradePoints.length / students.length) * 100) : 0
+  const score = gradePoints.length ? Math.round((gradePoints.reduce((sum, value) => sum + value, 0) / gradePoints.length / 4) * 100) : null
+  const band = score === null ? 'Insufficient evidence' : score >= 85 ? 'Strong demonstrated understanding' : score >= 70 ? 'Developing understanding' : 'Support opportunity'
+  return {
+    score,
+    coverage,
+    band,
+    evidence: 'Aggregate rubric-linked grade records only.',
+    guardrail: 'This AI-assisted index is not a student ranking, diagnosis, prediction, or grade recommendation.',
+  }
+}
+
 export const normalizeGradebookSourceName = (source = '') => {
   const normalized = String(source || '').trim().toLowerCase()
   const lookup = {

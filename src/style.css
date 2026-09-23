@@ -4922,6 +4922,178 @@ select {
   margin: 0;
 }
 
+.gradebook-method-intro,
+.gradebook-analysis {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+}
+
+.gradebook-method-intro h3,
+.gradebook-method-intro p,
+.gradebook-analysis h3,
+.gradebook-analysis p {
+  margin: 0;
+}
+
+.gradebook-method-intro p,
+.gradebook-analysis p {
+  color: var(--text-soft);
+}
+
+.gradebook-method-pills {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 420px;
+}
+
+.gradebook-method-pills span {
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--accent-strong);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.gradebook-method-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.gradebook-method-grid > section {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.gradebook-method-grid h4,
+.gradebook-method-grid p {
+  margin: 0;
+}
+
+.gradebook-method-grid > section > p:not(.eyebrow) {
+  color: var(--text-soft);
+}
+
+.gradebook-method-grid textarea,
+.gradebook-method-grid input,
+.gradebook-method-grid select {
+  max-width: 100%;
+}
+
+.gradebook-curve-preview {
+  min-height: 3.1em;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text-soft);
+  font-size: 0.84rem;
+}
+
+.gradebook-curve-preview strong {
+  color: var(--accent-strong);
+}
+
+.gradebook-analysis {
+  background: color-mix(in srgb, var(--success) 8%, var(--panel));
+}
+
+.gradebook-analysis-score {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: end;
+  column-gap: 4px;
+  flex: none;
+  min-width: 138px;
+}
+
+.gradebook-analysis-score strong {
+  color: var(--success);
+  font-size: 2.35rem;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+
+.gradebook-analysis-score span {
+  padding-bottom: 3px;
+  color: var(--text-soft);
+  font-size: 0.82rem;
+}
+
+.gradebook-analysis-score small {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  color: var(--text-soft);
+  line-height: 1.35;
+}
+
+.gradebook-analysis-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.gradebook-analysis-metrics article {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--bg-elevated);
+}
+
+.gradebook-analysis-metrics strong {
+  color: var(--success);
+  font-size: 1.25rem;
+}
+
+.gradebook-analysis-metrics span,
+.gradebook-analysis-metrics small {
+  color: var(--text-soft);
+}
+
+.gradebook-analysis-metrics span {
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.gradebook-analysis-metrics small {
+  line-height: 1.35;
+}
+
+@media (max-width: 860px) {
+  .gradebook-method-grid,
+  .gradebook-analysis-metrics {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .gradebook-method-intro,
+  .gradebook-analysis {
+    flex-direction: column;
+  }
+
+  .gradebook-method-pills {
+    justify-content: flex-start;
+    max-width: none;
+  }
+}
+
 .academics-hero {
   margin-bottom: 18px;
 }
