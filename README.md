@@ -143,6 +143,8 @@ For AIRouter, set `VITE_AIROUTER_API_BASE_URL` to either the base host (for exam
 
 The Academic Catalog workspace can retrieve cited catalog passages through Query's REST-compatible AIRouter interface. Set `VITE_QUERY_SERVICE_URL` to that service host and, when required, `VITE_QUERY_ACCESS_TOKEN`. The UI first calls `GET /documents` to identify active `catalog`-domain documents, then sends the question and those document IDs to `POST /ai/rag-search`. The browser receives only the returned passages and citations, never the full catalog corpus.
 
+The Pitt Catalog prototype uses a server-side catalog API for metadata, paged search, lazy subject slices, and individual course records. `npm --workspace @highered/catalog run dev` mounts it at `/api/catalog`; use `npm --workspace @highered/catalog run serve:api` for the standalone API. Set `VITE_CATALOG_API_URL` when the UI is served behind a different API origin and set `PITT_CATALOG_SOURCE` on the API host when the source model is not at its development path. The current Pitt source includes subject, program/major, class/course, level, credit, format, tag, and academic-period facets; campus and school remain disabled until an approved source enrichment supplies them.
+
 ## Start and stop helpers
 
 ```bash

@@ -13,6 +13,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "serve:api": "node server/pitt-catalog-server.js",
     "test": "node --test src/*.test.js",
     "test:degree-audit": "node --test src/degree-audit-fixtures.test.js",
     "debug:degree-audit": "node src/run-degree-audit-fixtures.js"

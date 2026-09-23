@@ -27,6 +27,7 @@ import {
 import { applyDegreeAuditRuleProposal, interpretDegreeAuditRuleLanguage } from './rule-authoring-nlp.js'
 import { html, toHtml } from '@highered/shared-ui'
 import { createBrowserInstallationRegistry } from '@highered/setup-orchestrator'
+import { createPittCatalogPrototype } from './pitt-catalog-prototype.js'
 
 const app = document.querySelector('#app')
 const currentDate = '2026-09-01'
@@ -127,6 +128,8 @@ const state = {
   },
 }
 
+const pittCatalogPrototype = createPittCatalogPrototype({ onChange: () => render() })
+
 const selectedTemplate = () => state.templates.find((template) => template.id === state.selectedTemplateId) || state.templates[0]
 const eligibleStudents = (template) => getAssignableFixedSchedules({ templates: [template], termId: template.termId, at: currentDate })
   ? students.filter((student) => getAssignableFixedSchedules({ templates: [template], student, termId: template.termId, at: currentDate }).length)
@@ -217,8 +220,8 @@ const render = () => {
       <header class="studio-head">
         <div>
           <p class="eyebrow">Catalog Studio</p>
-          <h1>${state.activeView === 'content' ? 'Catalog content' : state.activeView === 'schedules' ? 'Fixed schedules' : 'Audit flow'}</h1>
-          <p class="muted">${state.activeView === 'content' ? 'Build the release students and planners will read. Publish only when the review is complete.' : state.activeView === 'schedules' ? 'Assign a prescribed Nursing or Continuing Education schedule. Registration confirms the final result.' : 'Inspect the degree-audit decision path before a policy is used for student progress.'}</p>
+          <h1>${state.activeView === 'content' ? 'Catalog content' : state.activeView === 'schedules' ? 'Fixed schedules' : state.activeView === 'audit' ? 'Audit flow' : 'Pitt catalog prototype'}</h1>
+          <p class="muted">${state.activeView === 'content' ? 'Build the release students and planners will read. Publish only when the review is complete.' : state.activeView === 'schedules' ? 'Assign a prescribed Nursing or Continuing Education schedule. Registration confirms the final result.' : state.activeView === 'audit' ? 'Inspect the degree-audit decision path before a policy is used for student progress.' : 'Browse the Pitt preprocessed catalog, retrieve cited knowledge, and inspect source administration gates.'}</p>
         </div>
         ${state.activeView === 'schedules' ? html`<button type="button" data-action="open-create">Create schedule</button>` : ''}
       </header>
@@ -229,11 +232,13 @@ const render = () => {
 
       <nav class="studio-tabs" aria-label="Catalog Studio views">
         <button type="button" class="tab ${state.activeView === 'content' ? 'is-selected' : ''}" data-action="show-content">Content</button>
+        <button type="button" class="tab ${state.activeView === 'pitt' ? 'is-selected' : ''}" data-action="show-pitt">Pitt catalog</button>
         <button type="button" class="tab ${state.activeView === 'schedules' ? 'is-selected' : ''}" data-action="show-schedules">Fixed schedules</button>
         <button type="button" class="tab ${state.activeView === 'audit' ? 'is-selected' : ''}" data-action="show-audit">Audit flow</button>
       </nav>
 
       ${state.activeView === 'content' ? renderRelease() : ''}
+      ${state.activeView === 'pitt' ? pittCatalogPrototype.render() : ''}
       ${state.activeView === 'audit' ? renderAuditFlow() : ''}
 
       <div class="studio-grid ${state.activeView === 'schedules' ? '' : 'is-hidden'}">
@@ -350,8 +355,10 @@ const render = () => {
 
 const bindEvents = () => {
   document.querySelector('[data-action="show-content"]')?.addEventListener('click', () => { state.activeView = 'content'; state.notice = ''; render() })
+  document.querySelector('[data-action="show-pitt"]')?.addEventListener('click', () => { state.activeView = 'pitt'; state.notice = ''; render() })
   document.querySelector('[data-action="show-schedules"]')?.addEventListener('click', () => { state.activeView = 'schedules'; state.notice = ''; render() })
   document.querySelector('[data-action="show-audit"]')?.addEventListener('click', () => { state.activeView = 'audit'; state.notice = ''; render() })
+  if (state.activeView === 'pitt') pittCatalogPrototype.bindEvents()
   document.querySelectorAll('[data-action="preview-audit-entry"]').forEach((button) => button.addEventListener('click', () => {
     state.selectedAuditCourseId = button.dataset.courseId
     render()
@@ -484,3 +491,4 @@ const bindEvents = () => {
 }
 
 render()
+pittCatalogPrototype.initialize()
