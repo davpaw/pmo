@@ -38,12 +38,10 @@
     "vite": "^8.2.2"
   },
   "dependencies": {
-    "fsevents": "^2.3.3",
     "ripgrep": "^0.3.1",
     "tesseract.js": "^6.0.1"
   },
   "allowScripts": {
-    "fsevents@2.3.3": true,
     "tesseract.js@6.0.1": true
   }
 }
