@@ -3421,6 +3421,324 @@ select {
   color: var(--text-soft);
 }
 
+.class-schedule-studio {
+  display: grid;
+  gap: 18px;
+  margin-bottom: 20px;
+  border-top: 4px solid var(--accent);
+}
+
+.class-schedule-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.class-schedule-tabs button,
+.class-schedule-section-grid button {
+  display: grid;
+  gap: 4px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.class-schedule-tabs button {
+  padding: 12px;
+  border-radius: 13px;
+}
+
+.class-schedule-tabs small,
+.class-schedule-section-grid p,
+.class-schedule-section-grid button > p,
+.class-schedule-detail p,
+.class-schedule-team-head p,
+.class-schedule-roster-head p,
+.class-schedule-owner span,
+.class-schedule-mcp span,
+.class-schedule-service span,
+.class-schedule-coverage-action span,
+.class-schedule-private-roster span {
+  color: var(--text-soft);
+}
+
+.class-schedule-tabs button.is-active,
+.class-schedule-section-grid button.is-selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-elevated));
+}
+
+.class-schedule-window {
+  display: grid;
+  gap: 13px;
+}
+
+.class-schedule-section-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.class-schedule-section-grid button {
+  align-content: start;
+  min-height: 178px;
+  padding: 14px;
+  border-radius: 14px;
+}
+
+.class-schedule-section-grid h4,
+.class-schedule-section-grid p {
+  margin: 0;
+}
+
+.class-schedule-section-grid h4 {
+  margin-bottom: 2px;
+}
+
+.class-schedule-section-grid button > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  align-self: end;
+  margin-top: auto;
+  width: 100%;
+  font-size: 0.76rem;
+}
+
+.class-schedule-section-grid button > div > span {
+  color: var(--text-soft);
+}
+
+.class-schedule-section-grid em,
+.class-schedule-team-head > span,
+.class-schedule-roster article em {
+  flex: none;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 11%, var(--bg-elevated));
+  color: var(--accent-strong);
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.class-schedule-section-grid em.is-covered,
+.class-schedule-team-head > span.is-covered {
+  background: color-mix(in srgb, var(--success) 13%, var(--bg-elevated));
+  color: var(--success);
+}
+
+.class-schedule-section-grid em.is-gap,
+.class-schedule-team-head > span.is-gap {
+  background: color-mix(in srgb, var(--warning) 13%, var(--bg-elevated));
+  color: var(--warning);
+}
+
+.class-schedule-detail,
+.class-schedule-team-head,
+.class-schedule-roster-head,
+.class-schedule-coverage-action {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+}
+
+.class-schedule-detail h4,
+.class-schedule-detail p,
+.class-schedule-team-head h4,
+.class-schedule-team-head p,
+.class-schedule-roster-head h4,
+.class-schedule-roster-head p {
+  margin: 0;
+}
+
+.class-schedule-capacity {
+  display: grid;
+  flex: none;
+  gap: 3px;
+  text-align: right;
+}
+
+.class-schedule-capacity span {
+  color: var(--accent-strong);
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.class-schedule-capacity small {
+  color: var(--text-soft);
+}
+
+.class-schedule-owner,
+.class-schedule-mcp,
+.class-schedule-service,
+.class-schedule-private-roster {
+  display: flex;
+  gap: 10px;
+  padding: 13px 15px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+}
+
+.class-schedule-mcp {
+  border-left-color: var(--success);
+  background: color-mix(in srgb, var(--success) 7%, var(--panel));
+}
+
+.class-schedule-service {
+  border-left-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 7%, var(--panel));
+}
+
+.class-schedule-mcp code,
+.class-schedule-service code {
+  flex: none;
+  overflow-wrap: anywhere;
+}
+
+.class-schedule-team {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.class-schedule-team article {
+  display: grid;
+  gap: 13px;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+
+.class-schedule-team article > div {
+  display: grid;
+  gap: 3px;
+}
+
+.class-schedule-team article > div > span {
+  color: var(--accent-strong);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.class-schedule-team dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.class-schedule-team dl div {
+  display: grid;
+  gap: 1px;
+}
+
+.class-schedule-team dt {
+  color: var(--text-soft);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.class-schedule-team dd {
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+.class-schedule-coverage-action > div {
+  display: grid;
+  gap: 5px;
+  max-width: 780px;
+}
+
+.class-schedule-coverage-action .primary-button,
+.class-schedule-coverage-action .secondary-button {
+  flex: none;
+}
+
+.class-schedule-roster {
+  display: grid;
+  gap: 8px;
+}
+
+.class-schedule-roster article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-elevated);
+}
+
+.class-schedule-roster article > div {
+  display: grid;
+  gap: 2px;
+}
+
+.class-schedule-roster article > div > span {
+  color: var(--text-soft);
+  font-size: 0.82rem;
+}
+
+.class-schedule-roster article em.is-enrolled {
+  background: color-mix(in srgb, var(--success) 13%, var(--bg-elevated));
+  color: var(--success);
+}
+
+.class-schedule-roster article em.is-waitlisted {
+  background: color-mix(in srgb, var(--warning) 13%, var(--bg-elevated));
+  color: var(--warning);
+}
+
+.class-schedule-clear {
+  padding: 15px;
+  border: 1px dashed var(--border);
+  border-radius: 13px;
+  color: var(--text-soft);
+  text-align: center;
+}
+
+@media (max-width: 860px) {
+  .class-schedule-section-grid,
+  .class-schedule-team {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .class-schedule-tabs,
+  .class-schedule-section-grid,
+  .class-schedule-team {
+    grid-template-columns: 1fr;
+  }
+
+  .class-schedule-detail,
+  .class-schedule-team-head,
+  .class-schedule-roster-head,
+  .class-schedule-coverage-action,
+  .class-schedule-owner,
+  .class-schedule-mcp,
+  .class-schedule-service,
+  .class-schedule-private-roster {
+    flex-direction: column;
+  }
+
+  .class-schedule-capacity {
+    text-align: left;
+  }
+}
+
 .registration-request-board {
   display: grid;
   gap: 16px;

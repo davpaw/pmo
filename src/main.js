@@ -21,6 +21,7 @@ import { bindHousingMatchStudio, renderHousingMatchStudio } from './housing-matc
 import { bindHousingNotificationDesigner, renderHousingNotificationDesigner } from './housing-notification-designer.js'
 import { bindDiningPlanStudio, renderDiningPlanStudio } from './dining-plan-studio.js'
 import { bindDiningOperationsStudio, renderDiningOperationsStudio } from './dining-operations-studio.js'
+import { bindClassScheduleStudio, renderClassScheduleStudio } from './class-schedule-studio.js'
 import {
   GRADEBOOK_SOURCE_OPTIONS,
   buildDemoGradeSourceRows,
@@ -7782,6 +7783,7 @@ const renderRegistrationWorkspace = (section, item, user) => {
     user,
     escapeHtml,
   })
+  const classScheduleStudioHtml = renderClassScheduleStudio({ user, escapeHtml })
   const registrationRequestBoardHtml = renderRegistrationRequestBoard({
     user,
     courses: courseCatalogModel.catalogCourses,
@@ -7807,6 +7809,8 @@ const renderRegistrationWorkspace = (section, item, user) => {
     </section>
 
     ${registrationStudioHtml}
+
+    ${classScheduleStudioHtml}
 
     ${registrationRequestBoardHtml}
 
@@ -14021,6 +14025,7 @@ const renderApp = () => {
   bindHousingNotificationDesigner(renderApp)
   bindDiningPlanStudio(renderApp)
   bindDiningOperationsStudio(renderApp)
+  bindClassScheduleStudio(renderApp)
 }
 
 const initialTheme = window.localStorage.getItem(STORAGE_KEYS.theme) || 'midnight'
