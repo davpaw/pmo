@@ -10,8 +10,7 @@ import {
 import { bindDemoControls, renderDemoControls } from './demo-controls.js'
 import { bindModuleScreenMockups, renderModuleScreenMockups } from './module-screen-mockups.js'
 import { normalizeCatalogMarketplaceState, renderCatalogMarketplace } from './catalog-marketplace.js'
-import { renderRegistrationStudio } from './registration-studio.js'
-import { renderRegistrationRequestBoard } from './registration-request-board.js'
+import { renderRegistrationDecisionStudios } from './registration-workspace-composition.js'
 import { bindFinanceStudio, renderFinanceStudio } from './finance-studio.js'
 import { bindRecruitmentFunnel, renderRecruitmentFunnel } from './recruitment-funnel.js'
 import { bindAcceptanceStudio, renderAcceptanceStudio } from './enrollment-acceptance-studio.js'
@@ -21,7 +20,20 @@ import { bindHousingMatchStudio, renderHousingMatchStudio } from './housing-matc
 import { bindHousingNotificationDesigner, renderHousingNotificationDesigner } from './housing-notification-designer.js'
 import { bindDiningPlanStudio, renderDiningPlanStudio } from './dining-plan-studio.js'
 import { bindDiningOperationsStudio, renderDiningOperationsStudio } from './dining-operations-studio.js'
-import { bindClassScheduleStudio, renderClassScheduleStudio } from './class-schedule-studio.js'
+import { bindClassScheduleStudio } from './class-schedule-studio.js'
+import {
+  appendGradebookAuditEntry as appendGradebookAuditEntryController,
+  getGradebookFinalizeValidation as getGradebookFinalizeValidationController,
+  hasGradebookEditAccess as hasGradebookEditAccessController,
+  mergeGradebookRows as mergeGradebookRowsController,
+  normalizeGradebookState as normalizeGradebookStateController,
+  parseDelimitedGradeRows as parseDelimitedGradeRowsController,
+  parseOcrGradeRows as parseOcrGradeRowsController,
+  readFileAsText as readFileAsTextController,
+  renderGradebookAdvancedTools as renderGradebookAdvancedToolsView,
+  runOcrForFile as runOcrForFileController,
+  serializeGradebookCsv as serializeGradebookCsvExport,
+} from './gradebook-controller.js'
 import {
   GRADEBOOK_SOURCE_OPTIONS,
   GRADE_ENTRY_METHODS,
@@ -1807,12 +1819,12 @@ const normalizeGradebookState = (state = {}) => {
   }
 }
 
-const getGradebookState = (userId) => normalizeGradebookState(gradebookOverrides[userId])
+const getGradebookState = (userId) => normalizeGradebookStateController(gradebookOverrides[userId])
 
 const saveGradebookState = (userId, nextState) => {
   gradebookOverrides = {
     ...gradebookOverrides,
-    [userId]: normalizeGradebookState(nextState),
+    [userId]: normalizeGradebookStateController(nextState),
   }
   writeGradebookOverrides()
 }
@@ -7827,17 +7839,10 @@ const renderRegistrationWorkspace = (section, item, user) => {
       draftScheduleEdits: user.scheduleEdits || {},
     },
   })
-  const registrationStudioHtml = renderRegistrationStudio({
+  const registrationDecisionStudiosHtml = renderRegistrationDecisionStudios({
+    user,
     scheduleOptions: registrationStudioOptions,
-    preferences: user.schedulePreferences || {},
-    user,
-    escapeHtml,
-  })
-  const classScheduleStudioHtml = renderClassScheduleStudio({ user, escapeHtml })
-  const registrationRequestBoardHtml = renderRegistrationRequestBoard({
-    user,
     courses: courseCatalogModel.catalogCourses,
-    preferences: user.schedulePreferences || {},
     escapeHtml,
   })
   const workspaceSummaryHtml = renderSummaryList({
@@ -7858,11 +7863,9 @@ const renderRegistrationWorkspace = (section, item, user) => {
       ${summaryHtml}
     </section>
 
-    ${registrationStudioHtml}
+    ${registrationDecisionStudiosHtml}
 
-    ${classScheduleStudioHtml}
 
-    ${registrationRequestBoardHtml}
 
     ${renderWorkspaceSection({
       sectionClass: 'enrollment-workspace-panel',
@@ -8276,11 +8279,11 @@ const renderRegistrationWorkspace = (section, item, user) => {
 
 const renderRecordsWorkspace = (section, item, user) => {
   const activeRoles = getActiveRolesLabel(user)
-  const canEditGradebook = hasGradebookEditAccess(user)
+  const canEditGradebook = hasGradebookEditAccessController(user)
   const gradebookState = getGradebookState(user.id)
   const gradebookLocked = Boolean(gradebookState.finalized)
   const gradebookEditable = canEditGradebook && !gradebookLocked
-  const finalizeValidation = getGradebookFinalizeValidation(gradebookState)
+  const finalizeValidation = getGradebookFinalizeValidationController(gradebookState)
   const summaryHtml = renderMetricCards(recordsWorkspaceModel.recordSummary, 'records-summary-card', 'records-summary-label')
   const viewHtml = renderPillRow(recordsWorkspaceModel.recordViews)
   const signalHtml = renderPillRow(recordsWorkspaceModel.disclosureSignals)
@@ -8556,7 +8559,7 @@ const renderRecordsWorkspace = (section, item, user) => {
           </div>
         </div>
 
-        ${renderGradebookAdvancedTools({ gradebookState, gradebookEditable })}
+        ${renderGradebookAdvancedToolsView({ gradebookState, gradebookEditable, escapeHtml })}
 
         <div class="panel records-panel-block">
           <h3>Student grades</h3>
@@ -8610,11 +8613,11 @@ const renderRecordsWorkspace = (section, item, user) => {
 }
 
 const renderTeacherPortalPage = (user = getActiveUser()) => {
-  const canEditGradebook = hasGradebookEditAccess(user)
+  const canEditGradebook = hasGradebookEditAccessController(user)
   const gradebookState = getGradebookState(user.id)
   const gradebookLocked = Boolean(gradebookState.finalized)
   const gradebookEditable = canEditGradebook && !gradebookLocked
-  const finalizeValidation = getGradebookFinalizeValidation(gradebookState)
+  const finalizeValidation = getGradebookFinalizeValidationController(gradebookState)
   const totalStudents = gradebookState.students.length
   const gradedStudents = gradebookState.students.filter((student) => student.grade).length
   const averageGpaValues = gradebookState.students
@@ -8841,7 +8844,7 @@ const renderTeacherPortalPage = (user = getActiveUser()) => {
       </div>
     </div>
 
-    ${renderGradebookAdvancedTools({ gradebookState, gradebookEditable })}
+    ${renderGradebookAdvancedToolsView({ gradebookState, gradebookEditable, escapeHtml })}
 
     <div class="panel records-panel-block">
       <h3>Student grades</h3>
@@ -13113,7 +13116,7 @@ const renderApp = () => {
     'finalize-gradebook',
   ])
 
-  const canEditGradebook = hasGradebookEditAccess(user)
+  const canEditGradebook = hasGradebookEditAccessController(user)
 
   document.querySelectorAll('[data-grades-assignment], [data-grades-section], [data-grades-student-search]').forEach((control) => {
     control.addEventListener('input', (event) => {
@@ -13223,7 +13226,7 @@ const renderApp = () => {
       const ocrTextarea = document.querySelector('[data-grades-ocr-text]')
 
       if (action === 'export-csv') {
-        const csvContent = serializeGradebookCsv(currentState)
+        const csvContent = serializeGradebookCsvExport(currentState)
         const classSlug = (currentState.className || 'class').toLowerCase().replace(/[^a-z0-9]+/g, '-')
         const fileName = `${classSlug || 'class'}-grades.csv`
         downloadTextFile({
@@ -13244,7 +13247,7 @@ const renderApp = () => {
         }
 
         saveGradebookStatus(
-          appendGradebookAuditEntry({
+          appendGradebookAuditEntryController({
             ...currentState,
             finalized: false,
             finalizedAt: '',
@@ -13306,7 +13309,7 @@ const renderApp = () => {
         if (!rows.length) {
           saveGradebookStatus(currentState, 'No valid voice transcript rows found. Use: Student Name | Grade | optional comment.')
         } else {
-          saveGradebookStatus({ ...currentState, voiceText, students: mergeGradebookRows(currentState.students, rows), activeIndex: 0 }, `Loaded ${rows.length} reviewed voice response${rows.length === 1 ? '' : 's'}.`)
+        saveGradebookStatus({ ...currentState, voiceText, students: mergeGradebookRowsController(currentState.students, rows), activeIndex: 0 }, `Loaded ${rows.length} reviewed voice response${rows.length === 1 ? '' : 's'}.`)
         }
         renderApp()
         return
@@ -13342,7 +13345,7 @@ const renderApp = () => {
       }
 
       if (action === 'finalize-gradebook') {
-        const finalizeValidation = getGradebookFinalizeValidation(currentState)
+        const finalizeValidation = getGradebookFinalizeValidationController(currentState)
         if (!finalizeValidation.canFinalize) {
           if (!currentState.students.length) {
             saveGradebookStatus(currentState, 'Load at least one student before finalizing.')
@@ -13358,7 +13361,7 @@ const renderApp = () => {
         }
 
         const finalizedBy = String(teacherInput?.value || currentState.teacherName || user.name || '').trim() || user.name
-        const finalizedState = appendGradebookAuditEntry({
+        const finalizedState = appendGradebookAuditEntryController({
           ...currentState,
           finalized: true,
           finalizedAt: new Date().toISOString(),
@@ -13533,8 +13536,8 @@ const renderApp = () => {
         }
 
         try {
-          const text = await readFileAsText(file)
-          const rows = parseDelimitedGradeRows(text, 'spreadsheet')
+        const text = await readFileAsTextController(file)
+        const rows = parseDelimitedGradeRowsController(text, 'spreadsheet')
           saveGradebookStatus(
             {
               ...currentState,
@@ -13567,7 +13570,7 @@ const renderApp = () => {
           return
         }
 
-        const parsed = parseOcrGradeRows(ocrText)
+        const parsed = parseOcrGradeRowsController(ocrText)
         saveGradebookStatus(
           {
             ...currentState,
@@ -13601,8 +13604,8 @@ const renderApp = () => {
 
         try {
           saveGradebookStatus(currentState, 'Running OCR import...')
-          const ocrText = await runOcrForFile(file)
-          const parsed = parseOcrGradeRows(ocrText)
+          const ocrText = await runOcrForFileController(file)
+          const parsed = parseOcrGradeRowsController(ocrText)
           saveGradebookStatus(
             {
               ...currentState,

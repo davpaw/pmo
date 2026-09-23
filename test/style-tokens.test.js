@@ -14,12 +14,14 @@ test('root component CSS consumes the token contract instead of literal colours'
   assert.doesNotMatch(css, /:root(?:\[data-theme=)?/)
 })
 
-test('root theme definitions and custom defaults are centralized in tokens.css', async () => {
+test('root theme aliases bridge to the shared contract while custom defaults stay local', async () => {
   const css = await readFile(tokenStyles, 'utf8')
-  assert.match(css, /^:root \{/m, 'the base Midnight palette must have a root contract')
-  for (const id of ['busmap', 'forest', 'sunset', 'access']) {
-    assert.match(css, new RegExp(`:root\\[data-theme='${id}'\\]`))
-  }
+  assert.match(css, /@import '@highered\/shared-personalization\/tokens\.css';/)
+  assert.match(css, /--bg-elevated: var\(--surface-1\)/)
+  assert.match(css, /--accent-strong: var\(--accent-contrast\)/)
+  assert.doesNotMatch(css, /:root\[data-theme='forest'\]/)
+  assert.doesNotMatch(css, /:root\[data-theme='sunset'\]/)
+  assert.doesNotMatch(css, /:root\[data-theme='access'\]/)
   assert.match(css, /--custom-default-accent:/)
 })
 
