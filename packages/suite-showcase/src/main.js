@@ -1,7 +1,8 @@
 import '@highered/shared-personalization/tokens.css'
 import './style.css'
 import { applyGlobalTheme, GLOBAL_THEME_STORAGE_KEY } from '@highered/shared-personalization'
-import { buildRoleApplicationView, ROLE_APPLICATIONS } from './showcase-model.js'
+import { startAutoDemo } from './auto-demo.js'
+import { buildRoleApplicationView, buildRoleAutoDemo, ROLE_APPLICATIONS } from './showcase-model.js'
 
 const app = document.querySelector('#app')
 
@@ -26,7 +27,7 @@ const render = () => {
         <div><span class="showcase-status">Art-of-the-possible</span><span class="showcase-meta">Standalone role application</span></div>
       </header>
 
-      <section class="showcase-hero">
+      <section class="showcase-hero" data-demo-anchor="outcome">
         <div>
           <p class="eyebrow">${escapeHtml(role.persona)}</p>
           <h1>${escapeHtml(role.title)}</h1>
@@ -50,11 +51,11 @@ const render = () => {
       </section>
 
       <section class="showcase-main-grid">
-        <article class="showcase-panel showcase-decisions"><div class="section-title"><div><p class="eyebrow">Decision-first workflow</p><h2>The conversation begins with the next responsible action.</h2></div><span>${role.decisionCount} steps</span></div><ol>${role.decisions.map(([title, detail], index) => `<li><span>${index + 1}</span><div><h3>${escapeHtml(title)}</h3><p>${escapeHtml(detail)}</p></div><button type="button" class="inline-button" data-showcase-decision="${index}">Open</button></li>`).join('')}</ol></article>
-        <aside class="showcase-panel showcase-modules"><p class="eyebrow">Connected workspaces</p><h2>One suite, not a collection of tabs.</h2><ul>${role.modules.map((module) => `<li><span></span>${escapeHtml(module)}</li>`).join('')}</ul><p class="showcase-boundary"><strong>Authorization-aware by design.</strong> The response is shaped by role, purpose, consent, policy, data freshness, and audit requirements.</p></aside>
+        <article class="showcase-panel showcase-decisions" data-demo-anchor="decisions"><div class="section-title"><div><p class="eyebrow">Decision-first workflow</p><h2>The conversation begins with the next responsible action.</h2></div><span>${role.decisionCount} steps</span></div><ol>${role.decisions.map(([title, detail], index) => `<li><span>${index + 1}</span><div><h3>${escapeHtml(title)}</h3><p>${escapeHtml(detail)}</p></div><button type="button" class="inline-button" data-showcase-decision="${index}">Open</button></li>`).join('')}</ol></article>
+        <aside class="showcase-panel showcase-modules" data-demo-anchor="modules"><p class="eyebrow">Connected workspaces</p><h2>One suite, not a collection of tabs.</h2><ul>${role.modules.map((module) => `<li><span></span>${escapeHtml(module)}</li>`).join('')}</ul><p class="showcase-boundary"><strong>Authorization-aware by design.</strong> The response is shaped by role, purpose, consent, policy, data freshness, and audit requirements.</p></aside>
       </section>
 
-      <section class="showcase-proof"><div><p class="eyebrow">What a buyer can validate</p><h2>Use each role application as a focused sales story—or run it alone for a workshop.</h2></div><div><strong>Standalone launch</strong><code>npm run dev:suite-showcase</code><span>Use <code>#${escapeHtml(role.id)}</code> to open this role directly.</span></div></section>
+      <section class="showcase-proof" data-demo-anchor="proof"><div><p class="eyebrow">What a buyer can validate</p><h2>Use each role application as a focused sales story—or run it alone for a workshop.</h2></div><div><strong>Standalone launch</strong><code>npm run dev:suite-showcase</code><span>Use <code>#${escapeHtml(role.id)}</code> to open this role directly.</span></div></section>
       <div class="showcase-toast" role="status" aria-live="polite"></div>
     </main>`
   bind()
@@ -71,7 +72,10 @@ const bind = () => {
     const [title] = role.decisions[Number(button.dataset.showcaseDecision)] || []
     setToast(`${title}: demo detail would open with authorized evidence and an auditable next action.`)
   }))
-  document.querySelector('[data-showcase-action="tour"]')?.addEventListener('click', () => setToast('Guided conversation ready: start with the role’s outcome, then open one decision at a time.'))
+  document.querySelector('[data-showcase-action="tour"]')?.addEventListener('click', () => {
+    const role = buildRoleApplicationView(selectedId())
+    startAutoDemo({ beats: buildRoleAutoDemo(role.id), onClose: () => setToast('Guided story closed. Open any decision to continue the conversation.') })
+  })
   document.querySelector('[data-showcase-action="architecture"]')?.addEventListener('click', () => setToast('Service boundary: GW MCP connects approved APIs to text, voice, and UI while enforcing authorization before an answer is composed.'))
 }
 

@@ -80,3 +80,13 @@ export const buildRoleApplicationView = (id) => {
     moduleCount: application.modules.length,
   }
 }
+
+export const buildRoleAutoDemo = (id) => {
+  const application = buildRoleApplicationView(id)
+  return [
+    { anchor: 'outcome', title: 'Lead with the outcome', body: application.outcome, duration: 4600 },
+    { anchor: 'decisions', title: application.decisions[0][0], body: application.decisions[0][1], duration: 5600 },
+    { anchor: 'modules', title: 'Show the suite connection', body: `${application.modules.join(', ')} work together without making the user hunt across separate portals.`, duration: 5200 },
+    { anchor: 'proof', title: 'Close with a verifiable operating model', body: application.proof, duration: 5200 },
+  ]
+}
