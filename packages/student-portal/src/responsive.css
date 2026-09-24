@@ -120,7 +120,9 @@ textarea {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .class-layout,
+  /* Classes dialog has a deliberate single-card mode. Do not let the
+     desktop two-column rule leave that card stranded at half width. */
+  .class-layout:not(.class-layout-single),
   .extensions-layout {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
