@@ -17,6 +17,8 @@ export * from './degree-audit-rulesets.js'
 export * from './rule-authoring-nlp.js'
 export * from './fixed-schedules.js'
 export * from './scheduler-workflows.js'
+export * from './continuing-education.js'
+export * from './certificate-programs.js'
 
 /**
  * The catalog is institution-owned, but its published releases are consumed
@@ -31,7 +33,7 @@ export const catalogModule = {
   summary: 'Versioned academic definitions, course-cost relations, and explainable estimates for student planning and registration.',
   lifecycleModel: STUDENT_LIFECYCLE_STATE_MODEL,
   activeWhen: ['prospect', 'applicant', 'admitted', 'enrolled', 'registered', 'active_student'],
-  focusAreas: ['catalog_authoring', 'catalog_releases', 'program_requirements', 'degree_audit_rules', 'degree_audit_rulesets', 'degree_audit_flow_designer', 'tiered_degree_audit', 'requirement_mapping', 'course_costs', 'student_fit', 'guided_discovery', 'next_term_planning', 'fixed_schedule_assignment', 'scheduler_workflows'],
+  focusAreas: ['catalog_authoring', 'catalog_releases', 'program_requirements', 'degree_audit_rules', 'degree_audit_rulesets', 'degree_audit_flow_designer', 'tiered_degree_audit', 'requirement_mapping', 'course_costs', 'continuing_education_offerings', 'certificate_programs', 'student_fit', 'guided_discovery', 'next_term_planning', 'fixed_schedule_assignment', 'scheduler_workflows'],
   policies: [
     'Published catalog revisions and their cost relations are effective-dated and never silently rewritten.',
     'Catalog rows from an external source enter a draft release only after mapping and catalog-release review; published releases are immutable snapshots.',
@@ -48,7 +50,9 @@ export const catalogModule = {
     'Next-term plans are editable drafts. Any later registration action must re-run the registration service eligibility, conflict, and inventory checks.',
     'Competency-based learners may receive same-term prerequisite progressions only when each selected section declares a strictly increasing progression sequence; traditional learners require prior completion.',
     'Administrators may assign published fixed schedules to eligible program cohorts, but assignment creates a traceable draft handoff rather than enrollment or seat reservation.',
-    'Scheduler workflow drafts are stored as a task-plus-flow handoff with an idempotency key. Only Scheduler activation and execution history determine whether downstream workflow steps run.'
+    'Scheduler workflow drafts are stored as a task-plus-flow handoff with an idempotency key. Only Scheduler activation and execution history determine whether downstream workflow steps run.',
+    'Continuing-education offerings express dated, all-day, recurring, and fluid time commitments; Catalog never treats an arranged schedule as an empty schedule.',
+    'Certificate completion candidates are version-bound advisory evaluations. Only Student Records may confer a credential, post a transcript entry, or issue a legal document.'
   ],
 }
 
