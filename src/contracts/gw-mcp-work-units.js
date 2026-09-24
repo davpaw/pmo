@@ -1,0 +1,242 @@
+/**
+ * Repeatable inventory of user and operator work that GW MCP may map to a
+ * governed HigherEd API. A work unit is not an authorization grant or an
+ * implemented API; it is the contract backlog that names the owning module,
+ * user language, intended effect, and future API boundary.
+ */
+
+const text = (value) => String(value ?? '').trim()
+const unique = (items = []) => [...new Set(items)]
+const MODULE = (id, workspaceId, apiNamespace, packageName = null) => ({ id, workspaceId, apiNamespace, packageName })
+
+export const GW_MCP_DOMAIN_MODULES = Object.freeze([
+  MODULE('admissions', 'admissions', 'admissions'),
+  MODULE('recruiting', 'recruiting', 'recruiting'),
+  MODULE('enrollment', 'enrollment', 'enrollment'),
+  MODULE('registration', 'registration', 'registration', '@highered/student-registration'),
+  MODULE('academics', 'academics', 'academics', '@highered/student-academics'),
+  MODULE('people', 'people', 'people'),
+  MODULE('programs', 'programs', 'programs'),
+  MODULE('records', 'records', 'records', '@highered/student-records'),
+  MODULE('finances', 'finances', 'finances', '@highered/finance-operations'),
+  MODULE('student-aid', 'student-aid', 'student-aid', '@highered/student-aid'),
+  MODULE('aid-eligibility', 'aid-eligibility', 'aid-eligibility', '@highered/aid-eligibility'),
+  MODULE('support', 'support', 'support', '@highered/student-support'),
+  MODULE('student-health', 'student-health', 'student-health'),
+  MODULE('dorms', 'dorms', 'housing', '@highered/dorms'),
+  MODULE('food-plans', 'food-plans', 'dining'),
+  MODULE('student-id', 'student-id', 'identity'),
+  MODULE('parking', 'parking', 'parking'),
+  MODULE('safety', 'safety', 'safety'),
+  MODULE('operations', 'operations', 'operations', '@highered/business-operations'),
+  MODULE('catalog', 'catalog', 'catalog', '@highered/catalog'),
+  MODULE('schedule-optimizer', 'schedule-optimizer', 'schedule-optimizer', '@highered/schedule-optimizer'),
+  MODULE('campus-life', 'campus-life', 'campus-life', '@highered/campus-life'),
+  MODULE('compliance', 'compliance', 'compliance'),
+  MODULE('reports', 'reports', 'reports'),
+])
+
+/** Every workspace package must be classified as domain, composition, or utility. */
+export const GW_MCP_EXCLUDED_PACKAGES = Object.freeze([
+  { packageName: '@highered/demo-state', classification: 'utility', reason: 'Cross-surface demo state storage; it owns no institutional work.' },
+  { packageName: '@highered/file-ingestion-manager', classification: 'utility', reason: 'Shared intake mechanism; source modules own the business work.' },
+  { packageName: '@highered/setup-orchestrator', classification: 'utility', reason: 'Installation and configuration mechanism.' },
+  { packageName: '@highered/shared-personalization', classification: 'utility', reason: 'Shared visual preference and branding tokens.' },
+  { packageName: '@highered/shared-ui', classification: 'utility', reason: 'Shared rendering and UI primitives.' },
+  { packageName: '@highered/student-shell', classification: 'composition', reason: 'Navigation shell; child modules own actions.' },
+  { packageName: '@highered/student-portal', classification: 'composition', reason: 'Student composition layer; child modules own actions.' },
+  { packageName: '@highered/suite-showcase', classification: 'composition', reason: 'Demonstration surface; it owns no source-of-truth work.' },
+])
+
+const byModuleId = new Map(GW_MCP_DOMAIN_MODULES.map((item) => [item.id, item]))
+const work = (moduleId, key, effect, label, examples) => {
+  const module = byModuleId.get(moduleId)
+  if (!module) throw new Error(`Unknown GW MCP module: ${moduleId}`)
+  const resourcePath = `/v1/${module.apiNamespace}/${key}`
+  return Object.freeze({
+    id: `highered.${module.apiNamespace}.${key}`,
+    moduleId,
+    workspaceId: module.workspaceId,
+    label,
+    effect,
+    examples: Object.freeze(examples),
+    api: Object.freeze({
+      status: 'planned',
+      method: effect === 'read' ? 'GET' : 'POST',
+      path: resourcePath,
+      proposalPath: effect === 'read' ? null : `${resourcePath}/proposals`,
+      executePath: effect === 'read' ? null : `${resourcePath}/execute`,
+    }),
+  })
+}
+
+const units = [
+  work('admissions', 'application-status', 'read', 'Check application status', ['What is the status of my application?', 'What document is still missing?']),
+  work('admissions', 'requirements', 'read', 'Explain admission requirements', ['What are the requirements for this program?', 'Do I meet the minimum GPA?']),
+  work('admissions', 'document-submission', 'propose', 'Submit or replace application evidence', ['Upload my transcript', 'Replace my recommendation letter']),
+  work('admissions', 'interview', 'propose', 'Schedule an admissions interview', ['Schedule my interview', 'Move my admissions appointment']),
+  work('admissions', 'decision-appeal', 'propose', 'Request decision review', ['Can I appeal this decision?', 'Ask for a review of my application']),
+
+  work('recruiting', 'prospect-profile', 'read', 'Review a prospect profile', ['Show this prospect’s interests', 'What interactions has this recruit had?']),
+  work('recruiting', 'cohort', 'read', 'Build or inspect a recruiting cohort', ['How many prospects are in this campaign?', 'Show high-fit prospects in Ohio']),
+  work('recruiting', 'campaign', 'propose', 'Create or revise a recruiting campaign', ['Create a spring nursing campaign', 'Change the campaign audience']),
+  work('recruiting', 'outreach', 'propose', 'Draft governed prospect outreach', ['Send a campus-tour invitation', 'Draft a follow-up message']),
+  work('recruiting', 'event-registration', 'propose', 'Register or cancel a recruiting event', ['Register me for the open house', 'Cancel my campus visit']),
+
+  work('enrollment', 'offer', 'read', 'Review an enrollment offer', ['Show my offer details', 'When does my offer expire?']),
+  work('enrollment', 'acceptance', 'propose', 'Accept or decline an offer', ['Accept my offer', 'Decline admission']),
+  work('enrollment', 'deposit', 'propose', 'Prepare an enrollment deposit', ['Pay my enrollment deposit', 'Check whether my deposit was received']),
+  work('enrollment', 'matriculation', 'read', 'Check matriculation readiness', ['What do I need before I can enroll?', 'Is my onboarding complete?']),
+  work('enrollment', 'onboarding-task', 'propose', 'Complete an onboarding task', ['Confirm my contact information', 'Request help with orientation']),
+
+  work('registration', 'schedule', 'read', 'View an eligible schedule', ['Show my schedule', 'What classes fit my work hours?']),
+  work('registration', 'course-search', 'read', 'Find eligible class sections', ['Find an open calculus class', 'Which labs fit on Tuesday?']),
+  work('registration', 'schedule-plan', 'propose', 'Build or revise a schedule plan', ['Build schedule options A, B, and C', 'Avoid Friday classes']),
+  work('registration', 'registration-change', 'propose', 'Add, drop, or swap a class', ['Add this section', 'Swap my chemistry lab']),
+  work('registration', 'waitlist', 'propose', 'Join or manage a waitlist', ['Join the waitlist', 'What is my waitlist status?']),
+  work('registration', 'override-request', 'propose', 'Request registration review or override', ['Request a prerequisite override', 'Ask an advisor to review this conflict']),
+
+  work('academics', 'degree-progress', 'read', 'Review degree progress', ['What requirements do I have left?', 'Can I graduate this year?']),
+  work('academics', 'course-fit', 'read', 'Explain course fit', ['Does this class count toward my major?', 'What prerequisite am I missing?']),
+  work('academics', 'academic-plan', 'propose', 'Create or revise an academic plan', ['Plan my next two terms', 'Add a minor to my plan']),
+  work('academics', 'advisor-appointment', 'propose', 'Schedule advising', ['Meet with my advisor', 'Move my advising appointment']),
+  work('academics', 'learning-support', 'propose', 'Request academic support', ['Find tutoring for calculus', 'Request study support']),
+
+  work('people', 'directory', 'read', 'Find an authorized person or office', ['Who is the dean of students?', 'Find the registrar’s office']),
+  work('people', 'profile', 'read', 'Review an authorized profile', ['Show my employee profile', 'Who is assigned to this case?']),
+  work('people', 'role-request', 'propose', 'Request a role or access change', ['Request advisor access', 'Remove an old employee role']),
+  work('people', 'access-review', 'propose', 'Conduct an access review', ['Review access for this department', 'Certify these role assignments']),
+
+  work('programs', 'program-details', 'read', 'Inspect a program definition', ['What does the data science major require?', 'Compare these two minors']),
+  work('programs', 'curriculum-map', 'read', 'View curriculum sequencing', ['What is the recommended course sequence?', 'Which course is the capstone?']),
+  work('programs', 'requirement-change', 'propose', 'Propose a program requirement change', ['Add a required lab', 'Change this credit threshold']),
+  work('programs', 'program-review', 'propose', 'Open a program review', ['Start accreditation review', 'Request curriculum committee review']),
+
+  work('records', 'transcript', 'read', 'View an authorized transcript', ['Show my unofficial transcript', 'What grades are on my record?']),
+  work('records', 'attendance', 'read', 'View authorized attendance history', ['Show my attendance in biology', 'Was I marked absent yesterday?']),
+  work('records', 'record-request', 'propose', 'Request an official record', ['Send my transcript to this school', 'Request enrollment verification']),
+  work('records', 'record-correction', 'propose', 'Request a records correction', ['Report an incorrect grade', 'Correct my legal name']),
+  work('records', 'disclosure', 'propose', 'Manage FERPA disclosure consent', ['Authorize my parent to view this record', 'Revoke a records release']),
+
+  work('finances', 'account-balance', 'read', 'Review account balance and charges', ['What do I owe?', 'Explain this charge']),
+  work('finances', 'payment', 'propose', 'Make a payment', ['Pay my balance', 'Use a different payment method']),
+  work('finances', 'payment-plan', 'propose', 'Create or change a payment plan', ['Set up monthly payments', 'Change my payment plan']),
+  work('finances', 'refund', 'read', 'Check refund status', ['When will my refund arrive?', 'Where will my refund be sent?']),
+  work('finances', 'tax-document', 'read', 'Retrieve a tax document', ['Get my 1098-T', 'Why is my tax form unavailable?']),
+
+  work('student-aid', 'aid-summary', 'read', 'Review financial-aid summary', ['What aid did I receive?', 'What is still pending?']),
+  work('student-aid', 'aid-document', 'propose', 'Submit aid documentation', ['Upload verification documents', 'Replace my aid form']),
+  work('student-aid', 'loan-decision', 'propose', 'Accept, reduce, or decline a loan', ['Accept my loan', 'Reduce this loan amount']),
+  work('student-aid', 'aid-appeal', 'propose', 'Request aid reconsideration', ['Appeal my financial-aid award', 'Report a change in circumstances']),
+  work('student-aid', 'disbursement', 'read', 'Check aid disbursement', ['When will my aid disburse?', 'Why was my aid delayed?']),
+
+  work('aid-eligibility', 'eligibility', 'read', 'Explain aid eligibility', ['Why am I eligible for this grant?', 'What would make me ineligible?']),
+  work('aid-eligibility', 'renewal', 'read', 'Check renewal requirements', ['What do I need to renew this scholarship?', 'Am I meeting SAP?']),
+  work('aid-eligibility', 'exception-review', 'propose', 'Request eligibility exception review', ['Request a SAP appeal', 'Ask for an eligibility review']),
+  work('aid-eligibility', 'rule-simulation', 'propose', 'Simulate an eligibility rule change', ['Test this new scholarship rule', 'What happens if the GPA threshold changes?']),
+
+  work('support', 'case-status', 'read', 'Review support case status', ['What is happening with my case?', 'Who owns my request?']),
+  work('support', 'service-request', 'propose', 'Create a support request', ['I need help with registration', 'Open a service request']),
+  work('support', 'appointment', 'propose', 'Schedule a support appointment', ['Meet with student support', 'Reschedule my appointment']),
+  work('support', 'case-message', 'propose', 'Send a message on a support case', ['Message my case manager', 'Add this information to my case']),
+  work('support', 'referral', 'propose', 'Request a support referral', ['Refer me to counseling', 'Connect me with accessibility services']),
+
+  work('student-health', 'appointment', 'read', 'Review health appointments', ['When is my health appointment?', 'Where is student health?']),
+  work('student-health', 'immunization', 'read', 'Check immunization compliance', ['Am I cleared for immunizations?', 'What record is missing?']),
+  work('student-health', 'appointment-request', 'propose', 'Request or change a health appointment', ['Schedule a clinic visit', 'Cancel my health appointment']),
+  work('student-health', 'secure-message', 'propose', 'Send a protected message to health staff', ['Message my nurse', 'Ask about my medication refill']),
+  work('student-health', 'accommodation-note', 'propose', 'Request a health-related accommodation review', ['Request an absence note', 'Ask for a health accommodation']),
+
+  work('dorms', 'available-rooms', 'read', 'Find available housing rooms', ['How many rooms are available?', 'Show available single rooms']),
+  work('dorms', 'assignment', 'read', 'Review housing assignment', ['Where am I assigned?', 'Who is my roommate?']),
+  work('dorms', 'resident-assistant', 'read', 'Find a resident assistant', ['Who is my RA?', 'How do I contact my RA?']),
+  work('dorms', 'ra-message', 'propose', 'Send a resident-assistant message', ['Send my RA a message', 'Ask my RA about quiet hours']),
+  work('dorms', 'laundry-reservation', 'propose', 'Reserve laundry equipment', ['Reserve a washer', 'Reserve a dryer']),
+  work('dorms', 'visitor-registration', 'propose', 'Register a housing visitor', ['Register a visitor', 'Cancel my visitor registration']),
+  work('dorms', 'maintenance-request', 'propose', 'Create a housing service request', ['Create a service request', 'Report a bathroom issue']),
+  work('dorms', 'package-status', 'read', 'Check package storage', ['Check package storage', 'Has my package arrived?']),
+
+  work('food-plans', 'meal-plan-balance', 'read', 'Review meal-plan balance', ['What is my dining balance?', 'How many meal swipes remain?']),
+  work('food-plans', 'menu', 'read', 'Find dining menu and service', ['What is open now?', 'Show vegan options nearby']),
+  work('food-plans', 'dietary-accommodation', 'propose', 'Request dining accommodation review', ['Report a food allergy', 'Request a dining accommodation']),
+  work('food-plans', 'plan-change', 'propose', 'Change a meal plan', ['Upgrade my meal plan', 'Cancel my dining plan']),
+  work('food-plans', 'dining-feedback', 'propose', 'Send dining feedback', ['Report a dining issue', 'Give feedback on this meal']),
+
+  work('student-id', 'credential-status', 'read', 'Check student credential status', ['Is my student ID active?', 'What access does my ID have?']),
+  work('student-id', 'replacement', 'propose', 'Request ID replacement', ['Replace my student ID', 'My ID card is damaged']),
+  work('student-id', 'lost-card', 'propose', 'Report a lost ID', ['My ID is lost', 'Suspend my card']),
+  work('student-id', 'access-issue', 'propose', 'Report credential access issue', ['My ID will not open the dorm', 'My dining access failed']),
+
+  work('parking', 'permit', 'read', 'Review parking permit', ['Is my permit active?', 'Where may I park?']),
+  work('parking', 'availability', 'read', 'Find parking availability', ['Where can I park now?', 'Is the garage full?']),
+  work('parking', 'permit-request', 'propose', 'Request or change a permit', ['Apply for a parking permit', 'Change my vehicle']),
+  work('parking', 'visitor-parking', 'propose', 'Register visitor parking', ['Register visitor parking', 'Buy a visitor pass']),
+  work('parking', 'citation', 'propose', 'Pay or appeal a citation', ['Pay this parking ticket', 'Appeal my citation']),
+
+  work('safety', 'emergency-guidance', 'read', 'Retrieve safety guidance', ['What should I do in an emergency?', 'Where is the nearest safe location?']),
+  work('safety', 'incident-status', 'read', 'Review authorized incident status', ['What is the status of my report?', 'Is there a campus alert?']),
+  work('safety', 'incident-report', 'propose', 'Report a safety incident', ['Report an incident', 'Report suspicious activity']),
+  work('safety', 'escort-request', 'propose', 'Request a safety escort', ['Request a safety escort', 'I need a ride to my dorm']),
+  work('safety', 'lost-property', 'propose', 'Report or claim lost property', ['Report lost property', 'I found an item']),
+
+  work('operations', 'space-availability', 'read', 'Find operational space availability', ['Is this classroom available?', 'Which rooms can host this event?']),
+  work('operations', 'facility-status', 'read', 'Review facility status', ['Is this building open?', 'What maintenance is active?']),
+  work('operations', 'work-order', 'propose', 'Create or update a work order', ['Report a broken projector', 'Check my maintenance request']),
+  work('operations', 'event-service', 'propose', 'Request operational event services', ['Request room setup', 'Order event support']),
+  work('operations', 'vendor-request', 'propose', 'Request vendor or procurement review', ['Request a vendor', 'Start a purchase request']),
+
+  work('catalog', 'course-search', 'read', 'Browse catalog courses', ['Find calculus courses', 'Show courses for computer science']),
+  work('catalog', 'course-detail', 'read', 'Inspect a catalog course', ['What does MATH 0220 cover?', 'Which programs use this course?']),
+  work('catalog', 'program-catalog', 'read', 'Explore catalog program fit', ['What courses count toward this major?', 'Compare these minors']),
+  work('catalog', 'source-review', 'propose', 'Review catalog source import', ['Review this catalog source', 'Resolve a duplicate course definition']),
+  work('catalog', 'release-publication', 'propose', 'Create a catalog-release proposal', ['Create a new catalog release', 'Publish the reviewed draft']),
+
+  work('schedule-optimizer', 'scenario', 'read', 'Inspect schedule scenarios', ['Show the balanced schedule scenario', 'Which offerings could not be assigned?']),
+  work('schedule-optimizer', 'planning-input', 'propose', 'Prepare optimization inputs', ['Optimize the nursing major', 'Add room and instructor constraints']),
+  work('schedule-optimizer', 'simulation', 'read', 'Simulate schedule demand or disruption', ['What happens with high demand?', 'Simulate a room outage']),
+  work('schedule-optimizer', 'scenario-approval', 'propose', 'Request schedule scenario approval', ['Approve this schedule scenario', 'Send it to Registrar review']),
+  work('schedule-optimizer', 'scheduler-handoff', 'propose', 'Create a Scheduler review handoff', ['Prepare the Scheduler handoff', 'Why cannot this plan be published automatically?']),
+
+  work('campus-life', 'event-search', 'read', 'Find campus-life events', ['What is happening tonight?', 'Find events for new students']),
+  work('campus-life', 'event-rsvp', 'propose', 'RSVP or cancel an event response', ['RSVP to this event', 'Cancel my RSVP']),
+  work('campus-life', 'club-directory', 'read', 'Find clubs and organizations', ['Find a robotics club', 'What organizations can I join?']),
+  work('campus-life', 'club-membership', 'propose', 'Request organization membership', ['Join this club', 'Contact this organization']),
+  work('campus-life', 'campus-message', 'propose', 'Publish or report a campus message', ['Post a campus announcement', 'Report this message']),
+
+  work('compliance', 'policy', 'read', 'Explain an institutional policy', ['What is the attendance policy?', 'Which policy applies to this situation?']),
+  work('compliance', 'obligation', 'read', 'Review compliance obligation', ['What compliance tasks are due?', 'Who must complete this training?']),
+  work('compliance', 'consent', 'propose', 'Manage consent or disclosure', ['Grant consent for this use', 'Withdraw my consent']),
+  work('compliance', 'incident', 'propose', 'Report a compliance concern', ['Report a compliance issue', 'Open a privacy concern']),
+  work('compliance', 'evidence-export', 'propose', 'Request audit evidence export', ['Export audit evidence', 'Prepare an accreditation packet']),
+
+  work('reports', 'metric', 'read', 'Answer a governed metric question', ['How many students are registered?', 'What is fall yield by campus?']),
+  work('reports', 'dashboard', 'read', 'View an authorized dashboard', ['Show enrollment dashboard', 'Show housing occupancy dashboard']),
+  work('reports', 'report-build', 'propose', 'Build a report request', ['Create a retention report', 'Add this field to my report']),
+  work('reports', 'report-export', 'propose', 'Request a report export', ['Export this report', 'Send this report to my team']),
+  work('reports', 'report-subscription', 'propose', 'Subscribe to a report change', ['Email me this report weekly', 'Alert me when occupancy changes']),
+]
+
+export const GW_MCP_WORK_UNIT_REGISTRY = Object.freeze(units)
+export const GW_MCP_DOMAIN_PACKAGE_NAMES = Object.freeze(GW_MCP_DOMAIN_MODULES.map((module) => module.packageName).filter(Boolean))
+export const GW_MCP_WORK_UNIT_REGISTRY_VERSION = '2026-09-23.work-units.v1'
+
+/** Verify completeness whenever modules/workspaces or packages are added. */
+export const validateGatewayMcpWorkUnits = ({ modules = GW_MCP_DOMAIN_MODULES, workUnits = GW_MCP_WORK_UNIT_REGISTRY, packageNames = [] } = {}) => {
+  const errors = []
+  const moduleIds = new Set(modules.map((module) => module.id))
+  const classifiedPackages = new Set([...modules.map((module) => module.packageName), ...GW_MCP_EXCLUDED_PACKAGES.map((entry) => entry.packageName)].filter(Boolean))
+  const ids = new Set()
+  const paths = new Set()
+  for (const module of modules) if (!workUnits.some((unit) => unit.moduleId === module.id)) errors.push(`module ${module.id} has no registered work units`)
+  for (const unit of workUnits) {
+    if (!moduleIds.has(unit.moduleId)) errors.push(`work unit ${unit.id} has an unknown module`)
+    if (ids.has(unit.id)) errors.push(`duplicate work unit id: ${unit.id}`)
+    if (paths.has(unit.api?.path)) errors.push(`duplicate work unit API path: ${unit.api?.path}`)
+    if (!['read', 'propose', 'write'].includes(unit.effect)) errors.push(`work unit ${unit.id} has an invalid effect`)
+    if (!Array.isArray(unit.examples) || !unit.examples.length) errors.push(`work unit ${unit.id} needs at least one user example`)
+    if (!text(unit.api?.path).startsWith('/v1/') || !text(unit.api?.method)) errors.push(`work unit ${unit.id} needs an API mapping`)
+    ids.add(unit.id); paths.add(unit.api?.path)
+  }
+  for (const packageName of unique(packageNames)) if (!classifiedPackages.has(packageName)) errors.push(`workspace package ${packageName} is not classified as a domain, composition, or utility package`)
+  return errors
+}

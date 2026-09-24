@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { GW_MCP_SERVICE_REGISTRY, WORKSPACE_SERVICE_IDS } from '../contracts/gw-mcp.js'
+import { GW_MCP_WORKSPACE_SERVICE_REGISTRY, WORKSPACE_SERVICE_IDS } from '../contracts/gw-mcp.js'
 import { handleShowcaseServiceRequest, invokeShowcaseService, listShowcaseServices, SYNTHETIC_SHOWCASE_FIXTURES } from './showcase-service-registry.js'
 
 const session = { authenticated: true, subjectId: 'showcase-presenter', roles: ['demo-presenter'], scopes: ['highered:*'] }
 
 test('GW MCP registry publishes a synthetic showcase service for every workspace', () => {
-  assert.deepEqual(GW_MCP_SERVICE_REGISTRY.map((service) => service.workspaceId).sort(), [...WORKSPACE_SERVICE_IDS].sort())
+  assert.deepEqual(GW_MCP_WORKSPACE_SERVICE_REGISTRY.map((service) => service.workspaceId).sort(), [...WORKSPACE_SERVICE_IDS].sort())
   assert.deepEqual(Object.keys(SYNTHETIC_SHOWCASE_FIXTURES).sort(), [...WORKSPACE_SERVICE_IDS].sort())
   assert.ok(listShowcaseServices().every((service) => service.dataMode === 'synthetic'))
 })

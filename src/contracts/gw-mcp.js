@@ -1,3 +1,9 @@
+import {
+  GW_MCP_DOMAIN_MODULES,
+  GW_MCP_WORK_UNIT_REGISTRY,
+  GW_MCP_WORK_UNIT_REGISTRY_VERSION,
+} from './gw-mcp-work-units.js'
+
 /**
  * GW MCP interface bridge.
  *
@@ -13,12 +19,7 @@ export const INTERFACE_CHANNELS = Object.freeze([
   'web', 'sms', 'voice', 'email', 'agent-console', 'accessibility-device',
 ])
 
-export const WORKSPACE_SERVICE_IDS = Object.freeze([
-  'admissions', 'recruiting', 'enrollment', 'registration', 'academics',
-  'people', 'programs', 'records', 'finances', 'support', 'student-health',
-  'dorms', 'food-plans', 'student-id', 'parking', 'safety', 'operations',
-  'compliance', 'reports',
-])
+export const WORKSPACE_SERVICE_IDS = Object.freeze([...new Set(GW_MCP_DOMAIN_MODULES.map((module) => module.workspaceId))])
 
 export const GW_MCP_TOOLS = Object.freeze([
   {
@@ -46,8 +47,8 @@ export const GW_MCP_TOOLS = Object.freeze([
 // This registry is intentionally separate from a tool list. Tools describe
 // how GW MCP speaks; this catalog names the HigherEd services it may call.
 // Every service remains independently authorized by its workspace contract.
-export const GW_MCP_SERVICE_REGISTRY_VERSION = '2026-09-23.showcase.v1'
-export const GW_MCP_SERVICE_REGISTRY = Object.freeze([
+export const GW_MCP_SERVICE_REGISTRY_VERSION = '2026-09-23.work-units.v1'
+export const GW_MCP_WORKSPACE_SERVICE_REGISTRY = Object.freeze([
   { id: 'highered.admissions.application.answer', workspaceId: 'admissions', label: 'Application answer', path: '/v1/admissions/applications/answer', operation: 'read' },
   { id: 'highered.recruiting.cohort.answer', workspaceId: 'recruiting', label: 'Recruiting cohort answer', path: '/v1/recruiting/cohorts/answer', operation: 'read' },
   { id: 'highered.enrollment.offer.answer', workspaceId: 'enrollment', label: 'Offer strategy answer', path: '/v1/enrollment/offers/answer', operation: 'read' },
@@ -67,6 +68,27 @@ export const GW_MCP_SERVICE_REGISTRY = Object.freeze([
   { id: 'highered.operations.exception.answer', workspaceId: 'operations', label: 'Operations exception answer', path: '/v1/operations/exceptions/answer', operation: 'read' },
   { id: 'highered.compliance.obligation.answer', workspaceId: 'compliance', label: 'Compliance obligation answer', path: '/v1/compliance/obligations/answer', operation: 'read' },
   { id: 'highered.analytics.question.answer', workspaceId: 'reports', label: 'Governed analytics answer', path: '/v1/reports/questions/answer', operation: 'read' },
+  { id: 'highered.aid.eligibility.answer', workspaceId: 'aid-eligibility', label: 'Aid eligibility answer', path: '/v1/aid-eligibility/answer', operation: 'read' },
+  { id: 'highered.student-aid.award.answer', workspaceId: 'student-aid', label: 'Student aid answer', path: '/v1/student-aid/awards/answer', operation: 'read' },
+  { id: 'highered.catalog.course.answer', workspaceId: 'catalog', label: 'Catalog course answer', path: '/v1/catalog/courses/answer', operation: 'read' },
+  { id: 'highered.schedule-optimizer.scenario.answer', workspaceId: 'schedule-optimizer', label: 'Schedule optimizer answer', path: '/v1/schedule-optimizer/scenarios/answer', operation: 'read' },
+  { id: 'highered.campus-life.event.answer', workspaceId: 'campus-life', label: 'Campus-life answer', path: '/v1/campus-life/events/answer', operation: 'read' },
+])
+
+// The complete registry includes stable, module-owned work-unit API mappings.
+// The smaller workspace registry above remains the showcase fixture surface.
+export const GW_MCP_SERVICE_REGISTRY = Object.freeze([
+  ...GW_MCP_WORKSPACE_SERVICE_REGISTRY,
+  ...GW_MCP_WORK_UNIT_REGISTRY.map((unit) => ({
+    id: unit.id,
+    workspaceId: unit.workspaceId,
+    moduleId: unit.moduleId,
+    label: unit.label,
+    path: unit.api.path,
+    operation: unit.effect,
+    status: unit.api.status,
+    workUnitId: unit.id,
+  })),
 ])
 
 export const getGatewayMcpService = (serviceId = '') => {
@@ -161,6 +183,8 @@ export const gwMcpIntegration = Object.freeze({
   tools: GW_MCP_TOOLS,
   serviceRegistryVersion: GW_MCP_SERVICE_REGISTRY_VERSION,
   services: GW_MCP_SERVICE_REGISTRY,
+  workUnitRegistryVersion: GW_MCP_WORK_UNIT_REGISTRY_VERSION,
+  workUnits: GW_MCP_WORK_UNIT_REGISTRY,
   nonNegotiables: [
     'Authenticate and authorize before assembling model context or calling a tool.',
     'Return citations, a next action, and an authorization trace for every institutional answer.',

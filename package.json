@@ -19,6 +19,7 @@
     "test": "node --test test/*.test.js src/**/*.test.js && npm run test:packages",
     "test:root": "node --test test/*.test.js",
     "test:packages": "npm run test --workspaces --if-present",
+    "validate:gw-mcp-work-units": "node scripts/validate-gw-mcp-work-units.mjs",
     "build:all": "npm run build --workspaces --if-present",
     "dev:student-portal": "npm --workspace @highered/student-portal run dev",
     "build:student-portal": "npm --workspace @highered/student-portal run build",

@@ -6,7 +6,7 @@
  * so a sales demo cannot accidentally imply access to institutional records.
  */
 
-import { authorizeGatewayMcpRequest, getGatewayMcpService, GW_MCP_SERVICE_REGISTRY } from '../contracts/gw-mcp.js'
+import { authorizeGatewayMcpRequest, getGatewayMcpService, GW_MCP_WORKSPACE_SERVICE_REGISTRY } from '../contracts/gw-mcp.js'
 
 export const SHOWCASE_SYNTHETIC_DATASET = 'highered-showcase-synthetic-2026-09-23'
 
@@ -20,6 +20,8 @@ export const SYNTHETIC_SHOWCASE_FIXTURES = Object.freeze({
   programs: { answer: 'The proposed curriculum revision affects three requirements and one course offering dependency.', nextAction: 'Run the downstream degree-audit comparison before approval.', records: ['3 requirement mappings affected', '1 catalog dependency · pending'], citations: ['curriculum governance policy', 'catalog revision rules'] },
   records: { answer: 'The requested transcript release is eligible for processing after identity confirmation.', nextAction: 'Confirm the permitted recipient and release purpose.', records: ['Transcript request · identity check pending', 'Grade review · closed record lock'], citations: ['record release policy', 'identity verification standard'] },
   finances: { answer: 'The synthetic account has a payment arrangement option and one aid verification exception.', nextAction: 'Explain the due-date effect before any payment commitment.', records: ['$1,240 balance after aid estimate', '1 verification document pending'], citations: ['student accounts policy', 'aid verification process'] },
+  'student-aid': { answer: 'The synthetic aid package has one accepted grant and one action awaiting student review.', nextAction: 'Review the award terms before proposing a loan decision.', records: ['Grant · accepted', 'Loan offer · review pending'], citations: ['aid packaging policy', 'student aid communication standard'] },
+  'aid-eligibility': { answer: 'The synthetic eligibility result is explainable and has one policy-based renewal check.', nextAction: 'Review the evidence before requesting an exception.', records: ['Eligibility · current', 'Renewal condition · progress check'], citations: ['aid eligibility rules', 'SAP review policy'] },
   support: { answer: 'Two support channels can respond today without exposing private intake detail.', nextAction: 'Offer a coaching appointment or an authorized warm handoff.', records: ['Coaching · next slot 2:30 PM', 'Case management · consent check required'], citations: ['support intake policy', 'minimum necessary disclosure'] },
   'student-health': { answer: 'An authorized care team can review the protected intake; this service exposes no clinical detail.', nextAction: 'Route the request to the approved care channel.', records: ['Protected intake · authorized triage', 'Appointment options · private'], citations: ['protected information policy', 'care authorization protocol'] },
   dorms: { answer: 'One compatible room option and one move-in exception need housing review.', nextAction: 'Confirm the accessible unloading route before sending arrival directions.', records: ['Linden Hall double · available', 'Move-in support · facilities confirmation pending'], citations: ['housing assignment rules', 'arrival services policy'] },
@@ -28,6 +30,9 @@ export const SYNTHETIC_SHOWCASE_FIXTURES = Object.freeze({
   parking: { answer: 'A temporary unloading permit can be considered if the alternate zone is accepted.', nextAction: 'Present the time-bounded zone alternative before approval.', records: ['North garage · capacity alert', 'Accessible route · available'], citations: ['parking permit rules', 'event restriction policy'] },
   safety: { answer: 'The synthetic incident has an accountable responder and a follow-up due within the service target.', nextAction: 'Confirm the response boundary before sharing any sensitive detail.', records: ['Incident SIM-42 · responder assigned', 'Follow-up · due in 18 minutes'], citations: ['incident response protocol', 'controlled disclosure policy'] },
   operations: { answer: 'Three dependencies need owners before they affect the published service window.', nextAction: 'Assign the facilities dependency and notify the affected workflow owner.', records: ['Room turnover · owner missing', 'Teaching assignment · awaiting confirmation'], citations: ['operational handoff standard', 'service-level policy'] },
+  catalog: { answer: 'The synthetic catalog release is versioned and one source conflict is held for review.', nextAction: 'Resolve the conflicting course definition before release approval.', records: ['Published release · immutable', 'Source conflict · review required'], citations: ['catalog publication policy', 'source import provenance'] },
+  'schedule-optimizer': { answer: 'The synthetic balanced scenario is feasible but has one room-capacity pressure.', nextAction: 'Review the high-demand simulation before Scheduler handoff.', records: ['Balanced scenario · proposed', 'High demand · capacity pressure'], citations: ['schedule optimization policy', 'Registrar approval boundary'] },
+  'campus-life': { answer: 'The synthetic event catalog has two eligible events and one moderated message awaiting approval.', nextAction: 'RSVP or route the message through the moderator.', records: ['Welcome event · open', 'Campus message · approval pending'], citations: ['campus-life publishing policy', 'event participation rules'] },
   compliance: { answer: 'Two obligations have current evidence; one attestation is overdue.', nextAction: 'Escalate the overdue attestation to the policy owner.', records: ['FERPA training · current', 'Accessibility attestation · overdue'], citations: ['compliance evidence policy', 'attestation schedule'] },
   reports: { answer: 'The enrollment trend is directionally useful but has one freshness caveat.', nextAction: 'Open the cohort definition and freshness note before exporting a brief.', records: ['Enrollment trend · +4.2%', 'Freshness alert · one source 36 hours old'], citations: ['reporting methodology', 'data freshness standard'] },
 })
@@ -35,7 +40,7 @@ export const SYNTHETIC_SHOWCASE_FIXTURES = Object.freeze({
 const clone = (value) => JSON.parse(JSON.stringify(value))
 const statusFor = (code) => code === 'AUTHENTICATION_REQUIRED' ? 401 : code === 'WORKSPACE_UNKNOWN' ? 404 : 403
 
-export const listShowcaseServices = () => GW_MCP_SERVICE_REGISTRY.map((service) => ({
+export const listShowcaseServices = () => GW_MCP_WORKSPACE_SERVICE_REGISTRY.map((service) => ({
   ...service,
   dataMode: 'synthetic',
   dataset: SHOWCASE_SYNTHETIC_DATASET,
@@ -76,7 +81,7 @@ export const handleShowcaseServiceRequest = ({ method = 'GET', pathname = '', qu
     return { status: 200, body: { dataset: SHOWCASE_SYNTHETIC_DATASET, services: listShowcaseServices() } }
   }
 
-  const service = GW_MCP_SERVICE_REGISTRY.find((entry) => entry.path === pathname)
+  const service = GW_MCP_WORKSPACE_SERVICE_REGISTRY.find((entry) => entry.path === pathname)
     || (pathname.startsWith(`${registryPath}/`) ? getGatewayMcpService(decodeURIComponent(pathname.slice(registryPath.length + 1))) : null)
   if (!service) return null
   if (method !== 'GET') return { status: 405, body: { code: 'METHOD_NOT_ALLOWED', message: 'Showcase service stubs are read-only.' } }
