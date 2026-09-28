@@ -142,6 +142,27 @@ const planHasConflicts = (selections = []) => {
     .some((other) => daysOverlap(meeting.days, other.days) && overlaps(meeting, other)))
 }
 
+/** Validate explicit section choices before a guided interview accepts them. */
+export const validateSelectedScheduleSections = ({ selections = [], student = {}, constraints = {} } = {}) => {
+  const normalized = normalizedConstraints({ student, constraints })
+  const completed = completedCourseIds(student, constraints)
+  const allowSameTermProgression = isCompetencyBasedLearner(student, constraints)
+    && constraints.allowSameTermProgression !== false
+  const errors = []
+  const courseIds = new Set()
+  for (const selection of selections) {
+    if (!selection?.course?.id || !selection?.section?.id) { errors.push('each selected schedule item needs a course and section'); continue }
+    if (courseIds.has(selection.course.id)) errors.push(`course ${selection.course.id} is selected more than once`)
+    courseIds.add(selection.course.id)
+    if (!isSectionViable(selection.section, normalized)) errors.push(`section ${selection.section.id} does not meet the current hard constraints`)
+    if (!canTakeAfterSelectedPrerequisites(selection.course, selection.section, selections, completed, allowSameTermProgression)) {
+      errors.push(`section ${selection.section.id} does not meet prerequisite progression requirements`)
+    }
+  }
+  if (planHasConflicts(selections)) errors.push('selected sections have a meeting conflict')
+  return [...new Set(errors)]
+}
+
 const planScore = (selections, constraints, variation) => {
   const requirementScore = selections.reduce((score, selection) => score + Number(selection.course.priority || 0), 0)
   const modalityScore = selections.filter((selection) => preferenceModality(selection.section, constraints)).length * 5

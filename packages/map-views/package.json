@@ -1,0 +1,16 @@
+{
+  "name": "@highered/map-views",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Provider-neutral map layers, viewport state, markers, and rubber-band selections derived from LogMap patterns.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false
+}

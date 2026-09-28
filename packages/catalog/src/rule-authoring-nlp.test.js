@@ -29,3 +29,26 @@ test('plain language safely binds scoped GPA, grade, and course rules to known p
   const applied = applyDegreeAuditRuleProposal(ruleset(), course.proposal, { at: '2026-09-14T12:00:00Z' })
   assert.equal(applied.ruleset.audit.at(-1).source, 'Complete BIO 101')
 })
+
+test('authoring asks for unknown category context and can continue with a selected program counter', () => {
+  const initial = interpretDegreeAuditRuleLanguage({ message: 'Require 2 lab classes', ruleset: ruleset(), academicPlanId: 'core-plan' })
+  assert.equal(initial.proposal, null)
+  assert.equal(initial.question.key, 'counterId')
+  assert.deepEqual(initial.question.options, [{ value: 'science', label: 'Science' }])
+
+  const continued = interpretDegreeAuditRuleLanguage({
+    message: 'Require 2 lab classes', ruleset: ruleset(), academicPlanId: 'core-plan', answers: { counterId: 'science' },
+  })
+  assert.equal(continued.proposal.academicPlanId, 'core-plan')
+  assert.equal(continued.proposal.requirement.rule.counterId, 'science')
+})
+
+test('cumulative credit language creates a program-owned credit minimum', () => {
+  const proposal = interpretDegreeAuditRuleLanguage({ message: 'Set the cumulative minimum to 30 credits', ruleset: ruleset(), academicPlanId: 'core-plan' })
+  assert.equal(proposal.proposal.target, 'plan_requirement')
+  assert.equal(proposal.proposal.requirement.type, 'credit_minimum')
+  assert.equal(proposal.proposal.requirement.label, '30 cumulative program credits')
+  assert.equal(proposal.proposal.requirement.minimumCredits, 30)
+  const applied = applyDegreeAuditRuleProposal(ruleset(), proposal.proposal)
+  assert.equal(applied.ruleset.academicPlans[0].requirements.at(-1).minimumCredits, 30)
+})

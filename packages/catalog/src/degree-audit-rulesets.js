@@ -26,6 +26,8 @@ const payload = (ruleset = {}) => ({
   id: ruleset.id, version: ruleset.version, title: ruleset.title, institutionId: ruleset.institutionId,
   catalogReleaseId: ruleset.catalogReleaseId, catalogReleaseSnapshot: ruleset.catalogReleaseSnapshot, academicPlans: ruleset.academicPlans,
   ruleTemplates: ruleset.ruleTemplates, metadata: ruleset.metadata,
+  ...(ruleset.effectiveFrom ? { effectiveFrom: ruleset.effectiveFrom } : {}),
+  ...(ruleset.effectiveTo ? { effectiveTo: ruleset.effectiveTo } : {}),
 })
 const event = (ruleset, type, actor, at, detail) => ({ id: `ruleset-event-${(ruleset.audit || []).length + 1}`, type, actor, at, detail })
 
@@ -33,7 +35,7 @@ export const calculateDegreeAuditRulesetHash = (ruleset) => fnv1a(stable(payload
 
 export const createDegreeAuditRuleset = ({
   id, title, institutionId, catalogReleaseId, catalogReleaseSnapshot, academicPlans = [], ruleTemplates = [], metadata = {},
-  createdBy = 'catalog_admin', createdAt = new Date().toISOString(),
+  effectiveFrom = null, effectiveTo = null, createdBy = 'catalog_admin', createdAt = new Date().toISOString(),
 } = {}) => ({
   id: String(id || '').trim(),
   schemaVersion: DEGREE_AUDIT_RULESET_VERSION,
@@ -46,6 +48,8 @@ export const createDegreeAuditRuleset = ({
   academicPlans: clone(academicPlans),
   ruleTemplates: clone(ruleTemplates),
   metadata: clone(metadata),
+  effectiveFrom: effectiveFrom || null,
+  effectiveTo: effectiveTo || null,
   createdAt, createdBy,
   updatedAt: createdAt,
   audit: [{ id: 'ruleset-event-1', type: 'ruleset_created', actor: createdBy, at: createdAt, detail: 'Degree Audit ruleset created.' }],
@@ -66,6 +70,11 @@ export const validateDegreeAuditRuleset = (ruleset = {}) => {
   if (!Array.isArray(ruleset.catalogReleaseSnapshot?.courses)) errors.push('catalogReleaseSnapshot.courses must be an array')
   if (!Array.isArray(ruleset.academicPlans) || !ruleset.academicPlans.length) errors.push('ruleset.academicPlans must contain at least one plan')
   if (!Array.isArray(ruleset.ruleTemplates)) errors.push('ruleset.ruleTemplates must be an array')
+  const from = ruleset.effectiveFrom ? new Date(ruleset.effectiveFrom) : null
+  const to = ruleset.effectiveTo ? new Date(ruleset.effectiveTo) : null
+  if (from && Number.isNaN(from.valueOf())) errors.push('ruleset.effectiveFrom must be a valid ISO date or instant')
+  if (to && Number.isNaN(to.valueOf())) errors.push('ruleset.effectiveTo must be a valid ISO date or instant')
+  if (from && to && !Number.isNaN(from.valueOf()) && !Number.isNaN(to.valueOf()) && to < from) errors.push('ruleset.effectiveTo must be on or after effectiveFrom')
   errors.push(...(ruleset.academicPlans || []).flatMap((plan) => validateAcademicPlan(plan).map((error) => `${plan.id || 'academicPlan'}: ${error}`)))
   errors.push(...(ruleset.ruleTemplates || []).flatMap((template) => validateAuditRuleTemplate(template).map((error) => `${template.id || 'template'}: ${error}`)))
   if (ruleset.state === 'locked' && ruleset.integrityHash !== calculateDegreeAuditRulesetHash(ruleset)) errors.push('locked ruleset integrity hash does not match its payload')

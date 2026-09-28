@@ -2,6 +2,7 @@ import { STUDENT_LIFECYCLE_STATE_MODEL } from '../../../src/contracts/student-li
 
 export * from './forecasting.js'
 export * from './schedule-optimizer.js'
+export * from './teacher-assignments.js'
 
 export const scheduleOptimizerModule = {
   name: '@highered/schedule-optimizer',

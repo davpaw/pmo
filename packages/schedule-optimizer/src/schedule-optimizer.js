@@ -1,4 +1,5 @@
 import { getDemandEstimate, validateDemandForecast } from './forecasting.js'
+import { advanceFlowDesignerSimulation, createFlowDesignerSimulation, createFlowDesignerWorkspace } from '@highered/flow-designer'
 
 export const SCHEDULE_SCOPE_TYPES = Object.freeze(['major', 'minor', 'elective', 'lab', 'school', 'campus', 'institution'])
 export const SCHEDULE_SCENARIO_STATES = Object.freeze(['proposed', 'approved', 'rejected', 'superseded'])
@@ -209,6 +210,63 @@ export const simulateScheduleScenario = (scenario = {}) => {
   })
   return { simulations, errors: [] }
 }
+
+/** Map a generated schedule scenario to the shared Scheduler-style decision graph. */
+export const buildScheduleDecisionFlowDesign = (scenario = {}) => {
+  if (!scenario.id || !Array.isArray(scenario.sections)) return { workspace: null, errors: ['a schedule scenario with sections is required'] }
+  return createFlowDesignerWorkspace({
+    id: `schedule-decision-${slug(scenario.id)}`,
+    title: `Schedule decision · ${scenario.id}`,
+    nodes: [
+      { id: 'snapshot-input', label: 'Read approved planning snapshot', type: 'input' },
+      { id: 'feasibility-decision', label: 'Are all offerings feasible?', type: 'decision' },
+      { id: 'demand-simulation', label: 'Simulate selected demand case', type: 'calculation' },
+      { id: 'risk-decision', label: 'Does the case need operational review?', type: 'decision' },
+      { id: 'schedule-ready', label: 'Prepare Scheduler review draft', type: 'output' },
+      { id: 'schedule-review', label: 'Route to planning review', type: 'output' },
+    ],
+    edges: [
+      { id: 'snapshot-to-feasibility', source: 'snapshot-input', target: 'feasibility-decision', label: 'then' },
+      { id: 'feasible-to-simulation', source: 'feasibility-decision', target: 'demand-simulation', label: 'YES' },
+      { id: 'infeasible-to-review', source: 'feasibility-decision', target: 'schedule-review', label: 'NO' },
+      { id: 'simulation-to-risk', source: 'demand-simulation', target: 'risk-decision', label: 'then' },
+      { id: 'risk-to-review', source: 'risk-decision', target: 'schedule-review', label: 'YES' },
+      { id: 'risk-to-ready', source: 'risk-decision', target: 'schedule-ready', label: 'NO' },
+    ],
+    repositoryElements: [
+      { logical_id: 'schedule.snapshot', name: 'Read planning snapshot', execution_type: 'mapper' },
+      { logical_id: 'schedule.feasibility', name: 'Check schedule feasibility', execution_type: 'decision' },
+      { logical_id: 'schedule.demand', name: 'Simulate demand case', execution_type: 'mapper' },
+      { logical_id: 'schedule.review', name: 'Route planning review', execution_type: 'task' },
+    ],
+    inputPrompts: [{ name: 'demand_case', label: 'Demand case', required: true, options: ['low', 'expected', 'high'] }],
+    policies: ['Simulation does not assign rooms, activate Scheduler, publish a schedule, or enroll a student.'],
+  })
+}
+
+/** Start a step-through schedule decision simulation for low, expected, or high demand. */
+export const createScheduleDecisionSimulation = ({ scenario, demandCase = 'expected' } = {}) => {
+  const design = buildScheduleDecisionFlowDesign(scenario)
+  if (design.errors.length) return { workspace: null, simulation: null, simulationCase: null, errors: design.errors }
+  const simulated = simulateScheduleScenario(scenario)
+  const simulationCase = simulated.simulations.find((item) => item.case === demandCase)
+  if (!simulationCase) return { workspace: null, simulation: null, simulationCase: null, errors: ['demand case is invalid'] }
+  const started = createFlowDesignerSimulation({ workspace: design.workspace, scenario: { scenarioId: scenario.id, demandCase, ...simulationCase } })
+  return { workspace: design.workspace, simulation: started.simulation, simulationCase, errors: started.errors }
+}
+
+/** Advance one schedule decision node using actual scenario feasibility and simulated risk. */
+export const advanceScheduleDecisionSimulation = ({ workspace, simulation, scenario, simulationCase } = {}) =>
+  advanceFlowDesignerSimulation({
+    workspace,
+    simulation,
+    evaluateNode: ({ node }) => {
+      if (node.id === 'feasibility-decision') return { branch: scenario?.unassigned?.length ? 'NO' : 'YES', explanation: scenario?.unassigned?.length ? `${scenario.unassigned.length} offering(s) are unassigned.` : 'Every offering has a feasible assignment.' }
+      if (node.id === 'risk-decision') return { branch: simulationCase?.risk === 'within_plan' ? 'NO' : 'YES', explanation: simulationCase?.risk || 'review_required' }
+      if (node.id === 'demand-simulation') return { explanation: `${simulationCase?.case || 'selected'} demand: ${simulationCase?.enrollment || 0}/${simulationCase?.capacity || 0} planned seats.` }
+      return { explanation: 'Read-only schedule decision stage.' }
+    },
+  })
 
 /** Approval is explicit and creates an audit record; it does not activate Scheduler. */
 export const approveScheduleScenario = (scenario = {}, { approvedBy, note = '', approvedAt = new Date().toISOString() } = {}) => {

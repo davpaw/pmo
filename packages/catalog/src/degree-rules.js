@@ -66,7 +66,9 @@ export const validateDegreeRule = (rule = {}, path = 'rule') => {
     else errors.push(...validateDegreeRule(rule.rule, `${path}.rule`))
   }
   if (rule.type === 'course_completed' && !rule.courseId) errors.push(`${path}.courseId is required`)
-  if (['course_count', 'credits', 'grade_minimum'].includes(rule.type) && !hasScope(rule)) {
+  // An unscoped credit rule is the cumulative program-credit minimum. Course
+  // counts and grade thresholds still need a declared course/category scope.
+  if (['course_count', 'grade_minimum'].includes(rule.type) && !hasScope(rule)) {
     errors.push(`${path} requires courseIds, subjects, creditTypes, classLevels, or fulfills`)
   }
   if (rule.type === 'course_count' && (!Number.isInteger(rule.minimum) || rule.minimum < 1)) errors.push(`${path}.minimum must be a positive integer`)

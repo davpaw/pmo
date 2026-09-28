@@ -37,6 +37,7 @@ test('next-term options reflect unsatisfied major requirements only', () => {
   assert.deepEqual(result.errors, [])
   assert.deepEqual(result.courseOptions.map((course) => course.id), ['BIO-220', 'NUR-302', 'NUR-410', 'NUR-420'])
   assert.ok(result.courseOptions.every((course) => course.requirementIds.length))
+  assert.ok(result.courseOptions.every((course) => course.requirementIds.every((id) => id !== 'undefined')))
 })
 
 test('planning refuses a moving draft catalog release', () => {

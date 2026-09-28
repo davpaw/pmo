@@ -8,6 +8,9 @@
   "exports": {
     ".": "./src/index.js"
   },
+  "dependencies": {
+    "@highered/flow-designer": "file:../flow-designer"
+  },
   "license": "UNLICENSED",
   "sideEffects": false,
   "scripts": {

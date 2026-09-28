@@ -137,7 +137,7 @@ export const buildRequirementDrivenCourseOptions = ({ catalogRelease, academicPl
         if (!course) { errors.push(`${plan.id}: ${requirement.id} references a course absent from the catalog release: ${courseId}`); continue }
         const current = output.get(courseId) || { ...clone(course), priority: 0, requirementIds: [], academicPlanIds: [] }
         current.priority += plan.type === 'major' ? 20 : plan.type === 'minor' ? 10 : 5
-        current.requirementIds = unique([...current.requirementIds, requirement.id])
+        current.requirementIds = unique([...current.requirementIds, requirement.requirementId])
         current.academicPlanIds = unique([...current.academicPlanIds, plan.id])
         output.set(courseId, current)
       }

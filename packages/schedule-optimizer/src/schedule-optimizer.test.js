@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 
 import {
   approveScheduleScenario,
+  advanceScheduleDecisionSimulation,
   buildOptimizedSchedules,
+  createScheduleDecisionSimulation,
   buildSchedulerScheduleHandoff,
   simulateScheduleScenario,
 } from './schedule-optimizer.js'
@@ -83,6 +85,16 @@ test('simulation exposes low-demand review and high-demand capacity pressure wit
   assert.equal(result.simulations.find((item) => item.case === 'low').risk, 'within_plan')
   assert.equal(result.simulations.find((item) => item.case === 'high').risk, 'capacity_pressure')
   assert.equal(scenario.state, 'proposed')
+})
+
+test('schedule decisions step through the shared Flow Designer and route a high-demand case to review', () => {
+  const scenario = buildOptimizedSchedules(input).scenarios[0]
+  const started = createScheduleDecisionSimulation({ scenario, demandCase: 'high' })
+  assert.deepEqual(started.errors, [])
+  let simulation = started.simulation
+  while (simulation.state !== 'complete') simulation = advanceScheduleDecisionSimulation({ workspace: started.workspace, simulation, scenario, simulationCase: started.simulationCase }).simulation
+  assert.equal(simulation.visitedNodeIds.at(-1), 'schedule-review')
+  assert.equal(simulation.outcomes['risk-decision'].branch, 'YES')
 })
 
 test('only a named approval can send an optimized plan to Scheduler review', () => {
