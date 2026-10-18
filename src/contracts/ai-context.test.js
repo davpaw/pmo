@@ -9,11 +9,35 @@ const fullPayload = () => buildSampleStudentAIRouterPayload(student, { task: 'ge
 
 test('with no consent only operational context leaves, and the student id is withheld', () => {
   const { request, withheld } = minimizeAIRouterRequest(fullPayload(), { consentScopes: [] })
-  assert.deepEqual(Object.keys(request.context).sort(), ['allowedActions', 'higherEdTask', 'persona', 'roles', 'visibleModules', 'workflowHints'])
+  assert.deepEqual(Object.keys(request.context).sort(), ['persona', 'roles', 'visibleModules'])
   assert.equal(request.clientProfile.id, 'withheld')
   assert.ok(withheld.some((item) => item.path === 'liveStatus.financialAid' && item.reason === 'consent_required'))
-  assert.ok(withheld.some((item) => item.path === 'schedulePreferences'))
+  assert.ok(withheld.some((item) => item.path === 'schedulePreferences.workBlocks'))
+  assert.ok(withheld.some((item) => item.path === 'higherEdTask' && item.consentScope === 'ai-context:guidance'))
   assert.doesNotMatch(JSON.stringify(request), /"Active"|BIO-220|workStudy|"id":"student-full"/)
+})
+
+test('derived guidance and the question reveal the data they come from, so they need their own consent', () => {
+  const payload = buildSampleStudentAIRouterPayload(student, { task: 'billing_help' })
+  assert.match(JSON.stringify(payload), /hold|aid/i)
+  const none = minimizeAIRouterRequest(payload, { consentScopes: [] }).request
+  assert.doesNotMatch(JSON.stringify(none), /billing_help|hold_review|aid_checklist|payment_followup|Explain active holds/)
+  assert.deepEqual(none.history, [{ role: 'user', content: 'What should I do next?' }])
+  const consented = minimizeAIRouterRequest(payload, { consentScopes: ['ai-context:guidance'] }).request
+  assert.equal(consented.context.higherEdTask, 'billing_help')
+  assert.deepEqual(consented.history, payload.history)
+})
+
+test('unknown top-level fields and unknown children of allowed objects are withheld', () => {
+  const payload = { ...fullPayload(), extra: { note: 'free text' }, authToken: 'secret' }
+  payload.context.schedulePreferences = { ...payload.context.schedulePreferences, therapyDay: 'Tuesday' }
+  const { request, withheld } = minimizeAIRouterRequest(payload, { consentScopes: ['ai-context:schedule'] })
+  assert.equal(request.extra, undefined)
+  assert.equal(request.authToken, undefined)
+  assert.equal(request.context.schedulePreferences.therapyDay, undefined)
+  assert.ok(request.context.schedulePreferences.earliestClassTime)
+  assert.ok(withheld.some((item) => item.path === 'schedulePreferences.therapyDay' && item.reason === 'protected_record'))
+  assert.ok(withheld.some((item) => item.path === 'extra'))
 })
 
 test('each consent scope releases only its own class', () => {

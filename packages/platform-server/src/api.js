@@ -1,0 +1,450 @@
+import { createAuditLog, createEventLog } from '@highered/demo-state'
+import { ProposalError, createProposalService } from '@highered/proposals'
+import { INTERFACE_CHANNELS, authorizeGatewayMcpRequest } from '../../../src/contracts/gw-mcp.js'
+import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
+import { getAgentForWorkUnit } from '../../../src/contracts/agent.js'
+import { createEvent, validateEvent } from '../../../src/contracts/event.js'
+import { createIntent } from '../../../src/contracts/intent.js'
+import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, hasRole, scopesForRoles } from './auth.js'
+import { ConsentError, createConsentStore } from './consent-store.js'
+import { PolicyWorkflowError, createPolicyRegistry } from './policy-lifecycle.js'
+import { retentionReport } from './retention.js'
+
+/**
+ * The platform API as a pure function of a request: no sockets, so it is tested
+ * directly and the HTTP binding (server.js) stays thin.
+ *
+ * Order of every request: route match, rate limit, authenticate, fail closed if
+ * the durable store is unhealthy, authorize (role, workspace scope, and whose
+ * record), then handle. The caller's identity and consent always come from the
+ * token and the consent store, never from the request body.
+ */
+const PROPOSALS_KEY = 'proposals-v1'
+const AUDIT_KEY = 'audit-v1'
+const EVENTS_KEY = 'events-v1'
+const MAX_PAGE = 500
+const RESERVED_EVENT_PREFIXES = ['proposal.', 'policy.', 'consent.', 'access.', 'platform.']
+/** Workspaces whose proposals only the person, the named staff, and the approvers on the task may see; admin and auditor roles do not bypass this. */
+const RESTRICTED_WORKSPACES = Object.freeze({ 'student-health': ['health-staff'] })
+const MAX_TRACKED_KEYS = 10_000
+const ACCESS_REASON_MIN = 10
+
+const JSON_HEADERS = Object.freeze({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+
+const respond = (status, body, headers = {}) => ({ status, headers: { ...JSON_HEADERS, ...headers }, body })
+const errorBody = (code, message, details) => ({ error: { code, message, ...(details ? { details } : {}) } })
+const failure = (status, code, message, details, headers) => respond(status, errorBody(code, message, details), headers)
+
+const isPlain = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+const text = (value, max = 500) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
+const intParam = (value, fallback, max) => {
+  const parsed = Number.parseInt(value, 10)
+  return Number.isInteger(parsed) && parsed >= 0 ? Math.min(parsed, max) : fallback
+}
+
+const PROPOSAL_STATUS = {
+  PROPOSAL_NOT_FOUND: 404,
+  HUMAN_REQUIRED: 403,
+  APPROVER_ROLE_MISMATCH: 403,
+  SEPARATION_OF_DUTIES: 403,
+  APPROVAL_LIMIT_EXCEEDED: 403,
+  INTENT_INVALID: 400,
+  PROPOSAL_INVALID: 400,
+  RATIONALE_REQUIRED: 400,
+}
+const POLICY_STATUS = {
+  ROLE_REQUIRED: 403,
+  SEPARATION_OF_DUTIES: 403,
+  AUTHOR_ONLY: 403,
+  DRAFT_NOT_FOUND: 404,
+  POLICY_INVALID: 400,
+  CHANGE_NOTE_REQUIRED: 400,
+  RATIONALE_REQUIRED: 400,
+  DECISION_INVALID: 400,
+}
+
+const compile = (path) => new RegExp(`^${path.replace(/:([a-z]+)/g, '(?<$1>[A-Za-z0-9_.-]{1,120})')}$`)
+
+export const createPlatformApi = ({
+  storage,
+  authenticator,
+  seedPolicies = [],
+  workUnits = GW_MCP_WORK_UNIT_REGISTRY,
+  /** Domain read handlers keyed by work-unit id: ({ actor, subject, query, unit }) => data */
+  readHandlers = {},
+  /** Server-side source of facts for policy checks. Request bodies are never a source of facts. */
+  factsProvider = () => ({}),
+  now = () => new Date().toISOString(),
+  rateLimit = {},
+  onError = () => {},
+} = {}) => {
+  if (!storage || !authenticator) throw new TypeError('createPlatformApi needs storage and an authenticator.')
+  const limits = { limit: 120, windowMs: 60_000, failedAuthLimit: 20, actorLimit: 300, writeLimit: 60, ...rateLimit }
+
+  // A store that exists but cannot be parsed is a reason not to start. The shared demo-state logs would
+  // otherwise reset to empty and the next write would overwrite what is on disk.
+  const strictJson = (store, key, fallback) => {
+    const raw = store.getItem(key)
+    if (raw === null || raw === undefined) return fallback
+    try { return JSON.parse(raw) } catch { throw new Error(`The ${key} store is unreadable. Restore it from backup before starting.`) }
+  }
+  strictJson(storage.ledger, AUDIT_KEY, [])
+  strictJson(storage.ledger, EVENTS_KEY, [])
+  const restoredProposals = strictJson(storage.records, PROPOSALS_KEY, [])
+
+  // Durable, segregated stores. Ledger: audit and events. Records: people's data. Policy: rules.
+  const audit = createAuditLog({ storage: storage.ledger, key: AUDIT_KEY })
+  const events = createEventLog({ storage: storage.ledger, key: EVENTS_KEY })
+  const consent = createConsentStore({ storage: storage.records, audit, now })
+  const policies = createPolicyRegistry({ storage: storage.policy, audit, now })
+  policies.seed(seedPolicies)
+  const proposals = createProposalService({ policies: () => policies.active(), audit, now })
+  proposals.restore(restoredProposals)
+  // A ledger whose chain does not verify is evidence of tampering or corruption: keep it readable for the
+  // auditor, but accept no further changes until a person has looked.
+  const ledgerCheck = audit.verify()
+  const ledgerIntact = ledgerCheck.valid
+  const persistProposals = () => storage.records.setItem(PROPOSALS_KEY, JSON.stringify(proposals.snapshot()))
+
+  const auditEvent = (type, actor, entityRefs, payload) => audit.append({
+    event: createEvent({ type, entityRefs, actor: { kind: 'person', id: actor.id }, at: now(), payload }),
+  })
+
+  // ---- authorization helpers -------------------------------------------------
+
+  const requireRole = (...roles) => (actor) => (hasRole(actor, ...roles) ? null : failure(403, 'ROLE_REQUIRED', 'Your role does not permit this.'))
+  const anyone = () => null
+
+  /** Whose record is this about? Defaults to the caller; another person needs a staff role and is logged. */
+  const resolveSubject = (actor, requested, unit, reason) => {
+    const subject = text(requested, 100) || actor.id
+    if (subject === actor.id) return { subject }
+    if (!hasRole(actor, ...CROSS_SUBJECT_ROLES)) {
+      // The attempt is recorded against the caller; the person they named is not tagged by a stranger's guess.
+      auditEvent('access.denied', actor, [{ type: 'person', id: actor.id }], { workUnitId: unit.id, attemptedSubject: subject })
+      return { response: failure(403, 'CROSS_SUBJECT_DENIED', 'You can only act on your own record.') }
+    }
+    const why = text(reason, 500)
+    if (why.length < ACCESS_REASON_MIN) return { response: failure(400, 'ACCESS_REASON_REQUIRED', `State why you need this person's record (at least ${ACCESS_REASON_MIN} characters) in accessReason.`) }
+    // The record being touched is logged before it is touched, and the touch stops if the log cannot be written.
+    auditEvent('access.cross_subject', actor, [{ type: 'person', id: subject }], { workUnitId: unit.id, mode: unit.effect, reason: why })
+    if (storage.failed()) return { response: failure(503, 'STORAGE_UNAVAILABLE', 'Access is paused because the access could not be recorded.') }
+    return { subject }
+  }
+
+  const gatewayCheck = (actor, unit, channel) => authorizeGatewayMcpRequest({
+    session: { authenticated: true, scopes: scopesForRoles(actor.roles) },
+    workspaceId: unit.workspaceId,
+    channel,
+    mode: unit.effect === 'read' ? 'answer' : 'propose_action',
+    now: now(),
+  })
+
+  const taskRoles = (record) => record.approvalTasks.filter((task) => task.status === 'open').flatMap((task) => [task.role, task.escalatedTo]).filter(Boolean)
+  const isSubjectOf = (actor, record) => record.intent.subject.id === actor.id
+  const requesterOf = (record) => record.facts?.requestedBy?.id
+  const isOnTask = (actor, record) => hasRole(actor, ...record.approvalTasks.flatMap((task) => [task.role, task.escalatedTo]).filter(Boolean))
+  const restrictedRolesFor = (record) => record.steps.flatMap((step) => {
+    const workspaceId = workUnits.find((unit) => unit.id === step.workUnitId)?.workspaceId
+    return RESTRICTED_WORKSPACES[workspaceId] || []
+  })
+  const touchesRestricted = (record) => record.steps.some((step) => RESTRICTED_WORKSPACES[workUnits.find((unit) => unit.id === step.workUnitId)?.workspaceId])
+  const canSeeProposal = (actor, record) => {
+    if (isSubjectOf(actor, record) || requesterOf(record) === actor.id || isOnTask(actor, record)) return true
+    // Health requests are not opened to the administrator or auditor by role alone.
+    if (touchesRestricted(record)) return hasRole(actor, ...restrictedRolesFor(record))
+    return hasRole(actor, PLATFORM_ROLES.ADMIN, PLATFORM_ROLES.AUDITOR)
+  }
+  // Admin and auditor see that a request exists and how it was decided, not the payload or the facts behind it.
+  const canReadDetail = (actor, record) => isSubjectOf(actor, record) || requesterOf(record) === actor.id || isOnTask(actor, record)
+  const canDecideProposal = (actor, record) => !isSubjectOf(actor, record) && requesterOf(record) !== actor.id
+    && hasRole(actor, ...taskRoles(record), ...(touchesRestricted(record) ? [] : [PLATFORM_ROLES.ADMIN]))
+  const summarize = (record) => ({
+    id: record.id, status: record.status, agentId: record.agentId, workUnitIds: record.steps.map((step) => step.workUnitId),
+    subjectId: record.intent.subject.id, createdAt: record.createdAt, expiresAt: record.expiresAt, decision: decisionSummary(record),
+  })
+  const projectProposal = (actor, record) => (canReadDetail(actor, record) ? record : {
+    ...summarize(record), approvals: record.approvals.map((item) => ({ actorId: item.actorId, role: item.role, at: item.at })),
+  })
+
+  const proposalOr404 = (actor, id) => {
+    let record
+    try { record = proposals.get(id) } catch { return { response: failure(404, 'NOT_FOUND', 'No such proposal.') } }
+    // Not visible is indistinguishable from not existing.
+    return canSeeProposal(actor, record) ? { record } : { response: failure(404, 'NOT_FOUND', 'No such proposal.') }
+  }
+
+  const decisionSummary = (record) => record.decision && {
+    outcome: record.decision.outcome,
+    requiredApprovals: record.decision.requiredApprovals.map((item) => ({ role: item.role, policyId: item.policyId })),
+    requiredConsents: record.decision.requiredConsents,
+    denials: record.decision.denials.map((item) => ({ code: item.code, reason: item.reason })),
+  }
+
+  // ---- routes ----------------------------------------------------------------
+
+  const routes = []
+  const route = (method, path, authorize, handler, options = {}) => routes.push({ method, matcher: compile(path), authorize, handler, ...options })
+
+  route('GET', '/v1/platform/health', null, () => respond(200, { status: storage.failed() || !ledgerIntact ? 'degraded' : 'ok' }), { public: true })
+
+  // After a transient write failure: confirm every directory is writable, save what memory holds, and resume.
+  // A ledger that fails verification is not cleared by this.
+  route('POST', '/v1/platform/recover', requireRole(PLATFORM_ROLES.ADMIN), ({ actor }) => {
+    if (!ledgerIntact) return failure(409, 'LEDGER_INTEGRITY', 'The audit ledger failed verification; that needs review, not a restart.')
+    if (!storage.recover()) return failure(503, 'STORAGE_UNAVAILABLE', 'The record store is still not writable.')
+    persistProposals()
+    auditEvent('platform.recovered', actor, [{ type: 'platform', id: 'storage' }], {})
+    return respond(200, { recovered: true, ledger: audit.verify(), writable: !storage.failed() })
+  })
+
+  // Who has looked at my record: every cross-subject access entry that names me, with who, what, and why.
+  route('GET', '/v1/platform/access-log', anyone, ({ actor, query }) => {
+    const entries = audit.entries()
+      .filter((entry) => entry.event?.type === 'access.cross_subject' && entry.event.entityRefs?.some((ref) => ref.type === 'person' && ref.id === actor.id))
+      .map((entry) => ({ at: entry.event.at, byActorId: entry.event.actor.id, workUnitId: entry.event.payload?.workUnitId, mode: entry.event.payload?.mode, reason: entry.event.payload?.reason }))
+    return respond(200, { accesses: entries.slice(-intParam(query.limit, 100, MAX_PAGE)) })
+  })
+
+  route('GET', '/v1/platform/work-units', anyone, () => respond(200, {
+    workUnits: workUnits.map((unit) => ({
+      id: unit.id, workspaceId: unit.workspaceId, label: unit.label, effect: unit.effect, method: unit.api.method, path: unit.api.path,
+      implemented: unit.effect === 'propose' || typeof readHandlers[unit.id] === 'function',
+    })),
+  }))
+
+  // consent: self-service only
+  route('GET', '/v1/platform/consent', anyone, ({ actor }) => respond(200, consent.get(actor.id)))
+  route('PUT', '/v1/platform/consent', anyone, ({ actor, body }) => respond(200, consent.set(actor.id, body.scopes)), { writes: true })
+
+  // events
+  route('POST', '/v1/platform/events', requireRole(PLATFORM_ROLES.SERVICE), ({ actor, body }) => {
+    // Event types the platform itself writes cannot be reported by a service.
+    const type = typeof body.type === 'string' ? body.type.trim() : ''
+    if (!type) return failure(400, 'EVENT_INVALID', 'type must be a non-empty string.')
+    if (RESERVED_EVENT_PREFIXES.some((prefix) => type.toLowerCase().startsWith(prefix))) return failure(400, 'EVENT_TYPE_RESERVED', 'That event type is written by the platform only.')
+    const event = createEvent({
+      type,
+      entityRefs: Array.isArray(body.entityRefs) ? body.entityRefs : [],
+      actor: { kind: 'system', id: actor.id }, // the reporting service, from the token
+      at: now(), // server time, not the sender's
+      payload: isPlain(body.payload) ? body.payload : {},
+    })
+    const problems = validateEvent(event)
+    if (problems.length) return failure(400, 'EVENT_INVALID', problems.join('; '))
+    return respond(201, { seq: events.append(event).seq, id: event.id })
+  }, { writes: true })
+  route('GET', '/v1/platform/events', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), ({ query }) => {
+    const entity = query.entityType && query.entityId ? { type: query.entityType, id: query.entityId } : undefined
+    const list = events.all({ type: query.type || undefined, entity, until: query.until || undefined })
+    return respond(200, { events: list.slice(-intParam(query.limit, 100, MAX_PAGE)), total: list.length })
+  })
+
+  // audit ledger
+  route('GET', '/v1/platform/audit', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), ({ query }) => {
+    const after = intParam(query.after, 0, Number.MAX_SAFE_INTEGER)
+    const entries = audit.entries().filter((entry) => entry.seq > after).slice(0, intParam(query.limit, 100, MAX_PAGE))
+    return respond(200, { entries, head: audit.head() })
+  })
+  route('GET', '/v1/platform/audit/verify', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), () => respond(200, audit.verify()))
+
+  // retention
+  route('GET', '/v1/platform/retention', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), () => respond(200, retentionReport({
+    now: now(), proposals: proposals.list(), events: events.all(), auditEntries: audit.entries(),
+  })), { proposals: true })
+
+  // proposals
+  route('GET', '/v1/platform/proposals', anyone, ({ actor, query }) => {
+    const status = text(query.status, 40) || undefined
+    const visible = proposals.list({ status }).filter((record) => canSeeProposal(actor, record))
+    return respond(200, { proposals: visible.slice(-intParam(query.limit, 100, MAX_PAGE)).map(summarize) })
+  }, { proposals: true })
+  route('GET', '/v1/platform/proposals/:id', anyone, ({ actor, params }) => {
+    const found = proposalOr404(actor, params.id)
+    return found.response || respond(200, { proposal: projectProposal(actor, found.record) })
+  }, { proposals: true })
+  for (const action of ['approve', 'reject']) {
+    route('POST', `/v1/platform/proposals/:id/${action}`, anyone, ({ actor, params, body }) => {
+      const found = proposalOr404(actor, params.id)
+      if (found.response) return found.response
+      const withdrawal = action === 'reject' && (isSubjectOf(actor, found.record) || requesterOf(found.record) === actor.id)
+      if (!withdrawal && !canDecideProposal(actor, found.record)) return failure(403, 'NOT_AN_APPROVER', 'You are not an approver for this proposal.')
+      if (action === 'approve') {
+        // Consent was snapshotted when the request was drafted. If any of it has been withdrawn since, the request ends.
+        const held = new Set(consent.scopesFor(found.record.intent.subject.id))
+        const lost = (found.record.intent.consentScopes || []).filter((scope) => !held.has(scope))
+        if (lost.length && found.record.status === 'awaiting_approval') {
+          proposals.reject(params.id, { actor: { kind: 'system', id: 'consent-store' }, rationale: `Consent withdrawn: ${lost.join(', ')}.` })
+          return failure(409, 'CONSENT_WITHDRAWN', 'The person withdrew consent after this was requested; the request has been closed.', { scopes: lost })
+        }
+      }
+      // the service matches approver roles by `actor.role`; use the role this proposal is waiting on
+      const role = actor.roles.find((item) => taskRoles(found.record).includes(item)) || actor.roles[0]
+      const record = proposals[action](params.id, { actor: { ...actor, role }, rationale: text(body.rationale, 2000) })
+      return respond(200, { proposal: projectProposal(actor, record) })
+    }, { writes: true, proposals: true })
+  }
+
+  // policy lifecycle
+  const AUTHORS = [PLATFORM_ROLES.POLICY_AUTHOR, PLATFORM_ROLES.POLICY_REVIEWER, PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN]
+  route('GET', '/v1/platform/policies', requireRole(...AUTHORS), ({ query }) => respond(200, {
+    active: policies.active(), history: query.history === 'true' ? policies.history(text(query.id, 80) || null) : undefined,
+  }))
+  route('GET', '/v1/platform/policies/drafts', requireRole(...AUTHORS), ({ query }) => respond(200, { drafts: policies.listDrafts({ status: text(query.status, 40) || undefined }) }))
+  route('POST', '/v1/platform/policies/drafts', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, body }) => respond(201, {
+    draft: policies.draft({ actor, policy: isPlain(body.policy) ? body.policy : {}, changeNote: body.changeNote }),
+  }), { writes: true })
+  route('POST', '/v1/platform/policies/drafts/:id/simulate', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => respond(200, {
+    simulation: policies.simulate(params.id, { actor, proposals: proposals.list() }),
+  }), { writes: true, proposals: true })
+  route('POST', '/v1/platform/policies/drafts/:id/submit', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => respond(200, { draft: policies.submit(params.id, { actor }) }), { writes: true })
+  route('POST', '/v1/platform/policies/drafts/:id/review', requireRole(PLATFORM_ROLES.POLICY_REVIEWER), ({ actor, params, body }) => respond(200, {
+    draft: policies.review(params.id, { actor, decision: body.decision, rationale: body.rationale }),
+  }), { writes: true })
+  route('POST', '/v1/platform/policies/drafts/:id/publish', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => respond(200, { policy: policies.publish(params.id, { actor }) }), { writes: true })
+
+  // work-unit routes from the registry: the planned API paths
+  const seen = new Set(routes.map((item) => `${item.method} ${item.matcher.source}`))
+  for (const unit of workUnits) {
+    const { method, path } = unit.api
+    if (!path.startsWith('/v1/') || path.startsWith('/v1/platform/')) throw new Error(`Work unit ${unit.id} has an unmountable path ${path}.`)
+    const key = `${method} ${compile(path).source}`
+    if (seen.has(key)) throw new Error(`Duplicate route ${method} ${path}.`)
+    seen.add(key)
+
+    if (unit.effect === 'read') {
+      route(method, path, anyone, async (context) => {
+        const gate = gatewayCheck(context.actor, unit, context.channel)
+        if (!gate.allowed) return failure(403, gate.code, gate.reason)
+        const resolved = resolveSubject(context.actor, context.query.subject, unit, context.query.accessReason)
+        if (resolved.response) return resolved.response
+        const handler = readHandlers[unit.id]
+        if (typeof handler !== 'function') return failure(501, 'NOT_IMPLEMENTED', `${unit.label} is planned; no service provides this data yet.`, { workUnitId: unit.id })
+        return respond(200, { workUnitId: unit.id, data: await handler({ actor: context.actor, subject: resolved.subject, query: context.query, unit }) })
+      })
+    } else {
+      route(method, path, anyone, (context) => {
+        const gate = gatewayCheck(context.actor, unit, context.channel)
+        if (!gate.allowed) return failure(403, gate.code, gate.reason)
+        const resolved = resolveSubject(context.actor, context.body.subject, unit, context.body.accessReason)
+        if (resolved.response) return resolved.response
+        const agent = getAgentForWorkUnit(unit.id)
+        if (!agent) return failure(500, 'NO_OWNING_AGENT', 'No agent owns this work unit.')
+        // Entities a client names are a hint, not a fact: a plain type, and never another person.
+        const targetEntities = (Array.isArray(context.body.targetEntities) ? context.body.targetEntities.slice(0, 20) : [])
+          .map((item) => ({ type: text(item?.type, 40), id: text(item?.id, 100) }))
+          .filter((item) => /^[a-z][a-z_-]{0,39}$/.test(item.type) && item.id)
+          .filter((item) => !['person', 'student'].includes(item.type) || item.id === resolved.subject)
+        const intent = createIntent({
+          subject: { id: resolved.subject, roles: resolved.subject === context.actor.id ? context.actor.roles : [] },
+          channel: context.channel,
+          utterance: text(context.body.utterance, 4000),
+          goal: text(context.body.goal, 500) || unit.label,
+          targetEntities,
+          consentScopes: consent.scopesFor(resolved.subject), // from the store, never from the request
+          createdAt: now(),
+        })
+        const drafted = proposals.draft({
+          intent,
+          agentId: agent.id,
+          steps: [{ workUnitId: unit.id, payload: isPlain(context.body.payload) ? context.body.payload : {} }],
+          rationale: text(context.body.rationale, 2000) || `Requested through ${unit.api.path}`,
+          // requestedBy is set last so no provider or client value can replace it; approval excludes this person.
+          facts: { ...factsProvider({ unit, subject: resolved.subject, actor: context.actor }), requestedBy: { id: context.actor.id } },
+        })
+        auditEvent('proposal.requested', context.actor, [{ type: 'proposal', id: drafted.id }, { type: 'person', id: resolved.subject }], { workUnitId: unit.id })
+        const checked = proposals.checkPolicy(drafted.id)
+        if (checked.status === 'rejected') {
+          return failure(403, 'POLICY_DENIED', checked.decision.denials[0]?.reason || 'Policy does not permit this.', { proposalId: checked.id })
+        }
+        try {
+          const submitted = proposals.submitForApproval(drafted.id)
+          return respond(submitted.status === 'approved' ? 200 : 202, { proposal: { id: submitted.id, status: submitted.status, decision: decisionSummary(submitted), expiresAt: submitted.expiresAt } })
+        } catch (error) {
+          if (error instanceof ProposalError && ['CONSENT_REQUIRED', 'RECOMMEND_ONLY'].includes(error.code)) {
+            return failure(409, error.code, error.message, { proposalId: checked.id, requiredConsents: checked.decision.requiredConsents })
+          }
+          throw error
+        }
+      }, { writes: true, proposals: true })
+    }
+  }
+
+  // ---- request handling ------------------------------------------------------
+
+  const buckets = new Map()
+  const actorBuckets = new Map()
+  const writeBuckets = new Map()
+  const failedAuth = new Map()
+  const overLimit = (map, key, limit, windowMs, add = 1) => {
+    const stamp = Date.parse(now())
+    if (map.size >= MAX_TRACKED_KEYS) {
+      // bounded memory: drop expired windows, and if an attacker is rotating keys, start over rather than grow
+      for (const [existing, value] of map) if (stamp - value.start >= windowMs) map.delete(existing)
+      if (map.size >= MAX_TRACKED_KEYS) map.clear()
+    }
+    const bucket = map.get(key)
+    if (!bucket || stamp - bucket.start >= windowMs) { map.set(key, { start: stamp, count: add }); return false }
+    bucket.count += add
+    return bucket.count > limit
+  }
+
+  const mapError = (error, requestId) => {
+    if (error instanceof ProposalError) return failure(PROPOSAL_STATUS[error.code] || 409, error.code, error.message, error.details)
+    if (error instanceof PolicyWorkflowError) return failure(POLICY_STATUS[error.code] || 409, error.code, error.message)
+    if (error instanceof ConsentError) return failure(400, error.code, error.message)
+    onError(error, requestId)
+    return failure(500, 'INTERNAL_ERROR', 'The request could not be completed.', { requestId })
+  }
+
+  const api = {
+    audit, events, consent, policies, proposals,
+    /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */
+    consentFor: (subjectId) => consent.scopesFor(subjectId),
+
+    async handle({ method = 'GET', path = '/', query = {}, headers = {}, body = null, ip = 'unknown' } = {}) {
+      const requestId = globalThis.crypto.randomUUID()
+      const out = (response) => ({ ...response, headers: { ...response.headers, 'x-request-id': requestId } })
+      try {
+        const verb = String(method).toUpperCase()
+        let matched = null
+        for (const candidate of routes) {
+          if (candidate.method !== verb) continue
+          const match = candidate.matcher.exec(path)
+          if (match) { matched = { candidate, params: { ...match.groups } }; break }
+        }
+        if (!matched) return out(failure(404, 'NOT_FOUND', 'No such route.'))
+        const { candidate, params } = matched
+
+        if (overLimit(buckets, ip, limits.limit, limits.windowMs)) return out(failure(429, 'RATE_LIMITED', 'Too many requests.', undefined, { 'retry-after': '60' }))
+        if (candidate.public) return out(await candidate.handler({}))
+
+        const actor = authenticator.authenticate(headers)
+        if (!actor) {
+          if (overLimit(failedAuth, ip, limits.failedAuthLimit, limits.windowMs)) return out(failure(429, 'RATE_LIMITED', 'Too many failed attempts.', undefined, { 'retry-after': '60' }))
+          return out(failure(401, 'AUTHENTICATION_REQUIRED', 'Sign in to continue.', undefined, { 'www-authenticate': 'Bearer' }))
+        }
+        // Per person as well as per address: one account cannot flood the ledger from many addresses.
+        if (overLimit(actorBuckets, actor.id, limits.actorLimit, limits.windowMs)) return out(failure(429, 'RATE_LIMITED', 'Too many requests.', undefined, { 'retry-after': '60' }))
+        if (candidate.writes && overLimit(writeBuckets, actor.id, limits.writeLimit, limits.windowMs)) return out(failure(429, 'RATE_LIMITED', 'Too many changes; slow down.', undefined, { 'retry-after': '60' }))
+        if (candidate.writes && storage.failed()) return out(failure(503, 'STORAGE_UNAVAILABLE', 'Changes are paused because the record store is unavailable.'))
+        if (candidate.writes && !ledgerIntact) return out(failure(503, 'LEDGER_INTEGRITY', 'Changes are paused: the audit ledger failed verification and needs review.'))
+
+        const denied = candidate.authorize(actor)
+        if (denied) return out(denied)
+        if (candidate.writes && !isPlain(body)) return out(failure(400, 'BODY_INVALID', 'Send a JSON object.'))
+
+        const channel = INTERFACE_CHANNELS.includes(headers['x-channel']) ? headers['x-channel'] : 'web'
+        const response = await candidate.handler({ actor, params, query: isPlain(query) ? query : {}, body: isPlain(body) ? body : {}, channel })
+        if (candidate.proposals) persistProposals()
+        // A change that could not be written to the ledger or store must not look successful.
+        if (candidate.writes && storage.failed()) return out(failure(503, 'STORAGE_UNAVAILABLE', 'The change could not be recorded; do not assume it took effect.'))
+        return out(response)
+      } catch (error) {
+        try { if (storage.failed()) return out(failure(503, 'STORAGE_UNAVAILABLE', 'The record store is unavailable.')) } catch { /* fall through */ }
+        return out(mapError(error, requestId))
+      }
+    },
+  }
+  return api
+}

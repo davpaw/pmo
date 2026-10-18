@@ -1,0 +1,22 @@
+export { createFileStorage, createPlatformStorage } from './file-storage.js'
+export { createPlatformApi } from './api.js'
+export { createPlatformServer } from './server.js'
+export { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, WORKSPACE_ACCESS_BY_ROLE, createTokenAuthenticator, hashToken, issueToken, scopesForRoles } from './auth.js'
+export { ConsentError, createConsentStore } from './consent-store.js'
+export {
+  POLICY_AUTHOR_ROLE, POLICY_REVIEWER_ROLE, PolicyWorkflowError, createPolicyRegistry, requiredReviewsFor,
+} from './policy-lifecycle.js'
+export { replayPolicyChange } from './policy-replay.js'
+export { RETENTION_SCHEDULE, retentionReport } from './retention.js'
+
+export const platformServerPackage = {
+  name: '@highered/platform-server',
+  scope: 'shared',
+  title: 'Platform server',
+  approach: {
+    storage: 'file-backed-behind-localstorage-compatible-interface-segregated-ledger-records-policy',
+    identity: 'bearer-token-hash-actor-from-token',
+    consent: 'server-held-self-service-never-from-request',
+    policyChanges: 'draft-simulate-review-by-others-publish-no-backdating',
+  },
+}

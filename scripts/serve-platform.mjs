@@ -1,0 +1,53 @@
+#!/usr/bin/env node
+// Starts the HigherEd platform API for development and pilots.
+//
+//   PLATFORM_DATA_DIR  where the ledger, records and policy stores live (default .data/platform)
+//   PLATFORM_PORT      default 8787
+//   PLATFORM_HOST      default 127.0.0.1 (loopback). Put TLS in front before exposing it.
+//   PLATFORM_ORIGINS   comma-separated browser origins allowed by CORS (default none)
+//
+// Tokens are generated at startup and printed once. They are development
+// credentials for demo actors, not a substitute for the institution's identity provider.
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import {
+  createPlatformApi, createPlatformServer, createPlatformStorage, createTokenAuthenticator, issueToken,
+} from '../packages/platform-server/src/index.js'
+import { PROGRAM_CHANGE_POLICIES } from '../packages/agent-runtime/src/index.js'
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const dataDir = path.resolve(process.env.PLATFORM_DATA_DIR || path.join(root, '.data', 'platform'))
+const port = Number(process.env.PLATFORM_PORT || 8787)
+const host = process.env.PLATFORM_HOST || '127.0.0.1'
+const origins = (process.env.PLATFORM_ORIGINS || '').split(',').map((item) => item.trim()).filter(Boolean)
+
+const actors = [
+  { id: 'student-full', roles: ['student'] },
+  { id: 'advisor-demo', roles: ['advisor'] },
+  { id: 'registrar-demo', roles: ['registrar'] },
+  { id: 'aid-demo', roles: ['financial_aid_reviewer'] },
+  { id: 'admin-demo', roles: ['institution-admin'] },
+  { id: 'auditor-demo', roles: ['auditor'] },
+  { id: 'service-demo', roles: ['service'] },
+  { id: 'author-demo', roles: ['policy-author'] },
+  { id: 'reviewer-1', roles: ['policy-reviewer'] },
+  { id: 'reviewer-2', roles: ['policy-reviewer'] },
+]
+const issued = actors.map((actor) => ({ actor, ...issueToken({ ...actor, expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString() }) }))
+
+const storage = createPlatformStorage({ root: dataDir })
+const api = createPlatformApi({
+  storage,
+  authenticator: createTokenAuthenticator({ entries: issued.map((item) => item.entry) }),
+  seedPolicies: PROGRAM_CHANGE_POLICIES,
+  onError: (error, requestId) => console.error(`[${requestId}] ${error?.name || "Error"} (details withheld from logs; see the ledger and request id)`),
+})
+const server = createPlatformServer({ api, allowedOrigins: origins })
+
+server.listen(port, host, () => {
+  console.log(`HigherEd platform API on http://${host}:${port}  (data: ${dataDir})`)
+  console.log('Development tokens (valid 8 hours, shown once):')
+  for (const item of issued) console.log(`  ${item.actor.id.padEnd(14)} ${item.actor.roles.join(',').padEnd(24)} ${item.token}`)
+})
+
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.close(() => process.exit(0)))

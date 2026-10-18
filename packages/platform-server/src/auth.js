@@ -1,0 +1,89 @@
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+
+/**
+ * Who is calling, and what that role may touch.
+ *
+ * The caller is identified by a bearer token. Only a SHA-256 hash of each token
+ * is held, so a leaked configuration or store does not leak credentials, and the
+ * hash is compared in constant time against every entry. The actor (id, roles)
+ * always comes from the token entry, never from the request body or headers.
+ *
+ * This is a stand-in for the institution's identity provider: swap
+ * `authenticate` for OIDC token verification and keep the rest. Tokens issued
+ * here are for development and pilots only.
+ */
+export const hashToken = (token) => createHash('sha256').update(String(token)).digest('hex')
+const MIN_TOKEN_LENGTH = 32
+
+export const DEFAULT_TOKEN_TTL_MS = 8 * 60 * 60 * 1000
+
+/** Tokens expire (8 hours by default); pass `expiresAt: null` explicitly for a token that must not. */
+export const issueToken = ({ id, roles = [], expiresAt, ttlMs = DEFAULT_TOKEN_TTL_MS, approvalLimit } = {}) => {
+  if (!id || !roles.length) throw new TypeError('A token needs an actor id and at least one role.')
+  const token = randomBytes(32).toString('base64url')
+  const expiry = expiresAt === undefined ? new Date(Date.now() + ttlMs).toISOString() : expiresAt
+  return {
+    token,
+    entry: { tokenHash: hashToken(token), actor: { id, kind: 'person', roles: [...roles], ...(Number.isFinite(approvalLimit) ? { approvalLimit } : {}) }, expiresAt: expiry },
+  }
+}
+
+export const createTokenAuthenticator = ({ entries = [], now = () => new Date().toISOString() } = {}) => {
+  const table = entries.map((entry) => ({ hash: Buffer.from(entry.tokenHash, 'hex'), entry }))
+  return {
+    /** @returns {{ id: string, kind: 'person', roles: string[] } | null} */
+    authenticate(headers = {}) {
+      const header = String(headers.authorization || '')
+      const match = /^Bearer ([A-Za-z0-9_-]+)$/.exec(header)
+      if (!match || match[1].length < MIN_TOKEN_LENGTH) return null
+      const candidate = createHash('sha256').update(match[1]).digest()
+      let found = null
+      for (const item of table) {
+        // every entry is compared, so timing does not reveal which token is close
+        if (item.hash.length === candidate.length && timingSafeEqual(item.hash, candidate)) found = item.entry
+      }
+      if (!found) return null
+      if (found.expiresAt && Date.parse(found.expiresAt) <= Date.parse(now())) return null
+      return { id: found.actor.id, kind: 'person', roles: [...found.actor.roles], ...(Number.isFinite(found.actor.approvalLimit) ? { approvalLimit: found.actor.approvalLimit } : {}) }
+    },
+  }
+}
+
+/** Platform administration is separate from reading or proposing student work. */
+export const PLATFORM_ROLES = Object.freeze({
+  SERVICE: 'service', // a domain service reporting events
+  AUDITOR: 'auditor', // reads ledger, events, and retention reports
+  ADMIN: 'institution-admin',
+  POLICY_AUTHOR: 'policy-author',
+  POLICY_REVIEWER: 'policy-reviewer',
+})
+
+const SELF_SERVICE = [
+  'admissions', 'enrollment', 'registration', 'academics', 'programs', 'records', 'finances', 'student-aid', 'aid-eligibility',
+  'support', 'student-health', 'dorms', 'food-plans', 'student-id', 'parking', 'safety', 'catalog', 'schedule-optimizer', 'campus-life',
+]
+const everything = (list) => list.flatMap((workspace) => ['read', 'propose'].map((operation) => `highered:workspace:${workspace}:${operation}`))
+
+/**
+ * Least privilege by role. Staff roles reach the workspaces their job needs;
+ * student-health is reachable only by the person themselves and health staff,
+ * and the institution administrator does not get it by default.
+ */
+export const WORKSPACE_ACCESS_BY_ROLE = Object.freeze({
+  student: SELF_SERVICE,
+  advisor: ['academics', 'registration', 'programs', 'records', 'schedule-optimizer', 'support', 'catalog', 'enrollment'],
+  registrar: ['registration', 'records', 'academics', 'enrollment', 'programs', 'catalog', 'schedule-optimizer', 'admissions'],
+  financial_aid_reviewer: ['student-aid', 'aid-eligibility', 'finances'],
+  staff: ['catalog', 'campus-life', 'support', 'operations'],
+  'health-staff': ['student-health', 'support'],
+  'institution-admin': ['admissions', 'recruiting', 'enrollment', 'registration', 'academics', 'people', 'programs', 'records', 'finances', 'student-aid',
+    'aid-eligibility', 'support', 'dorms', 'food-plans', 'student-id', 'parking', 'safety', 'operations', 'catalog', 'schedule-optimizer', 'campus-life',
+    'compliance', 'reports'],
+})
+
+/** Roles allowed to act on another person's record (always logged as cross-subject access). */
+export const CROSS_SUBJECT_ROLES = Object.freeze(['advisor', 'registrar', 'financial_aid_reviewer', 'health-staff', 'institution-admin'])
+
+export const scopesForRoles = (roles = []) => [...new Set(roles.flatMap((role) => everything(WORKSPACE_ACCESS_BY_ROLE[role] || [])))]
+
+export const hasRole = (actor, ...roles) => roles.some((role) => (actor?.roles || []).includes(role))

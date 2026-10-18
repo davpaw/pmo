@@ -1,0 +1,66 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { createPolicy } from '../../../src/contracts/policy.js'
+import { createPlatformApi } from './api.js'
+import { createTokenAuthenticator, issueToken } from './auth.js'
+import { createPlatformStorage } from './file-storage.js'
+
+/** Shared setup for the platform tests: temp store, controllable clock, one token per actor. */
+export const START = '2026-10-18T12:00:00.000Z'
+
+const policy = (overrides) => createPolicy({ effectiveFrom: '2026-01-01', ...overrides })
+
+export const TEST_POLICIES = Object.freeze([
+  policy({ id: 't.ai-may-prepare', title: 'AI may prepare', kind: 'autonomy', effect: 'allow', appliesTo: { effects: ['propose', 'write'] }, explanation: 'AI may prepare; a person approves.' }),
+  policy({
+    id: 't.advisor', title: 'Advisor approves plan changes', kind: 'approval_threshold', effect: 'require_approval', approverRole: 'advisor',
+    appliesTo: { workUnitIds: ['highered.academics.academic-plan'] }, explanation: 'Plan changes need an advisor.',
+  }),
+  policy({
+    id: 't.disclosure-consent', title: 'Disclosure needs consent', kind: 'consent', effect: 'require_consent', consentScope: 'records-release',
+    appliesTo: { workUnitIds: ['highered.records.disclosure'] }, explanation: 'Releasing records needs the student’s consent.',
+  }),
+])
+
+export const ACTORS = [
+  { id: 'student-1', roles: ['student'] },
+  { id: 'student-2', roles: ['student'] },
+  { id: 'advisor-1', roles: ['advisor'] },
+  { id: 'registrar-1', roles: ['registrar'] },
+  { id: 'admin-1', roles: ['institution-admin'] },
+  { id: 'auditor-1', roles: ['auditor'] },
+  { id: 'service-1', roles: ['service'] },
+  { id: 'author-1', roles: ['policy-author'] },
+  { id: 'reviewer-1', roles: ['policy-reviewer'] },
+  { id: 'reviewer-2', roles: ['policy-reviewer'] },
+  { id: 'health-1', roles: ['health-staff'] },
+]
+
+export const createHarness = ({ dir = fs.mkdtempSync(path.join(os.tmpdir(), 'highered-platform-')), seedPolicies = TEST_POLICIES, apiOptions = {}, fsImpl = fs } = {}) => {
+  const clock = { time: Date.parse(START) }
+  const now = () => new Date(clock.time).toISOString()
+  const issued = ACTORS.map((actor) => ({ actor, ...issueToken({ ...actor, expiresAt: null }) }))
+  const tokens = Object.fromEntries(issued.map((item) => [item.actor.id, item.token]))
+  const build = () => createPlatformApi({
+    storage: createPlatformStorage({ root: dir, fsImpl }),
+    authenticator: createTokenAuthenticator({ entries: issued.map((item) => item.entry), now }),
+    seedPolicies,
+    now,
+    ...apiOptions,
+  })
+  const harness = {
+    dir,
+    clock,
+    tokens,
+    api: build(),
+    advance: (ms) => { clock.time += ms },
+    /** Simulate a process restart on the same data directory. */
+    restart() { harness.api = build(); return harness.api },
+    call(actorId, method, requestPath, { body, query, headers = {}, ip = 'test' } = {}) {
+      const auth = actorId ? { authorization: `Bearer ${tokens[actorId] || actorId}` } : {}
+      return harness.api.handle({ method, path: requestPath, query, headers: { ...auth, ...headers }, body: body ?? null, ip })
+    },
+  }
+  return harness
+}

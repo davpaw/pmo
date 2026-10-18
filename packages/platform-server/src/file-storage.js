@@ -65,6 +65,18 @@ export const createFileStorage = ({ dir, fsImpl = fs } = {}) => {
     removeItem(key) {
       try { fsImpl.unlinkSync(fileFor(key)) } catch (error) { if (error.code !== 'ENOENT') throw error }
     },
+    /** Prove the directory is writable again, then clear the failure. Returns true when cleared. */
+    recover() {
+      const before = storage.failed
+      try {
+        storage.setItem('probe', new Date().toISOString())
+        storage.failed = null
+        return true
+      } catch {
+        storage.failed = before || storage.failed
+        return false
+      }
+    },
     keys: () => fsImpl.readdirSync(root).filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -5)),
     directory: root,
   }
@@ -82,4 +94,9 @@ export const createPlatformStorage = ({ root, fsImpl = fs } = {}) => ({
   records: createFileStorage({ dir: path.join(root, 'records'), fsImpl }),
   policy: createFileStorage({ dir: path.join(root, 'policy'), fsImpl }),
   failed() { return this.ledger.failed || this.records.failed || this.policy.failed },
+  /** Clears the failure only when every directory accepts a write again. */
+  recover() {
+    const results = [this.ledger.recover(), this.records.recover(), this.policy.recover()]
+    return results.every(Boolean)
+  },
 })

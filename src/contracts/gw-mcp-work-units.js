@@ -46,6 +46,7 @@ export const GW_MCP_EXCLUDED_PACKAGES = Object.freeze([
   { packageName: '@highered/institution-twin', classification: 'utility', reason: 'Shared read model of the institution folded from events; domain modules own the facts they emit.' },
   { packageName: '@highered/agent-runtime', classification: 'utility', reason: 'Shared agent runtime and hand-off mechanism; the owning modules define the work agents prepare.' },
   { packageName: '@highered/intent-experience', classification: 'utility', reason: 'Front-door experience (intent bar, approver inbox, SMS/voice step-up); it routes to work units and owns none.' },
+  { packageName: '@highered/platform-server', classification: 'utility', reason: 'Hosts the registry-mounted work-unit routes, durable stores, consent, and policy authoring; it owns no work unit itself.' },
   { packageName: '@highered/simulation', classification: 'utility', reason: 'Shared forecast and simulation engine; domain modules own the facts it reads.' },
   { packageName: '@highered/shared-personalization', classification: 'utility', reason: 'Shared visual preference and branding tokens.' },
   { packageName: '@highered/shared-ui', classification: 'utility', reason: 'Shared rendering and UI primitives.' },
