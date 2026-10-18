@@ -95,6 +95,16 @@ code { overflow-wrap: anywhere; color: var(--accent); font-family: ui-monospace,
 .auto-demo-controls .primary-button, .auto-demo-controls .secondary-button { min-height: 36px; padding: var(--space-1) var(--space-2); font-size: var(--size-xs); }
 @keyframes auto-demo-dim-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes auto-demo-balloon-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.showcase-services { padding: var(--space-5); }
+.service-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-3); margin-top: var(--space-4); }
+.service-card { display: grid; align-content: start; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2, var(--surface-1)); }
+.service-card header { display: grid; gap: var(--space-1); }
+.service-card header code { color: var(--text-muted); font-size: var(--size-xs); }
+.service-card .service-answer { margin: 0; color: var(--text); }
+.service-card ul { display: grid; gap: var(--space-1); margin: 0; padding-left: var(--space-4); color: var(--text-muted); font-size: var(--size-xs); }
+.service-card small { color: var(--text-muted); }
+.service-card.is-loading { opacity: .7; }
+.service-card.is-unavailable { border-color: var(--warn); }
 @keyframes auto-demo-pulse { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.2); } }
 @keyframes auto-demo-trail { from { opacity: 0; transform: translate(-50%, -50%) scale(.4); } to { opacity: .72; transform: translate(-50%, -50%) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .auto-demo-dim, .auto-demo-cursor, .auto-demo-cursor span, .auto-demo-trail i, .auto-demo-balloon { animation: none; transition: none; } }

@@ -11,7 +11,19 @@
     "test": "node --test src/**/*.test.js"
   },
   "dependencies": {
-    "@highered/shared-personalization": "file:../shared-personalization"
+    "@highered/admissions": "file:../admissions",
+    "@highered/compliance": "file:../compliance",
+    "@highered/enrollment": "file:../enrollment",
+    "@highered/food-plans": "file:../food-plans",
+    "@highered/parking": "file:../parking",
+    "@highered/people": "file:../people",
+    "@highered/programs": "file:../programs",
+    "@highered/recruiting": "file:../recruiting",
+    "@highered/reports": "file:../reports",
+    "@highered/safety": "file:../safety",
+    "@highered/shared-personalization": "file:../shared-personalization",
+    "@highered/student-health": "file:../student-health",
+    "@highered/student-id": "file:../student-id"
   },
   "devDependencies": {
     "vite": "^8.2.2"

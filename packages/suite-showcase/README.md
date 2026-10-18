@@ -11,6 +11,17 @@ Run it independently with `npm run dev:suite-showcase`, then open the role fragm
 
 The showcase intentionally contains representative, non-production metrics. Each decision card explains the operating model, service/API boundary, human approval point, and connected workspaces without asserting a live institutional result.
 
+## Service packages
+
+Each role application shows a **Service packages** section. It loads the domain packages for that role on demand (`src/service-packages.js`) and renders each package's live answer from the synthetic dataset:
+
+- `#student-success` — programs, food-plans, student-id, student-health
+- `#admissions-yield` — recruiting, admissions, enrollment, reports
+- `#academic-operations` — programs, people, compliance, reports
+- `#campus-operations` — food-plans, parking, safety, student-id
+
+The packages are read-only and the dataset is synthetic. A package that fails to load shows an unavailable card without blocking the others.
+
 ## Synthetic service layer
 
 The unified demo server exposes the GW MCP-registered, read-only showcase catalog at `GET /v1/showcase/services`. Every workspace contract also resolves through its registered path, such as `GET /v1/registration/schedules/answer`.

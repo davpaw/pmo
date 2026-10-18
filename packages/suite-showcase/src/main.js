@@ -4,6 +4,7 @@ import { applyGlobalTheme, GLOBAL_THEME_STORAGE_KEY } from '@highered/shared-per
 import { startAutoDemo } from './auto-demo.js'
 import { buildRoleDecisionWorkflow, canCompleteDecisionStep, normalizeDecisionWorkflowState, WORKFLOW_STORAGE_KEY } from './decision-workflow.js'
 import { buildRoleApplicationView, buildRoleAutoDemo, ROLE_APPLICATIONS } from './showcase-model.js'
+import { loadServiceCards, servicePackagesForRole } from './service-packages.js'
 
 const app = document.querySelector('#app')
 
@@ -33,6 +34,25 @@ const getWorkflowState = (roleId) => normalizeDecisionWorkflowState(roleId, read
 const saveWorkflowState = (roleId, state) => {
   const store = readWorkflowStore()
   window.sessionStorage.setItem(WORKFLOW_STORAGE_KEY, JSON.stringify({ ...store, [roleId]: normalizeDecisionWorkflowState(roleId, state) }))
+}
+
+const serviceCards = new Map()
+const servicePending = new Set()
+
+const renderServiceCard = (card) => `<article class="service-card ${card.status === 'ready' ? '' : 'is-unavailable'}"><header><code>${escapeHtml(card.packageName)}</code><strong>${escapeHtml(card.label)}</strong></header><p class="service-answer">${escapeHtml(card.answer)}</p>${card.records.length ? `<ul>${card.records.map((record) => `<li>${escapeHtml(record)}</li>`).join('')}</ul>` : ''}<small>${escapeHtml(card.capability)}${card.dataset ? ` · ${escapeHtml(card.dataset)}` : ''}</small></article>`
+
+const renderServicePackages = (roleId) => {
+  const cards = serviceCards.get(roleId)
+  if (cards) return cards.map(renderServiceCard).join('')
+  return servicePackagesForRole(roleId).map((entry) => `<article class="service-card is-loading"><header><code>${escapeHtml(entry.packageName)}</code><strong>${escapeHtml(entry.label)}</strong></header><p class="service-answer">Calling the service package…</p></article>`).join('')
+}
+
+const hydrateServicePackages = async (roleId) => {
+  if (serviceCards.has(roleId) || servicePending.has(roleId)) return
+  servicePending.add(roleId)
+  serviceCards.set(roleId, await loadServiceCards(roleId))
+  servicePending.delete(roleId)
+  if (selectedId() === roleId) render()
 }
 
 const render = () => {
@@ -74,10 +94,13 @@ const render = () => {
         <aside class="showcase-panel showcase-modules" data-demo-anchor="modules"><p class="eyebrow">Connected workspaces</p><h2>One suite, not a collection of tabs.</h2><ul>${role.modules.map((module) => `<li><span></span>${escapeHtml(module)}</li>`).join('')}</ul><p class="showcase-boundary"><strong>Authorization-aware by design.</strong> The response is shaped by role, purpose, consent, policy, data freshness, and audit requirements.</p></aside>
       </section>
 
+      <section class="showcase-panel showcase-services" data-demo-anchor="services"><div class="section-title"><div><p class="eyebrow">Service packages</p><h2>Each workspace answers from its own package.</h2></div><span>${servicePackagesForRole(role.id).length} packages · synthetic data</span></div><div class="service-grid" aria-live="polite">${renderServicePackages(role.id)}</div><p class="showcase-boundary"><strong>Read-only.</strong> These packages call the synthetic dataset directly; no institutional record is read or changed.</p></section>
+
       <section class="showcase-proof" data-demo-anchor="proof"><div><p class="eyebrow">What a buyer can validate</p><h2>Use each role application as a focused sales story—or run it alone for a workshop.</h2></div><div><strong>Standalone launch</strong><code>npm run dev:suite-showcase</code><span>Use <code>#${escapeHtml(role.id)}</code> to open this role directly.</span></div></section>
       <div class="showcase-toast" role="status" aria-live="polite"></div>
     </main>`
   bind()
+  hydrateServicePackages(role.id)
 }
 
 const setToast = (message) => {
