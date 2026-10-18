@@ -100,13 +100,64 @@ const isKnownWorkspace = (workspaceId) => WORKSPACE_SERVICE_IDS.includes(workspa
 const allowedScope = (scopes, required) => scopes.includes('highered:*') || scopes.includes(required)
 
 /**
+ * Enforce a decision from the policy decision point (@highered/policy-engine).
+ * Proposing is blocked only by denial or missing consent; executing also
+ * needs the decision to be executable (allowed, or approvals satisfied) and
+ * never proceeds on a recommend-only outcome.
+ */
+const enforcePolicyDecision = (operation, decision) => {
+  if (decision.outcome === 'deny') {
+    return { code: 'POLICY_DENIED', reason: decision.denials?.[0]?.reason || 'Institutional policy does not permit this action.' }
+  }
+  if (decision.outcome === 'require_consent') {
+    return { code: 'CONSENT_REQUIRED', reason: 'Record the required consent before continuing.' }
+  }
+  if (operation === 'write') {
+    if (decision.outcome === 'recommend_only') {
+      return { code: 'POLICY_RECOMMEND_ONLY', reason: 'Policy allows AI to recommend this action but not to carry it out.' }
+    }
+    if (decision.executable !== true) {
+      return { code: 'APPROVAL_REQUIRED', reason: 'A required human approval has not been recorded.' }
+    }
+  }
+  return null
+}
+
+/**
+ * A record-changing call must run from an approved proposal. The grant comes
+ * from the proposal service (@highered/proposals `getExecutionGrant`): it
+ * names the workspaces the proposal covers and whether policy and approvals
+ * are satisfied. The service re-checks policy at execution time; this gate
+ * makes sure no write is even attempted without one.
+ */
+const enforceExecutionGrant = (workspaceId, grant, now) => {
+  if (!grant || typeof grant !== 'object') {
+    return { code: 'PROPOSAL_REQUIRED', reason: 'Record-changing actions must run from an approved proposal.' }
+  }
+  if (grant.status !== 'approved') {
+    return { code: 'PROPOSAL_NOT_APPROVED', reason: 'The proposal has not been approved.' }
+  }
+  if (!grant.expiresAt || !(Date.parse(grant.expiresAt) > Date.parse(now))) {
+    return { code: 'PROPOSAL_EXPIRED', reason: 'The approval has expired; submit the proposal again.' }
+  }
+  if (!Array.isArray(grant.workspaceIds) || !grant.workspaceIds.includes(workspaceId)) {
+    return { code: 'PROPOSAL_SCOPE_MISMATCH', reason: 'The approved proposal does not cover this workspace.' }
+  }
+  if (!grant.decision || typeof grant.decision !== 'object') {
+    return { code: 'PROPOSAL_NOT_APPROVED', reason: 'The approved proposal carries no policy decision.' }
+  }
+  return null
+}
+
+/**
  * Normalize an interface request before it is sent to a model or gateway.
  * Authentication and authorization deliberately happen before prompt/context
  * construction, so an untrusted caller cannot use conversational phrasing to
  * discover a record they could not retrieve through an ordinary API.
  */
 export const authorizeGatewayMcpRequest = ({
-  session = {}, workspaceId = '', channel = 'web', mode = 'answer', question = '',
+  session = {}, workspaceId = '', channel = 'web', mode = 'answer', question = '', policyDecision = null,
+  approvedProposal = null, now = new Date().toISOString(),
 } = {}) => {
   const authenticated = session.authenticated === true
   const scopes = Array.isArray(session.scopes) ? session.scopes : []
@@ -133,11 +184,24 @@ export const authorizeGatewayMcpRequest = ({
   if (operation === 'subscribe' && session.notificationConsent !== true) {
     return { allowed: false, code: 'CONSENT_REQUIRED', reason: 'Choose a notification preference before subscribing.' }
   }
+  if (operation === 'write') {
+    const ungranted = enforceExecutionGrant(normalizedWorkspace, approvedProposal, now)
+    if (ungranted) return { allowed: false, ...ungranted }
+  }
+  // A supplied decision is always enforced; an execute call falls back to the
+  // decision embedded in its approved proposal. Proposing still works without
+  // one, so `policyEvaluated` lets downstream layers see when none was.
+  const decision = policyDecision || (operation === 'write' ? approvedProposal.decision : null)
+  if (decision && (operation === 'propose' || operation === 'write')) {
+    const blocked = enforcePolicyDecision(operation, decision)
+    if (blocked) return { allowed: false, ...blocked }
+  }
 
   return {
     allowed: true,
     operation,
     scope,
+    policyEvaluated: Boolean(decision),
     question: String(question || '').trim().slice(0, 4000),
   }
 }

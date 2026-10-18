@@ -1,0 +1,224 @@
+# AI-Native Alignment Plan
+
+Aligns the HigherEd prototype with the "institutional operating system" vision:
+
+1. **System of action** — intent → AI reasoning → automated workflow → human approval → transaction.
+2. **Digital twin** — one semantic model of the institution, event-driven, predictive.
+3. **Autonomous agents governed by machine-readable policy** — AI proposes → policy constrains → simulation tests → authorized human/agent approves → automation executes → system observes → AI learns.
+
+## 1. Where the repo stands
+
+Alignment is rated qualitatively: **Strong** (reusable now), **Partial** (pattern exists, not general), **Absent**.
+
+| Vision element | Existing asset | Rating | Gap |
+| --- | --- | --- | --- |
+| Intent capture | `src/contracts/ai-router.js`, `src/integrations/ai-router-client.js` (`deriveAIRouterTaskForStudent`, `deriveAllowedActions`); student-portal AI ask panel; logmap-channels bottom bar | Partial | Intents are task labels, not a typed intent object with goal, constraints, and target entities. |
+| Read / propose / write separation | `src/contracts/gw-mcp.js` (`authorizeGatewayMcpRequest`, scopes, step-up, consent for subscribe); `GW_MCP_WORK_UNIT_REGISTRY` with `effect` per unit | Strong (contract) | Authorization is shape-level. There is no proposal object, no enforced `propose` → `execute` link, and no backend; units are mostly `planned`. |
+| Approval and exceptions | Mock approval UI in `src/module-screen-mockups.js`; `packages/student-records/src/certificate-records.js` (review → confer → issue, audit events); gradebook finalize/unlock | Partial | No generic approval queue, delegated limits, SLA/escalation, or exception inbox. |
+| Machine-readable policy | `packages/aid-eligibility/src/sap.js` (versioned, effective-dated rules as data); admissions/registration rule-builder surfaces; `roleProfiles` and separation-of-duties text in `src/portal-data.js` | Partial | Rules are domain-local or prose. No shared policy schema, no decision point called at write time, no "AI may recommend but not execute" or approval-threshold policies. |
+| Simulation before commit | `packages/schedule-optimizer` (hard constraints, weighted objectives, non-mutating scenarios); `packages/flow-designer` simulation; lifecycle workflow-of-workflows simulation | Partial | Simulators are siloed. There is no common `simulate(proposal)` that returns impact on aid, tuition, and graduation date. |
+| Event model | `packages/demo-state/src/store.js` (event log capped at 100, BroadcastChannel sync); `setup-orchestrator` event-carrying runs | Partial | Local and tab-scoped. No event envelope, durable store, subscribers/projections, or temporal queries. |
+| Digital twin / graph | `src/contracts/student-lifecycle.js` state machine; 49 domain models in `portal-data.js`; `catalog` versioned references | Partial | Entities are separate fixtures. There are no typed relationships (Student↔Program↔Requirement↔Aid↔Account…) and no cross-domain traversal. |
+| Predictive and intervention | `packages/schedule-optimizer/src/forecasting.js`; demand/yield signals in recruiting and admissions | Partial | No current → probable → desired → intervention loop. |
+| Autonomous agents | Module/work-unit ownership; MCP tool taxonomy | Absent (as runtime) | No agent definitions, capability/tool bindings, hand-off protocol, or multi-agent orchestration. |
+| Audit and learning | Per-feature audit trails in localStorage | Partial | No immutable audit, no outcome observation, no feedback into policy or ranking. |
+| Fewer screens | Question-driven student home, urgency ranking, widgets | Partial | Staff surfaces are still module-by-module workspaces. There is no exception-first approver inbox. |
+
+**Summary:** The contracts, ownership boundaries, simulators, and approval patterns that the vision needs are largely present. What is missing is the shared control plane that ties them together: policy decision point, proposal lifecycle, event backbone, twin projection, and agent registry. The plan below builds that layer by generalizing existing packages rather than adding new domains.
+
+## 2. Design principles
+
+- **Contracts first.** Add shared schemas under `src/contracts/`, with tests and a `scripts/validate-*.mjs` check, like the work-unit registry.
+- **Generalize, don't rewrite.** Each new package is extracted from a working one (`sap.js`, `certificate-records.js`, `demo-state`, `schedule-optimizer`, `flow-designer`).
+- **Model output is always a proposal.** Only the owning service executes, after policy and approval.
+- **Policy is data.** Versioned, effective-dated, explainable, and evaluated by one decision point.
+- **Domain ownership stays.** Agents act through the work units their module owns. No cross-module writes.
+- **Compliance is a first-class policy input.** FERPA, HIPAA, and consent rules are policies, not UI notes.
+- **Local-first, then server.** Each phase must run in the browser demo with the same interfaces a backend will implement.
+
+## 3. Target architecture
+
+```mermaid
+flowchart LR
+  U[Student / staff / channel: web, SMS, voice] --> I[Intent envelope]
+  I --> A[Agent registry and router]
+  A --> P[Proposal]
+  P --> PD[Policy decision point]
+  PD --> S[Simulation]
+  S --> AP{Approval needed?}
+  AP -- yes --> Q[Approval / exception queue]
+  AP -- no --> X
+  Q --> X[Execute via owning service]
+  X --> E[Event log + audit]
+  E --> T[Twin projections]
+  T --> A
+  T --> F[Forecast / intervention]
+  F --> P
+```
+
+### Core shared objects
+
+| Object | Purpose | Key fields |
+| --- | --- | --- |
+| `Intent` | Typed request from any channel | `id`, `subject`, `channel`, `goal`, `constraints[]`, `targetEntities[]`, `consentScopes[]` |
+| `Proposal` | Reversible, human-readable plan of record changes | `id`, `intentId`, `agentId`, `steps[]` (work-unit ids + payloads), `rationale`, `citations[]`, `status` |
+| `Policy` | Machine-readable rule | `id`, `version`, `effectiveFrom`, `appliesTo` (work-unit, role, entity), `condition`, `effect` |
+| `PolicyDecision` | Result of evaluating a proposal | `allow`, `deny`, `requireApproval(role, limit)`, `requireConsent`, `recommendOnly`, plus `trace[]` |
+| `SimulationResult` | Non-mutating outcome | `scenarios[]` (low/expected/high), `impacts` (aid, tuition, graduation date, capacity), `violations[]` |
+| `Event` | Immutable fact | `id`, `type`, `entityRefs[]`, `actor`, `at`, `causedBy` (intent/proposal), `payload`, `policyVersions[]` |
+| `AgentDefinition` | Declares an agent | `id`, `ownsModules[]`, `workUnits[]`, `canPropose`, `canExecute`, `handoffs[]`, `policySet` |
+
+`Policy.effect` should cover the examples in the vision: prerequisite satisfied, aid condition met, spend over $50,000 needs approval Z, action needs student consent, and "AI may recommend but may not execute".
+
+## 4. Phased plan
+
+### Phase 0 — Vocabulary and contracts
+
+- Add `src/contracts/intent.js`, `proposal.js`, `policy.js`, `event.js`, and `agent.js` with versioned schemas, builders, and validators.
+- Extend `buildAIRouterRequest` so AIRouter can return a structured `Intent` or `Proposal` draft, not only answer text plus a task label.
+- Map every `GW_MCP_WORK_UNIT_REGISTRY` entry to an owning agent id and a default policy set.
+- Add `scripts/validate-agent-registry.mjs`, modeled on `validate-gw-mcp-work-units.mjs`.
+
+**Exit:** every work unit has an owner agent and an effect, and all contracts have schema tests.
+
+### Phase 1 — Policy decision point
+
+- Create `packages/policy-engine`, generalizing `createSapPolicy`, `validateSapPolicy`, and `evaluateSapRequirement` into a shared policy model and `evaluatePolicies(proposal, context)`.
+- Policy kinds: eligibility constraint, approval threshold, consent requirement, separation of duties, recommend-only, and time window.
+- Move the separation-of-duties rules and role profiles in `src/portal-data.js` into policy data. Keep the UI text as generated explanations.
+- Call the decision point from `authorizeGatewayMcpRequest` for `propose_action` and `execute_action`.
+- Keep SAP as the first migrated policy set. Its existing tests must pass unchanged.
+
+**Exit:** a write cannot be built unless the decision point returns `allow` or a satisfied `requireApproval`. Every decision has an explanation trace.
+
+**Status:** done except moving the separation-of-duties prose and role profiles in `src/portal-data.js` into policy data (still open).
+
+### Phase 2 — Proposal, approval, and audit
+
+- Create `packages/proposals` with the lifecycle `drafted → policy_checked → simulated → awaiting_approval → approved → executed → observed`, plus `rejected`, `expired`, and `rolled_back`.
+- Generalize `certificate-records.js` (review, confer, issue, revoke with audit events) into the approval and execution state machine.
+- Add an approval and exception queue with required role, delegated limit, rationale capture, due time, and escalation. Reuse the registration advisor/registrar override concepts.
+- Add an append-only, hash-chained audit log in `packages/demo-state` that is separate from the 100-event UI cap. Record actor, intent, proposal, policy versions, and decision.
+- Enforce `execute_action` requires an approved proposal id.
+
+**Exit:** the mock "Review before execution" screens read from real proposals, and a test proves no execution without a valid approval.
+
+**Status:** done. Built as `packages/proposals` (lifecycle, approval queue, escalation, single execution gate), `packages/demo-state/src/audit-log.js` (hash-chained log), a mandatory approved-proposal grant in the gateway, and the studio review screen in `src/demo-proposals.js`. Open: `certificate-records.js` is not yet migrated onto the proposal state machine, and the demo uses stand-in policies until each module publishes its own.
+
+### Phase 3 — Event backbone and twin
+
+- Define the event envelope. Make `demo-state` `update(change, event)` emit it, and add typed subscriptions alongside `subscribe(listener)`.
+- Create `packages/institution-twin`:
+  - Entity and relationship model: Student, Program, Requirement, Course/Section, Faculty, Room, AidAward, Account, Credential, Outcome.
+  - Projections built from events (for example student progress, section supply/demand, aid risk). Projections rebuild from the log.
+  - Query API: `getEntity`, `related(entity, relation)`, `asOf(time)`.
+- Seed the twin from `sampleUsers`, the lifecycle state machine, the catalog model, and the aid and finance fixtures. Add a lifecycle-state projection first because `student-lifecycle.js` already defines it.
+- Plan a server event store behind the same interface (document in `docs/`, implement in Phase 7).
+
+**Exit:** a change in one workspace (for example an aid hold) appears in another workspace through projections, with no direct coupling.
+
+### Phase 4 — Agent registry and orchestration
+
+- Create `packages/agent-runtime` with `AgentDefinition` registration, tool binding to work units, and a hand-off protocol (agent A requests a proposal fragment from agent B under the original intent).
+- Start with five agents that already have strong domain assets:
+  1. **Registration/Scheduling** — registration A/B/C schedules, waitlist, schedule-optimizer.
+  2. **Degree Audit/Academics** — program templates, requirement progress.
+  3. **Financial Aid** — aid-eligibility SAP and student-aid.
+  4. **Student Accounts** — finance-operations and finances.
+  5. **Student Success** — coordinator that composes the other four.
+- Add a workflow executor that runs `flow-designer` graphs against agents with retry, timeout, and compensation. The designer is already DAG-based and simulates.
+- Agents may only use work units they own or have been handed. This is enforced in the runtime and checked by the Phase 0 validator.
+
+**Exit:** the reference slice below runs end-to-end in the demo.
+
+### Phase 5 — Simulation, prediction, intervention
+
+- Define a shared `simulate(proposal, twin)` interface. Adapters:
+  - Schedule: `schedule-optimizer` scenarios.
+  - Aid: SAP and aid-eligibility impact.
+  - Account: tuition and fee delta.
+  - Academic: graduation-date projection from degree requirements.
+- Extend `forecasting.js` into current → probable → desired state, plus an `Intervention` recommender that emits proposals (for example "open two sections"). Interventions go through Phases 1–2 like any other proposal.
+- Add observation: when a proposal executes, record the expected vs actual outcome as events. Use that to tune ranking and thresholds. Changes to policy still require human approval.
+
+**Exit:** the "students unlikely to graduate on time because sections are undersupplied" scenario produces a ranked, simulated, approvable proposal.
+
+### Phase 6 — Intent-first experience
+
+- Student: promote the AI ask panel and logmap-channels bar to a primary intent entry point, with the typed `Intent` behind it. Keep the question catalog and urgency ranking as the default home.
+- Staff and institution: add an **approver and exception inbox** as the default landing view for advisor, registrar, financial aid, and admin personas. Module workspaces remain as drill-down.
+- Show for each proposal: the plan, rationale, policy trace, simulated impact, and approve/modify/reject controls.
+- Channels (SMS, voice) use the same `Intent` and `Proposal` objects. Approvals over SMS need step-up via `SMSAuth`.
+- Track "screens avoided" as a product metric: tasks completed from intent or inbox vs a module screen.
+
+**Exit:** each persona's top three tasks can be completed from the intent bar or the inbox.
+
+### Phase 7 — Backend and hardening
+
+- Implement the `planned` API paths from the work-unit registry behind the same contracts. Replace localStorage persistence with server stores for events, audit, proposals, and policies.
+- Enforce consent and data minimization when building AIRouter context. Only fields allowed by the current policy and consent scope are sent.
+- Add policy authoring, versioning, and review workflow with simulation of a policy change against historical events.
+- Security and compliance review (FERPA/HIPAA, retention, protected-record segregation) using the existing compliance reviewer agent.
+
+## 5. Reference vertical slice
+
+Use one scenario to drive Phases 0–6 and prove the whole loop:
+
+> Student: "I want to switch to computer science and still graduate by spring 2029."
+
+1. Intent is captured with goal, constraint (spring 2029), and the student as subject.
+2. Student Success agent hands off to Degree Audit (requirements and completed work), Registration/Scheduling (availability, A/B/C options), Financial Aid (SAP and award impact), and Student Accounts (tuition delta).
+3. A proposal is assembled with citations to catalog and policy sources.
+4. The policy decision point checks prerequisites, aid conditions, and the consent needed to share records. It marks "program change" as requiring advisor approval.
+5. Simulation returns the projected graduation date, aid and tuition impact, and capacity risk.
+6. The advisor sees the item in the approver inbox, approves or modifies it, and the owning services execute.
+7. Events and audit entries are written, the twin updates, and the student is notified over a consented channel.
+8. The outcome is observed and compared with the simulation.
+
+Second slice, to prove the predictive loop: the undersupplied-section scenario in Phase 5.
+
+## 6. Sequencing and dependencies
+
+```mermaid
+flowchart TD
+  P0[Phase 0 contracts] --> P1[Phase 1 policy]
+  P0 --> P3[Phase 3 events + twin]
+  P1 --> P2[Phase 2 proposals + audit]
+  P2 --> P4[Phase 4 agents]
+  P3 --> P4
+  P4 --> P5[Phase 5 simulation + prediction]
+  P4 --> P6[Phase 6 intent-first UI]
+  P2 --> P6
+  P5 --> P7[Phase 7 backend + hardening]
+  P6 --> P7
+```
+
+Phases 1 and 3 can proceed in parallel after Phase 0. Phase 6 inbox work can start once Phase 2 exists, using mock agents.
+
+## 7. Risks and decisions
+
+| Risk or decision | Mitigation |
+| --- | --- |
+| Over-building a generic engine before value is shown | Drive every phase from the reference slice. Migrate SAP first and add other policy kinds only when the slice needs them. |
+| Policy engine choice (custom vs OPA/Cedar-style) | Start with a small JSON-condition evaluator that matches `sap.js` semantics. Keep the policy schema engine-neutral so it can be swapped. |
+| Durable store technology | Decide before Phase 7. Keep the event and audit interfaces storage-agnostic until then. |
+| LLM mis-classifies intent or fabricates steps | Proposals reference only registered work units. The validator and decision point reject unknown steps. Citations are required. |
+| Privacy leakage through context building | Enforce the consent and minimum-context scope in the context builder (Phase 7). Add tests that restricted fields never reach AIRouter. |
+| Cross-package coupling | Packages communicate through contracts and events only. Add an import-boundary test to `test/module-exports.test.js`. |
+| Autonomy creep | Default effect for any new work unit is `recommend only`. Raising autonomy requires a reviewed policy change. |
+
+## 8. Testing and acceptance
+
+- Contract tests for each new schema and for the agent/work-unit validator.
+- Policy tests: every policy kind has allow, deny, and require-approval cases, plus a regression run of the existing SAP tests.
+- Lifecycle tests: legal and illegal proposal transitions, no execution without approval, and hash-chain integrity of the audit log.
+- Twin tests: projections rebuild identically from the event log, and `asOf` queries are correct.
+- Scenario test: the reference slice runs headless in `test/` (alongside `lifecycle-simulation.test.js`).
+- UI checks: approver inbox rendering uses the existing escape and render-safety helpers in `packages/shared-ui`.
+
+## 9. Open questions
+
+1. Which persona is the primary approver for the first slice: advisor, registrar, or both with delegated limits?
+2. Is the target a demo, a pilot with a real institution, or a production platform? This sets how early Phase 7 work starts.
+3. Should agents be implemented in this repo or through AIRouter and GW MCP, with HigherEd keeping only contracts, policy, and execution?
+4. What are the approval thresholds and consent rules the first institution needs (financial, grade changes, disclosures)?

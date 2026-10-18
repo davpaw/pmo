@@ -1,0 +1,424 @@
+import { evaluatePolicies, explainDecision } from '@highered/policy-engine'
+import { canonicalJson, getAuditLog, sha256Hex } from '@highered/demo-state'
+import { getAgent } from '../../../src/contracts/agent.js'
+import { createEvent } from '../../../src/contracts/event.js'
+import { validateIntent } from '../../../src/contracts/intent.js'
+import { authorizeGatewayMcpRequest } from '../../../src/contracts/gw-mcp.js'
+import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
+import { canTransitionProposal, createProposal, validateProposal } from '../../../src/contracts/proposal.js'
+
+/**
+ * Proposal lifecycle and execution gate.
+ *
+ *   drafted -> policy_checked -> [simulated] -> awaiting_approval -> approved
+ *           -> executed -> observed            (rejected | expired | rolled_back)
+ *
+ * This service is the only path from a proposal to a record change:
+ * - agents draft and submit; only a person (or system) can approve or execute;
+ * - policy is evaluated by @highered/policy-engine, and re-evaluated at the
+ *   moment of execution so a policy change after approval still blocks it;
+ * - execution also passes the GW MCP gateway with a grant derived from the
+ *   approved proposal, so authentication, scope, and step-up apply too;
+ * - every move is appended to the hash-chained audit log.
+ * It stores nothing outside the injected audit log; `snapshot()` and
+ * `restore()` let a host persist proposals wherever it likes.
+ */
+
+export class ProposalError extends Error {
+  constructor(code, message, details = {}) {
+    super(message)
+    this.name = 'ProposalError'
+    this.code = code
+    this.details = details
+  }
+}
+
+const HOUR = 3_600_000
+const EXPIRABLE = Object.freeze(['drafted', 'policy_checked', 'simulated', 'awaiting_approval', 'approved'])
+const clone = (value) => JSON.parse(JSON.stringify(value))
+const text = (value) => String(value ?? '').trim()
+const plus = (iso, ms) => new Date(Date.parse(iso) + ms).toISOString()
+const fail = (code, message, details) => { throw new ProposalError(code, message, details) }
+
+const summarizeDecision = (decision) => ({
+  outcome: decision.outcome,
+  executable: decision.executable,
+  requiredApprovals: decision.requiredApprovals.map(({ role, satisfiedBy }) => ({ role, satisfiedBy })),
+  requiredConsents: decision.requiredConsents,
+  denials: decision.denials.map(({ code, reason }) => ({ code, reason })),
+  explanation: explainDecision(decision),
+})
+
+/**
+ * @param {object} options
+ * @param {object[]} options.policies active shared policies; may be a function returning them so changes take effect immediately
+ * @param {{ append: Function }} [options.audit] audit log; defaults to the shared log
+ * @param {() => string} [options.now] clock returning an ISO timestamp
+ * @param {number} [options.proposalTtlMs] how long an unapproved proposal stays open
+ * @param {number} [options.executeWindowMs] how long an approval stays executable
+ * @param {number} [options.approvalDueMs] how long an approver has before the task is overdue
+ * @param {Record<string, string>} [options.escalationRoles] role to escalate to, by approver role
+ * @param {string} [options.escalationFallbackRole]
+ */
+export const createProposalService = ({
+  policies = [],
+  audit = null,
+  now = () => new Date().toISOString(),
+  workUnits = GW_MCP_WORK_UNIT_REGISTRY,
+  proposalTtlMs = 168 * HOUR,
+  executeWindowMs = 24 * HOUR,
+  approvalDueMs = 48 * HOUR,
+  escalationRoles = {},
+  escalationFallbackRole = 'institution-admin',
+} = {}) => {
+  const log = audit || getAuditLog()
+  const records = new Map()
+  const activePolicies = () => (typeof policies === 'function' ? policies() : policies)
+
+  const entityRefs = (record) => [
+    { type: 'proposal', id: record.id },
+    ...(record.intent.subject.id ? [{ type: 'person', id: record.intent.subject.id }] : []),
+    ...record.intent.targetEntities.map(({ type, id }) => ({ type, id })),
+  ]
+
+  const emit = (record, type, actor, { decision = null, payload = {} } = {}) => log.append({
+    event: createEvent({
+      type,
+      entityRefs: entityRefs(record),
+      actor,
+      at: now(),
+      causedBy: { intentId: record.intentId, proposalId: record.id },
+      policyVersions: record.decision?.policyVersions || [],
+      payload: { status: record.status, ...payload },
+    }),
+    decision: decision ? summarizeDecision(decision) : null,
+  })
+
+  const move = (record, status, actor, { detail = '', decision = null, payload = {} } = {}) => {
+    if (!canTransitionProposal(record.status, status)) {
+      fail('INVALID_TRANSITION', `A proposal cannot move from ${record.status} to ${status}.`, { from: record.status, to: status })
+    }
+    record.status = status
+    record.history.push({ status, at: now(), actor, ...(detail ? { detail } : {}) })
+    emit(record, `proposal.${status}`, actor, { decision, payload })
+  }
+
+  const sweep = (record) => {
+    if (EXPIRABLE.includes(record.status) && Date.parse(now()) >= Date.parse(record.expiresAt)) {
+      move(record, 'expired', { kind: 'system', id: 'proposal-service' }, { detail: 'Passed its expiry time.' })
+    }
+    return record
+  }
+
+  const lookup = (id) => {
+    const record = records.get(id)
+    if (!record) fail('PROPOSAL_NOT_FOUND', `No proposal ${id}.`)
+    return sweep(record)
+  }
+
+  const evaluate = (record, approvals = record.approvals) => evaluatePolicies({
+    policies: activePolicies(),
+    proposal: record,
+    now: now(),
+    workUnits,
+    context: {
+      // Caller facts first, so they can never override who the subject is, what was
+      // consented to, or which approvals exist.
+      ...record.facts,
+      subject: record.intent.subject,
+      actor: { id: record.agentId, roles: [] },
+      consent: { scopes: record.intent.consentScopes },
+      approvals,
+    },
+  })
+
+  const syncTasks = (record) => {
+    record.approvalTasks.forEach((task, index) => {
+      const required = record.decision.requiredApprovals[index]
+      task.status = required?.satisfiedBy ? 'satisfied' : 'open'
+      task.satisfiedBy = required?.satisfiedBy ?? null
+    })
+  }
+
+  const requirePerson = (actor, what) => {
+    if (!text(actor?.id) || actor.kind === 'agent') fail('HUMAN_REQUIRED', `Only a person can ${what}; agents may only propose.`)
+  }
+
+  const requireRationale = (rationale, what) => {
+    if (!text(rationale)) fail('RATIONALE_REQUIRED', `Record a rationale to ${what}.`)
+  }
+
+  const view = (record) => clone(record)
+
+  const service = {
+    /** An agent turns an Intent into a draft proposal. Nothing is changed. */
+    draft({ intent, agentId, steps, rationale, citations = [], facts = {} } = {}) {
+      const intentErrors = validateIntent(intent)
+      if (intentErrors.length) fail('INTENT_INVALID', intentErrors.join('; '), { errors: intentErrors })
+      const agent = getAgent(agentId)
+      if (!agent) fail('AGENT_UNKNOWN', `${agentId} is not a registered agent.`)
+      const createdAt = now()
+      const proposal = createProposal({ intentId: intent.id, agentId, steps, rationale, citations, createdAt })
+      const errors = validateProposal(proposal, { workUnits, agent })
+      if (errors.length) fail('PROPOSAL_INVALID', errors.join('; '), { errors })
+      const record = {
+        ...proposal,
+        intent: { subject: clone(intent.subject), targetEntities: clone(intent.targetEntities), consentScopes: [...intent.consentScopes] },
+        facts: clone(facts),
+        decision: null,
+        simulation: null,
+        approvals: [],
+        approvalTasks: [],
+        execution: null,
+        expiresAt: plus(createdAt, proposalTtlMs),
+      }
+      records.set(record.id, record)
+      emit(record, 'proposal.drafted', { kind: 'agent', id: agentId })
+      return view(record)
+    },
+
+    /** Evaluate policy for the current facts. Denial rejects; anything else waits at policy_checked. */
+    checkPolicy(id, { facts = {} } = {}) {
+      const record = lookup(id)
+      if (!['drafted', 'policy_checked', 'simulated'].includes(record.status)) {
+        fail('INVALID_TRANSITION', `Policy cannot be checked while the proposal is ${record.status}.`)
+      }
+      record.facts = { ...record.facts, ...clone(facts) }
+      const decision = evaluate(record, [])
+      record.decision = decision
+      const system = { kind: 'system', id: 'policy-engine' }
+      if (record.status === 'drafted') move(record, 'policy_checked', system, { decision })
+      else emit(record, 'proposal.policy_rechecked', system, { decision })
+      if (decision.outcome === 'deny') {
+        move(record, 'rejected', system, { detail: decision.denials[0]?.reason || 'Denied by policy.', decision })
+      }
+      return view(record)
+    },
+
+    /** Attach a non-mutating simulation (scenarios, impacts, violations) for approvers to read. */
+    simulate(id, simulation = {}) {
+      const record = lookup(id)
+      if (record.status !== 'policy_checked') fail('INVALID_TRANSITION', `Only a policy-checked proposal can be simulated, not ${record.status}.`)
+      record.simulation = {
+        scenarios: clone(simulation.scenarios || []),
+        impacts: clone(simulation.impacts || {}),
+        violations: clone(simulation.violations || []),
+        at: now(),
+      }
+      move(record, 'simulated', { kind: 'system', id: 'simulator' }, { payload: { violations: record.simulation.violations.length } })
+      return view(record)
+    },
+
+    /** Put the proposal in front of its approvers, or approve it outright when policy allows. */
+    submitForApproval(id) {
+      const record = lookup(id)
+      if (!['policy_checked', 'simulated'].includes(record.status)) {
+        fail('INVALID_TRANSITION', `Only a policy-checked proposal can be submitted, not ${record.status}.`)
+      }
+      const decision = record.decision
+      const agent = { kind: 'agent', id: record.agentId }
+      if (decision.outcome === 'allow') {
+        record.expiresAt = plus(now(), executeWindowMs)
+        move(record, 'approved', { kind: 'system', id: 'policy-engine' }, { decision, detail: 'Policy allows this without a person.' })
+        return view(record)
+      }
+      if (decision.outcome === 'require_consent') fail('CONSENT_REQUIRED', 'Record the required consent first.', { scopes: decision.requiredConsents })
+      if (decision.outcome !== 'require_approval') {
+        fail('RECOMMEND_ONLY', 'Policy allows AI to recommend this but not to submit it for execution; a person must act.', { explanation: explainDecision(decision) })
+      }
+      const created = now()
+      record.approvalTasks = decision.requiredApprovals.map((required, index) => {
+        const amount = Number(record.steps[required.stepIndex].payload?.amount)
+        return {
+          id: `${record.id}:task-${index + 1}`,
+          proposalId: record.id,
+          stepIndex: required.stepIndex,
+          workUnitId: record.steps[required.stepIndex].workUnitId,
+          policyId: required.policyId,
+          role: required.role,
+          requiredLimit: Number.isFinite(amount) ? amount : null,
+          createdAt: created,
+          dueAt: plus(created, approvalDueMs),
+          escalatedTo: null,
+          status: 'open',
+          satisfiedBy: null,
+        }
+      })
+      move(record, 'awaiting_approval', agent, { decision, payload: { tasks: record.approvalTasks.length } })
+      return view(record)
+    },
+
+    /**
+     * A person records an approval. The approver must hold the required role (or
+     * the escalation role once a task is escalated), stay within any delegated
+     * limit, give a rationale, and pass the separation-of-duties policies.
+     */
+    approve(id, { actor, rationale } = {}) {
+      requirePerson(actor, 'approve a proposal')
+      requireRationale(rationale, 'approve')
+      const record = lookup(id)
+      if (record.status !== 'awaiting_approval') fail('NOT_AWAITING_APPROVAL', `The proposal is ${record.status}, not awaiting approval.`)
+
+      const eligible = record.approvalTasks.filter((task) => task.status === 'open'
+        && (!task.role || task.role === actor.role || (task.escalatedTo && task.escalatedTo === actor.role)))
+      if (!eligible.length) fail('APPROVER_ROLE_MISMATCH', `${actor.id} does not hold a role this proposal is waiting on.`)
+      const tooLarge = eligible.filter((task) => task.requiredLimit !== null && Number.isFinite(actor.approvalLimit) && task.requiredLimit > actor.approvalLimit)
+      if (tooLarge.length === eligible.length) fail('APPROVAL_LIMIT_EXCEEDED', `${actor.id} may approve up to ${actor.approvalLimit}; this needs ${tooLarge[0].requiredLimit}.`)
+
+      const target = eligible.find((task) => !tooLarge.includes(task))
+      const approval = {
+        actorId: actor.id,
+        role: target.role || actor.role || null,
+        roles: [...(actor.roles || [])],
+        rationale: text(rationale),
+        at: now(),
+        ...(target.role && target.role !== actor.role ? { viaEscalation: actor.role } : {}),
+      }
+      const decision = evaluate(record, [...record.approvals, approval])
+      const refused = decision.requiredApprovals.flatMap((item) => item.rejected).find((item) => item.actorId === actor.id)
+      if (refused) {
+        emit(record, 'proposal.approval_rejected', { kind: 'person', id: actor.id }, { decision, payload: { policyId: refused.policyId } })
+        fail('SEPARATION_OF_DUTIES', `${actor.id} cannot approve this (${refused.policyId}).`, { policyId: refused.policyId })
+      }
+      record.approvals.push(approval)
+      record.decision = decision
+      syncTasks(record)
+      emit(record, 'proposal.approval_recorded', { kind: 'person', id: actor.id }, { decision, payload: { rationale: approval.rationale } })
+      if (decision.executable) {
+        record.expiresAt = plus(now(), executeWindowMs)
+        move(record, 'approved', { kind: 'person', id: actor.id }, { decision })
+      }
+      return view(record)
+    },
+
+    /** A person declines a proposal at any point before it runs. */
+    reject(id, { actor, rationale } = {}) {
+      requirePerson(actor, 'reject a proposal')
+      requireRationale(rationale, 'reject')
+      const record = lookup(id)
+      move(record, 'rejected', { kind: 'person', id: actor.id }, { detail: text(rationale), payload: { rationale: text(rationale) } })
+      return view(record)
+    },
+
+    /**
+     * What the gateway needs to allow an execute call. Null unless the proposal
+     * is approved, unexpired, and policy still agrees.
+     */
+    getExecutionGrant(id) {
+      const record = lookup(id)
+      if (record.status !== 'approved') return null
+      const decision = evaluate(record)
+      if (!decision.executable) return null
+      return {
+        proposalId: record.id,
+        status: record.status,
+        workspaceIds: [...new Set(record.steps.map((step) => workUnits.find((unit) => unit.id === step.workUnitId)?.workspaceId))],
+        workUnitIds: record.steps.map((step) => step.workUnitId),
+        decision: { outcome: decision.outcome, executable: decision.executable, approvalsSatisfied: decision.approvalsSatisfied },
+        approvedBy: record.approvals.map((approval) => approval.actorId),
+        expiresAt: record.expiresAt,
+        digest: sha256Hex(canonicalJson({ id: record.id, steps: record.steps, approvals: record.approvals.map(({ actorId, role }) => ({ actorId, role })) })),
+      }
+    },
+
+    /**
+     * Run an approved proposal. The executor does the actual work (the owning
+     * service); this gate decides whether it may run. Policy is re-evaluated
+     * now, and the call must pass the gateway for every workspace it touches.
+     */
+    async execute(id, { actor, session, executor, channel = 'web' } = {}) {
+      requirePerson(actor, 'execute a proposal')
+      if (typeof executor !== 'function') fail('EXECUTOR_REQUIRED', 'Execution needs an executor from the owning service.')
+      const record = lookup(id)
+      if (record.status !== 'approved') fail('NOT_APPROVED', `The proposal is ${record.status}; only an approved proposal can run.`)
+      const grant = service.getExecutionGrant(id)
+      if (!grant) {
+        emit(record, 'proposal.execution_blocked', { kind: 'person', id: actor.id }, { payload: { reason: 'policy no longer permits this' } })
+        fail('POLICY_CHANGED', 'Policy no longer permits this proposal to run; it needs a new review.')
+      }
+      for (const workspaceId of grant.workspaceIds) {
+        const authorization = authorizeGatewayMcpRequest({ session, workspaceId, channel, mode: 'execute_action', approvedProposal: grant, now: now() })
+        if (!authorization.allowed) {
+          emit(record, 'proposal.execution_blocked', { kind: 'person', id: actor.id }, { payload: { code: authorization.code, workspaceId } })
+          fail(authorization.code, authorization.reason, { workspaceId })
+        }
+      }
+      let result
+      try {
+        result = await executor({ proposal: view(record), grant })
+      } catch (error) {
+        emit(record, 'proposal.execution_failed', { kind: 'person', id: actor.id }, { payload: { message: String(error?.message || error) } })
+        throw error
+      }
+      record.execution = { at: now(), actor: { kind: 'person', id: actor.id }, grantDigest: grant.digest, result: result === undefined ? null : clone(result) }
+      move(record, 'executed', { kind: 'person', id: actor.id }, { payload: { grantDigest: grant.digest } })
+      return view(record)
+    },
+
+    observe(id, { outcome = {}, actor = { kind: 'system', id: 'observer' } } = {}) {
+      const record = lookup(id)
+      record.observation = { at: now(), outcome: clone(outcome) }
+      move(record, 'observed', actor, { payload: { outcome: clone(outcome) } })
+      return view(record)
+    },
+
+    /** Undo an executed proposal. Only possible when every step was declared reversible. */
+    async rollback(id, { actor, rationale, rollbackExecutor } = {}) {
+      requirePerson(actor, 'roll back a proposal')
+      requireRationale(rationale, 'roll back')
+      const record = lookup(id)
+      const irreversible = record.steps.filter((step) => step.reversible === false)
+      if (irreversible.length) fail('NOT_REVERSIBLE', `${irreversible[0].workUnitId} cannot be undone.`)
+      await rollbackExecutor?.({ proposal: view(record) })
+      move(record, 'rolled_back', { kind: 'person', id: actor.id }, { detail: text(rationale), payload: { rationale: text(rationale) } })
+      return view(record)
+    },
+
+    /** Expire everything past its time. Called lazily on every read, and callable by a scheduler. */
+    expireDue() {
+      return [...records.values()].filter((record) => { const before = record.status; sweep(record); return record.status !== before }).map((record) => record.id)
+    },
+
+    /** Mark overdue approval tasks and route them to the escalation role. */
+    escalateOverdue() {
+      const escalated = []
+      for (const record of records.values()) {
+        sweep(record)
+        if (record.status !== 'awaiting_approval') continue
+        for (const task of record.approvalTasks) {
+          if (task.status !== 'open' || task.escalatedTo || Date.parse(now()) < Date.parse(task.dueAt)) continue
+          task.escalatedTo = escalationRoles[task.role] || escalationFallbackRole
+          emit(record, 'proposal.approval_escalated', { kind: 'system', id: 'proposal-service' }, { payload: { taskId: task.id, from: task.role, to: task.escalatedTo } })
+          escalated.push(task.id)
+        }
+      }
+      return escalated
+    },
+
+    /** Open approval tasks, optionally those a given role could act on. */
+    approvalQueue({ role = null } = {}) {
+      const at = Date.parse(now())
+      return [...records.values()].map(sweep).filter((record) => record.status === 'awaiting_approval').flatMap((record) => record.approvalTasks
+        .filter((task) => task.status === 'open' && (!role || !task.role || task.role === role || task.escalatedTo === role))
+        .map((task) => ({
+          ...clone(task),
+          overdue: at >= Date.parse(task.dueAt),
+          subjectId: record.intent.subject.id,
+          agentId: record.agentId,
+          rationale: record.rationale,
+          explanation: explainDecision(record.decision),
+          violations: record.simulation?.violations || [],
+          expiresAt: record.expiresAt,
+        })))
+    },
+
+    get: (id) => view(lookup(id)),
+    list: ({ status } = {}) => [...records.values()].map(sweep).filter((record) => !status || record.status === status).map(view),
+    snapshot: () => clone([...records.values()]),
+    restore(snapshot = []) {
+      records.clear()
+      for (const record of snapshot) records.set(record.id, clone(record))
+    },
+  }
+  return service
+}

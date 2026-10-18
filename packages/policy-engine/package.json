@@ -1,0 +1,16 @@
+{
+  "name": "@highered/policy-engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Policy decision point: evaluates machine-readable policies against agent proposals.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false,
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  }
+}

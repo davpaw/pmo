@@ -14,6 +14,11 @@ export {
 
 export { SCENARIOS, getScenario, loadScenario, resetScenario } from './scenarios.js'
 
+export {
+  AUDIT_LOG_KEY, AUDIT_GENESIS_HASH, createAuditLog, createMemoryStorage, getAuditLog,
+  verifyAuditChain, sha256Hex, canonicalJson,
+} from './audit-log.js'
+
 export const demoStatePackage = {
   name: '@highered/demo-state',
   scope: 'shared',
@@ -25,6 +30,7 @@ export const demoStatePackage = {
     'A scenario is a complete starting state, not a diff, so loading one twice gives the same result.',
     'Reads go through selectors and writes through named actions, so this can be swapped for HTTP without touching a caller.',
     'Only messages that cleared campus-life review are published; a student surface can never read an unapproved one.',
+    'The audit log is append-only and hash-chained, kept apart from the capped UI trace, and scenario resets never touch it.',
   ],
 }
 

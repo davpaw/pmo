@@ -53,6 +53,10 @@ export const invokeShowcaseService = ({ serviceId = '', session = {}, channel = 
   }
   const authorization = authorizeGatewayMcpRequest({ session, workspaceId: service.workspaceId, channel, mode, question })
   if (!authorization.allowed) {
+    // A stub holds no proposals, so a record-changing call can never carry an approved one.
+    if (authorization.code === 'PROPOSAL_REQUIRED') {
+      return { status: 405, body: { code: 'STUB_READ_ONLY', message: 'Showcase service stubs support authorized answers only; they never create a real record.', serviceId: service.id } }
+    }
     return { status: statusFor(authorization.code), body: { ...authorization, serviceId: service.id } }
   }
   if (authorization.operation !== service.operation) {

@@ -9,6 +9,7 @@ export const aidEligibilityPackage = {
 }
 
 export * from './sap.js'
+export * from './sap-policies.js'
 
 export const financialAidModule = {
   name: '@highered/aid-eligibility',

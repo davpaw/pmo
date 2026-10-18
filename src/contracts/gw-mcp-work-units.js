@@ -41,6 +41,8 @@ export const GW_MCP_EXCLUDED_PACKAGES = Object.freeze([
   { packageName: '@highered/demo-state', classification: 'utility', reason: 'Cross-surface demo state storage; it owns no institutional work.' },
   { packageName: '@highered/file-ingestion-manager', classification: 'utility', reason: 'Shared intake mechanism; source modules own the business work.' },
   { packageName: '@highered/setup-orchestrator', classification: 'utility', reason: 'Installation and configuration mechanism.' },
+  { packageName: '@highered/policy-engine', classification: 'utility', reason: 'Shared policy decision point; domain modules own the policies and the work.' },
+  { packageName: '@highered/proposals', classification: 'utility', reason: 'Shared proposal lifecycle, approval queue, and execution gate; domain modules own the work being proposed.' },
   { packageName: '@highered/shared-personalization', classification: 'utility', reason: 'Shared visual preference and branding tokens.' },
   { packageName: '@highered/shared-ui', classification: 'utility', reason: 'Shared rendering and UI primitives.' },
   { packageName: '@highered/student-shell', classification: 'composition', reason: 'Navigation shell; child modules own actions.' },

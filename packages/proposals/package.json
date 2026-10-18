@@ -1,0 +1,20 @@
+{
+  "name": "@highered/proposals",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Proposal lifecycle, approval queue, and the single execution gate for agent-proposed record changes.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false,
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/demo-state": "file:../demo-state",
+    "@highered/policy-engine": "file:../policy-engine"
+  }
+}
