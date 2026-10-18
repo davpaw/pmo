@@ -79,7 +79,7 @@ export const SURFACES = [
     name: 'opening-portal',
     // healthy node-count floor per route: a large drop means the render broke
     minNodes: {
-      '': 1200, 'student/records': 500, 'teacher/records': 1200,
+      '': 500, overview: 1200, inbox: 500, 'student/records': 500, 'teacher/records': 1200,
       'student/support': 400, 'institution/recruiting': 1800,
       'work-portal': 500, 'teacher-portal': 400,
     },
@@ -90,7 +90,7 @@ export const SURFACES = [
     mount: '/',
     // gradebook fields are user-typed, persisted, and rendered unescaped;
     // rosterText/ocrText sit inside <textarea>, so they need a breakout payload
-    routes: ['', 'student/records', 'teacher/records', 'student/support',
+    routes: ['', 'overview', 'inbox', 'student/records', 'teacher/records', 'student/support',
              'institution/recruiting', 'work-portal', 'teacher-portal'],
     fixtures: {
       // gradebookOverrides is a map keyed by user id, not a flat state object.

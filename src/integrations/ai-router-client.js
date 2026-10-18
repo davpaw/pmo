@@ -6,6 +6,7 @@ import {
   getAIRouterOperationContract,
   normalizeAIRouterResponse,
 } from '../contracts/ai-router.js'
+import { minimizeAIRouterRequest } from '../contracts/ai-context.js'
 
 const ROLE_VISIBLE_MODULES = {
   guest: ['Admissions', 'Support'],
@@ -1027,8 +1028,10 @@ export const invokeAIRouterTurn = async ({
   signal,
   fetchImpl = globalThis.fetch,
   fallbackToMock = true,
+  consentScopes = [],
+  config = null,
 } = {}) => {
-  const clientConfig = getAIRouterRuntimeConfig()
+  const clientConfig = config || getAIRouterRuntimeConfig()
   const fallbackResponseBody = buildSampleStudentAIRouterResponse(requestBody, user)
 
   if (!clientConfig.enabled || !clientConfig.apiBaseUrl || typeof fetchImpl !== 'function') {
@@ -1050,10 +1053,13 @@ export const invokeAIRouterTurn = async ({
   }
 
   try {
+    // The local request keeps every field for the on-device mock. Only the
+    // minimized copy, limited to what the subject consented to, leaves the browser.
+    const { request: outbound, withheld } = minimizeAIRouterRequest(requestBody, { consentScopes })
     const transportResponse = await fetchImpl(clientConfig.endpoint, {
       method: 'POST',
       headers,
-      body: JSON.stringify(requestBody),
+      body: JSON.stringify(outbound),
       signal,
     })
 
@@ -1067,7 +1073,8 @@ export const invokeAIRouterTurn = async ({
     return {
       mode: 'live',
       endpoint: clientConfig.endpoint,
-      requestBody,
+      requestBody: outbound,
+      withheld,
       responseBody,
       response: normalizeAIRouterResponse(responseBody),
     }

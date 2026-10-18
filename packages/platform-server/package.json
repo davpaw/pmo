@@ -1,0 +1,21 @@
+{
+  "name": "@highered/platform-server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Server-side stores, authenticated API, policy authoring workflow, consent, and retention for the HigherEd control plane.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false,
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/demo-state": "file:../demo-state",
+    "@highered/policy-engine": "file:../policy-engine",
+    "@highered/proposals": "file:../proposals"
+  }
+}

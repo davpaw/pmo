@@ -1,0 +1,28 @@
+export { DEFAULT_PROGRAMS, STAFF_ROLES, interpretUtterance, parseDeadline } from './interpret.js'
+export { STEP_UP_CHANNELS, createStepUp } from './step-up.js'
+export { COMPLETION_ROUTES, SCREEN_BASELINES, createScreensMetric } from './metrics.js'
+export { ADJUSTABLE_FIELDS, buildInbox, buildProposalCard, controlsFor, describeImpact, refOf, urgencyOf } from './inbox.js'
+export { actorFromSubject, createIntentDesk } from './desk.js'
+export { createChannelGateway } from './channels.js'
+export { APPROVER_ACTORS, PERSONA_TASKS, defaultApproverFor, landingViewFor } from './personas.js'
+export {
+  bindInbox, bindIntentBar, escapeHtml, renderInbox, renderIntentBar, renderMetricsStrip, renderProposalCard,
+} from './render.js'
+export {
+  DEMO_DIRECTORY, DEMO_NOW, DEMO_SEEDS, PROPOSALS_KEY, createDemoClock, createDemoExperience,
+} from './demo.js'
+
+export const intentExperiencePackage = {
+  name: '@highered/intent-experience',
+  scope: 'shared',
+  title: 'Intent-first experience',
+  policies: [
+    'Staff start in the inbox and everyone can start from the intent bar; module screens are drill-down, not the front door.',
+    'Every channel produces the same Intent and Proposal objects; the desk adds no rules of its own.',
+    'An approver sees the plan, the reasons, the policy trace and the simulated impact before deciding, and must give a reason.',
+    'Approving over SMS or voice needs a verified, single-use, proposal-bound step-up code.',
+    'Modify never edits a proposal in place: the original is declined as adjusted and the revision goes back through policy and simulation.',
+  ],
+}
+
+export default intentExperiencePackage

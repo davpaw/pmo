@@ -8,6 +8,8 @@ import {
   subscribe as subscribeDemoState,
 } from '@highered/demo-state'
 import { bindDemoControls, renderDemoControls } from './demo-controls.js'
+import { landingViewFor } from '@highered/intent-experience'
+import { bindIntentInbox, renderIntentInbox } from './intent-inbox-view.js'
 import { bindModuleScreenMockups, renderModuleScreenMockups } from './module-screen-mockups.js'
 import { normalizeCatalogMarketplaceState, renderCatalogMarketplace } from './catalog-marketplace.js'
 import { discoverCatalogKnowledge, getQueryCatalogRuntimeConfig, searchCatalogKnowledge } from './services/query-catalog-service.js'
@@ -3739,7 +3741,8 @@ const scenarioOptions = sampleUsers
 
 const getCurrentRoute = () => {
   const hash = window.location.hash.replace('#', '').trim()
-  return hash || 'overview'
+  // Staff and administrators land on the approver inbox; everyone else on the overview.
+  return hash || landingViewFor(getActiveUser())
 }
 
 const parseRoute = (route) => {
@@ -12500,7 +12503,9 @@ const renderApp = () => {
   const isWorkPortal = currentRoute === 'work-portal'
   const isStudentAidFinder = currentRoute === 'student-aid-finder'
   const isTeacherPortal = currentRoute === 'teacher-portal'
-  const content = isWorkPortal
+  const content = currentRoute === 'inbox'
+    ? renderIntentInbox({ user, rerender: renderApp })
+    : isWorkPortal
     ? renderFinancialAidWorkPortal()
     : isStudentAidFinder
       ? renderStudentAidDiscoveryPage()
@@ -12621,6 +12626,12 @@ const renderApp = () => {
               <span>Opening portal</span>
               <span class="menu-arrow">→</span>
             </button>
+            ${landingViewFor(user) === 'inbox' ? `
+              <button type="button" class="menu-button ${currentRoute === 'inbox' ? 'active' : ''}" data-route="inbox">
+                <span>Inbox</span>
+                <span class="menu-arrow">→</span>
+              </button>
+            ` : ''}
             <button type="button" class="menu-button ${currentRoute === 'work-portal' ? 'active' : ''}" data-route="work-portal">
               <span>Work portal</span>
               <span class="menu-arrow">→</span>
@@ -14321,6 +14332,7 @@ const renderApp = () => {
   })
 
   bindDemoControls(renderApp)
+  bindIntentInbox(renderApp, { getUser: getActiveUser })
   bindModuleScreenMockups(renderApp)
   bindFinanceStudio(renderApp)
   bindRecruitmentFunnel(renderApp)

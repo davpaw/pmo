@@ -21,6 +21,7 @@ import {
   resolveStudentAidStatus,
 } from '../../../src/contracts/student-aid-integration.js'
 import { buildLogMapChannelsViewModel } from '../../../src/integrations/logmap-client.js'
+import { createDemoExperience } from '@highered/intent-experience'
 import { buildDormSelectionModel } from './dorm-selection.js'
 import { buildMockStudentScheduleOptions, buildSampleStudentAIRouterPayload, deriveAIRouterTaskForStudent } from '../../../src/integrations/ai-router-client.js'
 import { buildJiraIssuePayload, getJiraRuntimeConfig } from '../../../src/integrations/jira-client.js'
@@ -547,6 +548,21 @@ const buildPhaseQuestionSuggestions = (phase) => {
     'What should I do during break to prepare next term?',
     'Which documents should I complete before classes resume?',
   ]
+}
+
+// Requests ("switch me to...") become proposals for human approval and status questions
+// are answered from the proposal queue; everything else falls through to `answer`.
+let intentExperiencePromise = null
+const answerViaIntentDesk = async (question, answer) => {
+  try {
+    intentExperiencePromise ||= createDemoExperience({ storage: window.localStorage })
+    const { desk } = await intentExperiencePromise
+    const student = getStudent()
+    const result = await desk.submit({ utterance: question, subject: { id: student.id, roles: ['student'] }, channel: 'web', answer: () => answer() })
+    return result.message
+  } catch {
+    return answer()
+  }
 }
 
 const answerQuestionWithContext = ({ question, student, phase, aiPayload }) => {
@@ -4180,7 +4196,7 @@ const bind = () => {
     })
   })
 
-  document.querySelector('[data-action="ask-ai"]')?.addEventListener('click', () => {
+  document.querySelector('[data-action="ask-ai"]')?.addEventListener('click', async () => {
     const brandingUpdate = applyBrandingSourceFromAI(state.aiQuestion)
     if (brandingUpdate) {
       state.aiAnswer = brandingUpdate
@@ -4193,12 +4209,13 @@ const bind = () => {
     const phase = resolveAcademicPhase()
     const task = deriveAIRouterTaskForStudent(student)
     const aiPayload = buildSampleStudentAIRouterPayload(student, { task })
-    state.aiAnswer = answerQuestionWithContext({
-      question: state.aiQuestion,
+    const question = state.aiQuestion
+    state.aiAnswer = await answerViaIntentDesk(question, () => answerQuestionWithContext({
+      question,
       student,
       phase,
       aiPayload,
-    })
+    }))
     state.portalAiAnswer = state.aiAnswer
     render()
   })
@@ -4222,7 +4239,7 @@ const bind = () => {
     })
   })
 
-  const submitAiQuestion = ({ voiceResponse = false } = {}) => {
+  const submitAiQuestion = async ({ voiceResponse = false } = {}) => {
     const question = String(state.aiQuestion || '').trim()
     if (!question) {
       return
@@ -4248,18 +4265,21 @@ const bind = () => {
     const aiPayload = buildSampleStudentAIRouterPayload(student, { task })
     const channelRoute = buildLogMapChannelsViewModel({ student, phase, intent: 'portal_ai', question })
     const routeTrail = channelRoute.response.channelEvents.map((item) => item.channel).join(' -> ')
-    const answer = answerQuestionWithContext({
-      question,
-      student,
-      phase,
-      aiPayload,
+    let spokenAnswer = ''
+    const message = await answerViaIntentDesk(question, () => {
+      spokenAnswer = answerQuestionWithContext({
+        question,
+        student,
+        phase,
+        aiPayload,
+      })
+      return `${spokenAnswer} [via ${routeTrail}]`
     })
-    state.portalAiAnswer = `${answer} [via ${routeTrail}]`
-    state.aiAnswer = state.portalAiAnswer
+    state.portalAiAnswer = message
+    state.aiAnswer = message
 
     if (voiceResponse) {
-      const spokenAnswer = answer
-      const utterance = new SpeechSynthesisUtterance(spokenAnswer)
+      const utterance = new SpeechSynthesisUtterance(spokenAnswer || message)
       utterance.lang = 'en-US'
       window.speechSynthesis.cancel()
       window.speechSynthesis.speak(utterance)

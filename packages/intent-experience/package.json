@@ -1,0 +1,24 @@
+{
+  "name": "@highered/intent-experience",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Intent-first experience: utterance to typed Intent, the approver and exception inbox, SMS/voice approvals behind a step-up challenge, and the screens-avoided metric.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false,
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/agent-runtime": "file:../agent-runtime",
+    "@highered/demo-state": "file:../demo-state",
+    "@highered/institution-twin": "file:../institution-twin",
+    "@highered/policy-engine": "file:../policy-engine",
+    "@highered/proposals": "file:../proposals",
+    "@highered/simulation": "file:../simulation"
+  }
+}

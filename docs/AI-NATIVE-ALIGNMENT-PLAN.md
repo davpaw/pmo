@@ -159,6 +159,8 @@ flowchart LR
 
 **Exit:** each persona's top three tasks can be completed from the intent bar or the inbox.
 
+**Status:** done for the demo. `packages/intent-experience` holds the intent interpreter (program change, status, inbox, capacity review, question hand-off), the approver desk (inbox, approve, reject, modify, run), a step-up stub for sms/voice decisions, the SMS/voice command gateway, the screens-avoided metric, and the HTML renderers. Staff and administrators now land on `#inbox` (`src/intent-inbox-view.js`) and the student portal's AI box submits through the same desk, so a student request appears in an approver's inbox via shared `localStorage`. A test per persona proves its three top tasks finish with no module screen. Open: modify only adjusts planning-input fields (the proposal service has no revise, so it declines the original and drafts a revision); step-up is not a real SMSAuth and sender identity is a weak factor; the screens-avoided baselines are estimates and nothing records `via: 'module'` yet; state is one browser's `localStorage`; fixtures run on a fixed demo clock. Landing on the inbox changed the opening portal's default route, so the smoke test now covers `#overview` and `#inbox` explicitly.
+
 ### Phase 7 — Backend and hardening
 
 - Implement the `planned` API paths from the work-unit registry behind the same contracts. Replace localStorage persistence with server stores for events, audit, proposals, and policies.
