@@ -87,6 +87,7 @@ export const ERRORS = Object.freeze({
   NO_CHANGE: { title: 'Nothing to change', message: 'The new value matches the current policy.', action: 'Pick a different value.' },
   DRAFT_EXISTS: { title: 'A draft is already open', message: 'Only one open draft is allowed for each policy.', action: 'Finish or reject the open draft first.' },
   NOT_SIMULATED: { title: 'Simulate first', message: 'A change must be replayed against past cases before it goes to review.', action: 'Run the simulation, then submit.' },
+  INVARIANT_VIOLATION: { title: 'A safeguard check failed', message: 'This value breaks a hard limit on the policy, so it cannot go to review.', action: 'Change the value so every safeguard check passes, then simulate again.' },
   ALREADY_REVIEWED: { title: 'Already reviewed', message: 'You have already recorded a review on this draft.', action: 'Another reviewer is needed.' },
   STALE_DRAFT: { title: 'Policy has changed', message: 'The policy was updated after this draft was written.', action: 'Start a new draft from the current version.' },
   NOT_READY: { title: 'Not ready yet', message: 'This step is not available in the draft\u2019s current state.', action: 'Check the draft status.' },

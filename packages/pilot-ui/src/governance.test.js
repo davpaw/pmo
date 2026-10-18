@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  DEFAULT_SCENARIO, FORECAST_BASE, GENESIS_HASH, appendEntry, filterLedger, forecast, isValidValue, normaliseScenario,
+  DEFAULT_SCENARIO, FORECAST_BASE, GENESIS_HASH, appendEntry, assessPolicyChange, filterLedger, forecast, isValidValue, normaliseScenario,
   policyById, reviewersRequired, seedLedger, serviceHealth, simulatePolicy, tamperLedger, verifyLedger,
 } from './governance.js'
 
@@ -78,4 +78,32 @@ test('service health shows the ledger failed and writers read-only when degraded
   const down = serviceHealth('degraded')
   assert.equal(normal.length, down.length)
   assert.notDeepEqual(normal, down)
+})
+
+test('a value that breaks a hard limit is caught over every value, not just past cases', () => {
+  const overload = policyById('pol-overload')
+  const ok = assessPolicyChange(overload, 18, 21)
+  assert.equal(ok.blocking, false)
+  assert.equal(ok.results.find((item) => item.id === 'guardrail').status, 'pass')
+  const bad = assessPolicyChange(overload, 18, 23)
+  assert.equal(bad.blocking, true)
+  assert.match(bad.results.find((item) => item.id === 'guardrail').detail, /Broken for 2 values/)
+  const waitlist = policyById('pol-waitlist')
+  assert.equal(assessPolicyChange(waitlist, 24, 12).blocking, false)
+  assert.equal(assessPolicyChange(waitlist, 24, 10).blocking, true)
+  assert.equal(assessPolicyChange(policyById('pol-transfer'), 12, 20).blocking, false, 'a policy without a guardrail has nothing to break')
+})
+
+test('the dependents list counts open cases whose outcome would change', () => {
+  const overload = policyById('pol-overload')
+  assert.equal(assessPolicyChange(overload, 18, 20).requalification.reopen, 1, 'the open 19-credit request stops being held')
+  assert.equal(assessPolicyChange(overload, 18, 19).requalification.reopen, 1)
+  assert.equal(assessPolicyChange(overload, 18, 17).requalification.reopen, 0)
+  const steps = assessPolicyChange(policyById('pol-transfer'), 12, 20).requalification.steps
+  assert.ok(steps.some((step) => /related polic/.test(step)))
+})
+
+test('a statute-level rule needs two reviewers even for a stricter change', () => {
+  const law = { ...policyById('pol-overload'), authority: 'statute' }
+  assert.equal(reviewersRequired(law, simulatePolicy(law, 18, 16)), 2)
 })

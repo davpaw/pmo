@@ -3,7 +3,7 @@ import {
   SCHEDULE_OPTIONS, SCOPE_FIELDS, STUDENT, THEME_IDS, buildProgramChange, seedProposals,
 } from './data.js'
 import {
-  DEFAULT_SCENARIO, INTERVENTIONS, LEDGER_FILTERS, POLICIES, RETENTION, appendEntry, buildIntervention, isValidValue,
+  DEFAULT_SCENARIO, INTERVENTIONS, LEDGER_FILTERS, POLICIES, RETENTION, appendEntry, assessPolicyChange, buildIntervention, isValidValue,
   normaliseScenario, policyById, reviewersRequired, seedLedger, simulatePolicy, tamperLedger, verifyLedger,
 } from './governance.js'
 
@@ -368,7 +368,7 @@ export const createPilotStore = ({ clock = () => new Date(), theme = 'daylight' 
       if (state.drafts.some((draft) => draft.policyId === policyId && ['draft', 'simulated', 'in-review', 'approved'].includes(draft.status))) return refuse('DRAFT_EXISTS')
       const draft = {
         id: newId('draft'), policyId, baseVersion: current.version, currentValue: current.value, newValue: next,
-        authorRole: 'policy', status: 'draft', simulation: null, required: null, approvals: [], rejection: null,
+        authorRole: 'policy', status: 'draft', simulation: null, assessment: null, required: null, approvals: [], rejection: null,
         timeline: [{ at: nowIso(), label: `${ROLES.policy.person} started a draft: ${policy.param.label} ${current.value} to ${next}` }],
       }
       set({ drafts: [...state.drafts, draft], ...ledgerEntry('policy.draft', policyId, `${policy.name}: ${current.value} to ${next} ${policy.param.unit}`), ...flash('Draft started. Simulate it next.') })
@@ -386,7 +386,7 @@ export const createPilotStore = ({ clock = () => new Date(), theme = 'daylight' 
       if (!isValidValue(policy, next)) return refuse('OUT_OF_RANGE')
       if (next === draft.currentValue) return refuse('NO_CHANGE')
       set({
-        drafts: updateDraft(id, (d) => ({ newValue: next, status: 'draft', simulation: null, required: null, timeline: stamp(d, `Value changed to ${next}. The simulation must be run again.`) })),
+        drafts: updateDraft(id, (d) => ({ newValue: next, status: 'draft', simulation: null, assessment: null, required: null, timeline: stamp(d, `Value changed to ${next}. The simulation must be run again.`) })),
         ...flash('Value saved. Run the simulation again.', 'warn'),
       })
       return { ok: true }
@@ -401,10 +401,11 @@ export const createPilotStore = ({ clock = () => new Date(), theme = 'daylight' 
       const policy = policyById(draft.policyId)
       const simulation = simulatePolicy(policy, draft.currentValue, draft.newValue)
       const required = reviewersRequired(policy, simulation)
+      const assessment = assessPolicyChange(policy, draft.currentValue, draft.newValue)
       set({
-        drafts: updateDraft(id, (d) => ({ status: 'simulated', simulation, required, timeline: stamp(d, `Simulated on ${simulation.total} past cases: ${simulation.changed} would change`) })),
-        ...ledgerEntry('policy.simulated', draft.policyId, `${simulation.direction} change, ${simulation.changed} of ${simulation.total} past cases differ`),
-        ...flash(`Simulation done. ${required} ${required === 1 ? 'reviewer' : 'reviewers'} needed.`),
+        drafts: updateDraft(id, (d) => ({ status: 'simulated', simulation, assessment, required, timeline: stamp(d, `Simulated on ${simulation.total} past cases: ${simulation.changed} would change${assessment.blocking ? '. A safeguard check failed.' : ''}`) })),
+        ...ledgerEntry('policy.simulated', draft.policyId, `${simulation.direction} change, ${simulation.changed} of ${simulation.total} past cases differ${assessment.blocking ? '; safeguard check failed' : ''}`),
+        ...flash(assessment.blocking ? 'Simulation done. A safeguard check failed, so this cannot go to review.' : `Simulation done. ${required} ${required === 1 ? 'reviewer' : 'reviewers'} needed.`, assessment.blocking ? 'warn' : undefined),
       })
       return { ok: true }
     },
@@ -414,6 +415,7 @@ export const createPilotStore = ({ clock = () => new Date(), theme = 'daylight' 
       const draft = draftById(id)
       if (!draft) return { ok: false, code: 'NOT_FOUND' }
       if (draft.status !== 'simulated' || draft.simulation?.newValue !== draft.newValue) return refuse(draft.status === 'draft' ? 'NOT_SIMULATED' : 'NOT_READY')
+      if (draft.assessment?.blocking) return refuse('INVARIANT_VIOLATION')
       if (degraded()) return paused()
       set({
         drafts: updateDraft(id, (d) => ({ status: 'in-review', timeline: stamp(d, 'Submitted for review') })),

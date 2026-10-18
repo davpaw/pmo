@@ -1,7 +1,7 @@
 import { html, raw } from '@highered/shared-ui'
 import { ROLES } from './data.js'
 import {
-  FORECAST_BASE, FUNNEL, INTERVENTIONS, LEDGER_FILTERS, OUTREACH_LEVELS, PLATFORM_FACTS, POLICIES, RETENTION, SCENARIO_LIMITS,
+  AUTHORITY_LABEL, FORECAST_BASE, FUNNEL, INTERVENTIONS, LEDGER_FILTERS, OUTREACH_LEVELS, PLATFORM_FACTS, POLICIES, RETENTION, SCENARIO_LIMITS,
   SEGMENTS, filterLedger, forecast, policyById, reviewerReason, serviceHealth,
 } from './governance.js'
 import { chip, renderTimeline, when } from './ui.js'
@@ -30,6 +30,34 @@ const renderStepper = (draft) => {
   </ol>`
 }
 
+const CHECK_CHIP = Object.freeze({
+  pass: ['Holds', 'ok'], unaffected: ['Not touched', 'neutral'], fail: ['Broken', 'danger'], preexisting: ['Already broken before', 'warn'],
+})
+
+/** Safeguard checks and what depends on the rule: what a reviewer needs before deciding. */
+const renderAssessment = (policy, draft) => {
+  const report = draft.assessment
+  if (!report) return ''
+  const need = report.requalification
+  return html`<section aria-label="Safeguard checks">
+    <h3>Safeguard checks</h3>
+    <p class="muted">${AUTHORITY_LABEL[policy.authority]}. Purpose: ${policy.objective}</p>
+    <ul class="plain">
+      ${report.results.map((result) => html`<li data-check="${result.id}" data-status="${result.status}"><div>${chip(...CHECK_CHIP[result.status])} <strong>${result.title}</strong>
+        <p class="muted">${result.detail}</p></div></li>`)}
+    </ul>
+    ${report.blocking && html`<p class="notice notice--warn" role="alert">A safeguard check failed, so this change cannot be submitted. Change the value and simulate again.</p>`}
+    <h3>What depends on this rule</h3>
+    <dl class="compare">
+      <div><dt>Work it governs</dt><dd>${need.workUnits.join(', ')}</dd></div>
+      <div><dt>Approver queues</dt><dd>${need.roles.join(', ')}</dd></div>
+      <div><dt>Open cases that would change</dt><dd>${need.reopen} of ${need.openTotal}</dd></div>
+    </dl>
+    ${need.artifacts.length > 0 && html`<ul>${need.artifacts.map((item) => html`<li>${item.type}: ${item.title}</li>`)}</ul>`}
+    ${need.steps.length > 0 ? html`<ol>${need.steps.map((step) => html`<li>${step}</li>`)}</ol>` : html`<p class="muted">Nothing else needs re-checking.</p>`}
+  </section>`
+}
+
 const renderSimulation = (policy, draft) => {
   const sim = draft.simulation
   if (!sim) return html`<p class="muted">Not simulated yet. Replay the change against past cases before it can go to review.</p>`
@@ -55,7 +83,7 @@ const renderDraftActions = (state, draft, policy) => {
       </form>
       <div class="row">
         <button type="button" class="btn ${draft.status === 'draft' ? 'btn--primary' : ''}" data-action="simulate-draft" data-id="${draft.id}">${draft.status === 'draft' ? 'Run simulation' : 'Run simulation again'}</button>
-        ${draft.status === 'simulated' ? html`<button type="button" class="btn btn--primary" data-action="submit-draft" data-id="${draft.id}">Submit for review</button>` : html`<span class="muted">Run the simulation to unlock review.</span>`}
+        ${draft.status === 'simulated' && !draft.assessment?.blocking ? html`<button type="button" class="btn btn--primary" data-action="submit-draft" data-id="${draft.id}">Submit for review</button>` : html`<span class="muted">${draft.assessment?.blocking ? 'Fix the failed safeguard check to unlock review.' : 'Run the simulation to unlock review.'}</span>`}
       </div>`
   }
   if (author && draft.status === 'in-review') {
@@ -84,6 +112,7 @@ const renderDraft = (state, draft) => {
     <div class="row row--between"><h3 id="draft-${draft.id}" style="margin:0">${policy.name}: ${draft.currentValue} to ${draft.newValue} ${policy.param.unit}</h3>${chip(...DRAFT_CHIP[draft.status])}</div>
     ${renderStepper(draft)}
     ${renderSimulation(policy, draft)}
+    ${renderAssessment(policy, draft)}
     ${draft.approvals.length > 0 && html`<h3>Reviews</h3><ul>${draft.approvals.map((entry) => html`<li>${entry.by} (${ROLES[entry.role].label}): ${entry.note}</li>`)}</ul>`}
     ${draft.rejection && html`<p class="notice notice--warn">${draft.rejection.by} rejected this: ${draft.rejection.note}</p>`}
     ${renderDraftActions(state, draft, policy)}
@@ -108,6 +137,7 @@ export const renderStudio = (state) => {
           return html`<li class="reco">
             <div><strong>${policy.name}</strong> ${policy.guard && chip('Guard policy', 'warn')} ${chip(`Version ${current.version}`)}
               <p class="muted">${policy.summary}</p>
+              <p class="muted">${AUTHORITY_LABEL[policy.authority]}. Purpose: ${policy.objective}</p>
               <p>${policy.param.label}: <strong>${current.value} ${policy.param.unit}</strong></p></div>
             ${author && !open(policy.id) && html`<form class="fields" data-form="new-draft" data-id="${policy.id}">
               <div class="field"><label for="new-${policy.id}">New value (${policy.param.min} to ${policy.param.max})</label>
