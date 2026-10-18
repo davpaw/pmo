@@ -182,7 +182,7 @@ test('staff questions route to a screen the role can open', () => {
 
 test('every role lands on a route it owns and every route renders', () => {
   const store = makeStore()
-  assert.equal(Object.keys(ROLES).length, 7)
+  assert.equal(Object.keys(ROLES).length, 10)
   for (const role of Object.keys(ROLES)) {
     as(store, role)
     assert.ok(ROUTES[role].some((item) => item.id === ROLES[role].landing), `${role} landing`)
@@ -198,7 +198,7 @@ test('every role lands on a route it owns and every route renders', () => {
 test('the role switcher lists every role, and the theme picker lists every theme', () => {
   const html = render(makeStore())
   assert.match(html, /<select id="role-select" data-change="role">/)
-  assert.equal((html.match(/<option value="(student|advisor|registrar|policy|auditor|admin|executive)"/g) || []).length, 7)
+  assert.equal((html.match(/<option value="(student|advisor|registrar|policy|auditor|admin|executive|applicant|admissions|aid)"/g) || []).length, 10)
   assert.match(html, /<select id="theme-select" data-change="theme">/)
   for (const id of THEME_IDS) assert.ok(html.includes(`<option value="${id}"`), id)
 })

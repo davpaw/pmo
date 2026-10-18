@@ -6,6 +6,7 @@ import { minimizationFor, nextMoveFor, statusLine } from './store.js'
 import { OUTCOME, chip, renderImpact, renderTimeline, statusChip, when } from './ui.js'
 import { STAFF_VIEWS } from './views-staff.js'
 import { STUDENT_VIEWS } from './views-student.js'
+import { LIFECYCLE_PLACEHOLDER, LIFECYCLE_VIEWS } from './views-lifecycle.js'
 
 const scopeLabel = (id) => CONSENT_SCOPES.find((scope) => scope.id === id)?.label || id
 
@@ -22,6 +23,7 @@ const ROLE_PLACEHOLDER = Object.freeze({
   auditor: 'Ask, e.g. “Verify the ledger”',
   admin: 'Ask, e.g. “Is the platform healthy?”',
   executive: 'Ask, e.g. “Show the enrollment forecast”',
+  ...LIFECYCLE_PLACEHOLDER,
 })
 
 const renderTopbar = (state) => html`<header class="topbar">
@@ -299,11 +301,12 @@ const renderFooter = (state) => html`<footer class="proto-foot">
     <li>As Registrar approve, then as Operations approve, then back as Policy author publish.</li>
     <li>As Operations, inject a ledger fault. Every role sees changes paused. Recover with a reason.</li>
     <li>As Auditor, verify the chain and read the ledger. As Executive, move the scenario and send an action to the registrar.</li>
+    <li>Application path: as Applicant, submit and add the missing item. As Admissions, admit with a reason. As Applicant, accept the offer. As Financial aid, release the package. As Applicant, accept aid, send the health form and sign up for orientation. As Registrar, clear the hold if one shows. Register as Applicant.</li>
   </ol></details>
 </footer>`
 
 const VIEWS = Object.freeze({
-  home: renderHome, schedule: renderSchedule, requests: renderRequests, trust: renderTrust, inbox: renderInbox, ...STUDENT_VIEWS, ...STAFF_VIEWS,
+  home: renderHome, schedule: renderSchedule, requests: renderRequests, trust: renderTrust, inbox: renderInbox, ...STUDENT_VIEWS, ...STAFF_VIEWS, ...LIFECYCLE_VIEWS,
 })
 
 export const renderApp = (state) => html`<a class="skip" href="#main">Skip to content</a>

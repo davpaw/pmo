@@ -8,7 +8,7 @@ import { renderApp } from './views.js'
 const root = document.querySelector('#app')
 const store = createPilotStore({ theme: readGlobalTheme() || 'daylight' })
 
-const KEY_ATTRS = ['action', 'scope', 'option', 'id', 'route', 'role', 'text', 'topic', 'ref', 'field']
+const KEY_ATTRS = ['action', 'scope', 'option', 'id', 'route', 'role', 'text', 'topic', 'ref', 'field', 'item', 'mode', 'step', 'channel']
 const toAttr = (key) => key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)
 
 /** A selector that finds the same control again after the DOM is rebuilt. */
@@ -122,6 +122,16 @@ root.addEventListener('click', (event) => {
     case 'preview-retention': store.previewRetention(); break
     case 'inject-fault': focusMainIfLost = true; store.injectFault(); break
     case 'propose-intervention': store.proposeIntervention(el.dataset.id); break
+    case 'submit-application': store.submitApplication(); break
+    case 'upload-item': store.uploadItem(el.dataset.item); break
+    case 'accept-offer': store.acceptOffer(); break
+    case 'decline-offer': store.declineOffer(); break
+    case 'respond-aid': store.respondAid(el.dataset.mode); break
+    case 'complete-step': store.completeStep(el.dataset.step); break
+    case 'register': focusMainIfLost = true; store.register(el.dataset.option); break
+    case 'toggle-notice': store.setNoticePref(el.dataset.channel, el.getAttribute('aria-checked') !== 'true'); break
+    case 'read-notices': store.markNoticesRead(); break
+    case 'select-application': store.selectApplication(el.dataset.id); break
     case 'reset': lastView = ''; store.reset(); break
     default: break
   }
@@ -157,6 +167,9 @@ root.addEventListener('submit', (event) => {
   else if (kind === 'draft-value') store.setDraftValue(form.dataset.id, form.elements.value.value)
   else if (kind === 'review') store.reviewDraft(form.dataset.id, event.submitter?.value, form.elements.note.value)
   else if (kind === 'recover') store.recover(form.elements.reason.value)
+  else if (kind === 'application-decision') store.decideApplication(form.dataset.id, event.submitter?.value, form.elements.reason.value)
+  else if (kind === 'aid-release') store.releaseAid(form.dataset.id, event.submitter?.value, form.elements.note.value)
+  else if (kind === 'clear-hold') store.clearHold(form.dataset.id, form.dataset.hold, form.elements.reason.value)
 })
 
 document.addEventListener('keydown', (event) => {

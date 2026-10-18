@@ -25,6 +25,9 @@ export const ROLES = Object.freeze({
   auditor: Object.freeze({ id: 'auditor', label: 'Auditor', person: 'Hana Kobayashi', title: 'Internal auditor', landing: 'audit' }),
   admin: Object.freeze({ id: 'admin', label: 'Operations', person: 'Sam Okafor', title: 'Institution administrator', landing: 'ops' }),
   executive: Object.freeze({ id: 'executive', label: 'Executive', person: 'Elena Brooks', title: 'Provost', landing: 'forecast' }),
+  applicant: Object.freeze({ id: 'applicant', label: 'Applicant', person: 'Jamie Okoye', title: 'Applying to Biology B.S. · Spring 2027', landing: 'journey' }),
+  admissions: Object.freeze({ id: 'admissions', label: 'Admissions', person: 'Rosa Delgado', title: 'Admissions reviewer', landing: 'applications' }),
+  aid: Object.freeze({ id: 'aid', label: 'Financial aid', person: 'Tomas Whitaker', title: 'Financial aid officer', landing: 'aid' }),
 })
 
 const DECISIONS = Object.freeze({ id: 'inbox', label: 'Decisions', icon: '✓' })
@@ -40,11 +43,14 @@ export const ROUTES = Object.freeze({
     { id: 'trust', label: 'Privacy', icon: '◐' },
   ]),
   advisor: Object.freeze([DECISIONS]),
-  registrar: Object.freeze([DECISIONS, STUDIO]),
+  registrar: Object.freeze([DECISIONS, STUDIO, { id: 'enrollment', label: 'Enrollment', icon: '☷' }]),
   policy: Object.freeze([STUDIO]),
   auditor: Object.freeze([{ id: 'audit', label: 'Audit', icon: '⌕' }]),
   admin: Object.freeze([{ id: 'ops', label: 'Operations', icon: '⚙' }, STUDIO]),
   executive: Object.freeze([{ id: 'forecast', label: 'Forecast', icon: '↗' }]),
+  applicant: Object.freeze([{ id: 'journey', label: 'My application', icon: '→' }, { id: 'notices', label: 'Notices', icon: '✉' }]),
+  admissions: Object.freeze([{ id: 'applications', label: 'Applications', icon: '☰' }]),
+  aid: Object.freeze([{ id: 'aid', label: 'Aid packages', icon: '$' }]),
 })
 
 /** Which role decides each kind of proposal. */
@@ -94,6 +100,9 @@ export const ERRORS = Object.freeze({
   STALE_DRAFT: { title: 'Policy has changed', message: 'The policy was updated after this draft was written.', action: 'Start a new draft from the current version.' },
   NOT_READY: { title: 'Not ready yet', message: 'This step is not available in the draft\u2019s current state.', action: 'Check the draft status.' },
   ALREADY_PROPOSED: { title: 'Already proposed', message: 'This recommendation is already waiting for a decision.', action: 'Open the registrar queue to see it.' },
+  NO_SEATS: { title: 'No seats left', message: 'Every seat for this program and term is already offered.', action: 'Waitlist the applicant, or wait for an offer to be declined.' },
+  NOT_ENROLLED: { title: 'Not ready to register', message: 'Registration opens after the matriculation checklist is complete.', action: 'Finish each item on the checklist.' },
+  HOLD_BLOCKS_REGISTRATION: { title: 'A hold blocks registration', message: 'An open hold must be cleared by its owner before you can register.', action: 'Open the hold to see who clears it.' },
 })
 
 export const QUESTIONS = Object.freeze([

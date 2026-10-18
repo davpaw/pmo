@@ -6,6 +6,8 @@ import {
   DEFAULT_SCENARIO, INTERVENTIONS, LEDGER_FILTERS, POLICIES, RETENTION, appendEntry, assessPolicyChange, buildIntervention, isValidValue,
   normaliseScenario, policyById, reviewersRequired, seedLedger, simulatePolicy, tamperLedger, verifyLedger,
 } from './governance.js'
+import { createLifecycleActions } from './lifecycle-store.js'
+import { DEFAULT_PREFS, SEATS, seedApplications } from './lifecycle.js'
 
 const MAX_UTTERANCE = 280
 const RATE_LIMIT = { count: 8, windowMs: 10_000 }
@@ -19,10 +21,13 @@ const REQUIRED_SCOPES = Object.freeze({
 })
 
 /** Where each staff intent lives. */
-const STAFF_ROUTE = Object.freeze({ queue: 'inbox', studio: 'studio', audit: 'audit', ops: 'ops', forecast: 'forecast' })
+const STAFF_ROUTE = Object.freeze({ queue: 'inbox', studio: 'studio', audit: 'audit', ops: 'ops', forecast: 'forecast', applications: 'applications', aid: 'aid', enrollment: 'enrollment' })
 
 export const interpret = (text, role = 'student') => {
   const t = String(text || '').toLowerCase()
+  if (role === 'admissions' && /applica|review|applicant|waitlist|admit|decision|queue|seat/.test(t)) return 'applications'
+  if (role === 'aid' && /aid|package|award|loan|grant|scholarship|queue/.test(t)) return 'aid'
+  if (role === 'registrar' && /enroll|hold|registration|matricul|pipeline/.test(t)) return 'enrollment'
   if (role !== 'student') {
     if (/ledger|audit|verify|integrity|retention|access log/.test(t)) return 'audit'
     if (/health|degrad|recover|outage|service|operations|system status/.test(t)) return 'ops'
@@ -94,6 +99,12 @@ const freshState = (clock, theme) => {
     proposals: seedProposals(clock),
     answer: null, lastAI: null, selectedOption: null,
     selectedProposalId: null, access: null, flash: null,
+    // application workflow
+    applications: seedApplications(clock),
+    notices: [],
+    noticePrefs: { ...DEFAULT_PREFS },
+    seatsLeft: SEATS,
+    selectedApplicationId: null,
     // governance
     ledger: seedLedger(clock),
     ledgerBackup: null,
@@ -217,7 +228,7 @@ export const createPilotStore = ({ clock = () => new Date(), theme = 'daylight' 
 
     setRole(role) {
       if (!ROLES[role]) return { ok: false, code: 'UNKNOWN_ROLE' }
-      set({ role, route: ROLES[role].landing, drawer: null, answer: null, selectedProposalId: null, access: null, flash: null })
+      set({ role, route: ROLES[role].landing, drawer: null, answer: null, selectedProposalId: null, selectedApplicationId: null, access: null, flash: null })
       return { ok: true }
     },
 
@@ -247,6 +258,11 @@ export const createPilotStore = ({ clock = () => new Date(), theme = 'daylight' 
         return fail('RATE_LIMITED', { answer: { kind: 'blocked', utterance, code: 'RATE_LIMITED', missing: [], scopesUsed: [], at: nowIso() } })
       }
       asks.push(nowMs)
+
+      if (state.role === 'applicant') {
+        set({ answer: lifecycle.applicantAnswer(utterance) })
+        return { ok: true }
+      }
 
       if (state.role !== 'student') {
         set({ answer: staffAnswer(utterance) })
@@ -570,6 +586,10 @@ export const createPilotStore = ({ clock = () => new Date(), theme = 'daylight' 
       emit()
     },
   }
+  const lifecycle = createLifecycleActions({
+    get: () => state, set, flash, fail, refuse, paused, degraded, denied, nowIso, newId, reasonOf, actor: () => actorLabel(state.role),
+  })
+  Object.assign(actions, lifecycle)
   return actions
 }
 
