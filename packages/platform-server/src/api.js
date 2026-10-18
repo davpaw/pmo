@@ -56,8 +56,11 @@ const POLICY_STATUS = {
   ROLE_REQUIRED: 403,
   SEPARATION_OF_DUTIES: 403,
   AUTHOR_ONLY: 403,
+  HUMAN_REQUIRED: 403,
   DRAFT_NOT_FOUND: 404,
   POLICY_INVALID: 400,
+  OBJECTIVE_REQUIRED: 400,
+  AUTHORITY_TOO_WEAK: 400,
   CHANGE_NOTE_REQUIRED: 400,
   RATIONALE_REQUIRED: 400,
   DECISION_INVALID: 400,
@@ -96,7 +99,7 @@ export const createPlatformApi = ({
   const audit = createAuditLog({ storage: storage.ledger, key: AUDIT_KEY })
   const events = createEventLog({ storage: storage.ledger, key: EVENTS_KEY })
   const consent = createConsentStore({ storage: storage.records, audit, now })
-  const policies = createPolicyRegistry({ storage: storage.policy, audit, now })
+  const policies = createPolicyRegistry({ storage: storage.policy, audit, now, workUnits })
   policies.seed(seedPolicies)
   const proposals = createProposalService({ policies: () => policies.active(), audit, now })
   proposals.restore(restoredProposals)
@@ -294,6 +297,7 @@ export const createPlatformApi = ({
   route('POST', '/v1/platform/policies/drafts', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, body }) => respond(201, {
     draft: policies.draft({ actor, policy: isPlain(body.policy) ? body.policy : {}, changeNote: body.changeNote }),
   }), { writes: true })
+  route('POST', '/v1/platform/policies/drafts/:id/adopt', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => respond(200, { draft: policies.adopt(params.id, { actor }) }), { writes: true })
   route('POST', '/v1/platform/policies/drafts/:id/simulate', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => respond(200, {
     simulation: policies.simulate(params.id, { actor, proposals: proposals.list() }),
   }), { writes: true, proposals: true })

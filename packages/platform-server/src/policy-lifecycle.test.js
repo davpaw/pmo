@@ -5,7 +5,7 @@ import { createProposalService } from '@highered/proposals'
 import { createPolicy } from '../../../src/contracts/policy.js'
 import { createIntent } from '../../../src/contracts/intent.js'
 import { getAgentForWorkUnit } from '../../../src/contracts/agent.js'
-import { createPolicyRegistry } from './policy-lifecycle.js'
+import { createPolicyRegistry, requiredReviewsFor } from './policy-lifecycle.js'
 
 const AUTHOR = { id: 'author-1', roles: ['policy-author'] }
 const R1 = { id: 'reviewer-1', roles: ['policy-reviewer'] }
@@ -159,7 +159,7 @@ test('simulation replays recorded proposals, reports what would change, and name
   assert.doesNotMatch(JSON.stringify(simulation), /student-secret/)
 
   // A deny rule would have blocked both.
-  const deny = registry.draft({ actor: AUTHOR, policy: edit({ effect: 'deny', approverRole: null, explanation: 'Plan changes are frozen.' }), changeNote: 'Freeze' })
+  const deny = registry.draft({ actor: AUTHOR, policy: edit({ effect: 'deny', approverRole: null, explanation: 'Plan changes are frozen.', objective: 'Protect records during grading.' }), changeNote: 'Freeze' })
   const frozen = registry.simulate(deny.id, { actor: AUTHOR, proposals: proposals.list() })
   assert.equal(frozen.summary.stricter, 2)
   assert.equal(frozen.changed[0].after.outcome, 'deny')
@@ -205,8 +205,8 @@ test('weakening a safeguard needs two reviewers: retiring, or changing a consent
   const loosen = registry2.draft({ actor: AUTHOR, policy: { ...guard, effectiveFrom: '2026-10-19T00:00:00.000Z', kind: 'approval_threshold', effect: 'require_approval', approverRole: 'advisor', consentScope: undefined, explanation: 'Now approval only.' }, changeNote: 'Drop consent' })
   assert.equal(loosen.requiredReviews, 2)
   registry2.simulate(loosen.id, { actor: AUTHOR, proposals: [] })
-  registry2.submit(loosen.id, { actor: AUTHOR })
-  assert.equal(registry2.review(loosen.id, { actor: R1, decision: 'approve', rationale: 'ok' }).status, 'in_review')
+  // Dropping the consent requirement outright is also an invariant regression, so it cannot be submitted.
+  assert.throws(() => registry2.submit(loosen.id, { actor: AUTHOR }), { code: 'INVARIANT_VIOLATION' })
 
   // an ordinary wording change still needs one
   assert.equal(registry.draft({ actor: AUTHOR, policy: edit(), changeNote: 'Reword' }).requiredReviews, 1)
@@ -232,4 +232,124 @@ test('a registry that cannot be read refuses to start rather than start empty', 
   assert.throws(() => createPolicyRegistry({ storage }), { code: 'POLICY_STORE_CORRUPT' })
   storage.setItem('policy-registry-v1', JSON.stringify({ published: 'nope' }))
   assert.throws(() => createPolicyRegistry({ storage }), { code: 'POLICY_STORE_CORRUPT' })
+})
+
+// ---- invariants, authority, requalification, proposal-only revision ----
+
+const CONSENT = (overrides = {}) => createPolicy({
+  id: 't.consent', title: 'Needs consent', kind: 'consent', effect: 'require_consent', consentScope: 'records-release',
+  effectiveFrom: '2026-01-01', appliesTo: { workUnitIds: [PLAN] }, explanation: 'Consent first.', objective: 'Stop disclosure without consent.', ...overrides,
+})
+const NO_SELF = () => createPolicy({
+  id: 't.no-self', title: 'No self-approval', kind: 'separation_of_duties', effect: 'deny', effectiveFrom: '2026-01-01',
+  conditions: [{ source: { path: 'actor.id' }, operator: 'equals', valueFrom: { path: 'subject.id' } }],
+  explanation: 'The subject cannot approve.', objective: 'Prevent self-dealing.',
+})
+const registryWith = (policies) => {
+  const registry = createPolicyRegistry({ storage: createMemoryStorage(), now: () => '2026-10-18T12:00:00.000Z' })
+  registry.seed(policies)
+  return registry
+}
+const advisorPolicy = () => createPolicy({ id: 't.advisor', title: 'Advisor', kind: 'approval_threshold', effect: 'require_approval', approverRole: 'advisor', effectiveFrom: '2026-01-01', appliesTo: { workUnitIds: [PLAN] }, explanation: 'Advisor.' })
+
+test('retiring the self-approval rule is blocked; a reworded one passes', () => {
+  const registry = registryWith([advisorPolicy(), NO_SELF()])
+  const retire = registry.draft({ actor: AUTHOR, changeNote: 'Drop it', policy: { ...NO_SELF(), effectiveFrom: '2026-10-19T00:00:00.000Z', effect: 'require_approval', kind: 'approval_threshold', approverRole: 'advisor', conditions: [], explanation: 'Now just approval.' } })
+  const simulation = registry.simulate(retire.id, { actor: AUTHOR })
+  assert.equal(simulation.invariants.blocking, true)
+  assert.ok(simulation.invariants.results.find((item) => item.id === 'no-self-approval').regressions > 0)
+  assert.doesNotMatch(JSON.stringify(simulation.invariants), /student/i)
+  assert.throws(() => registry.submit(retire.id, { actor: AUTHOR }), { code: 'INVARIANT_VIOLATION' })
+
+  const reword = registry.draft({ actor: AUTHOR, changeNote: 'Reword', policy: { ...NO_SELF(), effectiveFrom: '2026-10-19T00:00:00.000Z', explanation: 'Reworded.' } })
+  const ok = registry.simulate(reword.id, { actor: AUTHOR })
+  assert.equal(ok.invariants.blocking, false)
+  assert.ok(ok.invariants.states > 0)
+  assert.equal(registry.submit(reword.id, { actor: AUTHOR }).status, 'in_review')
+})
+
+test('a gap that already existed is reported but does not block unrelated changes', () => {
+  const registry = registryWith([advisorPolicy()]) // no self-approval rule in force
+  const { id } = registry.draft({ actor: AUTHOR, changeNote: 'Reword', policy: { ...advisorPolicy(), effectiveFrom: '2026-10-19T00:00:00.000Z', explanation: 'Reworded.' } })
+  const { invariants } = registry.simulate(id, { actor: AUTHOR })
+  assert.equal(invariants.blocking, false)
+  assert.ok(invariants.preexisting > 0)
+  assert.ok(invariants.examples.every((example) => example.kind === 'preexisting'))
+})
+
+test('changing a threshold is checked across fact combinations, not just recorded history', () => {
+  const sap = createPolicy({
+    id: 't.gpa', title: 'GPA floor', kind: 'eligibility', effect: 'deny', appliesWhen: 'conditions_unmet', effectiveFrom: '2026-01-01',
+    conditions: [{ source: { path: 'student.gpa' }, operator: 'gte', value: 2 }], appliesTo: { workUnitIds: [PLAN] }, explanation: 'GPA 2.0 needed.', objective: 'Keep aid compliant.',
+  })
+  const registry = registryWith([advisorPolicy(), NO_SELF(), sap])
+  const { id } = registry.draft({ actor: AUTHOR, changeNote: 'Raise floor', policy: { ...sap, effectiveFrom: '2026-10-19T00:00:00.000Z', conditions: [{ source: { path: 'student.gpa' }, operator: 'gte', value: 2.5 }], explanation: 'GPA 2.5 needed.' } })
+  const { invariants } = registry.simulate(id, { actor: AUTHOR })
+  assert.equal(invariants.blocking, false)
+  assert.equal(invariants.exhaustive, true)
+  assert.ok(invariants.states > 0)
+})
+
+test('a guard policy states its objective and cannot rest on custom alone', () => {
+  const registry = registryWith([advisorPolicy()])
+  const guard = { ...CONSENT({ id: 't.new-consent' }), effectiveFrom: '2026-10-19T00:00:00.000Z' }
+  assert.throws(() => registry.draft({ actor: AUTHOR, changeNote: 'x', policy: { ...guard, objective: '  ' } }), { code: 'OBJECTIVE_REQUIRED' })
+  assert.throws(() => registry.draft({ actor: AUTHOR, changeNote: 'x', policy: { ...guard, authority: 'practice' } }), { code: 'AUTHORITY_TOO_WEAK' })
+  assert.equal(registry.draft({ actor: AUTHOR, changeNote: 'x', policy: guard }).policy.authority, 'institution')
+  assert.throws(() => registry.draft({ actor: AUTHOR, changeNote: 'x', policy: { ...guard, authority: 'sovereign' } }), { code: 'POLICY_INVALID' })
+})
+
+test('authority cannot be lowered, and statute-level changes need two reviewers', () => {
+  const statute = createPolicy({ ...advisorPolicy(), id: 't.law', authority: 'statute', objective: 'Required by regulation.' })
+  const registry = registryWith([statute])
+  const edit = (overrides) => ({ ...statute, effectiveFrom: '2026-10-19T00:00:00.000Z', ...overrides })
+  assert.throws(() => registry.draft({ actor: AUTHOR, changeNote: 'x', policy: edit({ authority: 'unit' }) }), { code: 'AUTHORITY_DOWNGRADE' })
+  assert.equal(registry.draft({ actor: AUTHOR, changeNote: 'Reword', policy: edit({ explanation: 'Reworded.' }) }).requiredReviews, 2)
+  assert.equal(requiredReviewsFor(createPolicy({ ...advisorPolicy(), authority: 'statute' })), 2)
+})
+
+test('the requalification report lists what depends on the change, with no student ids', () => {
+  const { registry, edit, propose, proposals } = setup()
+  propose('student-secret-9')
+  const artifacts = [
+    { id: 'notice.plan-change', type: 'notification', title: 'Plan change notice', dependsOn: [{ type: 'policy', id: 't.advisor' }] },
+    { id: 'queue.registrar', type: 'queue', title: 'Registrar queue', dependsOn: [{ type: 'role', id: 'registrar' }] },
+  ]
+  const dependent = createPolicy({ id: 't.follows-advisor', title: 'Follows', kind: 'eligibility', effect: 'allow', effectiveFrom: '2026-01-01', explanation: 'Follows.', dependsOn: [{ type: 'policy', id: 't.advisor' }], appliesTo: { workUnitIds: ['highered.records.disclosure'] } })
+  const seeded = createPolicyRegistry({ storage: createMemoryStorage(), now: () => '2026-10-18T12:00:00.000Z', artifacts })
+  seeded.seed([...registry.active(), dependent])
+  const { id } = seeded.draft({ actor: AUTHOR, changeNote: 'Change approver', policy: edit({ approverRole: 'registrar' }) })
+  const { requalification } = seeded.simulate(id, { actor: AUTHOR, proposals: proposals.list() })
+  assert.deepEqual(requalification.approverRoles.sort(), ['advisor', 'registrar'])
+  assert.deepEqual(requalification.workUnits.ids, [PLAN])
+  assert.equal(requalification.openRequests.count, 1)
+  assert.deepEqual(requalification.artifacts.map((item) => item.id).sort(), ['notice.plan-change', 'queue.registrar'])
+  assert.ok(requalification.policies.some((item) => item.id === 't.follows-advisor' && item.relation === 'depends-on-this'))
+  assert.ok(requalification.steps.length >= 3)
+  assert.doesNotMatch(JSON.stringify(requalification), /student-secret/)
+})
+
+test('automated actors can only propose; a person adopts, and the change needs two reviewers', () => {
+  const { registry, edit, audit } = setup()
+  const bot = { id: 'learning-loop', kind: 'agent', roles: ['policy-author', 'policy-reviewer'] }
+  assert.throws(() => registry.draft({ actor: bot, policy: edit(), changeNote: 'x' }), { code: 'HUMAN_REQUIRED' })
+  assert.throws(() => registry.propose({ actor: AUTHOR, policy: edit(), changeNote: 'x' }), { code: 'AUTOMATED_ACTOR_REQUIRED' })
+
+  const proposed = registry.propose({ actor: bot, policy: edit({ explanation: 'Suggested rewording.' }), changeNote: 'Pattern in overrides', basis: '14 overrides last term' })
+  assert.equal(proposed.status, 'proposed')
+  assert.equal(proposed.requiredReviews, 2)
+  assert.equal(registry.active().find((policy) => policy.id === 't.advisor').version, 1)
+  assert.throws(() => registry.simulate(proposed.id, { actor: AUTHOR }), { code: 'INVALID_STATE' })
+  assert.throws(() => registry.adopt(proposed.id, { actor: bot }), { code: 'HUMAN_REQUIRED' })
+
+  const adopted = registry.adopt(proposed.id, { actor: AUTHOR })
+  assert.equal(adopted.status, 'draft')
+  assert.equal(adopted.origin.adoptedBy, AUTHOR.id)
+  registry.simulate(proposed.id, { actor: AUTHOR })
+  registry.submit(proposed.id, { actor: AUTHOR })
+  assert.throws(() => registry.review(proposed.id, { actor: bot, decision: 'approve', rationale: 'self' }), { code: 'HUMAN_REQUIRED' })
+  assert.throws(() => registry.review(proposed.id, { actor: AUTHOR, decision: 'approve', rationale: 'mine' }), { code: 'ROLE_REQUIRED' })
+  assert.equal(registry.review(proposed.id, { actor: R1, decision: 'approve', rationale: 'One.' }).status, 'in_review')
+  assert.equal(registry.review(proposed.id, { actor: R2, decision: 'approve', rationale: 'Two.' }).status, 'approved')
+  assert.ok(audit.entries().some((entry) => entry.event.type === 'policy.proposed' && entry.event.actor.kind === 'agent'))
 })

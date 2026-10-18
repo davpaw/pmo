@@ -105,3 +105,16 @@ test('default autonomy keeps AI recommend-only for proposals and read-only for a
   assert.equal(getDefaultAutonomy('highered.academics.academic-plan'), 'recommend_only')
   assert.equal(getDefaultAutonomy('highered.unknown'), null)
 })
+
+test('policies carry authority, objective, and dependencies, and stay valid without them', () => {
+  const base = { id: 'p.auth', kind: 'consent', effect: 'require_consent', consentScope: 's', effectiveFrom: '2026-01-01', explanation: 'Needs consent.' }
+  const made = createPolicy(base)
+  assert.equal(made.authority, 'institution')
+  assert.deepEqual(made.dependsOn, [])
+  assert.deepEqual(validatePolicy(made), [])
+  const { authority, objective, dependsOn, ...legacy } = made
+  assert.deepEqual(validatePolicy(legacy), [])
+  assert.ok(validatePolicy({ ...made, authority: 'sovereign' }).some((e) => e.includes('authority')))
+  assert.ok(validatePolicy({ ...made, dependsOn: [{ type: 'mystery', id: 'x' }] }).some((e) => e.includes('dependsOn')))
+  assert.deepEqual(validatePolicy(createPolicy({ ...base, authority: 'statute', objective: 'FERPA', dependsOn: [{ type: 'policy', id: 'p.other' }] })), [])
+})

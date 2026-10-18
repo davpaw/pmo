@@ -7,6 +7,7 @@ export {
   POLICY_AUTHOR_ROLE, POLICY_REVIEWER_ROLE, PolicyWorkflowError, createPolicyRegistry, requiredReviewsFor,
 } from './policy-lifecycle.js'
 export { replayPolicyChange } from './policy-replay.js'
+export { INVARIANTS, checkInvariants, policyNodes, requalificationReport } from './policy-assurance.js'
 export { RETENTION_SCHEDULE, retentionReport } from './retention.js'
 
 export const platformServerPackage = {

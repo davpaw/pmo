@@ -36,6 +36,20 @@ export const POLICY_OPERATORS = Object.freeze(['gte', 'lte', 'equals', 'in'])
  */
 export const POLICY_TRIGGER_MODES = Object.freeze(['conditions_met', 'conditions_unmet'])
 
+/**
+ * Where a rule gets its force, strongest first. A change may not move a policy
+ * to a weaker authority, and a guard policy needs at least `unit` authority.
+ */
+export const POLICY_AUTHORITIES = Object.freeze([
+  'statute', // law or regulation
+  'institution', // board or institution-wide policy
+  'unit', // a school, office, or department
+  'practice', // custom not written down elsewhere
+])
+
+/** What a policy declares it depends on, so a change can be traced to its dependents. */
+export const POLICY_DEPENDENCY_TYPES = Object.freeze(['policy', 'work-unit', 'module', 'role', 'consent-scope', 'artifact'])
+
 /** Overall decision for a proposal, strictest first. */
 export const POLICY_OUTCOMES = Object.freeze(['deny', 'require_consent', 'recommend_only', 'require_approval', 'allow'])
 
@@ -57,6 +71,9 @@ export const createPolicy = ({
   approverRole = null,
   consentScope = null,
   explanation = '',
+  authority = 'institution',
+  objective = '',
+  dependsOn = [],
 } = {}) => ({
   schemaVersion: POLICY_CONTRACT_VERSION,
   id,
@@ -74,6 +91,11 @@ export const createPolicy = ({
   approverRole,
   consentScope,
   explanation,
+  // authority: one of POLICY_AUTHORITIES; objective: the harm prevented or purpose served
+  authority,
+  objective: text(objective),
+  // dependsOn: [{ type: POLICY_DEPENDENCY_TYPES, id }]
+  dependsOn: clone(dependsOn),
 })
 
 export const validatePolicy = (policy = {}) => {
@@ -102,5 +124,15 @@ export const validatePolicy = (policy = {}) => {
   if (policy.effect === 'require_approval' && !text(policy.approverRole)) errors.push(`${label}: require_approval needs approverRole`)
   if (policy.effect === 'require_consent' && !text(policy.consentScope)) errors.push(`${label}: require_consent needs consentScope`)
   if (!text(policy.explanation)) errors.push(`${label}: explanation is required so decisions can be explained`)
+  // Optional so policies published before these fields existed stay valid.
+  if (policy.authority !== undefined && !POLICY_AUTHORITIES.includes(policy.authority)) errors.push(`${label}: authority is invalid`)
+  if (policy.dependsOn !== undefined) {
+    if (!Array.isArray(policy.dependsOn)) errors.push(`${label}: dependsOn must be an array`)
+    else {
+      for (const link of policy.dependsOn) {
+        if (!isObject(link) || !POLICY_DEPENDENCY_TYPES.includes(link.type) || !text(link.id)) errors.push(`${label}: dependsOn entries need a valid type and id`)
+      }
+    }
+  }
   return errors
 }
