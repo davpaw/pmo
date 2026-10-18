@@ -1,6 +1,8 @@
 import { createFlowDesignerWorkspace } from '@highered/flow-designer'
+import { forecastCohort, recommendInterventions, twinSectionSeats, twinSupply } from '@highered/simulation'
 import { AgentRuntimeError } from '../errors.js'
 import { defineAgent } from '../runtime.js'
+import { twinCitation } from './evidence.js'
 
 /**
  * The program-change flow: check degree fit first, then plan the next term and
@@ -30,6 +32,49 @@ export { PROGRAM_CHANGE_WORKFLOW }
 export const studentSuccessAgent = defineAgent({
   id: 'student-success-agent',
   capabilities: {
+    /**
+     * Is the cohort on track to graduate on time? Forecasts it against the seats
+     * that exist, ranks the sections that would help, and asks scheduling for
+     * each. Only the forecast and the request are made here.
+     */
+    'capacity-watch': {
+      handoffs: [{ agentId: 'scheduling-agent', capability: 'open-sections' }],
+      run: async (ctx, { limit = 5 } = {}) => {
+        const { twin, cohort: readCohort, calibration, catalog } = ctx.services
+        const cohort = readCohort()
+        const courseCredits = (courseId) => catalog.course(courseId)?.credits ?? 4
+        const supply = twinSupply(twin)
+        const forecast = forecastCohort({ cohort, supply, now: ctx.now(), courseCredits })
+        const cohortFindings = { students: forecast.summary.students, onTrack: forecast.summary.onTrack, atRisk: forecast.summary.atRisk, supplyLimited: forecast.summary.supplyLimited }
+        if (!forecast.summary.atRisk) {
+          return { findings: { ...cohortFindings, interventions: [], requested: [] }, rationale: 'Every student in the cohort is on track with the seats that exist.' }
+        }
+
+        const plan = recommendInterventions({ forecast, cohort, supply, sectionSeats: twinSectionSeats(twin), calibration, courseCredits })
+        const chosen = plan.interventions.slice(0, limit)
+        const requested = []
+        for (const item of chosen) {
+          const outcome = await ctx.handoff('scheduling-agent', 'open-sections', {
+            courseId: item.courseId, termId: item.termId, sectionsToOpen: item.sectionsToOpen, seatsPerSection: item.seatsPerSection, studentsBlocked: item.studentsBlocked,
+          })
+          requested.push(outcome.findings)
+        }
+        return {
+          findings: {
+            ...cohortFindings,
+            interventions: chosen,
+            cumulative: plan.cumulative,
+            resolved: plan.resolved,
+            calibrationFactor: plan.calibrationFactor,
+            assumptions: forecast.assumptions,
+            requested,
+          },
+          rationale: `${forecast.summary.atRisk} of ${forecast.summary.students} students would miss their deadline with the seats that exist. Opening ${chosen.map((item) => `${item.sectionsToOpen} ${item.courseId}`).join(', ')} brings that to ${plan.resolved.atRiskAfter}.`,
+          citations: chosen.map((item) => twinCitation(`course:${item.courseId}`, `${item.courseId} seats and demand (institution twin)`)),
+        }
+      },
+    },
+
     'program-change': {
       workflows: [PROGRAM_CHANGE_WORKFLOW],
       run: async (ctx, args) => {

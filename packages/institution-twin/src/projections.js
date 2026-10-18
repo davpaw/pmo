@@ -139,8 +139,14 @@ const baselineCourses = (graph) => Object.fromEntries(graph.entities('course').m
     seats: sections.length ? sections.reduce((sum, section) => sum + Number(section.attributes.capacity || 0), 0) : null,
     sections: sections.map((section) => section.id),
     students: [],
+    opened: [],
   }]
 }))
+
+// seats added for one term only, by sections opened after the catalog release
+const openedSeatsByTerm = (opened) => opened.reduce((byTerm, section) => ({ ...byTerm, [section.termId]: (byTerm[section.termId] || 0) + section.capacity }), {})
+
+const courseView = ({ students, opened, ...course }) => summarize({ ...course, demand: students.length, addedSeatsByTerm: openedSeatsByTerm(opened) })
 
 /**
  * Seats against registrations, per course. Registration events record courses,
@@ -156,22 +162,31 @@ export const sectionDemandProjection = {
       state.courses = baselineCourses(ctx.graph)
       return state
     }
+    if (event.type === 'scheduling.sections_opened') {
+      const { courseId, termId, sections = [] } = event.payload || {}
+      const course = state.courses[courseId]
+      if (!course || !termId) return state
+      for (const section of sections) {
+        if (course.opened.some((item) => item.id === section.id)) continue
+        course.opened.push({ id: section.id, termId, capacity: Number(section.capacity) || 0 })
+      }
+      return state
+    }
     if (event.type !== 'registration.submitted') return state
     const [studentId] = studentIdsOf(event)
     for (const courseId of event.payload?.courses || []) {
       // a course the catalog does not know still counts as demand; its supply is unknown
-      state.courses[courseId] ||= { seats: null, sections: [], students: [] }
+      state.courses[courseId] ||= { seats: null, sections: [], students: [], opened: [] }
       if (studentId && !state.courses[courseId].students.includes(studentId)) state.courses[courseId].students.push(studentId)
     }
     return state
   },
   view(state, ref) {
     if (ref.type !== 'course' || !state.courses[ref.id]) return undefined
-    const { students, ...course } = state.courses[ref.id]
-    return summarize({ ...course, demand: students.length })
+    return courseView(state.courses[ref.id])
   },
   present: (state) => ({
-    courses: Object.fromEntries(Object.entries(state.courses).map(([id, { students, ...course }]) => [id, summarize({ ...course, demand: students.length })])),
+    courses: Object.fromEntries(Object.entries(state.courses).map(([id, course]) => [id, courseView(course)])),
   }),
 }
 

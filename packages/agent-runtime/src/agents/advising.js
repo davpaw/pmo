@@ -1,7 +1,7 @@
 import { evaluateAcademicPlanProgress } from '@highered/catalog'
 import { AgentRuntimeError } from '../errors.js'
 import { defineAgent, readTool, stepTool } from '../runtime.js'
-import { projectGraduation } from '../terms.js'
+import { projectGraduation } from '@highered/simulation'
 import { catalogCitation, recordCitation, sum, twinCitation, unique } from './evidence.js'
 
 const DEGREE_PROGRESS = 'highered.academics.degree-progress'
@@ -90,6 +90,9 @@ export const advisingAgent = defineAgent({
         fromProgramId,
         toProgramId,
         plannedCourseIds: progress.remainingCourseIds,
+        remainingCredits: progress.remainingCredits,
+        termsNeeded: projection.termsNeeded,
+        deadline,
         projectedGraduationTerm: projection.graduationTerm?.label ?? null,
         creditsPerTerm: projection.creditsPerTerm,
       }, { summary: `Move ${studentId} from ${fromProgramId ?? 'no program'} to ${target.title}` })

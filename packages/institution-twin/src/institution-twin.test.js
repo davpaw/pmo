@@ -157,6 +157,37 @@ test('section demand counts distinct students against seats', () => {
   assert.equal(twin.getEntity(course).derived.sectionDemand.remaining, -1)
 })
 
+test('sections opened for a term add seats for that term only, and a reset removes them', () => {
+  const twin = createInstitutionTwin({ seed: buildDemoTwinSeed() })
+  const course = { type: 'course', id: 'CS-250' }
+  const opened = (at, id = 'CS-250-2027-spring-N1') => createEvent({
+    type: 'scheduling.sections_opened', at, entityRefs: [course],
+    payload: { courseId: 'CS-250', termId: '2027-spring', sections: [{ id, capacity: 20 }] },
+  })
+  assert.deepEqual(twin.getEntity(course).derived.sectionDemand.addedSeatsByTerm, {})
+
+  twin.apply(opened('2026-10-18T00:00:00.000Z'))
+  const view = twin.getEntity(course).derived.sectionDemand
+  assert.deepEqual(view.addedSeatsByTerm, { '2027-spring': 20 })
+  assert.equal(view.seats, 20, 'the catalog seats are unchanged')
+
+  // the same section id is not counted twice
+  twin.apply(opened('2026-10-18T00:00:01.000Z'))
+  assert.equal(twin.getEntity(course).derived.sectionDemand.addedSeatsByTerm['2027-spring'], 20)
+
+  twin.apply(createEvent({ type: 'scenario.reset', at: '2026-10-19T00:00:00.000Z' }))
+  assert.deepEqual(twin.getEntity(course).derived.sectionDemand.addedSeatsByTerm, {})
+})
+
+test('sections opened for a course the catalog does not know are ignored', () => {
+  const twin = createInstitutionTwin({ seed: buildDemoTwinSeed() })
+  twin.apply(createEvent({
+    type: 'scheduling.sections_opened', entityRefs: [{ type: 'course', id: 'ART-100' }],
+    payload: { courseId: 'ART-100', termId: '2027-spring', sections: [{ id: 'ART-100-N1', capacity: 10 }] },
+  }))
+  assert.equal(twin.projection('sectionDemand').courses['ART-100'], undefined)
+})
+
 test('demand for a course the catalog does not know is still counted, with unknown supply', () => {
   const twin = createInstitutionTwin({ seed: buildDemoTwinSeed() })
   twin.apply(createEvent({ type: 'registration.submitted', entityRefs: [{ type: 'student', id: 'enrollee' }], payload: { courses: ['ART-100'] } }))

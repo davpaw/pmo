@@ -1,5 +1,6 @@
 import { createAcademicPlan } from '@highered/catalog'
 import { DEMO_CATALOG } from '@highered/institution-twin'
+import { buildDemoCohort, createCalibration } from '@highered/simulation'
 
 /**
  * Stand-ins for the systems of record the agents read from. Each is a plain
@@ -28,11 +29,14 @@ const DEMO_TUITION = {
 /**
  * @param {{ twin: object, now?: () => string, balances?: Record<string, number> }} options
  */
-export const createDemoServices = ({ twin, now = () => new Date().toISOString(), balances = {} } = {}) => {
+export const createDemoServices = ({ twin, now = () => new Date().toISOString(), balances = {}, cohort = buildDemoCohort(), calibration = createCalibration() } = {}) => {
   const plans = new Map(DEMO_CATALOG.academicPlans.map((plan) => [plan.programId, createAcademicPlan({ ...plan, catalogReleaseId: '2026-27' })]))
   return {
     twin,
     now,
+    // the cohort the capacity watch measures; a fixture until a real roster feeds it
+    cohort: () => cohort.map((student) => ({ ...student, remainingCourseIds: [...student.remainingCourseIds] })),
+    calibration,
     records: {
       attempts: (studentId) => (DEMO_ATTEMPTS[studentId] || []).map((attempt) => ({ ...attempt })),
     },

@@ -17,7 +17,8 @@
     "@highered/aid-eligibility": "file:../aid-eligibility",
     "@highered/catalog": "file:../catalog",
     "@highered/flow-designer": "file:../flow-designer",
-    "@highered/institution-twin": "file:../institution-twin"
+    "@highered/institution-twin": "file:../institution-twin",
+    "@highered/simulation": "file:../simulation"
   },
   "devDependencies": {
     "@highered/demo-state": "file:../demo-state",

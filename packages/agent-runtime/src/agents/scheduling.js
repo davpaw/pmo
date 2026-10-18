@@ -51,5 +51,31 @@ export const schedulingAgent = defineAgent({
         rationale: pressured.length ? `Seats are tight or full for ${pressured.map((course) => course.courseId).join(', ')}.` : '',
       }
     },
+
+    /**
+     * Ask for more sections of one course in one term. The request goes to the
+     * optimizer's planning input and the registrar; nothing is opened here.
+     */
+    'open-sections': async (ctx, { courseId, termId, sectionsToOpen, seatsPerSection = null, studentsBlocked = null }) => {
+      if (!courseId || !termId) throw new AgentRuntimeError('ARGS_INVALID', 'courseId and termId are required.')
+      if (!Number.isInteger(sectionsToOpen) || sectionsToOpen < 1) throw new AgentRuntimeError('ARGS_INVALID', 'sectionsToOpen must be a positive whole number.')
+      const course = await ctx.read(COURSE_DETAIL, { courseId })
+      if (!course.known) throw new AgentRuntimeError('COURSE_UNKNOWN', `No course ${courseId}.`)
+      if (course.seats === null) throw new AgentRuntimeError('NOT_SCHEDULED', `${courseId} has no section to open another of.`)
+      ctx.step(PLANNING_INPUT, {
+        courseIds: [courseId],
+        termId,
+        sectionsToOpen,
+        seatsPerSection,
+        studentsBlocked,
+        reason: 'students need this course to finish on time and the seats run out',
+        observed: { seats: course.seats, demand: course.demand, status: course.status },
+      }, { summary: `Open ${sectionsToOpen} more section${sectionsToOpen === 1 ? '' : 's'} of ${courseId} for ${termId}` })
+      return {
+        findings: { courseId, termId, sectionsToOpen, seatsPerSection, studentsBlocked },
+        rationale: `Open ${sectionsToOpen} more section${sectionsToOpen === 1 ? '' : 's'} of ${courseId} for ${termId}${studentsBlocked ? ` to seat ${studentsBlocked} students who would otherwise be turned away` : ''}.`,
+        citations: [twinCitation(`course:${courseId}`, `${courseId} seats and demand (institution twin)`)],
+      }
+    },
   },
 })

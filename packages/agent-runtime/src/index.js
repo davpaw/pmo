@@ -4,15 +4,17 @@ export {
 } from './runtime.js'
 export { runWorkflow, validateWorkflow, workflowHandoffs } from './workflow.js'
 export { proposeFromFragment } from './assemble.js'
-export { projectGraduation, upcomingTerms } from './terms.js'
 export { createDemoServices } from './demo-services.js'
 export {
   DEMO_AGENTS, DEMO_SAP_POLICY, PROGRAM_CHANGE_WORKFLOW,
   advisingAgent, financialAidAgent, registrarAgent, schedulingAgent, studentAccountsAgent, studentSuccessAgent,
 } from './agents/index.js'
 export {
-  PROGRAM_CHANGE_POLICIES, createDemoAgentRuntime, programChangeExecutor, requestProgramChange,
+  PROGRAM_CHANGE_POLICIES, createDemoAgentRuntime, prepareProposal, programChangeExecutor, requestProgramChange,
 } from './reference-slice.js'
+export {
+  CAPACITY_MONITOR, observeCapacityOutcome, requestCapacityReview, sectionsOpenedExecutor,
+} from './capacity-slice.js'
 
 export const agentRuntimePackage = {
   name: '@highered/agent-runtime',

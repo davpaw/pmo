@@ -49,10 +49,10 @@ export const PROGRAM_CHANGE_POLICIES = Object.freeze([
   }),
 ])
 
-/** A runtime with the demo agents and fixtures. */
-export const createDemoAgentRuntime = ({ twin, now, balances, onTrace } = {}) => createAgentRuntime({
+/** A runtime with the demo agents and fixtures. Pass `services` to share them with a simulator. */
+export const createDemoAgentRuntime = ({ twin, now, balances, onTrace, services = createDemoServices({ twin, now, balances }) } = {}) => createAgentRuntime({
   agents: DEMO_AGENTS,
-  services: createDemoServices({ twin, now, balances }),
+  services,
   now,
   onTrace,
 })
@@ -66,6 +66,7 @@ export const createDemoAgentRuntime = ({ twin, now, balances, onTrace } = {}) =>
 export const requestProgramChange = async ({
   runtime, proposals, studentId, toProgramId, deadline, creditsPerTerm = 15,
   utterance = '', channel = 'web', subject = { id: studentId, roles: ['student'] },
+  simulator = null, simulationContext = {},
 }) => {
   const goal = `Switch to ${toProgramId} and graduate by ${deadline}`
   const intent = createIntent({
@@ -82,11 +83,25 @@ export const requestProgramChange = async ({
   const { fragment, trace } = await runtime.run({
     intent, agentId: 'student-success-agent', capability: 'program-change', args: { studentId, toProgramId, deadline, creditsPerTerm },
   })
+  const { proposal, merged } = prepareProposal({ proposals, intent, fragment, simulator, simulationContext })
+  return { intent, proposal, findings: fragment.findings, contributions: merged.contributions, trace }
+}
+
+/**
+ * Draft a proposal from a fragment, check policy, simulate it when a simulator
+ * is given, and put it in front of its approvers when policy asks for that.
+ */
+export const prepareProposal = ({ proposals, intent, fragment, simulator = null, simulationContext = {} }) => {
   const { proposal: draft, merged } = proposeFromFragment({ proposals, intent, fragment })
   proposals.checkPolicy(draft.id)
   let proposal = proposals.get(draft.id)
-  if (proposal.status === 'policy_checked' && proposal.decision.outcome === 'require_approval') proposal = proposals.submitForApproval(draft.id)
-  return { intent, proposal, findings: fragment.findings, contributions: merged.contributions, trace }
+  // simulate before anyone is asked to approve, so the approver reads the projected outcome
+  if (simulator && proposal.status === 'policy_checked') {
+    proposals.simulate(draft.id, simulator.simulate(proposal, simulationContext))
+    proposal = proposals.get(draft.id)
+  }
+  if (['policy_checked', 'simulated'].includes(proposal.status) && proposal.decision.outcome === 'require_approval') proposal = proposals.submitForApproval(draft.id)
+  return { proposal, merged }
 }
 
 /**
