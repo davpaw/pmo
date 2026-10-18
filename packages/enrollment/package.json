@@ -1,0 +1,19 @@
+{
+  "name": "@highered/enrollment",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Enrollment service: offers, funnel and yield scenarios with stated assumptions, backed by the synthetic dataset.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/synthetic-data": "file:../synthetic-data"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false
+}

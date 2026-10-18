@@ -1,0 +1,19 @@
+{
+  "name": "@highered/recruiting",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Recruiting service: prospects, territories, duplicates and consent-aware campaign audiences, backed by the synthetic dataset.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/synthetic-data": "file:../synthetic-data"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false
+}

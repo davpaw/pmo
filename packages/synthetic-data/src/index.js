@@ -1,5 +1,6 @@
 export { PITT_CATALOG, planFor, schoolOfSubject } from './catalog.js'
 export { generateDataset, defaultDataset, DEFAULT_SEED, DEFAULT_AS_OF } from './generate.js'
 export { createServices, SERVICE_IDS } from './services/index.js'
+export { createServiceFacade } from './services/facade.js'
 export { YIELD } from './services/academic-services.js'
 export { SAP_RULE } from './services/student-services.js'

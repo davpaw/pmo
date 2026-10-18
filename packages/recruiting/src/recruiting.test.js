@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createRecruitingService } from './index.js'
+
+const service = createRecruitingService()
+
+test('recruiting answers from the synthetic dataset', () => {
+  const reply = service.answer()
+  assert.match(reply.answer, /prospects are on file/)
+  assert.ok(reply.citations.length > 0)
+})
+
+test('prospect rows carry no names and filter by territory', () => {
+  const rows = service.prospects({ territory: 'Western PA' })
+  assert.ok(rows.length > 0 && rows.every((row) => row.territory === 'Western PA' && !('name' in row)))
+})
+
+test('duplicates are reported and excluded from every audience', () => {
+  const duplicates = service.duplicates()
+  assert.equal(duplicates.length, 14)
+  const duplicateIds = new Set(duplicates.map((row) => row.id))
+  for (const campaign of service.campaigns()) {
+    const audience = service.audience(campaign.id)
+    assert.equal(audience.size, audience.prospectIds.length)
+    assert.ok(audience.prospectIds.every((id) => !duplicateIds.has(id)))
+    assert.equal(audience.matched, audience.size + audience.excludedDuplicates + audience.excludedNoConsent)
+  }
+  assert.equal(service.audience('CMP-0'), null)
+})

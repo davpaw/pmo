@@ -1,0 +1,19 @@
+{
+  "name": "@highered/people",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "People and access service: role assignments, pending approvals and temporary advisor relationships, backed by the synthetic dataset.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/synthetic-data": "file:../synthetic-data"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@highered/safety",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Safety service: incident status and responder follow-up with restricted disclosure; no category or location detail, backed by the synthetic dataset.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/synthetic-data": "file:../synthetic-data"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false
+}

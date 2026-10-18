@@ -1,0 +1,19 @@
+{
+  "name": "@highered/programs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Programs service: curriculum revisions, degree plans and revision impact on students, backed by the synthetic dataset and Pitt catalog slice.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/synthetic-data": "file:../synthetic-data"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false
+}

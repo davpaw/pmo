@@ -104,5 +104,6 @@ echo "Failed to start HigherEd. Check $LOG_FILE"
 if [[ -f "$LOG_FILE" ]]; then
   tail -n 60 "$LOG_FILE"
 fi
+cleanup_pid_tree "$SERVER_PID"
 rm -f "$PID_FILE"
 exit 1

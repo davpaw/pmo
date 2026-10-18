@@ -1,0 +1,19 @@
+{
+  "name": "@highered/admissions",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Admissions service: application queue, completeness, decisions and reader load, backed by the synthetic dataset.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/synthetic-data": "file:../synthetic-data"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false
+}

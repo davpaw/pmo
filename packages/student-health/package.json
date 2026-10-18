@@ -1,0 +1,19 @@
+{
+  "name": "@highered/student-health",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Student health service: intake and immunization status only, with no clinical detail, backed by the synthetic dataset.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/synthetic-data": "file:../synthetic-data"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false
+}
