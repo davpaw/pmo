@@ -41,3 +41,25 @@ test('HTTP adapter publishes the registry and resolves registered service paths 
   assert.equal(answer.body.authorizationTrace.channel, 'accessibility-device')
   assert.equal(handleShowcaseServiceRequest({ pathname: '/v1/not-a-showcase-service' }), null)
 })
+
+test('every showcase service also returns a live answer computed from the Pitt-grounded dataset', () => {
+  for (const service of GW_MCP_WORKSPACE_SERVICE_REGISTRY) {
+    const reply = invokeShowcaseService({ serviceId: service.id, session })
+    assert.equal(reply.status, 200, service.id)
+    assert.ok(reply.body.live.answer && reply.body.live.records.length > 0 && reply.body.live.citations.length > 0, service.id)
+    assert.match(reply.body.live.dataset, /^highered-synthetic-/)
+  }
+})
+
+test('student-level live detail is limited to that student or the presenter', () => {
+  const id = 'registration'
+  const service = GW_MCP_WORKSPACE_SERVICE_REGISTRY.find((item) => item.workspaceId === id)
+  const params = { studentId: 'S1000001' }
+  const presenter = invokeShowcaseService({ serviceId: service.id, session, params })
+  assert.match(presenter.body.live.answer, /credits are registered/)
+  const stranger = { authenticated: true, subjectId: 'S1000002', roles: ['student'], scopes: ['highered:*'] }
+  const denied = invokeShowcaseService({ serviceId: service.id, session: stranger, params })
+  assert.match(denied.body.live.answer, /sections are offered/)
+  const self = invokeShowcaseService({ serviceId: service.id, session: { ...stranger, subjectId: 'S1000001' }, params })
+  assert.match(self.body.live.answer, /credits are registered/)
+})

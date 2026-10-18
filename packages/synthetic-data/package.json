@@ -1,0 +1,13 @@
+{
+  "name": "@highered/synthetic-data",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Seeded synthetic institution grounded in the Pitt course catalog, with one read-only service per GW MCP workspace.",
+  "main": "./src/index.js",
+  "exports": { ".": "./src/index.js" },
+  "scripts": {
+    "test": "node --test src/*.test.js",
+    "build:catalog": "node scripts/build-pitt-slice.mjs"
+  }
+}

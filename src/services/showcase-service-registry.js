@@ -6,6 +6,7 @@
  * so a sales demo cannot accidentally imply access to institutional records.
  */
 
+import { createServices, defaultDataset } from '@highered/synthetic-data'
 import { authorizeGatewayMcpRequest, getGatewayMcpService, GW_MCP_WORKSPACE_SERVICE_REGISTRY } from '../contracts/gw-mcp.js'
 
 export const SHOWCASE_SYNTHETIC_DATASET = 'highered-showcase-synthetic-2026-09-23'
@@ -38,6 +39,24 @@ export const SYNTHETIC_SHOWCASE_FIXTURES = Object.freeze({
 })
 
 const clone = (value) => JSON.parse(JSON.stringify(value))
+
+let liveServices = null
+
+/** Student-level detail is returned only to that student or to the demo presenter. Anyone else gets the aggregate view. */
+const liveParams = (session, params) => {
+  const studentId = String(params.studentId || '')
+  const presenter = (session.roles || []).includes('demo-presenter')
+  return {
+    studentId: studentId && (presenter || session.subjectId === studentId) ? studentId : undefined,
+    applicationId: presenter ? String(params.applicationId || '') || undefined : undefined,
+  }
+}
+
+const liveAnswer = (workspaceId, session, params) => {
+  liveServices ||= createServices(defaultDataset())
+  const reply = liveServices.query(workspaceId, liveParams(session, params))
+  return reply && { dataset: liveServices.dataset.meta.id, ...clone(reply) }
+}
 const statusFor = (code) => code === 'AUTHENTICATION_REQUIRED' ? 401 : code === 'WORKSPACE_UNKNOWN' ? 404 : 403
 
 export const listShowcaseServices = () => GW_MCP_WORKSPACE_SERVICE_REGISTRY.map((service) => ({
@@ -46,7 +65,7 @@ export const listShowcaseServices = () => GW_MCP_WORKSPACE_SERVICE_REGISTRY.map(
   dataset: SHOWCASE_SYNTHETIC_DATASET,
 }))
 
-export const invokeShowcaseService = ({ serviceId = '', session = {}, channel = 'web', question = '', mode = 'answer' } = {}) => {
+export const invokeShowcaseService = ({ serviceId = '', session = {}, channel = 'web', question = '', mode = 'answer', params = {} } = {}) => {
   const service = getGatewayMcpService(serviceId)
   if (!service) {
     return { status: 404, body: { code: 'SERVICE_NOT_REGISTERED', message: 'This service is not published in the GW MCP registry.' } }
@@ -71,6 +90,7 @@ export const invokeShowcaseService = ({ serviceId = '', session = {}, channel = 
       nextAction: fixture.nextAction,
       records: clone(fixture.records),
       citations: clone(fixture.citations),
+      live: liveAnswer(service.workspaceId, session, params),
       authorizationTrace: { allowed: true, operation: authorization.operation, scope: authorization.scope, channel },
       disclaimer: 'Synthetic demonstration data only. This response is not an institutional record, decision, or action.',
     },
@@ -94,5 +114,6 @@ export const handleShowcaseServiceRequest = ({ method = 'GET', pathname = '', qu
     session: context,
     channel: String(query.channel || 'web'),
     question: String(query.question || ''),
+    params: { studentId: query.studentId, applicationId: query.applicationId },
   })
 }
