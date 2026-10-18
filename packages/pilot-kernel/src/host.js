@@ -1,0 +1,194 @@
+import { ROLE_DIRECTORY } from './roles.js'
+import { platformPart } from './platform.js'
+import { appendEntry } from './ledger.js'
+import { THEME_IDS } from './themes.js'
+
+const MAX_UTTERANCE = 280
+const RATE_LIMIT = { count: 8, windowMs: 10_000 }
+const CORE_KEYS = Object.freeze(['role', 'route', 'drawer', 'theme', 'answer', 'flash'])
+const CORE_ACTIONS = Object.freeze(['getState', 'subscribe', 'setRole', 'navigate', 'setTheme', 'openDrawer', 'closeDrawer', 'dismissAnswer', 'dismissFlash', 'ask', 'reset', 'interpret', 'can', 'meta'])
+
+const resolveParts = (modules) => {
+  const ordered = []
+  const seen = new Map()
+  const visit = (part) => {
+    if (seen.has(part.id)) {
+      if (seen.get(part.id) !== part) throw new Error(`Two different parts share the id ${part.id}`)
+      return
+    }
+    seen.set(part.id, part)
+    for (const required of part.requires) visit(required)
+    ordered.push(part)
+  }
+  visit(platformPart)
+  modules.forEach(visit)
+  return ordered
+}
+
+const mergeUnique = (label, parts, pick) => {
+  const merged = {}
+  for (const part of parts) {
+    for (const [key, value] of Object.entries(pick(part) || {})) {
+      if (key in merged) throw new Error(`${label} ${key} is declared by two parts (${part.id} and another)`)
+      merged[key] = value
+    }
+  }
+  return merged
+}
+
+/**
+ * Composes parts into one store. Hosts are how a module runs alone (one
+ * module plus the domains it needs) and how the pilot runs all of them.
+ * A clash in state keys, actions, drawer topics or bindings throws, so two
+ * modules can never silently overwrite each other.
+ */
+export const createHost = ({ modules, clock = () => new Date(), theme = 'daylight', role, tour } = {}) => {
+  if (!modules?.length) throw new Error('A host needs at least one module')
+  const roleModules = modules.filter((module) => module.role)
+  if (!roleModules.length) throw new Error('A host needs at least one module with a role')
+  const byRole = new Map()
+  for (const module of roleModules) {
+    if (byRole.has(module.role.id)) throw new Error(`Two modules claim the role ${module.role.id}`)
+    byRole.set(module.role.id, module)
+  }
+
+  const parts = resolveParts(modules)
+  const errors = mergeUnique('Error code', parts, (part) => part.errors)
+  const ledgerSeed = parts.flatMap((part) => part.ledgerSeed || []).sort((a, b) => b.ago - a.ago)
+  const initialRole = role && byRole.has(role) ? role : roleModules[0].role.id
+  const themeId = THEME_IDS.includes(theme) ? theme : 'daylight'
+
+  let seq = 0
+  let state
+  let asks = []
+  const listeners = new Set()
+  const services = {}
+
+  const moduleFor = () => byRole.get(state.role)
+  const nowIso = () => clock().toISOString()
+  const emit = () => listeners.forEach((listener) => listener(state))
+  const set = (patch) => { state = { ...state, ...patch }; emit() }
+  const newId = (prefix) => `${prefix}-${++seq}`
+  const flash = (text, tone = 'ok') => ({ flash: { text, tone, id: newId('flash') } })
+  const fail = (code, patch = {}) => { set(patch); return { ok: false, code } }
+  const refuse = (code) => fail(code, flash(`${errors[code].title}. ${errors[code].message}`, 'warn'))
+  const actorFor = (id) => `${ROLE_DIRECTORY[id]?.person || id} (${ROLE_DIRECTORY[id]?.label || id})`
+
+  const ctx = {
+    clock, nowIso, newId, set, flash, fail, refuse, errors, ledgerSeed, services,
+    get: () => state,
+    role: () => state.role,
+    routes: () => moduleFor().routes,
+    can: (capability) => (moduleFor().grants || []).includes(capability),
+    degraded: () => state.platform?.mode === 'degraded',
+    denied: () => ({ ok: false, code: 'POLICY_DENIED' }),
+    paused: () => refuse('LEDGER_INTEGRITY'),
+    reasonOf: (value) => String(value ?? '').trim().slice(0, 500),
+    actorFor,
+    actor: () => actorFor(state.role),
+    record: (action, subject, summary, extra = {}) => ({
+      ledger: appendEntry(state.ledger, { at: nowIso(), actor: extra.actor || actorFor(state.role), action, subject, summary, restricted: extra.restricted }),
+    }),
+  }
+
+  const freshState = () => {
+    const core = { role: initialRole, route: byRole.get(initialRole).role.landing, drawer: null, theme: state?.theme ?? themeId, answer: null, flash: null }
+    const slices = parts.map((part) => (part.state ? part.state(ctx) : {}))
+    const merged = { ...core }
+    parts.forEach((part, index) => {
+      for (const [key, value] of Object.entries(slices[index])) {
+        if (key in merged) throw new Error(`State key ${key} is declared by two parts (${part.id} and ${CORE_KEYS.includes(key) ? 'the kernel' : 'another'})`)
+        merged[key] = value
+      }
+    })
+    return merged
+  }
+
+  state = freshState()
+  parts.forEach((part) => { if (part.service) services[part.id] = part.service(ctx) })
+  const partActions = mergeUnique('Action', parts, (part) => (part.actions ? part.actions(ctx) : {}))
+  for (const name of Object.keys(partActions)) {
+    if (CORE_ACTIONS.includes(name)) throw new Error(`Action ${name} clashes with a kernel action`)
+  }
+
+  const drawers = mergeUnique('Drawer topic', parts, (part) => part.drawers)
+  const bindings = {
+    click: mergeUnique('Click binding', parts, (part) => part.bindings.click),
+    change: mergeUnique('Change binding', parts, (part) => part.bindings.change),
+    submit: mergeUnique('Form binding', parts, (part) => part.bindings.submit),
+    keyAttrs: [...new Set(parts.flatMap((part) => part.bindings.keyAttrs || []))],
+  }
+
+  const meta = Object.freeze({
+    roles: Object.freeze(roleModules.map((module) => module.role)),
+    routes: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.routes]))),
+    views: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.views]))),
+    placeholders: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.assistant?.placeholder || 'Ask a question']))),
+    grants: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.grants || []]))),
+    answerExtras: Object.freeze(Object.fromEntries(roleModules.filter((module) => module.answerExtras).map((module) => [module.role.id, module.answerExtras]))),
+    drawers: Object.freeze(drawers),
+    errors: Object.freeze(errors),
+    bindings,
+    tour: Object.freeze(tour || roleModules.flatMap((module) => module.tour || [])),
+  })
+
+  const actions = {
+    getState: () => state,
+    subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener) },
+    meta,
+    can: (capability, id = state.role) => (byRole.get(id)?.grants || []).includes(capability),
+    interpret: (text, id = state.role) => byRole.get(id)?.assistant?.interpret?.(text) ?? 'unknown',
+
+    setRole(id) {
+      const module = byRole.get(id)
+      if (!module) return { ok: false, code: 'UNKNOWN_ROLE' }
+      const reset = parts.reduce((patch, part) => ({ ...patch, ...(part.onRoleChange ? part.onRoleChange(ctx) : {}) }), {})
+      set({ ...reset, role: id, route: module.role.landing, drawer: null, answer: null, flash: null })
+      return { ok: true }
+    },
+
+    navigate(route) {
+      if (!moduleFor().routes.some((item) => item.id === route)) return { ok: false, code: 'UNKNOWN_ROUTE' }
+      set({ route, drawer: null })
+      return { ok: true }
+    },
+
+    setTheme(id) {
+      if (!THEME_IDS.includes(id)) return { ok: false, code: 'UNKNOWN_THEME' }
+      set({ theme: id })
+      return { ok: true }
+    },
+
+    openDrawer(topic, ref = null) { set({ drawer: { topic, ref } }) },
+    closeDrawer() { set({ drawer: null }) },
+    dismissAnswer() { set({ answer: null }) },
+    dismissFlash() { set({ flash: null }) },
+
+    ask(text) {
+      const utterance = String(text ?? '').trim().slice(0, MAX_UTTERANCE)
+      if (!utterance) return { ok: false, code: 'EMPTY' }
+      const nowMs = clock().getTime()
+      asks = asks.filter((at) => nowMs - at < RATE_LIMIT.windowMs)
+      if (asks.length >= RATE_LIMIT.count) {
+        return fail('RATE_LIMITED', { answer: { kind: 'blocked', utterance, code: 'RATE_LIMITED', missing: [], scopesUsed: [], at: nowIso() } })
+      }
+      asks.push(nowMs)
+      const assistant = moduleFor().assistant
+      if (!assistant?.ask) {
+        set({ answer: { kind: 'info', utterance, title: 'Try a screen', lines: ['Use the navigation to open a screen.'], scopesUsed: [], at: nowIso() } })
+        return { ok: true }
+      }
+      const result = assistant.ask(ctx, utterance)
+      set(result.patch)
+      return { ok: result.ok !== false, code: result.code }
+    },
+
+    reset() {
+      asks = []
+      state = freshState()
+      emit()
+    },
+  }
+
+  return Object.assign(actions, partActions)
+}

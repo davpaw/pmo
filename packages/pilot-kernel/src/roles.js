@@ -1,0 +1,28 @@
+/**
+ * The shared directory of people and roles. In production this comes from the
+ * identity provider; in the pilot it is a fixture every module can read so a
+ * proposal can name the person who must decide it without importing that
+ * person's module.
+ */
+export const ROLE_DIRECTORY = Object.freeze({
+  student: Object.freeze({ id: 'student', label: 'Student', person: 'Alex Rivera', title: 'Biology B.S. · Fall 2026' }),
+  advisor: Object.freeze({ id: 'advisor', label: 'Advisor', person: 'Dana Whitfield', title: 'Academic advisor' }),
+  policy: Object.freeze({ id: 'policy', label: 'Policy author', person: 'Priya Raman', title: 'Policy author' }),
+  registrar: Object.freeze({ id: 'registrar', label: 'Registrar', person: 'Marcus Oyelaran', title: 'Registrar and policy reviewer' }),
+  auditor: Object.freeze({ id: 'auditor', label: 'Auditor', person: 'Hana Kobayashi', title: 'Internal auditor' }),
+  admin: Object.freeze({ id: 'admin', label: 'Operations', person: 'Sam Okafor', title: 'Institution administrator' }),
+  executive: Object.freeze({ id: 'executive', label: 'Executive', person: 'Elena Brooks', title: 'Provost' }),
+  applicant: Object.freeze({ id: 'applicant', label: 'Applicant', person: 'Jamie Okoye', title: 'Applying to Biology B.S. · Spring 2027' }),
+  admissions: Object.freeze({ id: 'admissions', label: 'Admissions', person: 'Rosa Delgado', title: 'Admissions reviewer' }),
+  aid: Object.freeze({ id: 'aid', label: 'Financial aid', person: 'Tomas Whitaker', title: 'Financial aid officer' }),
+})
+
+/** A role record for a module: the directory entry plus the route it opens on. */
+export const roleOf = (id, landing) => {
+  const entry = ROLE_DIRECTORY[id]
+  if (!entry) throw new Error(`Unknown role: ${id}`)
+  return Object.freeze({ ...entry, landing })
+}
+
+export const roleLabel = (id) => ROLE_DIRECTORY[id]?.label || id
+export const personOf = (id) => ROLE_DIRECTORY[id]?.person || id

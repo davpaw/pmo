@@ -1,0 +1,94 @@
+import { html } from '@highered/shared-ui'
+import { defineModule, roleOf } from '@highered/pilot-kernel'
+import { consentChip, fieldChips, minimizationFor, requestsPart, scopeLabel } from '@highered/pilot-requests'
+import { SCHEDULE_OPTIONS } from './data.js'
+import { nextMoveFor, studentAssistant } from './logic.js'
+import { renderHome, renderRequests, renderSchedule, renderTrust } from './views.js'
+import { renderMoney, renderProgress } from './views-money.js'
+
+export * from './data.js'
+export { REQUIRED_SCOPES, answerFor, interpret, nextMoveFor } from './logic.js'
+export { billBalance, progressTotals } from './views-money.js'
+
+export const STUDENT_ROUTES = Object.freeze([
+  { id: 'home', label: 'Home', icon: '⌂' },
+  { id: 'schedule', label: 'Schedule', icon: '▦' },
+  { id: 'requests', label: 'Requests', icon: '⇄' },
+  { id: 'progress', label: 'Degree progress', icon: '◔' },
+  { id: 'money', label: 'Money', icon: '$' },
+  { id: 'trust', label: 'Privacy', icon: '◐' },
+])
+
+/** Buttons the student sees on an answer: open the request, turn on a missing permission, see what was sent. */
+const answerExtras = (state, answer) => {
+  if (answer.kind === 'blocked') {
+    return (answer.missing || []).map((scope) => html`<button type="button" class="btn btn--primary" data-action="grant-and-ask" data-scope="${scope}" data-text="${answer.utterance}">Turn on ${scopeLabel(scope)} and ask again</button>`)
+  }
+  return html`${answer.proposalId && html`<button type="button" class="btn btn--primary" data-action="navigate" data-route="requests">View request</button>`}
+    ${consentChip(answer.scopesUsed)}
+    <button type="button" class="btn btn--quiet" data-action="open-drawer" data-topic="answer">What did the assistant see?</button>`
+}
+
+const drawers = {
+  'next-move': (state) => {
+    const move = nextMoveFor(state)
+    return {
+      title: 'Why this is first',
+      body: html`<ol>${move.why.map((line) => html`<li>${line}</li>`)}</ol>
+        <h3>Data used</h3>${consentChip(move.scopes)}
+        <p class="muted">Turn a permission off in Privacy and this ranking changes to match.</p>`,
+    }
+  },
+  answer: (state) => {
+    const ai = state.lastAI || { question: '', ...minimizationFor([]) }
+    return {
+      title: 'What the assistant saw',
+      body: html`<p>${ai.question ? `Question: “${ai.question}”` : 'Nothing has been asked yet.'}</p>
+        <h3>Sent</h3><div class="chips">${fieldChips(ai.sent, 'ok')}</div>
+        <h3>Held back</h3><div class="chips">${fieldChips(ai.withheld, 'neutral')}</div>`,
+    }
+  },
+}
+
+/**
+ * Student module: the home page, schedule, requests, degree progress, money and
+ * privacy. It asks the requests domain to route anything that needs approval,
+ * and never imports another role.
+ */
+export const studentModule = defineModule({
+  id: 'student',
+  requires: [requestsPart],
+  role: roleOf('student', 'home'),
+  routes: STUDENT_ROUTES,
+  views: { home: renderHome, schedule: renderSchedule, requests: renderRequests, progress: renderProgress, money: renderMoney, trust: renderTrust },
+  grants: [],
+  assistant: studentAssistant,
+  answerExtras,
+  drawers,
+  state: () => ({ selectedOption: null, lastAI: null }),
+  actions: (ctx) => ({
+    chooseOption(id) {
+      const option = SCHEDULE_OPTIONS.find((item) => item.id === id)
+      if (!option) return { ok: false, code: 'UNKNOWN_OPTION' }
+      ctx.set({ selectedOption: id, ...ctx.flash(`Option ${id} saved. You confirm it when registration opens.`) })
+      return { ok: true }
+    },
+  }),
+  bindings: {
+    click: {
+      'choose-option': (store, el) => store.chooseOption(el.dataset.option),
+      withdraw: (store, el) => store.withdrawRequest(el.dataset.id),
+      'toggle-consent': (store, el) => store.toggleConsent(el.dataset.scope),
+      'grant-and-ask': (store, el) => {
+        if (!store.getState().consent[el.dataset.scope]) store.toggleConsent(el.dataset.scope)
+        store.ask(el.dataset.text)
+      },
+    },
+  },
+  tour: [
+    'Ask “Switch me to computer science and graduate by May 2029”. A request is drafted for your advisor.',
+    'Open Requests to see the plan, the effect and who decides.',
+    'Open Privacy. Turn off Guidance, then ask “What should I do next?” to see the generic answer.',
+    'Ask “What do I owe?” with Financial off and use the button to turn it on.',
+  ],
+})

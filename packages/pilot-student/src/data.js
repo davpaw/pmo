@@ -1,0 +1,111 @@
+/**
+ * Fixture data for the student module: the day, the schedule options, the
+ * money and degree pages, and the questions the assistant offers.
+ */
+
+export const STUDENT = Object.freeze({ id: 'student-1', name: 'Alex Rivera', program: 'Biology B.S.', term: 'Fall 2026' })
+
+export const QUESTIONS = Object.freeze([
+  { text: 'What should I do next?', needs: 'ai-context:guidance' },
+  { text: 'Switch me to computer science and graduate by May 2029', needs: 'ai-context:registration' },
+  { text: 'Where is my request?', needs: 'ai-context:registration' },
+  { text: 'What is left to graduate?', needs: 'ai-context:registration' },
+  { text: 'What do I owe?', needs: 'ai-context:financial' },
+])
+
+export const TODAY = Object.freeze([
+  { time: '10:30', title: 'BIO 210 · Cell Biology', place: 'Hale 114' },
+  { time: '13:00', title: 'Advising check-in', place: 'Virtual' },
+  { time: '15:30', title: 'CHEM 201 · Lab', place: 'Science 2' },
+])
+
+export const SCHEDULE_OPTIONS = Object.freeze([
+  {
+    id: 'A', name: 'Mornings, light Fridays', credits: 15,
+    courses: [
+      { code: 'BIO 310', title: 'Genetics', time: 'MWF 9:00' },
+      { code: 'CHEM 202', title: 'Organic Chemistry II', time: 'TR 9:30' },
+      { code: 'MATH 220', title: 'Statistics', time: 'MWF 10:00' },
+      { code: 'ENG 150', title: 'Scientific Writing', time: 'TR 11:00' },
+    ],
+    met: ['Hard: no class after 5pm', 'Hard: 12–18 credits', 'Soft: nothing before 9am'],
+    tradeoffs: ['Soft: Friday off (not met)'],
+    trace: [
+      { rule: 'All prerequisites complete', outcome: 'pass' },
+      { rule: 'No time conflicts', outcome: 'pass' },
+      { rule: 'Seats available in every section', outcome: 'pass' },
+    ],
+  },
+  {
+    id: 'B', name: 'Fridays free', credits: 14,
+    courses: [
+      { code: 'BIO 310', title: 'Genetics', time: 'MTR 11:00' },
+      { code: 'CHEM 202', title: 'Organic Chemistry II', time: 'TR 13:00' },
+      { code: 'MATH 220', title: 'Statistics', time: 'MTR 14:00' },
+      { code: 'ART 110', title: 'Drawing', time: 'MT 15:30' },
+    ],
+    met: ['Hard: no class after 5pm', 'Hard: 12–18 credits', 'Soft: Friday off'],
+    tradeoffs: ['Soft: nothing before 9am (met)', 'Soft: 2 afternoon labs'],
+    trace: [
+      { rule: 'All prerequisites complete', outcome: 'pass' },
+      { rule: 'No time conflicts', outcome: 'pass' },
+      { rule: 'Seats available in every section', outcome: 'info', note: 'ART 110 has 2 seats left' },
+    ],
+  },
+  {
+    id: 'C', name: 'Fastest to graduate', credits: 18,
+    courses: [
+      { code: 'BIO 310', title: 'Genetics', time: 'MWF 9:00' },
+      { code: 'BIO 330', title: 'Ecology', time: 'TR 9:30' },
+      { code: 'CHEM 202', title: 'Organic Chemistry II', time: 'TR 13:00' },
+      { code: 'MATH 220', title: 'Statistics', time: 'MWF 10:00' },
+      { code: 'PHYS 150', title: 'Physics for Life Sciences', time: 'MWF 13:00' },
+    ],
+    met: ['Hard: 12–18 credits', 'Soft: finishes May 2028'],
+    tradeoffs: ['Soft: Friday off (not met)', 'Heavy load: 18 credits'],
+    trace: [
+      { rule: 'All prerequisites complete', outcome: 'pass' },
+      { rule: 'No time conflicts', outcome: 'pass' },
+      { rule: 'Credit overload (18) needs no approval at your standing', outcome: 'info' },
+    ],
+  },
+])
+
+
+
+export const FINANCE = Object.freeze({ balance: '$1,240', due: 'Oct 30', aid: '$3,100 aid disbursed this term' })
+export const DEGREE = Object.freeze({ remaining: '5 courses · 17 credits', finish: 'May 2028 on your current program' })
+
+/** Itemised bill behind FINANCE: charges minus aid and payments equals the balance. */
+export const BILL = Object.freeze({
+  charges: Object.freeze([
+    { label: 'Tuition, 15 credits', amount: 9200 },
+    { label: 'Student fees', amount: 640 },
+    { label: 'Dining plan, Fall', amount: 1800 },
+  ]),
+  credits: Object.freeze([
+    { label: 'Federal grant', amount: 3100, kind: 'aid' },
+    { label: 'Institutional scholarship', amount: 4800, kind: 'aid' },
+    { label: 'Payment received Sep 12', amount: 2500, kind: 'payment' },
+  ]),
+  dueDate: 'Oct 30',
+  late: 'A late fee of $50 applies after this date. A payment plan splits the balance into 3 parts.',
+})
+
+/** Degree requirements behind DEGREE. Remaining courses add up to the same 17 credits. */
+export const DEGREE_PROGRESS = Object.freeze({
+  groups: Object.freeze([
+    { label: 'Major core', done: 28, total: 40 },
+    { label: 'Quantitative', done: 3, total: 6 },
+    { label: 'Writing', done: 2, total: 4 },
+    { label: 'General education', done: 24, total: 24 },
+    { label: 'Electives', done: 18, total: 18 },
+  ]),
+  remaining: Object.freeze([
+    { code: 'BIO 310', title: 'Genetics', credits: 4, group: 'Major core', offered: 'Fall and Spring' },
+    { code: 'BIO 330', title: 'Ecology', credits: 4, group: 'Major core', offered: 'Fall only' },
+    { code: 'CHEM 202', title: 'Organic Chemistry II', credits: 4, group: 'Major core', offered: 'Fall and Spring' },
+    { code: 'MATH 220', title: 'Statistics', credits: 3, group: 'Quantitative', offered: 'Every term' },
+    { code: 'ENG 150', title: 'Scientific Writing', credits: 2, group: 'Writing', offered: 'Every term' },
+  ]),
+})

@@ -1,0 +1,171 @@
+import './style.css'
+import { GLOBAL_THEME_IDS, GLOBAL_THEME_STORAGE_KEY, readGlobalTheme } from '@highered/shared-personalization'
+import { toHtml } from '@highered/shared-ui'
+import { createHost } from './host.js'
+import { renderApp } from './shell.js'
+
+const BASE_KEY_ATTRS = ['action', 'scope', 'option', 'id', 'route', 'role', 'text', 'topic', 'ref', 'field', 'item', 'mode', 'step', 'channel']
+const toAttr = (key) => key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)
+
+/**
+ * Mounts a store into the page. Every click, change and form submit goes
+ * through delegation, so a re-render never loses a handler. The kernel only
+ * knows a few shell actions; each module and domain adds the handlers for the
+ * controls its own views draw (see `bindings` on a part).
+ */
+export const mountHost = ({ root, store }) => {
+  const { meta } = store
+  const keyAttrs = [...new Set([...BASE_KEY_ATTRS, ...meta.bindings.keyAttrs])]
+
+  /** A selector that finds the same control again after the DOM is rebuilt. */
+  const selectorFor = (el) => {
+    if (!el?.dataset?.action) return el?.id ? `#${CSS.escape(el.id)}` : null
+    return `[data-action="${CSS.escape(el.dataset.action)}"]${keyAttrs.filter((key) => key !== 'action' && el.dataset[key] !== undefined)
+      .map((key) => `[data-${toAttr(key)}="${CSS.escape(el.dataset[key])}"]`).join('')}`
+  }
+
+  let focusAfter = null
+  let focusMainIfLost = false
+  let drawerOpener = null
+  let lastView = ''
+  let clearIntent = false
+  let drawerWasOpen = false
+  const ui = { focusMain: () => { focusMainIfLost = true }, focusAfter: (selector) => { focusAfter = selector } }
+
+  /** Typed text survives a re-render, so a toast or a status change never wipes a half-written reason. */
+  const readDrafts = () => Object.fromEntries([...root.querySelectorAll('textarea[id]')].map((el) => [el.id, el.value]))
+
+  const render = () => {
+    const state = store.getState()
+    const active = document.activeElement
+    const activeSelector = focusAfter || (root.contains(active) ? selectorFor(active) : null)
+    const intentValue = clearIntent ? '' : root.querySelector('#intent-input')?.value || ''
+    const drafts = readDrafts()
+    const caret = active?.id === 'intent-input' ? active.selectionStart : null
+    const fallback = focusMainIfLost
+    focusAfter = null
+    focusMainIfLost = false
+    clearIntent = false
+
+    document.documentElement.setAttribute('data-theme', state.theme)
+    root.innerHTML = toHtml(renderApp(state, meta))
+
+    const intent = root.querySelector('#intent-input')
+    if (intent) intent.value = intentValue
+    for (const [id, value] of Object.entries(drafts)) {
+      const field = root.querySelector(`#${CSS.escape(id)}`)
+      if (field) field.value = value
+    }
+
+    const drawerOpen = Boolean(state.drawer)
+    if (drawerOpen && !drawerWasOpen) {
+      root.querySelector('#drawer-close')?.focus()
+    } else if (activeSelector) {
+      const target = root.querySelector(activeSelector)
+      if (target) {
+        target.focus({ preventScroll: true })
+        if (caret !== null && target.id === 'intent-input') target.setSelectionRange(caret, caret)
+      } else if (fallback) {
+        root.querySelector('#main')?.focus({ preventScroll: true })
+      }
+    } else if (fallback) {
+      root.querySelector('#main')?.focus({ preventScroll: true })
+    }
+
+    drawerWasOpen = drawerOpen
+
+    const view = `${state.role}/${state.route}`
+    if (view !== lastView) {
+      if (lastView) {
+        window.scrollTo(0, 0)
+        root.querySelector('#main')?.focus({ preventScroll: true })
+      }
+      lastView = view
+      const desired = `#/${view}`
+      if (location.hash !== desired) history.pushState(null, '', desired)
+    }
+  }
+
+  const applyHash = () => {
+    const [role, route] = location.hash.replace(/^#\/?/, '').split('/')
+    if (!meta.routes[role]) return
+    if (store.getState().role !== role) store.setRole(role)
+    if (route && meta.routes[role].some((item) => item.id === route) && store.getState().route !== route) store.navigate(route)
+  }
+
+  /** The theme choice is shared with the other surfaces through the same storage key. */
+  const chooseTheme = (id) => {
+    if (!store.setTheme(id).ok) return
+    try {
+      if (GLOBAL_THEME_IDS.includes(id)) localStorage.setItem(GLOBAL_THEME_STORAGE_KEY, id)
+      else localStorage.removeItem(GLOBAL_THEME_STORAGE_KEY)
+    } catch {
+      // Storage can be blocked. The theme still applies for this session.
+    }
+  }
+
+  const shellClicks = {
+    navigate: (s, el) => s.navigate(el.dataset.route),
+    'ask-preset': (s, el) => s.ask(el.dataset.text),
+    'dismiss-answer': (s) => s.dismissAnswer(),
+    'open-drawer': (s, el) => { drawerOpener = selectorFor(el); s.openDrawer(el.dataset.topic, el.dataset.ref || null) },
+    'close-drawer': (s) => { focusAfter = drawerOpener; s.closeDrawer() },
+    'verify-ledger': (s) => s.verifyLedger(),
+    'inject-fault': (s) => { focusMainIfLost = true; s.injectFault() },
+    reset: (s) => { lastView = ''; s.reset() },
+  }
+  const clicks = { ...shellClicks, ...meta.bindings.click }
+  const changes = { role: (s, el) => s.setRole(el.value), theme: (s, el) => chooseTheme(el.value), ...meta.bindings.change }
+  const submits = meta.bindings.submit
+
+  root.addEventListener('click', (event) => {
+    const el = event.target.closest('[data-action]')
+    if (!el || !root.contains(el)) return
+    clicks[el.dataset.action]?.(store, el, ui)
+  })
+
+  root.addEventListener('change', (event) => {
+    const el = event.target.closest('[data-change]')
+    if (!el) return
+    changes[el.dataset.change]?.(store, el, ui)
+  })
+
+  root.addEventListener('submit', (event) => {
+    const form = event.target.closest('form[data-form]')
+    if (!form) return
+    event.preventDefault()
+    const kind = form.dataset.form
+    if (kind === 'ask') {
+      const text = form.elements.utterance.value
+      clearIntent = text.trim().length > 0
+      store.ask(text)
+      return
+    }
+    focusAfter = form.id ? `#${CSS.escape(form.id)}` : null
+    focusMainIfLost = true
+    submits[kind]?.(store, form, event, ui)
+  })
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && store.getState().drawer) {
+      focusAfter = drawerOpener
+      store.closeDrawer()
+    }
+  })
+
+  window.addEventListener('storage', (event) => {
+    if (event.key === GLOBAL_THEME_STORAGE_KEY) store.setTheme(readGlobalTheme() || 'daylight')
+  })
+
+  store.subscribe(render)
+  window.addEventListener('popstate', applyHash)
+  applyHash()
+  render()
+}
+
+/** Runs a set of modules in the page: one module alone, or the whole pilot. */
+export const bootstrap = ({ modules, tour, root = document.querySelector('#app') }) => {
+  const store = createHost({ modules, tour, theme: readGlobalTheme() || 'daylight' })
+  mountHost({ root, store })
+  return store
+}

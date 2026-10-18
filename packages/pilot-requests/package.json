@@ -1,0 +1,20 @@
+{
+  "name": "@highered/pilot-requests",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pilot domain: requests that need a person to approve, consent choices, and the record-access log. Used by the student, advisor, registrar and executive modules. Imports only the kernel.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/pilot-kernel": "file:../pilot-kernel",
+    "@highered/shared-ui": "file:../shared-ui"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false
+}

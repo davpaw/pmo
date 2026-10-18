@@ -1,0 +1,36 @@
+/**
+ * A part is the unit of composition. A role module is a part that also owns a
+ * role: its routes, views, grants and assistant. A domain is a part with no
+ * role: shared state, rules and views that several modules use.
+ *
+ * Part shape (every field optional except `id`):
+ *   requires    ids of the domain parts this one needs; supplied as objects
+ *   errors      { CODE: { title, message, action } } merged into the host
+ *   state       (ctx) => slice of state this part owns
+ *   service     (ctx) => helpers other parts can call as ctx.services[id]
+ *   actions     (ctx) => { name: fn } added to the store API
+ *   onRoleChange (ctx) => patch applied when the role changes
+ *   ledgerSeed  [{ ago, actor, action, subject, summary }] history for a fresh ledger
+ *   drawers     { topic: (state, drawer) => ({ title, body }) }
+ *   bindings    { click, change, submit, keyAttrs } event handlers for this part's views
+ *   role, routes, views, grants, assistant, answerExtras, tour   module-only fields
+ */
+export const definePart = (part) => {
+  if (!part || typeof part.id !== 'string' || !part.id) throw new Error('A part needs an id')
+  const frozen = { requires: [], errors: {}, bindings: {}, ...part }
+  if (frozen.role) {
+    const { role, routes = [], views = {} } = frozen
+    if (!routes.length) throw new Error(`Module ${frozen.id} needs at least one route`)
+    if (!routes.some((route) => route.id === role.landing)) throw new Error(`Module ${frozen.id} lands on a route it does not have: ${role.landing}`)
+    for (const route of routes) {
+      if (typeof views[route.id] !== 'function') throw new Error(`Module ${frozen.id} has no view for route ${route.id}`)
+    }
+  }
+  return Object.freeze(frozen)
+}
+
+/** A role module. Same as a part, but it must name a role. */
+export const defineModule = (module) => {
+  if (!module?.role?.id) throw new Error('A module needs a role')
+  return definePart(module)
+}

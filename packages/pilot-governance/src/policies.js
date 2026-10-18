@@ -1,0 +1,146 @@
+/**
+ * Pure fixtures and rules for the policy studio: the policies in force, the
+ * replay of a change on past cases, safeguard checks, and how many reviewers a
+ * change needs. Deterministic and free of I/O. The vocabulary (guard policy,
+ * two reviewers for a looser change) mirrors `packages/platform-server`.
+ */
+
+/** A repeatable pseudo-random list, so a replay never changes between renders. */
+const history = (seed, count, min, max) => {
+  let state = seed
+  return Array.from({ length: count }, () => {
+    state = (Math.imul(state, 1103515245) + 12345) >>> 0
+    return min + (state >>> 8) % (max - min + 1)
+  })
+}
+
+/**
+ * Every policy flags a past case when `value > param`. Raising the number lets
+ * more cases through, so it is a looser change; lowering it is stricter.
+ *
+ * `authority` and `objective` say where a rule gets its force and what it
+ * protects. `guardrail` is a hard limit no draft may cross: `mustFlagAbove`
+ * means every value above it is always flagged, `mustNotFlagAtOrBelow` means
+ * every value at or below it never is. `dependents` lists what has to be
+ * re-checked when the rule changes; `openCases` are unfinished cases.
+ */
+export const POLICIES = Object.freeze([
+  {
+    id: 'pol-overload', name: 'Credit overload review', guard: false, version: 3,
+    summary: 'A load above the limit needs advisor approval.',
+    authority: 'institution', objective: 'Protect students from loads they are unlikely to finish.',
+    guardrail: { title: 'A load above 21 credits is always held for review', mustFlagAbove: 21 },
+    dependents: {
+      workUnits: ['Credit overload request'], roles: ['Advisor'], policies: [],
+      artifacts: [{ type: 'Notice', title: 'Held-for-review message to the student' }, { type: 'Queue', title: 'Advisor review queue' }],
+    },
+    openCases: [19],
+    param: { label: 'Credit limit before review', unit: 'credits', value: 18, min: 15, max: 24 },
+    flagged: 'requests held for review', cases: history(7, 60, 12, 22), caseNoun: 'past load requests',
+  },
+  {
+    id: 'pol-transfer', name: 'Transfer credit review', guard: true, version: 2,
+    summary: 'Transfers above the limit need review. Guard policy: every change needs two reviewers.',
+    authority: 'institution', objective: 'Keep degree credit from entering the record unreviewed.',
+    guardrail: null,
+    dependents: {
+      workUnits: ['Transfer credit evaluation'], roles: ['Registrar'], policies: ['Credit overload review'],
+      artifacts: [{ type: 'Report', title: 'Transfer articulation report' }],
+    },
+    openCases: [14, 31],
+    param: { label: 'Credits accepted without review', unit: 'credits', value: 12, min: 6, max: 30 },
+    flagged: 'transfers held for review', cases: history(11, 48, 3, 33), caseNoun: 'past transfer requests',
+  },
+  {
+    id: 'pol-waitlist', name: 'Waitlist offer window', guard: false, version: 1,
+    summary: 'An offer lapses if the student does not answer in time.',
+    authority: 'unit', objective: 'Give students enough time to answer before a seat is released.',
+    guardrail: { title: 'No offer lapses within 12 hours', mustNotFlagAtOrBelow: 12 },
+    dependents: {
+      workUnits: ['Waitlist offer'], roles: ['Registrar'], policies: [],
+      artifacts: [{ type: 'Notice', title: 'Offer reminder message' }],
+    },
+    openCases: [30, 8],
+    param: { label: 'Hours to answer an offer', unit: 'hours', value: 24, min: 6, max: 72 },
+    flagged: 'offers that lapse', cases: history(23, 80, 2, 70), caseNoun: 'past waitlist offers',
+  },
+])
+
+export const policyById = (id) => POLICIES.find((policy) => policy.id === id)
+
+export const isValidValue = (policy, value) => Number.isInteger(value) && value >= policy.param.min && value <= policy.param.max
+
+/** Replays past cases against the proposed value. Counts only: no names, no records. */
+export const simulatePolicy = (policy, currentValue, newValue) => {
+  const total = policy.cases.length
+  const before = policy.cases.filter((value) => value > currentValue).length
+  const after = policy.cases.filter((value) => value > newValue).length
+  const direction = newValue > currentValue ? 'looser' : newValue < currentValue ? 'stricter' : 'same'
+  return { total, before, after, changed: Math.abs(after - before), direction, currentValue, newValue }
+}
+
+/** Two reviewers for a guard policy, a statute-level rule, or any change that lets more cases through. */
+export const reviewersRequired = (policy, simulation) => (policy.guard || policy.authority === 'statute' || simulation.direction === 'looser' ? 2 : 1)
+
+export const reviewerReason = (policy, simulation) => {
+  if (policy.guard) return 'This is a guard policy.'
+  if (policy.authority === 'statute') return 'This rule comes from law or regulation.'
+  if (simulation.direction === 'looser') return 'The change lets more cases through.'
+  return 'A stricter change needs one reviewer.'
+}
+
+export const AUTHORITY_LABEL = Object.freeze({
+  statute: 'Law or regulation', institution: 'Institution policy', unit: 'Unit policy', practice: 'Custom',
+})
+
+const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
+
+/**
+ * Safeguard checks and a list of what depends on the rule, shown to reviewers
+ * before they decide. Mirrors the platform server's invariant suite and
+ * requalification report. The guardrail is checked over every whole value in
+ * range, not only past cases; counts only, never names.
+ */
+export const assessPolicyChange = (policy, currentValue, newValue) => {
+  const flaggedAt = (limit, value) => value > limit
+  const top = policy.param.max + 10
+  const breaks = (limit) => {
+    const rule = policy.guardrail
+    let count = 0
+    for (let value = 0; value <= top; value += 1) {
+      if (rule.mustFlagAbove !== undefined && value > rule.mustFlagAbove && !flaggedAt(limit, value)) count += 1
+      if (rule.mustNotFlagAtOrBelow !== undefined && value <= rule.mustNotFlagAtOrBelow && flaggedAt(limit, value)) count += 1
+    }
+    return count
+  }
+
+  const results = [
+    { id: 'human-in-the-loop', title: 'Changing work never runs without a person approving it', status: 'unaffected', detail: 'The change moves a review threshold. Approval is still required.' },
+    { id: 'no-self-approval', title: 'The person a request is about cannot approve it', status: 'unaffected', detail: 'No approver rule is touched.' },
+    { id: 'consent-holds', title: 'A consent requirement is never dropped', status: 'unaffected', detail: 'No consent rule is touched.' },
+  ]
+  if (policy.guardrail) {
+    const found = breaks(newValue)
+    const already = breaks(currentValue)
+    results.push({
+      id: 'guardrail', title: policy.guardrail.title,
+      status: found === 0 ? 'pass' : already > 0 ? 'preexisting' : 'fail',
+      detail: found === 0 ? `Holds for every whole value from 0 to ${top}.` : `Broken for ${plural(found, 'value', 'values')} in the range 0 to ${top}.`,
+    })
+  }
+  const blocking = results.some((result) => result.status === 'fail')
+
+  const { dependents, openCases = [] } = policy
+  const reopen = openCases.filter((value) => flaggedAt(currentValue, value) !== flaggedAt(newValue, value)).length
+  const steps = []
+  if (reopen) steps.push(`Re-check ${plural(reopen, 'open case', 'open cases')} whose outcome would change.`)
+  if (dependents.policies.length) steps.push(`Review ${plural(dependents.policies.length, 'related policy', 'related policies')}: ${dependents.policies.join(', ')}.`)
+  if (dependents.artifacts.length) steps.push(`Requalify ${plural(dependents.artifacts.length, 'dependent item', 'dependent items')}.`)
+
+  return {
+    blocking,
+    states: policy.guardrail ? top + 1 : 0,
+    results,
+    requalification: { ...dependents, reopen, openTotal: openCases.length, steps },
+  }
+}

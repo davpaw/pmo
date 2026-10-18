@@ -1,0 +1,132 @@
+import { personOf } from '@highered/pilot-kernel'
+import { buildProgramChange, minimizationFor, statusLine } from '@highered/pilot-requests'
+import { DEGREE, FINANCE } from './data.js'
+
+/** The consent each kind of question needs before the assistant may use personal data. */
+export const REQUIRED_SCOPES = Object.freeze({
+  'program-change': ['ai-context:registration'],
+  status: ['ai-context:registration'],
+  left: ['ai-context:registration'],
+  owe: ['ai-context:financial'],
+  next: ['ai-context:guidance'],
+})
+
+export const interpret = (text) => {
+  const t = String(text || '').toLowerCase()
+  if (/switch|change (my )?(major|program)|computer science|transfer to/.test(t)) return 'program-change'
+  if (/\b(owe|balance|bill|tuition due|pay)\b/.test(t)) return 'owe'
+  if (/where.*request|request.*status|status of/.test(t)) return 'status'
+  if (/left|remain|still need|graduat/.test(t)) return 'left'
+  return 'next'
+}
+
+export const nextMoveFor = (state) => {
+  if (!state.consent['ai-context:guidance']) {
+    return {
+      personalised: false,
+      title: 'Choose a question to get started',
+      detail: 'Personalised ranking is off, so your tasks are not being ordered for you.',
+      why: ['Guidance permission is off, so the assistant only sees a generic question.', 'Turn it on in Privacy to get a ranked next step.'],
+      scopes: [], action: { label: 'Open Privacy', route: 'trust' },
+    }
+  }
+  const scopes = ['ai-context:guidance', 'ai-context:registration'].filter((scope) => state.consent[scope])
+  const pending = state.proposals.find((p) => p.subjectIsYou && p.status === 'pending')
+  if (pending) {
+    return {
+      personalised: true, title: `Your request is with ${personOf('advisor')}`,
+      detail: `${pending.title}. A decision is due within ${pending.due}.`,
+      why: ['You have an open request that only your advisor can decide.', 'Nothing else is blocked on you until it is decided.'],
+      scopes, action: { label: 'View request', route: 'requests' },
+    }
+  }
+  if (!state.selectedOption) {
+    return {
+      personalised: true, title: 'Choose your Fall schedule', detail: 'Registration closes Oct 30. Three options fit your rules.',
+      why: ['Registration closes in 12 days.', 'Every other task waits on your schedule.', 'You have no holds blocking registration.'],
+      scopes, action: { label: 'Compare options', route: 'schedule' },
+    }
+  }
+  return {
+    personalised: true, title: 'Check what you owe before Oct 30', detail: 'Your schedule is saved. The balance is the last open item this term.',
+    why: ['Payment is due Oct 30.', 'A late balance can place a registration hold.'],
+    scopes, action: { label: 'Ask what I owe', ask: 'What do I owe?' },
+  }
+}
+
+/**
+ * Decides what the assistant may say. It checks consent first, uses only the
+ * fields each scope releases, and never changes a record: a program change
+ * becomes a proposal that the advisor decides.
+ */
+export const answerFor = (ctx, kind, utterance) => {
+  const state = ctx.get()
+  const at = ctx.nowIso()
+  const scopes = REQUIRED_SCOPES[kind] || []
+  const missing = scopes.filter((scope) => !state.consent[scope])
+  if (missing.length && kind !== 'next') {
+    return { answer: { kind: 'blocked', utterance, code: 'CONSENT_REQUIRED', missing, scopesUsed: [], at }, lastAI: null }
+  }
+  if (kind === 'next' && missing.length) {
+    return {
+      answer: { kind: 'generic', utterance, title: 'A general starting point', lines: ['Check for registration holds.', 'Compare schedule options.', 'Review your balance and due dates.'], note: 'Not personalised: guidance permission is off.', scopesUsed: [], at },
+      lastAI: { question: 'What should I do next?', ...minimizationFor([]) },
+    }
+  }
+  if (kind === 'program-change') {
+    const existing = state.proposals.find((p) => p.subjectIsYou && p.kind === 'program-change' && p.status === 'pending')
+    if (!existing && ctx.degraded()) {
+      return { answer: { kind: 'blocked', utterance, code: 'LEDGER_INTEGRITY', missing: [], scopesUsed: [], at }, lastAI: null }
+    }
+    const proposal = existing || buildProgramChange({ at, id: ctx.newId('prop') })
+    return {
+      proposal: existing ? null : proposal,
+      answer: { kind: 'proposal', utterance, title: existing ? 'You already have this request open' : 'I drafted a request for your advisor', lines: ['I cannot change your program myself. Your advisor decides.', `Graduation: ${proposal.impact.graduation}.`], proposalId: proposal.id, scopesUsed: scopes, at },
+      lastAI: { question: utterance, ...minimizationFor(scopes) },
+    }
+  }
+  if (kind === 'status') {
+    const mine = state.proposals.filter((p) => p.subjectIsYou)
+    const latest = mine[mine.length - 1]
+    return {
+      answer: {
+        kind: 'status', utterance, scopesUsed: scopes, at,
+        title: latest ? latest.title : 'No open requests',
+        lines: latest ? [statusLine(latest)] : ['You have not asked for anything that needs approval.'],
+        proposalId: latest?.id,
+      },
+      lastAI: { question: utterance, ...minimizationFor(scopes) },
+    }
+  }
+  if (kind === 'owe') {
+    return {
+      answer: { kind: 'info', utterance, title: `${FINANCE.balance} due ${FINANCE.due}`, lines: [FINANCE.aid], scopesUsed: scopes, at },
+      lastAI: { question: utterance, ...minimizationFor(scopes) },
+    }
+  }
+  if (kind === 'left') {
+    return {
+      answer: { kind: 'info', utterance, title: DEGREE.remaining, lines: [`Finish: ${DEGREE.finish}.`], scopesUsed: scopes, at },
+      lastAI: { question: utterance, ...minimizationFor(scopes) },
+    }
+  }
+  const move = nextMoveFor(state)
+  return {
+    answer: { kind: 'info', utterance, title: move.title, lines: [move.detail], action: move.action, scopesUsed: move.scopes, at },
+    lastAI: { question: utterance, ...minimizationFor(move.scopes) },
+  }
+}
+
+/** The student assistant, as the module plugs it into the host. */
+export const studentAssistant = {
+  placeholder: 'Ask or tell me anything, e.g. “What do I owe?”',
+  interpret,
+  ask(ctx, utterance) {
+    const result = answerFor(ctx, interpret(utterance), utterance)
+    const patch = { answer: result.answer, lastAI: result.lastAI ?? ctx.get().lastAI }
+    if (result.proposal) {
+      Object.assign(patch, ctx.services.requests.propose(result.proposal), ctx.flash('Request sent to your advisor'))
+    }
+    return { ok: result.answer.kind !== 'blocked', code: result.answer.code, patch }
+  },
+}
