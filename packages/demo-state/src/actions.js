@@ -36,6 +36,13 @@ export const applyStudentOverride = (student, state = readState()) => {
   }
 }
 
+const studentRef = (studentId) => [{ type: 'student', id: studentId }]
+
+/**
+ * Every student event carries the status flags it set (`statusPatch`), so a
+ * projection can rebuild a student's state by replaying events rather than
+ * reading the store.
+ */
 const patchStudent = (studentId, patch, event) =>
   update((state) => {
     const current = state.students[studentId] || {}
@@ -45,7 +52,11 @@ const patchStudent = (studentId, patch, event) =>
       status: { ...(current.status || {}), ...(patch.status || {}) },
     }
     return state
-  }, event)
+  }, {
+    ...event,
+    entityRefs: studentRef(studentId),
+    payload: { statusPatch: patch.status || {}, registrationPlanId: patch.registrationPlanId },
+  })
 
 /* ---------------------------------------------------------------- beat 1 */
 
@@ -68,6 +79,12 @@ export const acceptOfferAndMatriculate = (studentId, { name = 'Student' } = {}) 
 
 /* ---------------------------------------------------------------- beat 2 */
 
+/** A blocking hold, which is what registration and aid read. The opposite of `confirmAid`'s clearing. */
+export const placeAidHold = (studentId, { name = 'Student', severity = 'high', reason = 'an account issue' } = {}) =>
+  patchStudent(studentId, {
+    status: { activeHolds: 1, holdSeverity: severity, holds: [] },
+  }, { type: 'aid.hold_placed', detail: `${name} has a ${severity}-severity hold: ${reason}` })
+
 /** Confirm aid and clear the blocking hold, which is what registration checks. */
 export const confirmAid = (studentId, { name = 'Student' } = {}) =>
   patchStudent(studentId, {
@@ -89,22 +106,24 @@ export const selectRegistrationPlan = (studentId, planId, { name = 'Student' } =
 /** Record a time-bound waitlist decision without pretending it is a final roster write. */
 export const respondToWaitlistOffer = (studentId, response, { name = 'Student' } = {}) => {
   const normalized = response === 'accept' ? 'accept' : 'decline'
+  const offers = Math.max(0, Number(getStudentOverride(studentId).status?.waitlistOffers || 0))
+  const statusPatch = {
+    waitlistOffers: Math.max(0, offers - 1),
+    waitlistExpiryHours: null,
+    waitlistResponse: normalized,
+  }
   return update((state) => {
     const current = state.students[studentId] || {}
-    const offers = Math.max(0, Number(current.status?.waitlistOffers || 0))
     state.students[studentId] = {
       ...current,
-      status: {
-        ...(current.status || {}),
-        waitlistOffers: Math.max(0, offers - 1),
-        waitlistExpiryHours: null,
-        waitlistResponse: normalized,
-      },
+      status: { ...(current.status || {}), ...statusPatch },
     }
     return state
   }, {
     type: `registration.waitlist_${normalized === 'accept' ? 'accepted' : 'declined'}`,
     detail: `${name} ${normalized === 'accept' ? 'accepted' : 'declined'} a waitlist offer; final roster assignment remains governed by registration rules`,
+    entityRefs: studentRef(studentId),
+    payload: { statusPatch },
   })
 }
 
@@ -118,20 +137,20 @@ export const respondToWaitlistOffer = (studentId, response, { name = 'Student' }
  * @param {string} studentId
  * @param {{ name?: string, planId?: string, courses?: string[] }} [options]
  */
-export const submitRegistration = (studentId, { name = 'Student', planId = '', courses = [] } = {}) =>
-  update((state) => {
+export const submitRegistration = (studentId, { name = 'Student', planId = '', courses = [] } = {}) => {
+  const statusPatch = {
+    // the contract's `registered` stage keys off exactly this value
+    registrationStatus: 'registered',
+    termScheduleConfirmed: true,
+    openTasks: 1,
+  }
+  return update((state) => {
     const current = state.students[studentId] || {}
     state.students[studentId] = {
       ...current,
       registrationPlanId: planId || current.registrationPlanId || '',
       submittedAt: new Date().toISOString(),
-      status: {
-        ...(current.status || {}),
-        // the contract's `registered` stage keys off exactly this value
-        registrationStatus: 'registered',
-        termScheduleConfirmed: true,
-        openTasks: 1,
-      },
+      status: { ...(current.status || {}), ...statusPatch },
     }
     for (const course of courses) {
       const roster = state.rosters[course] || []
@@ -143,7 +162,10 @@ export const submitRegistration = (studentId, { name = 'Student', planId = '', c
   }, {
     type: 'registration.submitted',
     detail: `${name} submitted registration${courses.length ? ` for ${courses.join(', ')}` : ''}`,
+    entityRefs: [...studentRef(studentId), ...courses.map((course) => ({ type: 'course', id: course }))],
+    payload: { statusPatch, planId, courses },
   })
+}
 
 /* ---------------------------------------------------------------- beat 5 */
 
@@ -181,7 +203,11 @@ export const publishCampusMessages = (messages = []) =>
         endDate: String(message.endDate || ''),
       }))
     return state
-  }, { type: 'campus.published', detail: `${messages.filter((m) => m?.status === 'approved').length} approved message(s) published` })
+  }, {
+    type: 'campus.published',
+    detail: `${messages.filter((m) => m?.status === 'approved').length} approved message(s) published`,
+    payload: { messageIds: messages.filter((m) => m?.status === 'approved').map((m) => String(m.id || '')) },
+  })
 
 /** Approved, in-window campus messages for a student surface. */
 export const getCampusMessages = (state = readState(), now = new Date()) =>

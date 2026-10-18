@@ -117,6 +117,8 @@ flowchart LR
 
 **Exit:** a change in one workspace (for example an aid hold) appears in another workspace through projections, with no direct coupling.
 
+**Status:** done. `demo-state` `update(change, event)` emits the full envelope to `packages/demo-state/src/event-backbone.js` (uncapped log, typed subscriptions `subscribeToEvents('aid.*', ...)`, cross-tab delivery); scenario loads and resets are events, not deletions. `packages/institution-twin` holds the entity and relation model, lifecycle, aid-risk and section-demand projections, `getEntity` / `related` / `asOf` / `rebuild`, and a seed from `sampleUsers` plus catalog-shaped plans. The server store is described in [EVENT-STORE-PLAN.md](EVENT-STORE-PLAN.md). Open: finance and degree-progress projections, and no workspace UI reads the twin yet (the exit is proven by a test that places a hold in one workspace and reads it from another).
+
 ### Phase 4 — Agent registry and orchestration
 
 - Create `packages/agent-runtime` with `AgentDefinition` registration, tool binding to work units, and a hand-off protocol (agent A requests a proposal fragment from agent B under the original intent).

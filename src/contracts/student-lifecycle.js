@@ -344,3 +344,34 @@ export const buildStudentLifecycleState = ({
               : workflowProfile.nextStepTemplate || 'The system is continuing the current student journey and will notify the beneficiary when the next required action is ready.',
   }
 }
+
+/**
+ * Derive the lifecycle from a student record's status flags. This is the one
+ * mapping from flags to lifecycle inputs, so the portal and anything that
+ * rebuilds state from events agree on a student's stage.
+ */
+export const buildStudentLifecycleFromRecord = (student = {}) => {
+  const status = student.status || {}
+  const holdList = Array.isArray(status.holds) ? status.holds : []
+  const exceptionList = Array.isArray(status.exceptions) ? status.exceptions : []
+  return buildStudentLifecycleState({
+    applicationStatus: status.applicationStatus || status.admissionStatus || 'not_started',
+    enrollmentStatus: status.enrollmentStatus || 'not_started',
+    registrationStatus: status.registrationStatus || 'not_started',
+    holds: holdList.length ? holdList : [{
+      id: 'student-account-hold',
+      type: (status.holdSeverity && status.holdSeverity !== 'none') ? 'financial' : 'administrative',
+      severity: status.holdSeverity || 'none',
+      owner: 'finance',
+      isBlocking: Number(status.activeHolds || 0) > 0,
+      status: Number(status.activeHolds || 0) > 0 ? 'active' : 'cleared',
+    }],
+    exceptions: exceptionList,
+    hasAcceptedOffer: Boolean(status.offerAccepted || status.offerAcceptedByStudent),
+    hasCompletedMatriculation: Boolean(status.matriculationComplete || status.enrollmentComplete),
+    hasActiveTerm: Boolean(status.activeTerm || status.activeStudent),
+    studentType: student.studentType || status.studentType,
+    roles: Array.isArray(student.roles) ? student.roles : [],
+    status,
+  })
+}

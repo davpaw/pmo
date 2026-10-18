@@ -5,7 +5,7 @@ export {
 
 export {
   getStudentOverride, applyStudentOverride,
-  acceptOfferAndMatriculate, confirmAid, selectRegistrationPlan, respondToWaitlistOffer,
+  acceptOfferAndMatriculate, confirmAid, placeAidHold, selectRegistrationPlan, respondToWaitlistOffer,
   submitRegistration, startTerm,
   getRoster, getRosters,
   publishCampusMessages, getCampusMessages,
@@ -13,6 +13,11 @@ export {
 } from './actions.js'
 
 export { SCENARIOS, getScenario, loadScenario, resetScenario } from './scenarios.js'
+
+export {
+  EVENT_LOG_KEY, matchesEventType, createEventLog, createEventBus, createEventBackbone,
+  getEventBackbone, subscribeToEvents, getEventLog,
+} from './event-backbone.js'
 
 export {
   AUDIT_LOG_KEY, AUDIT_GENESIS_HASH, createAuditLog, createMemoryStorage, getAuditLog,
@@ -31,6 +36,7 @@ export const demoStatePackage = {
     'Reads go through selectors and writes through named actions, so this can be swapped for HTTP without touching a caller.',
     'Only messages that cleared campus-life review are published; a student surface can never read an unapproved one.',
     'The audit log is append-only and hash-chained, kept apart from the capped UI trace, and scenario resets never touch it.',
+    'Every named action also emits an event envelope to an uncapped event log; a scenario load or reset is recorded as an event rather than deleting history.',
   ],
 }
 

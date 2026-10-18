@@ -10,7 +10,9 @@
  * That is the whole reason scenarios exist rather than one fixed seed.
  */
 
-import { emptyState, writeState } from './store.js'
+import { emptyState, writeState, clearState } from './store.js'
+import { createEvent } from '../../../src/contracts/event.js'
+import { getEventBackbone } from './event-backbone.js'
 import { publishCampusMessages } from './actions.js'
 
 export const SCENARIOS = [
@@ -103,6 +105,12 @@ export const loadScenario = (id, { campusMessages = [] } = {}) => {
     ...scenario.seed(),
     events: [{ type: 'scenario.loaded', detail: scenario.label, at: new Date().toISOString() }],
   })
+  // A new timeline: projections restart from the seeded students rather than
+  // replaying whatever the previous run left in the log.
+  getEventBackbone().publish(createEvent({
+    type: 'scenario.loaded',
+    payload: { scenario: scenario.id, label: scenario.label, students: state.students },
+  }))
   if (campusMessages.length) {
     publishCampusMessages(campusMessages)
   }
@@ -110,4 +118,4 @@ export const loadScenario = (id, { campusMessages = [] } = {}) => {
 }
 
 /** Back to nothing: no scenario, no overrides, no published messages. */
-export const resetScenario = () => writeState(emptyState())
+export const resetScenario = () => clearState()

@@ -1,5 +1,5 @@
 import {
-  buildStudentLifecycleState,
+  buildStudentLifecycleFromRecord,
   resolveStudentWorkflowType,
   STUDENT_LIFECYCLE_STATE_MODEL,
 } from '../../../src/contracts/student-lifecycle.js'
@@ -7,28 +7,7 @@ import {
 export const buildPortalLifecycleStatus = (student = {}) => {
   const status = student.status || {}
   const workflowType = resolveStudentWorkflowType({ studentType: student.studentType, roles: student.roles, status })
-  const holdList = Array.isArray(status.holds) ? status.holds : []
-  const exceptionList = Array.isArray(status.exceptions) ? status.exceptions : []
-  const lifecycle = buildStudentLifecycleState({
-    applicationStatus: status.applicationStatus || status.admissionStatus || 'not_started',
-    enrollmentStatus: status.enrollmentStatus || 'not_started',
-    registrationStatus: status.registrationStatus || 'not_started',
-    holds: holdList.length ? holdList : [{
-      id: 'student-account-hold',
-      type: (status.holdSeverity && status.holdSeverity !== 'none') ? 'financial' : 'administrative',
-      severity: status.holdSeverity || 'none',
-      owner: 'finance',
-      isBlocking: Number(status.activeHolds || 0) > 0,
-      status: Number(status.activeHolds || 0) > 0 ? 'active' : 'cleared',
-    }],
-    exceptions: exceptionList,
-    hasAcceptedOffer: Boolean(status.offerAccepted || status.offerAcceptedByStudent),
-    hasCompletedMatriculation: Boolean(status.matriculationComplete || status.enrollmentComplete),
-    hasActiveTerm: Boolean(status.activeTerm || status.activeStudent),
-    studentType: student.studentType || status.studentType,
-    roles: Array.isArray(student.roles) ? student.roles : [],
-    status,
-  })
+  const lifecycle = buildStudentLifecycleFromRecord(student)
 
   const stageMeta = STUDENT_LIFECYCLE_STATE_MODEL.states.find((entry) => entry.id === lifecycle.lifecycleStage) || STUDENT_LIFECYCLE_STATE_MODEL.states[0]
 

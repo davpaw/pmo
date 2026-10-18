@@ -12,6 +12,9 @@
  * without touching a caller.
  */
 
+import { createEvent, validateEvent } from '../../../src/contracts/event.js'
+import { getEventBackbone } from './event-backbone.js'
+
 export const STORE_KEY = 'highered-demo-state-v1'
 export const STORE_VERSION = 1
 const CHANNEL_NAME = 'highered-demo-state'
@@ -112,19 +115,50 @@ export const writeState = (next) => {
  * Apply a change and record what it was, so the demo can show the hand-off
  * rather than asserting it happened.
  *
+ * The `{ type, detail }` trace stays for the demo UI. When an event is given
+ * the same change is also emitted as a full envelope
+ * (src/contracts/event.js) to the event backbone, which is what projections
+ * and typed subscriptions consume.
+ *
  * @param {(state: ReturnType<emptyState>) => ReturnType<emptyState>} change
- * @param {{ type: string, detail?: string }} [event]
+ * @param {{
+ *   type: string, detail?: string,
+ *   entityRefs?: { type: string, id: string }[],
+ *   actor?: { kind?: string, id?: string },
+ *   causedBy?: { intentId?: string, proposalId?: string, eventId?: string } | null,
+ *   policyVersions?: { id: string, version: string }[],
+ *   payload?: object,
+ * }} [event]
  */
 export const update = (change, event) => {
   const current = readState()
   const next = normalizeState(change(structuredClone(current)))
+  const at = new Date().toISOString()
+  // build the envelope before writing, so an invalid event cannot leave a half-applied change
+  const envelope = event?.type
+    ? createEvent({
+      type: event.type,
+      entityRefs: event.entityRefs,
+      actor: event.actor,
+      causedBy: event.causedBy,
+      policyVersions: event.policyVersions,
+      at,
+      payload: { detail: event.detail || '', ...(event.payload || {}) },
+    })
+    : null
+  if (envelope) {
+    const problems = validateEvent(envelope)
+    if (problems.length) throw new Error(`Event rejected: ${problems.join('; ')}`)
+  }
   if (event?.type) {
     next.events = [
       ...next.events,
-      { type: event.type, detail: event.detail || '', at: new Date().toISOString() },
+      { type: event.type, detail: event.detail || '', at },
     ].slice(-100)
   }
-  return writeState(next)
+  const written = writeState(next)
+  if (envelope) getEventBackbone().publish(envelope)
+  return written
 }
 
 /**
@@ -153,4 +187,9 @@ export const subscribe = (listener) => {
   }
 }
 
-export const clearState = () => writeState(emptyState())
+/** Back to an empty store. Recorded as `scenario.reset` so projections start a new timeline. */
+export const clearState = () => {
+  const state = writeState(emptyState())
+  getEventBackbone().publish(createEvent({ type: 'scenario.reset' }))
+  return state
+}
