@@ -62,7 +62,7 @@ test('policy asks an advisor for the plan and schedule, and a reviewer for aid; 
   assert.equal(proposal.decision.executable, false)
   assert.deepEqual(proposal.approvalTasks.map((task) => task.role), ['advisor', 'advisor', 'financial_aid_reviewer'])
   assert.equal(env.twin.getEntity({ type: 'student', id: 'student-full' }).derived.program.programId, 'bio-bs', 'preparing changes nothing')
-  assert.equal(env.backbone.events('academics.*').length, 0)
+  assert.equal(env.backbone.events({ type: 'academics.*' }).length, 0)
 })
 
 test('once approved, the owning service executes and the twin shows the new program', async () => {
@@ -81,7 +81,7 @@ test('once approved, the owning service executes and the twin shows the new prog
   assert.equal(done.status, 'executed')
   const student = env.twin.getEntity({ type: 'student', id: 'student-full' })
   assert.equal(student.derived.program.programId, 'cs-bs')
-  const [event] = env.backbone.events('academics.program_changed')
+  const [event] = env.backbone.events({ type: 'academics.program_changed' })
   assert.equal(event.causedBy.proposalId, id, 'the event points back to the proposal that caused it')
   assert.equal(env.audit.verify().valid, true)
 })

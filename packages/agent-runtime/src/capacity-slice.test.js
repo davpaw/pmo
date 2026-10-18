@@ -76,7 +76,7 @@ test('approval, execution, and observation close the loop: seats added, nobody l
 
   const done = await env.proposals.execute(proposal.id, { actor: registrar, session: session(registrar), executor })
   assert.equal(done.status, 'executed')
-  assert.equal(env.backbone.events('scheduling.sections_opened').length, 3)
+  assert.equal(env.backbone.events({ type: 'scheduling.sections_opened' }).length, 3)
   assert.equal(env.twin.getEntity({ type: 'course', id: 'CS-250' }).derived.sectionDemand.addedSeatsByTerm['2027-spring'], 20)
   assert.equal(atRisk(env), 0)
 
@@ -85,7 +85,7 @@ test('approval, execution, and observation close the loop: seats added, nobody l
   })
   assert.equal(observed.status, 'observed')
   assert.deepEqual(outcome, { expected: { atRisk: 0, rescued: 10 }, actual: { atRisk: 0, rescued: 10 }, delta: { atRisk: 0 }, matched: true })
-  assert.equal(env.backbone.events('simulation.outcome_observed').length, 1)
+  assert.equal(env.backbone.events({ type: 'simulation.outcome_observed' }).length, 1)
   assert.equal(env.services.calibration.factor('open_section'), 1)
   assert.equal(env.services.calibration.samples('open_section'), 1)
   assert.equal(env.audit.verify().valid, true)
