@@ -33,6 +33,9 @@
     "dev:ingestor": "npm --workspace @highered/file-ingestion-manager run dev",
     "build:ingestor": "npm --workspace @highered/file-ingestion-manager run build",
     "preview:ingestor": "npm --workspace @highered/file-ingestion-manager run preview",
+    "dev:pilot": "npm --workspace @highered/pilot-ui run dev",
+    "build:pilot": "npm --workspace @highered/pilot-ui run build",
+    "preview:pilot": "npm --workspace @highered/pilot-ui run preview",
     "dev:suite-showcase": "npm --workspace @highered/suite-showcase run dev",
     "build:suite-showcase": "npm --workspace @highered/suite-showcase run build",
     "preview:suite-showcase": "npm --workspace @highered/suite-showcase run preview"

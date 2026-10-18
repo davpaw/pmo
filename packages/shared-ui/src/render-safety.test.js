@@ -18,7 +18,7 @@ import { join } from 'node:path'
 
 const PACKAGES_DIR = fileURLToPath(new URL('../..', import.meta.url))
 
-const WEB_SURFACES = ['campus-life', 'file-ingestion-manager', 'student-portal']
+const WEB_SURFACES = ['campus-life', 'file-ingestion-manager', 'student-portal', 'pilot-ui']
 
 const REPO = fileURLToPath(new URL('../../..', import.meta.url))
 

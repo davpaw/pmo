@@ -1,0 +1,149 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createPilotStore, interpret, minimizationFor, nextMoveFor } from './store.js'
+
+const NOW = Date.parse('2026-10-18T14:00:00Z')
+const makeStore = () => {
+  let tick = 0
+  return createPilotStore({ clock: () => new Date(NOW + (tick += 20_000)) })
+}
+const PROGRAM = 'Switch me to computer science and graduate by May 2029'
+
+test('interpret maps utterances to the student scenarios', () => {
+  assert.equal(interpret(PROGRAM), 'program-change')
+  assert.equal(interpret('What do I owe?'), 'owe')
+  assert.equal(interpret('Where is my request?'), 'status')
+  assert.equal(interpret('What is left to graduate?'), 'left')
+  assert.equal(interpret('anything else'), 'next')
+  assert.equal(interpret('what needs my decision', 'advisor'), 'queue')
+})
+
+test('a program-change question drafts one proposal and never executes it', () => {
+  const store = makeStore()
+  assert.equal(store.ask(PROGRAM).ok, true)
+  const mine = store.getState().proposals.filter((p) => p.subjectIsYou)
+  assert.equal(mine.length, 1)
+  assert.equal(mine[0].status, 'pending')
+  assert.equal(store.getState().answer.kind, 'proposal')
+  store.ask(PROGRAM)
+  assert.equal(store.getState().proposals.filter((p) => p.subjectIsYou).length, 1, 'asking twice does not duplicate')
+})
+
+test('an answer that needs a withheld scope is blocked, then unblocked by granting it', () => {
+  const store = makeStore()
+  const blocked = store.ask('What do I owe?')
+  assert.equal(blocked.ok, false)
+  assert.equal(blocked.code, 'CONSENT_REQUIRED')
+  assert.deepEqual(store.getState().answer.missing, ['ai-context:financial'])
+  assert.equal(store.getState().lastAI, null, 'nothing was sent to the assistant')
+  store.toggleConsent('ai-context:financial')
+  assert.equal(store.ask('What do I owe?').ok, true)
+  assert.deepEqual(store.getState().lastAI.sent, ['balanceDue', 'dueDate', 'aidStatus'])
+})
+
+test('guidance off falls back to a generic answer, not personal data', () => {
+  const store = makeStore()
+  store.toggleConsent('ai-context:guidance')
+  assert.equal(nextMoveFor(store.getState()).personalised, false)
+  store.ask('What should I do next?')
+  assert.equal(store.getState().answer.kind, 'generic')
+  assert.deepEqual(store.getState().lastAI.sent, [])
+})
+
+test('identity fields are always withheld from the assistant', () => {
+  const { withheld } = minimizationFor(['ai-context:registration'])
+  for (const field of ['name', 'studentId', 'email', 'dateOfBirth', 'healthRecords']) assert.ok(withheld.includes(field), field)
+})
+
+test('turning a scope off removes an answer that used it', () => {
+  const store = makeStore()
+  store.ask('Where is my request?')
+  assert.ok(store.getState().answer)
+  store.toggleConsent('ai-context:registration')
+  assert.equal(store.getState().answer, null)
+})
+
+test('advisor approves with a reason; the student sees the decision and who opened the record', () => {
+  const store = makeStore()
+  store.ask(PROGRAM)
+  const id = store.getState().proposals.find((p) => p.subjectIsYou).id
+  store.setRole('advisor')
+  assert.equal(store.getState().route, 'inbox')
+  assert.equal(store.selectProposal(id).ok, true)
+  assert.equal(store.decide(id, 'approve', '  ').code, 'ACCESS_REASON_REQUIRED')
+  assert.equal(store.decide(id, 'approve', 'Plan fits the degree map').ok, true)
+  store.setRole('student')
+  const proposal = store.getState().proposals.find((p) => p.id === id)
+  assert.equal(proposal.status, 'approved')
+  assert.equal(proposal.decision.reason, 'Plan fits the degree map')
+  const entries = store.getState().accessLog.filter((entry) => entry.actor.startsWith('Dana'))
+  assert.equal(entries.length, 2, 'the view and the decision are both logged')
+  assert.ok(entries.every((entry) => entry.reason.length > 0 && entry.outcome === 'allowed'))
+})
+
+test('a student cannot decide or open a proposal', () => {
+  const store = makeStore()
+  store.ask(PROGRAM)
+  const id = store.getState().proposals.find((p) => p.subjectIsYou).id
+  assert.equal(store.decide(id, 'approve', 'self approval').code, 'POLICY_DENIED')
+  assert.equal(store.selectProposal(id).code, 'POLICY_DENIED')
+  assert.equal(store.getState().proposals.find((p) => p.id === id).status, 'pending')
+})
+
+test('withdrawing staff record access blocks the advisor, logs the denial and closes the request', () => {
+  const store = makeStore()
+  store.ask(PROGRAM)
+  const id = store.getState().proposals.find((p) => p.subjectIsYou).id
+  store.toggleConsent('records-release')
+  store.setRole('advisor')
+  assert.equal(store.selectProposal(id).code, 'CONSENT_REQUIRED')
+  assert.equal(store.getState().access.outcome, 'denied')
+  assert.equal(store.decide(id, 'approve', 'Looks fine').code, 'CONSENT_WITHDRAWN')
+  const proposal = store.getState().proposals.find((p) => p.id === id)
+  assert.equal(proposal.status, 'closed')
+  assert.equal(proposal.closedReason, 'CONSENT_WITHDRAWN')
+  assert.ok(store.getState().accessLog.some((entry) => entry.outcome.startsWith('denied')))
+})
+
+test('other students\u2019 requests can be decided without touching the signed-in student\u2019s log', () => {
+  const store = makeStore()
+  const before = store.getState().accessLog.length
+  store.setRole('advisor')
+  store.selectProposal('prop-seed-1')
+  store.decide('prop-seed-1', 'reject', 'Needs a lighter load')
+  assert.equal(store.getState().proposals.find((p) => p.id === 'prop-seed-1').status, 'rejected')
+  assert.equal(store.getState().accessLog.length, before)
+})
+
+test('a student can withdraw a pending request, and only their own', () => {
+  const store = makeStore()
+  store.ask(PROGRAM)
+  const id = store.getState().proposals.find((p) => p.subjectIsYou).id
+  assert.equal(store.withdrawRequest('prop-seed-1').ok, false)
+  assert.equal(store.withdrawRequest(id).ok, true)
+  assert.equal(store.getState().proposals.find((p) => p.id === id).status, 'withdrawn')
+})
+
+test('rapid asking is rate limited', () => {
+  const store = createPilotStore({ clock: () => new Date(NOW) })
+  let last
+  for (let i = 0; i < 9; i += 1) last = store.ask('What should I do next?')
+  assert.equal(last.code, 'RATE_LIMITED')
+})
+
+test('navigation is limited to the current role and unknown values are rejected', () => {
+  const store = makeStore()
+  assert.equal(store.navigate('inbox').ok, false)
+  assert.equal(store.setRole('janitor').ok, false)
+  assert.equal(store.setTheme('neon').ok, false)
+  assert.equal(store.navigate('trust').ok, true)
+})
+
+test('reset restores the starting state and keeps the theme', () => {
+  const store = makeStore()
+  store.setTheme('access')
+  store.ask(PROGRAM)
+  store.reset()
+  assert.equal(store.getState().proposals.filter((p) => p.subjectIsYou).length, 0)
+  assert.equal(store.getState().theme, 'access')
+})
