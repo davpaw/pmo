@@ -5,6 +5,7 @@ import {
 import { minimizationFor, nextMoveFor, statusLine } from './store.js'
 import { OUTCOME, chip, renderImpact, renderTimeline, statusChip, when } from './ui.js'
 import { STAFF_VIEWS } from './views-staff.js'
+import { STUDENT_VIEWS } from './views-student.js'
 
 const scopeLabel = (id) => CONSENT_SCOPES.find((scope) => scope.id === id)?.label || id
 
@@ -302,7 +303,7 @@ const renderFooter = (state) => html`<footer class="proto-foot">
 </footer>`
 
 const VIEWS = Object.freeze({
-  home: renderHome, schedule: renderSchedule, requests: renderRequests, trust: renderTrust, inbox: renderInbox, ...STAFF_VIEWS,
+  home: renderHome, schedule: renderSchedule, requests: renderRequests, trust: renderTrust, inbox: renderInbox, ...STUDENT_VIEWS, ...STAFF_VIEWS,
 })
 
 export const renderApp = (state) => html`<a class="skip" href="#main">Skip to content</a>

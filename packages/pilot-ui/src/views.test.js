@@ -99,3 +99,28 @@ test('source uses the escaping html tag and no hard-coded colours in components'
   const sources = readdirSync(dir).filter((name) => name.endsWith('.js') && !name.endsWith('.test.js'))
   assert.ok(sources.includes('views.js'))
 })
+
+test('the bill and degree progress agree with the numbers the assistant answers with', async () => {
+  const { billBalance, progressTotals } = await import('./views-student.js')
+  const { DEGREE_PROGRESS, FINANCE } = await import('./data.js')
+  assert.equal(`$${billBalance().toLocaleString('en-US')}`, FINANCE.balance)
+  const credits = DEGREE_PROGRESS.remaining.reduce((n, course) => n + course.credits, 0)
+  assert.equal(progressTotals().left, credits)
+  assert.match(`${DEGREE_PROGRESS.remaining.length} courses · ${credits} credits`, /^5 courses · 17 credits$/)
+})
+
+test('the student sees the Money and Degree progress pages with the assistant permission noted', () => {
+  const store = createPilotStore()
+  store.navigate('money')
+  let html = render(store)
+  assert.match(html, /What you owe/)
+  assert.match(html, /\$1,240/)
+  assert.match(html, /Assistant needs Financial permission/)
+  assert.equal(store.toggleConsent('ai-context:financial').ok, true)
+  assert.doesNotMatch(render(store), /Assistant needs Financial permission/)
+  store.navigate('progress')
+  html = render(store)
+  assert.match(html, /82% complete/)
+  assert.match(html, /data-group="Major core"/)
+  assert.match(html, /BIO 330/)
+})

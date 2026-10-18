@@ -35,6 +35,8 @@ export const ROUTES = Object.freeze({
     { id: 'home', label: 'Home', icon: '⌂' },
     { id: 'schedule', label: 'Schedule', icon: '▦' },
     { id: 'requests', label: 'Requests', icon: '⇄' },
+    { id: 'progress', label: 'Degree progress', icon: '◔' },
+    { id: 'money', label: 'Money', icon: '$' },
     { id: 'trust', label: 'Privacy', icon: '◐' },
   ]),
   advisor: Object.freeze([DECISIONS]),
@@ -218,3 +220,37 @@ export const buildProgramChange = ({ at, id }) => ({
 
 export const FINANCE = Object.freeze({ balance: '$1,240', due: 'Oct 30', aid: '$3,100 aid disbursed this term' })
 export const DEGREE = Object.freeze({ remaining: '5 courses · 17 credits', finish: 'May 2028 on your current program' })
+
+/** Itemised bill behind FINANCE: charges minus aid and payments equals the balance. */
+export const BILL = Object.freeze({
+  charges: Object.freeze([
+    { label: 'Tuition, 15 credits', amount: 9200 },
+    { label: 'Student fees', amount: 640 },
+    { label: 'Dining plan, Fall', amount: 1800 },
+  ]),
+  credits: Object.freeze([
+    { label: 'Federal grant', amount: 3100, kind: 'aid' },
+    { label: 'Institutional scholarship', amount: 4800, kind: 'aid' },
+    { label: 'Payment received Sep 12', amount: 2500, kind: 'payment' },
+  ]),
+  dueDate: 'Oct 30',
+  late: 'A late fee of $50 applies after this date. A payment plan splits the balance into 3 parts.',
+})
+
+/** Degree requirements behind DEGREE. Remaining courses add up to the same 17 credits. */
+export const DEGREE_PROGRESS = Object.freeze({
+  groups: Object.freeze([
+    { label: 'Major core', done: 28, total: 40 },
+    { label: 'Quantitative', done: 3, total: 6 },
+    { label: 'Writing', done: 2, total: 4 },
+    { label: 'General education', done: 24, total: 24 },
+    { label: 'Electives', done: 18, total: 18 },
+  ]),
+  remaining: Object.freeze([
+    { code: 'BIO 310', title: 'Genetics', credits: 4, group: 'Major core', offered: 'Fall and Spring' },
+    { code: 'BIO 330', title: 'Ecology', credits: 4, group: 'Major core', offered: 'Fall only' },
+    { code: 'CHEM 202', title: 'Organic Chemistry II', credits: 4, group: 'Major core', offered: 'Fall and Spring' },
+    { code: 'MATH 220', title: 'Statistics', credits: 3, group: 'Quantitative', offered: 'Every term' },
+    { code: 'ENG 150', title: 'Scientific Writing', credits: 2, group: 'Writing', offered: 'Every term' },
+  ]),
+})
