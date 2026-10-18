@@ -1,10 +1,10 @@
 export { ENTITY_TYPES, RELATIONS, validateRelation, validateEntityRef } from './entities.js'
 export { createGraph } from './graph.js'
 export {
-  DEFAULT_PROJECTIONS, lifecycleProjection, aidRiskProjection, sectionDemandProjection,
+  DEFAULT_PROJECTIONS, lifecycleProjection, aidRiskProjection, sectionDemandProjection, programProjection,
 } from './projections.js'
 export { createInstitutionTwin } from './twin.js'
-export { buildTwinSeed, buildDemoTwinSeed } from './seed.js'
+export { buildTwinSeed, buildDemoTwinSeed, DEMO_CATALOG } from './seed.js'
 export { connectTwin, getDemoTwin } from './live.js'
 
 export const institutionTwinPackage = {

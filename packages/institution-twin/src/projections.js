@@ -175,4 +175,33 @@ export const sectionDemandProjection = {
   }),
 }
 
-export const DEFAULT_PROJECTIONS = Object.freeze([lifecycleProjection, aidRiskProjection, sectionDemandProjection])
+/* ------------------------------------------------------------- program */
+
+const baselinePrograms = (graph) => Object.fromEntries(graph.entities('student').map((student) => [
+  student.id, { programId: graph.related(student, 'pursues')[0]?.id ?? null, since: null, history: [] },
+]))
+
+/**
+ * Which program each student pursues. The seed says where they start; an
+ * `academics.program_changed` event (payload `programChange: { to }`) moves them.
+ */
+export const programProjection = {
+  name: 'program',
+  initial: (ctx) => ({ students: baselinePrograms(ctx.graph) }),
+  reduce(state, event, ctx) {
+    if (RESET_EVENTS.includes(event.type)) return programProjection.initial(ctx)
+    const to = event.payload?.programChange?.to
+    if (event.type !== 'academics.program_changed' || !to) return state
+    for (const id of studentIdsOf(event)) {
+      const student = state.students[id]
+      if (!student || student.programId === to) continue
+      student.history.push({ from: student.programId, to, at: event.at, eventId: event.id })
+      student.programId = to
+      student.since = event.at
+    }
+    return state
+  },
+  view: (state, ref) => (ref.type === 'student' && state.students[ref.id] ? clone(state.students[ref.id]) : undefined),
+}
+
+export const DEFAULT_PROJECTIONS = Object.freeze([lifecycleProjection, aidRiskProjection, sectionDemandProjection, programProjection])

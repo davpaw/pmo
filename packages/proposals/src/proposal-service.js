@@ -1,6 +1,6 @@
 import { evaluatePolicies, explainDecision } from '@highered/policy-engine'
 import { canonicalJson, getAuditLog, sha256Hex } from '@highered/demo-state'
-import { getAgent } from '../../../src/contracts/agent.js'
+import { getAgent, getAgentForWorkUnit } from '../../../src/contracts/agent.js'
 import { createEvent } from '../../../src/contracts/event.js'
 import { validateIntent } from '../../../src/contracts/intent.js'
 import { authorizeGatewayMcpRequest } from '../../../src/contracts/gw-mcp.js'
@@ -39,6 +39,18 @@ const clone = (value) => JSON.parse(JSON.stringify(value))
 const text = (value) => String(value ?? '').trim()
 const plus = (iso, ms) => new Date(Date.parse(iso) + ms).toISOString()
 const fail = (code, message, details) => { throw new ProposalError(code, message, details) }
+
+/** Agents reachable from `agentId` by following registered hand-offs. */
+const reachableAgents = (agentId) => {
+  const seen = new Set()
+  const queue = [agentId]
+  while (queue.length) {
+    for (const next of getAgent(queue.shift())?.handoffs || []) {
+      if (!seen.has(next)) { seen.add(next); queue.push(next) }
+    }
+  }
+  return seen
+}
 
 const summarizeDecision = (decision) => ({
   outcome: decision.outcome,
@@ -151,12 +163,27 @@ export const createProposalService = ({
   const view = (record) => clone(record)
 
   const service = {
-    /** An agent turns an Intent into a draft proposal. Nothing is changed. */
-    draft({ intent, agentId, steps, rationale, citations = [], facts = {} } = {}) {
+    /**
+     * An agent turns an Intent into a draft proposal. Nothing is changed.
+     *
+     * `handoffs` (`{ agentId, workUnitIds }[]`) declares steps that other agents
+     * prepared. Each must be owned by that agent, who must be reachable from the
+     * proposing agent through registered hand-offs; the grant covers this
+     * proposal only.
+     */
+    draft({ intent, agentId, steps, rationale, citations = [], facts = {}, handoffs = [] } = {}) {
       const intentErrors = validateIntent(intent)
       if (intentErrors.length) fail('INTENT_INVALID', intentErrors.join('; '), { errors: intentErrors })
-      const agent = getAgent(agentId)
-      if (!agent) fail('AGENT_UNKNOWN', `${agentId} is not a registered agent.`)
+      const registered = getAgent(agentId)
+      if (!registered) fail('AGENT_UNKNOWN', `${agentId} is not a registered agent.`)
+      const reachable = reachableAgents(agentId)
+      for (const handoff of handoffs) {
+        if (!reachable.has(handoff.agentId)) fail('HANDOFF_NOT_ALLOWED', `${agentId} has no registered hand-off to ${handoff.agentId}.`, { agentId: handoff.agentId })
+        for (const workUnitId of handoff.workUnitIds || []) {
+          if (getAgentForWorkUnit(workUnitId)?.id !== handoff.agentId) fail('HANDOFF_NOT_OWNED', `${handoff.agentId} does not own ${workUnitId}.`, { workUnitId })
+        }
+      }
+      const agent = { ...registered, handoffWorkUnits: [...new Set(handoffs.flatMap((handoff) => handoff.workUnitIds || []))] }
       const createdAt = now()
       const proposal = createProposal({ intentId: intent.id, agentId, steps, rationale, citations, createdAt })
       const errors = validateProposal(proposal, { workUnits, agent })
@@ -165,6 +192,7 @@ export const createProposalService = ({
         ...proposal,
         intent: { subject: clone(intent.subject), targetEntities: clone(intent.targetEntities), consentScopes: [...intent.consentScopes] },
         facts: clone(facts),
+        handoffs: clone(handoffs),
         decision: null,
         simulation: null,
         approvals: [],
@@ -173,7 +201,7 @@ export const createProposalService = ({
         expiresAt: plus(createdAt, proposalTtlMs),
       }
       records.set(record.id, record)
-      emit(record, 'proposal.drafted', { kind: 'agent', id: agentId })
+      emit(record, 'proposal.drafted', { kind: 'agent', id: agentId }, { payload: { handoffs: record.handoffs } })
       return view(record)
     },
 

@@ -1,0 +1,27 @@
+{
+  "name": "@highered/agent-runtime",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Agent runtime: registered agents, work-unit tool binding, hand-offs, and a workflow executor. Agents prepare proposals; they never execute them.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false,
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/aid-eligibility": "file:../aid-eligibility",
+    "@highered/catalog": "file:../catalog",
+    "@highered/flow-designer": "file:../flow-designer",
+    "@highered/institution-twin": "file:../institution-twin"
+  },
+  "devDependencies": {
+    "@highered/demo-state": "file:../demo-state",
+    "@highered/policy-engine": "file:../policy-engine",
+    "@highered/proposals": "file:../proposals"
+  }
+}

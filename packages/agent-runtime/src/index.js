@@ -1,0 +1,29 @@
+export { AgentRuntimeError } from './errors.js'
+export {
+  createAgentRuntime, defineAgent, mergeFragment, readTool, stepTool, validateAgentDefinitions,
+} from './runtime.js'
+export { runWorkflow, validateWorkflow, workflowHandoffs } from './workflow.js'
+export { proposeFromFragment } from './assemble.js'
+export { projectGraduation, upcomingTerms } from './terms.js'
+export { createDemoServices } from './demo-services.js'
+export {
+  DEMO_AGENTS, DEMO_SAP_POLICY, PROGRAM_CHANGE_WORKFLOW,
+  advisingAgent, financialAidAgent, registrarAgent, schedulingAgent, studentAccountsAgent, studentSuccessAgent,
+} from './agents/index.js'
+export {
+  PROGRAM_CHANGE_POLICIES, createDemoAgentRuntime, programChangeExecutor, requestProgramChange,
+} from './reference-slice.js'
+
+export const agentRuntimePackage = {
+  name: '@highered/agent-runtime',
+  scope: 'shared',
+  title: 'Agent runtime',
+  policies: [
+    'Agents prepare proposals; they never execute them. Execution stays behind the proposal service.',
+    'An agent may use only work units of the modules it owns; other agents\' work arrives through a registered, declared hand-off.',
+    'Read work units return evidence; proposing work units only ever yield a step.',
+    'A proposal must cite the evidence it rests on, and every step is re-checked against the registry.',
+  ],
+}
+
+export default agentRuntimePackage

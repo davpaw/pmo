@@ -133,6 +133,8 @@ flowchart LR
 
 **Exit:** the reference slice below runs end-to-end in the demo.
 
+**Status:** done as code and tests; no UI calls it yet. `packages/agent-runtime` binds agents to work units they own, runs hand-offs under the original intent (declared, registered, cycle- and depth-limited), and merges fragments into one cited proposal that the proposal service re-checks. The workflow executor runs `flow-designer` graphs with retry (retryable failures only), timeout with abort, and compensation. Six registry agents are implemented: registrar, scheduling, advising, financial aid, student accounts, and the student-success coordinator (the plan's five roles; Registration/Scheduling is two agents). `npm run validate:agent-registry` now checks the definitions against the registry. `requestProgramChange` runs the reference slice for `student-full` (bio to CS, deadline 2029-05-31): advisor approves the plan and schedule, a financial-aid reviewer approves the aid exception, and the twin then shows `cs-bs` via `academics.program_changed`. Open: agents are deterministic (no model; intent classification is Phase 6); the simulation is credit arithmetic until Phase 5; the demo policies and SAP policy are stand-ins; the other seven registry agents have no definitions.
+
 ### Phase 5 — Simulation, prediction, intervention
 
 - Define a shared `simulate(proposal, twin)` interface. Adapters:

@@ -90,11 +90,10 @@ export const buildTwinSeed = ({
 }
 
 /**
- * The demo institution: `sampleUsers` plus a small catalog that matches the
- * courses the demo scenarios register students for.
+ * The demo institution's catalog. Plans follow the catalog's `createAcademicPlan`
+ * shape (minus the release id), so the twin and the agents read one source.
  */
-export const buildDemoTwinSeed = () => buildTwinSeed({
-  users: sampleUsers,
+export const DEMO_CATALOG = Object.freeze({
   academicPlans: [
     {
       id: 'chem-bs', programId: 'chem-bs', title: 'BS Chemistry', type: 'major',
@@ -108,21 +107,51 @@ export const buildDemoTwinSeed = () => buildTwinSeed({
         { id: 'core', label: 'Biology core', type: 'course_group', courseIds: ['BIO-220', 'CHEM-201'] },
       ],
     },
+    {
+      id: 'cs-bs', programId: 'cs-bs', title: 'BS Computer Science', type: 'major',
+      requirements: [
+        { id: 'core', label: 'Computing core', type: 'course_group', courseIds: ['CS-101', 'CS-201', 'CS-250', 'CS-301'], minimumCourses: 4 },
+        { id: 'systems', label: 'Systems and capstone', type: 'course_group', courseIds: ['CS-340', 'CS-450'], minimumCourses: 2 },
+        { id: 'math', label: 'Mathematics', type: 'course_group', courseIds: ['MATH-140', 'MATH-210'], minimumCourses: 2 },
+        { id: 'total', label: '120 credits overall', type: 'credit_minimum', minimumCredits: 120 },
+      ],
+    },
   ],
   courses: [
     { id: 'CHEM-201', title: 'Organic Chemistry I', credits: 4 },
     { id: 'MATH-140', title: 'Calculus II', credits: 4 },
     { id: 'BIO-220', title: 'Cell Biology', credits: 4 },
+    { id: 'MATH-210', title: 'Linear Algebra', credits: 4 },
+    { id: 'CS-101', title: 'Introduction to Programming', credits: 4 },
+    { id: 'CS-201', title: 'Data Structures', credits: 4 },
+    { id: 'CS-250', title: 'Discrete Structures', credits: 4 },
+    { id: 'CS-301', title: 'Algorithms', credits: 4 },
+    { id: 'CS-340', title: 'Databases', credits: 4 },
+    { id: 'CS-450', title: 'Capstone', credits: 4 },
   ],
   rooms: [
     { id: 'sci-101', name: 'Science Hall 101', capacity: 40 },
     { id: 'sci-210', name: 'Science Hall 210', capacity: 24 },
   ],
-  // capacities are small on purpose, so demand visibly moves in a demo
+  // science capacities are small on purpose, so demand visibly moves in a demo;
+  // upper-level computing courses are not offered yet, which the agents must notice
   sections: [
     { id: 'CHEM-201-01', courseId: 'CHEM-201', capacity: 3, facultyId: 'educator', roomId: 'sci-101' },
     { id: 'MATH-140-01', courseId: 'MATH-140', capacity: 2, roomId: 'sci-210' },
     { id: 'BIO-220-01', courseId: 'BIO-220', capacity: 2, facultyId: 'educator', roomId: 'sci-210' },
+    { id: 'MATH-210-01', courseId: 'MATH-210', capacity: 20, roomId: 'sci-101' },
+    { id: 'CS-101-01', courseId: 'CS-101', capacity: 30, roomId: 'sci-101' },
+    { id: 'CS-201-01', courseId: 'CS-201', capacity: 25, roomId: 'sci-101' },
+    { id: 'CS-250-01', courseId: 'CS-250', capacity: 20, roomId: 'sci-101' },
   ],
+})
+
+/**
+ * The demo institution: `sampleUsers` plus a small catalog that matches the
+ * courses the demo scenarios register students for.
+ */
+export const buildDemoTwinSeed = () => buildTwinSeed({
+  users: sampleUsers,
+  ...DEMO_CATALOG,
   studentPrograms: { enrollee: 'chem-bs', 'student-full': 'bio-bs' },
 })

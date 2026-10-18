@@ -44,6 +44,7 @@ export const GW_MCP_EXCLUDED_PACKAGES = Object.freeze([
   { packageName: '@highered/policy-engine', classification: 'utility', reason: 'Shared policy decision point; domain modules own the policies and the work.' },
   { packageName: '@highered/proposals', classification: 'utility', reason: 'Shared proposal lifecycle, approval queue, and execution gate; domain modules own the work being proposed.' },
   { packageName: '@highered/institution-twin', classification: 'utility', reason: 'Shared read model of the institution folded from events; domain modules own the facts they emit.' },
+  { packageName: '@highered/agent-runtime', classification: 'utility', reason: 'Shared agent runtime and hand-off mechanism; the owning modules define the work agents prepare.' },
   { packageName: '@highered/shared-personalization', classification: 'utility', reason: 'Shared visual preference and branding tokens.' },
   { packageName: '@highered/shared-ui', classification: 'utility', reason: 'Shared rendering and UI primitives.' },
   { packageName: '@highered/student-shell', classification: 'composition', reason: 'Navigation shell; child modules own actions.' },

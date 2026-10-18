@@ -165,6 +165,38 @@ test('demand for a course the catalog does not know is still counted, with unkno
   assert.equal(demand.status, 'unknown')
 })
 
+/* --------------------------------------------------- program */
+
+const programChanged = (studentId, to, at, extra = {}) => createEvent({
+  type: 'academics.program_changed', at, entityRefs: [{ type: 'student', id: studentId }, { type: 'program', id: to }], payload: { programChange: { to, ...extra } },
+})
+
+test('a program change moves the student and keeps the history; a repeat to the same program does not', () => {
+  const twin = createInstitutionTwin({ seed: buildDemoTwinSeed() })
+  const student = { type: 'student', id: 'student-full' }
+  assert.equal(twin.getEntity(student).derived.program.programId, 'bio-bs')
+  twin.apply(programChanged('student-full', 'cs-bs', '2026-10-17T12:00:00.000Z'))
+  twin.apply(programChanged('student-full', 'cs-bs', '2026-10-18T12:00:00.000Z'))
+  const { program } = twin.getEntity(student).derived
+  assert.equal(program.programId, 'cs-bs')
+  assert.equal(program.since, '2026-10-17T12:00:00.000Z')
+  assert.deepEqual(program.history.map(({ from, to }) => [from, to]), [['bio-bs', 'cs-bs']])
+  assert.equal(twin.getEntity({ type: 'student', id: 'enrollee' }).derived.program.programId, 'chem-bs', 'others are untouched')
+})
+
+test('a scenario reset puts every student back on the seeded program', () => {
+  const twin = createInstitutionTwin({ seed: buildDemoTwinSeed() })
+  twin.apply(programChanged('student-full', 'cs-bs', '2026-10-17T12:00:00.000Z'))
+  twin.apply(createEvent({ type: 'scenario.reset', at: '2026-10-18T00:00:00.000Z' }))
+  assert.equal(twin.getEntity({ type: 'student', id: 'student-full' }).derived.program.programId, 'bio-bs')
+})
+
+test('program changes survive a rebuild', () => {
+  const live = createInstitutionTwin({ seed: buildDemoTwinSeed() })
+  live.apply(programChanged('student-full', 'cs-bs', '2026-10-17T12:00:00.000Z'))
+  assert.deepEqual(live.rebuild().projection('program'), live.projection('program'))
+})
+
 /* --------------------------------------------------- rebuild and asOf */
 
 test('applying the same event twice changes nothing', () => {
