@@ -1,0 +1,16 @@
+import { studentModule } from '@highered/pilot-student'
+import { advisorModule } from '@highered/pilot-advisor'
+import { policyModule } from '@highered/pilot-policy'
+import { registrarModule } from '@highered/pilot-registrar'
+import { auditorModule } from '@highered/pilot-auditor'
+import { operationsModule } from '@highered/pilot-operations'
+import { executiveModule } from '@highered/pilot-executive'
+import { applicantModule } from '@highered/pilot-applicant'
+import { admissionsModule } from '@highered/pilot-admissions'
+import { aidModule } from '@highered/pilot-aid'
+
+/** The role switcher lists roles in this order. Each module still runs alone. */
+export const suiteModules = [
+  studentModule, advisorModule, policyModule, registrarModule, auditorModule,
+  operationsModule, executiveModule, applicantModule, admissionsModule, aidModule,
+]

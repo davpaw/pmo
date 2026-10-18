@@ -1,0 +1,76 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createHost, renderAppHtml, verifyLedger } from '@highered/pilot-kernel'
+import { SEATS } from '@highered/pilot-lifecycle'
+import { suiteModules } from './suite.js'
+
+const clock = () => new Date('2026-10-18T14:00:00Z')
+const suite = () => createHost({ modules: suiteModules, clock })
+const as = (store, role) => { assert.equal(store.setRole(role).ok, true); return store }
+const app = (store, id) => store.getState().applications.find((item) => item.id === id)
+
+test('the suite lists all ten roles, each with its own screens', () => {
+  const store = suite()
+  assert.deepEqual(Object.keys(store.meta.routes), [
+    'student', 'advisor', 'policy', 'registrar', 'auditor', 'admin', 'executive', 'applicant', 'admissions', 'aid',
+  ])
+  assert.match(renderAppHtml(store.getState(), store.meta), /id="role-select"/)
+  for (const [role, routes] of Object.entries(store.meta.routes)) {
+    as(store, role)
+    for (const route of routes) {
+      store.navigate(route.id)
+      const html = renderAppHtml(store.getState(), store.meta)
+      assert.ok(!/undefined|\[object Object\]|NaN/.test(html), `${role}/${route.id}`)
+    }
+  }
+})
+
+test('an applicant finishes the path to registration through four hands', () => {
+  const store = suite()
+  as(store, 'applicant')
+  assert.equal(store.uploadItem('recommendation').ok, true)
+  assert.equal(store.submitApplication().ok, true)
+
+  as(store, 'admissions')
+  assert.equal(store.decideApplication('app-jamie', 'admit', 'Strong file').ok, true)
+  assert.equal(store.getState().seatsLeft, SEATS - 1)
+
+  as(store, 'applicant')
+  assert.equal(store.acceptOffer().ok, true)
+  assert.equal(store.respondAid('free').code, 'NOT_READY', 'aid is not offered yet')
+
+  as(store, 'aid')
+  assert.equal(store.releaseAid('app-jamie', 'release', 'Standard package').ok, true)
+
+  as(store, 'applicant')
+  assert.equal(store.respondAid('free').ok, true)
+  assert.equal(store.completeStep('health').ok, true)
+  assert.equal(store.completeStep('orientation').ok, true)
+  assert.equal(store.register('F1').ok, true)
+  assert.equal(app(store, 'app-jamie').registration.status, 'registered')
+  assert.equal(verifyLedger(store.getState().ledger).ok, true)
+})
+
+test('each step belongs to one role', () => {
+  const store = suite()
+  assert.equal(as(store, 'student').decideApplication('app-priya', 'admit', 'Fine').code, 'POLICY_DENIED')
+  assert.equal(as(store, 'admissions').releaseAid('app-sofia', 'release', 'Fine').code, 'POLICY_DENIED')
+  assert.equal(as(store, 'aid').clearHold('app-chen', 'hold-id', 'Fine').code, 'POLICY_DENIED')
+  assert.equal(as(store, 'registrar').decideApplication('app-priya', 'admit', 'Fine').code, 'POLICY_DENIED')
+  assert.equal(as(store, 'applicant').selectApplication('app-priya').code, 'POLICY_DENIED')
+})
+
+test('the registrar clears a hold and the applicant is told', () => {
+  const store = as(suite(), 'registrar')
+  assert.equal(store.clearHold('app-chen', 'hold-id', 'ID checked in person').ok, true)
+  assert.ok(store.getState().notices.some((notice) => notice.appId === 'app-chen' && notice.event === 'hold-cleared'))
+})
+
+test('a platform fault pauses every role\'s changes until it is recovered', () => {
+  const store = as(suite(), 'admin')
+  assert.equal(store.injectFault().ok, true)
+  assert.equal(as(store, 'applicant').submitApplication().code, 'LEDGER_INTEGRITY')
+  assert.equal(as(store, 'admissions').decideApplication('app-priya', 'admit', 'Fine').code, 'LEDGER_INTEGRITY')
+  assert.equal(as(store, 'aid').releaseAid('app-sofia', 'release', 'Fine').code, 'LEDGER_INTEGRITY')
+  assert.equal(as(store, 'registrar').clearHold('app-chen', 'hold-id', 'Fine').code, 'LEDGER_INTEGRITY')
+})

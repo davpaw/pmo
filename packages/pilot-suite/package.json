@@ -1,0 +1,36 @@
+{
+  "name": "@highered/pilot-suite",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pilot suite: the composition shell. Loads every pilot role module into one host. Contains no role logic of its own.",
+  "main": "./src/suite.js",
+  "exports": {
+    ".": "./src/suite.js"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/pilot-admissions": "file:../pilot-admissions",
+    "@highered/pilot-advisor": "file:../pilot-advisor",
+    "@highered/pilot-aid": "file:../pilot-aid",
+    "@highered/pilot-applicant": "file:../pilot-applicant",
+    "@highered/pilot-auditor": "file:../pilot-auditor",
+    "@highered/pilot-executive": "file:../pilot-executive",
+    "@highered/pilot-kernel": "file:../pilot-kernel",
+    "@highered/pilot-operations": "file:../pilot-operations",
+    "@highered/pilot-policy": "file:../pilot-policy",
+    "@highered/pilot-registrar": "file:../pilot-registrar",
+    "@highered/pilot-student": "file:../pilot-student",
+    "@highered/shared-ui": "file:../shared-ui"
+  },
+  "devDependencies": {
+    "vite": "^8.2.2"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": ["./src/main.js"]
+}

@@ -38,7 +38,19 @@
     "preview:pilot": "npm --workspace @highered/pilot-ui run preview",
     "dev:suite-showcase": "npm --workspace @highered/suite-showcase run dev",
     "build:suite-showcase": "npm --workspace @highered/suite-showcase run build",
-    "preview:suite-showcase": "npm --workspace @highered/suite-showcase run preview"
+    "preview:suite-showcase": "npm --workspace @highered/suite-showcase run preview",
+    "dev:pilot-suite": "npm --workspace @highered/pilot-suite run dev",
+    "build:pilot-suite": "npm --workspace @highered/pilot-suite run build",
+    "dev:pilot-student": "npm --workspace @highered/pilot-student run dev",
+    "dev:pilot-advisor": "npm --workspace @highered/pilot-advisor run dev",
+    "dev:pilot-registrar": "npm --workspace @highered/pilot-registrar run dev",
+    "dev:pilot-policy": "npm --workspace @highered/pilot-policy run dev",
+    "dev:pilot-auditor": "npm --workspace @highered/pilot-auditor run dev",
+    "dev:pilot-operations": "npm --workspace @highered/pilot-operations run dev",
+    "dev:pilot-executive": "npm --workspace @highered/pilot-executive run dev",
+    "dev:pilot-applicant": "npm --workspace @highered/pilot-applicant run dev",
+    "dev:pilot-admissions": "npm --workspace @highered/pilot-admissions run dev",
+    "dev:pilot-aid": "npm --workspace @highered/pilot-aid run dev"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

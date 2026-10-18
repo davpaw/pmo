@@ -60,7 +60,7 @@ const makeApplication = ({ id, name, isYou = false, gpa, need, stage, file, minu
   }
 }
 
-/** The applicant plus four others, so reviewers have a queue and the seats run out. */
+/** The applicant plus others, so every reviewer has a queue: decisions to make, an aid package to release, and a hold to clear. */
 export const seedApplications = (clock = () => new Date()) => {
   const chen = makeApplication({ id: 'app-chen', name: 'Chen Wei', gpa: 3.5, need: 10000, stage: 'enrolled', minutesAgo: 20_000 }, clock)
   chen.offer = { ...chen.offer, status: 'accepted' }
@@ -68,11 +68,17 @@ export const seedApplications = (clock = () => new Date()) => {
   chen.matric = { health: true, orientation: true }
   chen.holds = [{ id: 'hold-id', label: 'Identity document not verified', owner: 'Registrar' }]
   chen.timeline = [...chen.timeline, { at: new Date(clock().getTime() - 3000 * 60_000).toISOString(), label: 'Matriculation complete: enrolled' }]
+  const sofia = makeApplication({ id: 'app-sofia', name: 'Sofia Alvarez', gpa: 3.7, need: 13000, stage: 'admitted', minutesAgo: 4000 }, clock)
+  sofia.decision = { by: 'Rosa Delgado', outcome: 'admit', reason: 'Strong file', at: new Date(clock().getTime() - 3000 * 60_000).toISOString() }
+  sofia.offer = { ...sofia.offer, status: 'open' }
+  sofia.aid = { ...sofia.aid, status: 'needs-package' }
+  sofia.timeline = [...sofia.timeline, { at: sofia.decision.at, label: 'Admitted: Strong file' }]
   return [
     makeApplication({ id: 'app-jamie', name: APPLICANT.name, isYou: true, gpa: 3.6, need: 15200, stage: 'prospect', file: { recommendation: false } }, clock),
     makeApplication({ id: 'app-priya', name: 'Priya Nair', gpa: 3.9, need: 9000, stage: 'applicant', minutesAgo: 2000 }, clock),
     makeApplication({ id: 'app-marcus', name: 'Marcus Tran', gpa: 3.4, need: 11000, stage: 'more_info_needed', file: { recommendation: false }, minutesAgo: 5000 }, clock),
     makeApplication({ id: 'app-lena', name: 'Lena Kowalski', gpa: 3.2, need: 12500, stage: 'applicant', minutesAgo: 1200 }, clock),
+    sofia,
     chen,
   ]
 }
