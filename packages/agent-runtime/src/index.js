@@ -7,7 +7,7 @@ export { proposeFromFragment } from './assemble.js'
 export { createDemoServices } from './demo-services.js'
 export {
   DEMO_AGENTS, DEMO_SAP_POLICY, PROGRAM_CHANGE_WORKFLOW,
-  advisingAgent, financialAidAgent, registrarAgent, schedulingAgent, studentAccountsAgent, studentSuccessAgent,
+  admissionsAgent, advisingAgent, enrollmentAgent, financialAidAgent, recruitingAgent, registrarAgent, schedulingAgent, studentAccountsAgent, studentSuccessAgent,
 } from './agents/index.js'
 export {
   PROGRAM_CHANGE_POLICIES, createDemoAgentRuntime, prepareProposal, programChangeExecutor, requestProgramChange,

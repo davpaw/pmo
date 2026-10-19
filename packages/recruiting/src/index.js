@@ -1,4 +1,7 @@
 import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
+import { DEFAULT_TARGET_KINDS, buildAudience, pipelineFor } from './targets.js'
+
+export * from './targets.js'
 
 export const WORKSPACE_ID = 'recruiting'
 
@@ -14,6 +17,10 @@ export const createRecruitingService = (dataset = defaultDataset()) => {
       .filter((item) => (!territory || item.territory === territory) && (!source || item.source === source) && (!major || item.intendedMajor.includes(major)))
       .map(summary),
     duplicates: () => prospects.filter((item) => item.duplicateOf).map(summary),
+    /** The built-in target kinds. A caller with its own configuration passes that kind to the two methods below. */
+    targetKinds: () => DEFAULT_TARGET_KINDS,
+    audienceForKind: (kind, channel) => buildAudience(kind, base.tables, channel),
+    pipelineForKind: (kind) => pipelineFor(kind, base.tables),
     campaigns: () => campaigns.map((campaign) => ({ ...campaign, filter: { ...campaign.filter } })),
     /** Who a campaign may contact: its filter, minus duplicates, minus anyone who has not consented to the channel. */
     audience: (campaignId) => {
@@ -48,6 +55,15 @@ export const createRecruitingReadHandlers = (service = createRecruitingService()
         if (!audience) return { found: false, message: 'No campaign with that id.' }
         const { prospectIds, ...counts } = audience
         return { found: true, ...counts }
+      }
+      if (query.targetKind) {
+        const kind = service.targetKinds().find((item) => item.id === query.targetKind)
+        if (!kind) return { found: false, message: 'No target kind with that id.' }
+        const channel = query.channel || kind.channels[0]
+        const audience = service.audienceForKind(kind, channel)
+        if (!audience.ok) return { found: false, message: audience.message }
+        const { ids, ...counts } = audience
+        return { found: true, ...counts, pipeline: service.pipelineForKind(kind).stages }
       }
       const rows = service.prospects({ territory: query.territory, source: query.source, major: query.major })
       const byStage = {}

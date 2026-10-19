@@ -1,5 +1,8 @@
+import { createAdmissionsService } from '@highered/admissions'
 import { createAcademicPlan } from '@highered/catalog'
+import { createEnrollmentService } from '@highered/enrollment'
 import { DEMO_CATALOG } from '@highered/institution-twin'
+import { createRecruitingService } from '@highered/recruiting'
 import { buildDemoCohort, createCalibration } from '@highered/simulation'
 
 /**
@@ -31,9 +34,15 @@ const DEMO_TUITION = {
  */
 export const createDemoServices = ({ twin, now = () => new Date().toISOString(), balances = {}, cohort = buildDemoCohort(), calibration = createCalibration() } = {}) => {
   const plans = new Map(DEMO_CATALOG.academicPlans.map((plan) => [plan.programId, createAcademicPlan({ ...plan, catalogReleaseId: '2026-27' })]))
+  let frontDoor = null
   return {
     twin,
     now,
+    // the synthetic recruiting, admissions and enrollment records; built on first use
+    get frontDoor() {
+      frontDoor ||= { recruiting: createRecruitingService(), admissions: createAdmissionsService(), enrollment: createEnrollmentService() }
+      return frontDoor
+    },
     // the cohort the capacity watch measures; a fixture until a real roster feeds it
     cohort: () => cohort.map((student) => ({ ...student, remainingCourseIds: [...student.remainingCourseIds] })),
     calibration,

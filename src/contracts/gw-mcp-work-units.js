@@ -106,7 +106,7 @@ const units = [
   work('admissions', 'decision', 'propose', 'Recommend an admissions decision', ['Recommend admit for this file', 'Recommend the waitlist for this applicant']),
 
   work('recruiting', 'prospect-profile', 'read', 'Review a prospect profile', ['Show this prospect’s interests', 'What interactions has this recruit had?']),
-  work('recruiting', 'cohort', 'read', 'Build or inspect a recruiting cohort', ['How many prospects are in this campaign?', 'Show high-fit prospects in Ohio']),
+  work('recruiting', 'cohort', 'read', 'Build or inspect a recruiting cohort', ['How many prospects are in this campaign?', 'Show high-fit prospects in Ohio', 'Show the pipeline for faculty candidates', 'How many international prospects can we contact?']),
   work('recruiting', 'campaign', 'propose', 'Create or revise a recruiting campaign', ['Create a spring nursing campaign', 'Change the campaign audience']),
   work('recruiting', 'outreach', 'propose', 'Draft governed prospect outreach', ['Send a campus-tour invitation', 'Draft a follow-up message']),
   work('recruiting', 'event-registration', 'propose', 'Register or cancel a recruiting event', ['Register me for the open house', 'Cancel my campus visit']),

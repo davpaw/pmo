@@ -146,3 +146,14 @@ test('enrollment scenarios state their assumptions', () => {
   assert.ok(reply.citations.some((line) => /assumed/.test(line)))
   assert.ok(reply.data.scenarioB >= reply.data.scenarioA)
 })
+
+test('workforce candidates are deterministic, hold no protected attributes, and do not disturb other tables', () => {
+  const a = generateDataset()
+  const candidates = a.tables.candidates
+  assert.equal(candidates.length, 160)
+  assert.deepEqual(candidates, generateDataset().tables.candidates)
+  assert.deepEqual([...new Set(candidates.map((row) => row.track))].sort(), ['faculty', 'staff'])
+  assert.deepEqual(Object.keys(candidates[0]).sort(), ['consent', 'createdAt', 'duplicateOf', 'id', 'name', 'roleFamily', 'source', 'stage', 'track'])
+  assert.equal(candidates.filter((row) => row.duplicateOf).length, 6)
+  assert.equal(a.tables.prospects.length, 520)
+})

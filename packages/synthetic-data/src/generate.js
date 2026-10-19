@@ -4,6 +4,7 @@ import { generatePeople } from './gen/people.js'
 import { generateAcademics } from './gen/academics.js'
 import { generateStudentLife } from './gen/student-life.js'
 import { generateAdmissions, generateInstitution } from './gen/institution.js'
+import { generateWorkforceCandidates } from './gen/workforce-recruiting.js'
 
 export const DEFAULT_SEED = 2026
 export const DEFAULT_AS_OF = '2026-10-18T14:00:00.000Z'
@@ -20,6 +21,7 @@ export const generateDataset = ({ seed = DEFAULT_SEED, students = 400, asOf = DE
   generateStudentLife(ctx)
   generateAdmissions(ctx)
   generateInstitution(ctx)
+  generateWorkforceCandidates(ctx)
   return {
     meta: {
       id: `highered-synthetic-${seed}-${students}`,

@@ -127,7 +127,7 @@ const admissions = Object.freeze({
     consumes: Object.freeze(['prospect.applied', 'program.capacity_changed']),
   }),
   service: Object.freeze({ packageName: '@highered/admissions', methods: Object.freeze(['queue', 'application', 'missingDocuments', 'readerLoad']) }),
-  agent: Object.freeze({ id: 'admissions-agent', runtime: 'declared' }),
+  agent: Object.freeze({ id: 'admissions-agent', runtime: 'defined' }),
   acceptance: Object.freeze([
     { persona: 'applicant', task: 'Find out what is missing and upload it', via: 'intent', narrative: 'B' },
     { persona: 'admissions-reader', task: 'See which files are ready and recommend a decision', via: 'inbox', narrative: 'B' },
@@ -136,7 +136,6 @@ const admissions = Object.freeze({
   gaps: Object.freeze([
     'Decision criteria (the minimum GPA) live in pilot code, not in policy data.',
     'Canvas and credential-evaluation hand-offs are not designed.',
-    'The admissions agent is declared in the registry but has no runtime definition.',
   ]),
 })
 
@@ -145,12 +144,14 @@ const recruiting = Object.freeze({
   family: 'front-door',
   depth: 'designed',
   wave: 1,
-  persona: Object.freeze({ primary: 'recruiter', also: Object.freeze(['enrollment-manager']) }),
+  persona: Object.freeze({ primary: 'recruiter', also: Object.freeze(['enrollment-manager', 'talent-lead']) }),
   headline: 'Which territories and cohorts are under-yielding, and who may we contact?',
   assets: Object.freeze({ widget: null, studios: Object.freeze(['recruitment-geo-studio']), pilot: null }),
   asks: Object.freeze([
     { as: 'recruiter', say: 'How many prospects are in this campaign?', workUnitId: A('recruiting', 'cohort') },
     { as: 'recruiter', say: 'Show high-fit prospects in Ohio', workUnitId: A('recruiting', 'cohort') },
+    { as: 'recruiter', say: 'Show the pipeline for faculty candidates', workUnitId: A('recruiting', 'cohort') },
+    { as: 'recruiter', say: 'How many international prospects can we contact?', workUnitId: A('recruiting', 'cohort') },
     { as: 'recruiter', say: 'Show this prospect’s interests', workUnitId: A('recruiting', 'prospect-profile') },
     { as: 'recruiter', say: 'Show prospects flagged as duplicates', workUnitId: A('recruiting', 'duplicate-resolution') },
     { as: 'recruiter', say: 'Create a spring nursing campaign', workUnitId: A('recruiting', 'campaign') },
@@ -198,14 +199,16 @@ const recruiting = Object.freeze({
       'Cohorts return counts, not names; prospect rows omit name and school.',
       'A prospect is contacted on a channel only if they agreed to that channel.',
       'Duplicates are excluded from an audience before it is counted.',
+      'Target kinds (student, international, medical, staff, professor and custom ones) can change filters, channels and the approval limit, but not consent, the workforce approval floor, or the no-promises content rules.',
+      'Medical outreach is chosen by field of study only. Staff and professor outreach never uses age, sex, race, disability, national origin or health, which are not stored.',
     ]),
   }),
   events: Object.freeze({
     emits: Object.freeze(['campaign.audience_built', 'campaign.sent', 'prospect.duplicate_flagged', 'prospect.duplicate_merged']),
     consumes: Object.freeze(['application.submitted']),
   }),
-  service: Object.freeze({ packageName: '@highered/recruiting', methods: Object.freeze(['prospects', 'duplicates', 'campaigns', 'audience']) }),
-  agent: Object.freeze({ id: 'recruiting-agent', runtime: 'declared' }),
+  service: Object.freeze({ packageName: '@highered/recruiting', methods: Object.freeze(['prospects', 'duplicates', 'campaigns', 'audience', 'targetKinds', 'audienceForKind', 'pipelineForKind']) }),
+  agent: Object.freeze({ id: 'recruiting-agent', runtime: 'defined' }),
   acceptance: Object.freeze([
     { persona: 'recruiter', task: 'Build the Western PA visit audience and see who is excluded and why', via: 'studio', narrative: 'B' },
     { persona: 'enrollment-manager', task: 'Approve or send back a campaign with a reason', via: 'inbox', narrative: 'B' },
@@ -214,7 +217,7 @@ const recruiting = Object.freeze({
     'No pilot role shell for recruiting.',
     'The MarketCircle contract exists but audience approval is not connected to it.',
     'Yield by territory needs applications joined to prospects; the funnel does not show it yet.',
-    'The approval threshold for campaign size is an open decision.',
+    'The platform policy still asks for approval on every campaign. The per-kind limit applies in the pilot and the agent, not yet in the platform policy engine.',
   ]),
 })
 
@@ -281,7 +284,7 @@ const enrollment = Object.freeze({
     consumes: Object.freeze(['application.decision_confirmed', 'aid.package_released']),
   }),
   service: Object.freeze({ packageName: '@highered/enrollment', methods: Object.freeze(['offers', 'funnel', 'scenarios']) }),
-  agent: Object.freeze({ id: 'enrollment-agent', runtime: 'declared' }),
+  agent: Object.freeze({ id: 'enrollment-agent', runtime: 'defined' }),
   acceptance: Object.freeze([
     { persona: 'admitted-student', task: 'Accept an offer and see what is left before the first day', via: 'intent', narrative: 'B' },
     { persona: 'enrollment-manager', task: 'Compare two yield scenarios and send one for approval', via: 'inbox', narrative: 'B' },
@@ -290,7 +293,6 @@ const enrollment = Object.freeze({
   gaps: Object.freeze([
     'Multi-term scenarios are not designed.',
     'Scenario assumptions are estimates; observed yield by cohort is not yet fed back.',
-    'The enrollment agent is declared in the registry but has no runtime definition.',
   ]),
 })
 

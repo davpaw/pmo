@@ -14,10 +14,13 @@
     "test": "node --test src/*.test.js"
   },
   "dependencies": {
+    "@highered/admissions": "file:../admissions",
     "@highered/aid-eligibility": "file:../aid-eligibility",
     "@highered/catalog": "file:../catalog",
+    "@highered/enrollment": "file:../enrollment",
     "@highered/flow-designer": "file:../flow-designer",
     "@highered/institution-twin": "file:../institution-twin",
+    "@highered/recruiting": "file:../recruiting",
     "@highered/simulation": "file:../simulation"
   },
   "devDependencies": {
