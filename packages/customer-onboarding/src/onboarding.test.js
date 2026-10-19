@@ -199,3 +199,17 @@ test('the AI proposes mappings for unmatched columns from names only, and a pers
   assert.deepEqual(Object.keys(seen), ['task', 'preferredModel', 'instructions', 'entity', 'missingColumns', 'unmatchedHeaders'])
   assert.doesNotMatch(JSON.stringify(seen), /ana@college|S1/)
 })
+
+test('the plan view gives a screen display strings, the critical path and the gaps', async () => {
+  const { planToView } = await import('./index.js')
+  const view = planToView(buildOnboardingPlan({ institutionName: 'Example College' }))
+  assert.equal(view.phases.length, 9)
+  assert.match(view.summary.typical, /working days/)
+  assert.ok(view.summary.gaps >= 3)
+  const steps = view.phases.flatMap((phase) => phase.steps)
+  assert.ok(steps.some((step) => step.critical))
+  const gap = steps.find((step) => step.support === 'gap')
+  assert.equal(gap.supportLabel, 'Not built yet')
+  assert.ok(gap.gap)
+  assert.equal(steps.find((step) => step.id === 'deploy.clone').ownerLabel, 'Automatic')
+})

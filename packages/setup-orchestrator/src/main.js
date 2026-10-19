@@ -4,6 +4,7 @@ import { html, toHtml } from '@highered/shared-ui'
 import { catalogSetupAdapter, getNextSetupPrompt } from './catalog-adapter.js'
 import { schedulerSetupAdapter } from './scheduler-adapter.js'
 import { createBrowserInstallationRegistry } from './installation-registry.js'
+import { readPlanInputs, renderPlanView } from './plan-view.js'
 import {
   activateSetupRun,
   answerSetupPrompt,
@@ -27,12 +28,25 @@ let notice = ''
 const persist = () => store.save(run)
 const readinessLabel = () => run.state.replaceAll('_', ' ')
 
+let planInputs = {}
+
+const renderPlan = () => {
+  app.innerHTML = toHtml(html`<nav class="setup-nav"><a href="#">Catalog setup</a></nav>${renderPlanView(planInputs)}`)
+  document.querySelector('[data-action="plan-inputs"]')?.addEventListener('submit', (event) => {
+    event.preventDefault()
+    planInputs = readPlanInputs(event.currentTarget)
+    renderPlan()
+  })
+}
+
 const render = () => {
+  if (location.hash === '#plan') return renderPlan()
   const adapters = [catalogSetupAdapter, schedulerSetupAdapter]
   const prompt = getNextSetupPrompt(run, adapters)
   const catalogReadiness = run.moduleReadiness.catalog
   const selectedModuleLabels = run.selectedModules.map((moduleId) => adapters.find((adapter) => adapter.id === moduleId)?.title || moduleId).join(' + ')
   app.innerHTML = toHtml(html`
+    <nav class="setup-nav"><a href="#plan">New customer plan</a></nav>
     <section class="setup-shell">
       <header>
         <p class="eyebrow">Institution setup</p>
@@ -115,5 +129,6 @@ const bindEvents = (prompt, adapters) => {
   })
 }
 
+window.addEventListener('hashchange', render)
 persist()
 render()

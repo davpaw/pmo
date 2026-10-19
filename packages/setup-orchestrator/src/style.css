@@ -19,3 +19,17 @@ h1, h2 { font-family: var(--font-heading); }
 .notice { border: 1px solid var(--info); border-radius: var(--radius-md); background: var(--info-soft); color: var(--info-text); padding: var(--space-3); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 @media (max-width: 640px) { .setup-shell { width: min(100% - var(--space-4), 620px); padding: var(--space-6) 0; } }
+.setup-nav { width: min(100% - var(--space-6), 900px); margin: var(--space-4) auto 0; }
+.setup-nav a { color: var(--accent); }
+.plan-shell { width: min(100% - var(--space-6), 900px); }
+.decision-card label { display: grid; gap: var(--space-1); color: var(--text-muted); font-size: var(--size-sm); }
+.decision-card label.check { display: flex; align-items: center; gap: var(--space-2); }
+.decision-card label.check input { width: auto; min-height: auto; }
+.plan-summary { display: grid; gap: var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-1); padding: var(--space-3); }
+.plan-phase { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-1); }
+.plan-phase summary { display: flex; justify-content: space-between; gap: var(--space-3); min-height: var(--tap-min); align-items: center; padding: 0 var(--space-3); cursor: pointer; font-weight: var(--weight-semibold); }
+.plan-steps { list-style: none; margin: 0; padding: 0 var(--space-3) var(--space-3); display: grid; gap: var(--space-2); }
+.plan-step { display: grid; gap: var(--space-1); border-left: 4px solid var(--border); padding-left: var(--space-3); }
+.plan-step.critical { border-left-color: var(--accent); }
+.plan-step.gap { border-left-color: var(--warn); }
+.plan-gap { background: var(--warn-soft); color: var(--warn-text); border-radius: var(--radius-sm); padding: var(--space-1) var(--space-2); }
