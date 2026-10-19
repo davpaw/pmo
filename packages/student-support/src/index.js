@@ -15,3 +15,5 @@ export const studentSupportModule = {
 }
 
 export default studentSupportModule
+
+export * from './service.js'

@@ -17,3 +17,5 @@ export const createPeopleService = (dataset = defaultDataset()) => {
     separationConflicts: () => base.answer().data.conflicts,
   })
 }
+
+export * from './service.js'

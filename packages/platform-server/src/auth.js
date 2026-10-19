@@ -76,6 +76,9 @@ export const WORKSPACE_ACCESS_BY_ROLE = Object.freeze({
   financial_aid_reviewer: ['student-aid', 'aid-eligibility', 'finances'],
   'student-accounts': ['finances'],
   'aid-director': ['aid-eligibility', 'student-aid'],
+  'support-coach': ['support'],
+  'id-office': ['student-id'],
+  'department-admin': ['people'],
   staff: ['catalog', 'campus-life', 'support', 'operations'],
   'admissions-reader': ['admissions'],
   'admissions-director': ['admissions', 'enrollment'],
@@ -93,7 +96,7 @@ export const WORKSPACE_ACCESS_BY_ROLE = Object.freeze({
 })
 
 /** Roles allowed to act on another person's record (always logged as cross-subject access). */
-export const CROSS_SUBJECT_ROLES = Object.freeze(['advisor', 'registrar', 'financial_aid_reviewer', 'student-accounts', 'health-staff', 'institution-admin', 'admissions-reader', 'admissions-director'])
+export const CROSS_SUBJECT_ROLES = Object.freeze(['advisor', 'registrar', 'financial_aid_reviewer', 'student-accounts', 'support-coach', 'id-office', 'health-staff', 'institution-admin', 'admissions-reader', 'admissions-director'])
 
 export const scopesForRoles = (roles = []) => [...new Set(roles.flatMap((role) => everything(WORKSPACE_ACCESS_BY_ROLE[role] || [])))]
 

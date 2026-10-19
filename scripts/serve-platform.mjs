@@ -17,6 +17,7 @@ import { PROGRAM_CHANGE_POLICIES } from '../packages/agent-runtime/src/index.js'
 import { FRONT_DOOR_POLICIES } from '../src/contracts/front-door-policies.js'
 import { ACADEMIC_POLICIES, SUPERSEDED_DEMO_POLICY_IDS } from '../src/contracts/academic-policies.js'
 import { MONEY_POLICIES, MONEY_SUPERSEDED_DEMO_POLICY_IDS } from '../src/contracts/money-policies.js'
+import { SERVICES_POLICIES } from '../src/contracts/services-policies.js'
 import { createAdmissionsReadHandlers } from '../packages/admissions/src/index.js'
 import { createRecruitingReadHandlers } from '../packages/recruiting/src/index.js'
 import { createEnrollmentReadHandlers } from '../packages/enrollment/src/index.js'
@@ -29,6 +30,10 @@ import { createRecordsReadHandlers } from '../packages/student-records/src/index
 import { createFinanceReadHandlers } from '../packages/finance-operations/src/index.js'
 import { createStudentAidReadHandlers } from '../packages/student-aid/src/index.js'
 import { createEligibilityReadHandlers } from '../packages/aid-eligibility/src/index.js'
+import { createSupportReadHandlers } from '../packages/student-support/src/index.js'
+import { createStudentHealthReadHandlers } from '../packages/student-health/src/index.js'
+import { createIdReadHandlers } from '../packages/student-id/src/index.js'
+import { createPeopleReadHandlers } from '../packages/people/src/index.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dataDir = path.resolve(process.env.PLATFORM_DATA_DIR || path.join(root, '.data', 'platform'))
@@ -58,6 +63,10 @@ const actors = [
   { id: 'scheduler-demo', roles: ['scheduler'] },
   { id: 'accounts-demo', roles: ['student-accounts'] },
   { id: 'aid-director-demo', roles: ['aid-director'] },
+  { id: 'coach-demo', roles: ['support-coach'] },
+  { id: 'id-office-demo', roles: ['id-office'] },
+  { id: 'dept-admin-demo', roles: ['department-admin'] },
+  { id: 'health-demo', roles: ['health-staff'] },
 ]
 const issued = actors.map((actor) => ({ actor, ...issueToken({ ...actor, expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString() }) }))
 
@@ -67,7 +76,7 @@ const api = createPlatformApi({
   authenticator: createTokenAuthenticator({ entries: issued.map((item) => item.entry) }),
   seedPolicies: [
     ...PROGRAM_CHANGE_POLICIES.filter((item) => ![...SUPERSEDED_DEMO_POLICY_IDS, ...MONEY_SUPERSEDED_DEMO_POLICY_IDS].includes(item.id)),
-    ...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES,
+    ...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES, ...SERVICES_POLICIES,
   ],
   readHandlers: {
     ...createAdmissionsReadHandlers(),
@@ -82,6 +91,10 @@ const api = createPlatformApi({
     ...createFinanceReadHandlers(),
     ...createStudentAidReadHandlers(),
     ...createEligibilityReadHandlers(),
+    ...createSupportReadHandlers(),
+    ...createStudentHealthReadHandlers(),
+    ...createIdReadHandlers(),
+    ...createPeopleReadHandlers(),
   },
   onError: (error, requestId) => console.error(`[${requestId}] ${error?.name || "Error"} (details withheld from logs; see the ledger and request id)`),
 })

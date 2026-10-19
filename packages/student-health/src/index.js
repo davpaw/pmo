@@ -24,3 +24,5 @@ export const createStudentHealthService = (dataset = defaultDataset()) => {
     overdue: () => healthIntakes.filter((row) => row.intakeStatus === 'overdue').map(status),
   })
 }
+
+export * from './handlers.js'

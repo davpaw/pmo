@@ -2,10 +2,11 @@ import { GW_MCP_DOMAIN_MODULES, GW_MCP_WORK_UNIT_REGISTRY } from './gw-mcp-work-
 import { getAgentForModule } from './agent.js'
 import { ACADEMIC_POLICIES } from './academic-policies.js'
 import { MONEY_POLICIES } from './money-policies.js'
+import { SERVICES_POLICIES } from './services-policies.js'
 import { FRONT_DOOR_POLICIES } from './front-door-policies.js'
 
 /** Every approval policy a design card may cite. */
-export const DESIGN_POLICIES = Object.freeze([...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES])
+export const DESIGN_POLICIES = Object.freeze([...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES, ...SERVICES_POLICIES])
 
 /**
  * Module design cards: one per GW MCP module.

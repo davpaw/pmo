@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHost, renderAppHtml, verifyLedger } from '@highered/pilot-kernel'
 import { SEATS } from '@highered/pilot-lifecycle'
+import { createPeopleService } from '@highered/people'
+import { peopleData } from '@highered/pilot-services'
 import { suiteModules } from './suite.js'
 
 const clock = () => new Date('2026-10-18T14:00:00Z')
@@ -9,12 +11,13 @@ const suite = () => createHost({ modules: suiteModules, clock })
 const as = (store, role) => { assert.equal(store.setRole(role).ok, true); return store }
 const app = (store, id) => store.getState().applications.find((item) => item.id === id)
 
-test('the suite lists all twenty-one roles, each with its own screens', () => {
+test('the suite lists all twenty-five roles, each with its own screens', () => {
   const store = suite()
   assert.deepEqual(Object.keys(store.meta.routes), [
     'student', 'advisor', 'policy', 'registrar', 'auditor', 'admin', 'executive', 'applicant', 'admissions', 'aid',
     'recruiter', 'enrollment-manager', 'talent-lead', 'curriculum-lead', 'curriculum-committee', 'dean',
     'catalog-manager', 'scheduler', 'aid-reviewer', 'aid-director', 'student-accounts',
+    'support-coach', 'id-office', 'department-admin', 'access-admin',
   ])
   assert.match(renderAppHtml(store.getState(), store.meta), /id="role-select"/)
   for (const [role, routes] of Object.entries(store.meta.routes)) {
@@ -106,5 +109,27 @@ test('an eligibility change goes from the aid reviewer to the director, and only
   assert.equal(as(store, 'aid-director').decide(change.proposalId, 'approve', 'Effect understood').ok, true)
   assert.equal(as(store, 'student-accounts').setPlanTerms({ maxInstallments: 6 }).ok, true)
   assert.equal(as(store, 'aid-director').setPlanTerms({ maxInstallments: 3 }).code, 'POLICY_DENIED')
+  assert.equal(verifyLedger(store.getState().ledger).ok, true)
+})
+
+test('a role request is checked for separation, decided by the access administrator, and certified access goes back to the department', () => {
+  const store = suite()
+  const staff = createPeopleService().tables.staff
+  const holder = (has, lacks) => staff.find((member) => {
+    const roles = peopleData().rolesOf(member.id)
+    return roles.includes(has) && !roles.includes(lacks)
+  }).id
+  assert.equal(as(store, 'support-coach').setSupportRule({ staleAfterDays: 10 }).ok, true)
+  assert.equal(as(store, 'id-office').setIssueRule({ requiredSystems: ['housing'] }).ok, true)
+  assert.equal(as(store, 'department-admin').requestRole({ staffId: holder('aid-officer', 'bursar'), role: 'bursar' }).code, 'ROLE_CONFLICT')
+  const request = store.requestRole({ staffId: holder('advisor', 'instructor'), role: 'instructor' })
+  assert.equal(request.ok, true)
+  assert.equal(store.decide(request.proposalId, 'approve', 'Mine').code, 'POLICY_DENIED')
+  assert.equal(as(store, 'access-admin').decide(request.proposalId, 'approve', 'Needed for the course').ok, true)
+  assert.equal(store.setSeparationRules({ remove: [['aid-officer', 'bursar']] }).code, 'SEPARATION_REJECTED')
+  const review = store.openAccessReview(peopleData().directory()[0].scope)
+  assert.equal(review.ok, true)
+  assert.equal(store.decide(review.proposalId, 'approve', 'Mine').code, 'POLICY_DENIED')
+  assert.equal(as(store, 'department-admin').decide(review.proposalId, 'approve', 'Every assignment is still needed').ok, true)
   assert.equal(verifyLedger(store.getState().ledger).ok, true)
 })

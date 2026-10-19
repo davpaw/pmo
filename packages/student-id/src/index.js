@@ -20,3 +20,5 @@ export const createStudentIdService = (dataset = defaultDataset()) => {
       .map((entry) => ({ studentId: row.studentId, system: entry.system, sync: entry.sync }))),
   })
 }
+
+export * from './service.js'

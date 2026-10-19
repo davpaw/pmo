@@ -26,6 +26,10 @@ export const ROLE_DIRECTORY = Object.freeze({
   'aid-reviewer': Object.freeze({ id: 'aid-reviewer', label: 'Aid reviewer', person: 'Imogen Tarr', title: 'Financial aid reviewer' }),
   'aid-director': Object.freeze({ id: 'aid-director', label: 'Aid director', person: 'Gordon Ashby', title: 'Financial aid director' }),
   'student-accounts': Object.freeze({ id: 'student-accounts', label: 'Student accounts', person: 'Marisol Vega', title: 'Student accounts office' }),
+  'support-coach': Object.freeze({ id: 'support-coach', label: 'Support coach', person: 'Beatriz Lowell', title: 'Student support coach' }),
+  'id-office': Object.freeze({ id: 'id-office', label: 'ID office', person: 'Kwame Adjei', title: 'Student ID office' }),
+  'department-admin': Object.freeze({ id: 'department-admin', label: 'Department administrator', person: 'Priya Raman', title: 'Department administrator' }),
+  'access-admin': Object.freeze({ id: 'access-admin', label: 'Access administrator', person: 'Daniel Ferreira', title: 'Institution access administrator' }),
 })
 
 /** A role record for a module: the directory entry plus the route it opens on. */

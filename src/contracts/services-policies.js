@@ -1,0 +1,81 @@
+import { createPolicy, validatePolicy } from './policy.js'
+
+/**
+ * Approval and consent policies for the student-services family. They are data,
+ * so an office can change who signs off without a code change. Booking a coaching
+ * or clinic visit, messaging a case manager or nurse, and suspending a lost card
+ * are the student's own acts and need no approver. Numeric limits and separation
+ * rules are applied in the pilot and the services; the platform policy below
+ * always names one approver.
+ */
+const policy = (overrides) => createPolicy({ effectiveFrom: '2026-01-01', authority: 'unit', ...overrides })
+
+export const SERVICES_POLICIES = Object.freeze([
+  policy({
+    id: 'support.referral-consent',
+    title: 'Sharing a case with another office needs the student’s consent',
+    kind: 'consent', effect: 'require_consent', consentScope: 'support-referral',
+    appliesTo: { workUnitIds: ['highered.support.referral'] },
+    objective: 'A referral moves what a student told one office to another, so the student says yes first.',
+    explanation: 'A referral to counseling or accessibility services needs the student’s consent to share the case.',
+    dependsOn: [{ type: 'module', id: 'support' }],
+  }),
+  policy({
+    id: 'support.referral-coach',
+    title: 'A support coach decides referrals',
+    kind: 'approval_threshold', effect: 'require_approval', approverRole: 'support-coach',
+    appliesTo: { workUnitIds: ['highered.support.referral'] },
+    objective: 'A warm handoff to another office is a commitment the coach makes on the student’s behalf.',
+    explanation: 'A referral needs a support coach, with the case it comes from.',
+    dependsOn: [{ type: 'module', id: 'support' }, { type: 'role', id: 'support-coach' }],
+  }),
+  policy({
+    id: 'student-health.accommodation-note-health-staff',
+    title: 'Health staff decide absence notes and accommodations',
+    kind: 'approval_threshold', effect: 'require_approval', approverRole: 'health-staff',
+    appliesTo: { workUnitIds: ['highered.student-health.accommodation-note'] },
+    objective: 'A note or accommodation rests on clinical information that only health staff may see.',
+    explanation: 'An absence note or health accommodation needs health staff.',
+    dependsOn: [{ type: 'module', id: 'student-health' }, { type: 'role', id: 'health-staff' }],
+  }),
+  policy({
+    id: 'student-id.replacement-id-office',
+    title: 'The ID office decides replacement cards and access fixes',
+    kind: 'approval_threshold', effect: 'require_approval', approverRole: 'id-office',
+    appliesTo: { workUnitIds: ['highered.identity.replacement', 'highered.identity.access-issue'] },
+    objective: 'A new card or a change to what a card opens is issued by the office that proofs identity.',
+    explanation: 'A replacement card or an access fix needs the ID office.',
+    dependsOn: [{ type: 'module', id: 'student-id' }, { type: 'role', id: 'id-office' }],
+  }),
+  policy({
+    id: 'people.role-request-institution-admin',
+    title: 'The institution administrator decides role requests',
+    kind: 'approval_threshold', effect: 'require_approval', approverRole: 'institution-admin',
+    appliesTo: { workUnitIds: ['highered.people.role-request'] },
+    objective: 'A role changes what a person can reach, so someone other than the requesting department decides, after the separation check.',
+    explanation: 'A role grant or removal needs the institution administrator.',
+    dependsOn: [{ type: 'module', id: 'people' }, { type: 'role', id: 'institution-admin' }],
+  }),
+  policy({
+    id: 'people.access-review-department-admin',
+    title: 'A department administrator certifies access within the department',
+    kind: 'approval_threshold', effect: 'require_approval', approverRole: 'department-admin',
+    appliesTo: { workUnitIds: ['highered.people.access-review'] },
+    objective: 'The people who know who still needs a role are the ones who certify it, on a schedule.',
+    explanation: 'An access review needs the department administrator whose staff it covers.',
+    dependsOn: [{ type: 'module', id: 'people' }, { type: 'role', id: 'department-admin' }],
+  }),
+])
+
+export const SERVICES_POLICY_IDS = Object.freeze(SERVICES_POLICIES.map((item) => item.id))
+
+export const validateServicesPolicies = (policies = SERVICES_POLICIES) => {
+  const ids = new Set()
+  const errors = []
+  for (const item of policies) {
+    errors.push(...validatePolicy(item))
+    if (ids.has(item.id)) errors.push(`duplicate policy id: ${item.id}`)
+    ids.add(item.id)
+  }
+  return errors
+}

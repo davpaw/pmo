@@ -26,6 +26,7 @@
     "@highered/pilot-operations": "file:../pilot-operations",
     "@highered/pilot-policy": "file:../pilot-policy",
     "@highered/pilot-money": "file:../pilot-money",
+    "@highered/pilot-services": "file:../pilot-services",
     "@highered/pilot-programs": "file:../pilot-programs",
     "@highered/pilot-recruiting": "file:../pilot-recruiting",
     "@highered/pilot-registrar": "file:../pilot-registrar",
