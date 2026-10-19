@@ -25,7 +25,8 @@
     "@highered/flow-designer": "file:../flow-designer",
     "@highered/map-views": "file:../map-views",
     "@highered/schedule-optimizer": "file:../schedule-optimizer",
-    "@highered/setup-orchestrator": "file:../setup-orchestrator"
+    "@highered/setup-orchestrator": "file:../setup-orchestrator",
+    "@highered/synthetic-data": "file:../synthetic-data"
   },
   "license": "UNLICENSED",
   "sideEffects": true

@@ -1,5 +1,7 @@
 import { STUDENT_LIFECYCLE_STATE_MODEL } from '../../../src/contracts/student-lifecycle.js'
 
+export * from './service.js'
+
 export const studentAcademicsModule = {
   name: '@highered/student-academics',
   scope: 'student',

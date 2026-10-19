@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { MODULE_DESIGNS, validateModuleDesigns, approverRolesFor } from './module-designs.js'
-import { ACADEMIC_POLICIES, validateAcademicPolicies } from './academic-policies.js'
+import { ACADEMIC_POLICIES, SUPERSEDED_DEMO_POLICY_IDS, validateAcademicPolicies } from './academic-policies.js'
 import { FRONT_DOOR_POLICIES, FRONT_DOOR_POLICY_IDS, validateFrontDoorPolicies } from './front-door-policies.js'
 import { GW_MCP_DOMAIN_MODULES } from './gw-mcp-work-units.js'
 
@@ -42,9 +42,18 @@ test('a card that cites a missing studio, widget or pilot is rejected', () => {
   assert.ok(found.some((message) => /unknown pilot/.test(message)))
 })
 
-test('the programs policies are valid, and a requirement change names the committee and a review names the dean', () => {
+test('the academic policies are valid, and a requirement change names the committee and a review names the dean', () => {
   assert.deepEqual(validateAcademicPolicies(), [])
-  assert.equal(ACADEMIC_POLICIES.length, 2)
+  assert.equal(ACADEMIC_POLICIES.length, 11)
   assert.deepEqual(approverRolesFor('highered.programs.requirement-change'), ['curriculum-committee'])
   assert.deepEqual(approverRolesFor('highered.programs.program-review'), ['dean'])
+  assert.deepEqual(approverRolesFor('highered.catalog.release-publication'), ['registrar'])
+  assert.deepEqual(approverRolesFor('highered.schedule-optimizer.scheduler-handoff'), ['scheduler'])
+  assert.deepEqual(approverRolesFor('highered.registration.override-request'), ['advisor'])
+})
+
+test('the demo stand-ins the academic policies replace are no longer seeded beside them', () => {
+  const covered = new Set(ACADEMIC_POLICIES.flatMap((item) => item.appliesTo.workUnitIds))
+  for (const id of ['highered.academics.academic-plan', 'highered.registration.schedule-plan', 'highered.schedule-optimizer.planning-input']) assert.ok(covered.has(id), id)
+  assert.deepEqual([...SUPERSEDED_DEMO_POLICY_IDS].sort(), ['demo.program-change-advisor', 'demo.registrar-optimizer-input'])
 })

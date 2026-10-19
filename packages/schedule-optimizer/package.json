@@ -9,7 +9,8 @@
     ".": "./src/index.js"
   },
   "dependencies": {
-    "@highered/flow-designer": "file:../flow-designer"
+    "@highered/flow-designer": "file:../flow-designer",
+    "@highered/synthetic-data": "file:../synthetic-data"
   },
   "license": "UNLICENSED",
   "sideEffects": false,

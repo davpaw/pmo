@@ -14,6 +14,7 @@
     "test": "node --test src/*.test.js"
   },
   "dependencies": {
-    "@highered/catalog": "file:../catalog"
+    "@highered/catalog": "file:../catalog",
+    "@highered/synthetic-data": "file:../synthetic-data"
   }
 }

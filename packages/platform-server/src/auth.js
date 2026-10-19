@@ -82,6 +82,8 @@ export const WORKSPACE_ACCESS_BY_ROLE = Object.freeze({
   'curriculum-lead': ['programs', 'catalog'],
   'curriculum-committee': ['programs', 'catalog'],
   dean: ['programs', 'academics'],
+  'catalog-manager': ['catalog', 'programs'],
+  scheduler: ['schedule-optimizer', 'registration', 'catalog'],
   'health-staff': ['student-health', 'support'],
   'institution-admin': ['admissions', 'recruiting', 'enrollment', 'registration', 'academics', 'people', 'programs', 'records', 'finances', 'student-aid',
     'aid-eligibility', 'support', 'dorms', 'food-plans', 'student-id', 'parking', 'safety', 'operations', 'catalog', 'schedule-optimizer', 'campus-life',

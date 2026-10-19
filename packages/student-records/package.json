@@ -12,5 +12,8 @@
   "sideEffects": false,
   "scripts": {
     "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/synthetic-data": "file:../synthetic-data"
   }
 }

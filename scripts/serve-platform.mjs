@@ -15,11 +15,16 @@ import {
 } from '../packages/platform-server/src/index.js'
 import { PROGRAM_CHANGE_POLICIES } from '../packages/agent-runtime/src/index.js'
 import { FRONT_DOOR_POLICIES } from '../src/contracts/front-door-policies.js'
-import { ACADEMIC_POLICIES } from '../src/contracts/academic-policies.js'
+import { ACADEMIC_POLICIES, SUPERSEDED_DEMO_POLICY_IDS } from '../src/contracts/academic-policies.js'
 import { createAdmissionsReadHandlers } from '../packages/admissions/src/index.js'
 import { createRecruitingReadHandlers } from '../packages/recruiting/src/index.js'
 import { createEnrollmentReadHandlers } from '../packages/enrollment/src/index.js'
 import { createProgramsReadHandlers } from '../packages/programs/src/index.js'
+import { createRegistrationReadHandlers } from '../packages/student-registration/src/index.js'
+import { createAcademicsReadHandlers } from '../packages/student-academics/src/index.js'
+import { createCatalogReadHandlers } from '../packages/catalog/src/index.js'
+import { createScheduleReadHandlers } from '../packages/schedule-optimizer/src/index.js'
+import { createRecordsReadHandlers } from '../packages/student-records/src/index.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dataDir = path.resolve(process.env.PLATFORM_DATA_DIR || path.join(root, '.data', 'platform'))
@@ -45,6 +50,8 @@ const actors = [
   { id: 'curriculum-demo', roles: ['curriculum-lead'] },
   { id: 'committee-demo', roles: ['curriculum-committee'] },
   { id: 'dean-demo', roles: ['dean'] },
+  { id: 'catalog-demo', roles: ['catalog-manager'] },
+  { id: 'scheduler-demo', roles: ['scheduler'] },
 ]
 const issued = actors.map((actor) => ({ actor, ...issueToken({ ...actor, expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString() }) }))
 
@@ -52,12 +59,17 @@ const storage = createPlatformStorage({ root: dataDir })
 const api = createPlatformApi({
   storage,
   authenticator: createTokenAuthenticator({ entries: issued.map((item) => item.entry) }),
-  seedPolicies: [...PROGRAM_CHANGE_POLICIES, ...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES],
+  seedPolicies: [...PROGRAM_CHANGE_POLICIES.filter((item) => !SUPERSEDED_DEMO_POLICY_IDS.includes(item.id)), ...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES],
   readHandlers: {
     ...createAdmissionsReadHandlers(),
     ...createRecruitingReadHandlers(),
     ...createEnrollmentReadHandlers(),
     ...createProgramsReadHandlers(),
+    ...createRegistrationReadHandlers(),
+    ...createAcademicsReadHandlers(),
+    ...createCatalogReadHandlers(),
+    ...createScheduleReadHandlers(),
+    ...createRecordsReadHandlers(),
   },
   onError: (error, requestId) => console.error(`[${requestId}] ${error?.name || "Error"} (details withheld from logs; see the ledger and request id)`),
 })
