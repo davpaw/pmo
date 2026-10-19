@@ -11,6 +11,7 @@ import { ConsentError, createConsentStore } from './consent-store.js'
 import { PolicyWorkflowError, createPolicyRegistry } from './policy-lifecycle.js'
 import { retentionReport } from './retention.js'
 import { ImportError, createImportStore } from './data-import.js'
+import { StateError, createStateStore } from './state-store.js'
 
 /**
  * The platform API as a pure function of a request: no sockets, so it is tested
@@ -25,7 +26,7 @@ const PROPOSALS_KEY = 'proposals-v1'
 const AUDIT_KEY = 'audit-v1'
 const EVENTS_KEY = 'events-v1'
 const MAX_PAGE = 500
-const RESERVED_EVENT_PREFIXES = ['proposal.', 'policy.', 'consent.', 'access.', 'platform.', 'import.']
+const RESERVED_EVENT_PREFIXES = ['proposal.', 'policy.', 'consent.', 'access.', 'platform.', 'import.', 'state.']
 /** Workspaces whose proposals only the person, the named staff, and the approvers on the task may see; admin and auditor roles do not bypass this. */
 const RESTRICTED_WORKSPACES = Object.freeze({ 'student-health': ['health-staff'] })
 const MAX_TRACKED_KEYS = 10_000
@@ -84,6 +85,8 @@ export const createPlatformApi = ({
   authenticator,
   seedPolicies = [],
   workUnits = GW_MCP_WORK_UNIT_REGISTRY,
+  /** Whether a person may delete their own hand-off records (a demo reset does; production leaves this off). */
+  allowHandoffDelete = false,
   /** Domain read handlers keyed by work-unit id: ({ actor, subject, query, unit }) => data.
    *  A handler may instead be `{ roles, run }`: only those roles may call it, for reads that are not about the caller. */
   readHandlers = {},
@@ -114,6 +117,7 @@ export const createPlatformApi = ({
   const events = createEventLog({ storage: storage.ledger, key: EVENTS_KEY })
   const consent = createConsentStore({ storage: storage.records, audit, now })
   const imports = createImportStore({ storage: storage.records, audit, now })
+  const state = createStateStore({ storage: storage.records, audit, now, allowHandoffDelete })
   const policies = createPolicyRegistry({ storage: storage.policy, audit, now, workUnits })
   policies.seed(seedPolicies)
   const proposals = createProposalService({ policies: () => policies.active(), audit, now })
@@ -270,6 +274,13 @@ export const createPlatformApi = ({
       clarify: reading.clarify,
       modelUsed: reading.source === 'model',
     })
+  }, { writes: true })
+
+  // state: a person's own preferences and hand-offs, kept across devices; the key must be in the storage registry
+  route('GET', '/v1/platform/state', anyone, ({ actor }) => respond(200, { actorId: actor.id, entries: state.list(actor.id) }))
+  route('PUT', '/v1/platform/state/:key', anyone, ({ actor, params, body }) => {
+    if (!Object.hasOwn(body, 'value')) return failure(400, 'STATE_VALUE_INVALID', 'Send a value, or null to delete.')
+    return respond(200, { entry: state.put(actor.id, params.key, body).entry })
   }, { writes: true })
 
   // consent: self-service only
@@ -474,13 +485,14 @@ export const createPlatformApi = ({
     if (error instanceof ProposalError) return failure(PROPOSAL_STATUS[error.code] || 409, error.code, error.message, error.details)
     if (error instanceof PolicyWorkflowError) return failure(POLICY_STATUS[error.code] || 409, error.code, error.message)
     if (error instanceof ConsentError) return failure(400, error.code, error.message)
+    if (error instanceof StateError) return failure(error.status, error.code, error.message, error.details)
     if (error instanceof ImportError) return failure(IMPORT_STATUS[error.code] || 409, error.code, error.message, error.details)
     onError(error, requestId)
     return failure(500, 'INTERNAL_ERROR', 'The request could not be completed.', { requestId })
   }
 
   const api = {
-    audit, events, consent, policies, proposals, imports,
+    audit, events, consent, policies, proposals, imports, state,
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */
     consentFor: (subjectId) => consent.scopesFor(subjectId),
 

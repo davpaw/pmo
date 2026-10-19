@@ -4828,8 +4828,8 @@ export const projectRoadmap = [
   },
   {
     title: 'Cross-surface state',
-    summary: 'A shared, seeded, resettable store so an action on one surface is visible on the others. Each surface currently persists to its own localStorage namespace.',
-    status: 'Planned',
+    summary: 'A shared, seeded, resettable store so an action on one surface is visible on the others. Every browser-storage key is registered as a preference, a hand-off or a system key, so a demo reset and a preference reset each clear only their own. When a platform server is configured, a person\'s preferences and hand-offs sync across devices: preferences keep the newest write, hand-offs keep the server record in a conflict and are audited by digest, and a different person signing in never inherits the last one\'s state. Sync is opt-in and polling-based.',
+    status: 'Built',
   },
   {
     title: 'Nested Subprojects',

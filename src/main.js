@@ -5,6 +5,7 @@ import {
   applyStudentOverride,
   respondToWaitlistOffer,
   selectRegistrationPlan,
+  startStateSyncIfConfigured,
   subscribe as subscribeDemoState,
 } from '@highered/demo-state'
 import { bindDemoControls, renderDemoControls } from './demo-controls.js'
@@ -14388,4 +14389,11 @@ renderApp()
 // the portal shows up on the registrar and educator surfaces live.
 subscribeDemoState(() => {
   renderApp()
+})
+
+// Keep this person's preferences and hand-offs in step with the platform server.
+// Off unless a platform address and a token are configured (see startStateSyncIfConfigured).
+startStateSyncIfConfigured({
+  baseUrl: import.meta.env.VITE_PLATFORM_API_URL,
+  devToken: import.meta.env.DEV ? import.meta.env.VITE_PLATFORM_DEV_TOKEN : undefined,
 })

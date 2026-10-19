@@ -5,6 +5,7 @@
 //   PLATFORM_PORT      default 8787
 //   PLATFORM_HOST      default 127.0.0.1 (loopback). Put TLS in front before exposing it.
 //   PLATFORM_ORIGINS   comma-separated browser origins allowed by CORS (default none)
+//   PLATFORM_ALLOW_STATE_DELETE  true lets a person delete their own hand-off records, so a demo reset sticks (default off)
 //
 // Sign-in with the college's identity provider (OpenID Connect). Set all of these to turn it on:
 //   PLATFORM_OIDC_ISSUER         the provider's issuer address (https)
@@ -149,6 +150,7 @@ api = createPlatformApi({
     ...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES, ...SERVICES_POLICIES, ...CAMPUS_POLICIES, ...REPORTS_POLICIES,
   ],
   modelGateway,
+  allowHandoffDelete: process.env.PLATFORM_ALLOW_STATE_DELETE === 'true',
   readHandlers: {
     ...createAdmissionsReadHandlers(),
     ...createRecruitingReadHandlers(),

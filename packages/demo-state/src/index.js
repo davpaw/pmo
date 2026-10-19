@@ -26,8 +26,12 @@ export {
 
 export {
   STORAGE_CLASSES, STORAGE_REGISTRY, getStorageEntry, isRegisteredKey, keysByClass,
-  resetPreferences, resetDemo,
+  resetPreferences, resetDemo, isSyncableEntry, syncableEntries, defaultStorageBackends,
 } from './storage-registry.js'
+
+export {
+  SYNC_META_KEY, StateSyncError, createStateSync, getActiveStateSync, startStateSyncIfConfigured,
+} from './state-sync.js'
 
 export const demoStatePackage = {
   name: '@highered/demo-state',
@@ -42,6 +46,7 @@ export const demoStatePackage = {
     'Only messages that cleared campus-life review are published; a student surface can never read an unapproved one.',
     'The audit log is append-only and hash-chained, kept apart from the capped UI trace, and scenario resets never touch it.',
     'Every browser-storage key is registered as a preference, a hand-off or a system key; resetDemo clears hand-offs, resetPreferences clears preferences, and neither touches the other or the audit and event logs.',
+    'Preferences and hand-offs sync to the platform server when it is configured: preferences keep the newest write, hand-offs keep the server record in a conflict and are audited by digest, and nothing syncs by default.',
     'Every named action also emits an event envelope to an uncapped event log; a scenario load or reset is recorded as an event rather than deleting history.',
   ],
 }

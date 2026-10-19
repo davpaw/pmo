@@ -32,6 +32,7 @@ import {
   getStudentOverride,
   readState as readDemoState,
   resetPreferences,
+  startStateSyncIfConfigured,
   subscribe as subscribeDemoState,
 } from '@highered/demo-state'
 import { STUDENT_LIFECYCLE_STATE_MODEL } from '../../../src/contracts/student-lifecycle.js'
@@ -4702,4 +4703,11 @@ render()
 // without a reload — a registrar submitting a schedule shows up here live.
 subscribeDemoState(() => {
   render()
+})
+
+// Keep this person's preferences and hand-offs in step with the platform server.
+// Off unless a platform address and a token are configured (see startStateSyncIfConfigured).
+startStateSyncIfConfigured({
+  baseUrl: import.meta.env.VITE_PLATFORM_API_URL,
+  devToken: import.meta.env.DEV ? import.meta.env.VITE_PLATFORM_DEV_TOKEN : undefined,
 })

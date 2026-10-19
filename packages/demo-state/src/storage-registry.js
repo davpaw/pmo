@@ -106,6 +106,8 @@ export const STORAGE_REGISTRY = Object.freeze([
   local('highered-installations-v1', SYSTEM, 'setup-orchestrator'),
   local('highered-setup-runs-v1', SYSTEM, 'setup-orchestrator'),
   local('highered-screens-avoided-v1', SYSTEM, 'intent-experience'),
+  // what the state sync last agreed with the server, per key; deleting it only makes the next sync start over
+  local('highered-state-sync-v1', SYSTEM, 'demo-state'),
 ])
 
 const byKey = new Map(STORAGE_REGISTRY.map((entry) => [entry.key, entry]))
@@ -116,7 +118,17 @@ export const keysByClass = (storageClass) => STORAGE_REGISTRY
   .filter((entry) => entry.class === storageClass)
   .map((entry) => entry.key)
 
-const defaultBackends = () => {
+/**
+ * Keys that may travel to the server: per-person state held in local storage,
+ * not the shared demo store (cleared by clearState) and not system keys.
+ */
+export const isSyncableEntry = (entry) => Boolean(entry)
+  && entry.storage === 'local'
+  && !entry.clearedBy
+  && (entry.class === PREFERENCE || entry.class === HANDOFF)
+export const syncableEntries = () => STORAGE_REGISTRY.filter(isSyncableEntry)
+
+export const defaultStorageBackends = () => {
   const read = (name) => {
     try {
       return globalThis[name] || null
@@ -150,7 +162,7 @@ const removeEntries = (entries, backends) => {
  * @param {{ backends?: { local?: Storage | null, session?: Storage | null } }} [options]
  * @returns {string[]} the keys that were cleared
  */
-export const resetPreferences = ({ backends = defaultBackends() } = {}) => removeEntries(
+export const resetPreferences = ({ backends = defaultStorageBackends() } = {}) => removeEntries(
   STORAGE_REGISTRY.filter((entry) => entry.class === PREFERENCE),
   backends,
 )
@@ -163,7 +175,7 @@ export const resetPreferences = ({ backends = defaultBackends() } = {}) => remov
  * @param {{ backends?: { local?: Storage | null, session?: Storage | null } }} [options]
  * @returns {{ cleared: string[], state: ReturnType<typeof clearState> }}
  */
-export const resetDemo = ({ backends = defaultBackends() } = {}) => {
+export const resetDemo = ({ backends = defaultStorageBackends() } = {}) => {
   const cleared = removeEntries(
     STORAGE_REGISTRY.filter((entry) => entry.class === HANDOFF && !entry.clearedBy),
     backends,
