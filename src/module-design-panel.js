@@ -61,6 +61,11 @@ const LIVE = {
     const campaign = cohort.run({ query: { campaignId: 'CMP-2' } })
     return [['Prospects', all.size], ['Spring campaign audience', campaign.size], ['Left out: duplicates or no consent', campaign.excludedDuplicates + campaign.excludedNoConsent]]
   },
+  programs: async () => {
+    const { createProgramsReadHandlers } = await import('@highered/programs')
+    const queue = createProgramsReadHandlers()['highered.programs.curriculum-map']({ query: {} }).revisions
+    return [['Revisions open', queue.length], ['Reviewed by the committee', queue.filter((row) => row.reviewer === 'curriculum-committee').length], ['Large enough for the dean', queue.filter((row) => row.reviewer === 'dean').length]]
+  },
   enrollment: async () => {
     const { createEnrollmentReadHandlers } = await import('@highered/enrollment')
     const scenario = createEnrollmentReadHandlers()['highered.enrollment.yield-scenario'].run()

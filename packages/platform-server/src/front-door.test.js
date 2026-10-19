@@ -4,11 +4,13 @@ import { FRONT_DOOR_POLICIES } from '../../../src/contracts/front-door-policies.
 import { createAdmissionsReadHandlers } from '../../admissions/src/index.js'
 import { createRecruitingReadHandlers } from '../../recruiting/src/index.js'
 import { createEnrollmentReadHandlers } from '../../enrollment/src/index.js'
+import { createProgramsReadHandlers } from '../../programs/src/index.js'
+import { ACADEMIC_POLICIES } from '../../../src/contracts/academic-policies.js'
 import { createHarness, TEST_POLICIES } from './test-harness.js'
 
 const frontDoor = () => createHarness({
-  seedPolicies: [TEST_POLICIES[0], ...FRONT_DOOR_POLICIES],
-  apiOptions: { readHandlers: { ...createAdmissionsReadHandlers(), ...createRecruitingReadHandlers(), ...createEnrollmentReadHandlers() } },
+  seedPolicies: [TEST_POLICIES[0], ...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES],
+  apiOptions: { readHandlers: { ...createAdmissionsReadHandlers(), ...createRecruitingReadHandlers(), ...createEnrollmentReadHandlers(), ...createProgramsReadHandlers() } },
 })
 
 const REASON = 'Reviewing the application file'
@@ -87,4 +89,18 @@ test('an offer strategy needs both the enrollment manager and a financial aid re
   assert.equal(first.body.proposal.status, 'awaiting_approval')
   const second = await h.call('aid-1', 'POST', `${url}/approve`, { body: { rationale: 'Aid budget allows it.' } })
   assert.equal(second.body.proposal.status, 'approved')
+})
+
+test('program reads are open to a student, and carry counts only', async () => {
+  const h = frontDoor()
+  const details = await h.call('student-1', 'GET', '/v1/programs/program-details', { query: { major: 'Theatre Arts, BA' } })
+  assert.equal(details.status, 200)
+  assert.equal(details.body.data.found, true)
+  const impact = await h.call('curriculum-1', 'GET', '/v1/programs/curriculum-map', { query: { revisionId: 'CR-102' } })
+  assert.equal(impact.status, 200)
+  assert.equal(impact.body.data.basis, 'modeled')
+  assert.equal(impact.body.data.catalogReleaseId, 'v2026.08.30')
+  assert.doesNotMatch(JSON.stringify(impact.body.data), /"(studentId|name|email)"/)
+  assert.equal((await h.call('dean-1', 'GET', '/v1/programs/curriculum-map')).status, 200)
+  assert.equal((await h.call('recruiter-1', 'GET', '/v1/programs/curriculum-map')).status, 403)
 })

@@ -370,6 +370,7 @@ const programs = Object.freeze({
     'The dean’s escalation point is applied in the pilot and the agent; the platform policy engine always names the committee.',
     'Impact ignores transfer credit, waivers and students who may change major.',
     'Only requirement additions are modeled; dropped courses and re-credited requirements are not.',
+    'Program reviews are designed on the card but not yet in the pilot.',
   ]),
 })
 

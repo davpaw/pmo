@@ -19,6 +19,7 @@ import { ACADEMIC_POLICIES } from '../src/contracts/academic-policies.js'
 import { createAdmissionsReadHandlers } from '../packages/admissions/src/index.js'
 import { createRecruitingReadHandlers } from '../packages/recruiting/src/index.js'
 import { createEnrollmentReadHandlers } from '../packages/enrollment/src/index.js'
+import { createProgramsReadHandlers } from '../packages/programs/src/index.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dataDir = path.resolve(process.env.PLATFORM_DATA_DIR || path.join(root, '.data', 'platform'))
@@ -41,6 +42,9 @@ const actors = [
   { id: 'director-demo', roles: ['admissions-director'] },
   { id: 'recruiter-demo', roles: ['recruiter'] },
   { id: 'yield-demo', roles: ['enrollment-manager'] },
+  { id: 'curriculum-demo', roles: ['curriculum-lead'] },
+  { id: 'committee-demo', roles: ['curriculum-committee'] },
+  { id: 'dean-demo', roles: ['dean'] },
 ]
 const issued = actors.map((actor) => ({ actor, ...issueToken({ ...actor, expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString() }) }))
 
@@ -53,6 +57,7 @@ const api = createPlatformApi({
     ...createAdmissionsReadHandlers(),
     ...createRecruitingReadHandlers(),
     ...createEnrollmentReadHandlers(),
+    ...createProgramsReadHandlers(),
   },
   onError: (error, requestId) => console.error(`[${requestId}] ${error?.name || "Error"} (details withheld from logs; see the ledger and request id)`),
 })
