@@ -1828,7 +1828,7 @@ const reports = freezeDeep({
     { persona: 'institutional-research', task: 'Run the agents and see which published reports were due, held back for old data, or queued for delivery', via: 'studio' },
   ],
   gaps: [
-    'The AI designer is not connected: AIRouter has no report-design operation yet, so the pilot drafts from a rules reader and the model hint (fast, balanced or careful) is carried but not used.',
+    'The AI designer is not connected yet: the model gateway can send a report question to a keyed model, but no route does that, so the pilot still drafts from a rules reader; the model hint (fast, balanced or careful) only reaches AIRouter, and a direct connection ignores it.',
     'The saved library is a snapshot held by the pilot and the service; the platform does not store it, so definitions do not survive a restart of the server.',
     'The fingerprint of a definition is a fast hash for spotting change, not a cryptographic seal.',
     'Delivery is a queued intent; nothing is sent, because outbound delivery goes through the GW MCP and it is not connected.',

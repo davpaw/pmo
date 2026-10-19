@@ -6,10 +6,17 @@
 //   PLATFORM_HOST      default 127.0.0.1 (loopback). Put TLS in front before exposing it.
 //   PLATFORM_ORIGINS   comma-separated browser origins allowed by CORS (default none)
 //
+// AI models (server side only; put keys in .env.local, which is not committed):
+//   HIGHERED_AI_PRIMARY_*   a direct, keyed, OpenAI-compatible connection (BASE_URL, API_KEY, MODEL, SPEECH_MODEL, VOICE_MODEL)
+//   HIGHERED_AI_BACKUP_*    the same shape, used when the primary fails
+//   HIGHERED_AI_AIROUTER_*  AIRouter as one more option (ENABLED=true, BASE_URL, TOKEN); HIGHERED_AI_ORDER sets the order
+//
 // Tokens are generated at startup and printed once. They are development
 // credentials for demo actors, not a substitute for the institution's identity provider.
+import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createModelGateway, resolveModelConfig, describeModelConfig } from '../packages/model-gateway/src/index.js'
 import {
   createPlatformApi, createPlatformServer, createPlatformStorage, createTokenAuthenticator, issueToken,
 } from '../packages/platform-server/src/index.js'
@@ -44,6 +51,9 @@ import { createIdReadHandlers } from '../packages/student-id/src/index.js'
 import { createPeopleReadHandlers } from '../packages/people/src/index.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+if (fs.existsSync(path.join(root, '.env.local'))) process.loadEnvFile(path.join(root, '.env.local'))
+const modelConfig = resolveModelConfig(process.env)
+const modelGateway = createModelGateway({ config: modelConfig })
 const dataDir = path.resolve(process.env.PLATFORM_DATA_DIR || path.join(root, '.data', 'platform'))
 const port = Number(process.env.PLATFORM_PORT || 8787)
 const host = process.env.PLATFORM_HOST || '127.0.0.1'
@@ -95,6 +105,7 @@ const api = createPlatformApi({
     ...PROGRAM_CHANGE_POLICIES.filter((item) => ![...SUPERSEDED_DEMO_POLICY_IDS, ...MONEY_SUPERSEDED_DEMO_POLICY_IDS].includes(item.id)),
     ...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES, ...SERVICES_POLICIES, ...CAMPUS_POLICIES, ...REPORTS_POLICIES,
   ],
+  modelGateway,
   readHandlers: {
     ...createAdmissionsReadHandlers(),
     ...createRecruitingReadHandlers(),
@@ -121,10 +132,15 @@ const api = createPlatformApi({
   },
   onError: (error, requestId) => console.error(`[${requestId}] ${error?.name || "Error"} (details withheld from logs; see the ledger and request id)`),
 })
-const server = createPlatformServer({ api, allowedOrigins: origins })
+// A spoken request is sent as base64 in the body, so the body limit has to cover the audio the gateway accepts.
+const bodyLimit = Math.max(64 * 1024, Math.ceil(modelConfig.maxAudioBytes * 4 / 3) + 16 * 1024)
+const server = createPlatformServer({ api, allowedOrigins: origins, bodyLimit })
 
 server.listen(port, host, () => {
   console.log(`HigherEd platform API on http://${host}:${port}  (data: ${dataDir})`)
+  const ai = describeModelConfig(modelConfig)
+  console.log(`AI models: ${ai.connections.length ? ai.connections.map((item) => `${item.role} (${item.host})`).join(', ') : 'none configured; requests are read by built-in rules'}`)
+  for (const line of [...ai.issues, ...ai.warnings]) console.log(`  note: ${line}`)
   console.log('Development tokens (valid 8 hours, shown once):')
   for (const item of issued) console.log(`  ${item.actor.id.padEnd(14)} ${item.actor.roles.join(',').padEnd(24)} ${item.token}`)
 })

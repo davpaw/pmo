@@ -1,0 +1,19 @@
+export {
+  CONNECTION_ROLES, DEFAULT_MAX_AUDIO_BYTES, DEFAULT_ORDER, DEFAULT_TIMEOUT_MS, OPERATIONS,
+  describeModelConfig, parseBaseUrl, resolveModelConfig,
+} from './config.js'
+export { ADAPTERS, AUDIO_MIME_TYPES, ProviderError } from './protocols.js'
+export { MAX_TEXT, MIN_CONFIDENCE, buildUnderstandRequest, matchByExamples, normalizeCatalog, parseUnderstanding } from './understand.js'
+export { asProposer, createModelGateway, redactText } from './gateway.js'
+
+export const modelGatewayPackage = {
+  name: '@highered/model-gateway',
+  scope: 'shared',
+  title: 'Model gateway',
+  approach: {
+    connections: 'direct-keyed-primary-then-direct-keyed-backup-then-optional-airouter',
+    emphasis: 'speech-to-text-and-text-to-speech-around-choosing-the-service-a-request-is-for',
+    secrets: 'server-environment-only-held-behind-a-function-never-in-status-or-errors',
+    authority: 'a-model-only-suggests-a-service-from-a-closed-list-policy-decides-what-may-happen',
+  },
+}

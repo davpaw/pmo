@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@highered/demo-state": "file:../demo-state",
+    "@highered/model-gateway": "file:../model-gateway",
     "@highered/policy-engine": "file:../policy-engine",
     "@highered/proposals": "file:../proposals"
   }

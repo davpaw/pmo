@@ -1,0 +1,16 @@
+{
+  "name": "@highered/model-gateway",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Server-side AI model gateway: a direct keyed connection by default, a backup model, and AIRouter as an optional third, used for speech and text processing that routes a request to an underlying service.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false,
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  }
+}

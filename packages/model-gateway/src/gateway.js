@@ -1,0 +1,147 @@
+import { describeModelConfig } from './config.js'
+import { ADAPTERS, AUDIO_MIME_TYPES, ProviderError } from './protocols.js'
+import { MAX_TEXT, buildUnderstandRequest, matchByExamples, normalizeCatalog, parseUnderstanding, redactText } from './understand.js'
+
+/**
+ * The gateway for speech and text. A request goes to the first configured
+ * connection that can do the operation; if that fails it goes to the next, and
+ * the answer says which one answered and whether it was not the first choice.
+ * A connection that fails is rested for a while so a dead provider is not
+ * retried on every request. Provider failures never throw: they come back as
+ * `{ ok: false, code }`.
+ *
+ * Operations: transcribe (speech to text), understand (text to the service it
+ * is for), complete (text in, text out), speak (text to speech).
+ */
+const MAX_SPOKEN = 1000
+const REST_MS = Object.freeze({ auth: 10 * 60_000, rate_limited: 60_000, server: 60_000, timeout: 30_000, unreachable: 30_000, bad_response: 30_000, bad_request: 0 })
+
+const fail = (code, message, route = null) => ({ ok: false, code, message, route })
+
+const toBytes = (audio) => {
+  if (audio instanceof Uint8Array) return audio
+  if (typeof audio === 'string' && /^[A-Za-z0-9+/]+={0,2}$/.test(audio)) return new Uint8Array(Buffer.from(audio, 'base64'))
+  return null
+}
+
+export const createModelGateway = ({ config, fetch = globalThis.fetch, now = () => Date.now() } = {}) => {
+  if (!config?.connections) throw new TypeError('createModelGateway needs a config from resolveModelConfig.')
+  const io = { fetch, timeoutMs: config.timeoutMs }
+  const resting = new Map()
+
+  const run = async (operation, attempt) => {
+    const candidates = config.connections.filter((item) => item.operations.includes(operation))
+    if (!candidates.length) return fail('AI_NOT_CONFIGURED', `No model is configured for ${operation}.`)
+    const ready = candidates.filter((item) => (resting.get(item.role)?.until ?? 0) <= now())
+    // Everything is resting: try anyway, so one bad minute does not become a permanent outage.
+    const tryOrder = ready.length ? ready : candidates
+    const attempts = candidates.filter((item) => !tryOrder.includes(item)).map((item) => ({ connection: item.role, ok: false, skipped: 'resting' }))
+    for (const connection of tryOrder) {
+      try {
+        const data = await attempt(connection)
+        resting.delete(connection.role)
+        attempts.push({ connection: connection.role, ok: true })
+        return {
+          ok: true,
+          data,
+          route: { connection: connection.role, kind: connection.kind, fallbackUsed: connection !== candidates[0], attempts },
+        }
+      } catch (error) {
+        const code = error instanceof ProviderError ? error.code : 'unreachable'
+        const rest = REST_MS[code] ?? 30_000
+        if (rest) resting.set(connection.role, { until: now() + rest, code })
+        attempts.push({ connection: connection.role, ok: false, code })
+      }
+    }
+    return fail('AI_UNAVAILABLE', 'No model could answer.', { connection: null, kind: null, fallbackUsed: true, attempts })
+  }
+
+  const complete = async ({ system, user, task, preferredModel } = {}) => {
+    if (typeof system !== 'string' || typeof user !== 'string' || !user.trim()) return fail('AI_INPUT_INVALID', 'Send a system prompt and a user message.')
+    return run('complete', (connection) => ADAPTERS[connection.kind].complete(connection, { system, user, task, preferredModel }, io))
+  }
+
+  const transcribe = async ({ audio, mime, language } = {}) => {
+    if (!AUDIO_MIME_TYPES.includes(mime)) return fail('AI_INPUT_INVALID', `Audio must be one of ${AUDIO_MIME_TYPES.join(', ')}.`)
+    const bytes = toBytes(audio)
+    if (!bytes || !bytes.length) return fail('AI_INPUT_INVALID', 'Send the audio as bytes or base64.')
+    if (bytes.length > config.maxAudioBytes) return fail('AI_INPUT_INVALID', `Audio is larger than ${config.maxAudioBytes} bytes.`)
+    const lang = typeof language === 'string' && /^[a-z]{2,3}$/.test(language) ? language : undefined
+    const done = await run('transcribe', (connection) => ADAPTERS[connection.kind].transcribe(connection, { bytes, mime, language: lang }, io))
+    return done.ok ? { ...done, data: { text: done.data.text, language: done.data.language } } : done
+  }
+
+  const speak = async ({ text, voice } = {}) => {
+    const spoken = typeof text === 'string' ? text.trim().slice(0, MAX_SPOKEN) : ''
+    if (!spoken) return fail('AI_INPUT_INVALID', 'Send the text to speak.')
+    const done = await run('speak', (connection) => ADAPTERS[connection.kind].speak(connection, { text: spoken, voice: typeof voice === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(voice) ? voice : undefined }, io))
+    return done.ok ? { ...done, data: { audio: Buffer.from(done.data.bytes).toString('base64'), mime: done.data.mime, bytes: done.data.bytes.length } } : done
+  }
+
+  /**
+   * Text to a service. With a model the choice is the model's, checked against the catalog; without one
+   * (not configured, `useModel: false`, or every model failed) the built-in reader chooses by the services'
+   * own examples. Either way the answer is a suggestion.
+   */
+  const understand = async ({ text, catalog, useModel = true, preferredModel } = {}) => {
+    const asked = typeof text === 'string' ? text.trim() : ''
+    if (!asked || asked.length > MAX_TEXT) return fail('AI_INPUT_INVALID', `Send between 1 and ${MAX_TEXT} characters.`)
+    const services = normalizeCatalog(catalog)
+    if (!services.length) return fail('AI_INPUT_INVALID', 'Send the services to choose from.')
+    let trail = null
+    if (useModel && config.connections.some((item) => item.operations.includes('understand'))) {
+      const request = buildUnderstandRequest({ text: asked, catalog: services })
+      const done = await run('understand', (connection) => ADAPTERS[connection.kind].complete(connection, { ...request, task: 'nlp', preferredModel }, io))
+      trail = done.route
+      if (done.ok) {
+        const reading = parseUnderstanding(done.data.text, services)
+        if (reading) return { ok: true, data: reading, route: done.route }
+        trail = { ...done.route, attempts: [...done.route.attempts, { connection: done.route.connection, ok: false, code: 'bad_response' }] }
+      }
+    }
+    return { ok: true, data: matchByExamples(asked, services), route: { connection: 'rules', kind: 'rules', fallbackUsed: Boolean(trail), attempts: trail?.attempts ?? [] } }
+  }
+
+  /** Speech or text in, a chosen service out. */
+  const route = async ({ text, audio, mime, language, catalog, useModel = true, preferredModel } = {}) => {
+    let spoken = null
+    let said = text
+    if (audio !== undefined && audio !== null) {
+      const heard = await transcribe({ audio, mime, language })
+      if (!heard.ok) return heard
+      spoken = heard
+      said = heard.data.text
+      if (!said) return fail('AI_INPUT_INVALID', 'No speech was heard in the audio.', heard.route)
+    }
+    const read = await understand({ text: said, catalog, useModel, preferredModel })
+    if (!read.ok) return read
+    return { ok: true, data: { transcript: spoken ? said : null, understanding: read.data }, route: { transcribe: spoken?.route ?? null, understand: read.route } }
+  }
+
+  return Object.freeze({
+    transcribe, speak, understand, complete, route,
+    /** What an operator may see: the connections, what each can do, and which are resting and why. */
+    status: () => ({
+      ...describeModelConfig(config),
+      resting: [...resting].filter(([, value]) => value.until > now()).map(([role, value]) => ({ connection: role, code: value.code, secondsLeft: Math.ceil((value.until - now()) / 1000) })),
+    }),
+  })
+}
+
+/**
+ * Adapts the gateway to anything that wants `propose(request) => text`, such as the
+ * report designer. The request is sent as JSON; the instructions become the system prompt.
+ */
+export const asProposer = (gateway, { system = 'Follow the instructions and reply with one JSON object only.' } = {}) => async (request) => {
+  const { instructions, preferredModel, task, ...rest } = request || {}
+  const done = await gateway.complete({
+    system: Array.isArray(instructions) ? `${system} ${instructions.join(' ')}` : system,
+    user: JSON.stringify(rest),
+    task,
+    preferredModel,
+  })
+  if (!done.ok) throw new Error(done.message)
+  return done.data.text
+}
+
+export { redactText }

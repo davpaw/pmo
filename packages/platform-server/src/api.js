@@ -1,5 +1,6 @@
 import { createAuditLog, createEventLog } from '@highered/demo-state'
 import { ProposalError, createProposalService } from '@highered/proposals'
+import { createModelGateway, resolveModelConfig } from '@highered/model-gateway'
 import { INTERFACE_CHANNELS, authorizeGatewayMcpRequest } from '../../../src/contracts/gw-mcp.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { getAgentForWorkUnit } from '../../../src/contracts/agent.js'
@@ -76,6 +77,8 @@ export const createPlatformApi = ({
   /** Domain read handlers keyed by work-unit id: ({ actor, subject, query, unit }) => data.
    *  A handler may instead be `{ roles, run }`: only those roles may call it, for reads that are not about the caller. */
   readHandlers = {},
+  /** Reaches the configured AI models for speech and text. Without one, requests are read by the built-in rules. */
+  modelGateway = createModelGateway({ config: resolveModelConfig({}) }),
   /** Server-side source of facts for policy checks. Request bodies are never a source of facts. */
   factsProvider = () => ({}),
   now = () => new Date().toISOString(),
@@ -216,6 +219,47 @@ export const createPlatformApi = ({
       implemented: unit.effect === 'propose' || typeof (readHandlers[unit.id]?.run || readHandlers[unit.id]) === 'function',
     })),
   }))
+
+  // Speech or text to the service it is for. The platform builds the list of services (the ones this person's role can reach);
+  // the model only picks from it, and the pick is a suggestion: calling the service still goes through its own route and policy.
+  // What goes to a model is gated on the caller's own consent: text on ai-context:guidance, audio also on ai-context:voice.
+  route('GET', '/v1/platform/ai', requireRole(PLATFORM_ROLES.ADMIN, PLATFORM_ROLES.AUDITOR), () => respond(200, modelGateway.status()))
+  route('POST', '/v1/platform/ai/route', anyone, async ({ actor, body, channel }) => {
+    const held = new Set(consent.scopesFor(actor.id))
+    const hasAudio = body.audio !== undefined && body.audio !== null
+    if (hasAudio && !held.has('ai-context:voice')) {
+      return failure(409, 'CONSENT_REQUIRED', 'Voice needs your consent before audio is sent to a speech model.', { requiredConsents: ['ai-context:voice'] })
+    }
+    const reachable = workUnits.filter((unit) => gatewayCheck(actor, unit, channel).allowed)
+    const done = await modelGateway.route({
+      text: typeof body.text === 'string' ? body.text : undefined,
+      audio: hasAudio ? body.audio : undefined,
+      mime: body.mime,
+      language: body.language,
+      catalog: reachable.map((unit) => ({ id: unit.id, label: unit.label, effect: unit.effect, examples: unit.examples })),
+      useModel: held.has('ai-context:guidance'),
+    })
+    if (!done.ok) {
+      const status = done.code === 'AI_INPUT_INVALID' ? 400 : done.code === 'AI_NOT_CONFIGURED' ? 501 : 503
+      return failure(status, done.code, done.message)
+    }
+    const reading = done.data.understanding
+    const chosen = reachable.find((unit) => unit.id === reading.workUnitId)
+    // Who asked, how, and what was chosen are recorded. What was said is not.
+    auditEvent('platform.ai_routed', actor, [{ type: 'person', id: actor.id }], {
+      input: hasAudio ? 'speech' : 'text', source: reading.source, workUnitId: chosen?.id ?? null,
+      connection: done.route.understand.connection, fallbackUsed: Boolean(done.route.understand.fallbackUsed || done.route.transcribe?.fallbackUsed),
+    })
+    return respond(200, {
+      transcript: done.data.transcript,
+      source: reading.source,
+      confidence: reading.confidence,
+      service: chosen ? { workUnitId: chosen.id, label: chosen.label, effect: chosen.effect, method: chosen.api.method, path: chosen.api.path } : null,
+      candidate: reading.candidate && reachable.some((unit) => unit.id === reading.candidate) ? reading.candidate : null,
+      clarify: reading.clarify,
+      modelUsed: reading.source === 'model',
+    })
+  }, { writes: true })
 
   // consent: self-service only
   route('GET', '/v1/platform/consent', anyone, ({ actor }) => respond(200, consent.get(actor.id)))
