@@ -9,11 +9,11 @@ const suite = () => createHost({ modules: suiteModules, clock })
 const as = (store, role) => { assert.equal(store.setRole(role).ok, true); return store }
 const app = (store, id) => store.getState().applications.find((item) => item.id === id)
 
-test('the suite lists all thirteen roles, each with its own screens', () => {
+test('the suite lists all sixteen roles, each with its own screens', () => {
   const store = suite()
   assert.deepEqual(Object.keys(store.meta.routes), [
     'student', 'advisor', 'policy', 'registrar', 'auditor', 'admin', 'executive', 'applicant', 'admissions', 'aid',
-    'recruiter', 'enrollment-manager', 'talent-lead',
+    'recruiter', 'enrollment-manager', 'talent-lead', 'curriculum-lead', 'curriculum-committee', 'dean',
   ])
   assert.match(renderAppHtml(store.getState(), store.meta), /id="role-select"/)
   for (const [role, routes] of Object.entries(store.meta.routes)) {

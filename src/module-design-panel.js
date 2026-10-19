@@ -1,10 +1,9 @@
 /** The design card for a module, shown on its 4170 workspace page, with live numbers for modules that have a service. */
-import { getModuleDesign, approverRolesFor } from './contracts/module-designs.js'
-import { FRONT_DOOR_POLICIES } from './contracts/front-door-policies.js'
+import { getModuleDesign, approverRolesFor, DESIGN_POLICIES } from './contracts/module-designs.js'
 
 const roleLabel = (role) => String(role).replace(/[-_]/g, ' ')
 const list = (items, escapeHtml, render) => `<ul>${items.map((item) => `<li>${render(item)}</li>`).join('')}</ul>`
-const policyTitle = (id) => FRONT_DOOR_POLICIES.find((policy) => policy.id === id)?.title || id
+const policyTitle = (id) => DESIGN_POLICIES.find((policy) => policy.id === id)?.title || id
 
 const renderAsks = (card, escapeHtml) => list(card.asks, escapeHtml, (ask) => `<strong>${escapeHtml(roleLabel(ask.as))}:</strong> “${escapeHtml(ask.say)}”`)
 

@@ -1,6 +1,10 @@
 import { GW_MCP_DOMAIN_MODULES, GW_MCP_WORK_UNIT_REGISTRY } from './gw-mcp-work-units.js'
 import { getAgentForModule } from './agent.js'
+import { ACADEMIC_POLICIES } from './academic-policies.js'
 import { FRONT_DOOR_POLICIES } from './front-door-policies.js'
+
+/** Every approval policy a design card may cite. */
+export const DESIGN_POLICIES = Object.freeze([...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES])
 
 /**
  * Module design cards: one per GW MCP module.
@@ -295,10 +299,83 @@ const enrollment = Object.freeze({
   ]),
 })
 
+const programs = Object.freeze({
+  moduleId: 'programs',
+  family: 'academic',
+  depth: 'designed',
+  wave: 2,
+  persona: Object.freeze({ primary: 'curriculum-lead', also: Object.freeze(['curriculum-committee', 'dean', 'registrar', 'student']) }),
+  headline: 'What does this curriculum change affect before the committee votes?',
+  assets: Object.freeze({ widget: null, studios: Object.freeze([]), pilot: 'pilot-programs' }),
+  asks: Object.freeze([
+    { as: 'student', say: 'What does the data science major require?', workUnitId: A('programs', 'program-details') },
+    { as: 'student', say: 'What is the recommended course sequence?', workUnitId: A('programs', 'curriculum-map') },
+    { as: 'curriculum-lead', say: 'Which course is the capstone?', workUnitId: A('programs', 'curriculum-map') },
+    { as: 'curriculum-lead', say: 'Add a required lab', workUnitId: A('programs', 'requirement-change') },
+    { as: 'dean', say: 'Start accreditation review', workUnitId: A('programs', 'program-review') },
+    { as: 'curriculum-lead', say: 'Request curriculum committee review', workUnitId: A('programs', 'program-review') },
+  ]),
+  inbox: Object.freeze([
+    { id: 'programs.requirement-change', kind: 'decision', title: 'Requirement change to approve', workUnitId: A('programs', 'requirement-change'), trigger: 'A change would newly require a course for fewer students than the dean’s escalation point.', actsAs: Object.freeze(['curriculum-committee']), slaHours: 168 },
+    { id: 'programs.program-review', kind: 'decision', title: 'Program review to open', workUnitId: A('programs', 'program-review'), trigger: 'A curriculum lead has asked for an accreditation or committee review of a program.', actsAs: Object.freeze(['dean']), slaHours: 336 },
+    { id: 'programs.large-change', kind: 'exception', title: 'Change large enough for the dean', workUnitId: A('programs', 'requirement-change'), trigger: 'A change would newly require a course for at least the dean’s escalation point of students.', actsAs: Object.freeze(['dean']), slaHours: 168 },
+    { id: 'programs.revision-stale', kind: 'exception', title: 'Revision waiting too long in review', workUnitId: A('programs', 'requirement-change'), trigger: 'A revision has been in review for more than thirty days.', actsAs: Object.freeze(['curriculum-lead']), slaHours: 168 },
+  ]),
+  proposals: Object.freeze([
+    {
+      workUnitId: A('programs', 'requirement-change'),
+      plan: 'Add, drop or re-credit one requirement in a program, with the students it would affect.',
+      evidence: Object.freeze([
+        { kind: 'record', source: 'The program’s current requirements' },
+        { kind: 'twin', source: 'Students in the program and the courses they have passed' },
+        { kind: 'policy', source: 'The published catalog release the change is measured against' },
+      ]),
+      policyIds: Object.freeze(['programs.requirement-change-committee']),
+      simulation: Object.freeze({ basis: 'modeled', measures: Object.freeze(['Students in the program', 'Students who already passed the course', 'Students who would newly need it', 'The assumptions behind the count']) }),
+    },
+    {
+      workUnitId: A('programs', 'program-review'),
+      plan: 'Open an accreditation or committee review of a program and name who takes part.',
+      evidence: Object.freeze([
+        { kind: 'record', source: 'The program’s revisions and their status' },
+        { kind: 'policy', source: 'The review schedule and accreditation requirements' },
+      ]),
+      policyIds: Object.freeze(['programs.program-review-dean']),
+      simulation: null,
+    },
+  ]),
+  workspace: Object.freeze({ views: Object.freeze(['Revisions', 'Impact', 'Review rules', 'Reviews']) }),
+  privacy: Object.freeze({
+    tier: 'aggregate',
+    rules: Object.freeze([
+      'Impact is a count of students, never a list of them.',
+      'A count under five is shown as “fewer than five”, so a few people cannot be picked out.',
+      'Every impact figure names the catalog release it was measured against and is labelled modeled.',
+      'A student sees their own degree progress through academics, not another program’s impact.',
+    ]),
+  }),
+  events: Object.freeze({
+    emits: Object.freeze(['revision.proposed', 'revision.approved', 'revision.rejected', 'program_review.opened']),
+    consumes: Object.freeze(['catalog.release_published', 'enrollment.cohort_changed']),
+  }),
+  service: Object.freeze({ packageName: '@highered/programs', methods: Object.freeze(['revisions', 'revision', 'plan', 'impact', 'impactReport', 'reviewQueue']) }),
+  agent: Object.freeze({ id: 'advising-agent', runtime: 'defined' }),
+  acceptance: Object.freeze([
+    { persona: 'curriculum-lead', task: 'Open a revision, see how many students it newly affects, and send it for review', via: 'studio' },
+    { persona: 'curriculum-committee', task: 'Approve a small change with its impact and release in front of them', via: 'inbox' },
+    { persona: 'dean', task: 'Set the point above which a change comes to the dean, and decide a larger one', via: 'inbox' },
+    { persona: 'student', task: 'Ask what a major requires and in what order', via: 'intent' },
+  ]),
+  gaps: Object.freeze([
+    'The dean’s escalation point is applied in the pilot and the agent; the platform policy engine always names the committee.',
+    'Impact ignores transfer credit, waivers and students who may change major.',
+    'Only requirement additions are modeled; dropped courses and re-credited requirements are not.',
+  ]),
+})
+
 const OUTLINES = [
   outline('registration', { persona: 'registrar', also: ['student', 'advisor'], headline: 'Which sections can I take, and who is blocked from registering?', widget: 'registration', studios: ['registration-studio'], pilot: 'pilot-registrar', tier: 'person-level', gaps: ['The constraint solver is not wired to the schedule-optimizer contract.', 'Atomic seat hold and waitlist for continuing-ed offerings follow the continuing-ed plan and are not built.'] }),
   outline('academics', { persona: 'advisor', also: ['student'], headline: 'What do I still need to graduate, and can I still graduate on time?', widget: 'academics', pilot: 'pilot-student', tier: 'person-level', gaps: ['The degree-progress projection for the simulation is open.', 'Transcript export is not designed.'] }),
-  outline('programs', { persona: 'registrar', also: ['dean', 'curriculum-committee'], headline: 'What does this curriculum change affect before the committee votes?', tier: 'aggregate', wave: 2, gaps: ['No revision or discovery surface.', 'Impact must cite the catalog release and show counts only.'] }),
   outline('catalog', { persona: 'catalog-manager', also: ['registrar'], headline: 'Which catalog release is published, and which conflicts need review?', widget: 'catalog-browser', pilot: 'pilot-student', tier: 'public', gaps: ['The prerequisite explorer is missing.', 'Continuing-ed offerings and certificate definitions follow the continuing-ed plan.'] }),
   outline('schedule-optimizer', { persona: 'scheduler', also: ['registrar'], headline: 'Which schedule scenario serves demand best without breaking a hard constraint?', widget: 'schedule', studios: ['class-schedule-studio'], tier: 'aggregate', gaps: ['No role shell for the Scheduler.', 'Engine phases one to four (global optimizer, demand forecast, scenario evaluation, shadow mode) have not started.'] }),
   outline('records', { persona: 'registrar', also: ['student'], headline: 'Who may see my record, and what has been released?', widget: 'records', pilot: 'pilot-registrar', tier: 'person-level', gaps: ['Certificate records are not on the proposal state machine.', 'The verification API is not designed.'] }),
@@ -319,7 +396,7 @@ const OUTLINES = [
   outline('reports', { persona: 'institutional-research', also: ['executive'], headline: 'What changed since last week, and is the data fresh?', pilot: 'pilot-executive', tier: 'aggregate', wave: 2, gaps: ['No interactive report builder.', 'Metrics do not yet carry a modeled-versus-observed label.'] }),
 ]
 
-export const MODULE_DESIGNS = Object.freeze([admissions, recruiting, enrollment, ...OUTLINES])
+export const MODULE_DESIGNS = Object.freeze([admissions, recruiting, enrollment, programs, ...OUTLINES])
 
 export const getModuleDesign = (moduleId = '') => MODULE_DESIGNS.find((card) => card.moduleId === String(moduleId)) || null
 
@@ -329,7 +406,7 @@ const eventName = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/
 const RESERVED_EVENT_PREFIXES = ['proposal.', 'policy.', 'consent.', 'access.', 'platform.']
 
 /** The roles whose approval policy requires for a work unit. */
-export const approverRolesFor = (workUnitId, policies = FRONT_DOOR_POLICIES) => unique(policies
+export const approverRolesFor = (workUnitId, policies = DESIGN_POLICIES) => unique(policies
   .filter((item) => item.effect === 'require_approval' && item.appliesTo?.workUnitIds?.includes(workUnitId))
   .map((item) => item.approverRole))
 
@@ -340,7 +417,7 @@ export const approverRolesFor = (workUnitId, policies = FRONT_DOOR_POLICIES) => 
 export const validateModuleDesigns = ({
   designs = MODULE_DESIGNS,
   modules = GW_MCP_DOMAIN_MODULES,
-  policies = FRONT_DOOR_POLICIES,
+  policies = DESIGN_POLICIES,
   knownWidgets = null,
   knownStudios = null,
   knownPilots = null,

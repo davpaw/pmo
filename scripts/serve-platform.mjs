@@ -15,6 +15,7 @@ import {
 } from '../packages/platform-server/src/index.js'
 import { PROGRAM_CHANGE_POLICIES } from '../packages/agent-runtime/src/index.js'
 import { FRONT_DOOR_POLICIES } from '../src/contracts/front-door-policies.js'
+import { ACADEMIC_POLICIES } from '../src/contracts/academic-policies.js'
 import { createAdmissionsReadHandlers } from '../packages/admissions/src/index.js'
 import { createRecruitingReadHandlers } from '../packages/recruiting/src/index.js'
 import { createEnrollmentReadHandlers } from '../packages/enrollment/src/index.js'
@@ -47,7 +48,7 @@ const storage = createPlatformStorage({ root: dataDir })
 const api = createPlatformApi({
   storage,
   authenticator: createTokenAuthenticator({ entries: issued.map((item) => item.entry) }),
-  seedPolicies: [...PROGRAM_CHANGE_POLICIES, ...FRONT_DOOR_POLICIES],
+  seedPolicies: [...PROGRAM_CHANGE_POLICIES, ...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES],
   readHandlers: {
     ...createAdmissionsReadHandlers(),
     ...createRecruitingReadHandlers(),

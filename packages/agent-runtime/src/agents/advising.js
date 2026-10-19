@@ -2,11 +2,14 @@ import { evaluateAcademicPlanProgress } from '@highered/catalog'
 import { AgentRuntimeError } from '../errors.js'
 import { defineAgent, readTool, stepTool } from '../runtime.js'
 import { projectGraduation } from '@highered/simulation'
+import { DEFAULT_REVIEW_RULES } from '@highered/programs'
 import { catalogCitation, recordCitation, sum, twinCitation, unique } from './evidence.js'
 
 const DEGREE_PROGRESS = 'highered.academics.degree-progress'
 const ACADEMIC_PLAN = 'highered.academics.academic-plan'
 const PROGRAM_DETAILS = 'highered.programs.program-details'
+const CURRICULUM_MAP = 'highered.programs.curriculum-map'
+const REQUIREMENT_CHANGE = 'highered.programs.requirement-change'
 
 const COURSE_CREDITS_FALLBACK = 4
 
@@ -54,6 +57,20 @@ export const advisingAgent = defineAgent({
       }
     }),
 
+    readTool(CURRICULUM_MAP, ({ revisionId, rules = DEFAULT_REVIEW_RULES }, ctx) => {
+      const report = ctx.services.programs.impactReport(revisionId, rules)
+      if (!report) throw new AgentRuntimeError('REVISION_UNKNOWN', `No curriculum revision ${revisionId}.`)
+      return {
+        data: report,
+        citations: [catalogCitation(`revision:${revisionId}`, `${report.majorName} change, catalog release ${report.catalogReleaseId}, modeled impact as counts only`)],
+      }
+    }),
+
+    stepTool(REQUIREMENT_CHANGE, (payload) => [
+      ...(payload.revisionId ? [] : ['revisionId is required']),
+      ...(payload.approverRole ? [] : ['approverRole is required']),
+    ]),
+
     stepTool(ACADEMIC_PLAN, (payload) => [
       ...(payload.studentId ? [] : ['studentId is required']),
       ...(payload.toProgramId ? [] : ['toProgramId is required']),
@@ -61,6 +78,24 @@ export const advisingAgent = defineAgent({
   ],
 
   capabilities: {
+    /**
+     * What a curriculum revision would newly require, and who reviews it under
+     * the rule given (the dean's escalation point is a setting, so the caller
+     * passes the one in force). Prepares the change for review; never approves it.
+     */
+    'revision-impact': async (ctx, { revisionId, rules = DEFAULT_REVIEW_RULES }) => {
+      const report = await ctx.read(CURRICULUM_MAP, { revisionId, rules })
+      if (report.status === 'approved') throw new AgentRuntimeError('REVISION_CLOSED', `${revisionId} is already approved.`)
+      ctx.step(REQUIREMENT_CHANGE, {
+        revisionId, majorName: report.majorName, courseId: report.courseId, catalogReleaseId: report.catalogReleaseId,
+        newlyRequired: report.counts.newlyRequired, approverRole: report.approval.approverRole, escalated: report.approval.escalated,
+      }, { summary: `Send ${report.majorName} change for review by the ${report.approval.escalated ? 'dean' : 'curriculum committee'}` })
+      return {
+        findings: { ...report, modeled: true },
+        rationale: `${report.approval.reason} The count is modeled against catalog release ${report.catalogReleaseId} and shows no students by name.`,
+      }
+    },
+
     /**
      * Can the student move to `toProgramId` and still finish on time? Reads the
      * program, audits the student against it, and prepares the plan change.

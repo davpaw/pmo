@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { MODULE_DESIGNS, validateModuleDesigns } from '../src/contracts/module-designs.js'
 import { validateFrontDoorPolicies } from '../src/contracts/front-door-policies.js'
+import { validateAcademicPolicies } from '../src/contracts/academic-policies.js'
 import { WIDGET_REGISTRY } from '../packages/student-portal/src/constants.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -13,7 +14,7 @@ const knownStudios = srcFiles.filter((name) => name.endsWith('-studio.js')).map(
 const packageDirs = (await readdir(join(root, 'packages'), { withFileTypes: true })).filter((entry) => entry.isDirectory())
 const knownPilots = packageDirs.map((entry) => entry.name).filter((name) => name.startsWith('pilot-'))
 
-const errors = [...validateFrontDoorPolicies(), ...validateModuleDesigns({
+const errors = [...validateFrontDoorPolicies(), ...validateAcademicPolicies(), ...validateModuleDesigns({
   knownWidgets: WIDGET_REGISTRY.map((widget) => widget.id),
   knownStudios,
   knownPilots,

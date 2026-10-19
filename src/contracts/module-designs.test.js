@@ -12,7 +12,7 @@ test('every module has a design card and the registries agree', () => {
 
 test('the front door is fully designed and the rest are outlined', () => {
   const designed = MODULE_DESIGNS.filter((card) => card.depth === 'designed').map((card) => card.moduleId).sort()
-  assert.deepEqual(designed, ['admissions', 'enrollment', 'recruiting'])
+  assert.deepEqual(designed, ['admissions', 'enrollment', 'programs', 'recruiting'])
 })
 
 test('an inbox item names the roles its policy requires', () => {

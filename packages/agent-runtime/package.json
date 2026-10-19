@@ -20,6 +20,7 @@
     "@highered/enrollment": "file:../enrollment",
     "@highered/flow-designer": "file:../flow-designer",
     "@highered/institution-twin": "file:../institution-twin",
+    "@highered/programs": "file:../programs",
     "@highered/recruiting": "file:../recruiting",
     "@highered/simulation": "file:../simulation"
   },
