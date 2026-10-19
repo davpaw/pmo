@@ -14,7 +14,7 @@ test('a designed module shows who approves, why, and the live-number strip', () 
 })
 
 test('an outlined module shows what is still open and no live strip', () => {
-  const markup = renderModuleDesign({ item: { id: 'dorms' }, escapeHtml })
+  const markup = renderModuleDesign({ item: { id: 'operations' }, escapeHtml })
   assert.match(markup, /Still open/)
   assert.doesNotMatch(markup, /data-design-live/)
 })

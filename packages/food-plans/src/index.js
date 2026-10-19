@@ -18,3 +18,4 @@ export const createFoodPlansService = (dataset = defaultDataset()) => {
     pace: () => base.answer().data,
   })
 }
+export * from './service.js'

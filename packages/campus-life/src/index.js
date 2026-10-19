@@ -81,3 +81,4 @@ export const campusLifeModule = {
 }
 
 export default campusLifeModule
+export * from './service.js'

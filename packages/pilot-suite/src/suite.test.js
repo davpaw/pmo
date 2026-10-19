@@ -11,13 +11,14 @@ const suite = () => createHost({ modules: suiteModules, clock })
 const as = (store, role) => { assert.equal(store.setRole(role).ok, true); return store }
 const app = (store, id) => store.getState().applications.find((item) => item.id === id)
 
-test('the suite lists all twenty-five roles, each with its own screens', () => {
+test('the suite lists all thirty-one roles, each with its own screens', () => {
   const store = suite()
   assert.deepEqual(Object.keys(store.meta.routes), [
     'student', 'advisor', 'policy', 'registrar', 'auditor', 'admin', 'executive', 'applicant', 'admissions', 'aid',
     'recruiter', 'enrollment-manager', 'talent-lead', 'curriculum-lead', 'curriculum-committee', 'dean',
     'catalog-manager', 'scheduler', 'aid-reviewer', 'aid-director', 'student-accounts',
     'support-coach', 'id-office', 'department-admin', 'access-admin',
+    'housing-coordinator', 'dining-manager', 'parking-manager', 'safety-responder', 'events-moderator', 'student-affairs',
   ])
   assert.match(renderAppHtml(store.getState(), store.meta), /id="role-select"/)
   for (const [role, routes] of Object.entries(store.meta.routes)) {
@@ -131,5 +132,20 @@ test('a role request is checked for separation, decided by the access administra
   assert.equal(review.ok, true)
   assert.equal(store.decide(review.proposalId, 'approve', 'Mine').code, 'POLICY_DENIED')
   assert.equal(as(store, 'department-admin').decide(review.proposalId, 'approve', 'Every assignment is still needed').ok, true)
+  assert.equal(verifyLedger(store.getState().ledger).ok, true)
+})
+
+test('four offices set their own campus rules, and an announcement is decided by student affairs, not its author', () => {
+  const store = suite()
+  assert.equal(as(store, 'housing-coordinator').setHousingRule({ accessibleReserveBeds: 4 }).ok, true)
+  assert.equal(as(store, 'dining-manager').setDiningRule({ paceTolerancePct: 20 }).ok, true)
+  assert.equal(as(store, 'parking-manager').setParkingRule({ crowdedPct: 85 }).ok, true)
+  assert.equal(as(store, 'safety-responder').setSafetyRule({ escalateAfterHours: 12 }).ok, true)
+  assert.equal(store.setHousingRule({ accessibleReserveBeds: 1 }).code, 'POLICY_DENIED')
+  const sent = as(store, 'events-moderator').draftAnnouncement({ title: 'Fall cookout', body: 'Join us on the lawn.', audience: 'commuters' })
+  assert.equal(sent.ok, true)
+  assert.equal(store.decide(sent.proposalId, 'approve', 'Mine').code, 'POLICY_DENIED')
+  assert.equal(as(store, 'student-affairs').decide(sent.proposalId, 'approve', 'Fine to send').ok, true)
+  assert.equal(store.setHousingRule({ accessibleReserveBeds: 1 }).code, 'POLICY_DENIED')
   assert.equal(verifyLedger(store.getState().ledger).ok, true)
 })

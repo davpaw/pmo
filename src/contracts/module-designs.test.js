@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { MODULE_DESIGNS, validateModuleDesigns, approverRolesFor } from './module-designs.js'
 import { MONEY_POLICIES, MONEY_SUPERSEDED_DEMO_POLICY_IDS, validateMoneyPolicies } from './money-policies.js'
+import { CAMPUS_POLICIES, validateCampusPolicies } from './campus-policies.js'
 import { SERVICES_POLICIES, validateServicesPolicies } from './services-policies.js'
 import { ACADEMIC_POLICIES, SUPERSEDED_DEMO_POLICY_IDS, validateAcademicPolicies } from './academic-policies.js'
 import { FRONT_DOOR_POLICIES, FRONT_DOOR_POLICY_IDS, validateFrontDoorPolicies } from './front-door-policies.js'
@@ -15,7 +16,7 @@ test('every module has a design card and the registries agree', () => {
 
 test('the front door is fully designed and the rest are outlined', () => {
   const designed = MODULE_DESIGNS.filter((card) => card.depth === 'designed').map((card) => card.moduleId).sort()
-  assert.deepEqual(designed, ['academics', 'admissions', 'aid-eligibility', 'catalog', 'enrollment', 'finances', 'people', 'programs', 'records', 'recruiting', 'registration', 'schedule-optimizer', 'student-aid', 'student-health', 'student-id', 'support'])
+  assert.deepEqual(designed, ['academics', 'admissions', 'aid-eligibility', 'campus-life', 'catalog', 'dorms', 'enrollment', 'finances', 'food-plans', 'parking', 'people', 'programs', 'records', 'recruiting', 'registration', 'safety', 'schedule-optimizer', 'student-aid', 'student-health', 'student-id', 'support'])
 })
 
 test('an inbox item names the roles its policy requires', () => {
@@ -79,4 +80,17 @@ test('the services policies are valid, and each decision names its own approver'
   assert.deepEqual(approverRolesFor('highered.identity.access-issue'), ['id-office'])
   assert.deepEqual(approverRolesFor('highered.people.role-request'), ['institution-admin'])
   assert.deepEqual(approverRolesFor('highered.people.access-review'), ['department-admin'])
+})
+
+test('the campus policies are valid, and each decision names its own approver', () => {
+  assert.deepEqual(validateCampusPolicies(), [])
+  assert.equal(CAMPUS_POLICIES.length, 7)
+  assert.deepEqual(approverRolesFor('highered.housing.maintenance-request'), ['housing-coordinator'])
+  assert.deepEqual(approverRolesFor('highered.dining.plan-change'), ['dining-manager'])
+  assert.deepEqual(approverRolesFor('highered.parking.permit-request'), ['parking-manager'])
+  assert.deepEqual(approverRolesFor('highered.parking.citation'), ['student-affairs'])
+  assert.deepEqual(approverRolesFor('highered.safety.incident-report'), ['safety-responder'])
+  assert.deepEqual(approverRolesFor('highered.campus-life.campus-message'), ['student-affairs'])
+  assert.deepEqual(approverRolesFor('highered.campus-life.club-membership'), ['events-moderator'])
+  assert.deepEqual(approverRolesFor('highered.housing.ra-message'), [])
 })

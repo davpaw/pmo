@@ -128,6 +128,31 @@ const LIVE = {
     const summary = createPeopleDirectory().reviewSummary()
     return [['Role assignments', summary.assignments], ['Waiting for approval', summary.pendingApproval], ['Staff holding a separated pair', summary.separationConflicts]]
   },
+  dorms: async () => {
+    const { createHousingService } = await import('@highered/dorms')
+    const beds = createHousingService().availability()
+    return [['Open beds', beds.open], ['Open accessible beds', beds.openAccessible], ['Accessible reserve short by', beds.reserveShort]]
+  },
+  'food-plans': async () => {
+    const { createDiningService } = await import('@highered/food-plans')
+    const pace = createDiningService().pace()
+    return [['Plans on pace', pace.onPace], ['Running low', pace.runningLow], ['Term elapsed, percent', pace.termProgressPct]]
+  },
+  parking: async () => {
+    const { createParkingPermitView } = await import('@highered/parking')
+    const permits = createParkingPermitView().permitSummary()
+    return [['Active permits', permits.byStatus.active || 0], ['Pending', permits.byStatus.pending || 0], ['On the waitlist', permits.byStatus.waitlist || 0]]
+  },
+  safety: async () => {
+    const { createSafetyBrief } = await import('@highered/safety')
+    const brief = createSafetyBrief().brief()
+    return [['Open incidents', brief.open], ['Overdue follow-ups', brief.overdueFollowUps], ['Responders', brief.responders]]
+  },
+  'campus-life': async () => {
+    const { createCampusLifeService } = await import('@highered/campus-life')
+    const events = createCampusLifeService().eventSummary()
+    return [['Open events', events.open], ['Full', events.full], ['Drafts', events.draft]]
+  },
   enrollment: async () => {
     const { createEnrollmentReadHandlers } = await import('@highered/enrollment')
     const scenario = createEnrollmentReadHandlers()['highered.enrollment.yield-scenario'].run()

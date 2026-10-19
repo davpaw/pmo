@@ -18,6 +18,12 @@ import { FRONT_DOOR_POLICIES } from '../src/contracts/front-door-policies.js'
 import { ACADEMIC_POLICIES, SUPERSEDED_DEMO_POLICY_IDS } from '../src/contracts/academic-policies.js'
 import { MONEY_POLICIES, MONEY_SUPERSEDED_DEMO_POLICY_IDS } from '../src/contracts/money-policies.js'
 import { SERVICES_POLICIES } from '../src/contracts/services-policies.js'
+import { CAMPUS_POLICIES } from '../src/contracts/campus-policies.js'
+import { createHousingReadHandlers } from '../packages/dorms/src/index.js'
+import { createDiningReadHandlers } from '../packages/food-plans/src/index.js'
+import { createParkingReadHandlers } from '../packages/parking/src/index.js'
+import { createSafetyReadHandlers } from '../packages/safety/src/index.js'
+import { createCampusLifeReadHandlers } from '../packages/campus-life/src/index.js'
 import { createAdmissionsReadHandlers } from '../packages/admissions/src/index.js'
 import { createRecruitingReadHandlers } from '../packages/recruiting/src/index.js'
 import { createEnrollmentReadHandlers } from '../packages/enrollment/src/index.js'
@@ -67,6 +73,12 @@ const actors = [
   { id: 'id-office-demo', roles: ['id-office'] },
   { id: 'dept-admin-demo', roles: ['department-admin'] },
   { id: 'health-demo', roles: ['health-staff'] },
+  { id: 'housing-demo', roles: ['housing-coordinator'] },
+  { id: 'dining-demo', roles: ['dining-manager'] },
+  { id: 'parking-demo', roles: ['parking-manager'] },
+  { id: 'safety-demo', roles: ['safety-responder'] },
+  { id: 'moderator-demo', roles: ['events-moderator'] },
+  { id: 'affairs-demo', roles: ['student-affairs'] },
 ]
 const issued = actors.map((actor) => ({ actor, ...issueToken({ ...actor, expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString() }) }))
 
@@ -76,7 +88,7 @@ const api = createPlatformApi({
   authenticator: createTokenAuthenticator({ entries: issued.map((item) => item.entry) }),
   seedPolicies: [
     ...PROGRAM_CHANGE_POLICIES.filter((item) => ![...SUPERSEDED_DEMO_POLICY_IDS, ...MONEY_SUPERSEDED_DEMO_POLICY_IDS].includes(item.id)),
-    ...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES, ...SERVICES_POLICIES,
+    ...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES, ...SERVICES_POLICIES, ...CAMPUS_POLICIES,
   ],
   readHandlers: {
     ...createAdmissionsReadHandlers(),
@@ -95,6 +107,11 @@ const api = createPlatformApi({
     ...createStudentHealthReadHandlers(),
     ...createIdReadHandlers(),
     ...createPeopleReadHandlers(),
+    ...createHousingReadHandlers(),
+    ...createDiningReadHandlers(),
+    ...createParkingReadHandlers(),
+    ...createSafetyReadHandlers(),
+    ...createCampusLifeReadHandlers(),
   },
   onError: (error, requestId) => console.error(`[${requestId}] ${error?.name || "Error"} (details withheld from logs; see the ledger and request id)`),
 })

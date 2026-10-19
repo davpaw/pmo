@@ -16,3 +16,4 @@ export const createParkingService = (dataset = defaultDataset()) => {
     upcomingRestrictions: () => parkingRestrictions.filter((item) => item.endsAt > base.asOf).map((item) => ({ ...item, lotIds: [...item.lotIds] })),
   })
 }
+export * from './service.js'

@@ -12,5 +12,8 @@
     "test": "node --test src/*.test.js"
   },
   "license": "UNLICENSED",
-  "sideEffects": false
+  "sideEffects": false,
+  "dependencies": {
+    "@highered/synthetic-data": "file:../synthetic-data"
+  }
 }

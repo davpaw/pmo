@@ -3,10 +3,11 @@ import { getAgentForModule } from './agent.js'
 import { ACADEMIC_POLICIES } from './academic-policies.js'
 import { MONEY_POLICIES } from './money-policies.js'
 import { SERVICES_POLICIES } from './services-policies.js'
+import { CAMPUS_POLICIES } from './campus-policies.js'
 import { FRONT_DOOR_POLICIES } from './front-door-policies.js'
 
 /** Every approval policy a design card may cite. */
-export const DESIGN_POLICIES = Object.freeze([...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES, ...SERVICES_POLICIES])
+export const DESIGN_POLICIES = Object.freeze([...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES, ...SERVICES_POLICIES, ...CAMPUS_POLICIES])
 
 /**
  * Module design cards: one per GW MCP module.
@@ -1352,18 +1353,413 @@ const people = freezeDeep({
   ],
 })
 
+const dorms = freezeDeep({
+  moduleId: 'dorms',
+  family: 'campus',
+  depth: 'designed',
+  wave: 2,
+  persona: { primary: 'housing-staff', also: ['student'] },
+  headline: 'Where do I live, and what is happening in my building?',
+  assets: { widget: 'dorms', studios: ['housing-match-studio', 'housing-arrival-studio'], pilot: 'pilot-campus' },
+  asks: [
+    { as: 'student', say: 'Where am I assigned?', workUnitId: A('dorms', 'assignment') },
+    { as: 'student', say: 'Who is my roommate?', workUnitId: A('dorms', 'assignment') },
+    { as: 'student', say: 'How many rooms are available?', workUnitId: A('dorms', 'available-rooms') },
+    { as: 'student', say: 'Who is my RA?', workUnitId: A('dorms', 'resident-assistant') },
+    { as: 'student', say: 'Create a service request', workUnitId: A('dorms', 'maintenance-request') },
+    { as: 'student', say: 'Register a visitor', workUnitId: A('dorms', 'visitor-registration') },
+    { as: 'student', say: 'Reserve a washer', workUnitId: A('dorms', 'laundry-reservation') },
+  ],
+  inbox: [
+    { id: 'dorms.maintenance-request', kind: 'decision', title: 'Service request to decide', workUnitId: A('dorms', 'maintenance-request'), trigger: 'A resident asked for a repair or reported a room issue.', actsAs: ['housing-coordinator'], slaHours: 48 },
+    { id: 'dorms.visitor-registration', kind: 'decision', title: 'Visitor to approve', workUnitId: A('dorms', 'visitor-registration'), trigger: 'A resident registered an overnight or long-stay visitor.', actsAs: ['housing-coordinator'], slaHours: 24 },
+    { id: 'dorms.accessible-reserve-short', kind: 'exception', title: 'Accessible beds are short', workUnitId: A('dorms', 'available-rooms'), trigger: 'Students who need an accessible room outnumber the open accessible beds.', actsAs: ['housing-coordinator'], slaHours: 72 },
+  ],
+  proposals: [
+    {
+      workUnitId: A('dorms', 'maintenance-request'),
+      plan: 'Accept one resident’s repair request and send it to the right crew.',
+      evidence: [
+        { kind: 'record', source: 'The resident’s room and open requests' },
+        { kind: 'twin', source: 'The housing twin’s building and room records' },
+      ],
+      policyIds: ['housing.requests-housing-coordinator'],
+      simulation: null,
+    },
+    {
+      workUnitId: A('dorms', 'visitor-registration'),
+      plan: 'Approve or decline a registered visitor for one resident and one stay.',
+      evidence: [
+        { kind: 'record', source: 'The resident’s assignment and current visitors' },
+        { kind: 'policy', source: 'The visitor rules the building follows' },
+      ],
+      policyIds: ['housing.requests-housing-coordinator'],
+      simulation: null,
+    },
+    { workUnitId: A('dorms', 'ra-message'), plan: 'Send a message to the resident’s own RA.', evidence: [{ kind: 'record', source: 'The resident’s own RA and thread' }], policyIds: [], selfService: true, simulation: null },
+    { workUnitId: A('dorms', 'laundry-reservation'), plan: 'Reserve or release a machine for the resident.', evidence: [{ kind: 'record', source: 'The building’s laundry slots' }], policyIds: [], selfService: true, simulation: null },
+  ],
+  workspace: { views: ['Assignments', 'Available beds', 'Arrivals', 'Accessible reserve', 'Service requests'] },
+  privacy: {
+    tier: 'person-level',
+    rules: [
+      'A student sees their own room, roommate and RA, and nobody else’s assignment.',
+      'Available rooms are counts by building and type; no name is shown with them.',
+      'The accessible reserve says how many beds are held, never who needs one.',
+      'Housing staff read an assignment with a stated reason, and the read is recorded.',
+      'Counts under five are shown as a floor.',
+    ],
+  },
+  events: {
+    emits: ['housing.reserve_changed', 'housing.assignment_changed', 'housing.maintenance_proposed', 'housing.maintenance_decided', 'housing.visitor_decided'],
+    consumes: ['enrollment.deposit_received', 'student_health.accommodation_decided'],
+  },
+  service: { packageName: '@highered/dorms', methods: ['assignmentFor', 'availability', 'arrivals'] },
+  agent: { id: 'campus-services-agent', runtime: 'declared' },
+  acceptance: [
+    { persona: 'student', task: 'Ask where they are assigned and who the roommate is, and see nobody else’s room', via: 'intent' },
+    { persona: 'housing-staff', task: 'See open beds, arrivals and how many accessible beds are held back', via: 'studio' },
+    { persona: 'housing-staff', task: 'Choose how many beds stay reserved for accessible rooms, with a reason', via: 'studio' },
+    { persona: 'housing-staff', task: 'Decide a service request or a visitor with a reason', via: 'inbox' },
+  ],
+  gaps: [
+    'Roommate matching is not designed; the match studio shows what exists, not a rule.',
+    'The accessible reserve is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.',
+    'The pilot role housing-coordinator stands for the platform role of the same name; service and visitor decisions are in the platform API, not in the pilot inbox.',
+    'Maintenance has no crew, no schedule and no status after the decision.',
+    'The RA message and the laundry reservation are self-service with no handler that records them.',
+    'Package status has no data and no handler; highered.housing.package-status answers from nothing.',
+    'The agent has no new read tools for housing.',
+  ],
+})
+
+const foodPlans = freezeDeep({
+  moduleId: 'food-plans',
+  family: 'campus',
+  depth: 'designed',
+  wave: 2,
+  persona: { primary: 'dining-staff', also: ['student'] },
+  headline: 'What is my balance, and am I on pace?',
+  assets: { widget: 'food-plans', studios: ['dining-plan-studio', 'dining-operations-studio'], pilot: 'pilot-campus' },
+  asks: [
+    { as: 'student', say: 'What is my dining balance?', workUnitId: A('food-plans', 'meal-plan-balance') },
+    { as: 'student', say: 'How many meal swipes remain?', workUnitId: A('food-plans', 'meal-plan-balance') },
+    { as: 'student', say: 'What is open now?', workUnitId: A('food-plans', 'menu') },
+    { as: 'student', say: 'Report a food allergy', workUnitId: A('food-plans', 'dietary-accommodation') },
+    { as: 'student', say: 'Upgrade my meal plan', workUnitId: A('food-plans', 'plan-change') },
+    { as: 'student', say: 'Cancel my dining plan', workUnitId: A('food-plans', 'plan-change') },
+    { as: 'student', say: 'Report a dining issue', workUnitId: A('food-plans', 'dining-feedback') },
+  ],
+  inbox: [
+    { id: 'food-plans.plan-change', kind: 'decision', title: 'Plan change to decide', workUnitId: A('food-plans', 'plan-change'), trigger: 'A student asked to move up, move down or cancel a meal plan.', actsAs: ['dining-manager'], slaHours: 72 },
+    { id: 'food-plans.dietary-accommodation', kind: 'decision', title: 'Dietary accommodation to decide', workUnitId: A('food-plans', 'dietary-accommodation'), trigger: 'A student reported an allergy or asked for a dining accommodation.', actsAs: ['dining-manager'], slaHours: 48 },
+    { id: 'food-plans.running-low', kind: 'exception', title: 'Balances running low', workUnitId: A('food-plans', 'meal-plan-balance'), trigger: 'Students are spending faster than the pace the term allows.', actsAs: ['dining-manager'], slaHours: 168 },
+  ],
+  proposals: [
+    {
+      workUnitId: A('food-plans', 'plan-change'),
+      plan: 'Move one student to another plan or cancel it, from the next period.',
+      evidence: [
+        { kind: 'record', source: 'The student’s plan, balance and swipes used' },
+        { kind: 'policy', source: 'The plan change window and terms' },
+      ],
+      policyIds: ['dining.plan-dining-manager'],
+      simulation: null,
+    },
+    {
+      workUnitId: A('food-plans', 'dietary-accommodation'),
+      plan: 'Record a dietary accommodation and tell the dining hall that serves the student.',
+      evidence: [{ kind: 'record', source: 'The student’s own report and plan' }],
+      policyIds: ['dining.plan-dining-manager'],
+      simulation: null,
+    },
+    { workUnitId: A('food-plans', 'dining-feedback'), plan: 'Send an issue or a comment about a meal to dining staff.', evidence: [{ kind: 'record', source: 'The student’s own feedback' }], policyIds: [], selfService: true, simulation: null },
+  ],
+  workspace: { views: ['Balances', 'Pace', 'Menus', 'Plan changes', 'Accommodations'] },
+  privacy: {
+    tier: 'person-level',
+    rules: [
+      'A student sees their own balance and swipes, and nobody else’s.',
+      'The staff view is counts and percentages: plans, how many run low, and the pace.',
+      'A dietary accommodation reaches dining staff as a need, not as a diagnosis.',
+      'Staff read a student’s balance with a stated reason, and the read is recorded.',
+      'Counts under five are shown as a floor.',
+    ],
+  },
+  events: {
+    emits: ['dining.pace_changed', 'dining.plan_changed', 'dining.plan_change_proposed', 'dining.accommodation_decided'],
+    consumes: ['housing.assignment_changed', 'student_health.accommodation_decided'],
+  },
+  service: { packageName: '@highered/food-plans', methods: ['balanceFor', 'pace', 'runningLowCount'] },
+  agent: { id: 'campus-services-agent', runtime: 'declared' },
+  acceptance: [
+    { persona: 'student', task: 'Ask for the dining balance and the swipes left', via: 'intent' },
+    { persona: 'dining-staff', task: 'See how many plans run low against the pace', via: 'studio' },
+    { persona: 'dining-staff', task: 'Choose how far a plan may drift from the pace, with a reason', via: 'studio' },
+    { persona: 'dining-staff', task: 'Decide a plan change or an accommodation with a reason', via: 'inbox' },
+  ],
+  gaps: [
+    'Dietary accommodation review is a proposal with no studio view.',
+    'The pace tolerance is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.',
+    'The pilot role dining-manager stands for the platform role of the same name; plan decisions are in the platform API, not in the pilot inbox.',
+    'Balances are modeled; no card-reader or point-of-sale feed is connected.',
+    'Menus carry no allergen data, so the menu cannot be filtered by an accommodation.',
+    'The feedback unit is self-service with no handler that records it.',
+    'The agent has no new read tools for dining.',
+  ],
+})
+
+const parking = freezeDeep({
+  moduleId: 'parking',
+  family: 'campus',
+  depth: 'designed',
+  wave: 2,
+  persona: { primary: 'parking-office', also: ['student'] },
+  headline: 'Where can I park now?',
+  assets: { widget: 'parking', studios: [], pilot: 'pilot-campus' },
+  asks: [
+    { as: 'student', say: 'Where can I park now?', workUnitId: A('parking', 'availability') },
+    { as: 'student', say: 'Is the garage full?', workUnitId: A('parking', 'availability') },
+    { as: 'student', say: 'Is my permit active?', workUnitId: A('parking', 'permit') },
+    { as: 'student', say: 'Where may I park?', workUnitId: A('parking', 'permit') },
+    { as: 'student', say: 'Apply for a parking permit', workUnitId: A('parking', 'permit-request') },
+    { as: 'student', say: 'Register visitor parking', workUnitId: A('parking', 'visitor-parking') },
+    { as: 'student', say: 'Appeal my citation', workUnitId: A('parking', 'citation') },
+  ],
+  inbox: [
+    { id: 'parking.permit-request', kind: 'decision', title: 'Permit to decide', workUnitId: A('parking', 'permit-request'), trigger: 'A student applied for a permit or changed a vehicle.', actsAs: ['parking-manager'], slaHours: 72 },
+    { id: 'parking.visitor-parking', kind: 'decision', title: 'Visitor pass to decide', workUnitId: A('parking', 'visitor-parking'), trigger: 'A student registered or paid for visitor parking.', actsAs: ['parking-manager'], slaHours: 24 },
+    { id: 'parking.citation', kind: 'decision', title: 'Citation appeal to decide', workUnitId: A('parking', 'citation'), trigger: 'A student appealed a parking citation.', actsAs: ['student-affairs'], slaHours: 240 },
+    { id: 'parking.lot-crowded', kind: 'exception', title: 'Lot crowded', workUnitId: A('parking', 'availability'), trigger: 'A lot is above the crowded threshold.', actsAs: ['parking-manager'], slaHours: 4 },
+  ],
+  proposals: [
+    {
+      workUnitId: A('parking', 'permit-request'),
+      plan: 'Issue or change one permit for one vehicle.',
+      evidence: [
+        { kind: 'record', source: 'The student’s permit and vehicle' },
+        { kind: 'policy', source: 'The permit types and eligibility' },
+      ],
+      policyIds: ['parking.permit-parking-manager'],
+      simulation: null,
+    },
+    {
+      workUnitId: A('parking', 'visitor-parking'),
+      plan: 'Approve a visitor pass for one lot and one day.',
+      evidence: [{ kind: 'record', source: 'The lot’s free spaces and the pass' }],
+      policyIds: ['parking.permit-parking-manager'],
+      simulation: null,
+    },
+    {
+      workUnitId: A('parking', 'citation'),
+      plan: 'Decide whether to uphold or waive one citation.',
+      evidence: [
+        { kind: 'record', source: 'The citation and the student’s permit on that day' },
+        { kind: 'policy', source: 'The appeal standard student affairs apply' },
+      ],
+      policyIds: ['parking.citation-appeal-student-affairs'],
+      simulation: null,
+    },
+  ],
+  workspace: { views: ['Lot availability', 'Permits', 'Visitor passes', 'Citations'] },
+  privacy: {
+    tier: 'person-level',
+    rules: [
+      'A student sees their own permit, vehicle and citations.',
+      'Availability is counts by lot, with no vehicle or plate.',
+      'A plate is shown by its last three characters outside the parking office.',
+      'The office reads a person’s permit with a stated reason, and the read is recorded.',
+      'A citation is decided by student affairs, not by the office that issued it.',
+    ],
+  },
+  events: {
+    emits: ['parking.crowded_changed', 'parking.permit_proposed', 'parking.permit_decided', 'parking.citation_decided'],
+    consumes: ['housing.assignment_changed', 'enrollment.deposit_received'],
+  },
+  service: { packageName: '@highered/parking', methods: ['lots', 'crowdedLots', 'permits'] },
+  agent: { id: 'campus-services-agent', runtime: 'declared' },
+  acceptance: [
+    { persona: 'student', task: 'Ask where to park now and whether the permit is active', via: 'intent' },
+    { persona: 'parking-office', task: 'See which lots are crowded', via: 'studio' },
+    { persona: 'parking-office', task: 'Choose when a lot counts as crowded, with a reason', via: 'studio' },
+    { persona: 'student-affairs', task: 'Decide a citation appeal with a reason', via: 'inbox' },
+  ],
+  gaps: [
+    'Permit validation at the gate is not designed.',
+    'The crowded threshold is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.',
+    'The pilot role parking-manager stands for the platform role of the same name; permit and citation decisions are in the platform API, not in the pilot inbox.',
+    'Lot counts are modeled; no sensor or gate feed is connected.',
+    'Fines and payment are not designed; the citation proposal decides a waiver only.',
+    'The agent has no new read tools for parking.',
+  ],
+})
+
+const safety = freezeDeep({
+  moduleId: 'safety',
+  family: 'campus',
+  depth: 'designed',
+  wave: 2,
+  persona: { primary: 'safety-officer', also: ['student'] },
+  headline: 'Which incidents are open, and which follow-ups are overdue?',
+  assets: { widget: null, studios: [], pilot: 'pilot-campus' },
+  asks: [
+    { as: 'student', say: 'What should I do in an emergency?', workUnitId: A('safety', 'emergency-guidance') },
+    { as: 'student', say: 'Where is the nearest safe location?', workUnitId: A('safety', 'emergency-guidance') },
+    { as: 'student', say: 'Is there a campus alert?', workUnitId: A('safety', 'incident-status') },
+    { as: 'student', say: 'Report an incident', workUnitId: A('safety', 'incident-report') },
+    { as: 'student', say: 'Report suspicious activity', workUnitId: A('safety', 'incident-report') },
+    { as: 'student', say: 'Request a safety escort', workUnitId: A('safety', 'escort-request') },
+    { as: 'student', say: 'Report lost property', workUnitId: A('safety', 'lost-property') },
+  ],
+  inbox: [
+    { id: 'safety.incident-report', kind: 'decision', title: 'Incident report to triage', workUnitId: A('safety', 'incident-report'), trigger: 'A student or staff member reported an incident.', actsAs: ['safety-responder'], slaHours: 4 },
+    { id: 'safety.escort-request', kind: 'decision', title: 'Escort to assign', workUnitId: A('safety', 'escort-request'), trigger: 'A student asked for a safety escort or a ride.', actsAs: ['safety-responder'], slaHours: 1 },
+    { id: 'safety.lost-property', kind: 'decision', title: 'Lost or found item to log', workUnitId: A('safety', 'lost-property'), trigger: 'A student reported lost property or a found item.', actsAs: ['safety-responder'], slaHours: 72 },
+    { id: 'safety.follow-up-overdue', kind: 'exception', title: 'Follow-up overdue', workUnitId: A('safety', 'incident-status'), trigger: 'An open incident has gone past the escalation window with no follow-up.', actsAs: ['safety-responder'], slaHours: 24 },
+  ],
+  proposals: [
+    {
+      workUnitId: A('safety', 'incident-report'),
+      plan: 'Triage one report: assign a responder and a follow-up date.',
+      evidence: [
+        { kind: 'record', source: 'The report and any earlier reports at the same place' },
+        { kind: 'policy', source: 'The escalation window responders work to' },
+      ],
+      policyIds: ['safety.requests-safety-responder'],
+      simulation: null,
+    },
+    {
+      workUnitId: A('safety', 'escort-request'),
+      plan: 'Assign an escort or a ride to one student for one trip.',
+      evidence: [{ kind: 'record', source: 'The request and the responders on shift' }],
+      policyIds: ['safety.requests-safety-responder'],
+      simulation: null,
+    },
+    {
+      workUnitId: A('safety', 'lost-property'),
+      plan: 'Log a lost or found item and match it where it can be.',
+      evidence: [{ kind: 'record', source: 'The lost and found log' }],
+      policyIds: ['safety.requests-safety-responder'],
+      simulation: null,
+    },
+  ],
+  workspace: { views: ['Open incidents', 'Overdue follow-ups', 'Responder load', 'Escalated', 'Escorts'] },
+  privacy: {
+    tier: 'restricted',
+    rules: [
+      'Incident detail is read by responders only, with a stated reason, and every read is recorded.',
+      'A report is not linked to the person who filed it in anything a student can read back.',
+      'Emergency guidance and campus alerts are public; they carry no names.',
+      'Disclosure beyond the responder needs a named approver and is not built.',
+      'Counts under five are shown as a floor, and no count is shown by person.',
+    ],
+  },
+  events: {
+    emits: ['safety.escalation_changed', 'safety.incident_triaged', 'safety.escort_assigned', 'safety.follow_up_overdue'],
+    consumes: ['housing.assignment_changed', 'campus_life.announcement_approved'],
+  },
+  service: { packageName: '@highered/safety', methods: ['openIncidents', 'overdueFollowUps', 'responderLoad'] },
+  agent: { id: 'campus-services-agent', runtime: 'declared' },
+  acceptance: [
+    { persona: 'student', task: 'Ask what to do in an emergency and where the nearest safe place is', via: 'intent' },
+    { persona: 'student', task: 'Report an incident without seeing anyone else’s report', via: 'intent' },
+    { persona: 'safety-officer', task: 'See open incidents, overdue follow-ups and responder load', via: 'studio' },
+    { persona: 'safety-officer', task: 'Choose how long an incident waits before it escalates, with a reason', via: 'studio' },
+    { persona: 'safety-officer', task: 'Triage a report or assign an escort with a reason', via: 'inbox' },
+  ],
+  gaps: [
+    'Disclosure beyond the responder needs a named approver and is not designed.',
+    'The escalation window is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.',
+    'The pilot role safety-responder stands for the platform role of the same name; triage decisions are in the platform API, not in the pilot inbox.',
+    'Reports are not linked to the reporter, so incident-status cannot tell a student what became of their own report.',
+    'This card is not a dispatch or emergency system: it never replaces calling campus safety or emergency services.',
+    'Emergency guidance is fixed text, not tied to a building or a campus alert feed.',
+    'The agent has no new read tools for safety.',
+  ],
+})
+
+const campusLife = freezeDeep({
+  moduleId: 'campus-life',
+  family: 'campus',
+  depth: 'designed',
+  wave: 2,
+  persona: { primary: 'student-affairs', also: ['student'] },
+  headline: 'What is happening, and what needs a moderator?',
+  assets: { widget: 'messages', studios: [], pilot: 'pilot-campus' },
+  asks: [
+    { as: 'student', say: 'What is happening tonight?', workUnitId: A('campus-life', 'event-search') },
+    { as: 'student', say: 'Find events for new students', workUnitId: A('campus-life', 'event-search') },
+    { as: 'student', say: 'RSVP to this event', workUnitId: A('campus-life', 'event-rsvp') },
+    { as: 'student', say: 'What organizations can I join?', workUnitId: A('campus-life', 'club-directory') },
+    { as: 'student', say: 'Join this club', workUnitId: A('campus-life', 'club-membership') },
+    { as: 'student-affairs', say: 'Post a campus announcement', workUnitId: A('campus-life', 'campus-message') },
+    { as: 'student', say: 'Report this message', workUnitId: A('campus-life', 'campus-message') },
+  ],
+  inbox: [
+    { id: 'campus-life.campus-message', kind: 'decision', title: 'Announcement to approve', workUnitId: A('campus-life', 'campus-message'), trigger: 'A moderator drafted an announcement or a student reported a message.', actsAs: ['student-affairs'], slaHours: 24 },
+    { id: 'campus-life.club-membership', kind: 'decision', title: 'Club join to decide', workUnitId: A('campus-life', 'club-membership'), trigger: 'A student asked to join a club that screens its members.', actsAs: ['events-moderator'], slaHours: 72 },
+    { id: 'campus-life.event-full', kind: 'exception', title: 'Event full with a waitlist', workUnitId: A('campus-life', 'event-search'), trigger: 'An event is full and students are still asking to attend.', actsAs: ['events-moderator'], slaHours: 48 },
+  ],
+  proposals: [
+    {
+      workUnitId: A('campus-life', 'campus-message'),
+      plan: 'Publish one announcement to one audience after screening and a second person’s approval.',
+      evidence: [
+        { kind: 'record', source: 'The draft, its audience and how many people it reaches' },
+        { kind: 'policy', source: 'The screening terms announcements are checked against' },
+      ],
+      policyIds: ['campus-life.campus-message-student-affairs'],
+      simulation: { basis: 'modeled', measures: ['people reached', 'review terms hit'] },
+    },
+    {
+      workUnitId: A('campus-life', 'club-membership'),
+      plan: 'Admit or decline one student for one club.',
+      evidence: [{ kind: 'record', source: 'The club’s membership rules and the request' }],
+      policyIds: ['campus-life.club-membership-events-moderator'],
+      simulation: null,
+    },
+    { workUnitId: A('campus-life', 'event-rsvp'), plan: 'Hold or release a place at an event for the student.', evidence: [{ kind: 'record', source: 'The event’s open places' }], policyIds: [], selfService: true, simulation: null },
+  ],
+  workspace: { views: ['Events', 'Announcements', 'Clubs', 'Moderation queue'] },
+  privacy: {
+    tier: 'public',
+    rules: [
+      'Events and clubs are public; the list carries no attendee name.',
+      'An RSVP is the student’s own; organizers see a count, not a roster.',
+      'Announcements reach counts of people by audience, never a list of names.',
+      'A report on a message names the message, not the reporter, to the author.',
+      'An announcement cannot be approved by the person who drafted it.',
+    ],
+  },
+  events: {
+    emits: ['campus_life.announcement_proposed', 'campus_life.announcement_approved', 'campus_life.rsvp_changed', 'campus_life.membership_decided'],
+    consumes: ['housing.assignment_changed', 'safety.incident_triaged'],
+  },
+  service: { packageName: '@highered/campus-life', methods: ['publicEvents', 'eventSummary', 'reach'] },
+  agent: { id: 'student-success-agent', runtime: 'defined' },
+  acceptance: [
+    { persona: 'student', task: 'Ask what is happening tonight and which clubs to join', via: 'intent' },
+    { persona: 'events-moderator', task: 'Draft an announcement and see how many people it reaches and what screening found', via: 'studio' },
+    { persona: 'student-affairs', task: 'Approve or reject an announcement someone else drafted, with a reason', via: 'inbox' },
+  ],
+  gaps: [
+    'Moderation is in the inbox only for announcements; reported messages and events have no review path.',
+    'The screening terms are a short fixed list; the institution’s own conduct standard is not modeled.',
+    'The pilot roles events-moderator and student-affairs stand for the platform roles of the same names; club and message decisions are in the platform API, not in the pilot inbox.',
+    'Approval records the decision; nothing is actually sent to a channel, because outbound delivery goes through the GW MCP and no channel is connected.',
+    'Events and clubs are modeled; no calendar or student-organization system is connected.',
+    'RSVPs are self-service with no handler that records them.',
+    'The agent has no new read tools for campus life.',
+  ],
+})
+
 const OUTLINES = [
-  outline('dorms', { persona: 'housing-staff', also: ['student'], headline: 'Where do I live, and what is happening in my building?', widget: 'dorms', studios: ['housing-match-studio', 'housing-arrival-studio'], tier: 'person-level', gaps: ['Roommate matching is not designed.'] }),
-  outline('food-plans', { persona: 'dining-staff', also: ['student'], headline: 'What is my balance, and am I on pace?', widget: 'food-plans', studios: ['dining-plan-studio', 'dining-operations-studio'], tier: 'person-level', gaps: ['Dietary accommodation review is a proposal path with no studio view.'] }),
-  outline('parking', { persona: 'parking-office', also: ['student'], headline: 'Where can I park now?', widget: 'parking', tier: 'person-level', gaps: ['Permit validation is not designed.'] }),
-  outline('safety', { persona: 'safety-officer', headline: 'Which incidents are open, and which follow-ups are overdue?', tier: 'restricted', wave: 2, gaps: ['No role shell.', 'Disclosure beyond the responder needs a named approver.'] }),
-  outline('campus-life', { persona: 'student-affairs', also: ['student'], headline: 'What is happening, and what needs a moderator?', widget: 'messages', tier: 'public', gaps: ['The console is read-only; moderation is not in the inbox.'] }),
   outline('operations', { persona: 'operations-manager', headline: 'What is broken or at risk across campus operations?', pilot: 'pilot-operations', tier: 'aggregate', gaps: ['No KPI and exception dashboard.'] }),
   outline('compliance', { persona: 'compliance-officer', headline: 'Which obligations are due, and who has not completed them?', tier: 'aggregate', wave: 2, gaps: ['No role shell.', 'FERPA and HIPAA rules are not yet policy data.'] }),
   outline('reports', { persona: 'institutional-research', also: ['executive'], headline: 'What changed since last week, and is the data fresh?', pilot: 'pilot-executive', tier: 'aggregate', wave: 2, gaps: ['No interactive report builder.', 'Metrics do not yet carry a modeled-versus-observed label.'] }),
 ]
 
-export const MODULE_DESIGNS = Object.freeze([admissions, recruiting, enrollment, programs, registration, academics, catalog, scheduleOptimizer, records, finances, studentAid, aidEligibility, support, studentHealth, studentId, people, ...OUTLINES])
+export const MODULE_DESIGNS = Object.freeze([admissions, recruiting, enrollment, programs, registration, academics, catalog, scheduleOptimizer, records, finances, studentAid, aidEligibility, support, studentHealth, studentId, people, dorms, foodPlans, parking, safety, campusLife, ...OUTLINES])
 
 export const getModuleDesign = (moduleId = '') => MODULE_DESIGNS.find((card) => card.moduleId === String(moduleId)) || null
 

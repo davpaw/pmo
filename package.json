@@ -57,7 +57,8 @@
     "dev:pilot-catalog": "npm --workspace @highered/pilot-catalog run dev",
     "dev:pilot-scheduler": "npm --workspace @highered/pilot-scheduler run dev",
     "dev:pilot-money": "npm --workspace @highered/pilot-money run dev",
-    "dev:pilot-services": "npm --workspace @highered/pilot-services run dev"
+    "dev:pilot-services": "npm --workspace @highered/pilot-services run dev",
+    "dev:pilot-campus": "npm --workspace @highered/pilot-campus run dev"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

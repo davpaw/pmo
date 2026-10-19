@@ -1,0 +1,253 @@
+import { definePart, defineModule, roleOf, routeAssistant } from '@highered/pilot-kernel'
+import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/pilot-requests'
+import { DEFAULT_HOUSING_RULE, applyHousingRuleChange } from '@highered/dorms'
+import { DEFAULT_DINING_RULE, applyDiningRuleChange } from '@highered/food-plans'
+import { DEFAULT_PARKING_RULE, applyParkingRuleChange } from '@highered/parking'
+import { DEFAULT_SAFETY_RULE, applySafetyRuleChange } from '@highered/safety'
+import { validateAnnouncement } from '@highered/campus-life'
+import {
+  ANNOUNCE_ERRORS, DINING_ERRORS, HOUSING_ERRORS, PARKING_ERRORS, SAFETY_ERRORS,
+  announcementProposal, campusLifeData, screenAnnouncement,
+} from './data.js'
+import { renderAnnouncements, renderDining, renderEvents, renderHousing, renderParking, renderSafety } from './views.js'
+
+export * from './data.js'
+export { renderAnnouncements, renderDining, renderEvents, renderHousing, renderParking, renderSafety } from './views.js'
+
+/**
+ * One numeric setting, owned by one office. The value is checked against the
+ * service's limits, a change is recorded in the ledger, and a save that changes
+ * nothing says so. Each campus office gets its own part, so a setting, its
+ * errors and its ledger event never collide with another office's.
+ */
+const rulePart = ({ id, errors, key, field, defaults, apply, grant, action, form, code, event, describe }) => definePart({
+  id,
+  errors,
+
+  state: () => ({ [key]: defaults, [`${key}Errors`]: [] }),
+  onRoleChange: () => ({ [`${key}Errors`]: [] }),
+
+  actions: (ctx) => ({
+    [action](patch) {
+      if (!ctx.can(grant)) return ctx.denied()
+      if (ctx.degraded()) return ctx.paused()
+      const state = ctx.get()
+      const result = apply(state[key], patch)
+      if (!result.ok) return ctx.fail(code, { [`${key}Errors`]: result.errors, ...ctx.flash(result.errors[0], 'warn') })
+      if (result.rule[field] === state[key][field]) {
+        ctx.set({ [`${key}Errors`]: [], ...ctx.flash('Nothing changed') })
+        return { ok: true, changed: false }
+      }
+      ctx.set({
+        [key]: result.rule, [`${key}Errors`]: [],
+        ...ctx.record(event, key, describe(state[key][field], result.rule[field])),
+        ...ctx.flash('Setting saved'),
+      })
+      return { ok: true, changed: true }
+    },
+  }),
+
+  bindings: {
+    submit: {
+      [form]: (store, formElement) => {
+        const raw = String(new FormData(formElement).get(field) ?? '').trim()
+        return store[action]({ [field]: raw === '' ? Number.NaN : Number(raw) })
+      },
+    },
+  },
+})
+
+/** Housing: the coordinator sets how many accessible beds are held back from general assignment. */
+export const housingPart = rulePart({
+  id: 'campus-housing', errors: HOUSING_ERRORS, key: 'housingRule', field: 'accessibleReserveBeds', defaults: DEFAULT_HOUSING_RULE,
+  apply: applyHousingRuleChange, grant: 'rules.housing', action: 'setHousingRule', form: 'housing-rule', code: 'HOUSING_RULE_REJECTED',
+  event: 'policy.housing_reserve_changed', describe: (from, to) => `Accessible reserve changed from ${from} to ${to} beds`,
+})
+
+/** Dining: the manager sets how far an account may drift from the term's pace before it is flagged. */
+export const diningPart = rulePart({
+  id: 'campus-dining', errors: DINING_ERRORS, key: 'diningRule', field: 'paceTolerancePct', defaults: DEFAULT_DINING_RULE,
+  apply: applyDiningRuleChange, grant: 'rules.dining', action: 'setDiningRule', form: 'dining-rule', code: 'DINING_RULE_REJECTED',
+  event: 'policy.dining_pace_changed', describe: (from, to) => `Pace tolerance changed from ${from}% to ${to}%`,
+})
+
+/** Parking: the manager sets how full a lot must be to count as crowded. */
+export const parkingPart = rulePart({
+  id: 'campus-parking', errors: PARKING_ERRORS, key: 'parkingRule', field: 'crowdedPct', defaults: DEFAULT_PARKING_RULE,
+  apply: applyParkingRuleChange, grant: 'rules.parking', action: 'setParkingRule', form: 'parking-rule', code: 'PARKING_RULE_REJECTED',
+  event: 'policy.parking_crowded_changed', describe: (from, to) => `Crowded threshold changed from ${from}% to ${to}% full`,
+})
+
+/** Safety: the responder sets how long an overdue follow-up waits before it is escalated. */
+export const safetyPart = rulePart({
+  id: 'campus-safety', errors: SAFETY_ERRORS, key: 'safetyRule', field: 'escalateAfterHours', defaults: DEFAULT_SAFETY_RULE,
+  apply: applySafetyRuleChange, grant: 'rules.safety', action: 'setSafetyRule', form: 'safety-rule', code: 'SAFETY_RULE_REJECTED',
+  event: 'policy.safety_escalation_changed', describe: (from, to) => `Escalation window changed from ${from} to ${to} hours`,
+})
+
+/**
+ * Campus life: an events moderator drafts an announcement. It is checked, sized
+ * (how many people it reaches) and screened, then waits for student affairs.
+ * The author never approves their own message, and a screening hit raises
+ * attention without publishing or blocking by itself.
+ */
+export const announcementPart = definePart({
+  id: 'campus-announcements',
+  requires: [requestsPart],
+  errors: ANNOUNCE_ERRORS,
+
+  state: () => ({ announcements: [], announceErrors: [] }),
+  onRoleChange: () => ({ announceErrors: [] }),
+
+  actions: (ctx) => ({
+    draftAnnouncement({ title, body, audience } = {}) {
+      if (!ctx.can('announce.draft')) return ctx.denied()
+      if (ctx.degraded()) return ctx.paused()
+      const state = ctx.get()
+      const clean = { title: String(title ?? '').trim(), body: String(body ?? '').trim(), audience: String(audience ?? '') }
+      const errors = validateAnnouncement(clean)
+      if (errors.length > 0) return ctx.fail('ANNOUNCEMENT_REJECTED', { announceErrors: errors, ...ctx.flash(errors[0], 'warn') })
+      const waiting = state.announcements.some((item) => item.title === clean.title && item.audience === clean.audience
+        && state.proposals.find((proposal) => proposal.id === item.proposalId)?.status === 'pending')
+      if (waiting) return ctx.refuse('ANNOUNCEMENT_REQUESTED')
+      const reach = campusLifeData().reach(clean.audience)
+      const announcement = { id: ctx.newId('ann'), ...clean, reach, proposalId: null }
+      const proposal = announcementProposal({ id: ctx.newId('prop'), announcement, reach, screen: screenAnnouncement(clean), now: ctx.nowIso() })
+      announcement.proposalId = proposal.id
+      ctx.set({ announcements: [announcement, ...state.announcements], announceErrors: [], ...ctx.services.requests.propose(proposal), ...ctx.flash('Sent to student affairs') })
+      return { ok: true, announcementId: announcement.id, proposalId: proposal.id }
+    },
+  }),
+
+  bindings: {
+    submit: {
+      announcement: (store, formElement) => {
+        const data = new FormData(formElement)
+        return store.draftAnnouncement({ title: String(data.get('title') ?? ''), body: String(data.get('body') ?? ''), audience: String(data.get('audience') ?? '') })
+      },
+    },
+  },
+})
+
+export const CAMPUS_ROUTES = Object.freeze({
+  housing: Object.freeze({ id: 'housing', label: 'Housing', icon: '⌂' }),
+  dining: Object.freeze({ id: 'dining', label: 'Dining', icon: '◔' }),
+  parking: Object.freeze({ id: 'parking', label: 'Parking', icon: '▤' }),
+  safety: Object.freeze({ id: 'safety', label: 'Safety', icon: '◈' }),
+  events: Object.freeze({ id: 'events', label: 'Events', icon: '✦' }),
+  announcements: Object.freeze({ id: 'announcements', label: 'Announcements', icon: '✉' }),
+})
+
+/** Housing coordinator: open beds, arrivals, and the accessible reserve. */
+export const housingCoordinatorModule = defineModule({
+  id: 'housing-coordinator',
+  requires: [housingPart],
+  role: roleOf('housing-coordinator', 'housing'),
+  routes: [CAMPUS_ROUTES.housing],
+  views: { housing: renderHousing },
+  grants: ['rules.housing'],
+  assistant: routeAssistant({
+    placeholder: 'Ask, e.g. “How many accessible beds are open?”',
+    hint: 'For example: show open beds, or change the accessible reserve.',
+    intents: [{ id: 'housing', match: /bed|room|housing|accessible|reserve|arrival|setting/, route: 'housing' }],
+  }),
+  tour: [
+    'See open beds, how many are accessible, and whether the reserve is short. Counts only, no names.',
+    'Set how many accessible beds are held back from general assignment. Each change is recorded.',
+  ],
+})
+
+/** Dining manager: how plans are pacing against the term, and the tolerance. */
+export const diningManagerModule = defineModule({
+  id: 'dining-manager',
+  requires: [diningPart],
+  role: roleOf('dining-manager', 'dining'),
+  routes: [CAMPUS_ROUTES.dining],
+  views: { dining: renderDining },
+  grants: ['rules.dining'],
+  assistant: routeAssistant({
+    placeholder: 'Ask, e.g. “How many accounts are running low?”',
+    hint: 'For example: show plan pace, or change the pace tolerance.',
+    intents: [{ id: 'dining', match: /dining|plan|swipe|pace|balance|meal|setting/, route: 'dining' }],
+  }),
+  tour: [
+    'See how many accounts are running low or barely used against the share of the term gone. Counts only.',
+    'Set how far an account may drift from the term’s pace before it is flagged.',
+  ],
+})
+
+/** Parking manager: which lots are crowded, and what crowded means. */
+export const parkingManagerModule = defineModule({
+  id: 'parking-manager',
+  requires: [parkingPart],
+  role: roleOf('parking-manager', 'parking'),
+  routes: [CAMPUS_ROUTES.parking],
+  views: { parking: renderParking },
+  grants: ['rules.parking'],
+  assistant: routeAssistant({
+    placeholder: 'Ask, e.g. “Which lots are crowded?”',
+    hint: 'For example: show the lots, or change when a lot counts as crowded.',
+    intents: [{ id: 'parking', match: /park|lot|garage|crowd|permit|full|setting/, route: 'parking' }],
+  }),
+  tour: [
+    'See each lot, how full it is, and which are crowded. Occupancy is a sample reading.',
+    'Set how full a lot must be to count as crowded.',
+  ],
+})
+
+/** Safety responder: the counts that matter for follow-up, and when overdue work escalates. */
+export const safetyResponderModule = defineModule({
+  id: 'safety-responder',
+  requires: [safetyPart],
+  role: roleOf('safety-responder', 'safety'),
+  routes: [CAMPUS_ROUTES.safety],
+  views: { safety: renderSafety },
+  grants: ['rules.safety'],
+  assistant: routeAssistant({
+    placeholder: 'Ask, e.g. “How many follow-ups are overdue?”',
+    hint: 'For example: show the brief, or change when an overdue follow-up escalates.',
+    intents: [{ id: 'safety', match: /incident|safety|follow|overdue|escalat|responder|setting/, route: 'safety' }],
+  }),
+  tour: [
+    'See open incidents by severity and how many follow-ups are overdue. Counts only; no incident or person is shown.',
+    'Set how long an overdue follow-up waits before it is escalated to the on-call lead.',
+  ],
+})
+
+/** Events moderator: what students can see, and drafting announcements for approval. */
+export const eventsModeratorModule = defineModule({
+  id: 'events-moderator',
+  requires: [announcementPart],
+  role: roleOf('events-moderator', 'announcements'),
+  routes: [CAMPUS_ROUTES.announcements, CAMPUS_ROUTES.events],
+  views: { announcements: renderAnnouncements, events: renderEvents },
+  grants: ['announce.draft'],
+  assistant: routeAssistant({
+    placeholder: 'Ask, e.g. “How many events are in draft?”',
+    hint: 'For example: draft an announcement, or show the events.',
+    intents: [{ id: 'events', match: /event|draft|rsvp/, route: 'events' }, { id: 'announcements', match: /announce|message|post|audience/, route: 'announcements' }],
+  }),
+  tour: [
+    'Draft an announcement for all students, residents or commuters. You see how many people it reaches.',
+    'It goes to student affairs with the screening result. You cannot approve your own message.',
+  ],
+})
+
+/** Student affairs: decides announcements after seeing the audience size and the screening. */
+export const studentAffairsModule = defineModule({
+  id: 'student-affairs',
+  requires: [announcementPart],
+  role: roleOf('student-affairs', 'inbox'),
+  routes: [decisionInboxRoute, CAMPUS_ROUTES.announcements],
+  views: { inbox: renderDecisionInbox, announcements: renderAnnouncements },
+  grants: [],
+  assistant: routeAssistant({
+    placeholder: 'Ask, e.g. “What needs my decision?”',
+    hint: 'For example: what needs my decision, or which announcements are waiting.',
+    intents: [decisionQueueIntent, { id: 'announcements', match: /announce|message|audience|screen/, route: 'announcements' }],
+  }),
+  tour: [
+    'Approve or decline an announcement with a reason. The audience size and the screening result are on the request.',
+    'A screening hit raises attention; it never publishes or blocks by itself.',
+  ],
+})
