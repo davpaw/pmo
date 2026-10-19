@@ -66,6 +66,7 @@ import {
   buildMarketCircleCampaignWizardDefaults,
 } from './integrations/marketcircle-client.js'
 import { buildLogMapCohortViewModel } from './integrations/logmap-client.js'
+import { checkAttachments, loadOrder } from './contracts/module-attachment.js'
 import { syncCampusIncidentToJira } from './integrations/jira-client.js'
 import {
   createIMBaselineInterview,
@@ -11494,6 +11495,30 @@ const renderOverview = () => {
     )
     .join('')
 
+  const attachmentProblems = checkAttachments(modulePackageRegistry)
+  const attachmentOrder = loadOrder(modulePackageRegistry)
+  const attachmentRow = (modulePackage) => `<li><strong>${modulePackage.title}</strong> <span class="award-pill">${attachmentOrder.indexOf(modulePackage.packageName) + 1}</span>${modulePackage.dependsOn.length ? ` needs ${modulePackage.dependsOn.map((name) => name.replace('@highered/', '')).join(', ')}` : ''}</li>`
+  const attachmentColumn = (scope, heading) => {
+    const rows = modulePackageRegistry.filter((modulePackage) => modulePackage.scope === scope)
+    return `<div class="panel"><h3>${heading} (${rows.length})</h3><ul class="policy-list compact-policy-list">${rows.map(attachmentRow).join('')}</ul></div>`
+  }
+  const attachmentHtml = `
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Nested subprojects</p>
+          <h3>Child modules attached under the Student and Institution shells</h3>
+        </div>
+      </div>
+      <p>${attachmentProblems.length ? `${attachmentProblems.length} attachment problem(s): ${attachmentProblems.join('; ')}` : `${modulePackageRegistry.length} modules attach in dependency order. No cross-side dependencies, no cycles. A child that fails to start is isolated and the modules that need it wait.`} The number beside each module is its place in the load order.</p>
+      <div class="info-grid module-grid">
+        ${attachmentColumn('shared', 'Shared')}
+        ${attachmentColumn('student', 'Student')}
+        ${attachmentColumn('institution', 'Institution')}
+      </div>
+    </section>
+  `
+
   const policyHtml = securityPolicies
     .map((policy) => `<li>${policy}</li>`)
     .join('')
@@ -11647,6 +11672,8 @@ const renderOverview = () => {
         ${roadmapHtml}
       </div>
     </section>
+
+    ${attachmentHtml}
 
     <section class="panel">
       <div class="section-heading">
