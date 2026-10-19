@@ -84,14 +84,14 @@ const perEntity = (entity, rows, previousWave) => {
       dependsOn: after, tool: 'file-ingestion-manager', how: 'resolveHeaders, then convertRows(entity, rows): required columns, types, duplicate keys; rejects carry the column and kind of problem, never the value', produces: `${entity} records and a reject report`,
     }),
     step(`${base}.stage`, 'ingest', `Stage ${e.title.toLowerCase()} for review`, 'automated', scaled([1, 2, 4], slow('stage').reverse(), k), {
-      dependsOn: [`${base}.convert`], tool: 'file-ingestion-manager', how: 'npm run dev:ingestor: staged intake with duplicate handling; nothing is published from here', support: 'manual',
+      dependsOn: [`${base}.convert`], tool: 'platform imports API', how: 'POST /v1/platform/imports { entity, rows, headers, approvedMappings } in batches of up to 5,000 rows; the server converts again itself and keeps the accepted rows unpublished. Raise PLATFORM_BODY_LIMIT_BYTES for large batches.', support: 'ready',
     }),
     step(`${base}.review`, 'ingest', `Review ${e.title.toLowerCase()} rejects and mapping`, 'human', [10, 20, 60], {
       attention: 15, dependsOn: [`${base}.stage`], tool: 'file-ingestion-manager', how: 'accept or fix rejected rows; accept or refuse proposed header mappings', support: 'manual',
     }),
     step(`${base}.publish`, 'ingest', `Publish ${e.title.toLowerCase()}`, 'human', [2, 5, 10], {
-      attention: 3, gate: true, dependsOn: [`${base}.review`], tool: 'platform', how: 'approve the published set; audited',
-      support: 'gap', gap: 'No route publishes a converted entity into the platform yet; the read handlers are built without a data source in scripts/serve-platform.mjs.',
+      attention: 3, gate: true, dependsOn: [`${base}.review`], tool: 'platform imports API', how: 'POST /v1/platform/imports/{id}/publish by a different person than the one who staged it, with a reason; refused until what it refers to is published, and rejected rows must be acknowledged; audited as counts',
+      support: 'ready',
     }),
   ]
 }
@@ -236,7 +236,7 @@ export const buildOnboardingPlan = (input = {}) => {
   // ---- verify ----
   const published = steps.filter((item) => item.id.endsWith('.publish')).map((item) => item.id)
   add(
-    step('verify.reconcile', 'verify', 'Reconcile counts: file, staged, published', 'automated', [10, 20, 60], { dependsOn: published, tool: 'customer-onboarding', how: 'summary from convertRows against the published counts', support: 'gap', gap: 'No reconciliation report compares staged and published counts yet.' }),
+    step('verify.reconcile', 'verify', 'Reconcile counts: file, staged, published', 'automated', [10, 20, 60], { dependsOn: published, tool: 'platform imports API', how: 'GET /v1/platform/imports/reconciliation: received, staged, rejected and published rows per entity', support: 'ready' }),
     step('verify.uat', 'verify', 'Walk through each role\u2019s screens with real data', 'customer', [120, 240, 480], { attention: 180, gate: true, dependsOn: ['verify.reconcile', 'identity.roles', 'integrate.units'], tool: 'pilots', how: 'student, advisor, registrar, finance and the other pilot surfaces, using the college\u2019s own records', support: 'manual' }),
     step('verify.privacy', 'verify', 'Privacy and records review', 'human', [60, 120, 240], { attention: 90, gate: true, dependsOn: ['verify.reconcile'], tool: 'platform-server', how: 'consent defaults, health-record separation, cross-subject access reasons, the access log a student can read', support: 'manual' }),
     step('verify.ledger', 'verify', 'Verify the audit ledger and retention', 'automated', [3, 5, 10], { dependsOn: ['verify.uat'], tool: 'platform-server', how: 'GET /v1/platform/audit/verify, GET /v1/platform/retention' }),

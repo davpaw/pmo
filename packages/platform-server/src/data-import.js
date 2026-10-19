@@ -1,0 +1,181 @@
+import { createEvent } from '../../../src/contracts/event.js'
+import { ENTITIES, REFERENCES, convertRows, entityNames } from '../../customer-onboarding/src/index.js'
+
+/**
+ * A new customer's data goes in as a staged batch, and only a second person publishes it.
+ *
+ *   stage    the server converts the rows itself (the sender's claim about them is not used), keeps the
+ *            accepted rows, and reports rejects by row, column and kind of problem, never by value
+ *   publish  a different person approves; the rows are upserted by key into the entity's dataset, after
+ *            checking that what they refer to (a section's course, a student's program) is already published
+ *   discard  drops a staged batch and its rows
+ *
+ * Rows are people's data, so they live in the records store and are never returned by this API: a batch is
+ * shown as counts, headers and rejects. Once published or discarded, a batch keeps its counts and drops its rows.
+ */
+export class ImportError extends Error {
+  constructor(code, message, details) {
+    super(message)
+    this.name = 'ImportError'
+    this.code = code
+    this.details = details
+  }
+}
+
+export const MAX_ROWS_PER_BATCH = 5000
+const MAX_COLUMNS = 60
+const MAX_TEXT = 1000
+const MAX_REJECTS_KEPT = 200
+const BATCHES_KEY = 'imports-v1'
+const datasetKey = (entity) => `dataset-${entity.replaceAll('_', '-')}-v1`
+const clip = (value, max = 120) => String(value ?? '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, max)
+
+export const createImportStore = ({ storage, audit, now = () => new Date().toISOString(), newId = () => globalThis.crypto.randomUUID() } = {}) => {
+  if (!storage) throw new TypeError('createImportStore needs a storage.')
+  const load = () => {
+    const raw = storage.getItem(BATCHES_KEY)
+    if (raw === null || raw === undefined) return []
+    try { return JSON.parse(raw) } catch { throw new Error(`The ${BATCHES_KEY} store is unreadable. Restore it from backup before starting.`) }
+  }
+  let batches = load()
+  const persist = () => storage.setItem(BATCHES_KEY, JSON.stringify(batches))
+  const dataset = (entity) => {
+    const raw = storage.getItem(datasetKey(entity))
+    return raw ? JSON.parse(raw) : { entity, version: 0, updatedAt: null, rows: {} }
+  }
+
+  const view = (batch, { withRejects = false } = {}) => ({
+    id: batch.id, entity: batch.entity, status: batch.status, source: batch.source,
+    stagedBy: batch.stagedBy, stagedAt: batch.stagedAt, publishedBy: batch.publishedBy ?? null, publishedAt: batch.publishedAt ?? null,
+    decision: batch.decision ?? null, summary: batch.summary, resolution: batch.resolution,
+    ...(withRejects ? { rejected: batch.rejected } : {}),
+  })
+  const find = (id) => {
+    const batch = batches.find((item) => item.id === id)
+    if (!batch) throw new ImportError('IMPORT_NOT_FOUND', 'No such import.')
+    return batch
+  }
+  const record = (type, actor, batch, payload = {}) => audit.append({
+    event: createEvent({ type, entityRefs: [{ type: 'import', id: batch.id }], actor: { kind: 'person', id: actor.id }, at: now(), payload: { entity: batch.entity, ...payload } }),
+  })
+
+  const checkRows = (rows) => {
+    if (!Array.isArray(rows) || !rows.length) throw new ImportError('IMPORT_INVALID', 'Send rows as a non-empty list.')
+    if (rows.length > MAX_ROWS_PER_BATCH) throw new ImportError('IMPORT_INVALID', `Send at most ${MAX_ROWS_PER_BATCH} rows in a batch; send the rest as another batch.`)
+    return rows.map((row) => {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) throw new ImportError('IMPORT_INVALID', 'Every row must be an object of column to value.')
+      const entries = Object.entries(row)
+      if (entries.length > MAX_COLUMNS) throw new ImportError('IMPORT_INVALID', `A row has more than ${MAX_COLUMNS} columns.`)
+      const clean = Object.create(null)
+      for (const [name, value] of entries) {
+        if (name.length > 100 || (value !== null && !['string', 'number', 'boolean'].includes(typeof value))) throw new ImportError('IMPORT_INVALID', 'Values must be text, numbers, or empty.')
+        clean[name] = value === null ? '' : String(value).slice(0, MAX_TEXT)
+      }
+      return clean
+    })
+  }
+
+  const api = {
+    entities: () => entityNames().map((name) => ({
+      entity: name, title: ENTITIES[name].title, wave: ENTITIES[name].wave, key: ENTITIES[name].key,
+      columns: ENTITIES[name].columns, references: REFERENCES[name] || [],
+    })),
+
+    stage({ actor, entity, rows, headers, approvedMappings, source } = {}) {
+      if (!ENTITIES[entity]) throw new ImportError('ENTITY_UNKNOWN', 'That is not an entity this platform loads.', { entities: entityNames() })
+      const clean = checkRows(rows)
+      const names = Array.isArray(headers) ? headers.slice(0, MAX_COLUMNS * 2).map((item) => clip(item, 100)) : undefined
+      const mappings = approvedMappings && typeof approvedMappings === 'object' && !Array.isArray(approvedMappings)
+        ? Object.fromEntries(Object.entries(approvedMappings).slice(0, MAX_COLUMNS).map(([column, header]) => [clip(column, 60), clip(header, 100)])) : {}
+      const done = convertRows({ entity, rows: clean, headers: names, approvedMappings: mappings })
+      if (!done.ok) throw new ImportError('IMPORT_STOPPED', 'The file cannot be loaded as it is.', { stoppedFor: done.stoppedFor, resolution: done.resolution })
+      const batch = {
+        id: newId(), entity, status: 'staged', source: clip(source, 200) || null, stagedBy: actor.id, stagedAt: now(),
+        summary: done.summary, resolution: done.resolution,
+        rejected: done.rejected.slice(0, MAX_REJECTS_KEPT), rejectedTruncated: done.rejected.length > MAX_REJECTS_KEPT,
+        accepted: done.accepted,
+      }
+      batches.push(batch)
+      persist()
+      record('import.staged', actor, batch, { source: batch.source, total: done.summary.total, accepted: done.summary.accepted, rejected: done.summary.rejected })
+      return view(batch, { withRejects: true })
+    },
+
+    get: (id) => view(find(id), { withRejects: true }),
+    list: ({ status, entity } = {}) => batches.filter((item) => (!status || item.status === status) && (!entity || item.entity === entity)).map((item) => view(item)),
+
+    publish(id, { actor, rationale, acknowledgeRejected = false } = {}) {
+      const batch = find(id)
+      if (batch.status !== 'staged') throw new ImportError('NOT_STAGED', `This import is ${batch.status}; only a staged import can be published.`)
+      if (batch.stagedBy === actor.id) throw new ImportError('SEPARATION_OF_DUTIES', 'A different person than the one who staged the file must publish it.')
+      const why = clip(rationale, 2000)
+      if (!why) throw new ImportError('RATIONALE_REQUIRED', 'Say what you checked before publishing.')
+      if (!batch.summary.accepted) throw new ImportError('NOTHING_TO_PUBLISH', 'Every row was rejected; fix the file and stage it again.')
+      if (batch.summary.rejected && acknowledgeRejected !== true) {
+        throw new ImportError('REJECTS_NOT_ACKNOWLEDGED', `${batch.summary.rejected} rows were rejected and will not be loaded. Confirm with acknowledgeRejected.`, { rejected: batch.summary.rejected, byError: batch.summary.byError })
+      }
+      // What a row refers to must already be published, so a section never points at a course that is not there.
+      const refs = REFERENCES[batch.entity] || []
+      const targets = [...new Set(refs.map((ref) => ref.entity))]
+      const missing = targets.filter((target) => !Object.keys(dataset(target).rows).length)
+      if (missing.length) throw new ImportError('WAVE_ORDER', 'Publish what this refers to first.', { publishFirst: missing })
+      const index = Object.fromEntries(targets.map((target) => [target, Object.fromEntries(ENTITIES[target].key.map((column) => [column, new Set(Object.values(dataset(target).rows).map((row) => row[column]))]))]))
+      const unresolved = {}
+      for (const row of batch.accepted) {
+        for (const ref of refs) if (!index[ref.entity][ref.targetColumn].has(row[ref.column])) unresolved[ref.column] = (unresolved[ref.column] || 0) + 1
+      }
+      if (Object.keys(unresolved).length) throw new ImportError('REFERENCES_UNRESOLVED', 'Some rows refer to records that are not published.', { unresolved })
+
+      const target = dataset(batch.entity)
+      let created = 0
+      let updated = 0
+      for (const row of batch.accepted) {
+        const key = ENTITIES[batch.entity].key.map((column) => row[column]).join('\u0000')
+        if (target.rows[key]) updated += 1
+        else created += 1
+        target.rows[key] = row
+      }
+      target.version += 1
+      target.updatedAt = now()
+      storage.setItem(datasetKey(batch.entity), JSON.stringify(target))
+      Object.assign(batch, { status: 'published', publishedBy: actor.id, publishedAt: now(), decision: { rationale: why, created, updated, rejectedLeftOut: batch.summary.rejected }, accepted: [] })
+      persist()
+      record('import.published', actor, batch, { created, updated, rejectedLeftOut: batch.summary.rejected, datasetVersion: target.version })
+      return view(batch)
+    },
+
+    discard(id, { actor, rationale } = {}) {
+      const batch = find(id)
+      if (batch.status !== 'staged') throw new ImportError('NOT_STAGED', `This import is ${batch.status}; only a staged import can be discarded.`)
+      const why = clip(rationale, 2000)
+      if (!why) throw new ImportError('RATIONALE_REQUIRED', 'Say why this is being discarded.')
+      Object.assign(batch, { status: 'discarded', publishedBy: null, publishedAt: null, decision: { rationale: why, discardedBy: actor.id, at: now() }, accepted: [] })
+      persist()
+      record('import.discarded', actor, batch, {})
+      return view(batch)
+    },
+
+    /** Per entity: what was staged, what is published, and what is left over. The check that the load is complete. */
+    reconciliation() {
+      return entityNames().map((name) => {
+        const own = batches.filter((item) => item.entity === name)
+        const total = (status, field) => own.filter((item) => item.status === status).reduce((sum, item) => sum + (item.summary?.[field] || 0), 0)
+        const published = dataset(name)
+        return {
+          entity: name, wave: ENTITIES[name].wave,
+          received: own.reduce((sum, item) => sum + item.summary.total, 0),
+          staged: total('staged', 'accepted'),
+          publishedBatches: own.filter((item) => item.status === 'published').length,
+          publishedRows: Object.keys(published.rows).length,
+          rejected: own.filter((item) => item.status !== 'discarded').reduce((sum, item) => sum + item.summary.rejected, 0),
+          discarded: own.filter((item) => item.status === 'discarded').length,
+          datasetVersion: published.version, updatedAt: published.updatedAt,
+        }
+      })
+    },
+
+    /** Published rows for a server-side reader (a domain read handler). Never exposed by the import routes. */
+    datasetRows: (entity) => (ENTITIES[entity] ? Object.values(dataset(entity).rows) : []),
+  }
+  return api
+}

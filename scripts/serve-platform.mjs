@@ -133,7 +133,9 @@ const api = createPlatformApi({
   onError: (error, requestId) => console.error(`[${requestId}] ${error?.name || "Error"} (details withheld from logs; see the ledger and request id)`),
 })
 // A spoken request is sent as base64 in the body, so the body limit has to cover the audio the gateway accepts.
-const bodyLimit = Math.max(64 * 1024, Math.ceil(modelConfig.maxAudioBytes * 4 / 3) + 16 * 1024)
+// Data imports send up to 5,000 rows at a time; PLATFORM_BODY_LIMIT_BYTES raises the limit for them.
+const configuredLimit = Number.parseInt(process.env.PLATFORM_BODY_LIMIT_BYTES || '', 10)
+const bodyLimit = Math.max(64 * 1024, Math.ceil(modelConfig.maxAudioBytes * 4 / 3) + 16 * 1024, Number.isInteger(configuredLimit) ? Math.min(configuredLimit, 32 * 1024 * 1024) : 0)
 const server = createPlatformServer({ api, allowedOrigins: origins, bodyLimit })
 
 server.listen(port, host, () => {

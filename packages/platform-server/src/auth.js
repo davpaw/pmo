@@ -56,6 +56,7 @@ export const PLATFORM_ROLES = Object.freeze({
   ADMIN: 'institution-admin',
   POLICY_AUTHOR: 'policy-author',
   POLICY_REVIEWER: 'policy-reviewer',
+  DATA_STEWARD: 'data-steward', // stages and publishes institution data loads
 })
 
 const SELF_SERVICE = [

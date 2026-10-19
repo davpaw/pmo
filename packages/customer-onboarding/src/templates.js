@@ -46,6 +46,15 @@ export const API_FEEDS = Object.freeze({
   dining_menus: { title: 'Dining menus', stage: 'POST /v1/dining/imports/menus', publish: 'POST /v1/dining/imports/{import_id}/publish', note: 'No student identity, balances or health information in the feed.' },
 })
 
+/** What a column must point at, so a later wave never refers to something that is not there. */
+const ref = (column, entity, targetColumn = column) => ({ column, entity, targetColumn })
+export const REFERENCES = Object.freeze({
+  sections: [ref('term_code', 'terms'), ref('course_code', 'courses')],
+  students: [ref('program_code', 'programs'), ref('term_code', 'terms')],
+  enrollments: [ref('student_id', 'students'), ref('term_code', 'terms'), ref('course_code', 'courses')],
+  aid_awards: [ref('student_id', 'students'), ref('term_code', 'terms')],
+})
+
 export const entityNames = () => Object.keys(ENTITIES)
 
 /** A blank template: the header row, then one example row of the types expected. */

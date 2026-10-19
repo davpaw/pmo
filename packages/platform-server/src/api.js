@@ -10,6 +10,7 @@ import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, hasRole, scopesForRoles } from './
 import { ConsentError, createConsentStore } from './consent-store.js'
 import { PolicyWorkflowError, createPolicyRegistry } from './policy-lifecycle.js'
 import { retentionReport } from './retention.js'
+import { ImportError, createImportStore } from './data-import.js'
 
 /**
  * The platform API as a pure function of a request: no sockets, so it is tested
@@ -24,7 +25,7 @@ const PROPOSALS_KEY = 'proposals-v1'
 const AUDIT_KEY = 'audit-v1'
 const EVENTS_KEY = 'events-v1'
 const MAX_PAGE = 500
-const RESERVED_EVENT_PREFIXES = ['proposal.', 'policy.', 'consent.', 'access.', 'platform.']
+const RESERVED_EVENT_PREFIXES = ['proposal.', 'policy.', 'consent.', 'access.', 'platform.', 'import.']
 /** Workspaces whose proposals only the person, the named staff, and the approvers on the task may see; admin and auditor roles do not bypass this. */
 const RESTRICTED_WORKSPACES = Object.freeze({ 'student-health': ['health-staff'] })
 const MAX_TRACKED_KEYS = 10_000
@@ -67,6 +68,15 @@ const POLICY_STATUS = {
   DECISION_INVALID: 400,
 }
 
+const IMPORT_STATUS = {
+  IMPORT_NOT_FOUND: 404,
+  ENTITY_UNKNOWN: 400,
+  IMPORT_INVALID: 400,
+  RATIONALE_REQUIRED: 400,
+  SEPARATION_OF_DUTIES: 403,
+  IMPORT_STOPPED: 422,
+}
+
 const compile = (path) => new RegExp(`^${path.replace(/:([a-z]+)/g, '(?<$1>[A-Za-z0-9_.-]{1,120})')}$`)
 
 export const createPlatformApi = ({
@@ -103,6 +113,7 @@ export const createPlatformApi = ({
   const audit = createAuditLog({ storage: storage.ledger, key: AUDIT_KEY })
   const events = createEventLog({ storage: storage.ledger, key: EVENTS_KEY })
   const consent = createConsentStore({ storage: storage.records, audit, now })
+  const imports = createImportStore({ storage: storage.records, audit, now })
   const policies = createPolicyRegistry({ storage: storage.policy, audit, now, workUnits })
   policies.seed(seedPolicies)
   const proposals = createProposalService({ policies: () => policies.active(), audit, now })
@@ -333,6 +344,24 @@ export const createPlatformApi = ({
     }, { writes: true, proposals: true })
   }
 
+  // data imports: a new customer's records go in staged, and a second person publishes them
+  const IMPORTERS = [PLATFORM_ROLES.ADMIN, PLATFORM_ROLES.DATA_STEWARD]
+  route('GET', '/v1/platform/imports/entities', requireRole(...IMPORTERS), () => respond(200, { entities: imports.entities() }))
+  route('GET', '/v1/platform/imports/reconciliation', requireRole(PLATFORM_ROLES.AUDITOR, ...IMPORTERS), () => respond(200, { entities: imports.reconciliation() }))
+  route('GET', '/v1/platform/imports', requireRole(PLATFORM_ROLES.AUDITOR, ...IMPORTERS), ({ query }) => respond(200, {
+    imports: imports.list({ status: text(query.status, 40) || undefined, entity: text(query.entity, 40) || undefined }).slice(-intParam(query.limit, 100, MAX_PAGE)),
+  }))
+  route('POST', '/v1/platform/imports', requireRole(...IMPORTERS), ({ actor, body }) => respond(201, {
+    import: imports.stage({ actor, entity: body.entity, rows: body.rows, headers: body.headers, approvedMappings: body.approvedMappings, source: body.source }),
+  }), { writes: true })
+  route('GET', '/v1/platform/imports/:id', requireRole(PLATFORM_ROLES.AUDITOR, ...IMPORTERS), ({ params }) => respond(200, { import: imports.get(params.id) }))
+  route('POST', '/v1/platform/imports/:id/publish', requireRole(...IMPORTERS), ({ actor, params, body }) => respond(200, {
+    import: imports.publish(params.id, { actor, rationale: body.rationale, acknowledgeRejected: body.acknowledgeRejected }),
+  }), { writes: true })
+  route('POST', '/v1/platform/imports/:id/discard', requireRole(...IMPORTERS), ({ actor, params, body }) => respond(200, {
+    import: imports.discard(params.id, { actor, rationale: body.rationale }),
+  }), { writes: true })
+
   // policy lifecycle
   const AUTHORS = [PLATFORM_ROLES.POLICY_AUTHOR, PLATFORM_ROLES.POLICY_REVIEWER, PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN]
   route('GET', '/v1/platform/policies', requireRole(...AUTHORS), ({ query }) => respond(200, {
@@ -445,12 +474,13 @@ export const createPlatformApi = ({
     if (error instanceof ProposalError) return failure(PROPOSAL_STATUS[error.code] || 409, error.code, error.message, error.details)
     if (error instanceof PolicyWorkflowError) return failure(POLICY_STATUS[error.code] || 409, error.code, error.message)
     if (error instanceof ConsentError) return failure(400, error.code, error.message)
+    if (error instanceof ImportError) return failure(IMPORT_STATUS[error.code] || 409, error.code, error.message, error.details)
     onError(error, requestId)
     return failure(500, 'INTERNAL_ERROR', 'The request could not be completed.', { requestId })
   }
 
   const api = {
-    audit, events, consent, policies, proposals,
+    audit, events, consent, policies, proposals, imports,
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */
     consentFor: (subjectId) => consent.scopesFor(subjectId),
 
