@@ -30,6 +30,7 @@
     "@highered/pilot-services": "file:../pilot-services",
     "@highered/pilot-programs": "file:../pilot-programs",
     "@highered/pilot-recruiting": "file:../pilot-recruiting",
+    "@highered/pilot-reports": "file:../pilot-reports",
     "@highered/pilot-registrar": "file:../pilot-registrar",
     "@highered/pilot-scheduler": "file:../pilot-scheduler",
     "@highered/pilot-student": "file:../pilot-student",

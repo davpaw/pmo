@@ -1,0 +1,28 @@
+{
+  "name": "@highered/pilot-reports",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pilot module: the AI-driven report designer. An institutional research analyst describes a report in a sentence, sees it drafted from the governed metric catalog and previewed, and sends it to a data steward, who publishes it. Agents then re-run the saved definition on a schedule or on a condition. Runs alone (npm run dev) and plugs into the pilot suite.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/pilot-kernel": "file:../pilot-kernel",
+    "@highered/pilot-requests": "file:../pilot-requests",
+    "@highered/reports": "file:../reports",
+    "@highered/shared-ui": "file:../shared-ui"
+  },
+  "devDependencies": {
+    "vite": "^8.2.2"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": ["./src/dev.js"]
+}

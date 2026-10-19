@@ -19,6 +19,8 @@ import { ACADEMIC_POLICIES, SUPERSEDED_DEMO_POLICY_IDS } from '../src/contracts/
 import { MONEY_POLICIES, MONEY_SUPERSEDED_DEMO_POLICY_IDS } from '../src/contracts/money-policies.js'
 import { SERVICES_POLICIES } from '../src/contracts/services-policies.js'
 import { CAMPUS_POLICIES } from '../src/contracts/campus-policies.js'
+import { REPORTS_POLICIES } from '../src/contracts/reports-policies.js'
+import { createReportsReadHandlers } from '../packages/reports/src/index.js'
 import { createHousingReadHandlers } from '../packages/dorms/src/index.js'
 import { createDiningReadHandlers } from '../packages/food-plans/src/index.js'
 import { createParkingReadHandlers } from '../packages/parking/src/index.js'
@@ -79,6 +81,9 @@ const actors = [
   { id: 'safety-demo', roles: ['safety-responder'] },
   { id: 'moderator-demo', roles: ['events-moderator'] },
   { id: 'affairs-demo', roles: ['student-affairs'] },
+  { id: 'research-demo', roles: ['institutional-research'] },
+  { id: 'steward-demo', roles: ['data-steward'] },
+  { id: 'exec-demo', roles: ['executive'] },
 ]
 const issued = actors.map((actor) => ({ actor, ...issueToken({ ...actor, expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString() }) }))
 
@@ -88,7 +93,7 @@ const api = createPlatformApi({
   authenticator: createTokenAuthenticator({ entries: issued.map((item) => item.entry) }),
   seedPolicies: [
     ...PROGRAM_CHANGE_POLICIES.filter((item) => ![...SUPERSEDED_DEMO_POLICY_IDS, ...MONEY_SUPERSEDED_DEMO_POLICY_IDS].includes(item.id)),
-    ...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES, ...SERVICES_POLICIES, ...CAMPUS_POLICIES,
+    ...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES, ...SERVICES_POLICIES, ...CAMPUS_POLICIES, ...REPORTS_POLICIES,
   ],
   readHandlers: {
     ...createAdmissionsReadHandlers(),
@@ -112,6 +117,7 @@ const api = createPlatformApi({
     ...createParkingReadHandlers(),
     ...createSafetyReadHandlers(),
     ...createCampusLifeReadHandlers(),
+    ...createReportsReadHandlers(),
   },
   onError: (error, requestId) => console.error(`[${requestId}] ${error?.name || "Error"} (details withheld from logs; see the ledger and request id)`),
 })

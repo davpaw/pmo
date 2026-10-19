@@ -55,6 +55,9 @@ export const ACTORS = [
   { id: 'safety-1', roles: ['safety-responder'] },
   { id: 'moderator-1', roles: ['events-moderator'] },
   { id: 'affairs-1', roles: ['student-affairs'] },
+  { id: 'research-1', roles: ['institutional-research'] },
+  { id: 'steward-1', roles: ['data-steward'] },
+  { id: 'exec-1', roles: ['executive'] },
 ]
 
 export const createHarness = ({ dir = fs.mkdtempSync(path.join(os.tmpdir(), 'highered-platform-')), seedPolicies = TEST_POLICIES, apiOptions = {}, fsImpl = fs } = {}) => {

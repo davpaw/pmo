@@ -11,7 +11,7 @@ const suite = () => createHost({ modules: suiteModules, clock })
 const as = (store, role) => { assert.equal(store.setRole(role).ok, true); return store }
 const app = (store, id) => store.getState().applications.find((item) => item.id === id)
 
-test('the suite lists all thirty-one roles, each with its own screens', () => {
+test('the suite lists all thirty-three roles, each with its own screens', () => {
   const store = suite()
   assert.deepEqual(Object.keys(store.meta.routes), [
     'student', 'advisor', 'policy', 'registrar', 'auditor', 'admin', 'executive', 'applicant', 'admissions', 'aid',
@@ -19,6 +19,7 @@ test('the suite lists all thirty-one roles, each with its own screens', () => {
     'catalog-manager', 'scheduler', 'aid-reviewer', 'aid-director', 'student-accounts',
     'support-coach', 'id-office', 'department-admin', 'access-admin',
     'housing-coordinator', 'dining-manager', 'parking-manager', 'safety-responder', 'events-moderator', 'student-affairs',
+    'institutional-research', 'data-steward',
   ])
   assert.match(renderAppHtml(store.getState(), store.meta), /id="role-select"/)
   for (const [role, routes] of Object.entries(store.meta.routes)) {
@@ -147,5 +148,18 @@ test('four offices set their own campus rules, and an announcement is decided by
   assert.equal(store.decide(sent.proposalId, 'approve', 'Mine').code, 'POLICY_DENIED')
   assert.equal(as(store, 'student-affairs').decide(sent.proposalId, 'approve', 'Fine to send').ok, true)
   assert.equal(store.setHousingRule({ accessibleReserveBeds: 1 }).code, 'POLICY_DENIED')
+  assert.equal(verifyLedger(store.getState().ledger).ok, true)
+})
+
+test('an analyst designs a report and a data steward, not the author, publishes it for agents to run', () => {
+  const store = suite()
+  assert.equal(as(store, 'institutional-research').designReport({ question: 'Email me this report daily at 8am: housing occupancy by building' }).ok, true)
+  const sent = store.sendReport()
+  assert.equal(sent.ok, true)
+  assert.equal(store.decide(sent.proposalId, 'approve', 'Mine').code, 'POLICY_DENIED')
+  assert.equal(store.runAgents({ hours: 24 }).ran, 0)
+  assert.equal(as(store, 'data-steward').decide(sent.proposalId, 'approve', 'Counts only, and clearly scheduled').ok, true)
+  assert.equal(store.runAgents({ hours: 24 }).queued, 1)
+  assert.equal(store.designReport({ question: 'Show housing occupancy by building' }).code, 'POLICY_DENIED')
   assert.equal(verifyLedger(store.getState().ledger).ok, true)
 })

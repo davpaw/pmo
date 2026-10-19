@@ -5,9 +5,10 @@ import { MONEY_POLICIES } from './money-policies.js'
 import { SERVICES_POLICIES } from './services-policies.js'
 import { CAMPUS_POLICIES } from './campus-policies.js'
 import { FRONT_DOOR_POLICIES } from './front-door-policies.js'
+import { REPORTS_POLICIES } from './reports-policies.js'
 
 /** Every approval policy a design card may cite. */
-export const DESIGN_POLICIES = Object.freeze([...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES, ...SERVICES_POLICIES, ...CAMPUS_POLICIES])
+export const DESIGN_POLICIES = Object.freeze([...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES, ...SERVICES_POLICIES, ...CAMPUS_POLICIES, ...REPORTS_POLICIES])
 
 /**
  * Module design cards: one per GW MCP module.
@@ -1753,13 +1754,102 @@ const campusLife = freezeDeep({
   ],
 })
 
+const reports = freezeDeep({
+  moduleId: 'reports',
+  family: 'institution',
+  depth: 'designed',
+  wave: 2,
+  persona: { primary: 'institutional-research', also: ['executive', 'data-steward'] },
+  headline: 'What changed since last week, and can I trust the number?',
+  assets: { widget: null, studios: [], pilot: 'pilot-reports' },
+  asks: [
+    { as: 'executive', say: 'How many students are registered?', workUnitId: A('reports', 'metric') },
+    { as: 'executive', say: 'What is fall yield by campus?', workUnitId: A('reports', 'metric') },
+    { as: 'executive', say: 'Show enrollment dashboard', workUnitId: A('reports', 'dashboard') },
+    { as: 'executive', say: 'Show housing occupancy dashboard', workUnitId: A('reports', 'dashboard') },
+    { as: 'institutional-research', say: 'Create a retention report', workUnitId: A('reports', 'report-build') },
+    { as: 'institutional-research', say: 'Add this field to my report', workUnitId: A('reports', 'report-build') },
+    { as: 'institutional-research', say: 'Export this report', workUnitId: A('reports', 'report-export') },
+    { as: 'institutional-research', say: 'Send this report to my team', workUnitId: A('reports', 'report-export') },
+    { as: 'executive', say: 'Email me this report weekly', workUnitId: A('reports', 'report-subscription') },
+    { as: 'executive', say: 'Alert me when occupancy changes', workUnitId: A('reports', 'report-subscription') },
+  ],
+  inbox: [
+    { id: 'reports.report-build', kind: 'decision', title: 'Report to publish', workUnitId: A('reports', 'report-build'), trigger: 'An analyst saved a report definition and asked for it to be published for agents to run.', actsAs: ['data-steward'], slaHours: 48 },
+    { id: 'reports.report-export', kind: 'decision', title: 'Export to approve', workUnitId: A('reports', 'report-export'), trigger: 'An analyst asked to send a published report to a team or a new audience.', actsAs: ['data-steward'], slaHours: 48 },
+    { id: 'reports.data-stale', kind: 'exception', title: 'A report’s data is too old to send', workUnitId: A('reports', 'metric'), trigger: 'An agent held back a scheduled report because the data was older than the report allows.', actsAs: ['institutional-research'], slaHours: 24 },
+  ],
+  proposals: [
+    {
+      workUnitId: A('reports', 'report-build'),
+      plan: 'Publish one saved report definition at one version, so agents may re-run it on its schedule or when its condition is met.',
+      evidence: [
+        { kind: 'catalog', source: 'The governed metric list the designer drew from' },
+        { kind: 'record', source: 'The saved definition, its version and its fingerprint' },
+        { kind: 'policy', source: 'The rule that counts under five are hidden and no person is listed' },
+      ],
+      policyIds: ['reports.publish-data-steward'],
+      simulation: null,
+    },
+    {
+      workUnitId: A('reports', 'report-export'),
+      plan: 'Allow one published report to be queued to a named audience through the integration gateway.',
+      evidence: [
+        { kind: 'record', source: 'The published version and who already receives it' },
+        { kind: 'policy', source: 'The rule that only counts and rates leave the platform' },
+      ],
+      policyIds: ['reports.publish-data-steward'],
+      simulation: null,
+    },
+    { workUnitId: A('reports', 'report-subscription'), plan: 'Add or remove the requester as a recipient of one published report.', evidence: [{ kind: 'record', source: 'The published report and its current recipients' }], policyIds: [], selfService: true, simulation: null },
+  ],
+  workspace: { views: ['Design', 'Reports', 'Decision inbox', 'Agent runs'] },
+  privacy: {
+    tier: 'aggregate',
+    rules: [
+      'A report shows counts and rates only. A request to list or describe a person is refused with the reason.',
+      'The designer sees the metric list and nothing else: no records, no names, no numbers from the data.',
+      'A group under five is hidden, and an alert condition never sees a hidden value.',
+      'Every figure says whether it is observed, modeled or mixed.',
+      'An agent holds back a report whose data is older than the report allows, and says so.',
+    ],
+  },
+  events: {
+    emits: ['report.designed', 'report.sent_for_approval', 'report.subscribed', 'report.agents_ran'],
+    consumes: [],
+  },
+  service: { packageName: '@highered/reports', methods: ['catalog', 'design', 'run', 'runner', 'dashboard', 'enrollmentTrend', 'headcountChange', 'freshness', 'answer'] },
+  agent: { id: 'operations-agent', runtime: 'declared' },
+  acceptance: [
+    { persona: 'institutional-research', task: 'Describe a report in a sentence, see the draft with today’s numbers, and send it for publication', via: 'studio' },
+    { persona: 'institutional-research', task: 'Ask for a list of students and be told why a report cannot do that', via: 'studio' },
+    { persona: 'data-steward', task: 'Publish or decline a report someone else saved, with a reason', via: 'inbox' },
+    { persona: 'executive', task: 'Ask how many students are registered and get a number marked observed or modeled', via: 'intent' },
+    { persona: 'institutional-research', task: 'Run the agents and see which published reports were due, held back for old data, or queued for delivery', via: 'studio' },
+  ],
+  gaps: [
+    'The AI designer is not connected: AIRouter has no report-design operation yet, so the pilot drafts from a rules reader and the model hint (fast, balanced or careful) is carried but not used.',
+    'The saved library is a snapshot held by the pilot and the service; the platform does not store it, so definitions do not survive a restart of the server.',
+    'The fingerprint of a definition is a fast hash for spotting change, not a cryptographic seal.',
+    'Delivery is a queued intent; nothing is sent, because outbound delivery goes through the GW MCP and it is not connected.',
+    'There is no scheduler host: the pilot advances a simulated clock and the runner is called by hand, so nothing wakes on its own.',
+    'The operations-agent is declared; it has not run a report, and no agent has a read tool for the library yet.',
+    'The metric list is fixed in code; a new metric needs a governed entry, and there is no screen to propose one.',
+    'A change condition compares with the last run only, not with a named baseline or a season.',
+    'Small-group hiding covers each cell alone; hiding a second cell so a total cannot be subtracted is not done.',
+    'The platform policy engine names one approver, so author-cannot-approve is enforced in the library and the pilot, not in the platform.',
+    'Executives can subscribe in the platform and by intent, but the pilot has no executive screen for it.',
+    'Workspace scopes grant read and propose together; there is no scope that lets someone view a report without being able to propose one.',
+    'Schedules run in the stated time zone with basic daylight-saving handling; a skipped or repeated hour is not tested against a calendar.',
+  ],
+})
+
 const OUTLINES = [
   outline('operations', { persona: 'operations-manager', headline: 'What is broken or at risk across campus operations?', pilot: 'pilot-operations', tier: 'aggregate', gaps: ['No KPI and exception dashboard.'] }),
   outline('compliance', { persona: 'compliance-officer', headline: 'Which obligations are due, and who has not completed them?', tier: 'aggregate', wave: 2, gaps: ['No role shell.', 'FERPA and HIPAA rules are not yet policy data.'] }),
-  outline('reports', { persona: 'institutional-research', also: ['executive'], headline: 'What changed since last week, and is the data fresh?', pilot: 'pilot-executive', tier: 'aggregate', wave: 2, gaps: ['No interactive report builder.', 'Metrics do not yet carry a modeled-versus-observed label.'] }),
 ]
 
-export const MODULE_DESIGNS = Object.freeze([admissions, recruiting, enrollment, programs, registration, academics, catalog, scheduleOptimizer, records, finances, studentAid, aidEligibility, support, studentHealth, studentId, people, dorms, foodPlans, parking, safety, campusLife, ...OUTLINES])
+export const MODULE_DESIGNS = Object.freeze([admissions, recruiting, enrollment, programs, registration, academics, catalog, scheduleOptimizer, records, finances, studentAid, aidEligibility, support, studentHealth, studentId, people, dorms, foodPlans, parking, safety, campusLife, reports, ...OUTLINES])
 
 export const getModuleDesign = (moduleId = '') => MODULE_DESIGNS.find((card) => card.moduleId === String(moduleId)) || null
 

@@ -153,6 +153,12 @@ const LIVE = {
     const events = createCampusLifeService().eventSummary()
     return [['Open events', events.open], ['Full', events.full], ['Drafts', events.draft]]
   },
+  reports: async () => {
+    const { createReportsService } = await import('@highered/reports')
+    const service = createReportsService()
+    const catalog = service.catalog()
+    return [['Governed metrics', catalog.metrics.length], ['Splits', catalog.dimensions.length], ['Data as of', service.freshness().asOf.slice(0, 10)]]
+  },
   enrollment: async () => {
     const { createEnrollmentReadHandlers } = await import('@highered/enrollment')
     const scenario = createEnrollmentReadHandlers()['highered.enrollment.yield-scenario'].run()

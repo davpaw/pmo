@@ -1,0 +1,100 @@
+import { formatCell, runReport } from './engine.js'
+import { dueOccurrence } from './schedule.js'
+
+/**
+ * The runner is what an agent calls. On each tick it looks at every published
+ * report and runs the ones that are due, either because a schedule has come
+ * round or because a watch is due for its next check, then decides whether a
+ * result should be delivered. It does not send anything: a delivery is an
+ * intent, a plain record handed to a host that queues it through the GW MCP
+ * interface. It has no model, so re-executing a saved report costs no AI call
+ * and gives the same answer every time.
+ */
+const MINUTE = 60000
+const ROWS_IN_SUMMARY = 10
+
+export const summarizeResult = (result) => {
+  const metricColumns = result.columns.filter((item) => item.kind === 'metric')
+  const lines = result.rows.slice(0, ROWS_IN_SUMMARY).map((row) => {
+    const label = Object.values(row.dims).join(' / ')
+    const figures = metricColumns.map((column) => `${column.label}: ${formatCell(row.values[column.id], column.unit)}`).join(', ')
+    return label ? `${label}: ${figures}` : figures
+  })
+  if (result.rows.length > ROWS_IN_SUMMARY) lines.push(`${result.rows.length - ROWS_IN_SUMMARY} more rows in the report`)
+  const alerts = result.conditions.filter((item) => item.met).map((item) => `${item.metric}: ${item.matching.slice(0, 5).map((match) => `${match.key || 'overall'} (${match.value})`).join(', ')}`)
+  return { title: result.title, asOf: result.asOf, lines, alerts, suppressedCells: result.suppressedCells }
+}
+
+const recipients = (report) => {
+  const first = report.definition.delivery.audience === 'owner' ? { kind: 'person', id: report.owner } : { kind: 'role', id: report.definition.delivery.audience }
+  const extra = report.subscribers.map((item) => ({ kind: 'person', id: item.subscriber, channel: item.channel }))
+  return [{ ...first, channel: report.definition.delivery.channel }, ...extra]
+}
+
+const intentFor = (report, result, to, reason) => ({
+  kind: 'report-delivery',
+  via: 'gw-mcp',
+  reportId: report.id,
+  version: report.version,
+  fingerprint: report.fingerprint,
+  reason,
+  channel: to.channel,
+  to: { kind: to.kind, id: to.id },
+  summary: summarizeResult(result),
+  queuedAt: result.ranAt,
+})
+
+export const createReportRunner = ({ library, dataset, deliver = null }) => {
+  const run = ({ report, now, trigger, ranFor = null }) => {
+    const previous = library.lastResult(report.id)
+    const result = runReport(report.definition, { dataset, now, previous })
+    const intents = []
+    let fired = false
+    if (result.ok && !result.stale) {
+      const cooledDown = !report.state.lastFiredAt || new Date(now).getTime() - new Date(report.state.lastFiredAt).getTime() >= (report.definition.watch?.cooldownMinutes ?? 0) * MINUTE
+      const wantsAlways = trigger === 'schedule' && report.definition.delivery.when === 'always'
+      const conditionMet = result.met && cooledDown
+      if (wantsAlways || conditionMet) {
+        fired = conditionMet
+        const reason = conditionMet ? 'condition-met' : 'scheduled'
+        for (const to of recipients(report)) intents.push(intentFor(report, result, to, reason))
+      }
+    }
+    const status = !result.ok ? 'invalid' : result.stale ? 'withheld_stale' : intents.length ? 'delivered' : 'no_delivery'
+    library.recordRun({ id: report.id, version: report.version, trigger, result, ranFor, at: now, delivered: intents.map((item) => ({ to: item.to, channel: item.channel, reason: item.reason })), fired })
+    for (const intent of intents) deliver?.(intent)
+    return { reportId: report.id, trigger, status, met: Boolean(result.met), stale: Boolean(result.stale), intents, result }
+  }
+
+  return Object.freeze({
+    /** One pass for an agent: run whatever is due as of `now`. */
+    tick: (now) => {
+      const outcomes = []
+      for (const report of library.published()) {
+        if (!report.intact) {
+          library.recordRun({ id: report.id, version: report.version, trigger: 'integrity', at: now, result: { ok: false, errors: ['the saved definition no longer matches its fingerprint'] } })
+          outcomes.push({ reportId: report.id, trigger: 'integrity', status: 'tampered', met: false, stale: false, intents: [] })
+          continue
+        }
+        const occurrence = report.definition.schedule ? dueOccurrence(report.definition.schedule, { lastRanFor: report.state.lastRanFor, publishedAt: report.publishedAt, now }) : null
+        if (occurrence) outcomes.push(run({ report, now, trigger: 'schedule', ranFor: occurrence }))
+        const watch = report.definition.watch
+        const checkedAt = report.state.lastCheckedAt
+        if (watch && (!checkedAt || new Date(now).getTime() - new Date(checkedAt).getTime() >= watch.everyMinutes * MINUTE)) {
+          const latest = library.published().find((item) => item.id === report.id)
+          outcomes.push(run({ report: latest, now, trigger: 'watch' }))
+        }
+      }
+      return outcomes
+    },
+    /** Run one published report on request; it is shown, never delivered. */
+    runNow: ({ id, now }) => {
+      const report = library.published().find((item) => item.id === id)
+      if (!report) return { ok: false, errors: ['that report is not published'] }
+      if (!report.intact) return { ok: false, errors: ['the saved definition no longer matches its fingerprint'] }
+      const result = runReport(report.definition, { dataset, now, previous: library.lastResult(id) })
+      library.recordRun({ id, version: report.version, trigger: 'manual', result, at: now })
+      return result
+    },
+  })
+}

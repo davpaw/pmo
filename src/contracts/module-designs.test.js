@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { MODULE_DESIGNS, validateModuleDesigns, approverRolesFor } from './module-designs.js'
 import { MONEY_POLICIES, MONEY_SUPERSEDED_DEMO_POLICY_IDS, validateMoneyPolicies } from './money-policies.js'
 import { CAMPUS_POLICIES, validateCampusPolicies } from './campus-policies.js'
+import { REPORTS_POLICIES, validateReportsPolicies } from './reports-policies.js'
 import { SERVICES_POLICIES, validateServicesPolicies } from './services-policies.js'
 import { ACADEMIC_POLICIES, SUPERSEDED_DEMO_POLICY_IDS, validateAcademicPolicies } from './academic-policies.js'
 import { FRONT_DOOR_POLICIES, FRONT_DOOR_POLICY_IDS, validateFrontDoorPolicies } from './front-door-policies.js'
@@ -16,7 +17,7 @@ test('every module has a design card and the registries agree', () => {
 
 test('the front door is fully designed and the rest are outlined', () => {
   const designed = MODULE_DESIGNS.filter((card) => card.depth === 'designed').map((card) => card.moduleId).sort()
-  assert.deepEqual(designed, ['academics', 'admissions', 'aid-eligibility', 'campus-life', 'catalog', 'dorms', 'enrollment', 'finances', 'food-plans', 'parking', 'people', 'programs', 'records', 'recruiting', 'registration', 'safety', 'schedule-optimizer', 'student-aid', 'student-health', 'student-id', 'support'])
+  assert.deepEqual(designed, ['academics', 'admissions', 'aid-eligibility', 'campus-life', 'catalog', 'dorms', 'enrollment', 'finances', 'food-plans', 'parking', 'people', 'programs', 'records', 'recruiting', 'registration', 'reports', 'safety', 'schedule-optimizer', 'student-aid', 'student-health', 'student-id', 'support'])
 })
 
 test('an inbox item names the roles its policy requires', () => {
@@ -93,4 +94,12 @@ test('the campus policies are valid, and each decision names its own approver', 
   assert.deepEqual(approverRolesFor('highered.campus-life.campus-message'), ['student-affairs'])
   assert.deepEqual(approverRolesFor('highered.campus-life.club-membership'), ['events-moderator'])
   assert.deepEqual(approverRolesFor('highered.housing.ra-message'), [])
+})
+
+test('the reports policy sends publishing and export to a data steward and leaves subscribing self-service', () => {
+  assert.deepEqual(validateReportsPolicies(), [])
+  assert.equal(REPORTS_POLICIES.length, 1)
+  assert.deepEqual(approverRolesFor('highered.reports.report-build'), ['data-steward'])
+  assert.deepEqual(approverRolesFor('highered.reports.report-export'), ['data-steward'])
+  assert.deepEqual(approverRolesFor('highered.reports.report-subscription'), [])
 })

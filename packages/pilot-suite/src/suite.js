@@ -14,6 +14,7 @@ import { schedulerModule } from '@highered/pilot-scheduler'
 import { accountsModule, aidDirectorModule, aidReviewerModule } from '@highered/pilot-money'
 import { accessAdminModule, departmentAdminModule, idOfficeModule, supportCoachModule } from '@highered/pilot-services'
 import { diningManagerModule, eventsModeratorModule, housingCoordinatorModule, parkingManagerModule, safetyResponderModule, studentAffairsModule } from '@highered/pilot-campus'
+import { dataStewardModule, institutionalResearchModule } from '@highered/pilot-reports'
 import { committeeModule, curriculumLeadModule, deanModule } from '@highered/pilot-programs'
 
 /** The role switcher lists roles in this order. Each module still runs alone. */
@@ -25,4 +26,5 @@ export const suiteModules = [
   aidReviewerModule, aidDirectorModule, accountsModule,
   supportCoachModule, idOfficeModule, departmentAdminModule, accessAdminModule,
   housingCoordinatorModule, diningManagerModule, parkingManagerModule, safetyResponderModule, eventsModeratorModule, studentAffairsModule,
+  institutionalResearchModule, dataStewardModule,
 ]
