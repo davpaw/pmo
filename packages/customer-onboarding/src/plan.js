@@ -1,0 +1,353 @@
+import { API_FEEDS, ENTITIES, entityNames } from './templates.js'
+
+/**
+ * The new-customer setup as a plan: phases, steps, who does each (a machine, the AI,
+ * a person at the college, or the customer's own people), how long it is expected to
+ * take, and what tool does it.
+ *
+ * Times are PLANNING ESTIMATES in working minutes (a working day is 480), not measurements;
+ * each has a best, typical and worst case. Conversion and staging scale with row counts
+ * at an assumed rate, shown in THROUGHPUT, so a customer with ten times the students gets
+ * a longer plan rather than the same one.
+ *
+ * `support` says how real a step is today:
+ *   ready  a tool exists and does it
+ *   manual a tool exists and a person operates it
+ *   gap    nothing does this yet; `gap` says what is missing
+ */
+export const WORKING_DAY_MINUTES = 480
+/** Assumed rows per minute (worst, typical, best). Used only to scale; replace with measured numbers. */
+export const THROUGHPUT = Object.freeze({ convert: [8000, 20000, 40000], stage: [4000, 10000, 20000] })
+
+export const ONBOARDING_DEFAULTS = Object.freeze({ institutionName: '', students: 8000, entities: entityNames(), feeds: ['dining_locations', 'dining_menus'], documents: 200, apiSystems: 2, useAIRouter: false, scheduler: true, rows: {} })
+
+const count = (value, fallback, max) => (Number.isFinite(Number(value)) && Number(value) >= 0 ? Math.min(Math.round(Number(value)), max) : fallback)
+
+/** A profile with every value bounded, unknown entities and feeds dropped (and reported), and row counts filled in. */
+export const normalizeProfile = (input = {}) => {
+  const issues = []
+  const students = count(input.students, ONBOARDING_DEFAULTS.students, 500000) || ONBOARDING_DEFAULTS.students
+  const pick = (value, known, label) => {
+    if (!Array.isArray(value)) return null
+    const kept = [...new Set(value.map(String))].filter((item) => known.includes(item))
+    for (const item of value.map(String)) if (!known.includes(item)) issues.push(`${label} "${String(item).slice(0, 40)}" is not one this platform loads`)
+    return kept
+  }
+  const entities = pick(input.entities, entityNames(), 'entity') ?? [...ONBOARDING_DEFAULTS.entities]
+  const feeds = pick(input.feeds, Object.keys(API_FEEDS), 'feed') ?? [...ONBOARDING_DEFAULTS.feeds]
+  const courses = Math.max(50, Math.min(30000, Math.round(students * 0.2)))
+  const derived = { terms: 12, programs: 100, courses, sections: courses * 3, staff: Math.round(students * 0.1), students, enrollments: students * 8, aid_awards: Math.round(students * 0.6) }
+  const rows = Object.fromEntries(entities.map((name) => [name, count(input.rows?.[name], derived[name], 5_000_000) || derived[name]]))
+  return {
+    institutionName: String(input.institutionName ?? '').replace(/[<>\u0000-\u001f]/g, ' ').trim().slice(0, 120),
+    students, entities, feeds, rows,
+    documents: count(input.documents, ONBOARDING_DEFAULTS.documents, 100000),
+    apiSystems: count(input.apiSystems, ONBOARDING_DEFAULTS.apiSystems, 50),
+    useAIRouter: input.useAIRouter === true,
+    scheduler: input.scheduler !== false,
+    issues,
+  }
+}
+
+const range = (min, typical, max) => ({ min, typical, max })
+const scaled = (base, per, units) => range(...base.map((value, index) => Math.max(1, Math.round(value + per[index] * units))))
+
+const step = (id, phase, title, owner, minutes, options = {}) => ({
+  id, phase, title, owner, minutes: Array.isArray(minutes) ? range(...minutes) : minutes,
+  attention: options.attention ?? 0,
+  dependsOn: options.dependsOn ?? [],
+  tool: options.tool ?? null, how: options.how ?? null,
+  gate: Boolean(options.gate), support: options.support ?? 'ready', gap: options.gap ?? null,
+  ai: options.ai ?? null, produces: options.produces ?? null,
+})
+
+const PHASES = Object.freeze([
+  { id: 'deploy', title: 'Deploy from Git' },
+  { id: 'identity', title: 'Identity, roles and policy' },
+  { id: 'discover', title: 'AI discovery' },
+  { id: 'configure', title: 'Configuration' },
+  { id: 'schema', title: 'Schemas, mapping and templates' },
+  { id: 'ingest', title: 'Data conversion and ingestion' },
+  { id: 'integrate', title: 'Integration and automation' },
+  { id: 'verify', title: 'Verification' },
+  { id: 'golive', title: 'Go live' },
+])
+
+const perEntity = (entity, rows, previousWave) => {
+  const e = ENTITIES[entity]
+  const k = rows / 10000
+  const slow = (key) => THROUGHPUT[key].map((rate) => 10000 / rate)
+  const base = `ingest.${entity}`
+  const after = previousWave.length ? previousWave : ['ingest.collect']
+  return [
+    step(`${base}.convert`, 'ingest', `Convert ${e.title.toLowerCase()} (${rows.toLocaleString('en-US')} rows)`, 'automated', scaled([1, 1, 2], slow('convert').reverse(), k), {
+      dependsOn: after, tool: 'file-ingestion-manager', how: 'resolveHeaders, then convertRows(entity, rows): required columns, types, duplicate keys; rejects carry the column and kind of problem, never the value', produces: `${entity} records and a reject report`,
+    }),
+    step(`${base}.stage`, 'ingest', `Stage ${e.title.toLowerCase()} for review`, 'automated', scaled([1, 2, 4], slow('stage').reverse(), k), {
+      dependsOn: [`${base}.convert`], tool: 'file-ingestion-manager', how: 'npm run dev:ingestor: staged intake with duplicate handling; nothing is published from here', support: 'manual',
+    }),
+    step(`${base}.review`, 'ingest', `Review ${e.title.toLowerCase()} rejects and mapping`, 'human', [10, 20, 60], {
+      attention: 15, dependsOn: [`${base}.stage`], tool: 'file-ingestion-manager', how: 'accept or fix rejected rows; accept or refuse proposed header mappings', support: 'manual',
+    }),
+    step(`${base}.publish`, 'ingest', `Publish ${e.title.toLowerCase()}`, 'human', [2, 5, 10], {
+      attention: 3, gate: true, dependsOn: [`${base}.review`], tool: 'platform', how: 'approve the published set; audited',
+      support: 'gap', gap: 'No route publishes a converted entity into the platform yet; the read handlers are built without a data source in scripts/serve-platform.mjs.',
+    }),
+  ]
+}
+
+/** Build the plan for a profile. Pure: the same profile always gives the same plan. */
+export const buildOnboardingPlan = (input = {}) => {
+  const profile = normalizeProfile(input)
+  const steps = []
+  const add = (...items) => steps.push(...items)
+
+  // ---- deploy ----
+  add(
+    step('deploy.clone', 'deploy', 'Clone the repository and check out the release', 'automated', [1, 3, 5], { tool: 'git', how: 'git clone <repo> && git checkout <release-tag>' }),
+    step('deploy.install', 'deploy', 'Install dependencies', 'automated', [2, 4, 8], { dependsOn: ['deploy.clone'], tool: 'npm', how: 'npm install (workspaces)' }),
+    step('deploy.env', 'deploy', 'Write server settings and model keys', 'human', [5, 10, 20], {
+      attention: 10, dependsOn: ['deploy.clone'], tool: 'model-gateway',
+      how: '.env.local: HIGHERED_AI_PRIMARY_* and HIGHERED_AI_BACKUP_* (keyed, direct), optional HIGHERED_AI_AIROUTER_*; PLATFORM_DATA_DIR, PLATFORM_ORIGINS. Keys stay on the server and out of git.',
+    }),
+    step('deploy.verify', 'deploy', 'Run the validators', 'automated', [1, 2, 4], { dependsOn: ['deploy.install'], tool: 'npm', how: 'npm run validate:module-designs, validate:agent-registry, validate:gw-mcp-work-units, validate:workspace-studios' }),
+    step('deploy.tests', 'deploy', 'Run package tests', 'automated', [2, 4, 8], { dependsOn: ['deploy.install'], tool: 'npm', how: 'npm run test:packages' }),
+    step('deploy.build', 'deploy', 'Build all packages', 'automated', [2, 4, 10], { dependsOn: ['deploy.verify'], tool: 'npm', how: 'npm run build:all' }),
+    step('deploy.platform', 'deploy', 'Start the platform API and the portal', 'automated', [1, 2, 5], {
+      dependsOn: ['deploy.build', 'deploy.env'], tool: 'platform-server', how: 'npm run platform:serve (8787), ./scripts/start.sh (4170); GET /v1/platform/health',
+    }),
+    step('deploy.gwmcp', 'deploy', 'Deploy the GW MCP gateway', 'automated', [8, 15, 30], {
+      dependsOn: ['deploy.clone'], tool: 'GW MCP', how: 'pnpm install && pnpm build && pnpm db:init && pnpm start:gateway (3000); AI_CLIENT_AUTH_REQUIRED=true with AI_CLIENT_BEARER_TOKENS; GET /health',
+    }),
+  )
+  if (profile.scheduler) add(step('deploy.scheduler', 'deploy', 'Deploy Scheduler', 'automated', [8, 15, 30], {
+    dependsOn: ['deploy.clone'], tool: 'scheduler', how: 'FastAPI backend from projects/scheduler (pip install -r backend/requirements.txt, then the dev.sh or uvicorn start); GET /api/health',
+  }))
+  if (profile.useAIRouter || profile.documents > 0) add(step('deploy.airouter', 'deploy', 'Deploy AIRouter', 'automated', [10, 15, 30], {
+    dependsOn: ['deploy.clone'], tool: 'AIRouter',
+    how: `projects/AIRouter: start.sh. It hosts document ingestion and retrieval${profile.useAIRouter ? '; set HIGHERED_AI_AIROUTER_ENABLED=true so it also joins the model order as one option' : '; it is not a model option unless HIGHERED_AI_AIROUTER_ENABLED=true'}`,
+  }))
+  add(step('deploy.ai', 'deploy', 'Prove the models answer, and that the backup takes over', 'ai', [3, 5, 10], {
+    attention: 3, dependsOn: ['deploy.platform'], tool: 'model-gateway', ai: 'speech and text gateway', how: 'GET /v1/platform/ai (administrator) shows connections and coverage; POST /v1/platform/ai/route with a sample sentence; take the primary down once and confirm the backup answers',
+  }))
+
+  // ---- identity ----
+  add(
+    step('identity.idp', 'identity', "Connect the college's sign-in", 'customer', [60, 120, 480], {
+      attention: 60, dependsOn: ['deploy.clone'], tool: 'platform-server', support: 'gap',
+      gap: 'The platform authenticates bearer tokens it issues; scripts/serve-platform.mjs prints development tokens. An adapter for the college identity provider is not built.',
+      how: 'map college identities to platform actors; tokens from the college provider',
+    }),
+    step('identity.roles', 'identity', 'Assign staff to roles', 'human', [30, 60, 120], { attention: 40, dependsOn: ['identity.idp', 'deploy.platform'], tool: 'platform-server', support: 'manual', how: 'PLATFORM_ROLES and the role-to-workspace access table (auth.js)' }),
+    step('identity.policy', 'identity', 'Review and publish the starting policies', 'human', [60, 120, 240], {
+      attention: 90, gate: true, dependsOn: ['deploy.platform'], tool: 'platform-server',
+      how: 'POST /v1/platform/policies/drafts, then simulate, submit, two reviewers, publish; the seeded policies are the starting point',
+    }),
+  )
+
+  // ---- discover ----
+  add(
+    step('discover.intake', 'discover', 'Describe the college; the AI proposes a setup profile', 'ai', [10, 20, 40], {
+      attention: 15, dependsOn: ['deploy.ai'], tool: 'customer-onboarding', ai: 'proposeProfile turns a description into entities, feeds, volumes and systems, checked against what this platform loads',
+      how: 'proposeProfile({ description, propose }); a person confirms or edits; without a model it falls back to defaults and asks the standard questions', produces: 'a confirmed profile',
+    }),
+    step('discover.detect', 'discover', 'Detect what is already available', 'automated', [1, 2, 5], { dependsOn: ['deploy.platform'], tool: 'setup-orchestrator', how: 'beginDetection: scheduler and catalog source availability', produces: 'detections and suggestions' }),
+    step('discover.answers', 'discover', 'Confirm the setup answers', 'human', [15, 30, 60], {
+      attention: 25, gate: true, dependsOn: ['discover.intake', 'discover.detect'], tool: 'setup-orchestrator', support: 'manual',
+      how: 'getNextSetupPrompt / answerSetupPrompt: institution name, catalog start, import format, first term, program model, scheduler handoff. Inferred values are labeled and need approval.',
+    }),
+  )
+
+  // ---- configure ----
+  add(
+    step('configure.run', 'configure', 'Create the setup run and module configuration', 'automated', [2, 5, 10], { dependsOn: ['discover.answers'], tool: 'setup-orchestrator', how: 'createSetupRun, setModuleConfiguration (state: collecting_config)' }),
+    step('configure.validate', 'configure', 'Validate and clear findings', 'human', [5, 15, 45], { attention: 10, dependsOn: ['configure.run'], tool: 'setup-orchestrator', how: 'adapter.validate: states validating, needs_attention, ready_to_install' }),
+    step('configure.secrets', 'configure', 'Store credential references', 'human', [10, 15, 30], { attention: 10, dependsOn: ['configure.run'], tool: 'setup-orchestrator', how: 'vault:// references only, for example vault://institution/scheduler/token; values never enter the setup run' }),
+    step('configure.install', 'configure', 'Install the modules', 'automated', [2, 5, 10], { dependsOn: ['configure.validate', 'configure.secrets'], tool: 'setup-orchestrator', how: 'state installing, then ready_to_activate; catalog begins as a draft release' }),
+  )
+
+  // ---- schema ----
+  add(
+    step('schema.define', 'schema', 'Extend the entity schemas with the college\u2019s own fields', 'human', [20, 45, 120], {
+      attention: 40, dependsOn: ['discover.intake'], tool: 'schema mapper (LaborOS)', support: 'manual',
+      how: 'LaborOS apps/web /schema-mapper: proposeOntology and createOntology for metric and observation data. Student records start from the templates in customer-onboarding.',
+    }),
+    step('schema.templates', 'schema', 'Generate and send the file templates', 'automated', [1, 2, 5], {
+      dependsOn: ['deploy.clone', 'discover.intake'], tool: 'customer-onboarding', how: 'templateCsv(entity) for each entity; LaborOS GET /templates/:connector for .xlsx metric loads',
+    }),
+  )
+  const total = profile.entities.reduce((sum, name) => sum + profile.rows[name], 0)
+  add(
+    step('ingest.collect', 'ingest', 'The college exports its files', 'customer', [240, 960, 2880], {
+      attention: 120, dependsOn: ['schema.templates'], tool: 'templates / API', support: 'manual',
+      how: 'fill the CSV templates, or export from the student system in its own layout (headers are resolved), or supply the API credentials in the GW MCP registry',
+      produces: `${profile.entities.length} files, about ${total.toLocaleString('en-US')} rows`,
+    }),
+    step('ingest.map', 'ingest', 'Map each file\u2019s columns; the AI proposes the unmatched ones', 'ai', [3, 4, 8].map((value) => value * Math.max(1, profile.entities.length)), {
+      attention: 2 * profile.entities.length, dependsOn: ['ingest.collect', 'schema.define'], tool: 'customer-onboarding', ai: 'suggestHeaderMappings proposes a column for each unmatched header from header names only (no row values); a person accepts or refuses each',
+      how: 'resolveHeaders first (case, separators, known aliases); then suggestHeaderMappings for the rest',
+    }),
+  )
+  const waves = [...new Set(profile.entities.map((name) => ENTITIES[name].wave))].sort()
+  let previous = ['ingest.map']
+  for (const wave of waves) {
+    const here = profile.entities.filter((name) => ENTITIES[name].wave === wave)
+    const made = here.flatMap((name) => perEntity(name, profile.rows[name], previous))
+    add(...made)
+    previous = here.map((name) => `ingest.${name}.publish`)
+  }
+  for (const feed of profile.feeds) {
+    const f = API_FEEDS[feed]
+    add(
+      step(`ingest.${feed}.import`, 'ingest', `Import ${f.title.toLowerCase()} by API`, 'automated', [3, 6, 12], {
+        dependsOn: ['ingest.collect', 'deploy.platform'], tool: 'platform API', how: `${f.stage}. ${f.note}`, support: 'ready',
+      }),
+      step(`ingest.${feed}.publish`, 'ingest', `Publish ${f.title.toLowerCase()}`, 'human', [2, 5, 10], {
+        attention: 3, gate: true, dependsOn: [`ingest.${feed}.import`], tool: 'platform API', how: f.publish, support: 'ready',
+      }),
+    )
+  }
+  if (profile.documents > 0) add(step('ingest.documents', 'ingest', `Ingest ${profile.documents.toLocaleString('en-US')} catalog and policy documents`, 'automated', scaled([5, 10, 20], [2, 5, 12], profile.documents / 100), {
+    dependsOn: ['deploy.airouter', 'ingest.collect'], tool: 'AIRouter', support: 'ready',
+    how: 'POST /ingestion/auto-import { source_dir, extensions }, then POST /ai/rag-search with domain_id "catalog" to spot-check retrieval. Needs AIRouter running, whether or not it is a model option.',
+  }))
+
+  // ---- integrate ----
+  add(
+    step('integrate.units', 'integrate', 'Confirm the work units are mounted', 'automated', [5, 10, 20], {
+      dependsOn: ['deploy.platform', 'configure.install'], tool: 'GW MCP', how: 'GET /v1/platform/work-units: every unit is mounted; `implemented` shows which have a data handler',
+    }),
+    step('integrate.registry', 'integrate', `Register ${profile.apiSystems} college API system${profile.apiSystems === 1 ? '' : 's'} in the GW MCP registry`, 'human', scaled([15, 45, 120], [15, 15, 30], Math.max(0, profile.apiSystems - 1)), {
+      attention: 40 * Math.max(1, profile.apiSystems), dependsOn: ['deploy.gwmcp', 'ingest.collect'], tool: 'GW MCP', support: 'manual',
+      how: 'approve each API as a registry workflow with an install-time endpoint binding; verify with GET /v1/registry/workflows and POST /mcp tools/list; invoke once with POST /v1/registry/workflows/:id/invoke',
+    }),
+  )
+  if (profile.scheduler) add(
+    step('integrate.flow', 'integrate', 'Design the recurring import flow', 'human', [20, 40, 90], {
+      attention: 30, dependsOn: ['ingest.map', 'deploy.scheduler'], tool: 'flow-designer', support: 'manual',
+      how: 'createFlowDesignerWorkspace: fetch, convert, stage, approve, publish, notify; simulate locally, then hand off to Scheduler',
+    }),
+    step('integrate.jobs', 'integrate', 'Schedule the recurring jobs', 'human', [15, 30, 60], {
+      attention: 20, dependsOn: ['integrate.flow'], tool: 'scheduler', support: 'manual',
+      how: 'POST /api/tasks (execution type api), PUT /api/tasks/{id}/flow, POST /api/tasks/{id}/execute for a smoke run, GET /api/tasks/{id}/history. The setup orchestrator keeps only the base URL and a vault reference.',
+    }),
+  )
+
+  // ---- verify ----
+  const published = steps.filter((item) => item.id.endsWith('.publish')).map((item) => item.id)
+  add(
+    step('verify.reconcile', 'verify', 'Reconcile counts: file, staged, published', 'automated', [10, 20, 60], { dependsOn: published, tool: 'customer-onboarding', how: 'summary from convertRows against the published counts', support: 'gap', gap: 'No reconciliation report compares staged and published counts yet.' }),
+    step('verify.uat', 'verify', 'Walk through each role\u2019s screens with real data', 'customer', [120, 240, 480], { attention: 180, gate: true, dependsOn: ['verify.reconcile', 'identity.roles', 'integrate.units'], tool: 'pilots', how: 'student, advisor, registrar, finance and the other pilot surfaces, using the college\u2019s own records', support: 'manual' }),
+    step('verify.privacy', 'verify', 'Privacy and records review', 'human', [60, 120, 240], { attention: 90, gate: true, dependsOn: ['verify.reconcile'], tool: 'platform-server', how: 'consent defaults, health-record separation, cross-subject access reasons, the access log a student can read', support: 'manual' }),
+    step('verify.ledger', 'verify', 'Verify the audit ledger and retention', 'automated', [3, 5, 10], { dependsOn: ['verify.uat'], tool: 'platform-server', how: 'GET /v1/platform/audit/verify, GET /v1/platform/retention' }),
+  )
+
+  // ---- go live ----
+  add(
+    step('golive.host', 'golive', 'Production hosting: TLS, backups, process supervision', 'customer', [60, 120, 360], { attention: 90, dependsOn: ['deploy.platform'], tool: 'platform-server', support: 'manual', how: 'put TLS in front (the API binds to loopback by default); back up PLATFORM_DATA_DIR; keep secrets in the college\u2019s store' }),
+    step('golive.activate', 'golive', 'Approve activation', 'human', [5, 10, 20], { attention: 10, gate: true, dependsOn: ['verify.ledger', 'verify.privacy', 'golive.host'], tool: 'setup-orchestrator', how: 'ready_to_activate to active; createInstallationRecord; explicit and audited' }),
+    step('golive.cutover', 'golive', 'Final delta import and turn schedules on', 'human', [30, 60, 120], { attention: 40, dependsOn: ['golive.activate'], tool: 'scheduler', support: 'manual', how: 'run the import flow once, then enable the schedules' }),
+  )
+
+  const plan = { profile, steps: steps.map((item) => ({ ...item, minutes: item.minutes })), phases: PHASES.map((phase) => ({ ...phase })) }
+  return { ...plan, ...schedulePlan(plan) }
+}
+
+export const validatePlan = (plan) => {
+  const ids = new Set()
+  const errors = []
+  for (const item of plan.steps) {
+    if (ids.has(item.id)) errors.push(`duplicate step ${item.id}`)
+    ids.add(item.id)
+  }
+  for (const item of plan.steps) for (const dep of item.dependsOn) if (!ids.has(dep)) errors.push(`${item.id} depends on unknown step ${dep}`)
+  return errors
+}
+
+/** Earliest-start schedule for the best, typical and worst case, the critical path, and totals. */
+export const schedulePlan = (plan) => {
+  const errors = validatePlan(plan)
+  if (errors.length) throw new Error(errors.join('; '))
+  const byId = new Map(plan.steps.map((item) => [item.id, item]))
+  const run = (pick) => {
+    const times = new Map()
+    const visit = (id, trail = []) => {
+      if (times.has(id)) return times.get(id)
+      if (trail.includes(id)) throw new Error(`cycle through ${id}`)
+      const item = byId.get(id)
+      const start = Math.max(0, ...item.dependsOn.map((dep) => visit(dep, [...trail, id]).end))
+      const slot = { start, end: start + item.minutes[pick] }
+      times.set(id, slot)
+      return slot
+    }
+    for (const item of plan.steps) visit(item.id)
+    return times
+  }
+  const best = run('min')
+  const typical = run('typical')
+  const worst = run('max')
+  const end = (times) => Math.max(...[...times.values()].map((slot) => slot.end))
+  // The critical path: walk back from the last step to finish, always through the dependency that finished last.
+  const finish = plan.steps.reduce((a, b) => (typical.get(b.id).end > typical.get(a.id).end ? b : a))
+  const path = []
+  for (let item = finish; item;) {
+    path.unshift(item.id)
+    const next = item.dependsOn.map((dep) => byId.get(dep)).sort((a, b) => typical.get(b.id).end - typical.get(a.id).end)[0]
+    item = next
+  }
+  const sum = (filter, field = 'typical') => plan.steps.filter(filter).reduce((total, item) => total + item.minutes[field], 0)
+  return {
+    schedule: Object.fromEntries(plan.steps.map((item) => [item.id, { start: typical.get(item.id).start, end: typical.get(item.id).end, best: best.get(item.id).end, worst: worst.get(item.id).end }])),
+    criticalPath: path,
+    totals: {
+      elapsed: range(end(best), end(typical), end(worst)),
+      workingDays: range(...[end(best), end(typical), end(worst)].map((minutes) => Math.ceil(minutes / WORKING_DAY_MINUTES))),
+      attention: plan.steps.reduce((total, item) => total + item.attention, 0),
+      machine: sum((item) => item.owner === 'automated'),
+      ai: sum((item) => item.owner === 'ai'),
+      steps: plan.steps.length,
+      gates: plan.steps.filter((item) => item.gate).length,
+      support: Object.fromEntries(['ready', 'manual', 'gap'].map((kind) => [kind, plan.steps.filter((item) => item.support === kind).length])),
+    },
+    gaps: plan.steps.filter((item) => item.support === 'gap').map((item) => ({ step: item.id, gap: item.gap })),
+  }
+}
+
+export const formatMinutes = (minutes) => {
+  if (minutes < 60) return `${minutes} min`
+  if (minutes < WORKING_DAY_MINUTES) return `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`
+  const days = minutes / WORKING_DAY_MINUTES
+  return `${days.toFixed(days < 10 ? 1 : 0)} working days`
+}
+
+const OWNER_LABEL = Object.freeze({ automated: 'auto', ai: 'AI', human: 'staff', customer: 'college' })
+
+/** The plan as text: phases, steps, owner, expected time, and what runs it. */
+export const renderPlanText = (plan, { detail = true } = {}) => {
+  const lines = []
+  const t = plan.totals
+  lines.push(`New customer setup${plan.profile.institutionName ? `: ${plan.profile.institutionName}` : ''}`)
+  lines.push(`Expected: ${formatMinutes(t.elapsed.typical)} elapsed (best ${formatMinutes(t.elapsed.min)}, worst ${formatMinutes(t.elapsed.max)}), ${t.workingDays.typical} working days`)
+  lines.push(`Effort: ${formatMinutes(t.attention)} of people's attention, ${formatMinutes(t.machine)} machine time, ${formatMinutes(t.ai)} AI time; ${t.gates} approvals`)
+  lines.push(`Estimates are planning figures in working minutes (a day is ${WORKING_DAY_MINUTES}); conversion assumes ${THROUGHPUT.convert[1].toLocaleString('en-US')} rows a minute.`)
+  lines.push('')
+  const critical = new Set(plan.criticalPath)
+  plan.phases.forEach((phase, index) => {
+    const inPhase = plan.steps.filter((item) => item.phase === phase.id)
+    if (!inPhase.length) return
+    const start = Math.min(...inPhase.map((item) => plan.schedule[item.id].start))
+    const end = Math.max(...inPhase.map((item) => plan.schedule[item.id].end))
+    lines.push(`${index + 1}. ${phase.title}  [${formatMinutes(start)} to ${formatMinutes(end)}]`)
+    if (!detail) return
+    for (const item of inPhase) {
+      const mark = item.support === 'gap' ? ' !' : critical.has(item.id) ? ' *' : '  '
+      lines.push(`  ${mark} ${item.title}`)
+      lines.push(`       ${OWNER_LABEL[item.owner]}${item.gate ? ', approval' : ''} | ${formatMinutes(item.minutes.typical)} (${formatMinutes(item.minutes.min)} to ${formatMinutes(item.minutes.max)}) | ${item.tool || ''}`)
+      if (item.how) lines.push(`       ${item.how}`)
+      if (item.gap) lines.push(`       GAP: ${item.gap}`)
+    }
+  })
+  lines.push('')
+  lines.push('* on the critical path   ! a step with no working tool yet')
+  return lines.join('\n')
+}

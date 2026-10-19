@@ -1,0 +1,16 @@
+{
+  "name": "@highered/customer-onboarding",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AI-assisted new-customer setup: a timed plan from git deploy to go-live, entity templates, data conversion, and the AI intake and mapping proposals that people approve.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false,
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  }
+}

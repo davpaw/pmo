@@ -1,0 +1,16 @@
+export { API_FEEDS, ENTITIES, convertRows, entityNames, templateCsv } from './templates.js'
+export {
+  ONBOARDING_DEFAULTS, THROUGHPUT, WORKING_DAY_MINUTES, buildOnboardingPlan, formatMinutes, normalizeProfile, renderPlanText, schedulePlan, validatePlan,
+} from './plan.js'
+export { MIN_MAPPING_CONFIDENCE, approveMappings, buildMappingRequest, buildProfileRequest, proposeProfile, suggestHeaderMappings } from './intake.js'
+
+export const customerOnboardingPackage = {
+  name: '@highered/customer-onboarding',
+  scope: 'shared',
+  title: 'Customer onboarding',
+  approach: {
+    plan: 'phases-steps-owner-time-and-tool-with-best-typical-worst-estimates-and-honest-gaps',
+    ai: 'proposes-a-profile-and-column-mappings-from-names-only-a-person-approves',
+    data: 'templates-and-deterministic-header-resolution-with-rejects-that-carry-no-values',
+  },
+}
