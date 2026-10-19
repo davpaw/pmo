@@ -10,7 +10,11 @@ import { normalizeHeader, resolveHeaders } from '../../file-ingestion-manager/sr
  * (student_id, term_code, program_code, status, amount), so a file from a
  * provider that says "Student ID" or "Term" still maps without a hand edit.
  */
-const col = (id, type = 'string', required = false) => ({ id, type, required })
+// `oneOf` limits a column to a list of words (compared without regard to case, kept in lower case);
+// `min` is the lowest number allowed.
+const col = (id, type = 'string', required = false, limits = {}) => ({ id, type, required, ...limits })
+
+export const CHARGE_KINDS = Object.freeze(['charge', 'payment', 'aid', 'credit'])
 
 export const ENTITIES = Object.freeze({
   terms: { wave: 1, key: ['term_code'], via: 'csv', title: 'Academic terms', columns: [col('term_code', 'string', true), col('name', 'string', true), col('start_date', 'date', true), col('end_date', 'date', true)] },
@@ -38,6 +42,18 @@ export const ENTITIES = Object.freeze({
     wave: 4, key: ['student_id', 'term_code', 'award_type'], via: 'csv', title: 'Financial aid awards',
     columns: [col('student_id', 'string', true), col('term_code', 'string', true), col('award_type', 'string', true), col('amount', 'number', true), col('status', 'string', true)],
   },
+  grades: {
+    wave: 4, key: ['student_id', 'term_code', 'course_code'], via: 'csv', title: 'Grades (academic history)',
+    // `points` is the quality points for the grade; when a file leaves it blank the records module applies the
+    // standard 4.0 letter scale, and a grade that scale does not cover is shown but not counted in the average.
+    columns: [col('student_id', 'string', true), col('term_code', 'string', true), col('course_code', 'string', true), col('credits', 'number', true, { min: 0 }), col('grade', 'string', true), col('points', 'number', false, { min: 0 })],
+  },
+  charges: {
+    wave: 4, key: ['ledger_id'], via: 'csv', title: 'Student account charges and payments',
+    // `amount` is in currency units (dollars, cents allowed) and never negative: a charge adds to what is owed,
+    // and a payment, aid or credit takes away from it, so the direction comes from `kind`.
+    columns: [col('ledger_id', 'string', true), col('student_id', 'string', true), col('term_code', 'string', true), col('kind', 'string', true, { oneOf: CHARGE_KINDS }), col('category'), col('description'), col('amount', 'number', true, { min: 0 }), col('posted_date', 'date', true)],
+  },
 })
 
 /** Feeds that arrive as API envelopes rather than files. Contract: src/contracts/dining-imports.js. */
@@ -53,6 +69,8 @@ export const REFERENCES = Object.freeze({
   students: [ref('program_code', 'programs'), ref('term_code', 'terms')],
   enrollments: [ref('student_id', 'students'), ref('term_code', 'terms'), ref('course_code', 'courses')],
   aid_awards: [ref('student_id', 'students'), ref('term_code', 'terms')],
+  grades: [ref('student_id', 'students'), ref('term_code', 'terms'), ref('course_code', 'courses')],
+  charges: [ref('student_id', 'students'), ref('term_code', 'terms')],
 })
 
 export const entityNames = () => Object.keys(ENTITIES)
@@ -73,6 +91,7 @@ const CHECKS = Object.freeze({
   string: () => true,
 })
 const ERROR_FOR = Object.freeze({ date: 'bad_date', number: 'bad_number', email: 'bad_email' })
+const outOfRange = (column, raw) => (column.min !== undefined && Number(raw) < column.min) || (column.oneOf && !column.oneOf.includes(raw.toLowerCase()))
 
 /**
  * Convert source rows to the entity's shape. Headers resolve deterministically first (the ingestion
@@ -114,7 +133,8 @@ export const convertRows = ({ entity, rows = [], headers, approvedMappings = {},
       const raw = mapping[column.id] ? String(row[mapping[column.id]] ?? '').trim() : ''
       if (!raw) { if (column.required) errors.push({ column: column.id, code: 'required' }); continue }
       if (!CHECKS[column.type](raw)) { errors.push({ column: column.id, code: ERROR_FOR[column.type] }); continue }
-      record[column.id] = column.type === 'number' ? Number(raw) : raw
+      if (outOfRange(column, raw)) { errors.push({ column: column.id, code: column.oneOf ? 'bad_value' : 'out_of_range' }); continue }
+      record[column.id] = column.type === 'number' ? Number(raw) : column.oneOf ? raw.toLowerCase() : raw
     }
     if (!errors.length) {
       const key = definition.key.map((id) => record[id]).join('\u0000')

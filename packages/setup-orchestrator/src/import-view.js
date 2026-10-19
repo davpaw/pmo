@@ -1,7 +1,7 @@
 import { html } from '@highered/shared-ui'
 
 const KIND_LABEL = Object.freeze({
-  required: 'a required value is empty', bad_date: 'not a valid date', bad_number: 'not a number', bad_email: 'not an email address',
+  required: 'a required value is empty', bad_date: 'not a valid date', bad_number: 'not a number', bad_email: 'not an email address', bad_value: 'not one of the allowed words', out_of_range: 'below the lowest value allowed',
   duplicate_key: 'the same record appears twice',
   already_staged: 'this record is already waiting in another file',
 })

@@ -36,7 +36,7 @@ export const normalizeProfile = (input = {}) => {
   const entities = pick(input.entities, entityNames(), 'entity') ?? [...ONBOARDING_DEFAULTS.entities]
   const feeds = pick(input.feeds, Object.keys(API_FEEDS), 'feed') ?? [...ONBOARDING_DEFAULTS.feeds]
   const courses = Math.max(50, Math.min(30000, Math.round(students * 0.2)))
-  const derived = { terms: 12, programs: 100, courses, sections: courses * 3, staff: Math.round(students * 0.1), students, enrollments: students * 8, aid_awards: Math.round(students * 0.6) }
+  const derived = { terms: 12, programs: 100, courses, sections: courses * 3, staff: Math.round(students * 0.1), students, enrollments: students * 8, aid_awards: Math.round(students * 0.6), grades: students * 24, charges: students * 6 }
   const rows = Object.fromEntries(entities.map((name) => [name, count(input.rows?.[name], derived[name], 5_000_000) || derived[name]]))
   return {
     institutionName: String(input.institutionName ?? '').replace(/[<>\u0000-\u001f]/g, ' ').trim().slice(0, 120),
