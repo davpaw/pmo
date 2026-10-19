@@ -73,7 +73,8 @@ export const createPlatformApi = ({
   authenticator,
   seedPolicies = [],
   workUnits = GW_MCP_WORK_UNIT_REGISTRY,
-  /** Domain read handlers keyed by work-unit id: ({ actor, subject, query, unit }) => data */
+  /** Domain read handlers keyed by work-unit id: ({ actor, subject, query, unit }) => data.
+   *  A handler may instead be `{ roles, run }`: only those roles may call it, for reads that are not about the caller. */
   readHandlers = {},
   /** Server-side source of facts for policy checks. Request bodies are never a source of facts. */
   factsProvider = () => ({}),
@@ -212,7 +213,7 @@ export const createPlatformApi = ({
   route('GET', '/v1/platform/work-units', anyone, () => respond(200, {
     workUnits: workUnits.map((unit) => ({
       id: unit.id, workspaceId: unit.workspaceId, label: unit.label, effect: unit.effect, method: unit.api.method, path: unit.api.path,
-      implemented: unit.effect === 'propose' || typeof readHandlers[unit.id] === 'function',
+      implemented: unit.effect === 'propose' || typeof (readHandlers[unit.id]?.run || readHandlers[unit.id]) === 'function',
     })),
   }))
 
@@ -320,9 +321,12 @@ export const createPlatformApi = ({
       route(method, path, anyone, async (context) => {
         const gate = gatewayCheck(context.actor, unit, context.channel)
         if (!gate.allowed) return failure(403, gate.code, gate.reason)
+        const entry = readHandlers[unit.id]
+        // A role-restricted read is refused before anything is resolved or logged about another person.
+        if (Array.isArray(entry?.roles) && !hasRole(context.actor, ...entry.roles)) return failure(403, 'ROLE_REQUIRED', 'Your role does not permit this.')
         const resolved = resolveSubject(context.actor, context.query.subject, unit, context.query.accessReason)
         if (resolved.response) return resolved.response
-        const handler = readHandlers[unit.id]
+        const handler = typeof entry === 'function' ? entry : entry?.run
         if (typeof handler !== 'function') return failure(501, 'NOT_IMPLEMENTED', `${unit.label} is planned; no service provides this data yet.`, { workUnitId: unit.id })
         return respond(200, { workUnitId: unit.id, data: await handler({ actor: context.actor, subject: resolved.subject, query: context.query, unit }) })
       })

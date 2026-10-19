@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createRecruitingService } from './index.js'
+import { createRecruitingReadHandlers, createRecruitingService } from './index.js'
 
 const service = createRecruitingService()
 
@@ -26,4 +26,13 @@ test('duplicates are reported and excluded from every audience', () => {
     assert.equal(audience.matched, audience.size + audience.excludedDuplicates + audience.excludedNoConsent)
   }
   assert.equal(service.audience('CMP-0'), null)
+})
+
+test('read handlers: cohorts are counts without prospect ids, profiles are staff-only', () => {
+  const handlers = createRecruitingReadHandlers()
+  assert.ok(!handlers['highered.recruiting.cohort'].roles.includes('student'))
+  const cohort = handlers['highered.recruiting.cohort'].run({ query: { campaignId: 'CMP-2' } })
+  assert.equal('prospectIds' in cohort, false)
+  assert.equal(handlers['highered.recruiting.cohort'].run({ query: { campaignId: 'CMP-404' } }).found, false)
+  assert.equal(handlers['highered.recruiting.prospect-profile'].run({ query: { prospectId: 'P-404' } }).found, false)
 })

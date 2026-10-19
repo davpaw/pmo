@@ -23,6 +23,7 @@
     "validate:gw-mcp-work-units": "node scripts/validate-gw-mcp-work-units.mjs",
     "validate:agent-registry": "node scripts/validate-agent-registry.mjs",
     "validate:workspace-studios": "node scripts/validate-workspace-studios.mjs",
+    "validate:module-designs": "node scripts/validate-module-designs.mjs",
     "build:all": "npm run build --workspaces --if-present",
     "dev:student-portal": "npm --workspace @highered/student-portal run dev",
     "build:student-portal": "npm --workspace @highered/student-portal run build",

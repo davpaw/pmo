@@ -22,3 +22,25 @@ export const createEnrollmentService = (dataset = defaultDataset()) => {
     },
   })
 }
+
+const ENROLLMENT_ROLES = ['enrollment-manager', 'admissions-director', 'institution-admin']
+const offerFor = (service, subject) => {
+  const app = service.tables.applications.find((item) => item.prospectId === subject || item.id === subject)
+  const offer = app ? service.tables.offers.find((item) => item.applicationId === app.id) : null
+  return { app, offer }
+}
+
+/** An admitted student reaches only their own offer; scenarios are staff-only aggregates. */
+export const createEnrollmentReadHandlers = (service = createEnrollmentService()) => Object.freeze({
+  'highered.enrollment.offer': ({ subject }) => {
+    const { offer } = offerFor(service, subject)
+    if (!offer) return { found: false, message: 'No offer is on file for this person.' }
+    return { found: true, status: offer.status, depositCents: offer.depositCents, aidOfferCents: offer.aidOfferCents, deadline: offer.deadline }
+  },
+  'highered.enrollment.matriculation': ({ subject }) => {
+    const { offer } = offerFor(service, subject)
+    if (!offer) return { found: false, message: 'No offer is on file for this person.' }
+    return { found: true, offerStatus: offer.status, nextStep: offer.status === 'open' ? `Accept your offer by ${offer.deadline}.` : offer.status === 'accepted' ? 'Your offer is accepted; complete your onboarding tasks.' : 'This offer was declined.' }
+  },
+  'highered.enrollment.yield-scenario': { roles: ENROLLMENT_ROLES, run: () => service.scenarios() },
+})

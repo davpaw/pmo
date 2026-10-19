@@ -14,6 +14,10 @@ import {
   createPlatformApi, createPlatformServer, createPlatformStorage, createTokenAuthenticator, issueToken,
 } from '../packages/platform-server/src/index.js'
 import { PROGRAM_CHANGE_POLICIES } from '../packages/agent-runtime/src/index.js'
+import { FRONT_DOOR_POLICIES } from '../src/contracts/front-door-policies.js'
+import { createAdmissionsReadHandlers } from '../packages/admissions/src/index.js'
+import { createRecruitingReadHandlers } from '../packages/recruiting/src/index.js'
+import { createEnrollmentReadHandlers } from '../packages/enrollment/src/index.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dataDir = path.resolve(process.env.PLATFORM_DATA_DIR || path.join(root, '.data', 'platform'))
@@ -32,6 +36,10 @@ const actors = [
   { id: 'author-demo', roles: ['policy-author'] },
   { id: 'reviewer-1', roles: ['policy-reviewer'] },
   { id: 'reviewer-2', roles: ['policy-reviewer'] },
+  { id: 'reader-demo', roles: ['admissions-reader'] },
+  { id: 'director-demo', roles: ['admissions-director'] },
+  { id: 'recruiter-demo', roles: ['recruiter'] },
+  { id: 'yield-demo', roles: ['enrollment-manager'] },
 ]
 const issued = actors.map((actor) => ({ actor, ...issueToken({ ...actor, expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString() }) }))
 
@@ -39,7 +47,12 @@ const storage = createPlatformStorage({ root: dataDir })
 const api = createPlatformApi({
   storage,
   authenticator: createTokenAuthenticator({ entries: issued.map((item) => item.entry) }),
-  seedPolicies: PROGRAM_CHANGE_POLICIES,
+  seedPolicies: [...PROGRAM_CHANGE_POLICIES, ...FRONT_DOOR_POLICIES],
+  readHandlers: {
+    ...createAdmissionsReadHandlers(),
+    ...createRecruitingReadHandlers(),
+    ...createEnrollmentReadHandlers(),
+  },
   onError: (error, requestId) => console.error(`[${requestId}] ${error?.name || "Error"} (details withheld from logs; see the ledger and request id)`),
 })
 const server = createPlatformServer({ api, allowedOrigins: origins })

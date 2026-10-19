@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createEnrollmentService } from './index.js'
+import { createEnrollmentReadHandlers, createEnrollmentService } from './index.js'
 
 const service = createEnrollmentService()
 
@@ -21,4 +21,11 @@ test('scenario B never projects fewer matriculants than scenario A', () => {
   const scenarios = service.scenarios()
   assert.ok(scenarios.scenarioB >= scenarios.scenarioA)
   assert.ok(scenarios.assumptions.baseline > 0 && scenarios.assumptions.baseline < 1)
+})
+
+test('read handlers: offers are per person and yield scenarios are staff-only', () => {
+  const handlers = createEnrollmentReadHandlers()
+  assert.equal(handlers['highered.enrollment.offer']({ subject: 'nobody' }).found, false)
+  assert.ok(!handlers['highered.enrollment.yield-scenario'].roles.includes('student'))
+  assert.ok(handlers['highered.enrollment.yield-scenario'].run().assumptions)
 })

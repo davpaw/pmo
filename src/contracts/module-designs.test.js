@@ -1,0 +1,42 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { MODULE_DESIGNS, validateModuleDesigns, approverRolesFor } from './module-designs.js'
+import { FRONT_DOOR_POLICIES, FRONT_DOOR_POLICY_IDS, validateFrontDoorPolicies } from './front-door-policies.js'
+import { GW_MCP_DOMAIN_MODULES } from './gw-mcp-work-units.js'
+
+test('every module has a design card and the registries agree', () => {
+  assert.deepEqual(validateModuleDesigns(), [])
+  assert.deepEqual(validateFrontDoorPolicies(), [])
+  assert.equal(MODULE_DESIGNS.length, GW_MCP_DOMAIN_MODULES.length)
+})
+
+test('the front door is fully designed and the rest are outlined', () => {
+  const designed = MODULE_DESIGNS.filter((card) => card.depth === 'designed').map((card) => card.moduleId).sort()
+  assert.deepEqual(designed, ['admissions', 'enrollment', 'recruiting'])
+})
+
+test('an inbox item names the roles its policy requires', () => {
+  assert.deepEqual(approverRolesFor('highered.enrollment.offer-strategy').sort(), ['enrollment-manager', 'financial_aid_reviewer'])
+  assert.equal(FRONT_DOOR_POLICY_IDS.length, FRONT_DOOR_POLICIES.length)
+})
+
+test('a card that cites an unknown policy is rejected', () => {
+  const designs = structuredClone(MODULE_DESIGNS)
+  designs.find((card) => card.moduleId === 'admissions').proposals[0].policyIds = ['front-door.does-not-exist']
+  assert.ok(validateModuleDesigns({ designs }).some((message) => /unknown policy/.test(message)))
+})
+
+test('an inbox item shown to the wrong role is rejected', () => {
+  const designs = structuredClone(MODULE_DESIGNS)
+  const item = designs.find((card) => card.moduleId === 'admissions').inbox.find((entry) => entry.kind === 'decision')
+  item.actsAs = ['admissions-reader']
+  assert.ok(validateModuleDesigns({ designs }).some((message) => /policy needs/.test(message)))
+})
+
+test('a card that cites a missing studio, widget or pilot is rejected', () => {
+  const designs = structuredClone(MODULE_DESIGNS)
+  const found = validateModuleDesigns({ designs, knownStudios: [], knownWidgets: [], knownPilots: [] })
+  assert.ok(found.some((message) => /unknown studio/.test(message)))
+  assert.ok(found.some((message) => /unknown widget/.test(message)))
+  assert.ok(found.some((message) => /unknown pilot/.test(message)))
+})

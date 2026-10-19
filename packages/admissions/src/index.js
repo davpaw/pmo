@@ -25,3 +25,43 @@ export const createAdmissionsService = (dataset = defaultDataset()) => {
     },
   })
 }
+
+const QUEUE_ROLES = ['admissions-reader', 'admissions-director', 'institution-admin']
+const QUEUE_ROW_LIMIT = 50
+const findFor = (applications, subject) => applications.find((app) => app.prospectId === subject || app.id === subject) || null
+
+/**
+ * Read handlers for the platform API, keyed by work-unit id. An applicant reaches
+ * only their own file (the platform resolves `subject`); the queue is staff-only and
+ * carries no applicant names.
+ */
+export const createAdmissionsReadHandlers = (service = createAdmissionsService()) => {
+  const { applications, decisions } = service.tables
+  return Object.freeze({
+    'highered.admissions.application-status': ({ subject }) => {
+      const app = findFor(applications, subject)
+      if (!app) return { found: false, message: 'No application is on file for this person.' }
+      const decision = decisions.find((item) => item.applicationId === app.id)
+      return {
+        found: true, applicationId: app.id, term: app.term, intendedMajor: app.intendedMajor, stage: app.stage, submittedAt: app.submittedAt,
+        missing: [...app.missing], decision: decision ? { outcome: decision.outcome, decidedAt: decision.decidedAt } : null,
+        nextStep: app.missing.length ? `Upload your ${app.missing.join(' and ')}.` : decision ? 'Your decision is recorded.' : 'Your file is complete and waiting for review.',
+      }
+    },
+    'highered.admissions.requirements': ({ subject }) => {
+      const app = findFor(applications, subject)
+      const requiredDocuments = Object.keys((app || applications[0])?.documents || {})
+      return { term: (app || applications[0])?.term || null, requiredDocuments, received: app ? requiredDocuments.filter((doc) => app.documents[doc]) : [], missing: app ? [...app.missing] : [] }
+    },
+    'highered.admissions.queue': {
+      roles: QUEUE_ROLES,
+      run: ({ query = {} }) => {
+        const stages = {}
+        for (const app of applications) stages[app.stage] = (stages[app.stage] || 0) + 1
+        const stage = typeof query.stage === 'string' && query.stage ? query.stage : 'decision-ready'
+        const rows = service.queue({ stage })
+        return { stages, stage, total: rows.length, rows: rows.slice(0, QUEUE_ROW_LIMIT), readerLoad: service.readerLoad(), missingDocuments: service.missingDocuments().length }
+      },
+    },
+  })
+}

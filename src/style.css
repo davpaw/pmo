@@ -8566,3 +8566,72 @@ button.module-mockup-table-row:hover { background: var(--panel); }
 @media (max-width: 640px) {
   .ix-actions > * { flex: 1 1 auto; }
 }
+
+/* Module design card shown above each workspace studio. Tokens only. */
+.module-design {
+  display: grid;
+  gap: 14px;
+  border-top: 3px solid var(--accent);
+}
+
+.module-design .section-heading p:last-child {
+  margin: 4px 0 0;
+  max-width: 60ch;
+  color: var(--text-soft);
+}
+
+.module-design-live {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-elevated));
+  color: var(--text-soft);
+}
+
+.module-design-live > div {
+  display: grid;
+  min-width: 120px;
+}
+
+.module-design-live strong {
+  color: var(--accent-strong);
+  font-size: 1.4rem;
+}
+
+.module-design-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.module-design-grid section {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+}
+
+.module-design-grid .module-design-wide {
+  grid-column: 1 / -1;
+}
+
+.module-design h5 {
+  margin: 0 0 6px;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-soft);
+}
+
+.module-design ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.module-design small {
+  color: var(--text-soft);
+}

@@ -27,3 +27,32 @@ export const createRecruitingService = (dataset = defaultDataset()) => {
     },
   })
 }
+
+const RECRUITING_ROLES = ['recruiter', 'enrollment-manager', 'institution-admin']
+
+/** Recruiting reads are staff-only. A cohort is a count, and a prospect row has no name or school. */
+export const createRecruitingReadHandlers = (service = createRecruitingService()) => Object.freeze({
+  'highered.recruiting.prospect-profile': {
+    roles: RECRUITING_ROLES,
+    run: ({ query = {} }) => {
+      const prospect = service.tables.prospects.find((item) => item.id === query.prospectId)
+      if (!prospect) return { found: false, message: 'No prospect with that id.' }
+      return { found: true, prospect: { id: prospect.id, territory: prospect.territory, source: prospect.source, intendedMajor: prospect.intendedMajor, stage: prospect.stage, duplicateOf: prospect.duplicateOf, consent: { ...prospect.consent } } }
+    },
+  },
+  'highered.recruiting.cohort': {
+    roles: RECRUITING_ROLES,
+    run: ({ query = {} }) => {
+      if (query.campaignId) {
+        const audience = service.audience(query.campaignId)
+        if (!audience) return { found: false, message: 'No campaign with that id.' }
+        const { prospectIds, ...counts } = audience
+        return { found: true, ...counts }
+      }
+      const rows = service.prospects({ territory: query.territory, source: query.source, major: query.major })
+      const byStage = {}
+      for (const row of rows) byStage[row.stage] = (byStage[row.stage] || 0) + 1
+      return { found: true, size: rows.length, byStage }
+    },
+  },
+})

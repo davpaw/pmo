@@ -1,6 +1,7 @@
 /** First-pass workspace studios generated from the GW-MCP work-unit registry. */
 import { GW_MCP_DOMAIN_MODULES, GW_MCP_WORK_UNIT_REGISTRY } from './contracts/gw-mcp-work-units.js'
 import { DEMO_REVIEWER, decideDemoProposal, getDemoAuditSummary, getDemoProposal, listDemoProposals, prepareDemoProposal } from './demo-proposals.js'
+import { bindModuleDesign, renderModuleDesign } from './module-design-panel.js'
 
 const STORAGE_KEY = 'highered-workspace-studio-v2'
 const SCREEN_IDS = ['ask', 'work', 'setup', 'record']
@@ -93,10 +94,11 @@ export const renderModuleScreenMockups = ({ item, user, escapeHtml }) => {
   const units = getWorkspaceWorkUnits(item.id)
   const args = { item, user, state, units, escapeHtml }
   const body = state.screen === 'work' ? renderWork(args) : state.screen === 'setup' ? renderSetup(args) : state.screen === 'record' ? renderRecord(args) : renderAsk(args)
-  return `<section class="panel module-screen-mockups workspace-studio" data-module-mockup="${escapeHtml(item.id)}"><div class="section-heading"><div><p class="eyebrow">GW-MCP workspace studio</p><h3>${escapeHtml(item.label)} · first UI</h3><p>Generated from ${units.length} registered units of work. Questions, controls, and API routing stay on the same governed contract.</p></div></div><div class="module-mockup-tabs" role="tablist" aria-label="${escapeHtml(item.label)} workspace studio">${getModuleScreenDefinitions(item).map((screen) => `<button type="button" role="tab" data-module-mockup-screen="${screen.id}" aria-selected="${screen.id === state.screen ? 'true' : 'false'}" class="${screen.id === state.screen ? 'is-active' : ''}"><strong>${escapeHtml(screen.label)}</strong><small>${escapeHtml(screen.description)}</small></button>`).join('')}</div><div class="module-mockup-window" role="tabpanel">${body}</div></section>`
+  return `${renderModuleDesign({ item, escapeHtml })}<section class="panel module-screen-mockups workspace-studio" data-module-mockup="${escapeHtml(item.id)}"><div class="section-heading"><div><p class="eyebrow">GW-MCP workspace studio</p><h3>${escapeHtml(item.label)} · first UI</h3><p>Generated from ${units.length} registered units of work. Questions, controls, and API routing stay on the same governed contract.</p></div></div><div class="module-mockup-tabs" role="tablist" aria-label="${escapeHtml(item.label)} workspace studio">${getModuleScreenDefinitions(item).map((screen) => `<button type="button" role="tab" data-module-mockup-screen="${screen.id}" aria-selected="${screen.id === state.screen ? 'true' : 'false'}" class="${screen.id === state.screen ? 'is-active' : ''}"><strong>${escapeHtml(screen.label)}</strong><small>${escapeHtml(screen.description)}</small></button>`).join('')}</div><div class="module-mockup-window" role="tabpanel">${body}</div></section>`
 }
 
 export const bindModuleScreenMockups = (renderApp) => {
+  bindModuleDesign()
   document.querySelectorAll('[data-module-mockup]').forEach((studio) => {
     const moduleId = studio.dataset.moduleMockup
     studio.querySelectorAll('[data-module-mockup-screen]').forEach((button) => button.addEventListener('click', () => { updateState(moduleId, { screen: button.dataset.moduleMockupScreen }); renderApp() }))

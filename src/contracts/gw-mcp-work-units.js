@@ -102,18 +102,23 @@ const units = [
   work('admissions', 'document-submission', 'propose', 'Submit or replace application evidence', ['Upload my transcript', 'Replace my recommendation letter']),
   work('admissions', 'interview', 'propose', 'Schedule an admissions interview', ['Schedule my interview', 'Move my admissions appointment']),
   work('admissions', 'decision-appeal', 'propose', 'Request decision review', ['Can I appeal this decision?', 'Ask for a review of my application']),
+  work('admissions', 'queue', 'read', 'Review the admissions decision queue', ['Which files are ready for a decision?', 'Which applications are missing documents?']),
+  work('admissions', 'decision', 'propose', 'Recommend an admissions decision', ['Recommend admit for this file', 'Recommend the waitlist for this applicant']),
 
   work('recruiting', 'prospect-profile', 'read', 'Review a prospect profile', ['Show this prospect’s interests', 'What interactions has this recruit had?']),
   work('recruiting', 'cohort', 'read', 'Build or inspect a recruiting cohort', ['How many prospects are in this campaign?', 'Show high-fit prospects in Ohio']),
   work('recruiting', 'campaign', 'propose', 'Create or revise a recruiting campaign', ['Create a spring nursing campaign', 'Change the campaign audience']),
   work('recruiting', 'outreach', 'propose', 'Draft governed prospect outreach', ['Send a campus-tour invitation', 'Draft a follow-up message']),
   work('recruiting', 'event-registration', 'propose', 'Register or cancel a recruiting event', ['Register me for the open house', 'Cancel my campus visit']),
+  work('recruiting', 'duplicate-resolution', 'propose', 'Resolve duplicate prospect records', ['Merge these two prospect records', 'Show prospects flagged as duplicates']),
 
   work('enrollment', 'offer', 'read', 'Review an enrollment offer', ['Show my offer details', 'When does my offer expire?']),
   work('enrollment', 'acceptance', 'propose', 'Accept or decline an offer', ['Accept my offer', 'Decline admission']),
   work('enrollment', 'deposit', 'propose', 'Prepare an enrollment deposit', ['Pay my enrollment deposit', 'Check whether my deposit was received']),
   work('enrollment', 'matriculation', 'read', 'Check matriculation readiness', ['What do I need before I can enroll?', 'Is my onboarding complete?']),
   work('enrollment', 'onboarding-task', 'propose', 'Complete an onboarding task', ['Confirm my contact information', 'Request help with orientation']),
+  work('enrollment', 'yield-scenario', 'read', 'Compare enrollment yield scenarios', ['What happens to yield if we add aid?', 'How many seats are still open?']),
+  work('enrollment', 'offer-strategy', 'propose', 'Propose an offer or aid-lift strategy', ['Add aid for admitted students without a deposit', 'Extend the offer deadline']),
 
   work('registration', 'schedule', 'read', 'View an eligible schedule', ['Show my schedule', 'What classes fit my work hours?']),
   work('registration', 'course-search', 'read', 'Find eligible class sections', ['Find an open calculus class', 'Which labs fit on Tuesday?']),
