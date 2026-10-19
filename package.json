@@ -27,6 +27,8 @@
     "validate:workspace-studios": "node scripts/validate-workspace-studios.mjs",
     "validate:module-designs": "node scripts/validate-module-designs.mjs",
     "validate:module-attachment": "node scripts/validate-module-attachment.mjs",
+    "integrity:update": "node scripts/package-integrity.mjs update",
+    "integrity:verify": "node scripts/package-integrity.mjs verify",
     "build:all": "npm run build --workspaces --if-present",
     "dev:student-portal": "npm --workspace @highered/student-portal run dev",
     "build:student-portal": "npm --workspace @highered/student-portal run build",
