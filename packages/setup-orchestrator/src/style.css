@@ -26,6 +26,8 @@ h1, h2 { font-family: var(--font-heading); }
 .decision-card label.check { display: flex; align-items: center; gap: var(--space-2); }
 .decision-card label.check input { width: auto; min-height: auto; }
 .plan-summary { display: grid; gap: var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-1); padding: var(--space-3); }
+.plan-table { width: 100%; border-collapse: collapse; font-size: var(--size-sm); }
+.plan-table th, .plan-table td { text-align: left; padding: var(--space-2); border-bottom: 1px solid var(--border); }
 .plan-phase { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-1); }
 .plan-phase summary { display: flex; justify-content: space-between; gap: var(--space-3); min-height: var(--tap-min); align-items: center; padding: 0 var(--space-3); cursor: pointer; font-weight: var(--weight-semibold); }
 .plan-steps { list-style: none; margin: 0; padding: 0 var(--space-3) var(--space-3); display: grid; gap: var(--space-2); }

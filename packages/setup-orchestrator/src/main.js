@@ -5,6 +5,7 @@ import { catalogSetupAdapter, getNextSetupPrompt } from './catalog-adapter.js'
 import { schedulerSetupAdapter } from './scheduler-adapter.js'
 import { createBrowserInstallationRegistry } from './installation-registry.js'
 import { readPlanInputs, renderPlanView } from './plan-view.js'
+import { createImportScreen } from './import-screen.js'
 import {
   activateSetupRun,
   answerSetupPrompt,
@@ -30,8 +31,13 @@ const readinessLabel = () => run.state.replaceAll('_', ' ')
 
 let planInputs = {}
 
+const importScreen = createImportScreen({
+  app,
+  nav: html`<nav class="setup-nav"><a href="#">Catalog setup</a> · <a href="#plan">New customer plan</a></nav>`,
+})
+
 const renderPlan = () => {
-  app.innerHTML = toHtml(html`<nav class="setup-nav"><a href="#">Catalog setup</a></nav>${renderPlanView(planInputs)}`)
+  app.innerHTML = toHtml(html`<nav class="setup-nav"><a href="#">Catalog setup</a> · <a href="#import">Load data</a></nav>${renderPlanView(planInputs)}`)
   document.querySelector('[data-action="plan-inputs"]')?.addEventListener('submit', (event) => {
     event.preventDefault()
     planInputs = readPlanInputs(event.currentTarget)
@@ -41,12 +47,13 @@ const renderPlan = () => {
 
 const render = () => {
   if (location.hash === '#plan') return renderPlan()
+  if (location.hash === '#import') return importScreen.render()
   const adapters = [catalogSetupAdapter, schedulerSetupAdapter]
   const prompt = getNextSetupPrompt(run, adapters)
   const catalogReadiness = run.moduleReadiness.catalog
   const selectedModuleLabels = run.selectedModules.map((moduleId) => adapters.find((adapter) => adapter.id === moduleId)?.title || moduleId).join(' + ')
   app.innerHTML = toHtml(html`
-    <nav class="setup-nav"><a href="#plan">New customer plan</a></nav>
+    <nav class="setup-nav"><a href="#plan">New customer plan</a> · <a href="#import">Load data</a></nav>
     <section class="setup-shell">
       <header>
         <p class="eyebrow">Institution setup</p>

@@ -2,6 +2,7 @@ import { STUDENT_LIFECYCLE_STATE_MODEL } from '../../../src/contracts/student-li
 
 export * from './continuing-education-registration.js'
 export * from './service.js'
+export * from './published.js'
 
 export const studentRegistrationModule = {
   name: '@highered/student-registration',

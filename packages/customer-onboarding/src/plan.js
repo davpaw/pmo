@@ -134,9 +134,8 @@ export const buildOnboardingPlan = (input = {}) => {
   // ---- identity ----
   add(
     step('identity.idp', 'identity', "Connect the college's sign-in", 'customer', [60, 120, 480], {
-      attention: 60, dependsOn: ['deploy.clone'], tool: 'platform-server', support: 'gap',
-      gap: 'The platform authenticates bearer tokens it issues; scripts/serve-platform.mjs prints development tokens. An adapter for the college identity provider is not built.',
-      how: 'map college identities to platform actors; tokens from the college provider',
+      attention: 60, dependsOn: ['deploy.clone'], tool: 'platform-server', support: 'ready',
+      how: 'the college registers the platform as an OpenID Connect application and lists which of its groups map to which roles; set PLATFORM_OIDC_ISSUER, _AUDIENCE, _JWKS_URI and _ROLE_MAP_FILE. Development tokens then stop working.',
     }),
     step('identity.roles', 'identity', 'Assign staff to roles', 'human', [30, 60, 120], { attention: 40, dependsOn: ['identity.idp', 'deploy.platform'], tool: 'platform-server', support: 'manual', how: 'PLATFORM_ROLES and the role-to-workspace access table (auth.js)' }),
     step('identity.policy', 'identity', 'Review and publish the starting policies', 'human', [60, 120, 240], {

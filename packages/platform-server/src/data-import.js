@@ -39,9 +39,14 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
   }
   let batches = load()
   const persist = () => storage.setItem(BATCHES_KEY, JSON.stringify(batches))
+  // A published dataset is read from storage once and then held; a read handler asks for it on every request.
+  const held = new Map()
   const dataset = (entity) => {
-    const raw = storage.getItem(datasetKey(entity))
-    return raw ? JSON.parse(raw) : { entity, version: 0, updatedAt: null, rows: {} }
+    if (!held.has(entity)) {
+      const raw = storage.getItem(datasetKey(entity))
+      held.set(entity, raw ? JSON.parse(raw) : { entity, version: 0, updatedAt: null, rows: {} })
+    }
+    return held.get(entity)
   }
 
   const view = (batch, { withRejects = false } = {}) => ({
@@ -126,7 +131,8 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
       }
       if (Object.keys(unresolved).length) throw new ImportError('REFERENCES_UNRESOLVED', 'Some rows refer to records that are not published.', { unresolved })
 
-      const target = dataset(batch.entity)
+      // Work on a copy, so a failed write leaves the held dataset as it was.
+      const target = { ...dataset(batch.entity), rows: { ...dataset(batch.entity).rows } }
       let created = 0
       let updated = 0
       for (const row of batch.accepted) {
@@ -138,6 +144,7 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
       target.version += 1
       target.updatedAt = now()
       storage.setItem(datasetKey(batch.entity), JSON.stringify(target))
+      held.set(batch.entity, target)
       Object.assign(batch, { status: 'published', publishedBy: actor.id, publishedAt: now(), decision: { rationale: why, created, updated, rejectedLeftOut: batch.summary.rejected }, accepted: [] })
       persist()
       record('import.published', actor, batch, { created, updated, rejectedLeftOut: batch.summary.rejected, datasetVersion: target.version })
@@ -176,6 +183,9 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
 
     /** Published rows for a server-side reader (a domain read handler). Never exposed by the import routes. */
     datasetRows: (entity) => (ENTITIES[entity] ? Object.values(dataset(entity).rows) : []),
+
+    /** Changes whenever a published dataset does, so a reader knows when to rebuild what it derived from them. */
+    datasetVersion: (...entities) => entities.map((entity) => (ENTITIES[entity] ? dataset(entity).version : 0)).join('.'),
   }
   return api
 }
