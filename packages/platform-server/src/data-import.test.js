@@ -3,6 +3,7 @@ import path from 'node:path'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHarness } from './test-harness.js'
+import { createImportStore } from './data-import.js'
 
 const TERMS = [{ 'Term Code': 'F26', Name: 'Fall 2026', 'Start Date': '2026-08-24', 'End Date': '2026-12-18' }]
 const PROGRAMS = [{ program_code: 'CS', title: 'Computer Science' }]
@@ -88,7 +89,7 @@ test('later waves wait for what they refer to, and rows that refer to nothing ar
   assert.deepEqual(blocked.body.error.details.publishFirst.sort(), ['programs', 'terms'])
   await load(h, 'terms', TERMS)
   await load(h, 'programs', PROGRAMS)
-  const wrongProgram = (await stage(h, 'admin-1', 'students', [{ ...STUDENT, program_code: 'XX' }])).body.import.id
+  const wrongProgram = (await stage(h, 'admin-1', 'students', [{ ...STUDENT, student_id: 'S2', program_code: 'XX' }])).body.import.id
   const unresolved = await publish(h, 'steward-1', wrongProgram)
   assert.equal(unresolved.body.error.code, 'REFERENCES_UNRESOLVED')
   assert.deepEqual(unresolved.body.error.details.unresolved, { program_code: 1 })
@@ -157,4 +158,41 @@ test('oversized or malformed batches are refused', async () => {
   assert.equal((await stage(h, 'admin-1', 'terms', [{ a: { nested: true } }])).body.error.code, 'IMPORT_INVALID')
   assert.equal((await stage(h, 'admin-1', 'terms', Array.from({ length: 5001 }, () => ({})))).body.error.code, 'IMPORT_INVALID')
   assert.equal((await stage(h, 'admin-1', 'dragons', TERMS)).body.error.code, 'ENTITY_UNKNOWN')
+})
+
+test('a record cannot wait in two files at once, so a file split into parts cannot repeat a record', async () => {
+  const h = createHarness()
+  const first = await stage(h, 'admin-1', 'terms', TERMS)
+  const second = await stage(h, 'admin-1', 'terms', [...TERMS, { ...TERMS[0], 'Term Code': 'S27', Name: 'Spring 2027' }])
+  assert.equal(second.status, 201)
+  assert.deepEqual(second.body.import.summary, { total: 2, accepted: 1, rejected: 1, byError: { already_staged: 1 } })
+  assert.deepEqual(second.body.import.rejected, [{ row: 1, errors: [{ column: 'term_code', code: 'already_staged' }] }])
+  assert.doesNotMatch(JSON.stringify(second.body), /Fall 2026/)
+
+  // A corrected file replaces the old one once the old one is discarded.
+  assert.equal((await h.call('steward-1', 'POST', `/v1/platform/imports/${first.body.import.id}/discard`, { body: { rationale: 'Wrong export.' } })).status, 200)
+  assert.equal((await stage(h, 'admin-1', 'terms', TERMS)).body.import.summary.accepted, 1)
+})
+
+test('what another entity or an already published file holds is not a conflict; a published record is updated and the batch says so', async () => {
+  const h = createHarness()
+  await stage(h, 'admin-1', 'programs', PROGRAMS)
+  assert.equal((await stage(h, 'admin-1', 'terms', TERMS)).body.import.summary.rejected, 0)
+  await load(h, 'courses', COURSES)
+  const again = await stage(h, 'admin-1', 'courses', [{ ...COURSES[0], title: 'Intro, revised' }])
+  assert.equal(again.body.import.summary.rejected, 0)
+  assert.equal(again.body.import.updatesPublished, 1)
+  assert.equal((await stage(h, 'admin-1', 'courses', [{ ...COURSES[0], course_code: 'CS102' }])).body.import.updatesPublished, 0)
+})
+
+test('a failed write while staging leaves nothing behind', async () => {
+  let failing = false
+  const memory = new Map()
+  const storage = { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => { if (failing) throw new Error('disk full'); memory.set(key, value) } }
+  const store = createImportStore({ storage, audit: { append() {} } })
+  failing = true
+  assert.throws(() => store.stage({ actor: { id: 'admin-1' }, entity: 'terms', rows: TERMS }), /disk full/)
+  failing = false
+  assert.equal(store.list().length, 0)
+  assert.equal(store.stage({ actor: { id: 'admin-1' }, entity: 'terms', rows: TERMS }).summary.accepted, 1)
 })

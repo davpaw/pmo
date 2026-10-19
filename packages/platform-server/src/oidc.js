@@ -72,6 +72,7 @@ export const createOidcAuthenticator = ({
     table.set(group, list)
   }
 
+  const refused = (reason) => ({ ok: false, reason })
   let keys = usableKeys(jwks)
   let lastRefresh = 0
   let refreshing = null
@@ -109,15 +110,20 @@ export const createOidcAuthenticator = ({
     return list.filter((item) => typeof item === 'string').slice(0, 200)
   }
 
-  return {
+  const authenticator = {
     refresh,
     setKeys: (next) => { keys = usableKeys(next) },
     keyCount: () => keys.length,
 
-    /** @returns {{ id: string, kind: 'person', roles: string[] } | null} */
-    authenticate(headers = {}) {
+    /**
+     * Why a request was or was not accepted, for the person setting up sign-in. The reason names the
+     * check that failed and never carries a value from the token; the API itself only ever sees
+     * `authenticate`, which gives a refusal no reason.
+     * @returns {{ ok: true, actor: object, groups: number } | { ok: false, reason: string }}
+     */
+    inspect(headers = {}) {
       const match = /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec(String(headers.authorization || ''))
-      if (!match || match[1].length > MAX_TOKEN_CHARS) return null
+      if (!match || match[1].length > MAX_TOKEN_CHARS) return refused('no_bearer')
       const [encodedHeader, encodedClaims, encodedSignature] = match[1].split('.')
       let header
       let claims
@@ -125,16 +131,16 @@ export const createOidcAuthenticator = ({
         header = decode(encodedHeader)
         claims = decode(encodedClaims)
       } catch {
-        return null
+        return refused('malformed')
       }
-      if (!header || typeof header !== 'object' || !claims || typeof claims !== 'object' || Array.isArray(claims)) return null
-      if (typeof header.alg !== 'string' || !Object.hasOwn(ALGORITHMS, header.alg)) return null
+      if (!header || typeof header !== 'object' || !claims || typeof claims !== 'object' || Array.isArray(claims)) return refused('malformed')
+      if (typeof header.alg !== 'string' || !Object.hasOwn(ALGORITHMS, header.alg)) return refused('algorithm')
       const algorithm = ALGORITHMS[header.alg]
 
       const candidates = keys.filter((item) => item.kty === algorithm.kty && (header.kid ? item.kid === header.kid : keys.length === 1))
       if (!candidates.length) {
         refreshSoon()
-        return null
+        return refused('unknown_key')
       }
       const signed = Buffer.from(`${encodedHeader}.${encodedClaims}`)
       const signature = Buffer.from(encodedSignature, 'base64url')
@@ -146,25 +152,29 @@ export const createOidcAuthenticator = ({
           // a malformed signature is a failed one
         }
       }
-      if (!genuine) return null
+      if (!genuine) return refused('bad_signature')
 
       const at = Date.parse(now()) / 1000
       const skew = clockSkewSeconds
-      if (claims.iss !== issuer) return null
+      if (claims.iss !== issuer) return refused('issuer')
       const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud]
-      if (!audiences.includes(audience)) return null
-      if (!Number.isFinite(claims.exp) || claims.exp <= at - skew) return null
-      if (claims.nbf !== undefined && (!Number.isFinite(claims.nbf) || claims.nbf > at + skew)) return null
-      if (claims.iat !== undefined && (!Number.isFinite(claims.iat) || claims.iat > at + skew)) return null
+      if (!audiences.includes(audience)) return refused('audience')
+      if (!Number.isFinite(claims.exp) || claims.exp <= at - skew) return refused('expired')
+      if (claims.nbf !== undefined && (!Number.isFinite(claims.nbf) || claims.nbf > at + skew)) return refused('not_yet_valid')
+      if (claims.iat !== undefined && (!Number.isFinite(claims.iat) || claims.iat > at + skew)) return refused('issued_in_future')
       // A token that lives far longer than a sign-in should is refused, not trusted for its whole life.
-      if (claims.exp - (Number.isFinite(claims.iat) ? claims.iat : at) > maxLifetimeSeconds + skew) return null
-      if (typeof claims.sub !== 'string' || !SUBJECT_PATTERN.test(claims.sub)) return null
+      if (claims.exp - (Number.isFinite(claims.iat) ? claims.iat : at) > maxLifetimeSeconds + skew) return refused('lifetime_too_long')
+      if (typeof claims.sub !== 'string' || !SUBJECT_PATTERN.test(claims.sub)) return refused('subject')
 
-      const roles = [...new Set(groupsOf(claims).flatMap((group) => table.get(group) || []))]
-      if (!roles.length) return null
-      return { id: claims.sub, kind: 'person', roles }
+      const groups = groupsOf(claims)
+      const roles = [...new Set(groups.flatMap((group) => table.get(group) || []))]
+      if (!roles.length) return refused('no_mapped_group')
+      return { ok: true, actor: { id: claims.sub, kind: 'person', roles }, groups: groups.length }
     },
   }
+  /** @returns {{ id: string, kind: 'person', roles: string[] } | null} */
+  authenticator.authenticate = (headers) => authenticator.inspect(headers).actor ?? null
+  return authenticator
 }
 
 /** The first authenticator to recognise the request decides; others are not asked. */

@@ -22,3 +22,5 @@ export const studentAidModule = {
 export default studentAidModule
 
 export * from './service.js'
+
+export { AID_PUBLISHED_ENTITIES, aidTablesFromPublished, aidYearOf, awardKindOf, createStudentAidReadHandlersFromPublished } from './published.js'

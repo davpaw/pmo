@@ -1,4 +1,4 @@
-export { API_FEEDS, ENTITIES, REFERENCES, convertRows, entityNames, templateCsv } from './templates.js'
+export { API_FEEDS, ENTITIES, REFERENCES, convertRows, entityNames, recordKey, templateCsv } from './templates.js'
 export {
   ONBOARDING_DEFAULTS, THROUGHPUT, WORKING_DAY_MINUTES, buildOnboardingPlan, formatMinutes, normalizeProfile, renderPlanText, schedulePlan, validatePlan,
 } from './plan.js'

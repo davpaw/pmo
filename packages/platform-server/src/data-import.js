@@ -1,5 +1,5 @@
 import { createEvent } from '../../../src/contracts/event.js'
-import { ENTITIES, REFERENCES, convertRows, entityNames } from '../../customer-onboarding/src/index.js'
+import { ENTITIES, REFERENCES, convertRows, entityNames, recordKey } from '../../customer-onboarding/src/index.js'
 
 /**
  * A new customer's data goes in as a staged batch, and only a second person publishes it.
@@ -9,6 +9,11 @@ import { ENTITIES, REFERENCES, convertRows, entityNames } from '../../customer-o
  *   publish  a different person approves; the rows are upserted by key into the entity's dataset, after
  *            checking that what they refer to (a section's course, a student's program) is already published
  *   discard  drops a staged batch and its rows
+ *
+ * A record can wait in only one file at a time: a row whose key is already in another staged file is
+ * rejected (`already_staged`), so a file split into parts cannot repeat a record across the parts, and a
+ * corrected file replaces the old one only after the old one is discarded. A record that is already
+ * published may be sent again; that updates it, and the batch says how many it will update.
  *
  * Rows are people's data, so they live in the records store and are never returned by this API: a batch is
  * shown as counts, headers and rejects. Once published or discarded, a batch keeps its counts and drops its rows.
@@ -53,6 +58,7 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
     id: batch.id, entity: batch.entity, status: batch.status, source: batch.source,
     stagedBy: batch.stagedBy, stagedAt: batch.stagedAt, publishedBy: batch.publishedBy ?? null, publishedAt: batch.publishedAt ?? null,
     decision: batch.decision ?? null, summary: batch.summary, resolution: batch.resolution,
+    updatesPublished: batch.updatesPublished ?? 0,
     ...(withRejects ? { rejected: batch.rejected } : {}),
   })
   const find = (id) => {
@@ -92,16 +98,18 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
       const names = Array.isArray(headers) ? headers.slice(0, MAX_COLUMNS * 2).map((item) => clip(item, 100)) : undefined
       const mappings = approvedMappings && typeof approvedMappings === 'object' && !Array.isArray(approvedMappings)
         ? Object.fromEntries(Object.entries(approvedMappings).slice(0, MAX_COLUMNS).map(([column, header]) => [clip(column, 60), clip(header, 100)])) : {}
-      const done = convertRows({ entity, rows: clean, headers: names, approvedMappings: mappings })
+      const existingKeys = new Set(batches.filter((item) => item.entity === entity && item.status === 'staged').flatMap((item) => item.accepted.map((row) => recordKey(entity, row))))
+      const done = convertRows({ entity, rows: clean, headers: names, approvedMappings: mappings, existingKeys })
       if (!done.ok) throw new ImportError('IMPORT_STOPPED', 'The file cannot be loaded as it is.', { stoppedFor: done.stoppedFor, resolution: done.resolution })
       const batch = {
         id: newId(), entity, status: 'staged', source: clip(source, 200) || null, stagedBy: actor.id, stagedAt: now(),
         summary: done.summary, resolution: done.resolution,
         rejected: done.rejected.slice(0, MAX_REJECTS_KEPT), rejectedTruncated: done.rejected.length > MAX_REJECTS_KEPT,
         accepted: done.accepted,
+        updatesPublished: done.accepted.filter((row) => dataset(entity).rows[recordKey(entity, row)]).length,
       }
       batches.push(batch)
-      persist()
+      try { persist() } catch (error) { batches.pop(); throw error }
       record('import.staged', actor, batch, { source: batch.source, total: done.summary.total, accepted: done.summary.accepted, rejected: done.summary.rejected })
       return view(batch, { withRejects: true })
     },
@@ -136,7 +144,7 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
       let created = 0
       let updated = 0
       for (const row of batch.accepted) {
-        const key = ENTITIES[batch.entity].key.map((column) => row[column]).join('\u0000')
+        const key = recordKey(batch.entity, row)
         if (target.rows[key]) updated += 1
         else created += 1
         target.rows[key] = row

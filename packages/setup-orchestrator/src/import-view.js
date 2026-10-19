@@ -3,6 +3,7 @@ import { html } from '@highered/shared-ui'
 const KIND_LABEL = Object.freeze({
   required: 'a required value is empty', bad_date: 'not a valid date', bad_number: 'not a number', bad_email: 'not an email address',
   duplicate_key: 'the same record appears twice',
+  already_staged: 'this record is already waiting in another file',
 })
 const kindLabel = (code) => KIND_LABEL[code] || String(code).replaceAll('_', ' ')
 
@@ -68,6 +69,7 @@ export const renderImportView = (state = {}) => {
             <form class="decision-card" data-action="import-decide" data-id="${item.id}">
               <p><strong>${titleOf(item.entity)}</strong> staged by ${item.stagedBy}${item.source ? html` from ${item.source}` : ''}</p>
               <p class="muted">${describeSummary(item.summary)}</p>
+              ${item.updatesPublished ? html`<p class="muted">${item.updatesPublished} of the accepted rows replace records that are already published.</p>` : ''}
               <label>What you checked<input name="rationale" required maxlength="500" placeholder="Counts match the registrar's file" /></label>
               ${item.summary.rejected ? html`<label class="check"><input name="acknowledgeRejected" type="checkbox" /> The ${item.summary.rejected} rejected rows will not be loaded</label>` : ''}
               <button type="submit" name="decision" value="publish">Publish</button>

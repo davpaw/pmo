@@ -5,6 +5,7 @@ export { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, WORKSPACE_ACCESS_BY_ROLE, createTo
 export { ConsentError, createConsentStore } from './consent-store.js'
 export { ImportError, MAX_ROWS_PER_BATCH, createImportStore } from './data-import.js'
 export { OidcConfigError, combineAuthenticators, createOidcAuthenticator } from './oidc.js'
+export { checkOidc } from './oidc-check.js'
 export { liveReadHandlers } from './live-handlers.js'
 export {
   POLICY_AUTHOR_ROLE, POLICY_REVIEWER_ROLE, PolicyWorkflowError, createPolicyRegistry, requiredReviewsFor,

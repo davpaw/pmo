@@ -48,11 +48,11 @@ import { createEnrollmentReadHandlers } from '../packages/enrollment/src/index.j
 import { createProgramsReadHandlers } from '../packages/programs/src/index.js'
 import { REGISTRATION_PUBLISHED_ENTITIES, createRegistrationReadHandlersFromPublished } from '../packages/student-registration/src/index.js'
 import { createAcademicsReadHandlers } from '../packages/student-academics/src/index.js'
-import { createCatalogReadHandlers } from '../packages/catalog/src/index.js'
+import { CATALOG_PUBLISHED_ENTITIES, createCatalogReadHandlersFromPublished } from '../packages/catalog/src/index.js'
 import { createScheduleReadHandlers } from '../packages/schedule-optimizer/src/index.js'
 import { createRecordsReadHandlers } from '../packages/student-records/src/index.js'
 import { createFinanceReadHandlers } from '../packages/finance-operations/src/index.js'
-import { createStudentAidReadHandlers } from '../packages/student-aid/src/index.js'
+import { AID_PUBLISHED_ENTITIES, createStudentAidReadHandlersFromPublished } from '../packages/student-aid/src/index.js'
 import { createEligibilityReadHandlers } from '../packages/aid-eligibility/src/index.js'
 import { createSupportReadHandlers } from '../packages/student-support/src/index.js'
 import { createStudentHealthReadHandlers } from '../packages/student-health/src/index.js'
@@ -128,13 +128,16 @@ if (oidc) {
 }
 
 const storage = createPlatformStorage({ root: dataDir })
-// Registration reads come from what a customer has published; the rest still read the demonstration data.
+// Registration, catalog and student aid reads come from what a customer has published (demonstration data until
+// something is); the rest still read the demonstration data.
 let api
 const liveRegistration = liveReadHandlers({
   getImports: () => api?.imports,
   entities: REGISTRATION_PUBLISHED_ENTITIES,
   build: createRegistrationReadHandlersFromPublished,
 })
+const liveCatalog = liveReadHandlers({ getImports: () => api?.imports, entities: CATALOG_PUBLISHED_ENTITIES, build: createCatalogReadHandlersFromPublished })
+const liveAid = liveReadHandlers({ getImports: () => api?.imports, entities: AID_PUBLISHED_ENTITIES, build: createStudentAidReadHandlersFromPublished })
 api = createPlatformApi({
   storage,
   authenticator: oidc ? combineAuthenticators(oidc, devAuthenticator) : devAuthenticator,
@@ -150,11 +153,11 @@ api = createPlatformApi({
     ...createProgramsReadHandlers(),
     ...liveRegistration,
     ...createAcademicsReadHandlers(),
-    ...createCatalogReadHandlers(),
+    ...liveCatalog,
     ...createScheduleReadHandlers(),
     ...createRecordsReadHandlers(),
     ...createFinanceReadHandlers(),
-    ...createStudentAidReadHandlers(),
+    ...liveAid,
     ...createEligibilityReadHandlers(),
     ...createSupportReadHandlers(),
     ...createStudentHealthReadHandlers(),

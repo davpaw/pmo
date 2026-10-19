@@ -1,0 +1,67 @@
+import { defaultDataset } from '@highered/synthetic-data'
+import { createStudentAidReadHandlers, createStudentAidService } from './service.js'
+
+/**
+ * Published aid awards, read by the student aid service.
+ *
+ * The tables a customer has published (through any source with `datasetRows(entity)`) replace the
+ * demonstration ones. Nothing is invented to fill a gap: an award's amount is the published amount in
+ * whole currency units (dollars), its aid year comes from its term's start date, and a status the portal
+ * does not know is carried as `unknown` and shown as such rather than guessed. Verification requests are
+ * not part of the load, so none are shown for published students.
+ */
+
+const STATUS_ALIASES = Object.freeze({
+  offered: 'offered', pending: 'offered', accepted: 'accepted', disbursed: 'disbursed', paid: 'disbursed', declined: 'declined',
+})
+
+/** July to June, the usual aid year: a term starting in October 2026 is in 2026-27. */
+export const aidYearOf = (startDate) => {
+  const date = new Date(`${startDate}T00:00:00Z`)
+  if (Number.isNaN(date.getTime())) return 'unknown'
+  const first = date.getUTCMonth() >= 6 ? date.getUTCFullYear() : date.getUTCFullYear() - 1
+  return `${first}-${String(first + 1).slice(-2)}`
+}
+
+/** What kind of aid an award is, from its name; the portal groups and renews aid by kind. */
+export const awardKindOf = (name) => {
+  const text = String(name ?? '').toLowerCase()
+  if (/loan/.test(text)) return 'Loan'
+  if (/work[\s-]?study/.test(text)) return 'Work-Study'
+  if (/scholar/.test(text)) return 'Scholarship'
+  if (/grant|pell|seog/.test(text)) return 'Grant'
+  return 'Other'
+}
+
+/** The aid tables from what a customer published; null where no awards were. */
+export const aidTablesFromPublished = (source) => {
+  const awardRows = source.datasetRows('aid_awards')
+  if (!awardRows.length) return null
+  const years = new Map(source.datasetRows('terms').map((term) => [String(term.term_code), aidYearOf(term.start_date)]))
+  const aidAwards = awardRows.map((row, index) => ({
+    id: `AW-${String(index + 1).padStart(5, '0')}`,
+    studentId: String(row.student_id),
+    aidYear: years.get(String(row.term_code)) || 'unknown',
+    type: awardKindOf(row.award_type),
+    name: String(row.award_type),
+    amountCents: Math.round(Number(row.amount) * 100),
+    status: STATUS_ALIASES[String(row.status).trim().toLowerCase()] || 'unknown',
+  }))
+  const students = source.datasetRows('students').map((row) => ({
+    id: String(row.student_id), name: { first: row.first_name, last: row.last_name, preferred: row.first_name },
+    email: row.email, cohortYear: null, major: null, school: null, advisorId: null, residency: 'unknown',
+    status: String(row.status).toLowerCase(), directoryOptOut: true, campus: null,
+  }))
+  return { aidAwards, aidVerifications: [], students }
+}
+
+export const AID_PUBLISHED_ENTITIES = Object.freeze(['aid_awards', 'students', 'terms'])
+
+let baseDataset
+const demonstrationDataset = () => (baseDataset ||= defaultDataset())
+
+export const createStudentAidReadHandlersFromPublished = (source) => {
+  const base = demonstrationDataset()
+  const tables = source ? aidTablesFromPublished(source) : null
+  return createStudentAidReadHandlers(createStudentAidService(tables ? { ...base, tables: { ...base.tables, ...tables } } : base))
+}

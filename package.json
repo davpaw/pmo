@@ -22,6 +22,7 @@
     "test:root": "node --test test/*.test.js",
     "test:packages": "npm run test --workspaces --if-present",
     "validate:gw-mcp-work-units": "node scripts/validate-gw-mcp-work-units.mjs",
+    "check:oidc": "node scripts/check-oidc.mjs",
     "validate:agent-registry": "node scripts/validate-agent-registry.mjs",
     "validate:workspace-studios": "node scripts/validate-workspace-studios.mjs",
     "validate:module-designs": "node scripts/validate-module-designs.mjs",

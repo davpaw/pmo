@@ -78,9 +78,13 @@ const ERROR_FOR = Object.freeze({ date: 'bad_date', number: 'bad_number', email:
  * Convert source rows to the entity's shape. Headers resolve deterministically first (the ingestion
  * manager's resolver); `approvedMappings` ({ column: sourceHeader }) are mappings a person accepted,
  * for example AI proposals. A required column that cannot be found stops the conversion; a bad row
- * is rejected with the column and the kind of problem, never the value.
+ * is rejected with the column and the kind of problem, never the value. `existingKeys` is a Set of
+ * keys (see `recordKey`) already waiting in another file; a row with one of them is rejected as
+ * `already_staged`, so two files cannot carry the same record.
  */
-export const convertRows = ({ entity, rows = [], headers, approvedMappings = {} } = {}) => {
+export const recordKey = (entity, record) => ENTITIES[entity].key.map((id) => record[id]).join('\u0000')
+
+export const convertRows = ({ entity, rows = [], headers, approvedMappings = {}, existingKeys } = {}) => {
   const definition = ENTITIES[entity]
   if (!definition) return { ok: false, stoppedFor: [`unknown entity ${entity}`] }
   const present = headers || [...new Set(rows.flatMap((row) => Object.keys(row)))]
@@ -115,6 +119,7 @@ export const convertRows = ({ entity, rows = [], headers, approvedMappings = {} 
     if (!errors.length) {
       const key = definition.key.map((id) => record[id]).join('\u0000')
       if (seen.has(key)) errors.push({ column: definition.key.join('+'), code: 'duplicate_key' })
+      else if (existingKeys?.has(key)) errors.push({ column: definition.key.join('+'), code: 'already_staged' })
       else seen.add(key)
     }
     if (errors.length) {

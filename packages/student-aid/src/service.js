@@ -11,6 +11,7 @@ const DAY = 86400000
 const awardState = (award, verificationOpen) => {
   if (award.status === 'disbursed') return { state: 'disbursed', reason: 'Paid to the student account.' }
   if (award.status === 'declined') return { state: 'declined', reason: 'The student declined this award.' }
+  if (award.status === 'unknown') return { state: 'unknown', reason: 'The aid office has this award with a status the portal does not recognise. Ask the aid office.' }
   if (award.status === 'offered') return { state: 'not-accepted', reason: 'Waiting for the student to accept or decline.' }
   return verificationOpen
     ? { state: 'delayed', reason: 'Accepted, but aid verification documents are still open.' }
@@ -50,6 +51,7 @@ export const createStudentAidService = (dataset = defaultDataset()) => {
         disbursedCents: sum(['disbursed']),
         pending: [
           ...awards.filter((award) => award.status === 'offered').map((award) => ({ kind: 'award-decision', label: `${award.name} is waiting for your decision.` })),
+          ...awards.filter((award) => award.status === 'unknown').map((award) => ({ kind: 'status-unclear', label: `${award.name} has a status the portal does not recognise; ask the aid office.` })),
           ...verifications.flatMap((item) => item.documents.map((document) => ({ kind: 'verification', label: `${document} is needed for verification.` }))),
         ],
       }
