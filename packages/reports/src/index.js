@@ -64,3 +64,13 @@ export const createReportsReadHandlers = (service = createReportsService()) => O
     return result ? { found: true, ...result } : { found: false, message: `No dashboard named ${query?.name}. Try ${Object.keys(DASHBOARDS).join(', ')}.` }
   },
 })
+
+export const reportsPackage = Object.freeze({
+  name: '@highered/reports',
+  scope: 'institution',
+  title: 'Reports',
+  summary: 'aggregate enrollment trend and data freshness with no names or ids.',
+  policies: ['Read-only over the synthetic dataset; projections omit what a role is not entitled to see.'],
+})
+
+export default reportsPackage

@@ -12,6 +12,7 @@ export const simulationPackage = {
   name: '@highered/simulation',
   scope: 'shared',
   title: 'Simulation and prediction',
+  summary: 'Read-only simulation and prediction: estimates with stated assumptions that never write a record or approve anything.',
   policies: [
     'A simulation reads facts and returns estimates; it never writes to a record or approves anything.',
     'Every forecast states its assumptions; the order students are served in is a placeholder for institutional priority.',

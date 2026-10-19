@@ -2760,7 +2760,8 @@ li {
 
 /* In the header there is only room for the previews. */
 .theme-picker-compact {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  max-inline-size: 100%;
   gap: var(--space-1);
 }
 

@@ -17,3 +17,13 @@ export const createParkingService = (dataset = defaultDataset()) => {
   })
 }
 export * from './service.js'
+
+export const parkingPackage = Object.freeze({
+  name: '@highered/parking',
+  scope: 'institution',
+  title: 'Parking',
+  summary: 'lots, permits and event restrictions.',
+  policies: ['Read-only over the synthetic dataset; projections omit what a role is not entitled to see.'],
+})
+
+export default parkingPackage

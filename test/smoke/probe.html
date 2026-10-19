@@ -82,10 +82,15 @@ frame.addEventListener('load', () => {
     try {
       const root = doc.querySelector('#app') || doc.body
       const viewport = doc.documentElement.clientWidth
-      const overflowing = [...doc.querySelectorAll('*')].filter((el) => {
+      const overflowingEls = [...doc.querySelectorAll('*')].filter((el) => {
         const r = el.getBoundingClientRect()
         return r.width > viewport + 1 || r.right > viewport + 1
-      }).length
+      })
+      const overflowing = overflowingEls.length
+      const overflowingWhere = overflowingEls.slice(0, 8).map((el) => {
+        const r = el.getBoundingClientRect()
+        return `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : ''} (${Math.round(r.width)}w, right ${Math.round(r.right)})`
+      })
 
       report({
         rendered: root ? root.querySelectorAll('*').length : 0,
@@ -93,6 +98,7 @@ frame.addEventListener('load', () => {
         viewport,
         scrollWidth: doc.documentElement.scrollWidth,
         overflowing,
+        overflowingWhere,
         injectedImages: doc.querySelectorAll('img[src="x"]').length,
         payloadVisibleAsText: (doc.body.innerText || '').includes('<img src=x'),
         // The signature failure of converting to a tagged template: an array of

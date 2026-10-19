@@ -19,3 +19,13 @@ export const createFoodPlansService = (dataset = defaultDataset()) => {
   })
 }
 export * from './service.js'
+
+export const foodPlansPackage = Object.freeze({
+  name: '@highered/food-plans',
+  scope: 'institution',
+  title: 'Food plans',
+  summary: 'dining plans, balances and term pace.',
+  policies: ['Read-only over the synthetic dataset; projections omit what a role is not entitled to see.'],
+})
+
+export default foodPlansPackage

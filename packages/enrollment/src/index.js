@@ -44,3 +44,13 @@ export const createEnrollmentReadHandlers = (service = createEnrollmentService()
   },
   'highered.enrollment.yield-scenario': { roles: ENROLLMENT_ROLES, run: () => service.scenarios() },
 })
+
+export const enrollmentPackage = Object.freeze({
+  name: '@highered/enrollment',
+  scope: 'institution',
+  title: 'Enrollment',
+  summary: 'offers, funnel and yield scenarios with stated assumptions.',
+  policies: ['Read-only over the synthetic dataset; projections omit what a role is not entitled to see.'],
+})
+
+export default enrollmentPackage

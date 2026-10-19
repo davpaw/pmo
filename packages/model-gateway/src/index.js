@@ -10,6 +10,7 @@ export const modelGatewayPackage = {
   name: '@highered/model-gateway',
   scope: 'shared',
   title: 'Model gateway',
+  summary: 'Server-side gateway to speech and language models; a model only suggests a service from a closed list and policy decides what may happen.',
   approach: {
     connections: 'direct-keyed-primary-then-direct-keyed-backup-then-optional-airouter',
     emphasis: 'speech-to-text-and-text-to-speech-around-choosing-the-service-a-request-is-for',
@@ -17,3 +18,5 @@ export const modelGatewayPackage = {
     authority: 'a-model-only-suggests-a-service-from-a-closed-list-policy-decides-what-may-happen',
   },
 }
+
+export default modelGatewayPackage

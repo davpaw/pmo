@@ -19,3 +19,13 @@ export const createPeopleService = (dataset = defaultDataset()) => {
 }
 
 export * from './service.js'
+
+export const peoplePackage = Object.freeze({
+  name: '@highered/people',
+  scope: 'institution',
+  title: 'People and access',
+  summary: 'role assignments, pending approvals and temporary advisor relationships.',
+  policies: ['Read-only over the synthetic dataset; projections omit what a role is not entitled to see.'],
+})
+
+export default peoplePackage

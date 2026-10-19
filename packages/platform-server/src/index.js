@@ -19,6 +19,7 @@ export const platformServerPackage = {
   name: '@highered/platform-server',
   scope: 'shared',
   title: 'Platform server',
+  summary: 'File-backed platform API holding the ledger, consent, policy changes and cross-surface state behind bearer-token identity.',
   approach: {
     storage: 'file-backed-behind-localstorage-compatible-interface-segregated-ledger-records-policy',
     identity: 'bearer-token-hash-actor-from-token',
@@ -26,3 +27,5 @@ export const platformServerPackage = {
     policyChanges: 'draft-simulate-review-by-others-publish-no-backdating',
   },
 }
+
+export default platformServerPackage

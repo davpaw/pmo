@@ -4,3 +4,13 @@ export { createServices, SERVICE_IDS } from './services/index.js'
 export { createServiceFacade } from './services/facade.js'
 export { YIELD } from './services/academic-services.js'
 export { SAP_RULE } from './services/student-services.js'
+
+export const syntheticDataPackage = Object.freeze({
+  name: '@highered/synthetic-data',
+  scope: 'shared',
+  title: 'Synthetic institution',
+  summary: 'Seeded synthetic institution grounded in the Pitt course catalog, with one read-only service per GW MCP workspace.',
+  policies: ['Every record is generated from a seed; no real person or institution data is held.'],
+})
+
+export default syntheticDataPackage

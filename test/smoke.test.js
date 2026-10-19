@@ -82,7 +82,7 @@ test('smoke: student-portal fits a phone viewport', { skip, timeout: 120000 }, a
   const surface = SURFACES.find((s) => s.name === 'student-portal')
   const found = await probeSurface(surface, { width: 390 })
   assert.equal(found.overflowing, 0,
-    `${found.overflowing} element(s) exceed a 390px viewport`)
+    `${found.overflowing} element(s) exceed a 390px viewport: ${(found.overflowingWhere || []).join('; ')}`)
   assert.ok(found.scrollWidth <= found.viewport + 1,
     `document scrolls horizontally: ${found.scrollWidth} > ${found.viewport}`)
 })

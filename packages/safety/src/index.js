@@ -22,3 +22,13 @@ export const createSafetyService = (dataset = defaultDataset()) => {
   })
 }
 export * from './escalation.js'
+
+export const safetyPackage = Object.freeze({
+  name: '@highered/safety',
+  scope: 'institution',
+  title: 'Safety',
+  summary: 'incident status and responder follow-up with restricted disclosure; no category or location detail.',
+  policies: ['Read-only over the synthetic dataset; projections omit what a role is not entitled to see.'],
+})
+
+export default safetyPackage

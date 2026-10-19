@@ -24,6 +24,19 @@ const packageDirs = readdirSync(PACKAGES, { withFileTypes: true })
 const readPackageJson = (dir) =>
   JSON.parse(readFileSync(join(PACKAGES, dir, 'package.json'), 'utf8'))
 
+// The pilot-* packages are a second family. They are built on pilot-kernel's
+// defineModule / definePart, which carry their own contract (an id, plus routes
+// and a role for a module or state for a part), so they do not export a
+// `{ name, scope, title, summary }` manifest. They are held to that contract here
+// instead of being skipped.
+const isPilot = (dir) => dir.startsWith('pilot-')
+const pilotDefinitions = (mod) => Object.entries(mod)
+  .flatMap(([key, value]) => (Array.isArray(value) ? value.map((item) => [key, item]) : [[key, value]]))
+  .filter(([, value]) => value && typeof value === 'object' && typeof value.id === 'string'
+    && (Array.isArray(value.routes) || value.state !== undefined))
+
+const contractPackageDirs = packageDirs.filter((dir) => !isPilot(dir))
+
 test('there are packages to validate', () => {
   assert.ok(packageDirs.length >= 13, `found only ${packageDirs.length} packages`)
 })
@@ -76,7 +89,7 @@ test('every package is importable by its @highered name', async () => {
 
 test('every manifest satisfies the module contract', async () => {
   const problems = []
-  for (const dir of packageDirs) {
+  for (const dir of contractPackageDirs) {
     const pkg = readPackageJson(dir)
     if (!pkg.exports && !pkg.main) continue
 
@@ -95,6 +108,23 @@ test('every manifest satisfies the module contract', async () => {
   assert.deepEqual(problems, [], problems.join('\n'))
 })
 
+test('every pilot package exports at least one kernel module or part with an id', async () => {
+  const problems = []
+  for (const dir of packageDirs.filter(isPilot)) {
+    const pkg = readPackageJson(dir)
+    if (!pkg.exports && !pkg.main) continue
+    const definitions = pilotDefinitions(await import(`@highered/${dir}`))
+    if (definitions.length === 0) {
+      problems.push(`${dir}: exports no pilot module or part (an object with an id and routes or state)`)
+    }
+    const ids = definitions.map(([, value]) => value.id)
+    if (new Set(ids).size !== ids.length) {
+      problems.push(`${dir}: exports duplicate ids ${ids.join(', ')}`)
+    }
+  }
+  assert.deepEqual(problems, [], problems.join('\n'))
+})
+
 test('manifest export names follow one convention', async () => {
   // student-shell exported `studentShellModel` while everything else used
   // `*Module` / `*Package`, so a consumer had to know which.
@@ -103,6 +133,14 @@ test('manifest export names follow one convention', async () => {
     const pkg = readPackageJson(dir)
     if (!pkg.exports && !pkg.main) continue
     const mod = await import(`@highered/${dir}`)
+    if (isPilot(dir)) {
+      // pilot definitions are named *Module (a role's screens) or *Part (a domain)
+      const named = pilotDefinitions(mod).filter(([key]) => /(Module|Part|Modules)$/.test(key))
+      if (named.length === 0) {
+        problems.push(`${dir}: no pilot export ending in Module or Part`)
+      }
+      continue
+    }
     const named = Object.keys(mod).filter((key) => /(Module|Package)$/.test(key))
     if (named.length === 0) {
       problems.push(`${dir}: no export ending in Module or Package`)

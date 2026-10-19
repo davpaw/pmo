@@ -20,6 +20,7 @@ export const agentRuntimePackage = {
   name: '@highered/agent-runtime',
   scope: 'shared',
   title: 'Agent runtime',
+  summary: 'Registered agents, work-unit tool binding, hand-offs and a workflow executor; agents prepare proposals and never execute them.',
   policies: [
     'Agents prepare proposals; they never execute them. Execution stays behind the proposal service.',
     'An agent may use only work units of the modules it owns; other agents\' work arrives through a registered, declared hand-off.',

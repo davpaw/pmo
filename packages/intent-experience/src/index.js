@@ -16,6 +16,7 @@ export const intentExperiencePackage = {
   name: '@highered/intent-experience',
   scope: 'shared',
   title: 'Intent-first experience',
+  summary: 'Intent-first experience: one Intent and Proposal shape across every channel, with the inbox as the staff front door.',
   policies: [
     'Staff start in the inbox and everyone can start from the intent bar; module screens are drill-down, not the front door.',
     'Every channel produces the same Intent and Proposal objects; the desk adds no rules of its own.',

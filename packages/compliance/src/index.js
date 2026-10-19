@@ -20,3 +20,13 @@ export const createComplianceService = (dataset = defaultDataset()) => {
     dueBefore: (isoTime) => obligations.filter((item) => item.dueAt <= isoTime).map((item) => ({ ...item })),
   })
 }
+
+export const compliancePackage = Object.freeze({
+  name: '@highered/compliance',
+  scope: 'institution',
+  title: 'Compliance',
+  summary: 'obligations, attestations and overdue follow-up.',
+  policies: ['Read-only over the synthetic dataset; projections omit what a role is not entitled to see.'],
+})
+
+export default compliancePackage

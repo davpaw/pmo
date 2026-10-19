@@ -9,9 +9,12 @@ export const customerOnboardingPackage = {
   name: '@highered/customer-onboarding',
   scope: 'shared',
   title: 'Customer onboarding',
+  summary: 'Phased onboarding plans with honest time estimates, plus AI-proposed profiles and column mappings that a person approves.',
   approach: {
     plan: 'phases-steps-owner-time-and-tool-with-best-typical-worst-estimates-and-honest-gaps',
     ai: 'proposes-a-profile-and-column-mappings-from-names-only-a-person-approves',
     data: 'templates-and-deterministic-header-resolution-with-rejects-that-carry-no-values',
   },
 }
+
+export default customerOnboardingPackage

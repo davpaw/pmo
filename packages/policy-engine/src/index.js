@@ -11,8 +11,11 @@ export const policyEnginePackage = {
   name: '@highered/policy-engine',
   scope: 'shared',
   title: 'Policy decision point',
+  summary: 'Versioned, effective-dated policy decision point that fails closed and returns an explanation trace.',
   approach: {
     policies: 'versioned-effective-dated-data',
     posture: 'fail-closed-with-explanation-trace',
   },
 }
+
+export default policyEnginePackage

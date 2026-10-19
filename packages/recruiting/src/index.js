@@ -72,3 +72,13 @@ export const createRecruitingReadHandlers = (service = createRecruitingService()
     },
   },
 })
+
+export const recruitingPackage = Object.freeze({
+  name: '@highered/recruiting',
+  scope: 'institution',
+  title: 'Recruiting',
+  summary: 'prospects, territories, duplicates and consent-aware campaign audiences.',
+  policies: ['Read-only over the synthetic dataset; projections omit what a role is not entitled to see.'],
+})
+
+export default recruitingPackage

@@ -22,3 +22,13 @@ export const createStudentIdService = (dataset = defaultDataset()) => {
 }
 
 export * from './service.js'
+
+export const studentIdPackage = Object.freeze({
+  name: '@highered/student-id',
+  scope: 'institution',
+  title: 'Student ID',
+  summary: 'credential status, photo review and access-system sync exceptions.',
+  policies: ['Read-only over the synthetic dataset; projections omit what a role is not entitled to see.'],
+})
+
+export default studentIdPackage

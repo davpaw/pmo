@@ -8475,7 +8475,7 @@ button.module-mockup-table-row:hover { background: var(--panel); }
 .workspace-studio-work-head > div { display: grid; gap: 2px; }
 .workspace-studio-work-list { display: grid; gap: 8px; }
 .workspace-studio-work { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elevated); }
-.workspace-studio-work.is-selected { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 10%, transparent); }
+.workspace-studio-work.is-selected { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 10%, var(--palette-transparent)); }
 .workspace-studio-work h4,
 .workspace-studio-work p { margin: 4px 0; }
 .workspace-studio-work p { color: var(--text-soft); font-size: 0.8rem; }

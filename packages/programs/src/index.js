@@ -64,3 +64,13 @@ export const createProgramsReadHandlers = (service = createProgramsService()) =>
     return { found: true, revisions: service.reviewQueue() }
   },
 })
+
+export const programsPackage = Object.freeze({
+  name: '@highered/programs',
+  scope: 'institution',
+  title: 'Programs',
+  summary: 'curriculum revisions, degree plans and revision impact on students.',
+  policies: ['Read-only over the synthetic dataset; projections omit what a role is not entitled to see.'],
+})
+
+export default programsPackage

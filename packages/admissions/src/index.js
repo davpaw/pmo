@@ -65,3 +65,13 @@ export const createAdmissionsReadHandlers = (service = createAdmissionsService()
     },
   })
 }
+
+export const admissionsPackage = Object.freeze({
+  name: '@highered/admissions',
+  scope: 'institution',
+  title: 'Admissions',
+  summary: 'application queue, completeness, decisions and reader load.',
+  policies: ['Read-only over the synthetic dataset; projections omit what a role is not entitled to see.'],
+})
+
+export default admissionsPackage

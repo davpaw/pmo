@@ -26,3 +26,13 @@ export const createStudentHealthService = (dataset = defaultDataset()) => {
 }
 
 export * from './handlers.js'
+
+export const studentHealthPackage = Object.freeze({
+  name: '@highered/student-health',
+  scope: 'institution',
+  title: 'Student health',
+  summary: 'intake and immunization status only, with no clinical detail.',
+  policies: ['Read-only over the synthetic dataset; projections omit what a role is not entitled to see.'],
+})
+
+export default studentHealthPackage
