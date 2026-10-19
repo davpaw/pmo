@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { MODULE_DESIGNS, validateModuleDesigns, approverRolesFor } from './module-designs.js'
 import { MONEY_POLICIES, MONEY_SUPERSEDED_DEMO_POLICY_IDS, validateMoneyPolicies } from './money-policies.js'
+import { SERVICES_POLICIES, validateServicesPolicies } from './services-policies.js'
 import { ACADEMIC_POLICIES, SUPERSEDED_DEMO_POLICY_IDS, validateAcademicPolicies } from './academic-policies.js'
 import { FRONT_DOOR_POLICIES, FRONT_DOOR_POLICY_IDS, validateFrontDoorPolicies } from './front-door-policies.js'
 import { GW_MCP_DOMAIN_MODULES } from './gw-mcp-work-units.js'
@@ -14,7 +15,7 @@ test('every module has a design card and the registries agree', () => {
 
 test('the front door is fully designed and the rest are outlined', () => {
   const designed = MODULE_DESIGNS.filter((card) => card.depth === 'designed').map((card) => card.moduleId).sort()
-  assert.deepEqual(designed, ['academics', 'admissions', 'aid-eligibility', 'catalog', 'enrollment', 'finances', 'programs', 'records', 'recruiting', 'registration', 'schedule-optimizer', 'student-aid'])
+  assert.deepEqual(designed, ['academics', 'admissions', 'aid-eligibility', 'catalog', 'enrollment', 'finances', 'people', 'programs', 'records', 'recruiting', 'registration', 'schedule-optimizer', 'student-aid', 'student-health', 'student-id', 'support'])
 })
 
 test('an inbox item names the roles its policy requires', () => {
@@ -67,4 +68,15 @@ test('the money policies are valid, and each decision names its own approver', (
   assert.deepEqual(approverRolesFor('highered.student-aid.aid-appeal'), ['financial_aid_reviewer'])
   assert.deepEqual(approverRolesFor('highered.aid-eligibility.exception-review'), ['financial_aid_reviewer'])
   assert.deepEqual(approverRolesFor('highered.aid-eligibility.rule-simulation'), ['aid-director'])
+})
+
+test('the services policies are valid, and each decision names its own approver', () => {
+  assert.deepEqual(validateServicesPolicies(), [])
+  assert.equal(SERVICES_POLICIES.length, 6)
+  assert.deepEqual(approverRolesFor('highered.support.referral'), ['support-coach'])
+  assert.deepEqual(approverRolesFor('highered.student-health.accommodation-note'), ['health-staff'])
+  assert.deepEqual(approverRolesFor('highered.identity.replacement'), ['id-office'])
+  assert.deepEqual(approverRolesFor('highered.identity.access-issue'), ['id-office'])
+  assert.deepEqual(approverRolesFor('highered.people.role-request'), ['institution-admin'])
+  assert.deepEqual(approverRolesFor('highered.people.access-review'), ['department-admin'])
 })

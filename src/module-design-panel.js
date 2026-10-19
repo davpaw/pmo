@@ -108,6 +108,26 @@ const LIVE = {
     const summary = createEligibilityService().reviewSummary()
     return [['Students under SAP review', summary.total], ['On warning', summary.byStatus.warning || 0], ['Suspended', summary.byStatus.suspended || 0]]
   },
+  support: async () => {
+    const { createSupportService } = await import('@highered/student-support')
+    const load = createSupportService().caseload()
+    return [['Open cases', load.open], [`Waiting more than ${load.staleAfterDays} days`, load.waitingTooLong], ['Need a consent check', load.consentNeeded]]
+  },
+  'student-health': async () => {
+    const { createStudentHealthService } = await import('@highered/student-health')
+    const summary = createStudentHealthService().summary()
+    return [['Immunizations complete', summary.byStatus.complete || 0], ['Pending', summary.byStatus.pending || 0], ['Overdue', summary.byStatus.overdue || 0]]
+  },
+  'student-id': async () => {
+    const { createStudentIdService, issueReadiness } = await import('@highered/student-id')
+    const readiness = issueReadiness(createStudentIdService())
+    return [['Ready to issue', readiness.readyToIssue], ['Held by an access sync', readiness.heldBySync], ['Photo rejected', readiness.photoRejected]]
+  },
+  people: async () => {
+    const { createPeopleDirectory } = await import('@highered/people')
+    const summary = createPeopleDirectory().reviewSummary()
+    return [['Role assignments', summary.assignments], ['Waiting for approval', summary.pendingApproval], ['Staff holding a separated pair', summary.separationConflicts]]
+  },
   enrollment: async () => {
     const { createEnrollmentReadHandlers } = await import('@highered/enrollment')
     const scenario = createEnrollmentReadHandlers()['highered.enrollment.yield-scenario'].run()

@@ -1062,11 +1062,297 @@ const aidEligibility = freezeDeep({
   ],
 })
 
+const support = freezeDeep({
+  moduleId: 'support',
+  family: 'student-services',
+  depth: 'designed',
+  wave: 2,
+  persona: { primary: 'support-coach', also: ['student'] },
+  headline: 'Who owns my request, and what happens next?',
+  assets: { widget: 'support', studios: [], pilot: 'pilot-services' },
+  asks: [
+    { as: 'student', say: 'What is happening with my case?', workUnitId: A('support', 'case-status') },
+    { as: 'student', say: 'Who owns my request?', workUnitId: A('support', 'case-status') },
+    { as: 'student', say: 'Open a service request', workUnitId: A('support', 'service-request') },
+    { as: 'student', say: 'Meet with student support', workUnitId: A('support', 'appointment') },
+    { as: 'student', say: 'Message my case manager', workUnitId: A('support', 'case-message') },
+    { as: 'student', say: 'Refer me to counseling', workUnitId: A('support', 'referral') },
+    { as: 'student', say: 'Connect me with accessibility services', workUnitId: A('support', 'referral') },
+  ],
+  inbox: [
+    { id: 'support.referral', kind: 'decision', title: 'Referral to decide', workUnitId: A('support', 'referral'), trigger: 'A student asked to be referred to another office and consented to share the case.', actsAs: ['support-coach'], slaHours: 72 },
+    { id: 'support.case-stale', kind: 'exception', title: 'Case waiting too long', workUnitId: A('support', 'case-status'), trigger: 'An open case has had no activity for longer than the wait rule allows.', actsAs: ['support-coach'], slaHours: 48 },
+    { id: 'support.consent-needed', kind: 'exception', title: 'Referral waiting for consent', workUnitId: A('support', 'referral'), trigger: 'A referral cannot go on until the student agrees to share the case.', actsAs: ['support-coach'], slaHours: 120 },
+  ],
+  proposals: [
+    {
+      workUnitId: A('support', 'referral'),
+      plan: 'Hand one student’s case to another office, once the student has agreed to share it.',
+      evidence: [
+        { kind: 'record', source: 'The open case, its category and its history' },
+        { kind: 'policy', source: 'The student’s consent to share the case' },
+      ],
+      policyIds: ['support.referral-coach'],
+      simulation: null,
+    },
+    { workUnitId: A('support', 'service-request'), plan: 'Open a request for help; the owning office picks it up.', evidence: [{ kind: 'record', source: 'The student’s own open requests' }], policyIds: [], selfService: true, simulation: null },
+    { workUnitId: A('support', 'appointment'), plan: 'Book or move a meeting in an open slot.', evidence: [{ kind: 'record', source: 'Open slots for the student’s coach' }], policyIds: [], selfService: true, simulation: null },
+    { workUnitId: A('support', 'case-message'), plan: 'Add a message or document to the student’s own case.', evidence: [{ kind: 'record', source: 'The student’s own case' }], policyIds: [], selfService: true, simulation: null },
+  ],
+  workspace: { views: ['Caseload', 'Wait rule', 'Case status', 'Referral', 'Consent'] },
+  privacy: {
+    tier: 'person-level',
+    rules: [
+      'A student sees their own cases, their owner and what happens next.',
+      'Staff read a student’s case only with a stated reason, and the read is recorded.',
+      'The caseload is counts only, and any count under five is shown as a floor.',
+      'A referral moves a case to another office, so it waits for the student’s consent.',
+      'A case holds what a student told one office; it is shared by referral, not by lookup.',
+    ],
+  },
+  events: {
+    emits: ['support.case_opened', 'support.referral_proposed', 'support.referral_decided', 'support.wait_rule_changed'],
+    consumes: ['student_health.accommodation_decided', 'identity.access_fix_decided', 'registration.request_decided'],
+  },
+  service: { packageName: '@highered/student-support', methods: ['casesFor', 'sharing', 'openSlots', 'nextSlot', 'caseload', 'staleCount'] },
+  agent: { id: 'student-success-agent', runtime: 'defined' },
+  acceptance: [
+    { persona: 'student', task: 'Ask what is happening with a case and who owns it', via: 'intent' },
+    { persona: 'student', task: 'Ask to be referred to counseling and agree to share the case', via: 'intent' },
+    { persona: 'support-coach', task: 'See how many cases are waiting too long, with no names', via: 'studio' },
+    { persona: 'support-coach', task: 'Set how many days a case may wait, and decide a referral', via: 'inbox' },
+  ],
+  gaps: [
+    'Routing a request to the module that owns it is not designed; the service lists cases but does not hand them on.',
+    'The platform holds a support-referral consent scope but no per-case consent record; the caseload counts cases that need a consent check.',
+    'The wait rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express a threshold.',
+    'The pilot role support-coach stands for the platform role of the same name; referral decisions are in the platform API, not in the pilot inbox.',
+    'Service requests, appointments and case messages are self-service with no handler that records them.',
+    'The agent has no new read tools for cases.',
+  ],
+})
+
+const studentHealth = freezeDeep({
+  moduleId: 'student-health',
+  family: 'student-services',
+  depth: 'designed',
+  wave: 2,
+  persona: { primary: 'health-staff', also: ['student'] },
+  headline: 'When is my appointment, and am I cleared?',
+  assets: { widget: 'student-health', studios: [], pilot: null },
+  asks: [
+    { as: 'student', say: 'When is my health appointment?', workUnitId: A('student-health', 'appointment') },
+    { as: 'student', say: 'Am I cleared for immunizations?', workUnitId: A('student-health', 'immunization') },
+    { as: 'student', say: 'What record is missing?', workUnitId: A('student-health', 'immunization') },
+    { as: 'student', say: 'Schedule a clinic visit', workUnitId: A('student-health', 'appointment-request') },
+    { as: 'student', say: 'Message my nurse', workUnitId: A('student-health', 'secure-message') },
+    { as: 'student', say: 'Request an absence note', workUnitId: A('student-health', 'accommodation-note') },
+    { as: 'student', say: 'Ask for a health accommodation', workUnitId: A('student-health', 'accommodation-note') },
+  ],
+  inbox: [
+    { id: 'student-health.accommodation-note', kind: 'decision', title: 'Absence note or accommodation to decide', workUnitId: A('student-health', 'accommodation-note'), trigger: 'A student asked for an absence note or a health accommodation.', actsAs: ['health-staff'], slaHours: 72 },
+    { id: 'student-health.immunization-overdue', kind: 'exception', title: 'Immunization overdue', workUnitId: A('student-health', 'immunization'), trigger: 'A required immunization is past its due date.', actsAs: ['health-staff'], slaHours: 168 },
+  ],
+  proposals: [
+    {
+      workUnitId: A('student-health', 'accommodation-note'),
+      plan: 'Issue an absence note or record a health accommodation, on health staff’s own reading of the record.',
+      evidence: [
+        { kind: 'record', source: 'The student’s immunization and visit status' },
+        { kind: 'policy', source: 'The accommodation standard health staff apply' },
+      ],
+      policyIds: ['student-health.accommodation-note-health-staff'],
+      simulation: null,
+    },
+    { workUnitId: A('student-health', 'appointment-request'), plan: 'Book, move or cancel a clinic visit.', evidence: [{ kind: 'record', source: 'The student’s own appointments' }], policyIds: [], selfService: true, simulation: null },
+    { workUnitId: A('student-health', 'secure-message'), plan: 'Send a message to the student’s own nurse.', evidence: [{ kind: 'record', source: 'The student’s own thread' }], policyIds: [], selfService: true, simulation: null },
+  ],
+  workspace: { views: ['Immunization status', 'Appointments', 'Accommodation requests', 'Overdue records'] },
+  privacy: {
+    tier: 'status-only',
+    rules: [
+      'The portal shows status only: complete, pending or overdue. Never a diagnosis, a note or a reason for a visit.',
+      'Only health staff read another student’s status, with a stated reason, and the read is recorded.',
+      'Administrators and other offices cannot read health data.',
+      'An absence note says that a student was seen, not why.',
+      'Counts under five are shown as a floor.',
+    ],
+  },
+  events: {
+    emits: ['student_health.accommodation_proposed', 'student_health.accommodation_decided', 'student_health.immunization_cleared'],
+    consumes: ['registration.hold_placed', 'housing.arrival_scheduled'],
+  },
+  service: { packageName: '@highered/student-health', methods: ['status', 'summary', 'overdue'] },
+  agent: { id: 'student-health-agent', runtime: 'declared' },
+  acceptance: [
+    { persona: 'student', task: 'Ask whether they are cleared and see which record is missing, with no clinical detail', via: 'intent' },
+    { persona: 'student', task: 'Ask for an absence note', via: 'intent' },
+    { persona: 'health-staff', task: 'Decide an accommodation request with a reason', via: 'inbox' },
+  ],
+  gaps: [
+    'There is no pilot: health data is restricted to health staff, so no role surface is built for it.',
+    'Appointments have no data and no handler; highered.student-health.appointment answers from nothing.',
+    'Appointment requests and secure messages are self-service with no handler that records them.',
+    'Accommodation decisions are in the platform API only.',
+    'Only immunization status is shown; no clinical record is, by design.',
+    'The agent has no new read tools for health.',
+  ],
+})
+
+const studentId = freezeDeep({
+  moduleId: 'student-id',
+  family: 'student-services',
+  depth: 'designed',
+  wave: 2,
+  persona: { primary: 'id-office', also: ['student'] },
+  headline: 'Is my ID active, and what does it open?',
+  assets: { widget: 'student-id', studios: [], pilot: 'pilot-services' },
+  asks: [
+    { as: 'student', say: 'Is my student ID active?', workUnitId: A('student-id', 'credential-status') },
+    { as: 'student', say: 'What access does my ID have?', workUnitId: A('student-id', 'credential-status') },
+    { as: 'student', say: 'Replace my student ID', workUnitId: A('student-id', 'replacement') },
+    { as: 'student', say: 'My ID card is damaged', workUnitId: A('student-id', 'replacement') },
+    { as: 'student', say: 'My ID is lost', workUnitId: A('student-id', 'lost-card') },
+    { as: 'student', say: 'Suspend my card', workUnitId: A('student-id', 'lost-card') },
+    { as: 'student', say: 'My ID will not open the dorm', workUnitId: A('student-id', 'access-issue') },
+  ],
+  inbox: [
+    { id: 'student-id.replacement', kind: 'decision', title: 'Replacement card to decide', workUnitId: A('student-id', 'replacement'), trigger: 'A student asked for a new card after damage or a failed photo.', actsAs: ['id-office'], slaHours: 72 },
+    { id: 'student-id.access-issue', kind: 'decision', title: 'Access fix to decide', workUnitId: A('student-id', 'access-issue'), trigger: 'A student’s card does not open a door or a dining reader.', actsAs: ['id-office'], slaHours: 48 },
+    { id: 'student-id.sync-exception', kind: 'exception', title: 'Access sync failed', workUnitId: A('student-id', 'credential-status'), trigger: 'A credential did not sync to housing, dining, library or recreation.', actsAs: ['id-office'], slaHours: 24 },
+    { id: 'student-id.photo-rejected', kind: 'exception', title: 'Photo rejected', workUnitId: A('student-id', 'credential-status'), trigger: 'A submitted photo was rejected and no card can be made.', actsAs: ['id-office'], slaHours: 72 },
+  ],
+  proposals: [
+    {
+      workUnitId: A('student-id', 'replacement'),
+      plan: 'Issue a new card to one student, after the office confirms who they are.',
+      evidence: [{ kind: 'record', source: 'The credential, its photo status and its access syncs' }],
+      policyIds: ['student-id.replacement-id-office'],
+      simulation: null,
+    },
+    {
+      workUnitId: A('student-id', 'access-issue'),
+      plan: 'Fix what one student’s card opens, and re-sync the system that failed.',
+      evidence: [
+        { kind: 'record', source: 'The credential’s access syncs by system' },
+        { kind: 'policy', source: 'The systems that must be in sync before a card is issued' },
+      ],
+      policyIds: ['student-id.replacement-id-office'],
+      simulation: null,
+    },
+    { workUnitId: A('student-id', 'lost-card'), plan: 'Suspend the card at once; the student does not wait for an approver.', evidence: [{ kind: 'record', source: 'The student’s own credential' }], policyIds: [], selfService: true, simulation: null },
+  ],
+  workspace: { views: ['Credentials', 'Issue rule', 'Photo queue', 'Sync exceptions'] },
+  privacy: {
+    tier: 'person-level',
+    rules: [
+      'A student sees their own card status and the systems it opens.',
+      'Staff read a student’s credential only with a stated reason, and the read is recorded.',
+      'A credential shows its last four digits, never the whole number.',
+      'The readiness view is counts only, and any count under five is shown as a floor.',
+      'A lost card is suspended by the student at once; nobody has to approve a safety step.',
+    ],
+  },
+  events: {
+    emits: ['identity.replacement_proposed', 'identity.replacement_decided', 'identity.access_fix_decided', 'identity.card_suspended', 'identity.issue_rule_changed'],
+    consumes: ['housing.assignment_changed', 'dining.plan_changed'],
+  },
+  service: { packageName: '@highered/student-id', methods: ['credential', 'photoQueue', 'syncExceptions'] },
+  agent: { id: 'campus-services-agent', runtime: 'declared' },
+  acceptance: [
+    { persona: 'student', task: 'Ask whether the ID is active and what it opens', via: 'intent' },
+    { persona: 'student', task: 'Report a lost card and see it suspended', via: 'intent' },
+    { persona: 'id-office', task: 'See how many cards are ready, held by a sync, or waiting on a photo', via: 'studio' },
+    { persona: 'id-office', task: 'Choose which systems must be in sync before issue, and decide a replacement', via: 'inbox' },
+  ],
+  gaps: [
+    'Card production (printing, pickup, activation) is not designed.',
+    'Credentials carry no timestamps, so photo and sync wait times cannot be measured.',
+    'The issue rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express it.',
+    'The pilot role id-office stands for the platform role of the same name; replacement and access-fix decisions are in the platform API, not in the pilot inbox.',
+    'Lost-card suspension is self-service with no handler that records it.',
+    'The agent has no new read tools for credentials.',
+  ],
+})
+
+const people = freezeDeep({
+  moduleId: 'people',
+  family: 'student-services',
+  depth: 'designed',
+  wave: 2,
+  persona: { primary: 'department-admin', also: ['institution-admin'] },
+  headline: 'Who holds which role, and which access needs review?',
+  assets: { widget: null, studios: [], pilot: 'pilot-services' },
+  asks: [
+    { as: 'employee', say: 'Who is the dean of students?', workUnitId: A('people', 'directory') },
+    { as: 'employee', say: 'Find the registrar’s office', workUnitId: A('people', 'directory') },
+    { as: 'employee', say: 'Show my employee profile', workUnitId: A('people', 'profile') },
+    { as: 'department-admin', say: 'Request advisor access', workUnitId: A('people', 'role-request') },
+    { as: 'department-admin', say: 'Remove an old employee role', workUnitId: A('people', 'role-request') },
+    { as: 'department-admin', say: 'Review access for this department', workUnitId: A('people', 'access-review') },
+    { as: 'department-admin', say: 'Certify these role assignments', workUnitId: A('people', 'access-review') },
+  ],
+  inbox: [
+    { id: 'people.role-request', kind: 'decision', title: 'Role change to decide', workUnitId: A('people', 'role-request'), trigger: 'A department asked for a role to be granted or removed and the separation check passed.', actsAs: ['institution-admin'], slaHours: 120 },
+    { id: 'people.access-review', kind: 'decision', title: 'Access to certify', workUnitId: A('people', 'access-review'), trigger: 'The institution administrator opened a review of the department’s role assignments.', actsAs: ['department-admin'], slaHours: 336 },
+    { id: 'people.separation-conflict', kind: 'exception', title: 'Roles that should be apart', workUnitId: A('people', 'role-request'), trigger: 'A staff member holds two roles the separation rules keep apart.', actsAs: ['institution-admin'], slaHours: 72 },
+  ],
+  proposals: [
+    {
+      workUnitId: A('people', 'role-request'),
+      plan: 'Grant or remove one role for one staff member, after checking it against the separation rules.',
+      evidence: [
+        { kind: 'record', source: 'The staff member’s current role assignments' },
+        { kind: 'policy', source: 'The separation-of-duties rules in force' },
+      ],
+      policyIds: ['people.role-request-institution-admin'],
+      simulation: null,
+    },
+    {
+      workUnitId: A('people', 'access-review'),
+      plan: 'Certify that the active role assignments in one department are still needed.',
+      evidence: [
+        { kind: 'record', source: 'The active role assignments in the department' },
+        { kind: 'policy', source: 'The access review standard' },
+      ],
+      policyIds: ['people.access-review-department-admin'],
+      simulation: null,
+    },
+  ],
+  workspace: { views: ['Role assignments', 'Role request', 'Access review', 'Separation of duties'] },
+  privacy: {
+    tier: 'person-level',
+    rules: [
+      'The directory shows name, role and department, and is for staff only.',
+      'Reviews and requests name a role and a staff id; the overview is counts only.',
+      'The department that asks for a role cannot approve it, and the administrator who opens a review cannot certify it.',
+      'The protected separation rules cannot be removed; others change only by the access administrator, and each change is recorded.',
+    ],
+  },
+  events: {
+    emits: ['people.role_requested', 'people.role_request_decided', 'people.access_review_opened', 'people.access_review_certified', 'people.separation_rules_changed'],
+    consumes: ['registration.advisor_assigned', 'identity.card_suspended'],
+  },
+  service: { packageName: '@highered/people', methods: ['assignments', 'pendingApprovals', 'expiringAdvisorRelationships', 'separationConflicts'] },
+  agent: { id: 'operations-agent', runtime: 'declared' },
+  acceptance: [
+    { persona: 'employee', task: 'Find who holds a role, from the staff directory', via: 'intent' },
+    { persona: 'department-admin', task: 'Ask for a role and be stopped when it would pair two separated roles', via: 'studio' },
+    { persona: 'institution-admin', task: 'Decide a role request, and keep the separation rules', via: 'inbox' },
+    { persona: 'department-admin', task: 'Certify the access a review asks about', via: 'inbox' },
+  ],
+  gaps: [
+    'Only three separation pairs are protected by default; the institution’s own duty matrix is not modeled.',
+    'The staff directory is not reachable by students, because workspace scopes grant read and propose together.',
+    'The profile unit has no handler; highered.people.profile answers from nothing.',
+    'The pilot role access-admin stands for the platform role institution-admin; the pilot role admin is already claimed by operations.',
+    'Role grants and access reviews are decided in the pilot inbox, but the pilot does not write them back to the platform’s role tables.',
+    'Reviews are opened by hand; no schedule or expiry is modeled.',
+    'The agent has no new read tools for people.',
+  ],
+})
+
 const OUTLINES = [
-  outline('support', { persona: 'support-staff', also: ['student'], headline: 'Who owns my request, and what happens next?', widget: 'support', tier: 'person-level', gaps: ['Ticket routing across owning modules is not designed.', 'Consent to share a case is not modeled.'] }),
-  outline('student-health', { persona: 'health-staff', also: ['student'], headline: 'When is my appointment, and am I cleared?', widget: 'student-health', tier: 'status-only', gaps: ['Appointment booking is not designed.', 'Proposals stay visible only to the person and health staff.'] }),
-  outline('student-id', { persona: 'id-office', also: ['student'], headline: 'Is my ID active, and what does it open?', widget: 'student-id', tier: 'person-level', gaps: ['Card production is not designed.', 'The credential sync exception queue has no surface.'] }),
-  outline('people', { persona: 'department-admin', also: ['institution-admin'], headline: 'Who holds which role, and which access needs review?', tier: 'person-level', wave: 2, gaps: ['Separation-of-duties rules are prose in portal data, not policy data.', 'No access-review surface.'] }),
   outline('dorms', { persona: 'housing-staff', also: ['student'], headline: 'Where do I live, and what is happening in my building?', widget: 'dorms', studios: ['housing-match-studio', 'housing-arrival-studio'], tier: 'person-level', gaps: ['Roommate matching is not designed.'] }),
   outline('food-plans', { persona: 'dining-staff', also: ['student'], headline: 'What is my balance, and am I on pace?', widget: 'food-plans', studios: ['dining-plan-studio', 'dining-operations-studio'], tier: 'person-level', gaps: ['Dietary accommodation review is a proposal path with no studio view.'] }),
   outline('parking', { persona: 'parking-office', also: ['student'], headline: 'Where can I park now?', widget: 'parking', tier: 'person-level', gaps: ['Permit validation is not designed.'] }),
@@ -1077,7 +1363,7 @@ const OUTLINES = [
   outline('reports', { persona: 'institutional-research', also: ['executive'], headline: 'What changed since last week, and is the data fresh?', pilot: 'pilot-executive', tier: 'aggregate', wave: 2, gaps: ['No interactive report builder.', 'Metrics do not yet carry a modeled-versus-observed label.'] }),
 ]
 
-export const MODULE_DESIGNS = Object.freeze([admissions, recruiting, enrollment, programs, registration, academics, catalog, scheduleOptimizer, records, finances, studentAid, aidEligibility, ...OUTLINES])
+export const MODULE_DESIGNS = Object.freeze([admissions, recruiting, enrollment, programs, registration, academics, catalog, scheduleOptimizer, records, finances, studentAid, aidEligibility, support, studentHealth, studentId, people, ...OUTLINES])
 
 export const getModuleDesign = (moduleId = '') => MODULE_DESIGNS.find((card) => card.moduleId === String(moduleId)) || null
 
