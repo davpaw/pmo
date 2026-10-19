@@ -2,10 +2,10 @@ import { createCatalogService } from '@highered/catalog'
 import { personOf } from '@highered/pilot-kernel'
 
 export const CATALOG_ERRORS = Object.freeze({
-  GATE_BLOCKED: { title: 'Not ready to publish', message: 'The publication gate is not met, so this draft cannot go to the registrar yet.', action: 'Resolve the conflicts listed, then try again.' },
-  ALREADY_REQUESTED: { title: 'Already with the registrar', message: 'This release is already waiting for a decision.', action: 'Wait for the registrar.' },
+  PUBLICATION_BLOCKED: { title: 'Not ready to publish', message: 'The publication gate is not met, so this draft cannot go to the registrar yet.', action: 'Resolve the conflicts listed, then try again.' },
+  RELEASE_REQUESTED: { title: 'Already with the registrar', message: 'This release is already waiting for a decision.', action: 'Wait for the registrar.' },
   RELEASE_CLOSED: { title: 'Already published', message: 'A published release does not change. Start a new draft instead.', action: 'Choose a draft release.' },
-  RULE_REJECTED: { title: 'Setting not allowed', message: 'That value is outside what is allowed.', action: 'Use a whole number within the range shown.' },
+  CATALOG_RULE_REJECTED: { title: 'Setting not allowed', message: 'That value is outside what is allowed.', action: 'Use a whole number within the range shown.' },
 })
 
 let service = null

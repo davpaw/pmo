@@ -15,15 +15,19 @@
     "test": "node --test src/*.test.js"
   },
   "dependencies": {
-    "@highered/pilot-kernel": "file:../pilot-kernel",
-    "@highered/pilot-requests": "file:../pilot-requests",
+    "@highered/pilot-catalog": "file:../pilot-catalog",
     "@highered/pilot-governance": "file:../pilot-governance",
+    "@highered/pilot-kernel": "file:../pilot-kernel",
     "@highered/pilot-lifecycle": "file:../pilot-lifecycle",
+    "@highered/pilot-requests": "file:../pilot-requests",
+    "@highered/pilot-scheduler": "file:../pilot-scheduler",
     "@highered/shared-ui": "file:../shared-ui"
   },
   "devDependencies": {
     "vite": "^8.2.2"
   },
   "license": "UNLICENSED",
-  "sideEffects": ["./src/dev.js"]
+  "sideEffects": [
+    "./src/dev.js"
+  ]
 }

@@ -6,8 +6,8 @@ import { join } from 'node:path'
 
 const PACKAGES = fileURLToPath(new URL('../../', import.meta.url))
 const KERNEL = 'pilot-kernel'
-const DOMAINS = ['pilot-requests', 'pilot-governance', 'pilot-lifecycle']
-const ROLES = ['student', 'advisor', 'policy', 'registrar', 'auditor', 'operations', 'executive', 'applicant', 'admissions', 'aid', 'recruiting', 'programs']
+const DOMAINS = ['pilot-requests', 'pilot-governance', 'pilot-lifecycle', 'pilot-catalog', 'pilot-scheduler']
+const ROLES = ['student', 'advisor', 'policy', 'registrar', 'auditor', 'operations', 'executive', 'applicant', 'admissions', 'aid', 'recruiting', 'programs', 'catalog', 'scheduler']
   .map((role) => `pilot-${role}`)
 
 const sourcesOf = (pkg) => {

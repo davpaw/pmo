@@ -374,12 +374,454 @@ const programs = Object.freeze({
   ]),
 })
 
+const freezeDeep = (value) => {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value)
+    for (const item of Object.values(value)) freezeDeep(item)
+  }
+  return value
+}
+
+const registration = freezeDeep({
+  moduleId: 'registration',
+  family: 'academic',
+  depth: 'designed',
+  wave: 2,
+  persona: { primary: 'registrar', also: ['student', 'advisor'] },
+  headline: 'Which sections can I take, and who is blocked from registering?',
+  assets: { widget: 'registration', studios: ['registration-studio'], pilot: 'pilot-registrar' },
+  asks: [
+    { as: 'student', say: 'Show my schedule', workUnitId: A('registration', 'schedule') },
+    { as: 'student', say: 'What classes fit my work hours?', workUnitId: A('registration', 'schedule') },
+    { as: 'student', say: 'Find an open calculus class', workUnitId: A('registration', 'course-search') },
+    { as: 'student', say: 'Which labs fit on Tuesday?', workUnitId: A('registration', 'course-search') },
+    { as: 'student', say: 'Build schedule options A, B, and C', workUnitId: A('registration', 'schedule-plan') },
+    { as: 'student', say: 'Avoid Friday classes', workUnitId: A('registration', 'schedule-plan') },
+    { as: 'student', say: 'Add this section', workUnitId: A('registration', 'registration-change') },
+    { as: 'student', say: 'Swap my chemistry lab', workUnitId: A('registration', 'registration-change') },
+    { as: 'student', say: 'Join the waitlist', workUnitId: A('registration', 'waitlist') },
+    { as: 'student', say: 'What is my waitlist status?', workUnitId: A('registration', 'waitlist') },
+    { as: 'student', say: 'Request a prerequisite override', workUnitId: A('registration', 'override-request') },
+    { as: 'advisor', say: 'Ask an advisor to review this conflict', workUnitId: A('registration', 'override-request') },
+  ],
+  inbox: [
+    { id: 'registration.override-request', kind: 'decision', title: 'Override request to review', workUnitId: A('registration', 'override-request'), trigger: 'A student asked for a seat or prerequisite override and an advisor has not yet answered.', actsAs: ['advisor'], slaHours: 72 },
+    { id: 'registration.schedule-plan', kind: 'decision', title: 'Schedule plan to review', workUnitId: A('registration', 'schedule-plan'), trigger: 'A student’s schedule options include a course that needs an advisor’s agreement.', actsAs: ['advisor'], slaHours: 120 },
+    { id: 'registration.hold-blocks-registration', kind: 'exception', title: 'Hold blocking registration', workUnitId: A('registration', 'registration-change'), trigger: 'A student tried to add a section while a hold is on their account.', actsAs: ['registrar'], slaHours: 48 },
+    { id: 'registration.section-full-waitlist-long', kind: 'exception', title: 'Waitlist longer than the section can absorb', workUnitId: A('registration', 'waitlist'), trigger: 'A section’s waitlist is longer than the seats that could still open.', actsAs: ['registrar'], slaHours: 96 },
+  ],
+  proposals: [
+    {
+      workUnitId: A('registration', 'schedule-plan'),
+      plan: 'Offer up to three schedule options and say which one needs an advisor’s agreement.',
+      evidence: [
+        { kind: 'catalog', source: 'Sections offered this term, with days and times' },
+        { kind: 'record', source: 'The courses the student has passed and holds on the account' },
+        { kind: 'policy', source: 'Prerequisites and credit limits for the term' },
+      ],
+      policyIds: ['registration.schedule-plan-advisor'],
+      simulation: { basis: 'modeled', measures: ['Credits in the plan', 'Time conflicts', 'Sections with no seat left', 'The assumptions behind the plan'] },
+    },
+    {
+      workUnitId: A('registration', 'override-request'),
+      plan: 'Ask for an exception to a prerequisite or a full section, with the reason the student gives.',
+      evidence: [
+        { kind: 'record', source: 'The student’s completed courses and the section’s seat count' },
+        { kind: 'policy', source: 'The override rule for the course' },
+      ],
+      policyIds: ['registration.override-request-advisor'],
+      simulation: null,
+    },
+    {
+      workUnitId: A('registration', 'registration-change'),
+      plan: 'Add, drop or swap one section in the student’s own schedule, when no hold blocks it.',
+      evidence: [
+        { kind: 'record', source: 'The student’s current schedule and holds' },
+        { kind: 'catalog', source: 'The section and its seats' },
+      ],
+      policyIds: [],
+      selfService: true,
+      simulation: null,
+    },
+    {
+      workUnitId: A('registration', 'waitlist'),
+      plan: 'Join or leave a section’s waitlist on the student’s own behalf.',
+      evidence: [{ kind: 'record', source: 'The section’s seat count and the student’s place in line' }],
+      policyIds: [],
+      selfService: true,
+      simulation: null,
+    },
+  ],
+  workspace: { views: ['My schedule', 'Find a section', 'Holds', 'Waitlist', 'Override requests'] },
+  privacy: {
+    tier: 'person-level',
+    rules: [
+      'A student sees only their own schedule, holds and waitlist place.',
+      'Seat pressure across a term is counts only, with no names.',
+      'The registrar reads another student’s registration only with a stated reason, and the read is recorded.',
+      'An advisor sees an override request only for a student they advise.',
+    ],
+  },
+  events: {
+    emits: ['registration.section_added', 'registration.section_dropped', 'registration.waitlist_joined', 'registration.override_decided'],
+    consumes: ['catalog.release_published', 'schedule_optimizer.scenario_handed_off', 'enrollment.matriculated'],
+  },
+  service: { packageName: '@highered/student-registration', methods: ['sections', 'schedule', 'holds', 'canRegister', 'waitlist', 'seatPressure', 'overrideQueue'] },
+  agent: { id: 'registrar-agent', runtime: 'defined' },
+  acceptance: [
+    { persona: 'student', task: 'Ask for an open calculus class and see the sections that fit', via: 'intent' },
+    { persona: 'student', task: 'Ask for a prerequisite override and see who will decide it', via: 'studio' },
+    { persona: 'advisor', task: 'Approve or decline an override with the student’s record in front of them', via: 'inbox' },
+    { persona: 'registrar', task: 'See which holds block registration and how long the waitlists are', via: 'studio' },
+  ],
+  gaps: [
+    'The constraint solver is not wired to the schedule-optimizer contract.',
+    'Prerequisites are not modeled in the data, so an override is judged on the reason given.',
+    'Atomic seat hold and waitlist for continuing-ed offerings follow the continuing-ed plan and are not built.',
+    'Add, drop and waitlist are read-only handlers and self-service on the card; the platform has no handler that changes a schedule.',
+    'The agent has no new read tools for seat pressure or holds.',
+  ],
+})
+
+const academics = freezeDeep({
+  moduleId: 'academics',
+  family: 'academic',
+  depth: 'designed',
+  wave: 2,
+  persona: { primary: 'advisor', also: ['student'] },
+  headline: 'What do I still need to graduate, and can I still graduate on time?',
+  assets: { widget: 'academics', studios: [], pilot: 'pilot-advisor' },
+  asks: [
+    { as: 'student', say: 'What requirements do I have left?', workUnitId: A('academics', 'degree-progress') },
+    { as: 'student', say: 'Can I graduate this year?', workUnitId: A('academics', 'degree-progress') },
+    { as: 'student', say: 'Does this class count toward my major?', workUnitId: A('academics', 'course-fit') },
+    { as: 'student', say: 'What prerequisite am I missing?', workUnitId: A('academics', 'course-fit') },
+    { as: 'student', say: 'Plan my next two terms', workUnitId: A('academics', 'academic-plan') },
+    { as: 'student', say: 'Add a minor to my plan', workUnitId: A('academics', 'academic-plan') },
+    { as: 'student', say: 'Meet with my advisor', workUnitId: A('academics', 'advisor-appointment') },
+    { as: 'student', say: 'Move my advising appointment', workUnitId: A('academics', 'advisor-appointment') },
+    { as: 'student', say: 'Find tutoring for calculus', workUnitId: A('academics', 'learning-support') },
+    { as: 'student', say: 'Request study support', workUnitId: A('academics', 'learning-support') },
+  ],
+  inbox: [
+    { id: 'academics.academic-plan', kind: 'decision', title: 'Academic plan to review', workUnitId: A('academics', 'academic-plan'), trigger: 'A student sent a plan for the next terms, or a change of minor, for the advisor to agree.', actsAs: ['advisor'], slaHours: 120 },
+    { id: 'academics.off-track', kind: 'exception', title: 'Student off track for graduation', workUnitId: A('academics', 'degree-progress'), trigger: 'A student’s projected credits no longer reach the degree by the planned term.', actsAs: ['advisor'], slaHours: 168 },
+    { id: 'academics.appointment-unanswered', kind: 'exception', title: 'Advising appointment not confirmed', workUnitId: A('academics', 'advisor-appointment'), trigger: 'A student asked for an appointment and no time has been confirmed.', actsAs: ['advisor'], slaHours: 72 },
+  ],
+  proposals: [
+    {
+      workUnitId: A('academics', 'academic-plan'),
+      plan: 'Lay out the next terms, or add a minor, and show what each change does to the graduation term.',
+      evidence: [
+        { kind: 'record', source: 'Credits earned and the program’s requirements' },
+        { kind: 'catalog', source: 'The courses and the terms they are offered' },
+        { kind: 'policy', source: 'The credit rules for a full-time load and for graduation' },
+      ],
+      policyIds: ['academics.academic-plan-advisor'],
+      simulation: { basis: 'modeled', measures: ['Credits earned and still needed', 'The projected graduation term', 'Whether the plan stays on track', 'The assumptions behind the projection'] },
+    },
+    {
+      workUnitId: A('academics', 'advisor-appointment'),
+      plan: 'Ask for, move or cancel the student’s own advising appointment.',
+      evidence: [{ kind: 'record', source: 'The advisor and the times they have open' }],
+      policyIds: [],
+      selfService: true,
+      simulation: null,
+    },
+    {
+      workUnitId: A('academics', 'learning-support'),
+      plan: 'Ask for tutoring or study support for one course, on the student’s own behalf.',
+      evidence: [{ kind: 'catalog', source: 'The support services and the courses they cover' }],
+      policyIds: [],
+      selfService: true,
+      simulation: null,
+    },
+  ],
+  workspace: { views: ['Degree progress', 'Does it count', 'Plan', 'Advising', 'Off-track students'] },
+  privacy: {
+    tier: 'person-level',
+    rules: [
+      'A student sees their own progress and plan.',
+      'An advisor sees the progress of students assigned to them, and the read is recorded.',
+      'The count of off-track students is a number, not a list, outside the advisor’s own caseload.',
+      'Every projection is labelled modeled and names the rule it used.',
+    ],
+  },
+  events: {
+    emits: ['academics.plan_proposed', 'academics.plan_decided', 'academics.appointment_requested', 'academics.student_off_track'],
+    consumes: ['registration.section_added', 'catalog.release_published', 'records.grade_posted'],
+  },
+  service: { packageName: '@highered/student-academics', methods: ['student', 'advisor', 'degreeProgress', 'courseFit', 'offTrackCount'] },
+  agent: { id: 'advising-agent', runtime: 'defined' },
+  acceptance: [
+    { persona: 'student', task: 'Ask what is left to graduate and see the credits and the projected term', via: 'intent' },
+    { persona: 'student', task: 'Ask whether a class counts toward the major', via: 'intent' },
+    { persona: 'advisor', task: 'Review a student’s plan with the projection in front of them and agree or decline', via: 'inbox' },
+    { persona: 'advisor', task: 'See which students on the caseload are off track', via: 'studio' },
+  ],
+  gaps: [
+    'Prerequisites are not modeled; a course-fit answer says so rather than guessing.',
+    'The projection uses one flat rule (120 credits, 15 a term); majors with different loads are not modeled.',
+    'Transfer credit, waivers and a change of major are not in the projection.',
+    'Transcript export is not designed.',
+    'Appointments and learning support are self-service on the card and have no pilot screen.',
+    'The agent has no new read tools for degree progress.',
+  ],
+})
+
+const catalog = freezeDeep({
+  moduleId: 'catalog',
+  family: 'academic',
+  depth: 'designed',
+  wave: 2,
+  persona: { primary: 'catalog-manager', also: ['registrar'] },
+  headline: 'Which catalog release is published, and which conflicts need review?',
+  assets: { widget: 'catalog-browser', studios: [], pilot: 'pilot-catalog' },
+  asks: [
+    { as: 'student', say: 'Find calculus courses', workUnitId: A('catalog', 'course-search') },
+    { as: 'student', say: 'Show courses for computer science', workUnitId: A('catalog', 'course-search') },
+    { as: 'student', say: 'What does MATH 0220 cover?', workUnitId: A('catalog', 'course-detail') },
+    { as: 'student', say: 'Which programs use this course?', workUnitId: A('catalog', 'course-detail') },
+    { as: 'student', say: 'What courses count toward this major?', workUnitId: A('catalog', 'program-catalog') },
+    { as: 'student', say: 'Compare these minors', workUnitId: A('catalog', 'program-catalog') },
+    { as: 'catalog-manager', say: 'Review this catalog source', workUnitId: A('catalog', 'source-review') },
+    { as: 'catalog-manager', say: 'Resolve a duplicate course definition', workUnitId: A('catalog', 'source-review') },
+    { as: 'catalog-manager', say: 'Create a new catalog release', workUnitId: A('catalog', 'release-publication') },
+    { as: 'catalog-manager', say: 'Publish the reviewed draft', workUnitId: A('catalog', 'release-publication') },
+  ],
+  inbox: [
+    { id: 'catalog.release-publication', kind: 'decision', title: 'Catalog release to publish', workUnitId: A('catalog', 'release-publication'), trigger: 'A draft release passed the publication gate and the catalog manager asked for it to be published.', actsAs: ['registrar'], slaHours: 120 },
+    { id: 'catalog.source-review', kind: 'decision', title: 'Catalog source to review', workUnitId: A('catalog', 'source-review'), trigger: 'Two sources define the same course differently and the catalog manager asked for a ruling.', actsAs: ['registrar'], slaHours: 168 },
+    { id: 'catalog.gate-blocked', kind: 'exception', title: 'Draft blocked by the publication gate', workUnitId: A('catalog', 'release-publication'), trigger: 'A draft has more open conflicts, or drops more courses, than the registrar allows.', actsAs: ['catalog-manager'], slaHours: 120 },
+  ],
+  proposals: [
+    {
+      workUnitId: A('catalog', 'release-publication'),
+      plan: 'Publish the reviewed draft as the catalog release students and advisors see.',
+      evidence: [
+        { kind: 'catalog', source: 'The draft release, its open conflicts and its course count' },
+        { kind: 'policy', source: 'The registrar’s publication gate' },
+      ],
+      policyIds: ['catalog.release-publication-registrar'],
+      simulation: null,
+    },
+    {
+      workUnitId: A('catalog', 'source-review'),
+      plan: 'Rule on a source conflict, such as a duplicate course or two credit values, and record why.',
+      evidence: [
+        { kind: 'catalog', source: 'Each source’s value for the course' },
+        { kind: 'record', source: 'The course’s history in earlier releases' },
+      ],
+      policyIds: ['catalog.source-review-registrar'],
+      simulation: null,
+    },
+  ],
+  workspace: { views: ['Releases', 'Source conflicts', 'Publication gate', 'Course search', 'Programs'] },
+  privacy: {
+    tier: 'public',
+    rules: [
+      'Course and program descriptions are public and need no sign-in.',
+      'Nothing about an individual student appears in the catalog.',
+      'Only the registrar changes the publication gate, and each change is recorded.',
+      'Which programs use a course is shown as a list of programs, never of students.',
+    ],
+  },
+  events: {
+    emits: ['catalog.release_proposed', 'catalog.release_published', 'catalog.conflict_resolved'],
+    consumes: ['programs.revision_approved'],
+  },
+  service: { packageName: '@highered/catalog', methods: ['releases', 'release', 'conflicts', 'search', 'course', 'programs', 'program', 'publicationGate'] },
+  agent: { id: 'scheduling-agent', runtime: 'defined' },
+  acceptance: [
+    { persona: 'student', task: 'Ask what a course covers and which programs use it', via: 'intent' },
+    { persona: 'catalog-manager', task: 'See why a draft cannot go to the registrar and what to resolve', via: 'studio' },
+    { persona: 'registrar', task: 'Loosen the number of open conflicts a release may carry, within the ceiling', via: 'studio' },
+    { persona: 'registrar', task: 'Publish a release with its conflicts and the gate in front of them', via: 'inbox' },
+  ],
+  gaps: [
+    'The publication gate is applied in the pilot; the platform policy engine names one approver and cannot express the thresholds.',
+    'Source review is on the card but not in the pilot.',
+    'The prerequisite explorer is missing.',
+    'Continuing-ed offerings and certificate definitions follow the continuing-ed plan.',
+    'The agent has no new read tools for the catalog.',
+  ],
+})
+
+const scheduleOptimizer = freezeDeep({
+  moduleId: 'schedule-optimizer',
+  family: 'academic',
+  depth: 'designed',
+  wave: 2,
+  persona: { primary: 'scheduler', also: ['registrar'] },
+  headline: 'Which schedule scenario serves demand best without breaking a hard constraint?',
+  assets: { widget: 'schedule', studios: ['class-schedule-studio'], pilot: 'pilot-scheduler' },
+  asks: [
+    { as: 'scheduler', say: 'Show the balanced schedule scenario', workUnitId: A('schedule-optimizer', 'scenario') },
+    { as: 'scheduler', say: 'Which offerings could not be assigned?', workUnitId: A('schedule-optimizer', 'scenario') },
+    { as: 'scheduler', say: 'Optimize the nursing major', workUnitId: A('schedule-optimizer', 'planning-input') },
+    { as: 'registrar', say: 'Add room and instructor constraints', workUnitId: A('schedule-optimizer', 'planning-input') },
+    { as: 'scheduler', say: 'What happens with high demand?', workUnitId: A('schedule-optimizer', 'simulation') },
+    { as: 'scheduler', say: 'Simulate a room outage', workUnitId: A('schedule-optimizer', 'simulation') },
+    { as: 'scheduler', say: 'Approve this schedule scenario', workUnitId: A('schedule-optimizer', 'scenario-approval') },
+    { as: 'scheduler', say: 'Send it to Registrar review', workUnitId: A('schedule-optimizer', 'scenario-approval') },
+    { as: 'registrar', say: 'Prepare the Scheduler handoff', workUnitId: A('schedule-optimizer', 'scheduler-handoff') },
+    { as: 'scheduler', say: 'Why cannot this plan be published automatically?', workUnitId: A('schedule-optimizer', 'scheduler-handoff') },
+  ],
+  inbox: [
+    { id: 'schedule-optimizer.scenario-approval', kind: 'decision', title: 'Schedule scenario to approve', workUnitId: A('schedule-optimizer', 'scenario-approval'), trigger: 'A scenario met the registrar’s gate and the scheduler asked for approval.', actsAs: ['registrar'], slaHours: 168 },
+    { id: 'schedule-optimizer.planning-input', kind: 'decision', title: 'Planning input to approve', workUnitId: A('schedule-optimizer', 'planning-input'), trigger: 'New room, instructor or major constraints were proposed for the optimizer.', actsAs: ['registrar'], slaHours: 168 },
+    { id: 'schedule-optimizer.scheduler-handoff', kind: 'decision', title: 'Handoff to take in for review', workUnitId: A('schedule-optimizer', 'scheduler-handoff'), trigger: 'The registrar approved a scenario and prepared the review-only handoff.', actsAs: ['scheduler'], slaHours: 168 },
+    { id: 'schedule-optimizer.hard-violation', kind: 'exception', title: 'Scenario breaks a hard constraint', workUnitId: A('schedule-optimizer', 'scenario'), trigger: 'A scenario double-books a room or an instructor, or seats a section in a room that is too small.', actsAs: ['scheduler'], slaHours: 48 },
+  ],
+  proposals: [
+    {
+      workUnitId: A('schedule-optimizer', 'scenario-approval'),
+      plan: 'Approve a scenario under stated assumptions so it can go to the scheduling office for review.',
+      evidence: [
+        { kind: 'twin', source: 'Sections, rooms and enrollments for the term' },
+        { kind: 'policy', source: 'The registrar’s scenario gate' },
+      ],
+      policyIds: ['schedule-optimizer.scenario-approval-registrar'],
+      simulation: { basis: 'modeled', measures: ['Sections unassigned', 'Hard violations', 'Seats short under the assumed demand', 'The assumptions behind the scenario'] },
+    },
+    {
+      workUnitId: A('schedule-optimizer', 'planning-input'),
+      plan: 'Add a room, instructor or major constraint to the optimizer’s inputs.',
+      evidence: [
+        { kind: 'twin', source: 'Rooms, capacities and instructor availability' },
+        { kind: 'policy', source: 'The registrar’s rule for which constraints are hard' },
+      ],
+      policyIds: ['schedule-optimizer.planning-input-registrar'],
+      simulation: null,
+    },
+    {
+      workUnitId: A('schedule-optimizer', 'scheduler-handoff'),
+      plan: 'Pass an approved scenario to the scheduling office as a review-only handoff.',
+      evidence: [
+        { kind: 'record', source: 'The approved scenario and who approved it' },
+        { kind: 'policy', source: 'The rule that nothing is published, reserved or enrolled by this module' },
+      ],
+      policyIds: ['schedule-optimizer.scheduler-handoff-scheduler'],
+      simulation: null,
+    },
+  ],
+  workspace: { views: ['Scenario', 'What-if', 'Unassigned sections', 'Scenario gate', 'Handoff'] },
+  privacy: {
+    tier: 'aggregate',
+    rules: [
+      'Scenarios show counts and section ids, never students.',
+      'A what-if result is labelled modeled and names its assumptions.',
+      'Only the registrar moves the scenario gate, so the scheduler cannot loosen the check on their own scenario.',
+      'A handoff never publishes a section, reserves a room or enrolls a student.',
+    ],
+  },
+  events: {
+    emits: ['schedule_optimizer.scenario_proposed', 'schedule_optimizer.scenario_approved', 'schedule_optimizer.scenario_handed_off'],
+    consumes: ['catalog.release_published', 'registration.waitlist_joined'],
+  },
+  service: { packageName: '@highered/schedule-optimizer', methods: ['terms', 'scenario', 'simulate', 'rooms', 'approvalGate', 'handoff'] },
+  agent: { id: 'scheduling-agent', runtime: 'defined' },
+  acceptance: [
+    { persona: 'scheduler', task: 'Simulate a room outage and see which sections lose their room', via: 'studio' },
+    { persona: 'scheduler', task: 'See why a scenario cannot go to the registrar yet', via: 'studio' },
+    { persona: 'registrar', task: 'Set how many sections a scenario may leave unassigned, and approve one', via: 'inbox' },
+    { persona: 'scheduler', task: 'Take in the handoff and see that nothing is published by it', via: 'inbox' },
+  ],
+  gaps: [
+    'The constraint solver is not wired to the schedule-optimizer contract; the scenario is the existing assignment, not a fresh optimization.',
+    'Hard violations are room and instructor double-booking and over-capacity only.',
+    'The gate and the handoff approver are applied in the pilot; the platform policy engine names one approver and cannot express the thresholds.',
+    'Engine phases one to four (global optimizer, demand forecast, scenario evaluation, shadow mode) have not started.',
+    'The agent has no new read tools for scenarios.',
+  ],
+})
+
+const records = freezeDeep({
+  moduleId: 'records',
+  family: 'academic',
+  depth: 'designed',
+  wave: 2,
+  persona: { primary: 'registrar', also: ['student'] },
+  headline: 'Who may see my record, and what has been released?',
+  assets: { widget: 'records', studios: [], pilot: 'pilot-registrar' },
+  asks: [
+    { as: 'student', say: 'Show my unofficial transcript', workUnitId: A('records', 'transcript') },
+    { as: 'student', say: 'What grades are on my record?', workUnitId: A('records', 'transcript') },
+    { as: 'student', say: 'Show my attendance in biology', workUnitId: A('records', 'attendance') },
+    { as: 'student', say: 'Was I marked absent yesterday?', workUnitId: A('records', 'attendance') },
+    { as: 'student', say: 'Send my transcript to this school', workUnitId: A('records', 'record-request') },
+    { as: 'student', say: 'Request enrollment verification', workUnitId: A('records', 'record-request') },
+    { as: 'student', say: 'Report an incorrect grade', workUnitId: A('records', 'record-correction') },
+    { as: 'student', say: 'Correct my legal name', workUnitId: A('records', 'record-correction') },
+    { as: 'student', say: 'Authorize my parent to view this record', workUnitId: A('records', 'disclosure') },
+    { as: 'student', say: 'Revoke a records release', workUnitId: A('records', 'disclosure') },
+  ],
+  inbox: [
+    { id: 'records.record-correction', kind: 'decision', title: 'Record correction to decide', workUnitId: A('records', 'record-correction'), trigger: 'A student reported a wrong grade or name and the registrar has not yet ruled.', actsAs: ['registrar'], slaHours: 120 },
+    { id: 'records.request-stale', kind: 'exception', title: 'Transcript request waiting too long', workUnitId: A('records', 'record-request'), trigger: 'A transcript or verification request has not been sent within five days.', actsAs: ['registrar'], slaHours: 48 },
+    { id: 'records.release-expiring', kind: 'exception', title: 'Record release about to expire', workUnitId: A('records', 'disclosure'), trigger: 'A release to a parent or another school expires within thirty days.', actsAs: ['registrar'], slaHours: 168 },
+  ],
+  proposals: [
+    {
+      workUnitId: A('records', 'record-correction'),
+      plan: 'Change a grade or a legal name on the record, with the evidence the student gives and the instructor’s statement.',
+      evidence: [
+        { kind: 'record', source: 'The entry as it stands and its history' },
+        { kind: 'policy', source: 'The rule for who may change a grade or a name' },
+      ],
+      policyIds: ['records.record-correction-registrar'],
+      simulation: null,
+    },
+    {
+      workUnitId: A('records', 'record-request'),
+      plan: 'Send the student’s transcript or an enrollment verification to the recipient the student names.',
+      evidence: [{ kind: 'record', source: 'The transcript and the recipient the student chose' }],
+      policyIds: [],
+      selfService: true,
+      simulation: null,
+    },
+    {
+      workUnitId: A('records', 'disclosure'),
+      plan: 'Let the student authorize, or revoke, a release of their record to a named person for a set time.',
+      evidence: [{ kind: 'record', source: 'The student’s current releases and their expiry' }],
+      policyIds: [],
+      selfService: true,
+      simulation: null,
+    },
+  ],
+  workspace: { views: ['Transcript', 'Requests', 'Releases', 'Corrections'] },
+  privacy: {
+    tier: 'person-level',
+    rules: [
+      'A student sees their own record and decides who else may.',
+      'A release names the recipient, what is released and when it ends; revoking it takes effect at once.',
+      'The registrar reads another student’s record only with a stated reason, and the read is recorded.',
+      'Backlog and release summaries are counts, never names.',
+    ],
+  },
+  events: {
+    emits: ['records.correction_proposed', 'records.correction_decided', 'records.transcript_sent', 'records.release_changed'],
+    consumes: ['registration.section_dropped', 'academics.plan_decided'],
+  },
+  service: { packageName: '@highered/student-records', methods: ['transcript', 'requestsFor', 'releasesFor', 'requestBacklog', 'releaseSummary'] },
+  agent: { id: 'registrar-agent', runtime: 'defined' },
+  acceptance: [
+    { persona: 'student', task: 'Ask for the unofficial transcript and see the grades on it', via: 'intent' },
+    { persona: 'student', task: 'Authorize a parent for a set time, then revoke it', via: 'studio' },
+    { persona: 'registrar', task: 'Decide a record correction with the entry and its history in front of them', via: 'inbox' },
+    { persona: 'registrar', task: 'See how many requests are stale and how many releases are active, without names', via: 'studio' },
+  ],
+  gaps: [
+    'Attendance has no data, so the attendance unit has no handler.',
+    'Record requests and disclosures are self-service on the card; the platform has no handler that records them.',
+    'Record correction is on the card but not in a pilot.',
+    'Certificate records are not on the proposal state machine.',
+    'Transcript export and the verification API are not designed.',
+    'The agent has no new read tools for records.',
+  ],
+})
+
 const OUTLINES = [
-  outline('registration', { persona: 'registrar', also: ['student', 'advisor'], headline: 'Which sections can I take, and who is blocked from registering?', widget: 'registration', studios: ['registration-studio'], pilot: 'pilot-registrar', tier: 'person-level', gaps: ['The constraint solver is not wired to the schedule-optimizer contract.', 'Atomic seat hold and waitlist for continuing-ed offerings follow the continuing-ed plan and are not built.'] }),
-  outline('academics', { persona: 'advisor', also: ['student'], headline: 'What do I still need to graduate, and can I still graduate on time?', widget: 'academics', pilot: 'pilot-student', tier: 'person-level', gaps: ['The degree-progress projection for the simulation is open.', 'Transcript export is not designed.'] }),
-  outline('catalog', { persona: 'catalog-manager', also: ['registrar'], headline: 'Which catalog release is published, and which conflicts need review?', widget: 'catalog-browser', pilot: 'pilot-student', tier: 'public', gaps: ['The prerequisite explorer is missing.', 'Continuing-ed offerings and certificate definitions follow the continuing-ed plan.'] }),
-  outline('schedule-optimizer', { persona: 'scheduler', also: ['registrar'], headline: 'Which schedule scenario serves demand best without breaking a hard constraint?', widget: 'schedule', studios: ['class-schedule-studio'], tier: 'aggregate', gaps: ['No role shell for the Scheduler.', 'Engine phases one to four (global optimizer, demand forecast, scenario evaluation, shadow mode) have not started.'] }),
-  outline('records', { persona: 'registrar', also: ['student'], headline: 'Who may see my record, and what has been released?', widget: 'records', pilot: 'pilot-registrar', tier: 'person-level', gaps: ['Certificate records are not on the proposal state machine.', 'The verification API is not designed.'] }),
   outline('finances', { persona: 'student-accounts', also: ['student'], headline: 'What do I owe, and what happens to it if my plan changes?', widget: 'finances', studios: ['finance-studio'], tier: 'person-level', gaps: ['No reconciliation view.', 'The finance projection for the twin is open.'] }),
   outline('student-aid', { persona: 'financial_aid_reviewer', also: ['student'], headline: 'What aid do I have, and what is still pending?', pilot: 'pilot-aid', tier: 'person-level', gaps: ['Multi-year planning is not designed.'] }),
   outline('aid-eligibility', { persona: 'financial_aid_reviewer', headline: 'Why am I eligible, and what would change that?', pilot: 'pilot-aid', tier: 'person-level', gaps: ['The SAP policy has not moved to the shared policy schema.', 'No surface for rule simulation.'] }),
@@ -397,7 +839,7 @@ const OUTLINES = [
   outline('reports', { persona: 'institutional-research', also: ['executive'], headline: 'What changed since last week, and is the data fresh?', pilot: 'pilot-executive', tier: 'aggregate', wave: 2, gaps: ['No interactive report builder.', 'Metrics do not yet carry a modeled-versus-observed label.'] }),
 ]
 
-export const MODULE_DESIGNS = Object.freeze([admissions, recruiting, enrollment, programs, ...OUTLINES])
+export const MODULE_DESIGNS = Object.freeze([admissions, recruiting, enrollment, programs, registration, academics, catalog, scheduleOptimizer, records, ...OUTLINES])
 
 export const getModuleDesign = (moduleId = '') => MODULE_DESIGNS.find((card) => card.moduleId === String(moduleId)) || null
 

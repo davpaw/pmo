@@ -67,6 +67,8 @@ export const GW_MCP_EXCLUDED_PACKAGES = Object.freeze([
   { packageName: '@highered/pilot-advisor', classification: 'composition', reason: 'Advisor role surface; child modules own actions.' },
   { packageName: '@highered/pilot-aid', classification: 'composition', reason: 'Aid role surface; aid modules own actions.' },
   { packageName: '@highered/pilot-programs', classification: 'composition', reason: 'Curriculum lead, committee and dean role surfaces for requirement changes; the programs domain owns the review rules and impact.' },
+  { packageName: '@highered/pilot-catalog', classification: 'composition', reason: 'Catalog manager role surface for releases and the registrar publication gate; the catalog domain owns the conflicts and the gate rules.' },
+  { packageName: '@highered/pilot-scheduler', classification: 'composition', reason: 'Scheduler role surface for schedule scenarios, what-if assumptions and the registrar scenario gate; the schedule-optimizer domain owns the checks.' },
   { packageName: '@highered/pilot-recruiting', classification: 'composition', reason: 'Recruiter and approver role surfaces for configurable target kinds; the recruiting domain owns the actions.' },
   { packageName: '@highered/pilot-applicant', classification: 'composition', reason: 'Applicant role surface; child modules own actions.' },
   { packageName: '@highered/pilot-auditor', classification: 'composition', reason: 'Auditor role surface; it reads and owns no source-of-truth work.' },

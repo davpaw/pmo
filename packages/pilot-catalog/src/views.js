@@ -49,7 +49,7 @@ export const renderPublicationRules = (state) => {
   return html`<section aria-labelledby="gate-h">
     <h2 id="gate-h">Publication gate</h2>
     ${pausedNote(state)}
-    ${state.ruleErrors.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${state.ruleErrors.map((item) => html`<li>${item}</li>`)}</ul></div>`}
+    ${state.publicationRuleErrors.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${state.publicationRuleErrors.map((item) => html`<li>${item}</li>`)}</ul></div>`}
     ${registrar ? html`<form class="card" data-form="publication-rules">
         <h3>When a draft may come to you</h3>
         <div class="fields">

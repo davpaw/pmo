@@ -20,6 +20,7 @@
     "@highered/pilot-aid": "file:../pilot-aid",
     "@highered/pilot-applicant": "file:../pilot-applicant",
     "@highered/pilot-auditor": "file:../pilot-auditor",
+    "@highered/pilot-catalog": "file:../pilot-catalog",
     "@highered/pilot-executive": "file:../pilot-executive",
     "@highered/pilot-kernel": "file:../pilot-kernel",
     "@highered/pilot-operations": "file:../pilot-operations",
@@ -27,6 +28,7 @@
     "@highered/pilot-programs": "file:../pilot-programs",
     "@highered/pilot-recruiting": "file:../pilot-recruiting",
     "@highered/pilot-registrar": "file:../pilot-registrar",
+    "@highered/pilot-scheduler": "file:../pilot-scheduler",
     "@highered/pilot-student": "file:../pilot-student",
     "@highered/shared-ui": "file:../shared-ui"
   },
@@ -34,5 +36,7 @@
     "vite": "^8.2.2"
   },
   "license": "UNLICENSED",
-  "sideEffects": ["./src/main.js"]
+  "sideEffects": [
+    "./src/main.js"
+  ]
 }

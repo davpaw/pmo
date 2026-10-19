@@ -66,6 +66,33 @@ const LIVE = {
     const queue = createProgramsReadHandlers()['highered.programs.curriculum-map']({ query: {} }).revisions
     return [['Revisions open', queue.length], ['Reviewed by the committee', queue.filter((row) => row.reviewer === 'curriculum-committee').length], ['Large enough for the dean', queue.filter((row) => row.reviewer === 'dean').length]]
   },
+  registration: async () => {
+    const { createRegistrationService } = await import('@highered/student-registration')
+    const service = createRegistrationService()
+    const seats = service.seatPressure('2026-fall')
+    return [['Sections this term', seats.sections], ['Sections full', seats.full], ['Seats still open', seats.seatsOpen], ['Override requests waiting', service.overrideQueue().length]]
+  },
+  academics: async () => {
+    const { createAcademicsService } = await import('@highered/student-academics')
+    return [['Students off track for graduation', createAcademicsService().offTrackCount()]]
+  },
+  catalog: async () => {
+    const { createCatalogService } = await import('@highered/catalog')
+    const service = createCatalogService()
+    const published = service.releases().find((item) => item.status === 'published')
+    return [['Published release', published?.id || 'none'], ['Source conflicts to review', service.conflicts({ status: 'review-required' }).length]]
+  },
+  'schedule-optimizer': async () => {
+    const { createScheduleService } = await import('@highered/schedule-optimizer')
+    const scenario = createScheduleService().scenario('2026-fall')
+    return [['Sections', scenario.sections], ['Unassigned', `${scenario.unassigned} (${scenario.unassignedPct}%)`], ['Hard violations', scenario.hardViolations]]
+  },
+  records: async () => {
+    const { createRecordsService } = await import('@highered/student-records')
+    const service = createRecordsService()
+    const backlog = service.requestBacklog()
+    return [['Requests waiting too long', backlog.stale], ['Active releases', service.releaseSummary().active]]
+  },
   enrollment: async () => {
     const { createEnrollmentReadHandlers } = await import('@highered/enrollment')
     const scenario = createEnrollmentReadHandlers()['highered.enrollment.yield-scenario'].run()

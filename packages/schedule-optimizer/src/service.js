@@ -14,7 +14,7 @@ export const validateScenarioGate = (gate = {}) => {
   const errors = []
   if (!Number.isInteger(gate.maxHardViolations) || gate.maxHardViolations < 0) errors.push('maxHardViolations must be a whole number of zero or more')
   else if (gate.maxHardViolations > SCENARIO_GATE_CEILINGS.maxHardViolations) errors.push('A hard constraint cannot be traded away: maxHardViolations stays at zero')
-  if (typeof gate.maxUnassignedPct !== 'number' || gate.maxUnassignedPct < 0) errors.push('maxUnassignedPct must be zero or more')
+  if (!Number.isFinite(gate.maxUnassignedPct) || gate.maxUnassignedPct < 0) errors.push('maxUnassignedPct must be zero or more')
   else if (gate.maxUnassignedPct > SCENARIO_GATE_CEILINGS.maxUnassignedPct) errors.push(`maxUnassignedPct cannot be more than ${SCENARIO_GATE_CEILINGS.maxUnassignedPct}`)
   return errors
 }

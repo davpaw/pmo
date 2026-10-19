@@ -9,11 +9,12 @@ const suite = () => createHost({ modules: suiteModules, clock })
 const as = (store, role) => { assert.equal(store.setRole(role).ok, true); return store }
 const app = (store, id) => store.getState().applications.find((item) => item.id === id)
 
-test('the suite lists all sixteen roles, each with its own screens', () => {
+test('the suite lists all eighteen roles, each with its own screens', () => {
   const store = suite()
   assert.deepEqual(Object.keys(store.meta.routes), [
     'student', 'advisor', 'policy', 'registrar', 'auditor', 'admin', 'executive', 'applicant', 'admissions', 'aid',
     'recruiter', 'enrollment-manager', 'talent-lead', 'curriculum-lead', 'curriculum-committee', 'dean',
+    'catalog-manager', 'scheduler',
   ])
   assert.match(renderAppHtml(store.getState(), store.meta), /id="role-select"/)
   for (const [role, routes] of Object.entries(store.meta.routes)) {
@@ -74,4 +75,22 @@ test('a platform fault pauses every role\'s changes until it is recovered', () =
   assert.equal(as(store, 'admissions').decideApplication('app-priya', 'admit', 'Fine').code, 'LEDGER_INTEGRITY')
   assert.equal(as(store, 'aid').releaseAid('app-sofia', 'release', 'Fine').code, 'LEDGER_INTEGRITY')
   assert.equal(as(store, 'registrar').clearHold('app-chen', 'hold-id', 'Fine').code, 'LEDGER_INTEGRITY')
+})
+
+test('a catalog release and a schedule scenario each reach the registrar, and the gates stay with the registrar', () => {
+  const store = suite()
+  assert.equal(as(store, 'catalog-manager').requestPublication('v2026.10.18-draft').code, 'PUBLICATION_BLOCKED')
+  assert.equal(as(store, 'registrar').setPublicationRules({ maxOpenConflicts: 3, maxCourseDropPct: 1 }).ok, true)
+  const release = as(store, 'catalog-manager').requestPublication('v2026.10.18-draft')
+  assert.equal(release.ok, true)
+  assert.equal(as(store, 'registrar').decide(release.proposalId, 'approve', 'Differences accepted').ok, true)
+
+  const scenario = as(store, 'scheduler').requestApproval()
+  assert.equal(scenario.ok, true)
+  assert.equal(as(store, 'registrar').decide(scenario.proposalId, 'approve', 'Within our limits').ok, true)
+  const handoff = store.prepareHandoff(scenario.scenarioId)
+  assert.equal(handoff.ok, true)
+  assert.equal(as(store, 'scheduler').decide(handoff.proposalId, 'approve', 'Taking it in for review').ok, true)
+  assert.equal(store.setScenarioGate({ maxUnassignedPct: 9 }).code, 'POLICY_DENIED')
+  assert.equal(verifyLedger(store.getState().ledger).ok, true)
 })

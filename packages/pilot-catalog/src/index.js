@@ -17,8 +17,8 @@ export const catalogPart = definePart({
   requires: [requestsPart],
   errors: CATALOG_ERRORS,
 
-  state: () => ({ publicationRules: DEFAULT_PUBLICATION_RULES, requests: [], ruleErrors: [] }),
-  onRoleChange: () => ({ ruleErrors: [] }),
+  state: () => ({ publicationRules: DEFAULT_PUBLICATION_RULES, requests: [], publicationRuleErrors: [] }),
+  onRoleChange: () => ({ publicationRuleErrors: [] }),
 
   actions: (ctx) => ({
     /** The catalog manager asks the registrar to publish a draft. The gate in force now must be met. */
@@ -29,9 +29,9 @@ export const catalogPart = definePart({
       const release = catalogData().release(releaseId)
       if (!release) return { ok: false, code: 'NOT_FOUND' }
       if (releaseStatus(state, release) === 'published') return ctx.refuse('RELEASE_CLOSED')
-      if (releaseStatus(state, release) === 'awaiting-registrar') return ctx.refuse('ALREADY_REQUESTED')
+      if (releaseStatus(state, release) === 'awaiting-registrar') return ctx.refuse('RELEASE_REQUESTED')
       const gate = catalogData().publicationGate(releaseId, state.publicationRules)
-      if (!gate.allowed) return ctx.refuse('GATE_BLOCKED')
+      if (!gate.allowed) return ctx.refuse('PUBLICATION_BLOCKED')
       const proposal = publicationProposal({ id: ctx.newId('prop'), release, gate, conflicts: catalogData().conflicts({ status: 'review-required' }), now: ctx.nowIso() })
       ctx.set({
         requests: [{ releaseId, proposalId: proposal.id }, ...state.requests.filter((item) => item.releaseId !== releaseId)],
@@ -47,13 +47,13 @@ export const catalogPart = definePart({
       if (ctx.degraded()) return ctx.paused()
       const state = ctx.get()
       const result = applyPublicationRulesChange(state.publicationRules, patch)
-      if (!result.ok) return ctx.fail('RULE_REJECTED', { ruleErrors: result.errors, ...ctx.flash(result.errors[0], 'warn') })
+      if (!result.ok) return ctx.fail('CATALOG_RULE_REJECTED', { publicationRuleErrors: result.errors, ...ctx.flash(result.errors[0], 'warn') })
       if (JSON.stringify(result.rules) === JSON.stringify(state.publicationRules)) {
-        ctx.set({ ruleErrors: [], ...ctx.flash('Nothing changed') })
+        ctx.set({ publicationRuleErrors: [], ...ctx.flash('Nothing changed') })
         return { ok: true, changed: false }
       }
       ctx.set({
-        publicationRules: result.rules, ruleErrors: [],
+        publicationRules: result.rules, publicationRuleErrors: [],
         ...ctx.record('policy.publication_gate_changed', 'publicationRules', `Publication gate changed to ${result.rules.maxOpenConflicts} open conflicts and ${result.rules.maxCourseDropPct}% course drop`),
         ...ctx.flash('Publication gate saved'),
       })

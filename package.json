@@ -53,7 +53,9 @@
     "dev:pilot-admissions": "npm --workspace @highered/pilot-admissions run dev",
     "dev:pilot-aid": "npm --workspace @highered/pilot-aid run dev",
     "dev:pilot-recruiting": "npm --workspace @highered/pilot-recruiting run dev",
-    "dev:pilot-programs": "npm --workspace @highered/pilot-programs run dev"
+    "dev:pilot-programs": "npm --workspace @highered/pilot-programs run dev",
+    "dev:pilot-catalog": "npm --workspace @highered/pilot-catalog run dev",
+    "dev:pilot-scheduler": "npm --workspace @highered/pilot-scheduler run dev"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
