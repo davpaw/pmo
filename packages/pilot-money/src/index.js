@@ -1,0 +1,208 @@
+import { definePart, defineModule, roleOf, routeAssistant } from '@highered/pilot-kernel'
+import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/pilot-requests'
+import { DEFAULT_IMPACT_GATE, applyImpactGateChange, applyEligibilityRuleChange } from '@highered/aid-eligibility'
+import { DEFAULT_PLAN_TERMS, applyPlanTermsChange } from '@highered/finance-operations'
+import { ACCOUNTS_ERRORS, ELIGIBILITY_ERRORS, changeStatus, currentRule, eligibilityData, ruleProposal } from './data.js'
+import { renderAccounts, renderEligibility, renderImpactGate, renderPlanTerms } from './views.js'
+
+export * from './data.js'
+export { renderAccounts, renderEligibility, renderImpactGate, renderPlanTerms } from './views.js'
+
+const withinGate = (simulation, gate) => simulation.newlyAtRiskShare * 100 <= gate.maxNewlyAtRiskPct
+
+/**
+ * Eligibility domain: an aid reviewer proposes new thresholds, the change is
+ * checked against the impact gate the aid director sets, and only the director
+ * decides it. The reviewer cannot loosen the gate that checks their own
+ * proposal, and nothing here reopens an award that was already decided.
+ */
+export const eligibilityPart = definePart({
+  id: 'money-eligibility',
+  requires: [requestsPart],
+  errors: ELIGIBILITY_ERRORS,
+
+  state: () => ({ impactGate: DEFAULT_IMPACT_GATE, eligibilityChanges: [], eligibilityPreview: null, eligibilityRuleErrors: [] }),
+  onRoleChange: () => ({ eligibilityRuleErrors: [], eligibilityPreview: null }),
+
+  actions: (ctx) => ({
+    /** Check a proposed threshold against the ranges and the director's gate, and show the modeled effect. Nothing is sent. */
+    previewEligibility(patch) {
+      if (!ctx.can('eligibility.propose')) return ctx.denied()
+      const state = ctx.get()
+      const current = currentRule(state)
+      const result = applyEligibilityRuleChange(current, patch)
+      if (!result.ok) return ctx.fail('ELIGIBILITY_RULE_REJECTED', { eligibilityRuleErrors: result.errors, eligibilityPreview: null, ...ctx.flash(result.errors[0], 'warn') })
+      const simulation = eligibilityData().simulate(current, result.rule)
+      ctx.set({ eligibilityRuleErrors: [], eligibilityPreview: { rule: result.rule, simulation, allowed: withinGate(simulation, state.impactGate) } })
+      return { ok: true }
+    },
+
+    /** The reviewer asks the director to approve the thresholds. The gate in force now must be met. */
+    proposeEligibility(patch) {
+      if (!ctx.can('eligibility.propose')) return ctx.denied()
+      if (ctx.degraded()) return ctx.paused()
+      const state = ctx.get()
+      const current = currentRule(state)
+      const result = applyEligibilityRuleChange(current, patch)
+      if (!result.ok) return ctx.fail('ELIGIBILITY_RULE_REJECTED', { eligibilityRuleErrors: result.errors, ...ctx.flash(result.errors[0], 'warn') })
+      if (result.rule.minGpa === current.minGpa && result.rule.minPace === current.minPace) return ctx.refuse('ELIGIBILITY_UNCHANGED')
+      if (state.eligibilityChanges.some((item) => item.rule.minGpa === result.rule.minGpa && item.rule.minPace === result.rule.minPace && changeStatus(state, item) === 'awaiting-director')) return ctx.refuse('ELIGIBILITY_REQUESTED')
+      const simulation = eligibilityData().simulate(current, result.rule)
+      if (!withinGate(simulation, state.impactGate)) return ctx.refuse('ELIGIBILITY_BLOCKED')
+      const change = { id: ctx.newId('elig'), rule: result.rule, proposalId: null }
+      const proposal = ruleProposal({ id: ctx.newId('prop'), change, current, simulation, gate: state.impactGate, now: ctx.nowIso() })
+      change.proposalId = proposal.id
+      ctx.set({ eligibilityChanges: [change, ...state.eligibilityChanges], eligibilityPreview: null, eligibilityRuleErrors: [], ...ctx.services.requests.propose(proposal), ...ctx.flash('Sent to the aid director') })
+      return { ok: true, changeId: change.id, proposalId: proposal.id }
+    },
+
+    /** Only the director moves the gate. It applies to new requests; one already sent keeps what it was checked against. */
+    setImpactGate(patch) {
+      if (!ctx.can('rules.eligibility')) return ctx.denied()
+      if (ctx.degraded()) return ctx.paused()
+      const state = ctx.get()
+      const result = applyImpactGateChange(state.impactGate, patch)
+      if (!result.ok) return ctx.fail('ELIGIBILITY_RULE_REJECTED', { eligibilityRuleErrors: result.errors, ...ctx.flash(result.errors[0], 'warn') })
+      if (result.gate.maxNewlyAtRiskPct === state.impactGate.maxNewlyAtRiskPct) {
+        ctx.set({ eligibilityRuleErrors: [], ...ctx.flash('Nothing changed') })
+        return { ok: true, changed: false }
+      }
+      ctx.set({
+        impactGate: result.gate, eligibilityRuleErrors: [],
+        ...ctx.record('policy.eligibility_impact_gate_changed', 'impactGate', `Impact gate changed from ${state.impactGate.maxNewlyAtRiskPct}% to ${result.gate.maxNewlyAtRiskPct}% of students newly at risk`),
+        ...ctx.flash('Impact gate saved'),
+      })
+      return { ok: true, changed: true }
+    },
+  }),
+
+  bindings: {
+    submit: {
+      'eligibility-rule': (store, form, event) => {
+        const data = new FormData(form)
+        const number = (name) => { const raw = String(data.get(name) ?? '').trim(); return raw === '' ? Number.NaN : Number(raw) }
+        const patch = { minGpa: number('minGpa'), minPace: number('minPace') }
+        return event?.submitter?.value === 'send' ? store.proposeEligibility(patch) : store.previewEligibility(patch)
+      },
+      'impact-gate': (store, form) => {
+        const raw = String(new FormData(form).get('maxNewlyAtRiskPct') ?? '').trim()
+        return store.setImpactGate({ maxNewlyAtRiskPct: raw === '' ? Number.NaN : Number(raw) })
+      },
+    },
+  },
+})
+
+/**
+ * Accounts domain: student accounts sets who may be offered a payment plan and
+ * how many installments it may have. Plans themselves are requested by
+ * students and decided by this office; those decisions live in the platform.
+ */
+export const accountsPart = definePart({
+  id: 'money-accounts',
+  errors: ACCOUNTS_ERRORS,
+
+  state: () => ({ planTerms: DEFAULT_PLAN_TERMS, planTermsErrors: [] }),
+  onRoleChange: () => ({ planTermsErrors: [] }),
+
+  actions: (ctx) => ({
+    setPlanTerms(patch) {
+      if (!ctx.can('rules.plans')) return ctx.denied()
+      if (ctx.degraded()) return ctx.paused()
+      const state = ctx.get()
+      const result = applyPlanTermsChange(state.planTerms, patch)
+      if (!result.ok) return ctx.fail('PLAN_TERMS_REJECTED', { planTermsErrors: result.errors, ...ctx.flash(result.errors[0], 'warn') })
+      const before = state.planTerms
+      if (result.terms.maxInstallments === before.maxInstallments && result.terms.minBalanceCents === before.minBalanceCents) {
+        ctx.set({ planTermsErrors: [], ...ctx.flash('Nothing changed') })
+        return { ok: true, changed: false }
+      }
+      ctx.set({
+        planTerms: result.terms, planTermsErrors: [],
+        ...ctx.record('policy.plan_terms_changed', 'planTerms', `Plan terms changed from ${before.maxInstallments} installments over $${before.minBalanceCents / 100} to ${result.terms.maxInstallments} over $${result.terms.minBalanceCents / 100}`),
+        ...ctx.flash('Plan terms saved'),
+      })
+      return { ok: true, changed: true }
+    },
+  }),
+
+  bindings: {
+    submit: {
+      'plan-terms': (store, form) => {
+        const data = new FormData(form)
+        const number = (name) => { const raw = String(data.get(name) ?? '').trim(); return raw === '' ? Number.NaN : Number(raw) }
+        const dollars = number('minBalance')
+        return store.setPlanTerms({ maxInstallments: number('maxInstallments'), minBalanceCents: Number.isFinite(dollars) ? Math.round(dollars * 100) : Number.NaN })
+      },
+    },
+  },
+})
+
+export const MONEY_ROUTES = Object.freeze({
+  eligibility: Object.freeze({ id: 'eligibility', label: 'Eligibility', icon: '✓' }),
+  gate: Object.freeze({ id: 'impact-gate', label: 'Impact gate', icon: '⚙' }),
+  accounts: Object.freeze({ id: 'accounts', label: 'Accounts', icon: '$' }),
+  terms: Object.freeze({ id: 'plan-terms', label: 'Plan terms', icon: '⚙' }),
+})
+
+const ruleIntent = { id: 'impact-gate', match: /gate|limit|newly at risk|who decides|setting/, route: 'impact-gate' }
+
+/** Aid reviewer: see where eligibility stands and propose thresholds the director can approve. */
+export const aidReviewerModule = defineModule({
+  id: 'aid-review',
+  requires: [eligibilityPart],
+  role: roleOf('aid-reviewer', 'eligibility'),
+  routes: [MONEY_ROUTES.eligibility, MONEY_ROUTES.gate],
+  views: { eligibility: renderEligibility, 'impact-gate': renderImpactGate },
+  grants: ['eligibility.propose'],
+  assistant: routeAssistant({
+    placeholder: 'Ask, e.g. “What happens if the GPA threshold changes?”',
+    hint: 'For example: show eligibility, preview a threshold, or what the limit allows.',
+    intents: [{ id: 'eligibility', match: /eligib|threshold|gpa|pace|sap|rule|preview|risk/, route: 'eligibility' }, ruleIntent],
+  }),
+  tour: [
+    'Enter new thresholds and preview the modeled effect. Counts under five are shown as a floor.',
+    'Send it to the aid director. It goes only when the limit the director sets is met.',
+    'You cannot change that limit, so you cannot loosen the check on your own proposal.',
+  ],
+})
+
+/** Aid director: decides threshold changes and sets how many students a change may newly put at risk. */
+export const aidDirectorModule = defineModule({
+  id: 'aid-director',
+  requires: [eligibilityPart],
+  role: roleOf('aid-director', 'inbox'),
+  routes: [decisionInboxRoute, MONEY_ROUTES.gate, MONEY_ROUTES.eligibility],
+  views: { inbox: renderDecisionInbox, 'impact-gate': renderImpactGate, eligibility: renderEligibility },
+  grants: ['rules.eligibility'],
+  assistant: routeAssistant({
+    placeholder: 'Ask, e.g. “What needs my decision?”',
+    hint: 'For example: what needs my decision, or set the impact limit.',
+    intents: [decisionQueueIntent, ruleIntent, { id: 'eligibility', match: /eligib|threshold|gpa|pace|sap|rule|risk/, route: 'eligibility' }],
+  }),
+  tour: [
+    'Approve or decline a threshold change with a reason. The modeled effect is on the request.',
+    'Set how many students a change may newly put at risk before it can come to you.',
+  ],
+})
+
+/** Student accounts: who may be offered a payment plan, and over how many installments. */
+export const accountsModule = defineModule({
+  id: 'student-accounts',
+  requires: [accountsPart],
+  role: roleOf('student-accounts', 'accounts'),
+  routes: [MONEY_ROUTES.accounts, MONEY_ROUTES.terms],
+  views: { accounts: renderAccounts, 'plan-terms': renderPlanTerms },
+  grants: ['rules.plans'],
+  assistant: routeAssistant({
+    placeholder: 'Ask, e.g. “How many accounts owe?”',
+    hint: 'For example: who owes, or set the payment-plan terms.',
+    intents: [
+      { id: 'accounts', match: /owe|balance|account|receivable|outstanding/, route: 'accounts' },
+      { id: 'plan-terms', match: /plan|installment|terms|minimum|setting/, route: 'plan-terms' },
+    ],
+  }),
+  tour: [
+    'See how many accounts owe and how many could be offered a plan. Counts only, no names.',
+    'Set the installments and the smallest balance offered a plan. Each change is recorded.',
+  ],
+})

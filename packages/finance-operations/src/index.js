@@ -33,3 +33,5 @@ export const financeOperationsModule = {
 }
 
 export default financeOperationsModule
+
+export * from './service.js'

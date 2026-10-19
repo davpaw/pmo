@@ -1,10 +1,11 @@
 import { GW_MCP_DOMAIN_MODULES, GW_MCP_WORK_UNIT_REGISTRY } from './gw-mcp-work-units.js'
 import { getAgentForModule } from './agent.js'
 import { ACADEMIC_POLICIES } from './academic-policies.js'
+import { MONEY_POLICIES } from './money-policies.js'
 import { FRONT_DOOR_POLICIES } from './front-door-policies.js'
 
 /** Every approval policy a design card may cite. */
-export const DESIGN_POLICIES = Object.freeze([...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES])
+export const DESIGN_POLICIES = Object.freeze([...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES])
 
 /**
  * Module design cards: one per GW MCP module.
@@ -821,10 +822,246 @@ const records = freezeDeep({
   ],
 })
 
+const finances = freezeDeep({
+  moduleId: 'finances',
+  family: 'money',
+  depth: 'designed',
+  wave: 2,
+  persona: { primary: 'student-accounts', also: ['student'] },
+  headline: 'What do I owe, and what happens to it if my plan changes?',
+  assets: { widget: 'finances', studios: ['finance-studio'], pilot: 'pilot-money' },
+  asks: [
+    { as: 'student', say: 'What do I owe?', workUnitId: A('finances', 'account-balance') },
+    { as: 'student', say: 'Explain this charge', workUnitId: A('finances', 'account-balance') },
+    { as: 'student', say: 'Pay my balance', workUnitId: A('finances', 'payment') },
+    { as: 'student', say: 'Use a different payment method', workUnitId: A('finances', 'payment') },
+    { as: 'student', say: 'Set up monthly payments', workUnitId: A('finances', 'payment-plan') },
+    { as: 'student', say: 'Change my payment plan', workUnitId: A('finances', 'payment-plan') },
+    { as: 'student', say: 'When will my refund arrive?', workUnitId: A('finances', 'refund') },
+    { as: 'student', say: 'Where will my refund be sent?', workUnitId: A('finances', 'refund') },
+    { as: 'student', say: 'Get my 1098-T', workUnitId: A('finances', 'tax-document') },
+    { as: 'student', say: 'Why is my tax form unavailable?', workUnitId: A('finances', 'tax-document') },
+  ],
+  inbox: [
+    { id: 'finances.payment-plan', kind: 'decision', title: 'Payment plan to decide', workUnitId: A('finances', 'payment-plan'), trigger: 'A student asked for a plan, or to change one, and student accounts has not yet ruled.', actsAs: ['student-accounts'], slaHours: 72 },
+    { id: 'finances.past-due', kind: 'exception', title: 'Balance past due with no plan', workUnitId: A('finances', 'account-balance'), trigger: 'An account is past its due date, has no payment plan and no open aid verification.', actsAs: ['student-accounts'], slaHours: 72 },
+  ],
+  proposals: [
+    {
+      workUnitId: A('finances', 'payment-plan'),
+      plan: 'Split a balance into equal installments within the terms student accounts has set, or change the plan already in place.',
+      evidence: [
+        { kind: 'record', source: 'The balance, its due date and any plan already in place' },
+        { kind: 'policy', source: 'The plan terms student accounts sets: the most installments and the smallest balance offered a plan' },
+      ],
+      policyIds: ['finances.payment-plan-accounts'],
+      simulation: { basis: 'modeled', measures: ['The amount of each installment', 'The date of each installment', 'How many accounts qualify under the terms'] },
+    },
+    {
+      workUnitId: A('finances', 'payment'),
+      plan: 'Pay all or part of the balance with a payment method the student chooses.',
+      evidence: [{ kind: 'record', source: 'The balance and the payment method the student chose' }],
+      policyIds: [],
+      selfService: true,
+      simulation: null,
+    },
+  ],
+  workspace: { views: ['Account', 'Charges and credits', 'Payment plan', 'Plan terms', 'Receivables'] },
+  privacy: {
+    tier: 'person-level',
+    rules: [
+      'A student sees their own account and nobody else’s.',
+      'Student accounts reads another student’s account only with a stated reason, and the read is recorded.',
+      'Receivables are counts and totals, never names.',
+      'Only student accounts moves the plan terms, within fixed limits, and each change is recorded.',
+    ],
+  },
+  events: {
+    emits: ['finances.payment_posted', 'finances.payment_plan_proposed', 'finances.payment_plan_decided', 'finances.plan_terms_changed'],
+    consumes: ['registration.section_dropped', 'student_aid.aid_disbursed', 'enrollment.deposit_paid'],
+  },
+  service: { packageName: '@highered/finance-operations', methods: ['balanceCents', 'account', 'explainCharge', 'offerFor', 'receivables', 'termsImpact'] },
+  agent: { id: 'student-accounts-agent', runtime: 'defined' },
+  acceptance: [
+    { persona: 'student', task: 'Ask what they owe and see each charge and credit behind the number', via: 'intent' },
+    { persona: 'student', task: 'Ask for a payment plan and see the installments before sending it', via: 'intent' },
+    { persona: 'student-accounts', task: 'Decide a plan request with the balance and the terms in front of them', via: 'inbox' },
+    { persona: 'student-accounts', task: 'Change how many installments a plan may have and see how many accounts it opens to', via: 'studio' },
+  ],
+  gaps: [
+    'Refunds and the 1098-T have no data, so the refund and tax-document units have no handler.',
+    'Payments are self-service on the card; the platform has no handler that moves money or records a payment.',
+    'The plan terms are applied in the pilot; the platform policy engine names one approver and cannot express them.',
+    'Plans requested by students are decided through the platform; the pilot holds the terms, not the decision.',
+    'No reconciliation view.',
+    'The finance projection for the twin is open.',
+    'The agent has no new read tools for the account.',
+  ],
+})
+
+const studentAid = freezeDeep({
+  moduleId: 'student-aid',
+  family: 'money',
+  depth: 'designed',
+  wave: 2,
+  persona: { primary: 'financial_aid_reviewer', also: ['student', 'student-accounts'] },
+  headline: 'What aid do I have, and what is still pending?',
+  assets: { widget: null, studios: [], pilot: 'pilot-aid' },
+  asks: [
+    { as: 'student', say: 'What aid did I receive?', workUnitId: A('student-aid', 'aid-summary') },
+    { as: 'student', say: 'What is still pending?', workUnitId: A('student-aid', 'aid-summary') },
+    { as: 'student', say: 'Upload verification documents', workUnitId: A('student-aid', 'aid-document') },
+    { as: 'student', say: 'Replace my aid form', workUnitId: A('student-aid', 'aid-document') },
+    { as: 'student', say: 'Accept my loan', workUnitId: A('student-aid', 'loan-decision') },
+    { as: 'student', say: 'Reduce this loan amount', workUnitId: A('student-aid', 'loan-decision') },
+    { as: 'student', say: 'Appeal my financial-aid award', workUnitId: A('student-aid', 'aid-appeal') },
+    { as: 'student', say: 'Report a change in circumstances', workUnitId: A('student-aid', 'aid-appeal') },
+    { as: 'student', say: 'When will my aid disburse?', workUnitId: A('student-aid', 'disbursement') },
+    { as: 'student', say: 'Why was my aid delayed?', workUnitId: A('student-aid', 'disbursement') },
+  ],
+  inbox: [
+    { id: 'student-aid.aid-appeal', kind: 'decision', title: 'Aid appeal to decide', workUnitId: A('student-aid', 'aid-appeal'), trigger: 'A student appealed an award or reported a change in circumstances.', actsAs: ['financial_aid_reviewer'], slaHours: 240 },
+    { id: 'student-aid.verification-stale', kind: 'exception', title: 'Verification open too long', workUnitId: A('student-aid', 'aid-summary'), trigger: 'An aid verification has waited more than fourteen days for documents.', actsAs: ['financial_aid_reviewer'], slaHours: 72 },
+  ],
+  proposals: [
+    {
+      workUnitId: A('student-aid', 'aid-appeal'),
+      plan: 'Review an award against the circumstances the student reports, and change it or leave it as it is.',
+      evidence: [
+        { kind: 'record', source: 'The award, the student’s aid history and the circumstances they reported' },
+        { kind: 'policy', source: 'The institution’s aid-appeal rules' },
+      ],
+      policyIds: ['student-aid.aid-appeal-reviewer'],
+      simulation: null,
+    },
+    {
+      workUnitId: A('student-aid', 'aid-document'),
+      plan: 'Add or replace a document the aid verification asked for.',
+      evidence: [{ kind: 'record', source: 'The verification and the documents it lists' }],
+      policyIds: [],
+      selfService: true,
+      simulation: null,
+    },
+    {
+      workUnitId: A('student-aid', 'loan-decision'),
+      plan: 'Accept, decline or reduce a loan the student was offered.',
+      evidence: [{ kind: 'record', source: 'The loan offer and what the student already accepted' }],
+      policyIds: [],
+      selfService: true,
+      simulation: null,
+    },
+  ],
+  workspace: { views: ['Aid summary', 'Awards', 'Verification', 'Disbursement', 'Appeals'] },
+  privacy: {
+    tier: 'person-level',
+    rules: [
+      'A student sees their own awards and verification and nobody else’s.',
+      'A reviewer reads another student’s aid only with a stated reason, and the read is recorded.',
+      'The backlog is counts and the age of the oldest verification, never names or amounts.',
+      'Amounts reach the student only in their account, never by email or text.',
+    ],
+  },
+  events: {
+    emits: ['student_aid.award_accepted', 'student_aid.loan_reduced', 'student_aid.appeal_proposed', 'student_aid.appeal_decided', 'student_aid.aid_disbursed'],
+    consumes: ['enrollment.offer_accepted', 'registration.schedule_changed', 'aid_eligibility.review_decided'],
+  },
+  service: { packageName: '@highered/student-aid', methods: ['awardsFor', 'verificationsFor', 'summary', 'disbursement', 'awardOf', 'backlog'] },
+  agent: { id: 'financial-aid-agent', runtime: 'defined' },
+  acceptance: [
+    { persona: 'student', task: 'Ask what aid they received and what is still pending', via: 'intent' },
+    { persona: 'student', task: 'Ask why an award has not disbursed and be told what is open', via: 'intent' },
+    { persona: 'financial_aid_reviewer', task: 'Decide an appeal with the award and the reported circumstances in front of them', via: 'inbox' },
+    { persona: 'financial_aid_reviewer', task: 'See how many verifications are open and how long the oldest has waited', via: 'studio' },
+  ],
+  gaps: [
+    'Disbursement dates are not in the data; the answer says whether an award is paid, ready, delayed or waiting, not when.',
+    'Document upload and loan decisions are self-service on the card; the platform has no handler that records them.',
+    'Aid appeals are on the card but not in a pilot; pilot-aid is the applicant-stage package.',
+    'Multi-year planning is not designed.',
+    'The agent has no new read tools for aid.',
+  ],
+})
+
+const aidEligibility = freezeDeep({
+  moduleId: 'aid-eligibility',
+  family: 'money',
+  depth: 'designed',
+  wave: 2,
+  persona: { primary: 'financial_aid_reviewer', also: ['aid-director', 'student'] },
+  headline: 'Why am I eligible, and what would change that?',
+  assets: { widget: null, studios: [], pilot: 'pilot-money' },
+  asks: [
+    { as: 'student', say: 'Why am I eligible for this grant?', workUnitId: A('aid-eligibility', 'eligibility') },
+    { as: 'student', say: 'What would make me ineligible?', workUnitId: A('aid-eligibility', 'eligibility') },
+    { as: 'student', say: 'What do I need to renew this scholarship?', workUnitId: A('aid-eligibility', 'renewal') },
+    { as: 'student', say: 'Am I meeting SAP?', workUnitId: A('aid-eligibility', 'renewal') },
+    { as: 'student', say: 'Request a SAP appeal', workUnitId: A('aid-eligibility', 'exception-review') },
+    { as: 'student', say: 'Ask for an eligibility review', workUnitId: A('aid-eligibility', 'exception-review') },
+    { as: 'financial_aid_reviewer', say: 'Test this new scholarship rule', workUnitId: A('aid-eligibility', 'rule-simulation') },
+    { as: 'financial_aid_reviewer', say: 'What happens if the GPA threshold changes?', workUnitId: A('aid-eligibility', 'rule-simulation') },
+  ],
+  inbox: [
+    { id: 'aid-eligibility.exception-review', kind: 'decision', title: 'Eligibility exception to decide', workUnitId: A('aid-eligibility', 'exception-review'), trigger: 'A student asked for a SAP appeal or an eligibility review.', actsAs: ['financial_aid_reviewer'], slaHours: 240 },
+    { id: 'aid-eligibility.rule-simulation', kind: 'decision', title: 'Threshold change to decide', workUnitId: A('aid-eligibility', 'rule-simulation'), trigger: 'A reviewer proposed new thresholds that are within the director’s impact gate.', actsAs: ['aid-director'], slaHours: 168 },
+    { id: 'aid-eligibility.sap-review-open', kind: 'exception', title: 'SAP review waiting', workUnitId: A('aid-eligibility', 'eligibility'), trigger: 'A student is on warning or suspension and no appeal or plan is on file.', actsAs: ['financial_aid_reviewer'], slaHours: 72 },
+  ],
+  proposals: [
+    {
+      workUnitId: A('aid-eligibility', 'exception-review'),
+      plan: 'Review one student’s eligibility against the evidence they give, and grant or decline an exception.',
+      evidence: [
+        { kind: 'twin', source: 'Cumulative GPA and pace of completion by term' },
+        { kind: 'policy', source: 'The eligibility thresholds in force' },
+      ],
+      policyIds: ['aid-eligibility.exception-review-reviewer'],
+      simulation: null,
+    },
+    {
+      workUnitId: A('aid-eligibility', 'rule-simulation'),
+      plan: 'Change the GPA or pace threshold, after seeing how many students it newly puts at risk.',
+      evidence: [
+        { kind: 'twin', source: 'Current academic standing of every student with coursework' },
+        { kind: 'policy', source: 'The director’s limit on how many students a change may newly put at risk' },
+      ],
+      policyIds: ['aid-eligibility.rule-simulation-director'],
+      simulation: { basis: 'modeled', measures: ['Students at risk now', 'Students at risk under the change', 'Students newly at risk', 'Students newly clear'] },
+    },
+  ],
+  workspace: { views: ['Eligibility', 'Renewal', 'SAP reviews', 'Threshold proposal', 'Impact gate'] },
+  privacy: {
+    tier: 'person-level',
+    rules: [
+      'A student sees their own standing and the measures behind it.',
+      'A reviewer reads another student’s standing only with a stated reason, and the read is recorded.',
+      'A rule simulation reports counts, and any count under five is shown as a floor.',
+      'A result is never an award decision: at risk means a person reviews it.',
+      'Only the aid director moves the impact gate, so a reviewer cannot loosen the check on their own proposal.',
+    ],
+  },
+  events: {
+    emits: ['aid_eligibility.review_proposed', 'aid_eligibility.review_decided', 'aid_eligibility.rule_proposed', 'aid_eligibility.rule_decided', 'aid_eligibility.impact_gate_changed'],
+    consumes: ['academics.term_graded', 'records.correction_decided', 'student_aid.appeal_decided'],
+  },
+  service: { packageName: '@highered/aid-eligibility', methods: ['evaluate', 'eligibilityFor', 'renewalFor', 'reviewSummary', 'simulate'] },
+  agent: { id: 'financial-aid-agent', runtime: 'defined' },
+  acceptance: [
+    { persona: 'student', task: 'Ask why they are eligible and see GPA and pace against the thresholds', via: 'intent' },
+    { persona: 'student', task: 'Ask what they need to renew a scholarship and see the margin on each measure', via: 'intent' },
+    { persona: 'financial_aid_reviewer', task: 'Preview a new GPA threshold and send it within the director’s limit', via: 'studio' },
+    { persona: 'aid-director', task: 'Set how many students a change may newly put at risk, and decide a proposal', via: 'inbox' },
+  ],
+  gaps: [
+    'The thresholds are illustrative; the institution’s SAP policy governs real decisions.',
+    'The service evaluates GPA and pace from transcripts; the maximum timeframe and degree-audit counters are in the SAP engine but not wired to it.',
+    'Renewal uses the same thresholds for every award; scholarship-specific renewal terms are not modeled.',
+    'The impact gate is applied in the pilot; the platform policy engine names one approver and cannot express it.',
+    'The pilot role aid-reviewer stands for the platform role financial_aid_reviewer; exception review is on the card but not in the pilot.',
+    'SAP shared policies can be produced from the rule, but the platform does not seed them.',
+    'The agent has no new read tools for eligibility.',
+  ],
+})
+
 const OUTLINES = [
-  outline('finances', { persona: 'student-accounts', also: ['student'], headline: 'What do I owe, and what happens to it if my plan changes?', widget: 'finances', studios: ['finance-studio'], tier: 'person-level', gaps: ['No reconciliation view.', 'The finance projection for the twin is open.'] }),
-  outline('student-aid', { persona: 'financial_aid_reviewer', also: ['student'], headline: 'What aid do I have, and what is still pending?', pilot: 'pilot-aid', tier: 'person-level', gaps: ['Multi-year planning is not designed.'] }),
-  outline('aid-eligibility', { persona: 'financial_aid_reviewer', headline: 'Why am I eligible, and what would change that?', pilot: 'pilot-aid', tier: 'person-level', gaps: ['The SAP policy has not moved to the shared policy schema.', 'No surface for rule simulation.'] }),
   outline('support', { persona: 'support-staff', also: ['student'], headline: 'Who owns my request, and what happens next?', widget: 'support', tier: 'person-level', gaps: ['Ticket routing across owning modules is not designed.', 'Consent to share a case is not modeled.'] }),
   outline('student-health', { persona: 'health-staff', also: ['student'], headline: 'When is my appointment, and am I cleared?', widget: 'student-health', tier: 'status-only', gaps: ['Appointment booking is not designed.', 'Proposals stay visible only to the person and health staff.'] }),
   outline('student-id', { persona: 'id-office', also: ['student'], headline: 'Is my ID active, and what does it open?', widget: 'student-id', tier: 'person-level', gaps: ['Card production is not designed.', 'The credential sync exception queue has no surface.'] }),
@@ -839,7 +1076,7 @@ const OUTLINES = [
   outline('reports', { persona: 'institutional-research', also: ['executive'], headline: 'What changed since last week, and is the data fresh?', pilot: 'pilot-executive', tier: 'aggregate', wave: 2, gaps: ['No interactive report builder.', 'Metrics do not yet carry a modeled-versus-observed label.'] }),
 ]
 
-export const MODULE_DESIGNS = Object.freeze([admissions, recruiting, enrollment, programs, registration, academics, catalog, scheduleOptimizer, records, ...OUTLINES])
+export const MODULE_DESIGNS = Object.freeze([admissions, recruiting, enrollment, programs, registration, academics, catalog, scheduleOptimizer, records, finances, studentAid, aidEligibility, ...OUTLINES])
 
 export const getModuleDesign = (moduleId = '') => MODULE_DESIGNS.find((card) => card.moduleId === String(moduleId)) || null
 

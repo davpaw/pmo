@@ -9,12 +9,12 @@ const suite = () => createHost({ modules: suiteModules, clock })
 const as = (store, role) => { assert.equal(store.setRole(role).ok, true); return store }
 const app = (store, id) => store.getState().applications.find((item) => item.id === id)
 
-test('the suite lists all eighteen roles, each with its own screens', () => {
+test('the suite lists all twenty-one roles, each with its own screens', () => {
   const store = suite()
   assert.deepEqual(Object.keys(store.meta.routes), [
     'student', 'advisor', 'policy', 'registrar', 'auditor', 'admin', 'executive', 'applicant', 'admissions', 'aid',
     'recruiter', 'enrollment-manager', 'talent-lead', 'curriculum-lead', 'curriculum-committee', 'dean',
-    'catalog-manager', 'scheduler',
+    'catalog-manager', 'scheduler', 'aid-reviewer', 'aid-director', 'student-accounts',
   ])
   assert.match(renderAppHtml(store.getState(), store.meta), /id="role-select"/)
   for (const [role, routes] of Object.entries(store.meta.routes)) {
@@ -92,5 +92,19 @@ test('a catalog release and a schedule scenario each reach the registrar, and th
   assert.equal(handoff.ok, true)
   assert.equal(as(store, 'scheduler').decide(handoff.proposalId, 'approve', 'Taking it in for review').ok, true)
   assert.equal(store.setScenarioGate({ maxUnassignedPct: 9 }).code, 'POLICY_DENIED')
+  assert.equal(verifyLedger(store.getState().ledger).ok, true)
+})
+
+test('an eligibility change goes from the aid reviewer to the director, and only the director and accounts move their own rules', () => {
+  const store = suite()
+  assert.equal(as(store, 'aid-reviewer').proposeEligibility({ minGpa: 2.5 }).code, 'ELIGIBILITY_BLOCKED')
+  assert.equal(store.setImpactGate({ maxNewlyAtRiskPct: 10 }).code, 'POLICY_DENIED')
+  assert.equal(as(store, 'aid-director').setImpactGate({ maxNewlyAtRiskPct: 10 }).ok, true)
+  const change = as(store, 'aid-reviewer').proposeEligibility({ minGpa: 2.5 })
+  assert.equal(change.ok, true)
+  assert.equal(store.decide(change.proposalId, 'approve', 'Mine').code, 'POLICY_DENIED')
+  assert.equal(as(store, 'aid-director').decide(change.proposalId, 'approve', 'Effect understood').ok, true)
+  assert.equal(as(store, 'student-accounts').setPlanTerms({ maxInstallments: 6 }).ok, true)
+  assert.equal(as(store, 'aid-director').setPlanTerms({ maxInstallments: 3 }).code, 'POLICY_DENIED')
   assert.equal(verifyLedger(store.getState().ledger).ok, true)
 })

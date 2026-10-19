@@ -11,6 +11,7 @@ import { aidModule } from '@highered/pilot-aid'
 import { enrollmentManagerModule, recruitingModule, talentLeadModule } from '@highered/pilot-recruiting'
 import { catalogManagerModule } from '@highered/pilot-catalog'
 import { schedulerModule } from '@highered/pilot-scheduler'
+import { accountsModule, aidDirectorModule, aidReviewerModule } from '@highered/pilot-money'
 import { committeeModule, curriculumLeadModule, deanModule } from '@highered/pilot-programs'
 
 /** The role switcher lists roles in this order. Each module still runs alone. */
@@ -19,4 +20,5 @@ export const suiteModules = [
   operationsModule, executiveModule, applicantModule, admissionsModule, aidModule,
   recruitingModule, enrollmentManagerModule, talentLeadModule,
   curriculumLeadModule, committeeModule, deanModule, catalogManagerModule, schedulerModule,
+  aidReviewerModule, aidDirectorModule, accountsModule,
 ]

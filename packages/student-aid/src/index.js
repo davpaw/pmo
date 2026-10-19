@@ -20,3 +20,5 @@ export const studentAidModule = {
 }
 
 export default studentAidModule
+
+export * from './service.js'

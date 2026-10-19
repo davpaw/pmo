@@ -93,6 +93,21 @@ const LIVE = {
     const backlog = service.requestBacklog()
     return [['Requests waiting too long', backlog.stale], ['Active releases', service.releaseSummary().active]]
   },
+  finances: async () => {
+    const { createFinanceService } = await import('@highered/finance-operations')
+    const receivables = createFinanceService().receivables()
+    return [['Accounts owing', receivables.accountsOwing], ['Outstanding', money(receivables.outstandingCents)], ['On a payment plan', receivables.activePlans]]
+  },
+  'student-aid': async () => {
+    const { createStudentAidService } = await import('@highered/student-aid')
+    const backlog = createStudentAidService().backlog()
+    return [['Verifications pending', backlog.verificationsPending], ['Oldest waiting, in days', backlog.oldestVerificationDays], ['Awards disbursed', backlog.awardsByStatus.disbursed || 0]]
+  },
+  'aid-eligibility': async () => {
+    const { createEligibilityService } = await import('@highered/aid-eligibility')
+    const summary = createEligibilityService().reviewSummary()
+    return [['Students under SAP review', summary.total], ['On warning', summary.byStatus.warning || 0], ['Suspended', summary.byStatus.suspended || 0]]
+  },
   enrollment: async () => {
     const { createEnrollmentReadHandlers } = await import('@highered/enrollment')
     const scenario = createEnrollmentReadHandlers()['highered.enrollment.yield-scenario'].run()

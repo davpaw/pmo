@@ -88,3 +88,5 @@ export const aidEligibilityWorkflowScaffold = {
 }
 
 export default financialAidModule
+
+export * from './service.js'
