@@ -8,9 +8,11 @@ import { executiveModule } from '@highered/pilot-executive'
 import { applicantModule } from '@highered/pilot-applicant'
 import { admissionsModule } from '@highered/pilot-admissions'
 import { aidModule } from '@highered/pilot-aid'
+import { enrollmentManagerModule, recruitingModule, talentLeadModule } from '@highered/pilot-recruiting'
 
 /** The role switcher lists roles in this order. Each module still runs alone. */
 export const suiteModules = [
   studentModule, advisorModule, policyModule, registrarModule, auditorModule,
   operationsModule, executiveModule, applicantModule, admissionsModule, aidModule,
+  recruitingModule, enrollmentManagerModule, talentLeadModule,
 ]

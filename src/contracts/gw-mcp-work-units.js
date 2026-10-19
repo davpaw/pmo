@@ -66,6 +66,7 @@ export const GW_MCP_EXCLUDED_PACKAGES = Object.freeze([
   { packageName: '@highered/pilot-admissions', classification: 'composition', reason: 'Admissions role surface; the admissions module owns actions.' },
   { packageName: '@highered/pilot-advisor', classification: 'composition', reason: 'Advisor role surface; child modules own actions.' },
   { packageName: '@highered/pilot-aid', classification: 'composition', reason: 'Aid role surface; aid modules own actions.' },
+  { packageName: '@highered/pilot-recruiting', classification: 'composition', reason: 'Recruiter and approver role surfaces for configurable target kinds; the recruiting domain owns the actions.' },
   { packageName: '@highered/pilot-applicant', classification: 'composition', reason: 'Applicant role surface; child modules own actions.' },
   { packageName: '@highered/pilot-auditor', classification: 'composition', reason: 'Auditor role surface; it reads and owns no source-of-truth work.' },
   { packageName: '@highered/pilot-executive', classification: 'composition', reason: 'Executive role surface; it reads and owns no source-of-truth work.' },

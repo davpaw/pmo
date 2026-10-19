@@ -36,11 +36,12 @@ export const statusChip = (proposal) => (proposal.status === 'pending'
   ? chip(`With ${roleLabel(proposal.approverRole).toLowerCase()}`, 'warn')
   : chip(...(STATUS[proposal.status] || [proposal.status, 'neutral'])))
 
+const IMPACT_LABELS = Object.freeze({ graduation: 'Graduation', aid: 'Aid', tuition: 'Tuition', seats: 'Seats' })
+const labelOf = (key) => IMPACT_LABELS[key] || `${key.charAt(0).toUpperCase()}${key.slice(1)}`
+
+/** The effect of a proposal as labelled figures. Any keys work; the four student ones keep their labels. */
 export const renderImpact = (impact) => html`<dl class="impact">
-  <div><dt>Graduation</dt><dd>${impact.graduation}</dd></div>
-  <div><dt>Aid</dt><dd>${impact.aid}</dd></div>
-  <div><dt>Tuition</dt><dd>${impact.tuition}</dd></div>
-  <div><dt>Seats</dt><dd>${impact.seats}</dd></div>
+  ${Object.entries(impact).map(([key, value]) => html`<div><dt>${labelOf(key)}</dt><dd>${value}</dd></div>`)}
 </dl>`
 
 export const fieldChips = (fields, tone) => fields.length ? fields.map((field) => chip(field, tone)) : html`<span class="muted">none</span>`
@@ -68,7 +69,7 @@ const renderDetail = (state, p) => {
     <ul class="plain">${p.trace.map((item) => html`<li>${chip(...OUTCOME[item.outcome])} ${item.rule}</li>`)}</ul>
     <p class="muted">Sources: ${p.citations.join(' · ')}</p>
     ${p.status === 'pending' ? html`<form data-form="decide" data-id="${p.id}" class="decide">
-      <label for="reason">Reason (the student can see it)</label>
+      <label for="reason">Reason (the requester can see it)</label>
       <textarea id="reason" name="reason" rows="3" maxlength="500" required></textarea>
       <div class="row">
         <button type="submit" class="btn btn--primary" name="decision" value="approve">Approve</button>
@@ -104,7 +105,7 @@ export const proposalDrawer = (state, drawer) => {
   return {
     title: 'Policy trace',
     body: p ? html`<ul class="plain">${p.trace.map((item) => html`<li>${chip(...OUTCOME[item.outcome])} ${item.rule}</li>`)}</ul>
-      <h3>Consent</h3><p>Staff record access: ${state.consent['records-release'] ? 'on' : 'off'}</p>
+      ${p.scopes.length > 0 && html`<h3>Consent</h3><p>Staff record access: ${state.consent['records-release'] ? 'on' : 'off'}</p>`}
       <h3>Sources</h3><ul>${p.citations.map((c) => html`<li>${c}</li>`)}</ul>
       <h3>History</h3>${renderTimeline(p.timeline)}` : html`<p>Not found.</p>`,
   }

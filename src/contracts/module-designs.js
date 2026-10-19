@@ -146,7 +146,7 @@ const recruiting = Object.freeze({
   wave: 1,
   persona: Object.freeze({ primary: 'recruiter', also: Object.freeze(['enrollment-manager', 'talent-lead']) }),
   headline: 'Which territories and cohorts are under-yielding, and who may we contact?',
-  assets: Object.freeze({ widget: null, studios: Object.freeze(['recruitment-geo-studio']), pilot: null }),
+  assets: Object.freeze({ widget: null, studios: Object.freeze(['recruitment-geo-studio']), pilot: 'pilot-recruiting' }),
   asks: Object.freeze([
     { as: 'recruiter', say: 'How many prospects are in this campaign?', workUnitId: A('recruiting', 'cohort') },
     { as: 'recruiter', say: 'Show high-fit prospects in Ohio', workUnitId: A('recruiting', 'cohort') },
@@ -214,7 +214,6 @@ const recruiting = Object.freeze({
     { persona: 'enrollment-manager', task: 'Approve or send back a campaign with a reason', via: 'inbox', narrative: 'B' },
   ]),
   gaps: Object.freeze([
-    'No pilot role shell for recruiting.',
     'The MarketCircle contract exists but audience approval is not connected to it.',
     'Yield by territory needs applications joined to prospects; the funnel does not show it yet.',
     'The platform policy still asks for approval on every campaign. The per-kind limit applies in the pilot and the agent, not yet in the platform policy engine.',

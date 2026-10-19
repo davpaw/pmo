@@ -24,6 +24,7 @@
     "@highered/pilot-kernel": "file:../pilot-kernel",
     "@highered/pilot-operations": "file:../pilot-operations",
     "@highered/pilot-policy": "file:../pilot-policy",
+    "@highered/pilot-recruiting": "file:../pilot-recruiting",
     "@highered/pilot-registrar": "file:../pilot-registrar",
     "@highered/pilot-student": "file:../pilot-student",
     "@highered/shared-ui": "file:../shared-ui"
