@@ -24,6 +24,11 @@ export {
   verifyAuditChain, sha256Hex, canonicalJson,
 } from './audit-log.js'
 
+export {
+  STORAGE_CLASSES, STORAGE_REGISTRY, getStorageEntry, isRegisteredKey, keysByClass,
+  resetPreferences, resetDemo,
+} from './storage-registry.js'
+
 export const demoStatePackage = {
   name: '@highered/demo-state',
   scope: 'shared',
@@ -36,6 +41,7 @@ export const demoStatePackage = {
     'Reads go through selectors and writes through named actions, so this can be swapped for HTTP without touching a caller.',
     'Only messages that cleared campus-life review are published; a student surface can never read an unapproved one.',
     'The audit log is append-only and hash-chained, kept apart from the capped UI trace, and scenario resets never touch it.',
+    'Every browser-storage key is registered as a preference, a hand-off or a system key; resetDemo clears hand-offs, resetPreferences clears preferences, and neither touches the other or the audit and event logs.',
     'Every named action also emits an event envelope to an uncapped event log; a scenario load or reset is recorded as an event rather than deleting history.',
   ],
 }

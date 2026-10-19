@@ -31,6 +31,7 @@ import {
   getCampusMessages,
   getStudentOverride,
   readState as readDemoState,
+  resetPreferences,
   subscribe as subscribeDemoState,
 } from '@highered/demo-state'
 import { STUDENT_LIFECYCLE_STATE_MODEL } from '../../../src/contracts/student-lifecycle.js'
@@ -2241,6 +2242,8 @@ const renderWidgetContent = ({
           </select>
         </label>
         <button data-action="reset-brand" type="button">Reset brand for this student</button>
+        <button data-action="reset-preferences" type="button">Reset all my preferences</button>
+        <p class="muted">Clears theme, layout, widgets, language and branding. Your plans, tickets and messages are kept.</p>
         <p class="muted">Branding contract: ${portalBranding.surface} · ${portalBranding.sharedConfigPackage}</p>
       </article>
     `
@@ -3544,6 +3547,13 @@ const bind = () => {
       setBrand({ [key]: event.target.value })
       render()
     })
+  })
+
+  document.querySelector('[data-action="reset-preferences"]')?.addEventListener('click', () => {
+    if (globalThis.confirm?.('Reset theme, layout, widgets, language and branding to their defaults?') === false) return
+    resetPreferences()
+    // the portal holds what it loaded in memory, so start it again from storage
+    globalThis.location?.reload?.()
   })
 
   document.querySelector('[data-action="reset-brand"]')?.addEventListener('click', () => {

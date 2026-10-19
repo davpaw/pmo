@@ -13,7 +13,8 @@ import {
   getRosters,
   loadScenario,
   readState as readDemoState,
-  resetScenario,
+  resetDemo,
+  resetPreferences,
   selectRegistrationPlan,
   startTerm,
   submitRegistration,
@@ -264,7 +265,8 @@ export const renderDemoControls = (escapeHtml) => {
             <option value="${scenario.id}" ${demo.scenario === scenario.id ? 'selected' : ''}>${escapeHtml(scenario.label)}</option>
           `).join('')}
         </select>
-        <button type="button" class="secondary-button" data-demo-action="reset">Reset</button>
+        <button type="button" class="secondary-button" data-demo-action="reset" title="Clears what the demo produced. Keeps themes, layout and language.">Reset</button>
+        <button type="button" class="secondary-button" data-demo-action="reset-preferences" title="Clears themes, layout and language. Keeps demo progress.">Reset preferences</button>
         ${active ? `<span class="demo-bar-note">${escapeHtml(active.summary)}</span>` : '<span class="demo-bar-note">Pick a narrative to seed a deterministic starting state.</span>'}
       </div>
       ${demo.scenario === 'narrative-b' ? `
@@ -285,7 +287,11 @@ export const renderDemoControls = (escapeHtml) => {
   `
 }
 
-export const bindDemoControls = (renderApp) => {
+// Surfaces keep an in-memory copy of what they loaded from storage, so a reset
+// of the underlying keys only takes hold once they read it again.
+const reloadPage = () => globalThis.location?.reload?.()
+
+export const bindDemoControls = (renderApp, { reload = reloadPage, confirmAction = (message) => globalThis.confirm?.(message) !== false } = {}) => {
   const student = 'enrollee'
   const name = 'Mateo Brooks'
 
@@ -295,15 +301,23 @@ export const bindDemoControls = (renderApp) => {
       loadScenario(id)
       writeTourState({ tourId: id, step: 0 })
     } else {
-      resetScenario()
+      resetDemo()
       writeTourState({ tourId: null, step: 0 })
+      reload()
+      return
     }
     renderApp()
   })
 
   document.querySelector('[data-demo-action="reset"]')?.addEventListener('click', () => {
-    resetScenario()
-    renderApp()
+    resetDemo()
+    reload()
+  })
+
+  document.querySelector('[data-demo-action="reset-preferences"]')?.addEventListener('click', () => {
+    if (!confirmAction('Reset themes, layout and language to their defaults? Demo progress is kept.')) return
+    resetPreferences()
+    reload()
   })
 
   document.querySelectorAll('[data-demo-beat]').forEach((button) => {
