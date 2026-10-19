@@ -1,5 +1,5 @@
 import { html } from '@highered/shared-ui'
-import { BILL, DEGREE, DEGREE_PROGRESS, FINANCE, STUDENT } from './data.js'
+import { BILL, DEGREE_PROGRESS, FINANCE, STUDENT, degreeFor } from './data.js'
 import { chip } from './ui.js'
 
 const money = (amount) => `$${amount.toLocaleString('en-US')}`
@@ -8,8 +8,7 @@ const sum = (items) => items.reduce((total, item) => total + item.amount, 0)
 /** What the student owes after aid and payments. */
 export const billBalance = () => sum(BILL.charges) - sum(BILL.credits)
 
-export const progressTotals = () => {
-  const groups = DEGREE_PROGRESS.groups
+export const progressTotals = (groups = DEGREE_PROGRESS.groups) => {
   const total = groups.reduce((n, group) => n + group.total, 0)
   const done = groups.reduce((n, group) => n + group.done, 0)
   return { total, done, left: total - done, percent: Math.round((done / total) * 100) }
@@ -51,20 +50,21 @@ const renderMoney = (state) => {
   </div>`
 }
 
-const renderProgress = () => {
-  const totals = progressTotals()
+const renderProgress = (state) => {
+  const degree = degreeFor(state)
+  const totals = progressTotals(degree.groups)
   return html`<div class="stack">
-    <header><h1>Degree progress</h1><p class="muted">${STUDENT.program}. ${DEGREE.remaining}. Finish: ${DEGREE.finish}.</p></header>
+    <header><h1>Degree progress</h1><p class="muted">${degree.program}. ${degree.remainingLabel}. Finish: ${degree.finish}.</p>${degree.changed && html`<p>${chip('Updated after your advisor approved the program change', 'ok')}</p>`}</header>
     <section class="card" aria-labelledby="done-title">
       <h2 id="done-title">${totals.percent}% complete</h2>
       <p class="muted">${totals.done} of ${totals.total} credits done, ${totals.left} to go.</p>
-      <ul class="bars">${DEGREE_PROGRESS.groups.map((group) => html`<li class="bar-row" data-group="${group.label}">
+      <ul class="bars">${degree.groups.map((group) => html`<li class="bar-row" data-group="${group.label}">
         <span>${group.label}</span>${bar(group.done, group.total, group.done === group.total ? 'bar-fill--ok' : '')}<span class="num">${group.done} / ${group.total}</span>
       </li>`)}</ul>
     </section>
     <section class="card" aria-labelledby="left-title">
       <h2 id="left-title">What is left</h2>
-      <ul class="plain">${DEGREE_PROGRESS.remaining.map((course) => html`<li class="today"><strong>${course.code}</strong><span>${course.title}<small>${course.credits} credits · ${course.group} · ${course.offered}</small></span></li>`)}</ul>
+      <ul class="plain">${degree.remaining.map((course) => html`<li class="today"><strong>${course.code}</strong><span>${course.title}<small>${course.credits} credits · ${course.group} · ${course.offered}</small></span></li>`)}</ul>
       <div class="row">
         <button type="button" class="btn btn--primary" data-action="navigate" data-route="schedule">Plan next term</button>
         <button type="button" class="btn" data-action="ask-preset" data-text="What is left to graduate?">Ask: What is left to graduate?</button>

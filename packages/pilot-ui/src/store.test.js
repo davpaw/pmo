@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createPilotStore, interpret, minimizationFor, nextMoveFor } from './store.js'
-import { CS_SCHEDULE_OPTIONS, SCHEDULE_OPTIONS, scheduleGroupFor, selectedOptionFor } from './data.js'
+import { CS_DEGREE, CS_SCHEDULE_OPTIONS, DEGREE_PROGRESS, SCHEDULE_OPTIONS, degreeFor, scheduleGroupFor, selectedOptionFor } from './data.js'
+import { progressTotals } from './views-student.js'
 
 const NOW = Date.parse('2026-10-18T14:00:00Z')
 const makeStore = () => {
@@ -108,6 +109,35 @@ test('approval generates a new group of schedules showing Computer Science class
   assert.equal(store.chooseOption('CS-B').ok, true)
   assert.equal(selectedOptionFor(store.getState()), 'CS-B')
   assert.ok(store.getState().proposals.find((p) => p.id === id).timeline.some((item) => /Schedule options generated/.test(item.label)))
+})
+
+test('approval also moves degree progress to the Computer Science degree map', () => {
+  const store = makeStore()
+  assert.deepEqual(degreeFor(store.getState()).groups, DEGREE_PROGRESS.groups)
+  store.ask(PROGRAM)
+  const id = store.getState().proposals.find((p) => p.subjectIsYou).id
+  assert.equal(degreeFor(store.getState()).changed, false, 'a pending request changes nothing')
+  store.setRole('advisor')
+  store.selectProposal(id)
+  store.decide(id, 'approve', 'Plan fits the degree map')
+  store.setRole('student')
+  const degree = degreeFor(store.getState())
+  assert.equal(degree.changed, true)
+  assert.equal(degree.program, 'Computer Science B.S.')
+  assert.match(degree.finish, /May 2029/)
+  const credits = degree.remaining.reduce((n, course) => n + course.credits, 0)
+  assert.equal(progressTotals(degree.groups).left, credits, 'the bars and the list of what is left agree')
+  assert.equal(progressTotals(degree.groups).done, 18, 'the 18 credits the plan applies count as done')
+  assert.equal(degree.remainingLabel, `${degree.remaining.length} courses · ${credits} credits`)
+  for (const group of CS_DEGREE.groups) {
+    const left = CS_DEGREE.remaining.filter((course) => course.group === group.label).reduce((n, course) => n + course.credits, 0)
+    assert.equal(group.total - group.done, left, `${group.label} matches its remaining courses`)
+  }
+  store.ask('What is left to graduate?')
+  const { answer } = store.getState()
+  assert.equal(answer.title, degree.remainingLabel)
+  assert.equal(answer.lines[0], 'Computer Science B.S.')
+  assert.match(answer.lines[1], /Finish: May 2029/)
 })
 
 test('a declined program change leaves the current schedules alone', () => {

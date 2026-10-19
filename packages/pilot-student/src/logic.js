@@ -1,6 +1,6 @@
 import { personOf } from '@highered/pilot-kernel'
 import { buildProgramChange, minimizationFor, statusLine } from '@highered/pilot-requests'
-import { DEGREE, FINANCE, scheduleGroupFor, selectedOptionFor } from './data.js'
+import { FINANCE, degreeFor, scheduleGroupFor, selectedOptionFor } from './data.js'
 
 /** The consent each kind of question needs before the assistant may use personal data. */
 export const REQUIRED_SCOPES = Object.freeze({
@@ -114,7 +114,7 @@ export const answerFor = (ctx, kind, utterance) => {
   }
   if (kind === 'left') {
     return {
-      answer: { kind: 'info', utterance, title: DEGREE.remaining, lines: [`Finish: ${DEGREE.finish}.`], scopesUsed: scopes, at },
+      answer: { kind: 'info', utterance, title: degreeFor(state).remainingLabel, lines: [degreeFor(state).program, `Finish: ${degreeFor(state).finish}.`], scopesUsed: scopes, at },
       lastAI: { question: utterance, ...minimizationFor(scopes) },
     }
   }

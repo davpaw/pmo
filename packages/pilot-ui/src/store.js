@@ -1,6 +1,6 @@
 import {
-  ADVISOR, ALWAYS_WITHHELD, APPROVER_FOR, CONSENT_SCOPES, DEFAULT_CONSENT, DEGREE, ERRORS, FINANCE, ROLES, ROUTES,
-  SCOPE_FIELDS, STUDENT, THEME_IDS, buildProgramChange, scheduleGroupFor, seedProposals, selectedOptionFor,
+  ADVISOR, ALWAYS_WITHHELD, APPROVER_FOR, CONSENT_SCOPES, DEFAULT_CONSENT, ERRORS, FINANCE, ROLES, ROUTES,
+  SCOPE_FIELDS, STUDENT, THEME_IDS, buildProgramChange, degreeFor, scheduleGroupFor, seedProposals, selectedOptionFor,
 } from './data.js'
 import {
   DEFAULT_SCENARIO, INTERVENTIONS, LEDGER_FILTERS, POLICIES, RETENTION, appendEntry, assessPolicyChange, buildIntervention, isValidValue,
@@ -197,7 +197,7 @@ export const createPilotStore = ({ clock = () => new Date(), theme = 'daylight' 
     }
     if (kind === 'left') {
       return {
-        answer: { kind: 'info', utterance, title: DEGREE.remaining, lines: [`Finish: ${DEGREE.finish}.`], scopesUsed: scopes, at },
+        answer: { kind: 'info', utterance, title: degreeFor(state).remainingLabel, lines: [degreeFor(state).program, `Finish: ${degreeFor(state).finish}.`], scopesUsed: scopes, at },
         lastAI: { question: utterance, ...minimizationFor(scopes) },
       }
     }

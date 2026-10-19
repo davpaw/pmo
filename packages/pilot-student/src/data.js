@@ -185,3 +185,39 @@ export const DEGREE_PROGRESS = Object.freeze({
     { code: 'ENG 150', title: 'Scientific Writing', credits: 2, group: 'Writing', offered: 'Every term' },
   ]),
 })
+
+/**
+ * Degree requirements for the Computer Science B.S., shown once the program
+ * change is approved. The 18 credits the plan applies (MATH 220, ENG 150 and
+ * two electives, plus general education) count as done; the rest are left.
+ * Remaining courses add up to the same 33 credits.
+ */
+export const CS_DEGREE = Object.freeze({
+  program: 'Computer Science B.S.',
+  remainingLabel: '10 courses · 33 credits',
+  finish: 'May 2029 on your new program',
+  groups: Object.freeze([
+    { label: 'Computer Science core', done: 0, total: 25 },
+    { label: 'Quantitative', done: 3, total: 6 },
+    { label: 'Writing', done: 2, total: 4 },
+    { label: 'General education', done: 5, total: 8 },
+    { label: 'Electives', done: 8, total: 8 },
+  ]),
+  remaining: Object.freeze([
+    { code: 'CS 1100', title: 'Introduction to Computing', credits: 4, group: 'Computer Science core', offered: 'Fall and Spring' },
+    { code: 'CS 1200', title: 'Programming and Problem Solving', credits: 4, group: 'Computer Science core', offered: 'Fall and Spring' },
+    { code: 'CS 1250', title: 'Computer Organization', credits: 3, group: 'Computer Science core', offered: 'Spring only' },
+    { code: 'CS 2100', title: 'Data Structures', credits: 4, group: 'Computer Science core', offered: 'Fall only' },
+    { code: 'CS 2200', title: 'Algorithms', credits: 4, group: 'Computer Science core', offered: 'Spring only' },
+    { code: 'CS 3100', title: 'Software Engineering', credits: 3, group: 'Computer Science core', offered: 'Fall only' },
+    { code: 'CS 4900', title: 'Capstone', credits: 3, group: 'Computer Science core', offered: 'Spring only' },
+    { code: 'MATH 230', title: 'Discrete Mathematics', credits: 3, group: 'Quantitative', offered: 'Every term' },
+    { code: 'ENG 250', title: 'Technical Writing', credits: 2, group: 'Writing', offered: 'Every term' },
+    { code: 'PHIL 210', title: 'Ethics of Technology', credits: 3, group: 'General education', offered: 'Every term' },
+  ]),
+})
+
+/** The degree the student sees: the Computer Science map once the change is approved, otherwise the current one. */
+export const degreeFor = (state) => (programChangeApproved(state)
+  ? { changed: true, program: CS_DEGREE.program, remainingLabel: CS_DEGREE.remainingLabel, finish: CS_DEGREE.finish, groups: CS_DEGREE.groups, remaining: CS_DEGREE.remaining }
+  : { changed: false, program: STUDENT.program, remainingLabel: DEGREE.remaining, finish: DEGREE.finish, groups: DEGREE_PROGRESS.groups, remaining: DEGREE_PROGRESS.remaining })
