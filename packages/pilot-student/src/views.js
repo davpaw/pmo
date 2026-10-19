@@ -3,7 +3,7 @@ import { OUTCOME, chip, renderTimeline, when } from '@highered/pilot-kernel'
 import {
   CONSENT_SCOPES, REQUEST_ERRORS, consentChip, fieldChips, renderImpact, scopeLabel, statusChip, statusLine,
 } from '@highered/pilot-requests'
-import { QUESTIONS, SCHEDULE_OPTIONS, TODAY } from './data.js'
+import { QUESTIONS, TODAY, scheduleGroupFor, selectedOptionFor } from './data.js'
 import { nextMoveFor } from './logic.js'
 
 export const renderHome = (state) => {
@@ -45,10 +45,13 @@ export const renderHome = (state) => {
   </div>`
 }
 
-export const renderSchedule = (state) => html`<div class="stack">
-  <header><h1>Fall schedule options</h1><p class="muted">Each option meets your hard limits. Soft preferences are shown as met or traded off.</p></header>
+export const renderSchedule = (state) => {
+  const group = scheduleGroupFor(state)
+  const selected = selectedOptionFor(state)
+  return html`<div class="stack">
+  <header><h1>${group.title}</h1><p class="muted">${group.intro}</p>${group.generated && html`<p>${chip('New: generated after your advisor approved the change', 'ok')}</p>`}</header>
   <div class="grid grid--3">
-    ${SCHEDULE_OPTIONS.map((option) => html`<article class="card option ${state.selectedOption === option.id ? 'is-selected' : ''}" aria-labelledby="opt-${option.id}">
+    ${group.options.map((option) => html`<article class="card option ${selected === option.id ? 'is-selected' : ''}" aria-labelledby="opt-${option.id}">
       <h2 id="opt-${option.id}">Option ${option.id} · ${option.name}</h2>
       <p class="muted">${option.credits} credits</p>
       <ul class="plain">${option.courses.map((course) => html`<li class="today"><strong>${course.code}</strong><span>${course.title}<small>${course.time}</small></span></li>`)}</ul>
@@ -56,12 +59,13 @@ export const renderSchedule = (state) => html`<div class="stack">
       <details><summary>Rule trace</summary>
         <ul class="plain">${option.trace.map((item) => html`<li>${chip(...OUTCOME[item.outcome])} ${item.rule}${item.note && html`<small>${item.note}</small>`}</li>`)}</ul>
       </details>
-      <button type="button" class="btn ${state.selectedOption === option.id ? 'btn--primary' : ''}" data-action="choose-option" data-option="${option.id}" aria-pressed="${String(state.selectedOption === option.id)}">
-        ${state.selectedOption === option.id ? 'Saved as your plan' : `Use option ${option.id}`}
+      <button type="button" class="btn ${selected === option.id ? 'btn--primary' : ''}" data-action="choose-option" data-option="${option.id}" aria-pressed="${String(selected === option.id)}">
+        ${selected === option.id ? 'Saved as your plan' : `Use option ${option.id}`}
       </button>
     </article>`)}
   </div>
 </div>`
+}
 
 export const renderRequests = (state) => {
   const mine = state.proposals.filter((p) => p.subjectIsYou).slice().reverse()

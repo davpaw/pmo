@@ -1,6 +1,6 @@
 import {
   ADVISOR, ALWAYS_WITHHELD, APPROVER_FOR, CONSENT_SCOPES, DEFAULT_CONSENT, DEGREE, ERRORS, FINANCE, ROLES, ROUTES,
-  SCHEDULE_OPTIONS, SCOPE_FIELDS, STUDENT, THEME_IDS, buildProgramChange, seedProposals,
+  SCOPE_FIELDS, STUDENT, THEME_IDS, buildProgramChange, scheduleGroupFor, seedProposals, selectedOptionFor,
 } from './data.js'
 import {
   DEFAULT_SCENARIO, INTERVENTIONS, LEDGER_FILTERS, POLICIES, RETENTION, appendEntry, assessPolicyChange, buildIntervention, isValidValue,
@@ -72,7 +72,15 @@ export const nextMoveFor = (state) => {
       scopes, action: { label: 'View request', route: 'requests' },
     }
   }
-  if (!state.selectedOption) {
+  if (!selectedOptionFor(state)) {
+    if (scheduleGroupFor(state).generated) {
+      return {
+        personalised: true, title: 'Choose your Spring Computer Science schedule',
+        detail: `${ADVISOR.name} approved your change. Three new options show your Computer Science classes.`,
+        why: ['Your advisor approved the program change, so the schedule was generated again for Computer Science.', 'Your earlier Biology options no longer apply.', 'Registration closes in 12 days.'],
+        scopes, action: { label: 'Compare options', route: 'schedule' },
+      }
+    }
     return {
       personalised: true, title: 'Choose your Fall schedule', detail: 'Registration closes Oct 30. Three options fit your rules.',
       why: ['Registration closes in 12 days.', 'Every other task waits on your schedule.', 'You have no holds blocking registration.'],
@@ -296,7 +304,7 @@ export const createPilotStore = ({ clock = () => new Date(), theme = 'daylight' 
     },
 
     chooseOption(id) {
-      const option = SCHEDULE_OPTIONS.find((item) => item.id === id)
+      const option = scheduleGroupFor(state).options.find((item) => item.id === id)
       if (!option) return { ok: false, code: 'UNKNOWN_OPTION' }
       set({ selectedOption: id, ...flash(`Option ${id} saved. You confirm it when registration opens.`) })
       return { ok: true }
@@ -361,11 +369,17 @@ export const createPilotStore = ({ clock = () => new Date(), theme = 'daylight' 
         proposals: updateProposal(id, (p) => ({
           status: approved ? 'approved' : 'rejected',
           decision: { by: decider, decision, reason: why, at: nowIso() },
-          timeline: [...p.timeline, { at: nowIso(), label: `${decider} ${approved ? 'approved' : 'declined'} this request` }],
+          timeline: [
+            ...p.timeline,
+            { at: nowIso(), label: `${decider} ${approved ? 'approved' : 'declined'} this request` },
+            ...(approved && p.kind === 'program-change' ? [{ at: nowIso(), label: 'Schedule options generated for Computer Science B.S.' }] : []),
+          ],
         })),
         ...(proposal.subjectIsYou ? logAccess({ what: `Decision recorded: ${approved ? 'approved' : 'declined'}`, reason: why, outcome: 'allowed' }) : {}),
         ...ledgerEntry(approved ? 'proposal.approved' : 'proposal.declined', id, `${proposal.title}: ${why}`),
-        ...flash(approved ? 'Approved. The requester is notified.' : 'Declined. The requester sees your reason.'),
+        ...flash(approved
+          ? (proposal.kind === 'program-change' ? 'Approved. New Computer Science schedule options were generated for the student.' : 'Approved. The requester is notified.')
+          : 'Declined. The requester sees your reason.'),
       })
       return { ok: true }
     },

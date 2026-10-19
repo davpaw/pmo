@@ -1,7 +1,7 @@
 import { html } from '@highered/shared-ui'
 import { defineModule, roleOf } from '@highered/pilot-kernel'
 import { consentChip, fieldChips, minimizationFor, requestsPart, scopeLabel } from '@highered/pilot-requests'
-import { SCHEDULE_OPTIONS } from './data.js'
+import { scheduleGroupFor } from './data.js'
 import { nextMoveFor, studentAssistant } from './logic.js'
 import { renderHome, renderRequests, renderSchedule, renderTrust } from './views.js'
 import { renderMoney, renderProgress } from './views-money.js'
@@ -68,7 +68,7 @@ export const studentModule = defineModule({
   state: () => ({ selectedOption: null, lastAI: null }),
   actions: (ctx) => ({
     chooseOption(id) {
-      const option = SCHEDULE_OPTIONS.find((item) => item.id === id)
+      const option = scheduleGroupFor(ctx.get()).options.find((item) => item.id === id)
       if (!option) return { ok: false, code: 'UNKNOWN_OPTION' }
       ctx.set({ selectedOption: id, ...ctx.flash(`Option ${id} saved. You confirm it when registration opens.`) })
       return { ok: true }

@@ -134,11 +134,17 @@ export const requestsPart = definePart({
           proposals: updateProposal(id, (p) => ({
             status: approved ? 'approved' : 'rejected',
             decision: { by: decider, decision, reason: why, at: ctx.nowIso() },
-            timeline: [...p.timeline, { at: ctx.nowIso(), label: `${decider} ${approved ? 'approved' : 'declined'} this request` }],
+            timeline: [
+              ...p.timeline,
+              { at: ctx.nowIso(), label: `${decider} ${approved ? 'approved' : 'declined'} this request` },
+              ...(approved && p.kind === 'program-change' ? [{ at: ctx.nowIso(), label: 'Schedule options generated for Computer Science B.S.' }] : []),
+            ],
           })),
           ...(proposal.subjectIsYou ? logAccess({ what: `Decision recorded: ${approved ? 'approved' : 'declined'}`, reason: why, outcome: 'allowed' }) : {}),
           ...ctx.record(approved ? 'proposal.approved' : 'proposal.declined', id, `${proposal.title}: ${why}`),
-          ...ctx.flash(approved ? 'Approved. The requester is notified.' : 'Declined. The requester sees your reason.'),
+          ...ctx.flash(approved
+            ? (proposal.kind === 'program-change' ? 'Approved. New Computer Science schedule options were generated for the student.' : 'Approved. The requester is notified.')
+            : 'Declined. The requester sees your reason.'),
         })
         return { ok: true }
       },

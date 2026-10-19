@@ -1,6 +1,6 @@
 import { personOf } from '@highered/pilot-kernel'
 import { buildProgramChange, minimizationFor, statusLine } from '@highered/pilot-requests'
-import { DEGREE, FINANCE } from './data.js'
+import { DEGREE, FINANCE, scheduleGroupFor, selectedOptionFor } from './data.js'
 
 /** The consent each kind of question needs before the assistant may use personal data. */
 export const REQUIRED_SCOPES = Object.freeze({
@@ -40,7 +40,15 @@ export const nextMoveFor = (state) => {
       scopes, action: { label: 'View request', route: 'requests' },
     }
   }
-  if (!state.selectedOption) {
+  if (!selectedOptionFor(state)) {
+    if (scheduleGroupFor(state).generated) {
+      return {
+        personalised: true, title: 'Choose your Spring Computer Science schedule',
+        detail: `${personOf('advisor')} approved your change. Three new options show your Computer Science classes.`,
+        why: ['Your advisor approved the program change, so the schedule was generated again for Computer Science.', 'Your earlier Biology options no longer apply.', 'Registration closes in 12 days.'],
+        scopes, action: { label: 'Compare options', route: 'schedule' },
+      }
+    }
     return {
       personalised: true, title: 'Choose your Fall schedule', detail: 'Registration closes Oct 30. Three options fit your rules.',
       why: ['Registration closes in 12 days.', 'Every other task waits on your schedule.', 'You have no holds blocking registration.'],

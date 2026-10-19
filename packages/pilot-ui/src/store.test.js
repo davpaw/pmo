@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createPilotStore, interpret, minimizationFor, nextMoveFor } from './store.js'
+import { CS_SCHEDULE_OPTIONS, SCHEDULE_OPTIONS, scheduleGroupFor, selectedOptionFor } from './data.js'
 
 const NOW = Date.parse('2026-10-18T14:00:00Z')
 const makeStore = () => {
@@ -79,6 +80,45 @@ test('advisor approves with a reason; the student sees the decision and who open
   const entries = store.getState().accessLog.filter((entry) => entry.actor.startsWith('Dana'))
   assert.equal(entries.length, 2, 'the view and the decision are both logged')
   assert.ok(entries.every((entry) => entry.reason.length > 0 && entry.outcome === 'allowed'))
+})
+
+test('approval generates a new group of schedules showing Computer Science classes', () => {
+  const store = makeStore()
+  assert.deepEqual(scheduleGroupFor(store.getState()).options, SCHEDULE_OPTIONS)
+  store.chooseOption('A')
+  store.ask(PROGRAM)
+  const id = store.getState().proposals.find((p) => p.subjectIsYou).id
+  assert.equal(scheduleGroupFor(store.getState()).generated, false, 'a pending request changes nothing')
+  store.setRole('advisor')
+  store.selectProposal(id)
+  store.decide(id, 'approve', 'Plan fits the degree map')
+  assert.match(store.getState().flash.text, /Computer Science schedule options were generated/)
+  store.setRole('student')
+  const group = scheduleGroupFor(store.getState())
+  assert.equal(group.generated, true)
+  assert.deepEqual(group.options, CS_SCHEDULE_OPTIONS)
+  for (const option of group.options) {
+    const codes = option.courses.map((course) => course.code)
+    assert.ok(codes.includes('CS 1100') && codes.includes('CS 1200'), `${option.id} shows the classes the approved plan adds`)
+    assert.ok(!codes.some((code) => /^(BIO|CHEM)/.test(code)), `${option.id} drops Biology classes that no longer apply`)
+  }
+  assert.equal(selectedOptionFor(store.getState()), null, 'the earlier Biology choice no longer applies')
+  assert.match(nextMoveFor(store.getState()).title, /Computer Science schedule/)
+  assert.equal(store.chooseOption('A').code, 'UNKNOWN_OPTION', 'a Biology option cannot be chosen any more')
+  assert.equal(store.chooseOption('CS-B').ok, true)
+  assert.equal(selectedOptionFor(store.getState()), 'CS-B')
+  assert.ok(store.getState().proposals.find((p) => p.id === id).timeline.some((item) => /Schedule options generated/.test(item.label)))
+})
+
+test('a declined program change leaves the current schedules alone', () => {
+  const store = makeStore()
+  store.ask(PROGRAM)
+  const id = store.getState().proposals.find((p) => p.subjectIsYou).id
+  store.setRole('advisor')
+  store.selectProposal(id)
+  store.decide(id, 'reject', 'Not this term')
+  store.setRole('student')
+  assert.equal(scheduleGroupFor(store.getState()).generated, false)
 })
 
 test('a student cannot decide or open a proposal', () => {

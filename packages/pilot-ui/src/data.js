@@ -171,6 +171,82 @@ export const SCHEDULE_OPTIONS = Object.freeze([
   },
 ])
 
+/**
+ * Generated once an advisor approves the student's program change: the same
+ * hard limits and preferences, re-solved against the Computer Science degree
+ * map. CS 1100 and CS 1200 are the two classes the approved plan adds.
+ */
+export const CS_SCHEDULE_OPTIONS = Object.freeze([
+  {
+    id: 'CS-A', name: 'Mornings, light Fridays', credits: 15,
+    courses: [
+      { code: 'CS 1100', title: 'Introduction to Computing', time: 'MWF 9:00' },
+      { code: 'CS 1200', title: 'Programming and Problem Solving', time: 'TR 9:30' },
+      { code: 'MATH 230', title: 'Discrete Mathematics', time: 'MWF 10:00' },
+      { code: 'PHIL 210', title: 'Ethics of Technology', time: 'TR 11:00' },
+    ],
+    met: ['Hard: no class after 5pm', 'Hard: 12–18 credits', 'Soft: nothing before 9am'],
+    tradeoffs: ['Soft: Friday off (not met)'],
+    trace: [
+      { rule: 'CS 1100 and CS 1200 meet the Computer Science core', outcome: 'pass' },
+      { rule: 'No time conflicts', outcome: 'pass' },
+      { rule: 'Seats available in every section', outcome: 'info', note: 'CS 1100 has 2 seats left' },
+    ],
+  },
+  {
+    id: 'CS-B', name: 'Fridays free', credits: 14,
+    courses: [
+      { code: 'CS 1100', title: 'Introduction to Computing', time: 'MTR 11:00' },
+      { code: 'CS 1200', title: 'Programming and Problem Solving', time: 'TR 13:00' },
+      { code: 'MATH 230', title: 'Discrete Mathematics', time: 'MTR 14:00' },
+      { code: 'PHIL 210', title: 'Ethics of Technology', time: 'MT 15:30' },
+    ],
+    met: ['Hard: no class after 5pm', 'Hard: 12–18 credits', 'Soft: Friday off'],
+    tradeoffs: ['Soft: nothing before 9am (met)', 'Soft: 3 afternoon classes'],
+    trace: [
+      { rule: 'CS 1100 and CS 1200 meet the Computer Science core', outcome: 'pass' },
+      { rule: 'No time conflicts', outcome: 'pass' },
+      { rule: 'Seats available in every section', outcome: 'info', note: 'CS 1100 has 2 seats left' },
+    ],
+  },
+  {
+    id: 'CS-C', name: 'Fastest to graduate', credits: 18,
+    courses: [
+      { code: 'CS 1100', title: 'Introduction to Computing', time: 'MWF 9:00' },
+      { code: 'CS 1200', title: 'Programming and Problem Solving', time: 'TR 9:30' },
+      { code: 'CS 1250', title: 'Computer Organization', time: 'TR 13:00' },
+      { code: 'MATH 230', title: 'Discrete Mathematics', time: 'MWF 10:00' },
+      { code: 'PHIL 210', title: 'Ethics of Technology', time: 'MWF 13:00' },
+    ],
+    met: ['Hard: 12–18 credits', 'Soft: finishes May 2029'],
+    tradeoffs: ['Soft: Friday off (not met)', 'Heavy load: 18 credits'],
+    trace: [
+      { rule: 'CS 1100 and CS 1200 meet the Computer Science core', outcome: 'pass' },
+      { rule: 'No time conflicts', outcome: 'pass' },
+      { rule: 'Credit overload (18) needs no approval at your standing', outcome: 'info' },
+    ],
+  },
+])
+
+const programChangeApproved = (state) => (state.proposals || [])
+  .some((p) => p.subjectIsYou && p.kind === 'program-change' && p.status === 'approved')
+
+/** The schedule options the student should see: the Computer Science group once the change is approved. */
+export const scheduleGroupFor = (state) => (programChangeApproved(state)
+  ? {
+      id: 'computer-science', generated: true, title: 'Spring schedule options · Computer Science B.S.',
+      intro: 'Your advisor approved the change, so these options were generated for the Computer Science degree map. Each meets your hard limits.',
+      options: CS_SCHEDULE_OPTIONS,
+    }
+  : {
+      id: 'current', generated: false, title: 'Fall schedule options',
+      intro: 'Each option meets your hard limits. Soft preferences are shown as met or traded off.',
+      options: SCHEDULE_OPTIONS,
+    })
+
+/** The saved choice, but only while it belongs to the group on screen. */
+export const selectedOptionFor = (state) => (scheduleGroupFor(state).options.some((option) => option.id === state.selectedOption) ? state.selectedOption : null)
+
 /** Proposals already in the advisor's queue before the demo starts. */
 export const seedProposals = (clock = () => new Date()) => {
   const ago = (minutes) => new Date(clock().getTime() - minutes * 60_000).toISOString()
