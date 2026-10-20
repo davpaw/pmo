@@ -289,3 +289,18 @@ test('the overlay builds its DOM safely and uses no literal colours', () => {
   }
   assert.doesNotMatch(source, /getAttribute\(['"]value|querySelectorAll\(['"]input|\.elements\b/)
 })
+
+test('the overlay layers stack above every pilot layer and the primary button uses the on-accent token', () => {
+  const css = readFileSync(new URL('./overlay.js', import.meta.url), 'utf8')
+  const zIndexOf = (selector) => {
+    const rule = css.split('\n').find((line) => line.startsWith(`${selector} {`))
+    const match = rule?.match(/z-index:\s*(\d+)/)
+    assert.ok(match, `${selector} declares a z-index`)
+    return Number(match[1])
+  }
+  const PILOT_SHELL_MAX_Z_INDEX = 50
+  const layer = zIndexOf('.layer')
+  assert.ok(layer > PILOT_SHELL_MAX_Z_INDEX)
+  for (const selector of ['.bar', '.box', '.composer']) assert.ok(zIndexOf(selector) > layer, `${selector} sits above the layer`)
+  assert.match(css, /button\.primary \{[^}]*color: var\(--on-accent,/)
+})

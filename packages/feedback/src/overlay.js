@@ -21,16 +21,16 @@ const STYLE = `
 [hidden] { display: none !important; }
 .layer { position: fixed; inset: 0; z-index: 2147483646; cursor: crosshair; touch-action: none; background: color-mix(in srgb, CanvasText 28%, transparent); font: var(--size-sm, 15px)/1.4 var(--font-body, system-ui, sans-serif); color: var(--text, CanvasText); }
 .layer.done { cursor: default; }
-.bar { position: fixed; top: var(--space-3, 12px); left: 50%; transform: translateX(-50%); display: flex; gap: var(--space-2, 8px); align-items: center; padding: var(--space-2, 8px) var(--space-3, 12px); background: var(--surface-1, Canvas); color: var(--text, CanvasText); border: var(--border-width, 1px) solid var(--border, GrayText); border-radius: var(--radius-pill, 999px); }
-.box { position: fixed; border: 2px solid var(--accent, Highlight); border-radius: var(--radius-sm, 6px); background: color-mix(in srgb, var(--accent, Highlight) 14%, transparent); pointer-events: none; }
-.composer { position: fixed; width: min(360px, calc(100vw - 24px)); display: grid; gap: var(--space-2, 8px); padding: var(--space-3, 12px); background: var(--surface-1, Canvas); color: var(--text, CanvasText); border: var(--border-width, 1px) solid var(--border, GrayText); border-radius: var(--radius-md, 10px); }
+.bar { position: fixed; z-index: 2147483647; font: var(--size-sm, 15px)/1.4 var(--font-body, system-ui, sans-serif); top: var(--space-3, 12px); left: 50%; transform: translateX(-50%); display: flex; gap: var(--space-2, 8px); align-items: center; padding: var(--space-2, 8px) var(--space-3, 12px); background: var(--surface-1, Canvas); color: var(--text, CanvasText); border: var(--border-width, 1px) solid var(--border, GrayText); border-radius: var(--radius-pill, 999px); }
+.box { position: fixed; z-index: 2147483647; border: 2px solid var(--accent, Highlight); border-radius: var(--radius-sm, 6px); background: color-mix(in srgb, var(--accent, Highlight) 14%, transparent); pointer-events: none; }
+.composer { position: fixed; z-index: 2147483647; font: var(--size-sm, 15px)/1.4 var(--font-body, system-ui, sans-serif); width: min(360px, calc(100vw - 24px)); display: grid; gap: var(--space-2, 8px); padding: var(--space-3, 12px); background: var(--surface-1, Canvas); color: var(--text, CanvasText); border: var(--border-width, 1px) solid var(--border, GrayText); border-radius: var(--radius-md, 10px); }
 .composer label { font-weight: var(--weight-semibold, 600); }
 textarea, select { width: 100%; font: inherit; color: inherit; background: var(--surface-2, Canvas); border: var(--border-width, 1px) solid var(--border, GrayText); border-radius: var(--radius-sm, 6px); padding: var(--space-2, 8px); }
 textarea { min-height: 96px; resize: vertical; }
 .row { display: flex; gap: var(--space-2, 8px); justify-content: flex-end; align-items: center; }
 .hint { color: var(--text-muted, GrayText); font-size: var(--size-xs, 13px); }
 button { font: inherit; min-height: var(--tap-min, 44px); padding: 0 var(--space-4, 16px); border-radius: var(--radius-md, 10px); border: var(--border-width, 1px) solid var(--border, GrayText); background: var(--surface-1, Canvas); color: var(--text, CanvasText); cursor: pointer; }
-button.primary { background: var(--accent, Highlight); color: var(--accent-contrast, HighlightText); border-color: var(--accent, Highlight); }
+button.primary { background: var(--accent, Highlight); color: var(--on-accent, HighlightText); border-color: var(--accent, Highlight); }
 button:disabled { opacity: .6; cursor: progress; }
 :focus-visible { outline: 2px solid var(--accent, Highlight); outline-offset: 2px; }
 .status { min-height: 1.4em; }
