@@ -1,0 +1,32 @@
+name: pmo-guard
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Plan, guardrails and generated catalog are valid and fresh
+        run: node packages/pmo/scripts/pmo.mjs validate --fresh
+      - name: Branch name, scope, imports, plan integrity and commit subjects
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: node packages/pmo/scripts/pmo.mjs check --branch "$HEAD_REF" --base origin/${{ github.base_ref }}
+      - name: Step is ready for review
+        if: startsWith(github.head_ref, 'step/')
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: node packages/pmo/scripts/pmo.mjs check --for-pr --branch "$HEAD_REF" --base origin/${{ github.base_ref }}

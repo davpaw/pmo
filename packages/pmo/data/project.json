@@ -1,0 +1,75 @@
+{
+  "name": "HigherEd",
+  "repository": "davpaw/HigherEd",
+  "mainBranch": "main",
+  "remote": "origin",
+  "node": { "min": "20.19.0", "note": "vite 8 needs Node 20.19+ or 22.12+." },
+  "install": "npm install",
+  "branching": {
+    "step": "^step/(\\d+\\.\\d+\\.\\d+)-([a-z0-9][a-z0-9-]{0,48})$",
+    "plan": "^plan/([a-z0-9][a-z0-9-]{0,48})$",
+    "release": "^release/([a-z0-9][a-z0-9.-]{0,48})$",
+    "protected": ["main"],
+    "rules": [
+      "One step per branch. The branch name is the claim: step/<id>-<slug>.",
+      "A step can start only when every dependsOn step is complete on main.",
+      "plan/<slug> branches may change only the plan, the PMO data and docs/. Nothing else.",
+      "release/<slug> branches may change only integrity.lock.json and package versions.",
+      "Never commit to main directly; every change arrives by pull request."
+    ]
+  },
+  "commit": {
+    "stepPrefix": "^\\[(\\d+\\.\\d+\\.\\d+)\\] \\S",
+    "planPrefix": "^plan: \\S",
+    "releasePrefix": "^release: \\S",
+    "example": "[2.3.1] Share one render-safety allowlist across web surfaces",
+    "exempt": "^(Merge |Revert )"
+  },
+  "alwaysAllowedPaths": [
+    "packages/pmo/data/plan.json",
+    "packages/pmo/data/catalog.generated.json"
+  ],
+  "frozenPaths": [
+    { "glob": "packages/pilot-ui/**", "reason": "The pilot shell is shared by every pilot module. Change it only in a step that lists it under modules." , "unlessModule": "pilot-ui" },
+    { "glob": "packages/shared-personalization/src/tokens.css", "reason": "Design tokens are shared by every surface. Add a theme block through a step that lists shared-personalization.", "unlessModule": "shared-personalization" },
+    { "glob": "integrity.lock.json", "reason": "Regenerated only on a release/* branch with npm run integrity:update.", "allowOnBranchKind": "release" },
+    { "glob": ".env", "reason": "Secrets and local config never enter a step. Use .env.local." },
+    { "glob": "**/dist/**", "reason": "Build output is never committed." },
+    { "glob": "package-lock.json", "reason": "Only changes together with a package.json dependency edit; declare it in scope.extra when a step adds a dependency.", "unlessExtra": true }
+  ],
+  "contractPaths": ["src/contracts/**"],
+  "isolationExempt": ["packages/pmo/src/node/**", "packages/pmo/scripts/**"],
+  "services": {
+    "platform-server": { "command": "npm run platform:serve", "port": 8787, "env": ["HIGHERED_AI_PRIMARY_BASE_URL", "HIGHERED_AI_PRIMARY_API_KEY", "HIGHERED_AI_PRIMARY_MODEL"] },
+    "demo-server": { "command": "npm run demo", "port": 4180, "env": [] },
+    "airouter": { "command": null, "port": null, "env": ["VITE_AIROUTER_API_BASE_URL", "VITE_AIROUTER_API_TOKEN"] }
+  },
+  "tests": {
+    "root": "npm test",
+    "package": "npm --workspace @highered/{pkg} test",
+    "allPackages": "npm run test:packages"
+  },
+  "validators": [
+    { "id": "agent-registry", "run": "npm run validate:agent-registry", "modules": ["agent-runtime"], "paths": ["src/contracts/agent.js"] },
+    { "id": "gw-mcp-work-units", "run": "npm run validate:gw-mcp-work-units", "modules": [], "paths": ["src/contracts/gw-mcp-work-units.js", "packages/policy-engine", "packages/proposals"] },
+    { "id": "workspace-studios", "run": "npm run validate:workspace-studios", "modules": [], "paths": ["src/contracts/workspace-studios.js"] },
+    { "id": "module-designs", "run": "npm run validate:module-designs", "modules": [], "paths": ["src/contracts/module-designs.js"] },
+    { "id": "module-attachment", "run": "npm run validate:module-attachment", "modules": ["pilot-kernel", "pilot-suite", "pilot-ui", "student-shell"], "paths": ["src/contracts/module-attachment.js"] },
+    { "id": "integrity", "run": "npm run integrity:verify", "modules": [], "paths": ["integrity.lock.json"], "advisory": true }
+  ],
+  "ports": {
+    "pmo-dev": 5199,
+    "pmo-preview": 4199,
+    "range": "5170-5199 dev, 4170-4199 preview, 8787 platform server, 4180 demo server"
+  },
+  "completion": {
+    "updatePlanFields": ["status", "evidence", "completedAt", "notes"],
+    "prChecklist": [
+      "pmo check --for-pr passes on this branch",
+      "Module tests and npm test pass",
+      "plan.json: step marked complete with evidence paths that exist",
+      "No change outside the declared scope; no frozen path touched",
+      "Assumptions made for non-blocking questions are listed in the PR description"
+    ]
+  }
+}

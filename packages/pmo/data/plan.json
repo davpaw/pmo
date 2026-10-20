@@ -1,0 +1,715 @@
+{
+  "version": 1,
+  "updated": "2026-10-20",
+  "note": "The plan of record. Steps are implemented one per branch: 'implement step 2.3.1'. Edit this file on a plan/<slug> branch; on a step branch only the active step's status, evidence, completedAt and notes may change.",
+  "workstreams": [
+    {
+      "id": "1",
+      "title": "Control plane",
+      "summary": "The contracts, policy decision point, proposals, audit, event backbone, twin and agents that make every change a reviewed proposal.",
+      "epics": [
+        {
+          "id": "1.1",
+          "title": "Contracts and vocabulary",
+          "summary": "Shared schemas under src/contracts with tests and validators.",
+          "steps": [
+            { "id": "1.1.1", "title": "Core contracts: intent, proposal, policy, event, agent", "summary": "Pure, browser-safe schemas for the shared objects every phase builds on.", "status": "complete", "modules": ["root-app"], "evidence": ["src/contracts/intent.js", "src/contracts/proposal.js", "src/contracts/policy.js", "src/contracts/event.js", "src/contracts/agent.js"] },
+            { "id": "1.1.2", "title": "GW MCP work-unit registry", "summary": "126 work units (52 read, 74 propose) across 24 domain modules, validated by a script and tests.", "status": "complete", "modules": ["root-app"], "evidence": ["src/contracts/gw-mcp-work-units.js", "src/contracts/gw-mcp-work-units.test.js", "scripts/validate-gw-mcp-work-units.mjs"] },
+            { "id": "1.1.3", "title": "Module manifests, attachment rules and overlays", "summary": "Package manifests, the attachment rules (no student-to-institution dependency, no cycles), customer overlays and the integrity lock.", "status": "complete", "modules": ["root-app"], "evidence": ["src/contracts/module-manifest.js", "src/contracts/module-attachment.js", "src/contracts/module-overlay.js", "scripts/package-integrity.mjs", "integrity.lock.json"] }
+          ]
+        },
+        {
+          "id": "1.2",
+          "title": "Policy decision point",
+          "summary": "Policy is data, evaluated in one place, with a requalification report.",
+          "steps": [
+            { "id": "1.2.1", "title": "Policy engine and SAP migration", "summary": "JSON-condition evaluator with allow, deny, require-approval, require-consent and recommend-only effects.", "status": "complete", "modules": ["policy-engine"], "evidence": ["packages/policy-engine/src/evaluate.js", "src/contracts/policy.js"] },
+            {
+              "id": "1.2.2", "title": "Move separation-of-duties prose and role profiles into policy data", "summary": "src/portal-data.js still holds separation-of-duties rules and role profiles as prose and constants. Express them as policies the decision point evaluates.",
+              "status": "incomplete", "modules": ["policy-engine", "root-app"],
+              "scope": { "crossModuleReason": "The rules live in root src/portal-data.js and must be read from the policy engine; both sides change together.", "contracts": ["src/contracts/academic-policies.js", "src/contracts/policy.js"] },
+              "effort": { "size": "M", "notes": "Mechanical move plus a regression run of the existing role checks." },
+              "risk": { "level": "medium", "notes": "Role checks gate approvals; a mistranslation silently widens access." },
+              "value": { "score": 3, "why": "Closes the one open item in alignment Phase 1 and removes a second copy of the rules." },
+              "tags": ["policy"],
+              "acceptance": ["Every separation-of-duties rule in src/portal-data.js is a policy with an id and objective", "portal-data.js reads the decision point instead of its own constants", "A test per rule proves deny, allow and require-approval cases", "Existing root tests pass unchanged"],
+              "questions": [{ "id": "role-profile-scope", "ask": "Move role profiles in the same step, or separate steps?", "why": "Role profiles are larger than the separation-of-duties rules.", "default": "Move both; split only if the diff exceeds the agreed review size.", "blocking": false }]
+            }
+          ]
+        },
+        {
+          "id": "1.3",
+          "title": "Proposals, approval and audit",
+          "summary": "Reversible proposals, a single execution gate and a tamper-evident audit log.",
+          "steps": [
+            { "id": "1.3.1", "title": "Proposal lifecycle, approval queue and execution gate", "summary": "Drafts, policy check, approval, escalation and a single execution gate.", "status": "complete", "modules": ["proposals"], "evidence": ["packages/proposals/src/proposal-service.js"] },
+            { "id": "1.3.2", "title": "Hash-chained audit log", "summary": "Append-only audit log with verification, shared by every surface.", "status": "complete", "modules": ["demo-state"], "evidence": ["packages/demo-state/src/audit-log.js"] },
+            {
+              "id": "1.3.3", "title": "Revise a proposal in place instead of decline and redraft", "summary": "The proposal service has no revise, so approver 'modify' declines the original and drafts a new one. Add a versioned revise with the approver's change recorded.",
+              "status": "incomplete", "modules": ["proposals", "intent-experience"],
+              "scope": { "crossModuleReason": "The approver desk is the only caller; it must adopt revise in the same step." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes the audit shape of proposals; policy re-check must run on every revision." },
+              "value": { "score": 3, "why": "Removes a visible workaround in the approver flow and keeps one proposal id through review." },
+              "tags": ["proposals"],
+              "acceptance": ["revise(proposalId, changes, actor) creates a new version on the same proposal id", "Policy is re-evaluated on every revision", "Audit shows each version and who changed it", "intent-experience modify uses revise"]
+            }
+          ]
+        },
+        {
+          "id": "1.4",
+          "title": "Event backbone and twin",
+          "summary": "Immutable events and projections that rebuild identically from the log.",
+          "steps": [
+            { "id": "1.4.1", "title": "Event backbone with typed subscriptions", "summary": "Every change emits an event; typed subscriptions and cross-tab delivery.", "status": "complete", "modules": ["demo-state"], "evidence": ["packages/demo-state/src/event-backbone.js"] },
+            { "id": "1.4.2", "title": "Institution twin projections", "summary": "Read model folded from events, with as-of queries.", "status": "complete", "modules": ["institution-twin"], "evidence": ["packages/institution-twin/src/twin.js", "packages/institution-twin/src/projections.js"] }
+          ]
+        },
+        {
+          "id": "1.5",
+          "title": "Agents",
+          "summary": "Agents act only through the work units their module owns; model output is a proposal.",
+          "steps": [
+            { "id": "1.5.1", "title": "Agent runtime, hand-offs and workflow executor", "summary": "Binds agents to owned work units, runs hand-offs under the original intent and merges fragments into one cited proposal.", "status": "complete", "modules": ["agent-runtime"], "evidence": ["packages/agent-runtime/src/runtime.js", "packages/agent-runtime/src/workflow.js"] },
+            { "id": "1.5.2", "title": "Eleven of thirteen registry agents", "summary": "Registrar, scheduling, advising, financial aid, student accounts, student success, admissions, enrollment, recruiting, campus services and operations are defined and tested.", "status": "complete", "modules": ["agent-runtime"], "evidence": ["packages/agent-runtime/src/agents/index.js", "packages/agent-runtime/src/money-campus-reports-agents.test.js", "scripts/validate-agent-registry.mjs"] },
+            {
+              "id": "1.5.3", "title": "Define the student-health agent", "summary": "student-health-agent is in the registry but has no definition. Bind it to the student-health work units with consent and minimum-context rules.",
+              "status": "incomplete", "modules": ["agent-runtime"],
+              "dependsOn": [],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "HIPAA-adjacent data; a mistake exposes protected records. Needs the compliance reviewer agent." },
+              "value": { "score": 3, "why": "Completes the registry (12 of 13) and exercises the consent path on the most sensitive module." },
+              "tags": ["privacy", "agents"],
+              "tasks": ["Read the student-health work units and the module design", "Write the agent definition: reads allowed, propose-only for anything that changes a record", "Add tests: owned steps only, consent required, no cross-module step", "Run npm run validate:agent-registry; expect 12 defined"],
+              "acceptance": ["validate:agent-registry reports 12 definitions", "The agent proposes only through student-health work units", "A test proves a request without consent produces no step", "No student-health data appears in any handoff fragment"],
+              "questions": [{ "id": "health-read-scope", "ask": "May the agent read clinical detail, or only appointment and availability facts?", "why": "Sets what the agent can summarise and cite.", "default": "Appointment and availability facts only; clinical detail stays human-only.", "blocking": false }]
+            },
+            {
+              "id": "1.5.4", "title": "Define the compliance agent", "summary": "compliance-agent is in the registry but has no definition. It prepares reviews and retention actions through compliance work units; it never decides.",
+              "status": "incomplete", "modules": ["agent-runtime"],
+              "dependsOn": ["3.5.2"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "An agent describing compliance posture can be mistaken for a decision; keep it propose-only." },
+              "value": { "score": 3, "why": "Completes the registry (13 of 13) and gives reviewers a prepared package instead of a blank form." },
+              "tags": ["privacy", "agents", "policy"],
+              "acceptance": ["validate:agent-registry reports 13 definitions", "Every output is a proposal citing the policy ids it relied on", "Tests cover deny and require-approval paths"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Intelligence and experience",
+      "summary": "Simulation, the intent-first experience, the root app and the demo narratives.",
+      "epics": [
+        {
+          "id": "2.1",
+          "title": "Simulation, prediction and intervention",
+          "summary": "Forecast, simulate and recommend; observe outcomes to calibrate.",
+          "steps": [
+            { "id": "2.1.1", "title": "Cohort forecast and simulator", "summary": "forecastCohort, demand forecast and a simulator with academic, schedule, aid, account and capacity adapters.", "status": "complete", "modules": ["simulation"], "evidence": ["packages/simulation/src/forecast.js", "packages/simulation/src/simulate.js"] },
+            { "id": "2.1.2", "title": "Interventions and calibration loop", "summary": "Ranked interventions; expected versus actual outcomes recorded as events.", "status": "complete", "modules": ["simulation"], "evidence": ["packages/simulation/src/interventions.js", "packages/simulation/src/calibration.js"] }
+          ]
+        },
+        {
+          "id": "2.2",
+          "title": "Intent-first experience",
+          "summary": "Say what you want; approvers see an exception inbox, not module screens.",
+          "steps": [
+            { "id": "2.2.1", "title": "Intent interpreter and approver desk", "summary": "Interprets program change, status, inbox, capacity review and question hand-off; approve, reject, modify and run.", "status": "complete", "modules": ["intent-experience"], "evidence": ["packages/intent-experience/src/interpret.js", "packages/intent-experience/src/desk.js"] },
+            { "id": "2.2.2", "title": "Approver inbox as the staff landing page", "summary": "Staff and administrators land on #inbox; the student portal AI box submits through the same desk.", "status": "complete", "modules": ["intent-experience", "root-app"], "evidence": ["src/intent-inbox-view.js", "packages/intent-experience/src/inbox.js"] },
+            {
+              "id": "2.2.3", "title": "Record via-module events so screens-avoided is measured", "summary": "Screens-avoided baselines are estimates because nothing records via: 'module' when a person uses a module screen. Emit that event and compute the metric from it.",
+              "status": "incomplete", "modules": ["intent-experience", "demo-state"],
+              "scope": { "crossModuleReason": "Events are emitted by the shared store in demo-state and read by the metric in intent-experience." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Additive event type; no behaviour change for surfaces." },
+              "value": { "score": 2, "why": "Turns the headline efficiency claim from an estimate into a measurement." },
+              "acceptance": ["Opening a module workspace emits a via-module event", "The metric uses recorded events when present and labels estimates otherwise", "Tests cover both paths", "Event type is registered in storage and event contracts"]
+            },
+            {
+              "id": "2.2.4", "title": "Approver inbox state on the server", "summary": "Inbox and desk state live in one browser's localStorage. Persist approver queue state through the platform server so two people see the same inbox.",
+              "status": "roadmap", "modules": ["intent-experience", "platform-server"],
+              "dependsOn": ["3.2.2"],
+              "scope": { "crossModuleReason": "The desk adapter and the server routes it calls change together." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Concurrent approvers need conflict handling; reuse the baseVersion pattern from state sync." },
+              "value": { "score": 4, "why": "Required for any real approver; today the inbox cannot be shared." },
+              "tags": ["backend"],
+              "acceptance": ["Two sessions see the same queue", "A concurrent decision returns a conflict, not a silent overwrite", "Local-only mode still works when no platform URL is set"]
+            },
+            {
+              "id": "2.2.5", "title": "Real step-up authentication for SMS and voice decisions", "summary": "Step-up is a stub and the sender identity is a weak factor. Verify a one-time code through an SMS or voice provider before a decision executes.",
+              "status": "roadmap", "kind": "external", "modules": ["intent-experience", "platform-server"],
+              "dependsOn": ["3.4.1"],
+              "scope": { "crossModuleReason": "The code is issued and verified by the server and requested by the desk." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Authentication for approvals; provider outages must fail closed." },
+              "value": { "score": 4, "why": "Without it SMS and voice approvals cannot be offered to real institutions." },
+              "externalDeps": ["SMS/voice provider account"],
+              "env": { "keys": ["HIGHERED_STEPUP_PROVIDER_URL", "HIGHERED_STEPUP_PROVIDER_KEY"], "required": ["HIGHERED_STEPUP_PROVIDER_KEY"], "services": ["platform-server"] },
+              "tags": ["privacy", "backend"],
+              "questions": [{ "id": "stepup-provider", "ask": "Which SMS or voice provider will issue the codes?", "why": "Determines the adapter and its failure modes.", "blocking": true }],
+              "acceptance": ["A decision over SMS or voice executes only after a valid code", "Expired, reused and wrong codes are rejected and audited", "Provider failure denies the decision rather than approving it"]
+            }
+          ]
+        },
+        {
+          "id": "2.3",
+          "title": "Harden the root app (demo surface)",
+          "summary": "MVP-DEMO-PLAN Phase 4: the 14k-line root app is the broadest and least protected surface.",
+          "steps": [
+            {
+              "id": "2.3.1", "title": "Convert the root app render to the auto-escaping html template", "summary": "Replace innerHTML template literals in src/main.js with toHtml(html`...`) from shared-ui, in small verified slices. A wholesale conversion once leaked [object Object] into 89 places, so go section by section with a render check after each.",
+              "status": "incomplete", "modules": ["root-app", "shared-ui"],
+              "scope": { "crossModuleReason": "Register the root surface in shared-ui's render-safety test so the conversion is enforced.", "extra": ["test/smoke/**"] },
+              "effort": { "size": "L", "notes": "About 100 sites; slice by studio." },
+              "risk": { "level": "high", "notes": "Easy to break rendering silently; the earlier attempt broke the app." },
+              "value": { "score": 5, "why": "Closes the largest XSS surface and lets render-safety cover the root app." },
+              "tags": ["ui"],
+              "env": { "ports": [5170] },
+              "tasks": ["List every innerHTML assignment in src/*.js", "Convert one section; run the app and the smoke probe", "Repeat per section; commit each slice", "Add the root surface to the render-safety test", "Run the payload probe on every surface"],
+              "questions": [{ "id": "slice-order", "ask": "Which sections first?", "why": "Smaller risk if the highest-traffic views go last.", "default": "Smallest studios first, src/main.js body last.", "blocking": false }],
+              "acceptance": ["No raw template literal is assigned to innerHTML in root app files", "Payload probe reports zero executions on the root surface", "No [object Object] or visible markup in the rendered app", "render-safety test covers the root surface and passes"]
+            },
+            {
+              "id": "2.3.2", "title": "Split src/main.js along its existing seams", "summary": "Break the 14k-line file into recruiting, campus map, campaigns, gradebook and lifecycle modules enough to be navigable and testable. Not a rewrite.",
+              "status": "incomplete", "modules": ["root-app"], "dependsOn": ["2.3.1"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Shared mutable state between sections; move by seam, not by line count." },
+              "value": { "score": 4, "why": "Makes the root app testable and reviewable; unblocks per-area ownership." },
+              "tags": ["ui"],
+              "acceptance": ["No source file over about 2000 lines", "Behaviour unchanged: smoke and gradebook tests pass", "Each extracted module has at least one test"]
+            },
+            {
+              "id": "2.3.3", "title": "Smoke test every surface with a payload probe", "summary": "One smoke test per surface: renders, no console error, no horizontal overflow, no script execution under the payload probe.",
+              "status": "incomplete", "modules": ["root-app"],
+              "scope": { "extra": ["test/smoke/**", "test/smoke.test.js"] },
+              "effort": { "size": "M", "notes": "The harness already exists in test/smoke." },
+              "risk": { "level": "low", "notes": "Test-only; may surface real defects to triage." },
+              "value": { "score": 4, "why": "Regression net for every demo surface before the larger refactors." },
+              "tags": ["ui"],
+              "acceptance": ["Each of the four surfaces has a smoke case", "Probe reports zero executions on each", "Runs inside npm test"]
+            },
+            {
+              "id": "2.3.4", "title": "Code-split the root bundle", "summary": "The root bundle is about 645 KB. Split by studio so the opening portal loads what it shows.",
+              "status": "incomplete", "modules": ["root-app"], "dependsOn": ["2.3.2"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Dynamic imports change load order; check the demo narratives still run." },
+              "value": { "score": 2, "why": "Faster first paint on conference networks." },
+              "acceptance": ["Main chunk under 300 KB after build", "Studios load on demand", "Narrative B headless test still passes"]
+            }
+          ]
+        },
+        {
+          "id": "2.4",
+          "title": "Demo narratives",
+          "summary": "One state layer, one visual system and a headless proof of the cross-surface story.",
+          "steps": [
+            { "id": "2.4.1", "title": "Shared state and hand-offs across surfaces", "summary": "One store with named actions, BroadcastChannel delivery and a storage registry; lifecycle stage stays derived.", "status": "complete", "modules": ["demo-state"], "evidence": ["packages/demo-state/src/store.js", "packages/demo-state/src/storage-registry.js", "test/storage-registry.test.js"] },
+            { "id": "2.4.2", "title": "One visual system", "summary": "Shared design tokens and themes; a contract test keeps surfaces on the tokens.", "status": "complete", "modules": ["shared-personalization"], "evidence": ["packages/shared-personalization/src/tokens.css", "test/style-tokens.test.js"] },
+            { "id": "2.4.3", "title": "Narrative B proven headless", "summary": "The cross-surface hold story, including that an unapproved message never reaches a student, runs without a browser.", "status": "complete", "modules": ["root-app"], "evidence": ["test/narrative-b-headless.test.js"] },
+            { "id": "2.4.4", "title": "One runnable demo", "summary": "One origin serving all surfaces so storage and BroadcastChannel are shared.", "status": "complete", "modules": ["root-app"], "evidence": ["scripts/serve-demo.mjs"] }
+          ]
+        },
+        {
+          "id": "2.5",
+          "title": "Demo polish and rehearsal",
+          "summary": "MVP-DEMO-PLAN Phase 5.",
+          "steps": [
+            {
+              "id": "2.5.1", "title": "Decide the demo audience and format", "summary": "Live-driven, self-guided or recorded. Self-guided raises the bar on the stepper and presenter tools.",
+              "status": "roadmap", "kind": "decision", "modules": ["root-app"],
+              "scope": { "docs": ["docs/MVP-DEMO-PLAN.md"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "No code." },
+              "value": { "score": 4, "why": "Scopes 2.5.2 and 2.5.3." },
+              "questions": [{ "id": "demo-format", "ask": "Will the demo be live-driven, self-guided or recorded?", "why": "Self-guided needs a stepper and fail-safe resets.", "blocking": true }],
+              "acceptance": ["The decision and date are recorded in docs/MVP-DEMO-PLAN.md section 6"]
+            },
+            {
+              "id": "2.5.2", "title": "Guided stepper that walks the narrative script", "summary": "A visible you-are-here stepper over the narrative beats, with next and back.",
+              "status": "roadmap", "modules": ["root-app"], "dependsOn": ["2.5.1", "2.3.3"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Presentation layer only." },
+              "value": { "score": 4, "why": "Makes the narrative repeatable by anyone." },
+              "tags": ["ui"],
+              "acceptance": ["Stepper lists every beat of narrative B", "Each beat jumps to the right surface and persona", "Smoke test covers the stepper"]
+            },
+            {
+              "id": "2.5.3", "title": "Fix stale Planned labels on the root app", "summary": "The root app still labels Student Portal and Institution Portal as Planned though both exist.",
+              "status": "incomplete", "modules": ["root-app"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Copy only." },
+              "value": { "score": 2, "why": "Removes an obviously wrong first impression." },
+              "acceptance": ["No Planned label on a surface that runs", "Smoke test passes"]
+            },
+            {
+              "id": "2.5.4", "title": "Presenter tools: scenario jump, persona jump, speaker notes", "summary": "Reset, jump to a scenario or persona and show speaker notes without leaving the demo.",
+              "status": "roadmap", "modules": ["root-app"], "dependsOn": ["2.5.2"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Must never alter real state outside resetDemo." },
+              "value": { "score": 3, "why": "Cuts rehearsal time and recovers from a wrong click." },
+              "tags": ["ui"],
+              "acceptance": ["Scenario and persona jumps work from any surface", "Speaker notes are hidden from the audience view", "Reset uses resetDemo and clears nothing else"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Platform backend and hardening",
+      "summary": "The pilot-grade server and what stands between it and a production deployment.",
+      "epics": [
+        {
+          "id": "3.1",
+          "title": "Pilot-grade server (delivered)",
+          "summary": "All 126 registry paths mounted with auth, consent, policy lifecycle, retention and state sync.",
+          "steps": [
+            { "id": "3.1.1", "title": "Registry-mounted routes and propose paths", "summary": "Every registry path is mounted; propose paths draft, policy-check and submit with no execute endpoint.", "status": "complete", "modules": ["platform-server"], "evidence": ["packages/platform-server/src/api.js", "packages/platform-server/src/server.js", "scripts/serve-platform.mjs"] },
+            { "id": "3.1.2", "title": "Policy lifecycle and assurance", "summary": "Draft, simulate against recorded proposals, review by a non-author, publish with no backdating; invariants checked at every stage.", "status": "complete", "modules": ["platform-server"], "evidence": ["packages/platform-server/src/policy-lifecycle.js", "packages/platform-server/src/policy-replay.js", "packages/platform-server/src/policy-assurance.js"] },
+            { "id": "3.1.3", "title": "Dev tokens and OIDC with role mapping", "summary": "Hashed dev bearer tokens or an OIDC provider; actor, consent and requester always come from the token and the server.", "status": "complete", "modules": ["platform-server"], "evidence": ["packages/platform-server/src/auth.js", "packages/platform-server/src/oidc.js", "scripts/check-oidc.mjs"] },
+            { "id": "3.1.4", "title": "Consent store, retention, audit signer and file storage", "summary": "Server-side consent, retention purge, signed audit and atomic 0600 file stores with a lock.", "status": "complete", "modules": ["platform-server"], "evidence": ["packages/platform-server/src/consent-store.js", "packages/platform-server/src/retention.js", "packages/platform-server/src/audit-signer.js", "packages/platform-server/src/file-storage.js"] },
+            { "id": "3.1.5", "title": "Server facts and preference and hand-off sync", "summary": "Policy checks read account and aid figures from the server, not the payload; preferences and hand-offs sync with conflict detection.", "status": "complete", "modules": ["platform-server", "demo-state"], "evidence": ["packages/platform-server/src/server-facts.js", "packages/platform-server/src/state-store.js", "packages/demo-state/src/state-sync.js"] }
+          ]
+        },
+        {
+          "id": "3.2",
+          "title": "Handlers and durable storage",
+          "summary": "From pilot-grade files to a durable store, and from 501 reads to real handlers.",
+          "steps": [
+            {
+              "id": "3.2.1", "title": "Registry status that reflects what is served", "summary": "Every unit says api.status planned although the server mounts all 126 paths. Add a served status per unit and a report listing units with no read handler.",
+              "status": "incomplete", "modules": ["platform-server"],
+              "scope": { "contracts": ["src/contracts/gw-mcp-work-units.js", "src/contracts/gw-mcp-work-units.test.js"], "extra": ["scripts/validate-gw-mcp-work-units.mjs"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Contract field addition; validator and tests change together." },
+              "value": { "score": 3, "why": "Gives 3.2.3 an exact work list and makes coverage visible in this app." },
+              "tags": ["gw-mcp", "backend"],
+              "acceptance": ["Each unit has a served state derived from the mounted routes and handlers", "validate:gw-mcp-work-units prints read units with no handler", "Registry version string is bumped"]
+            },
+            {
+              "id": "3.2.2", "title": "Decide the durable store technology", "summary": "File stores behind getItem and setItem are pilot-grade. Choose the production store; keep the interface storage-agnostic until then.",
+              "status": "roadmap", "kind": "decision", "modules": ["platform-server"],
+              "scope": { "docs": ["docs/EVENT-STORE-PLAN.md", "docs/AI-NATIVE-ALIGNMENT-PLAN.md"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "medium", "notes": "Hard to reverse once data lands." },
+              "value": { "score": 5, "why": "Blocks 3.2.4, 3.3.2 and every production claim." },
+              "questions": [{ "id": "store-tech", "ask": "Which durable store: managed Postgres, SQLite, or another?", "why": "Sets hosting, backup and migration work.", "blocking": true }, { "id": "hosting-target", "ask": "Where will the platform server be hosted?", "why": "Constrains the store and OIDC options.", "blocking": true }],
+              "acceptance": ["The decision, rejected options and rationale are recorded in docs/EVENT-STORE-PLAN.md", "Interface requirements (atomic append, per-key lock, read filtering) are listed"]
+            },
+            {
+              "id": "3.2.3", "title": "Domain read handlers for every read work unit", "summary": "Reads with no handler return 501. Implement handlers per domain, wired in scripts/serve-platform.mjs, from the 3.2.1 report.",
+              "status": "incomplete", "modules": ["platform-server"], "dependsOn": ["3.2.1"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "" },
+              "effort": { "size": "XL", "notes": "52 read units across 24 domains; run as several branches by domain wave." },
+              "risk": { "level": "medium", "notes": "Handlers read live facts policy depends on; keep reads side-effect free." },
+              "value": { "score": 5, "why": "Turns the server from a router into the system of record the pilots can call." },
+              "tags": ["gw-mcp", "backend"],
+              "questions": [{ "id": "handler-order", "ask": "Which domain wave first?", "why": "Value differs per domain.", "default": "Wave 1 from module-designs (admissions, registration, aid) first.", "blocking": false }],
+              "acceptance": ["No read work unit returns 501 in the platform API test", "Each handler has a test against seeded data", "Reads never mutate state"]
+            },
+            {
+              "id": "3.2.4", "title": "Durable store behind the existing interface", "summary": "Implement the chosen store behind getItem and setItem for ledger, records and policy, with the same atomicity and locking guarantees.",
+              "status": "roadmap", "modules": ["platform-server"], "dependsOn": ["3.2.2"],
+              "effort": { "size": "XL" },
+              "risk": { "level": "high", "notes": "Data integrity and migration; the audit chain must stay verifiable." },
+              "value": { "score": 5, "why": "Prerequisite to any production deployment." },
+              "tags": ["backend", "events"],
+              "env": { "keys": ["HIGHERED_DATABASE_URL"], "required": ["HIGHERED_DATABASE_URL"], "services": ["platform-server"] },
+              "acceptance": ["All platform-server tests pass on the new store", "Audit hash chain verifies after a restart", "Two processes cannot interleave an append", "Pilot file store remains selectable for local demos"]
+            },
+            {
+              "id": "3.2.5", "title": "Migrate pilot file stores to the durable store", "summary": "A one-shot migration with verification that the audit chain and proposal history survive.",
+              "status": "roadmap", "modules": ["platform-server"], "dependsOn": ["3.2.4"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Rehearse on a copy; migration is not reversible in place." },
+              "value": { "score": 3, "why": "Lets existing pilot data move rather than be re-entered." },
+              "acceptance": ["Migration is idempotent and dry-run capable", "Hash chain verifies before and after", "Row counts match per store"]
+            }
+          ]
+        },
+        {
+          "id": "3.3",
+          "title": "Event store",
+          "summary": "EVENT-STORE-PLAN known gaps.",
+          "steps": [
+            {
+              "id": "3.3.1", "title": "Order cross-tab events by sequence and cap the browser log", "summary": "Events from another tab arrive in arrival order, not seq order, and the uncapped browser log can fill localStorage. Order on seq and spill old events to memory or the server.",
+              "status": "incomplete", "modules": ["demo-state"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Event interface is preserved; ordering is internal." },
+              "value": { "score": 3, "why": "Removes two documented defects in long demo sessions." },
+              "tags": ["events"],
+              "acceptance": ["Out-of-order delivery is re-ordered by seq in a test", "A full localStorage does not stop the log from persisting a reload", "Public event API unchanged"]
+            },
+            {
+              "id": "3.3.2", "title": "Read-access control in the event store", "summary": "Events about a student are visible only to roles allowed to see that student. Enforce in the store, not only in twin projections.",
+              "status": "roadmap", "modules": ["platform-server", "institution-twin"], "dependsOn": ["3.2.4"],
+              "scope": { "crossModuleReason": "The store filters reads; the twin must pass the actor through." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "A filter bug leaks protected records; needs the compliance review." },
+              "value": { "score": 4, "why": "Makes the event log a security boundary instead of a convenience." },
+              "tags": ["events", "privacy"],
+              "acceptance": ["A role without access receives no events about that student", "Twin projections pass the actor and are unchanged for authorised roles", "Tests cover each role grant"]
+            }
+          ]
+        },
+        {
+          "id": "3.4",
+          "title": "Identity and access",
+          "summary": "From dev tokens to a production identity provider.",
+          "steps": [
+            {
+              "id": "3.4.1", "title": "Connect a production OIDC provider with a role map", "summary": "Point the server at the institution's identity provider; map provider groups to platform roles; verify with check:oidc.",
+              "status": "roadmap", "kind": "external", "modules": ["platform-server"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Role mapping mistakes grant access; test each group." },
+              "value": { "score": 5, "why": "No real approver can sign in until this exists." },
+              "externalDeps": ["Institution OIDC tenant"],
+              "env": { "keys": ["HIGHERED_OIDC_ISSUER", "HIGHERED_OIDC_AUDIENCE"], "required": ["HIGHERED_OIDC_ISSUER", "HIGHERED_OIDC_AUDIENCE"], "services": ["platform-server"] },
+              "tags": ["backend", "privacy"],
+              "questions": [{ "id": "oidc-tenant", "ask": "Which identity provider and tenant will be used?", "why": "Issuer, audience and group claim names depend on it.", "blocking": true }],
+              "verify": ["npm run check:oidc"],
+              "acceptance": ["check:oidc passes against the tenant", "Each provider group maps to exactly the intended platform role", "Tokens from another issuer are rejected"]
+            },
+            {
+              "id": "3.4.2", "title": "Disable dev bearer tokens outside local mode", "summary": "Dev tokens must not authenticate when the server runs in a non-local configuration.",
+              "status": "roadmap", "modules": ["platform-server"], "dependsOn": ["3.4.1"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Fail closed; document the local flag." },
+              "value": { "score": 4, "why": "Removes the easiest way to impersonate any user." },
+              "tags": ["backend", "privacy"],
+              "acceptance": ["With the production flag set, dev tokens return 401", "Local mode still allows them", "Test covers both"]
+            }
+          ]
+        },
+        {
+          "id": "3.5",
+          "title": "Compliance and retention",
+          "summary": "FERPA, HIPAA and consent as policy, reviewed and enforced.",
+          "steps": [
+            {
+              "id": "3.5.1", "title": "FERPA and HIPAA review of the platform", "summary": "Run the compliance reviewer over protected-record segregation, retention and disclosure paths; record findings as plan steps or policies.",
+              "status": "roadmap", "kind": "decision", "modules": ["compliance"], "dependsOn": ["3.4.1"],
+              "scope": { "docs": ["docs/AI-NATIVE-ALIGNMENT-PLAN.md"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Findings can reshape scope." },
+              "value": { "score": 5, "why": "Required before any real student data is loaded." },
+              "tags": ["privacy"],
+              "acceptance": ["A findings list exists with severity, owner and a plan step per finding", "Retention windows are stated per record class"]
+            },
+            {
+              "id": "3.5.2", "title": "Compliance work-unit handlers", "summary": "packages/compliance has a manifest and no behaviour. Implement the handlers behind its work units: consent checks, disclosure log and retention holds.",
+              "status": "roadmap", "modules": ["compliance"], "dependsOn": ["3.5.1"],
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Disclosure decisions must be auditable and propose-only." },
+              "value": { "score": 4, "why": "Moves compliance from documents to enforced policy inputs." },
+              "tags": ["privacy", "policy"],
+              "acceptance": ["Each compliance work unit has a handler and tests", "Every disclosure writes an audit event", "No handler executes without an approved proposal"]
+            }
+          ]
+        },
+        {
+          "id": "3.6",
+          "title": "AI egress",
+          "summary": "Models are reached through one gateway; restricted data never leaves.",
+          "steps": [
+            { "id": "3.6.1", "title": "Model gateway with keyed primary, backup and AIRouter", "summary": "Server-side routing to speech and text models; browser never holds model keys.", "status": "complete", "modules": ["model-gateway"], "evidence": ["packages/model-gateway/src/gateway.js", "packages/model-gateway/src/config.js", "src/contracts/ai-context.js"] },
+            {
+              "id": "3.6.2", "title": "Prove restricted fields never reach AIRouter", "summary": "The context builder enforces consent and minimum context, but nothing proves a restricted field cannot leak. Add tests with canary values across every context-building path.",
+              "status": "incomplete", "modules": ["model-gateway"],
+              "scope": { "contracts": ["src/contracts/ai-context.test.js"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "May expose real leaks that need follow-up fixes." },
+              "value": { "score": 5, "why": "The named privacy risk in the alignment plan has no regression test." },
+              "tags": ["privacy", "airouter"],
+              "acceptance": ["Canary values in every restricted field never appear in an outbound request body", "A request without consent sends no student fields", "Test fails if a new context path skips the filter"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Domain modules",
+      "summary": "The 24 GW MCP domain modules and the larger capabilities that cross them.",
+      "epics": [
+        {
+          "id": "4.1",
+          "title": "Module design and studios (delivered)",
+          "summary": "Every domain has a design record and a workspace; four studios prove the repeatable extension process.",
+          "steps": [
+            { "id": "4.1.1", "title": "Design records for all 24 domains", "summary": "Persona, headline, asks, inbox items, proposals, privacy, events, agent and gaps for each domain.", "status": "complete", "modules": ["root-app"], "evidence": ["src/contracts/module-designs.js", "src/contracts/module-designs.test.js", "scripts/validate-module-designs.mjs"] },
+            { "id": "4.1.2", "title": "Workspace studios and the extension process", "summary": "Four first-pass surfaces and a documented way to add a module or workspace.", "status": "complete", "modules": ["root-app"], "evidence": ["docs/GW-MCP-WORKSPACE-STUDIOS.md", "docs/GW-MCP-INTERFACE-BRIDGE.md", "scripts/validate-workspace-studios.mjs"] }
+          ]
+        },
+        {
+          "id": "4.2",
+          "title": "Continuing education and certificates",
+          "summary": "Offering, quote, completion and issuance seams exist; persistence and documents do not.",
+          "steps": [
+            { "id": "4.2.1", "title": "Continuing-ed offering and certificate completion contracts", "summary": "Offering shape, quote contract, candidate eligibility and conferral hand-off.", "status": "complete", "modules": ["catalog"], "evidence": ["packages/catalog/src/continuing-education.js", "packages/catalog/src/certificate-programs.js", "docs/CONTINUING-ED-CERTIFICATE-IMPLEMENTATION.md"] },
+            { "id": "4.2.2", "title": "Registrar approval policy for conferral and revocation", "summary": "Conferral and revocation are policy-gated record events.", "status": "complete", "modules": ["root-app"], "evidence": ["src/contracts/academic-policies.js"] },
+            {
+              "id": "4.2.3", "title": "Offering inventory, payment and refund persistence", "summary": "Persist offerings with atomic inventory writes, idempotent registration, payment and refund workflow and attendance aggregation behind the existing contracts.",
+              "status": "roadmap", "modules": ["catalog", "platform-server"], "dependsOn": ["3.2.4"],
+              "scope": { "crossModuleReason": "Contracts live in catalog; storage and routes live in platform-server." },
+              "effort": { "size": "XL" },
+              "risk": { "level": "high", "notes": "Money and inventory: idempotency and refunds must be exact." },
+              "value": { "score": 4, "why": "Turns the continuing-ed seam into a revenue workflow." },
+              "externalDeps": ["Payment processor"],
+              "questions": [{ "id": "payment-provider", "ask": "Which payment processor and refund policy apply?", "why": "Determines the adapter and refund rules.", "default": "Use a stub processor; record real integration as a follow-up.", "blocking": false }],
+              "acceptance": ["Two concurrent registrations cannot oversell a seat", "A repeated request with the same idempotency key has no second effect", "A refund reverses exactly the original charge"]
+            },
+            {
+              "id": "4.2.4", "title": "Certificate document rendering and signature", "summary": "Bind an issued legal-document number, template version, issuer and timestamp after conferral; render and sign the document; store the transcript entry.",
+              "status": "roadmap", "modules": ["catalog", "platform-server"], "dependsOn": ["3.2.4"],
+              "scope": { "crossModuleReason": "Rendering contract in catalog, storage and signing in platform-server." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Legal documents; revocation must remain a Records event." },
+              "value": { "score": 3, "why": "Completes the issuance path the contracts describe." },
+              "tags": ["privacy"],
+              "acceptance": ["Issuance is impossible before conferral", "Each document records template version and issuer", "Revocation produces an audited Records event and marks the document revoked"]
+            }
+          ]
+        },
+        {
+          "id": "4.3",
+          "title": "Dining",
+          "summary": "Import schemas and MCP contracts exist; live providers do not.",
+          "steps": [
+            { "id": "4.3.1", "title": "Dining import schemas and MCP contracts", "summary": "Validated import shapes and the dining MCP contract; imports never return student data.", "status": "complete", "modules": ["food-plans"], "evidence": ["src/contracts/dining-imports.js", "src/contracts/dining-mcp.js", "docs/DINING-IMPORT-SCHEMAS.md"] },
+            { "id": "4.3.2", "title": "Dining catalog service and plan studio", "summary": "Catalog service and the dining plan and operations studios.", "status": "complete", "modules": ["food-plans"], "evidence": ["src/services/dining-catalog-service.js", "src/dining-plan-studio.js", "src/dining-operations-studio.js"] },
+            {
+              "id": "4.3.3", "title": "Live dining provider import connectors", "summary": "Connect real meal-plan and POS providers to the import schemas through the ingestion manager.",
+              "status": "roadmap", "kind": "external", "modules": ["food-plans", "file-ingestion-manager"],
+              "scope": { "crossModuleReason": "Connectors are defined by food-plans schemas and run in the ingestion manager." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Provider formats drift; keep schema validation strict." },
+              "value": { "score": 3, "why": "Replaces fixtures with a real feed for one campus service." },
+              "externalDeps": ["Dining provider export or API"],
+              "questions": [{ "id": "dining-provider", "ask": "Which dining provider and delivery format (file drop or API)?", "why": "Selects the connector.", "blocking": true }],
+              "acceptance": ["A provider file validates against the import schema", "Errors report structure only, never student data", "Archive and retention rules apply"]
+            }
+          ]
+        },
+        {
+          "id": "4.4",
+          "title": "Schedule optimizer advanced engine",
+          "summary": "docs/SCHEDULE-OPTIMIZER-ADVANCED-ENGINE-PLAN.md: contract lock, CP-SAT, forecasting, scenarios, shadow rollout.",
+          "steps": [
+            { "id": "4.4.1", "title": "Heuristic optimizer, forecasting and teacher assignment", "summary": "The current planning input and output contract with a heuristic engine, demand forecast and instructor assignment.", "status": "complete", "modules": ["schedule-optimizer"], "evidence": ["packages/schedule-optimizer/src/schedule-optimizer.js", "packages/schedule-optimizer/src/forecasting.js", "packages/schedule-optimizer/src/teacher-assignments.js"] },
+            {
+              "id": "4.4.2", "title": "Contract lock: tests run against any engine adapter", "summary": "Make the contract tests engine-agnostic so the heuristic and a solver adapter prove the same behaviour.",
+              "status": "incomplete", "modules": ["schedule-optimizer"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Refactors tests; no behaviour change." },
+              "value": { "score": 4, "why": "First milestone in the plan and the safety net for every later engine." },
+              "tags": ["scheduling"],
+              "acceptance": ["One contract suite runs against the heuristic adapter", "Adding an adapter requires no test changes", "Hard-constraint assertions cover overlap, capacity and must-offer"]
+            },
+            {
+              "id": "4.4.3", "title": "CP-SAT solver adapter with infeasibility diagnostics", "summary": "A global optimizer adapter implementing the locked contract: feasibility preprocessor, solver budgets, deterministic seed, best-known incumbent on timeout and structured infeasibility results.",
+              "status": "roadmap", "modules": ["schedule-optimizer"], "dependsOn": ["4.4.2"],
+              "effort": { "size": "XL" },
+              "risk": { "level": "high", "notes": "Solver runtime hosting and performance at institution scale are unproven." },
+              "value": { "score": 4, "why": "Moves from a heuristic to a provably feasible, better schedule." },
+              "externalDeps": ["OR-Tools CP-SAT runtime"],
+              "tags": ["scheduling"],
+              "questions": [{ "id": "solver-host", "ask": "Where does the solver run: WASM in-process, a Python service, or native?", "why": "Sets packaging, latency and the adapter boundary.", "blocking": true }],
+              "acceptance": ["Every assignment satisfies the existing hard-constraint tests", "On benchmark data the objective equals or beats the heuristic", "Timeout returns a labelled feasible incumbent or a structured infeasibility result", "Same snapshot, version, seed and config reproduce the result"]
+            },
+            {
+              "id": "4.4.4", "title": "Demand forecasting platform with model registry", "summary": "Versioned back-tests, calibration, drift monitoring and an approval status per model; approved forecast payloads only.",
+              "status": "roadmap", "modules": ["schedule-optimizer"], "dependsOn": ["4.4.2"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Forecasts are decision support; no protected traits as features." },
+              "value": { "score": 4, "why": "Better demand estimates feed every scenario." },
+              "tags": ["scheduling", "privacy"],
+              "acceptance": ["Each model version has a back-test and calibration report", "An unapproved model cannot supply a forecast to the optimizer", "Rollback to the prior approved model is one action"]
+            },
+            {
+              "id": "4.4.5", "title": "Scenario evaluation and decision support", "summary": "Run access, balanced and margin scenarios; simulate demand, absence and outage cases; compare with the prior schedule and explain changes.",
+              "status": "roadmap", "modules": ["schedule-optimizer"], "dependsOn": ["4.4.3", "4.4.4"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Relaxations must be explicit human choices, never silent." },
+              "value": { "score": 4, "why": "Planners choose among trade-offs instead of accepting one opaque answer." },
+              "tags": ["scheduling"],
+              "acceptance": ["Each scenario reports demand served, coverage, fill, margin and utilisation", "Only approved scenarios are stored as Scheduler review drafts", "Rejected and superseded scenarios are retained for audit"]
+            },
+            {
+              "id": "4.4.6", "title": "Shadow term and Scheduler hand-off", "summary": "Generate scenarios against real terms without hand-off, compare with registrar plans, then enable approved hand-off to Scheduler drafts.",
+              "status": "roadmap", "kind": "external", "modules": ["schedule-optimizer", "pilot-scheduler"], "dependsOn": ["4.4.5", "3.2.4"],
+              "scope": { "crossModuleReason": "Hand-off is produced by the optimizer and reviewed in the scheduler pilot." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "No autonomous publication; Scheduler stays the source of truth." },
+              "value": { "score": 3, "why": "The path from demo to operational use." },
+              "externalDeps": ["A real term of registrar data"],
+              "questions": [{ "id": "shadow-term", "ask": "Which term and program or campus is the shadow scope?", "why": "Needs real data and a registrar partner.", "blocking": true }],
+              "acceptance": ["A registrar comparison report exists for the shadow term", "Hand-off creates a draft only, with full audit and rollback", "No section is published by the optimizer"]
+            }
+          ]
+        },
+        {
+          "id": "4.5",
+          "title": "Customer onboarding",
+          "summary": "Plan and convert a new institution's setup.",
+          "steps": [
+            { "id": "4.5.1", "title": "Onboarding intake, plan and templates", "summary": "The AI proposes and people approve a customer's setup plan.", "status": "complete", "modules": ["customer-onboarding"], "evidence": ["packages/customer-onboarding/src/plan.js", "packages/customer-onboarding/src/templates.js", "scripts/onboard-plan.mjs"] },
+            { "id": "4.5.2", "title": "Setup orchestrator with catalog import", "summary": "Installation, catalog source setup and import flow.", "status": "complete", "modules": ["setup-orchestrator"], "evidence": ["packages/setup-orchestrator/src/catalog-import.js", "packages/setup-orchestrator/src/setup-run.js"] },
+            {
+              "id": "4.5.3", "title": "Live student information system connector", "summary": "Import real students and sections from the institution's SIS through the ingestion manager into the platform stores.",
+              "status": "roadmap", "kind": "external", "modules": ["customer-onboarding", "file-ingestion-manager"], "dependsOn": ["3.2.4"],
+              "scope": { "crossModuleReason": "The plan names the feed; the ingestion manager runs it." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Real student records; mapping errors corrupt the system of record." },
+              "value": { "score": 4, "why": "The step from a demo institution to a real one." },
+              "externalDeps": ["SIS export or API"],
+              "tags": ["privacy"],
+              "questions": [{ "id": "sis-vendor", "ask": "Which SIS and what delivery method?", "why": "Selects field mapping and security controls.", "blocking": true }],
+              "acceptance": ["A sample extract imports with a mapping report", "Duplicates and errors are reported without exposing records", "Retention and archive rules apply"]
+            }
+          ]
+        },
+        {
+          "id": "4.6",
+          "title": "Scaffold modules to pilot-grade",
+          "summary": "Modules with a manifest and thin behaviour.",
+          "steps": [
+            {
+              "id": "4.6.1", "title": "Student-health handlers and pilot surface", "summary": "Implement student-health work-unit handlers and a pilot surface after the agent exists. Appointment and availability first.",
+              "status": "roadmap", "modules": ["student-health"], "dependsOn": ["1.5.3", "3.5.1"],
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Protected health information." },
+              "value": { "score": 3, "why": "Closes the only domain with no pilot." },
+              "tags": ["privacy"],
+              "acceptance": ["Each student-health work unit has a handler and tests", "No record content is returned without consent", "A pilot link exists in the module catalog"]
+            },
+            {
+              "id": "4.6.2", "title": "People, student ID and student support handlers", "summary": "Bring three scaffold modules to the same handler-and-test depth as the pilot-grade domains.",
+              "status": "roadmap", "modules": ["people", "student-id", "student-support"], "dependsOn": ["3.2.3"],
+              "scope": { "crossModuleReason": "Same handler pattern and one design wave; split if the diff grows beyond review size." },
+              "effort": { "size": "L" },
+              "risk": { "level": "low", "notes": "Follows the established handler pattern." },
+              "value": { "score": 3, "why": "Raises coverage across three domains the services pilot already shows." },
+              "acceptance": ["Each module's read units have handlers and tests", "Module designs list no remaining gap that these handlers close"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Pilot experiences",
+      "summary": "Role modules that run alone and compose in the pilot suite; the next move is calling the platform API.",
+      "epics": [
+        {
+          "id": "5.1",
+          "title": "Kernel, domains and role modules (delivered)",
+          "summary": "One kernel, three shared domains, role modules that never import each other.",
+          "steps": [
+            { "id": "5.1.1", "title": "Pilot kernel and shell", "summary": "definePart, defineModule, createHost, bootstrap, ledger and themes.", "status": "complete", "modules": ["pilot-kernel"], "evidence": ["packages/pilot-kernel/src/host.js", "packages/pilot-kernel/src/bootstrap.js", "packages/pilot-kernel/src/ledger.js"] },
+            { "id": "5.1.2", "title": "Requests, governance and lifecycle domains", "summary": "Shared domain packages every role module builds on.", "status": "complete", "modules": ["pilot-requests", "pilot-governance", "pilot-lifecycle"], "evidence": ["packages/pilot-requests/src/index.js", "packages/pilot-governance/src/index.js", "packages/pilot-lifecycle/src/index.js"] },
+            { "id": "5.1.3", "title": "Ten original role modules", "summary": "Student, advisor, registrar, policy, auditor, operations, executive, applicant, admissions and aid, each runnable alone.", "status": "complete", "modules": ["pilot-student", "pilot-advisor", "pilot-registrar", "pilot-policy", "pilot-auditor", "pilot-operations", "pilot-executive", "pilot-applicant", "pilot-admissions", "pilot-aid"], "evidence": ["packages/pilot-student/src/index.js", "packages/pilot-advisor/src/index.js", "packages/pilot-registrar/src/index.js", "packages/pilot-policy/src/index.js", "packages/pilot-auditor/src/index.js"] },
+            { "id": "5.1.4", "title": "Domain pilots: recruiting, programs, catalog, scheduler, money, services, campus, reports", "summary": "One pilot per domain family, linked from each module in the catalog.", "status": "complete", "modules": ["pilot-recruiting", "pilot-programs", "pilot-catalog", "pilot-scheduler", "pilot-money", "pilot-services", "pilot-campus", "pilot-reports"], "evidence": ["packages/pilot-recruiting/src/index.js", "packages/pilot-programs/src/index.js", "packages/pilot-catalog/src/index.js", "packages/pilot-scheduler/src/index.js", "packages/pilot-money/src/index.js"] },
+            { "id": "5.1.5", "title": "Pilot suite composition and boundary tests", "summary": "Composition only; boundary tests enforce that roles never import each other.", "status": "complete", "modules": ["pilot-suite"], "evidence": ["packages/pilot-suite/src/suite.js", "packages/pilot-suite/src/boundaries.test.js"] }
+          ]
+        },
+        {
+          "id": "5.2",
+          "title": "Promote pilots to the platform",
+          "summary": "Pilots use seeded local data today.",
+          "steps": [
+            {
+              "id": "5.2.1", "title": "Platform API adapter in the pilot kernel with student and advisor pilots", "summary": "A kernel part that reads and proposes through the platform API when configured, falling back to seeded local data. Prove it with the student and advisor pilots.",
+              "status": "roadmap", "modules": ["pilot-kernel", "pilot-student", "pilot-advisor"], "dependsOn": ["3.2.3"],
+              "scope": { "crossModuleReason": "The adapter is in the kernel; two roles prove it without touching the rest." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "The kernel is shared by every pilot; the adapter must be opt-in and not change defaults." },
+              "value": { "score": 5, "why": "First pilots running on real server data instead of seeds." },
+              "env": { "keys": ["VITE_PLATFORM_API_URL", "VITE_PLATFORM_DEV_TOKEN"], "services": ["platform-server"] },
+              "tags": ["ui", "backend"],
+              "acceptance": ["With no platform URL both pilots behave exactly as today", "With the URL set both read through the API and propose through the desk", "Boundary tests still pass: roles never import each other"]
+            },
+            {
+              "id": "5.2.2", "title": "Remaining pilots on the platform API", "summary": "Roll the adapter across the other role and domain pilots.",
+              "status": "roadmap", "modules": ["pilot-registrar", "pilot-policy", "pilot-auditor", "pilot-operations", "pilot-executive", "pilot-applicant", "pilot-admissions", "pilot-aid"], "dependsOn": ["5.2.1"],
+              "scope": { "crossModuleReason": "One mechanical change per pilot using the 5.2.1 adapter; split by role if the review grows." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Mechanical but wide." },
+              "value": { "score": 4, "why": "Every role sees the same facts as the server." },
+              "acceptance": ["Each listed pilot works with and without a platform URL", "Boundary tests pass"]
+            },
+            {
+              "id": "5.2.3", "title": "Decide when pilot-ui is retired", "summary": "pilot-ui is the frozen proven prototype. Decide the parity bar after which it is archived.",
+              "status": "roadmap", "kind": "decision", "modules": ["pilot-ui"], "dependsOn": ["5.2.1"],
+              "scope": { "docs": ["docs/AI-NATIVE-ALIGNMENT-PLAN.md"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "No code." },
+              "value": { "score": 2, "why": "Removes ambiguity about which pilot is current." },
+              "questions": [{ "id": "retire-bar", "ask": "What parity with pilot-suite is required before pilot-ui is archived?", "why": "pilot-ui is frozen until then.", "blocking": true }],
+              "acceptance": ["The parity bar and date are recorded in the alignment plan"]
+            }
+          ]
+        },
+        {
+          "id": "5.3",
+          "title": "Student portal and shell (delivered)",
+          "summary": "The student-facing portal and composition shell.",
+          "steps": [
+            { "id": "5.3.1", "title": "Student portal with phase-aware home and widget registry", "summary": "Responsive portal that adapts priorities by academic phase and lets students pin widgets.", "status": "complete", "modules": ["student-portal"], "evidence": ["packages/student-portal/src/main.js"] },
+            { "id": "5.3.2", "title": "Campus Life messaging with approval gate", "summary": "Campus messages are approved before any student surface shows them.", "status": "complete", "modules": ["campus-life"], "evidence": ["packages/campus-life/src/service.js", "test/narrative-b-headless.test.js"] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "title": "Program management",
+      "summary": "This tool: the plan, the catalog and the rules that keep development isolated.",
+      "epics": [
+        {
+          "id": "6.1",
+          "title": "PMO app and guard",
+          "summary": "A static app, a git-aware CLI and enforcement in hooks and CI.",
+          "steps": [
+            { "id": "6.1.1", "title": "Plan, guardrails and generated module catalog", "summary": "plan.json (workstream, epic, step), guardrails.json, project.json and a catalog generated from the repo.", "status": "complete", "completedAt": "2026-10-20", "modules": ["pmo"], "evidence": ["packages/pmo/data/plan.json", "packages/pmo/data/guardrails.json", "packages/pmo/data/project.json", "packages/pmo/data/catalog.generated.json"] },
+            { "id": "6.1.2", "title": "CLI: brief, start, check, list, next, validate, build", "summary": "Gives an agent the git, environment, dependency, question and scope information for any step, and refuses to start a blocked step.", "status": "complete", "completedAt": "2026-10-20", "modules": ["pmo"], "evidence": ["packages/pmo/src/cli.js", "packages/pmo/src/briefing.js", "packages/pmo/src/isolation.js", "packages/pmo/scripts/pmo.mjs"] },
+            { "id": "6.1.3", "title": "Static PMO app", "summary": "Overview, modules, capabilities, roadmap, decisions, step briefs, guardrails and git state.", "status": "complete", "completedAt": "2026-10-20", "modules": ["pmo"], "evidence": ["packages/pmo/index.html", "packages/pmo/src/main.js"] },
+            { "id": "6.1.4", "title": "Git hooks and CI guard", "summary": "pre-commit and commit-msg hooks, and a pull-request workflow that runs the same checks.", "status": "complete", "completedAt": "2026-10-20", "modules": ["pmo"], "evidence": [".githooks/pre-commit", ".githooks/commit-msg", ".github/workflows/pmo-guard.yml", "AGENTS.md", ".github/agents/highered-pmo.agent.md"] },
+            {
+              "id": "6.1.5", "title": "Protect main on GitHub", "summary": "Hooks can be bypassed with --no-verify, so CI is the enforcement of record. Require the pmo-guard check and a pull request on main in the repository settings.",
+              "status": "incomplete", "kind": "external", "modules": ["pmo"],
+              "scope": { "docs": ["AGENTS.md"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Settings change; can be reverted." },
+              "value": { "score": 5, "why": "Without it every rule in this plan is advisory." },
+              "externalDeps": ["Admin access to the GitHub repository"],
+              "questions": [{ "id": "required-reviews", "ask": "How many approving reviews does main require?", "why": "Sets the branch protection rule.", "default": "One review, and the pmo-guard check must pass.", "blocking": false }],
+              "acceptance": ["Direct pushes to main are rejected", "pmo-guard is a required status check", "The setting is noted in AGENTS.md"]
+            },
+            {
+              "id": "6.1.6", "title": "Per-module release tags and version bumps", "summary": "Tag <package>@<version> on release branches, bump package versions through a command, and show the latest tag per module in the catalog and app.",
+              "status": "roadmap", "modules": ["pmo"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Tags are additive; release branches already limit scope to versions and the integrity lock." },
+              "value": { "score": 3, "why": "Gives each module a real, linkable version in git." },
+              "acceptance": ["pmo release <package> bumps the version and tags the commit on a release branch", "The module detail view shows the latest tag and commits since", "check refuses a release branch that changes more than versions and the integrity lock"]
+            },
+            {
+              "id": "6.1.7", "title": "Plan editing from the PMO app", "summary": "Add, re-scope and reorder steps from the UI by writing a plan/<slug> branch change, so the plan stays reviewable.",
+              "status": "roadmap", "modules": ["pmo"], "dependsOn": ["6.1.6"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Writes to the repo from a browser needs a local helper and explicit confirmation." },
+              "value": { "score": 2, "why": "Convenience; the JSON can be edited directly today." },
+              "acceptance": ["An edit produces a diff on a plan/<slug> branch", "Validation errors block saving", "No write happens without confirmation"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

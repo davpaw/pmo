@@ -64,6 +64,7 @@ export const GW_MCP_EXCLUDED_PACKAGES = Object.freeze([
   { packageName: '@highered/pilot-requests', classification: 'utility', reason: 'Shared request model; domain modules own the work being requested.' },
   { packageName: '@highered/pilot-policy', classification: 'utility', reason: 'Shared pilot policy rules; domain modules own the policies and the work.' },
   { packageName: '@highered/pilot-governance', classification: 'utility', reason: 'Shared pilot governance mechanism; domain modules own the work.' },
+  { packageName: '@highered/pmo', classification: 'utility', reason: 'Program management: the plan, module catalog, guardrails and agent briefing; it describes the work and owns none.' },
   { packageName: '@highered/pilot-suite', classification: 'composition', reason: 'Pilot composition of the role modules; child modules own actions.' },
   { packageName: '@highered/pilot-admissions', classification: 'composition', reason: 'Admissions role surface; the admissions module owns actions.' },
   { packageName: '@highered/pilot-advisor', classification: 'composition', reason: 'Advisor role surface; child modules own actions.' },

@@ -1,0 +1,4 @@
+#!/bin/sh
+# PMO guard: staged files must stay inside the active step's scope.
+# Enable once with: npm run pmo:hooks. Bypassable with --no-verify; CI is the check of record.
+exec node packages/pmo/scripts/pmo.mjs hook pre-commit

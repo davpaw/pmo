@@ -1,0 +1,84 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { buildBrief, guardrailsFor, preflightChecks, renderBriefMarkdown, semverAtLeast } from './briefing.js'
+import { classifyBranch } from './isolation.js'
+import { indexPlan } from './plan.js'
+
+const load = (name) => JSON.parse(readFileSync(fileURLToPath(new URL(`../data/${name}`, import.meta.url)), 'utf8'))
+const plan = load('plan.json')
+const catalog = load('catalog.generated.json')
+const project = load('project.json')
+const guardrails = load('guardrails.json')
+const index = indexPlan(plan)
+const brief = (id, facts) => buildBrief({ index, id, catalog, project, guardrails, facts })
+
+test('a brief carries everything an agent needs before starting', () => {
+  const b = brief('2.3.1')
+  assert.equal(b.ok, true)
+  assert.equal(b.status, 'incomplete')
+  assert.ok(b.metrics.effort && b.metrics.risk && b.metrics.value, 'decision data')
+  assert.ok(b.git.commands.some((c) => c.startsWith('git switch -c step/2.3.1-')))
+  assert.equal(classifyBranch(b.git.branch, project).stepId, '2.3.1', 'branch name satisfies the branching rule')
+  assert.ok(b.scope.allow.includes('src/*.js'), 'virtual root-app module owns src/*.js')
+  assert.ok(b.scope.allow.includes('packages/shared-ui/**'))
+  assert.ok(b.acceptance.length > 0 && b.tasks.length > 0)
+  assert.ok(b.guardrails.length > 0)
+  assert.ok(b.verification.some((v) => v.command === project.tests.root))
+  assert.ok(b.env.ports.includes(5170))
+})
+
+test('blocking questions are separated from defaulted ones', () => {
+  const b = brief('3.2.2')
+  assert.ok(b.questions.some((q) => q.blocking))
+  const text = renderBriefMarkdown(b)
+  assert.match(text, /Blocking \(ask now, in one message\)/)
+  const defaulted = brief('2.3.1')
+  assert.equal(defaulted.questions.filter((q) => q.blocking).length, 0)
+  assert.match(renderBriefMarkdown(defaulted), /No blocking questions/)
+  assert.match(renderBriefMarkdown(defaulted), /default:/)
+})
+
+test('a blocked step reports why it cannot start', () => {
+  const b = brief('3.2.3')
+  assert.equal(b.canStart.ok, false)
+  assert.match(b.canStart.reasons.join(' '), /waiting on 3\.2\.1/)
+})
+
+test('a complete or unknown step has no start path', () => {
+  assert.equal(brief('1.1.1').canStart.ok, false)
+  assert.equal(brief('9.9.9').ok, false)
+})
+
+test('live facts add blocking and warning checks', () => {
+  const facts = { git: { clean: false, claims: ['step/2.3.1-other'], behind: 2 }, env: { node: '18.0.0', nodeModules: false, portsInUse: [5170] } }
+  const b = brief('2.3.1', facts)
+  const failing = b.preflight.filter((c) => !c.ok)
+  assert.deepEqual(failing.map((c) => c.id).sort(), ['base-current', 'dependencies', 'node', 'not-claimed', 'ports', 'tree-clean'])
+  assert.equal(b.canStart.ok, false)
+  const warnOnly = preflightChecks({ step: { status: 'incomplete' }, ready: { blockers: [], unknown: [] }, project, facts: { env: { node: '24.0.0', nodeModules: true, portsInUse: [5170] } }, ports: [5170] })
+  assert.equal(warnOnly.filter((c) => !c.ok && c.severity === 'block').length, 0)
+})
+
+test('guardrails are selected by module, kind and tag', () => {
+  const all = guardrailsFor(guardrails, [{ id: 'x', kind: 'shared' }], [])
+  assert.ok(all.every((g) => g.appliesTo.includes('all') || g.appliesTo.some((a) => a.startsWith('kind:') || a.startsWith('module:') || a.startsWith('tag:'))))
+  const privacy = guardrailsFor(guardrails, [{ id: 'x', kind: 'shared' }], ['privacy'])
+  assert.ok(privacy.length >= all.length)
+})
+
+test('semver comparison used by the Node check', () => {
+  assert.equal(semverAtLeast('24.16.0', '20.19.0'), true)
+  assert.equal(semverAtLeast('20.18.9', '20.19.0'), false)
+  assert.equal(semverAtLeast('20.19.0', '20.19.0'), true)
+})
+
+test('every open step can be briefed without error', () => {
+  for (const [id, entry] of index.steps) {
+    if (entry.step.status === 'complete') continue
+    const b = brief(id)
+    assert.equal(b.ok, true, id)
+    assert.ok(renderBriefMarkdown(b).includes(`# Step ${id}:`), id)
+  }
+})

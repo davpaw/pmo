@@ -1,0 +1,355 @@
+/**
+ * The PMO command line. `run` takes its inputs explicitly (root, output sinks)
+ * so tests can drive it against a throw-away git repository.
+ */
+
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { dirname, join, basename, resolve } from 'node:path'
+import { buildBrief, renderBriefMarkdown } from './briefing.js'
+import { checkChangedFiles, checkCommitMessage, checkImports, checkPlanIntegrity, checkReadyForPr, classifyBranch, scopeFor } from './isolation.js'
+import { branchNameFor, indexPlan, nextSteps, rankOpenSteps, readiness, rollup } from './plan.js'
+import { isOpen, validateGuardrails, validatePlan } from './schema.js'
+import { buildCatalog } from './node/catalog-build.js'
+import { addedLines, baseRef, changedFiles, claimsFor, currentBranch, git, hasRef, mergeBase, showAt } from './node/git.js'
+import { buildLive } from './node/live.js'
+import { gatherFacts } from './node/preflight.js'
+
+export const PLAN_PATH = 'packages/pmo/data/plan.json'
+const DATA = 'packages/pmo/data'
+const VALUE_FLAGS = new Set(['base', 'branch', 'limit', 'status', 'module', 'workstream'])
+
+export const parseArgs = (argv) => {
+  const positional = []
+  const flags = {}
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i]
+    if (!arg.startsWith('--')) positional.push(arg)
+    else {
+      const [name, inline] = arg.slice(2).split(/=(.*)/s)
+      if (inline !== undefined) flags[name] = inline
+      else if (VALUE_FLAGS.has(name) && argv[i + 1] && !argv[i + 1].startsWith('--')) flags[name] = argv[(i += 1)]
+      else flags[name] = true
+    }
+  }
+  return { positional, flags }
+}
+
+const readJson = (root, path) => JSON.parse(readFileSync(join(root, path), 'utf8'))
+
+export const loadData = (root) => {
+  const catalogPath = join(root, DATA, 'catalog.generated.json')
+  return {
+    plan: readJson(root, `${DATA}/plan.json`),
+    project: readJson(root, `${DATA}/project.json`),
+    guardrails: readJson(root, `${DATA}/guardrails.json`),
+    catalog: existsSync(catalogPath) ? JSON.parse(readFileSync(catalogPath, 'utf8')) : { modules: [], capabilities: [], agents: [] },
+  }
+}
+
+const packageIds = (root) => [
+  'root-app',
+  ...(existsSync(join(root, 'packages')) ? readdirSync(join(root, 'packages'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name) : []),
+]
+
+const pad = (text, width) => String(text).padEnd(width)
+
+/* -------------------------------------------------------------------- checks */
+
+/**
+ * Everything `check` and the hooks enforce, as a list of problems.
+ *
+ * @returns {{ problems: { section: string, message: string }[], branch: object, notes: string[] }}
+ */
+export const evaluate = ({ root, data, branchName, base, staged = false, forPr = false, commits = true }) => {
+  const { project } = data
+  const problems = []
+  const notes = []
+  const add = (section, message) => problems.push({ section, message })
+
+  const branch = classifyBranch(branchName, project)
+  if (!branch.ok) {
+    add('branch', branch.reason)
+    return { problems, branch, notes }
+  }
+
+  const planProblems = validatePlan(data.plan, { moduleIds: packageIds(root), pathExists: (p) => existsSync(join(root, p)) })
+  for (const message of planProblems) add('plan', message)
+  const index = indexPlan(data.plan)
+  const step = branch.kind === 'step' ? index.steps.get(branch.stepId)?.step : null
+  if (branch.kind === 'step' && !step) {
+    add('step', `Step ${branch.stepId} is not in plan.json. Add it on a plan/<slug> branch first.`)
+    return { problems, branch, notes }
+  }
+
+  const baseName = base ?? baseRef(root, project)
+  if (!hasRef(root, baseName)) {
+    add('base', `Base ref "${baseName}" not found. Fetch ${project.remote} or pass --base.`)
+    return { problems, branch, notes }
+  }
+  const since = mergeBase(root, baseName)
+
+  const basePlanText = showAt(root, since, PLAN_PATH)
+  const basePlan = basePlanText ? JSON.parse(basePlanText) : null
+  if (branch.kind === 'step' && basePlan) {
+    const ready = readiness(indexPlan(basePlan), branch.stepId)
+    const baseStep = indexPlan(basePlan).steps.get(branch.stepId)?.step
+    if (!baseStep) add('step', `Step ${branch.stepId} did not exist on ${baseName}. Merge the plan change first.`)
+    else if (baseStep.status === 'complete') add('step', `Step ${branch.stepId} is already complete on ${baseName}.`)
+    for (const blocker of ready.blockers) add('prerequisites', `Step ${branch.stepId} waits on ${blocker.id} (${blocker.status}) on ${baseName}.`)
+  }
+  if (basePlan) for (const message of checkPlanIntegrity(basePlan, data.plan, branch)) add('plan-integrity', message)
+
+  let files
+  let added
+  if (staged) {
+    files = git(root, ['diff', '--cached', '--name-only', '--no-renames']).split('\n').filter(Boolean)
+    added = []
+    let file = null
+    for (const line of git(root, ['diff', '--cached', '-U0', '--no-color', '--no-renames']).split('\n')) {
+      if (line.startsWith('+++ b/')) file = line.slice(6)
+      else if (line.startsWith('+++ ')) file = null
+      else if (file && line.startsWith('+')) added.push({ file, text: line.slice(1) })
+    }
+  } else {
+    files = changedFiles(root, baseName)
+    added = addedLines(root, baseName, (f) => (existsSync(join(root, f)) ? readFileSync(join(root, f), 'utf8') : ''))
+  }
+  const modules = Object.fromEntries(data.catalog.modules.map((m) => [m.id, m]))
+  notes.push(`${scopeFor(branch, step, project, modules).note}; ${files.length} changed file(s)`)
+
+  for (const v of checkChangedFiles(files, branch, step, project, modules)) add(v.rule, `${v.file}: ${v.reason}`)
+  for (const v of checkImports(added, modules, project)) add(v.rule, `${v.file}: ${v.reason}\n    ${v.line}`)
+
+  if (commits && !staged) {
+    for (const subject of git(root, ['log', '--format=%s', `${since}..HEAD`]).split('\n').filter(Boolean)) {
+      for (const message of checkCommitMessage(subject, branch, project)) add('commit', message)
+    }
+  }
+  if (forPr) {
+    if (branch.kind !== 'step') add('for-pr', 'Only step branches carry a step to complete.')
+    else for (const message of checkReadyForPr(step, { pathExists: (p) => existsSync(join(root, p)) })) add('for-pr', message)
+  }
+  return { problems, branch, notes }
+}
+
+/* ------------------------------------------------------------------ commands */
+
+const commandBrief = async ({ root, data, args, out }) => {
+  const id = args.positional[1]
+  if (!id) return fail(out, 'Usage: pmo brief <step id> [--json] [--no-facts]')
+  const index = indexPlan(data.plan)
+  const entry = index.steps.get(id)
+  if (!entry) return fail(out, `Unknown step "${id}". Try: pmo list`)
+  let facts
+  if (!args.flags['no-facts']) {
+    const preview = buildBrief({ index, id, catalog: data.catalog, project: data.project, guardrails: data.guardrails })
+    facts = await gatherFacts({ root, project: data.project, stepId: id, keys: preview.env.keys, ports: preview.env.ports })
+  }
+  const brief = buildBrief({ index, id, catalog: data.catalog, project: data.project, guardrails: data.guardrails, facts })
+  out.log(args.flags.json ? JSON.stringify(brief, null, 2) : renderBriefMarkdown(brief))
+  return 0
+}
+
+const fail = (out, message) => {
+  out.error(message)
+  return 1
+}
+
+const commandStart = async ({ root, data, args, out }) => {
+  const id = args.positional[1]
+  if (!id) return fail(out, 'Usage: pmo start <step id> [--worktree] [--dry-run]')
+  const index = indexPlan(data.plan)
+  const entry = index.steps.get(id)
+  if (!entry) return fail(out, `Unknown step "${id}".`)
+  const preview = buildBrief({ index, id, catalog: data.catalog, project: data.project, guardrails: data.guardrails })
+  const facts = await gatherFacts({ root, project: data.project, stepId: id, keys: preview.env.keys, ports: preview.env.ports })
+  const brief = buildBrief({ index, id, catalog: data.catalog, project: data.project, guardrails: data.guardrails, facts })
+
+  if (!brief.canStart.ok) {
+    out.error(`Cannot start step ${id}:`)
+    for (const reason of brief.canStart.reasons) out.error(`  - ${reason}`)
+    return 1
+  }
+  const { project } = data
+  const branchName = branchNameFor(id, entry.step)
+  const remoteBase = `${project.remote}/${project.mainBranch}`
+  const dry = Boolean(args.flags['dry-run'])
+  const run = (argv, { allowFail = false } = {}) => {
+    out.log(`$ git ${argv.join(' ')}`)
+    if (!dry) git(root, argv, { allowFail })
+  }
+
+  const hasRemote = git(root, ['remote'], { allowFail: true })?.split('\n').includes(project.remote)
+  if (hasRemote) run(['fetch', project.remote], { allowFail: true })
+  if (args.flags.worktree) {
+    const target = resolve(root, '..', `${basename(root)}-step-${id.replace(/\./g, '-')}`)
+    const from = hasRef(root, remoteBase) ? remoteBase : project.mainBranch
+    run(['worktree', 'add', target, '-b', branchName, from])
+    out.log(`\nWorktree ready at ${target}\nRun there: npm install   then   npm run pmo -- brief ${id}`)
+  } else {
+    if (currentBranch(root) !== project.mainBranch) run(['switch', project.mainBranch])
+    if (hasRemote && hasRef(root, remoteBase)) run(['pull', '--ff-only', project.remote, project.mainBranch], { allowFail: true })
+    run(['switch', '-c', branchName])
+    out.log(`\nOn ${branchName}. Next: npm run pmo -- brief ${id}`)
+  }
+  const blocking = brief.questions.filter((q) => q.blocking)
+  if (blocking.length > 0) {
+    out.log('\nBlocking questions to settle before editing code:')
+    for (const q of blocking) out.log(`  - ${q.ask}`)
+  }
+  return 0
+}
+
+const commandCheck = ({ root, data, args, out }) => {
+  const branchName = args.flags.branch ?? currentBranch(root)
+  const { problems, branch, notes } = evaluate({
+    root, data, branchName, base: args.flags.base, forPr: Boolean(args.flags['for-pr']),
+  })
+  out.log(`branch ${branchName} (${branch.kind}${branch.stepId ? ` ${branch.stepId}` : ''})`)
+  for (const note of notes) out.log(`  ${note}`)
+  if (problems.length === 0) {
+    out.log('ok: scope, imports, plan and commits are clean')
+    return 0
+  }
+  for (const { section, message } of problems) out.error(`  [${section}] ${message}`)
+  out.error(`\n${problems.length} problem(s). Fix them or move the work to the right branch.`)
+  return 1
+}
+
+const commandHook = ({ root, data, args, out }) => {
+  const kind = args.positional[1]
+  const branchName = currentBranch(root)
+  if (kind === 'commit-msg') {
+    const file = args.positional[2]
+    const message = file ? readFileSync(file, 'utf8') : ''
+    const branch = classifyBranch(branchName, data.project)
+    const problems = branch.ok ? checkCommitMessage(message, branch, data.project) : [branch.reason]
+    for (const p of problems) out.error(`[commit] ${p}`)
+    return problems.length ? 1 : 0
+  }
+  if (kind === 'pre-commit') {
+    const { problems } = evaluate({ root, data, branchName, staged: true, commits: false })
+    for (const { section, message } of problems) out.error(`[${section}] ${message}`)
+    if (problems.length) out.error('\nCommit blocked by the PMO guard. See packages/pmo/data/project.json and run: npm run pmo -- brief <step id>')
+    return problems.length ? 1 : 0
+  }
+  return fail(out, 'Usage: pmo hook <pre-commit|commit-msg> [file]')
+}
+
+const commandStatus = ({ root, data, out }) => {
+  const index = indexPlan(data.plan)
+  const { overall, workstreams } = rollup(index)
+  const branchName = currentBranch(root)
+  const branch = classifyBranch(branchName, data.project)
+  out.log(`${data.project.name} | branch ${branchName} (${branch.kind})`)
+  out.log(`steps: ${overall.complete} complete, ${overall.in_progress} in progress, ${overall.incomplete} incomplete, ${overall.roadmap} roadmap | ${overall.remainingPoints} effort points remaining`)
+  for (const ws of workstreams) {
+    out.log(`  ${pad(ws.id, 3)}${pad(ws.title, 40)} ${ws.counts.complete}/${ws.counts.total} complete, ${ws.counts.remainingPoints} pts left`)
+  }
+  if (branch.kind === 'step') {
+    const entry = index.steps.get(branch.stepId)
+    out.log(`\nactive step: ${branch.stepId} ${entry?.step.title ?? '(not in plan)'} [${entry?.step.status}]`)
+  }
+  const claimed = [...index.steps.keys()].filter((id) => claimsFor(root, data.project.remote, id).length > 0)
+  if (claimed.length) out.log(`claimed steps: ${claimed.join(', ')}`)
+  return 0
+}
+
+const commandList = ({ data, args, out }) => {
+  const index = indexPlan(data.plan)
+  const statusFilter = args.flags.status ? String(args.flags.status).split(',') : null
+  const rows = []
+  for (const entry of index.steps.values()) {
+    const { step } = entry
+    if (statusFilter && !statusFilter.includes(step.status)) continue
+    if (args.flags.module && !(step.modules ?? []).includes(args.flags.module)) continue
+    if (args.flags.workstream && entry.workstream.id !== args.flags.workstream) continue
+    const ready = readiness(index, entry.id)
+    if (args.flags.blocked && (ready.ready || !isOpen(step))) continue
+    rows.push(`${pad(entry.id, 8)}${pad(step.status, 12)}${pad(step.effort?.size ?? '', 4)}${pad(step.risk?.level ?? '', 8)}${pad(step.value?.score ?? '', 3)}${pad(isOpen(step) && !ready.ready ? 'blocked' : '', 8)}${step.title}`)
+  }
+  out.log(`${pad('id', 8)}${pad('status', 12)}${pad('eff', 4)}${pad('risk', 8)}${pad('val', 3)}${pad('', 8)}title`)
+  rows.forEach((row) => out.log(row))
+  return 0
+}
+
+const commandNext = ({ data, args, out }) => {
+  const index = indexPlan(data.plan)
+  const limit = Number.parseInt(args.flags.limit ?? '5', 10)
+  const rows = args.flags.all ? rankOpenSteps(index, { includeBlocked: true }).slice(0, limit) : nextSteps(index, limit)
+  out.log(`${pad('id', 8)}${pad('score', 7)}${pad('eff', 4)}${pad('risk', 8)}${pad('val', 5)}${pad('unblocks', 9)}title`)
+  for (const row of rows) out.log(`${pad(row.id, 8)}${pad(row.score, 7)}${pad(row.effort?.size ?? '', 4)}${pad(row.risk?.level ?? '', 8)}${pad(row.value?.score ?? '', 5)}${pad(row.unblocks, 9)}${row.title}${row.ready ? '' : '  [blocked]'}`)
+  if (rows.length) out.log('\nStart one with: npm run pmo -- start <id>')
+  return 0
+}
+
+const commandValidate = async ({ root, data, args, out }) => {
+  const problems = [
+    ...validatePlan(data.plan, { moduleIds: packageIds(root), pathExists: (p) => existsSync(join(root, p)) }),
+    ...validateGuardrails(data.guardrails, { pathExists: (p) => existsSync(join(root, p)) }),
+  ]
+  if (args.flags.fresh) {
+    const fresh = await buildCatalog({ root })
+    if (JSON.stringify(fresh) !== JSON.stringify(data.catalog)) problems.push('catalog.generated.json is stale. Run: npm run pmo -- build')
+  }
+  for (const p of problems) out.error(`  ${p}`)
+  out.log(problems.length ? `${problems.length} problem(s)` : 'ok: plan, guardrails and catalog are valid')
+  return problems.length ? 1 : 0
+}
+
+const commandBuild = async ({ root, data, args, out }) => {
+  const catalog = await buildCatalog({ root })
+  const target = join(root, DATA, 'catalog.generated.json')
+  writeFileSync(target, `${JSON.stringify(catalog, null, 2)}\n`)
+  out.log(`wrote ${DATA}/catalog.generated.json (${catalog.counts.modules} modules, ${catalog.counts.capabilities} capabilities)`)
+  if (args.flags.git) {
+    const live = buildLive({ root, catalog, project: data.project })
+    const livePath = join(root, 'packages/pmo/public/data/live.json')
+    mkdirSync(dirname(livePath), { recursive: true })
+    writeFileSync(livePath, `${JSON.stringify(live, null, 2)}\n`)
+    out.log('wrote packages/pmo/public/data/live.json (git-ignored)')
+  }
+  return 0
+}
+
+const commandHooks = ({ root, args, out }) => {
+  if (args.positional[1] !== 'install') return fail(out, 'Usage: pmo hooks install')
+  git(root, ['config', 'core.hooksPath', '.githooks'])
+  const dir = join(root, '.githooks')
+  if (existsSync(dir)) for (const name of readdirSync(dir)) chmodSync(join(dir, name), 0o755)
+  out.log('git hooks installed (core.hooksPath = .githooks). Hooks can be bypassed with --no-verify; CI is the enforcement of record.')
+  return 0
+}
+
+const HELP = `pmo - HigherEd program management
+
+  brief <id> [--json] [--no-facts]   Everything needed to implement a step
+  start <id> [--worktree] [--dry-run] Create the step branch after preflight
+  check [--for-pr] [--base ref]      Scope, imports, plan integrity, commits
+  status | list | next              Overview, step table, ranked next steps
+  validate [--fresh]                 Plan, guardrails (and catalog freshness)
+  build [--git]                      Regenerate the catalog (and live git facts)
+  hooks install                      Enable .githooks`
+
+/** @returns {Promise<number>} exit code */
+export const run = async (argv, { root, out = console } = {}) => {
+  const args = parseArgs(argv)
+  const command = args.positional[0]
+  const data = loadData(root)
+  const ctx = { root, data, args, out }
+  switch (command) {
+    case 'brief': return commandBrief(ctx)
+    case 'start': return commandStart(ctx)
+    case 'check': return commandCheck(ctx)
+    case 'hook': return commandHook(ctx)
+    case 'status': return commandStatus(ctx)
+    case 'list': return commandList(ctx)
+    case 'next': return commandNext(ctx)
+    case 'validate': return commandValidate(ctx)
+    case 'build': return commandBuild(ctx)
+    case 'hooks': return commandHooks(ctx)
+    default:
+      out.log(HELP)
+      return command && command !== 'help' ? 1 : 0
+  }
+}

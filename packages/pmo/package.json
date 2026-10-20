@@ -1,0 +1,30 @@
+{
+  "name": "@highered/pmo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "HigherEd program management: the plan, the module catalog, the guardrails and the agent briefing for every step. Static app plus a git-aware CLI.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "bin": {
+    "pmo": "./scripts/pmo.mjs"
+  },
+  "scripts": {
+    "dev": "node scripts/pmo.mjs build --git && vite",
+    "build": "node scripts/pmo.mjs build --git && vite build",
+    "preview": "vite preview",
+    "cli": "node scripts/pmo.mjs",
+    "test": "node --test src/*.test.js src/node/*.test.js"
+  },
+  "dependencies": {
+    "@highered/shared-personalization": "file:../shared-personalization",
+    "@highered/shared-ui": "file:../shared-ui"
+  },
+  "devDependencies": {
+    "vite": "^8.2.2"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": ["./src/main.js"]
+}
