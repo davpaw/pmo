@@ -6,6 +6,8 @@
 //   PLATFORM_HOST      default 127.0.0.1 (loopback). Put TLS in front before exposing it.
 //   PLATFORM_ORIGINS   comma-separated browser origins allowed by CORS (default none)
 //   PLATFORM_ALLOW_STATE_DELETE  true lets a person delete their own hand-off records, so a demo reset sticks (default off)
+//   PLATFORM_AUDIT_HMAC_KEY      at least 32 characters; signs every audit entry so a rewritten ledger fails verification.
+//                                Keep it outside the data directory (a secret store). Without it the ledger is hash-chained only.
 //
 // Sign-in with the college's identity provider (OpenID Connect). Set all of these to turn it on:
 //   PLATFORM_OIDC_ISSUER         the provider's issuer address (https)
@@ -27,7 +29,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createModelGateway, resolveModelConfig, describeModelConfig } from '../packages/model-gateway/src/index.js'
 import {
-  combineAuthenticators, createOidcAuthenticator, createPlatformApi, createPlatformServer, createPlatformStorage, createTokenAuthenticator,
+  combineAuthenticators, createAuditSigner, createOidcAuthenticator, createPlatformApi, createPlatformServer, createPlatformStorage,
+  createServerFactsProvider, createTokenAuthenticator,
   issueToken, liveReadHandlers,
 } from '../packages/platform-server/src/index.js'
 import { PROGRAM_CHANGE_POLICIES } from '../packages/agent-runtime/src/index.js'
@@ -142,6 +145,38 @@ const liveRecords = liveReadHandlers({ getImports: () => api?.imports, entities:
 const liveFinance = liveReadHandlers({ getImports: () => api?.imports, entities: FINANCE_PUBLISHED_ENTITIES, build: createFinanceReadHandlersFromPublished })
 const liveEligibility = liveReadHandlers({ getImports: () => api?.imports, entities: ELIGIBILITY_PUBLISHED_ENTITIES, build: createEligibilityReadHandlersFromPublished })
 const liveAid = liveReadHandlers({ getImports: () => api?.imports, entities: AID_PUBLISHED_ENTITIES, build: createStudentAidReadHandlersFromPublished })
+const auditKey = process.env.PLATFORM_AUDIT_HMAC_KEY
+let auditSigner = null
+if (auditKey) {
+  try { auditSigner = createAuditSigner(auditKey) } catch (error) { console.error(error.message); process.exit(1) }
+} else {
+  console.warn('PLATFORM_AUDIT_HMAC_KEY is not set: the audit ledger is hash-chained but not signed, so a rewrite of the data directory would not be detected.')
+}
+
+const readHandlers = {
+  ...createAdmissionsReadHandlers(),
+  ...createRecruitingReadHandlers(),
+  ...createEnrollmentReadHandlers(),
+  ...createProgramsReadHandlers(),
+  ...liveRegistration,
+  ...createAcademicsReadHandlers(),
+  ...liveCatalog,
+  ...createScheduleReadHandlers(),
+  ...liveRecords,
+  ...liveFinance,
+  ...liveAid,
+  ...liveEligibility,
+  ...createSupportReadHandlers(),
+  ...createStudentHealthReadHandlers(),
+  ...createIdReadHandlers(),
+  ...createPeopleReadHandlers(),
+  ...createHousingReadHandlers(),
+  ...createDiningReadHandlers(),
+  ...createParkingReadHandlers(),
+  ...createSafetyReadHandlers(),
+  ...createCampusLifeReadHandlers(),
+  ...createReportsReadHandlers(),
+}
 api = createPlatformApi({
   storage,
   authenticator: oidc ? combineAuthenticators(oidc, devAuthenticator) : devAuthenticator,
@@ -151,30 +186,10 @@ api = createPlatformApi({
   ],
   modelGateway,
   allowHandoffDelete: process.env.PLATFORM_ALLOW_STATE_DELETE === 'true',
-  readHandlers: {
-    ...createAdmissionsReadHandlers(),
-    ...createRecruitingReadHandlers(),
-    ...createEnrollmentReadHandlers(),
-    ...createProgramsReadHandlers(),
-    ...liveRegistration,
-    ...createAcademicsReadHandlers(),
-    ...liveCatalog,
-    ...createScheduleReadHandlers(),
-    ...liveRecords,
-    ...liveFinance,
-    ...liveAid,
-    ...liveEligibility,
-    ...createSupportReadHandlers(),
-    ...createStudentHealthReadHandlers(),
-    ...createIdReadHandlers(),
-    ...createPeopleReadHandlers(),
-    ...createHousingReadHandlers(),
-    ...createDiningReadHandlers(),
-    ...createParkingReadHandlers(),
-    ...createSafetyReadHandlers(),
-    ...createCampusLifeReadHandlers(),
-    ...createReportsReadHandlers(),
-  },
+  auditSigner,
+  readHandlers,
+  // Policy checks read their figures from the same handlers as the read paths, never from the request.
+  factsProvider: createServerFactsProvider({ readHandlers, onError: (_error, { source }) => console.error(`Could not read server facts for ${source}; the policy check treats them as missing.`) }),
   onError: (error, requestId) => console.error(`[${requestId}] ${error?.name || "Error"} (details withheld from logs; see the ledger and request id)`),
 })
 // A spoken request is sent as base64 in the body, so the body limit has to cover the audio the gateway accepts.

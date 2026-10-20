@@ -109,6 +109,15 @@ export const ACADEMIC_POLICIES = Object.freeze([
     explanation: 'A record correction needs the registrar, with the evidence the student supplied.',
     dependsOn: [{ type: 'module', id: 'records' }, { type: 'role', id: 'registrar' }],
   }),
+  policy({
+    id: 'records.certificate-conferral-registrar',
+    title: 'The registrar confers and revokes legal certificates',
+    kind: 'approval_threshold', effect: 'require_approval', approverRole: 'registrar',
+    appliesTo: { workUnitIds: ['highered.records.certificate-conferral'] },
+    objective: 'A credential becomes official, or stops being official, only with the registrar’s sign-off.',
+    explanation: 'Conferring or revoking a certificate needs the registrar.',
+    dependsOn: [{ type: 'module', id: 'records' }, { type: 'role', id: 'registrar' }],
+  }),
 ])
 
 /**

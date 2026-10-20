@@ -1,11 +1,13 @@
 import { calculateSatisfactoryAcademicProgress, createSapPolicy } from '@highered/aid-eligibility'
 import { AgentRuntimeError } from '../errors.js'
 import { defineAgent, readTool, stepTool } from '../runtime.js'
-import { policyCitation, twinCitation } from './evidence.js'
+import { dollars, policyCitation, recordCitation, twinCitation } from './evidence.js'
 
 const ELIGIBILITY = 'highered.aid-eligibility.eligibility'
 const RENEWAL = 'highered.aid-eligibility.renewal'
 const EXCEPTION_REVIEW = 'highered.aid-eligibility.exception-review'
+const AID_SUMMARY = 'highered.student-aid.aid-summary'
+const AID_APPEAL = 'highered.student-aid.aid-appeal'
 
 /** Stand-in for the institution's SAP policy; the policy owner publishes the real one. */
 export const DEMO_SAP_POLICY = createSapPolicy({
@@ -48,9 +50,33 @@ export const financialAidAgent = defineAgent({
     }),
 
     stepTool(EXCEPTION_REVIEW, (payload) => (payload.studentId ? [] : ['studentId is required'])),
+
+    readTool(AID_SUMMARY, ({ studentId }, ctx) => ({
+      data: { studentId, ...ctx.services.aid.summary(studentId) },
+      citations: [recordCitation(`aid:${studentId}`, 'Aid received, disbursed and awaiting a decision')],
+    })),
+    stepTool(AID_APPEAL, (payload) => [
+      ...(payload.studentId ? [] : ['studentId is required']),
+      ...(String(payload.reason ?? '').trim() ? [] : ['reason is required']),
+    ]),
   ],
 
   capabilities: {
+    /** What a student's aid looks like now, and an appeal for a person to decide when they ask for one. */
+    'aid-position': async (ctx, { studentId, appealReason = '' }) => {
+      const summary = await ctx.read(AID_SUMMARY, { studentId })
+      const undisbursedCents = Math.max(0, summary.receivedCents - summary.disbursedCents)
+      if (String(appealReason).trim()) {
+        ctx.step(AID_APPEAL, { studentId, reason: String(appealReason).trim(), receivedCents: summary.receivedCents, pendingCount: summary.pendingCount }, {
+          summary: `Aid appeal for ${studentId}: ${String(appealReason).trim()}`,
+        })
+      }
+      return {
+        findings: { ...summary, undisbursedCents, appealPrepared: Boolean(String(appealReason).trim()) },
+        rationale: `${dollars(summary.receivedCents)} of aid received, ${dollars(summary.disbursedCents)} paid out and ${undisbursedCents ? `${dollars(undisbursedCents)} still to pay out` : 'nothing waiting to pay out'}; ${summary.pendingCount} award decision${summary.pendingCount === 1 ? '' : 's'} pending.${String(appealReason).trim() ? ' An appeal is prepared for a person to decide.' : ''}`,
+      }
+    },
+
     /** What a program change does to aid. Needs the degree-fit result, and asks student accounts what it costs. */
     'aid-impact': {
       handoffs: [{ agentId: 'student-accounts-agent', capability: 'tuition-delta' }],

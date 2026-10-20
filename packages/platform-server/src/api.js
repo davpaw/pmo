@@ -92,8 +92,10 @@ export const createPlatformApi = ({
   readHandlers = {},
   /** Reaches the configured AI models for speech and text. Without one, requests are read by the built-in rules. */
   modelGateway = createModelGateway({ config: resolveModelConfig({}) }),
-  /** Server-side source of facts for policy checks. Request bodies are never a source of facts. */
+  /** Server-side source of facts for policy checks (may be async). Request bodies are never a source of facts. */
   factsProvider = () => ({}),
+  /** Signs each audit entry (see audit-signer.js). Without one the chain is tamper-evident only against accidents. */
+  auditSigner = null,
   now = () => new Date().toISOString(),
   rateLimit = {},
   onError = () => {},
@@ -113,7 +115,7 @@ export const createPlatformApi = ({
   const restoredProposals = strictJson(storage.records, PROPOSALS_KEY, [])
 
   // Durable, segregated stores. Ledger: audit and events. Records: people's data. Policy: rules.
-  const audit = createAuditLog({ storage: storage.ledger, key: AUDIT_KEY })
+  const audit = createAuditLog({ storage: storage.ledger, key: AUDIT_KEY, signer: auditSigner })
   const events = createEventLog({ storage: storage.ledger, key: EVENTS_KEY })
   const consent = createConsentStore({ storage: storage.records, audit, now })
   const imports = createImportStore({ storage: storage.records, audit, now })
@@ -260,10 +262,15 @@ export const createPlatformApi = ({
     }
     const reading = done.data.understanding
     const chosen = reachable.find((unit) => unit.id === reading.workUnitId)
-    // Who asked, how, and what was chosen are recorded. What was said is not.
+    // Who asked, how, and what was chosen are recorded, and so is what left the building: whether a model was called
+    // and in what form. What was said is not recorded.
+    // A model that was tried and failed still received the request, so this counts attempts, not the answer's source.
+    const reached = (leg) => Boolean(leg?.attempts?.some((attempt) => !attempt.skipped))
+    const sent = [reached(done.route.transcribe) && 'audio', reached(done.route.understand) && 'text'].filter(Boolean)
     auditEvent('platform.ai_routed', actor, [{ type: 'person', id: actor.id }], {
       input: hasAudio ? 'speech' : 'text', source: reading.source, workUnitId: chosen?.id ?? null,
       connection: done.route.understand.connection, fallbackUsed: Boolean(done.route.understand.fallbackUsed || done.route.transcribe?.fallbackUsed),
+      egress: { sent, consentScopes: [...held].filter((scope) => scope.startsWith('ai-context:')).sort() },
     })
     return respond(200, {
       transcript: done.data.transcript,
@@ -316,7 +323,7 @@ export const createPlatformApi = ({
     const entries = audit.entries().filter((entry) => entry.seq > after).slice(0, intParam(query.limit, 100, MAX_PAGE))
     return respond(200, { entries, head: audit.head() })
   })
-  route('GET', '/v1/platform/audit/verify', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), () => respond(200, audit.verify()))
+  route('GET', '/v1/platform/audit/verify', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), () => respond(200, audit.verifyStored()))
 
   // retention
   route('GET', '/v1/platform/retention', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), () => respond(200, retentionReport({
@@ -415,7 +422,7 @@ export const createPlatformApi = ({
         return respond(200, { workUnitId: unit.id, data: await handler({ actor: context.actor, subject: resolved.subject, query: context.query, unit }) })
       })
     } else {
-      route(method, path, anyone, (context) => {
+      route(method, path, anyone, async (context) => {
         const gate = gatewayCheck(context.actor, unit, context.channel)
         if (!gate.allowed) return failure(403, gate.code, gate.reason)
         const resolved = resolveSubject(context.actor, context.body.subject, unit, context.body.accessReason)
@@ -436,13 +443,14 @@ export const createPlatformApi = ({
           consentScopes: consent.scopesFor(resolved.subject), // from the store, never from the request
           createdAt: now(),
         })
+        const serverFacts = await factsProvider({ unit, subject: resolved.subject, actor: context.actor })
         const drafted = proposals.draft({
           intent,
           agentId: agent.id,
           steps: [{ workUnitId: unit.id, payload: isPlain(context.body.payload) ? context.body.payload : {} }],
           rationale: text(context.body.rationale, 2000) || `Requested through ${unit.api.path}`,
           // requestedBy is set last so no provider or client value can replace it; approval excludes this person.
-          facts: { ...factsProvider({ unit, subject: resolved.subject, actor: context.actor }), requestedBy: { id: context.actor.id } },
+          facts: { ...serverFacts, requestedBy: { id: context.actor.id } },
         })
         auditEvent('proposal.requested', context.actor, [{ type: 'proposal', id: drafted.id }, { type: 'person', id: resolved.subject }], { workUnitId: unit.id })
         const checked = proposals.checkPolicy(drafted.id)

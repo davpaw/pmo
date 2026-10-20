@@ -30,10 +30,22 @@ const DEMO_TUITION = {
   'cs-bs': { perCreditMinor: 52000, termFeeMinor: 30000, currency: 'USD' },
 }
 
+// aid, campus and report fixtures; a real service replaces each without touching an agent
+const DEMO_AID = { 'student-full': { receivedCents: 800_000, disbursedCents: 400_000, pendingCount: 1 }, enrollee: { receivedCents: 0, disbursedCents: 0, pendingCount: 0 } }
+const DEMO_CREDENTIALS = { 'student-full': { status: 'active', credentialId: 'id-student-full' }, enrollee: { status: 'none' }, 'student-lost': { status: 'deactivated', credentialId: 'id-student-lost' } }
+const DEMO_PERMITS = { 'student-full': { active: true, lot: 'B' } }
+const DEMO_MEAL_BALANCES = { 'student-full': 12_500 }
+const DEMO_METRICS = {
+  'enrollment-headcount': { id: 'enrollment-headcount', label: 'Enrollment headcount', tier: 'aggregate' },
+  'retention-rate': { id: 'retention-rate', label: 'Retention rate', tier: 'aggregate' },
+  'students-on-hold': { id: 'students-on-hold', label: 'Students on hold (named)', tier: 'person-level' },
+}
+const DEMO_FACILITIES = { 'science-hall': { status: 'operational', openWorkOrders: 0 }, 'north-dorm': { status: 'degraded', openWorkOrders: 0 }, library: { status: 'operational', openWorkOrders: 2 } }
+
 /**
- * @param {{ twin: object, now?: () => string, balances?: Record<string, number> }} options
+ * @param {{ twin: object, now?: () => string, balances?: Record<string, number>, refunds?: Record<string, number> }} options
  */
-export const createDemoServices = ({ twin, now = () => new Date().toISOString(), balances = {}, cohort = buildDemoCohort(), calibration = createCalibration() } = {}) => {
+export const createDemoServices = ({ twin, now = () => new Date().toISOString(), balances = {}, refunds = {}, cohort = buildDemoCohort(), calibration = createCalibration() } = {}) => {
   const plans = new Map(DEMO_CATALOG.academicPlans.map((plan) => [plan.programId, createAcademicPlan({ ...plan, catalogReleaseId: '2026-27' })]))
   let frontDoor = null
   let programs = null
@@ -65,6 +77,21 @@ export const createDemoServices = ({ twin, now = () => new Date().toISOString(),
     },
     accounts: {
       balanceMinor: (studentId) => balances[studentId] ?? 0,
+      refundMinor: (studentId) => refunds[studentId] ?? 0,
+    },
+    aid: {
+      summary: (studentId) => ({ ...(DEMO_AID[studentId] || { receivedCents: 0, disbursedCents: 0, pendingCount: 0 }) }),
+    },
+    campus: {
+      credential: (studentId) => ({ ...(DEMO_CREDENTIALS[studentId] || { status: 'none' }) }),
+      permit: (studentId) => ({ ...(DEMO_PERMITS[studentId] || { active: false }) }),
+      mealPlan: (studentId) => ({ balanceCents: DEMO_MEAL_BALANCES[studentId] ?? 0 }),
+    },
+    reports: {
+      metric: (metricId) => (DEMO_METRICS[metricId] ? { ...DEMO_METRICS[metricId] } : null),
+    },
+    operations: {
+      facility: (buildingId) => ({ ...(DEMO_FACILITIES[buildingId] || { status: 'unknown', openWorkOrders: 0 }) }),
     },
   }
 }

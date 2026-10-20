@@ -777,6 +777,16 @@ const records = freezeDeep({
       simulation: null,
     },
     {
+      workUnitId: A('records', 'certificate-conferral'),
+      plan: 'Confer a certificate the degree audit found eligible, post its transcript entry, or revoke one that was issued in error.',
+      evidence: [
+        { kind: 'record', source: 'The completion candidate and the program version it was judged against' },
+        { kind: 'policy', source: 'The rule that only the registrar confers or revokes a credential' },
+      ],
+      policyIds: ['records.certificate-conferral-registrar'],
+      simulation: null,
+    },
+    {
       workUnitId: A('records', 'record-request'),
       plan: 'Send the student’s transcript or an enrollment verification to the recipient the student names.',
       evidence: [{ kind: 'record', source: 'The transcript and the recipient the student chose' }],

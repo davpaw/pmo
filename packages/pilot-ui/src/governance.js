@@ -256,7 +256,7 @@ export const serviceHealth = (mode) => SERVICES.map((service) => {
 })
 
 export const PLATFORM_FACTS = Object.freeze({
-  registry: { actions: 125, proposeOnly: 73, notConnected: 44 },
+  registry: { actions: 126, proposeOnly: 74, notConnected: 45 },
   rateLimit: { perActorPerMinute: 60, writesPerMinute: 20, throttled24h: 3 },
   events: { published24h: 1284, backlog: 0 },
 })

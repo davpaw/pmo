@@ -48,7 +48,7 @@ test('a card that cites a missing studio, widget or pilot is rejected', () => {
 
 test('the academic policies are valid, and a requirement change names the committee and a review names the dean', () => {
   assert.deepEqual(validateAcademicPolicies(), [])
-  assert.equal(ACADEMIC_POLICIES.length, 11)
+  assert.equal(ACADEMIC_POLICIES.length, 12)
   assert.deepEqual(approverRolesFor('highered.programs.requirement-change'), ['curriculum-committee'])
   assert.deepEqual(approverRolesFor('highered.programs.program-review'), ['dean'])
   assert.deepEqual(approverRolesFor('highered.catalog.release-publication'), ['registrar'])

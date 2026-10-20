@@ -158,6 +158,7 @@ const units = [
   work('records', 'record-request', 'propose', 'Request an official record', ['Send my transcript to this school', 'Request enrollment verification']),
   work('records', 'record-correction', 'propose', 'Request a records correction', ['Report an incorrect grade', 'Correct my legal name']),
   work('records', 'disclosure', 'propose', 'Manage FERPA disclosure consent', ['Authorize my parent to view this record', 'Revoke a records release']),
+  work('records', 'certificate-conferral', 'propose', 'Confer or revoke a legal certificate', ['Confer this completed certificate', 'Revoke a certificate issued in error']),
 
   work('finances', 'account-balance', 'read', 'Review account balance and charges', ['What do I owe?', 'Explain this charge']),
   work('finances', 'payment', 'propose', 'Make a payment', ['Pay my balance', 'Use a different payment method']),

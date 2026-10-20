@@ -13,6 +13,16 @@ import { validateEvent } from '../../../src/contracts/event.js'
  * the browser and in tests alike. This is tamper-evident, not tamper-proof: a
  * client-side log can be replaced wholesale. A server event store behind the
  * same interface is the production answer.
+ *
+ * A server can add a `signer` ({ sign(hash), verify(hash, mac) }, for example an
+ * HMAC with a key kept outside the data directory). Every entry then carries a
+ * `mac` over its hash. Because the hash commits to the whole chain before it, a
+ * signature on the newest entry vouches for all history, and someone who can
+ * write the disk but does not hold the key cannot rewrite the chain consistently.
+ * Entries before the first signed one may be unsigned (a ledger that predates
+ * the key); after it, every entry must be signed. The key does not defend
+ * against truncation back to the unsigned part: keep the head hash somewhere
+ * the disk's owner cannot write if that matters.
  */
 export const AUDIT_LOG_KEY = 'highered-audit-log-v1'
 export const AUDIT_GENESIS_HASH = '0'.repeat(64)
@@ -74,18 +84,30 @@ const clone = (value) => JSON.parse(JSON.stringify(value))
  * Check a chain from the genesis. Returns the first break so an investigator
  * knows where history stops being trustworthy.
  */
-export const verifyAuditChain = (entries = []) => {
+export const verifyAuditChain = (entries = [], { signer = null } = {}) => {
   const errors = []
   let prevHash = AUDIT_GENESIS_HASH
+  let signed = 0
   for (let index = 0; index < entries.length; index += 1) {
     const entry = entries[index]
     if (entry.seq !== index + 1) errors.push({ seq: entry.seq, reason: `expected sequence ${index + 1}` })
     if (entry.prevHash !== prevHash) errors.push({ seq: entry.seq, reason: 'previous hash does not match the preceding entry' })
     if (hashEntry(entry) !== entry.hash) errors.push({ seq: entry.seq, reason: 'entry content does not match its hash' })
+    if (signer) {
+      if (typeof entry.mac === 'string') {
+        signed += 1
+        if (!signer.verify(entry.hash, entry.mac)) errors.push({ seq: entry.seq, reason: 'entry signature does not match' })
+      } else if (signed > 0) {
+        errors.push({ seq: entry.seq, reason: 'entry is not signed but follows signed entries' })
+      }
+    }
     if (errors.length) break
     prevHash = entry.hash
   }
-  return { valid: errors.length === 0, entries: entries.length, head: prevHash, firstBreak: errors[0] || null }
+  return {
+    valid: errors.length === 0, entries: entries.length, head: prevHash, firstBreak: errors[0] || null,
+    signatures: { checked: Boolean(signer), signed },
+  }
 }
 
 export const createMemoryStorage = () => {
@@ -105,9 +127,13 @@ const browserStorage = () => {
 }
 
 /**
- * @param {{ storage?: { getItem(key: string): string | null, setItem(key: string, value: string): void }, key?: string }} [options]
+ * @param {{
+ *   storage?: { getItem(key: string): string | null, setItem(key: string, value: string): void, withLock?(key: string, fn: () => any): any },
+ *   key?: string,
+ *   signer?: { sign(hash: string): string, verify(hash: string, mac: string): boolean } | null,
+ * }} [options] A storage with `withLock` makes each append exclusive across processes.
  */
-export const createAuditLog = ({ storage = browserStorage() || createMemoryStorage(), key = AUDIT_LOG_KEY } = {}) => {
+export const createAuditLog = ({ storage = browserStorage() || createMemoryStorage(), key = AUDIT_LOG_KEY, signer = null } = {}) => {
   const load = () => {
     try {
       const parsed = JSON.parse(storage.getItem(key) || '[]')
@@ -117,6 +143,7 @@ export const createAuditLog = ({ storage = browserStorage() || createMemoryStora
     }
   }
   let entries = load()
+  const exclusive = (fn) => (typeof storage.withLock === 'function' ? storage.withLock(key, fn) : fn())
 
   return {
     /**
@@ -126,19 +153,23 @@ export const createAuditLog = ({ storage = browserStorage() || createMemoryStora
     append({ event, decision = null } = {}) {
       const problems = validateEvent(event)
       if (problems.length) throw new Error(`Audit entry rejected: ${problems.join('; ')}`)
-      // Re-read so two writers in one browser cannot fork the chain.
-      entries = load().length > entries.length ? load() : entries
-      const seq = entries.length + 1
-      const prevHash = entries.length ? entries[entries.length - 1].hash : AUDIT_GENESIS_HASH
-      const body = { seq, event: clone(event), decision: decision ? clone(decision) : null, prevHash }
-      const entry = Object.freeze({ ...body, hash: hashEntry(body) })
-      entries = [...entries, entry]
-      try {
-        storage.setItem(key, JSON.stringify(entries))
-      } catch {
-        // A full store must not block the action, but the in-memory chain stays intact.
-      }
-      return entry
+      return exclusive(() => {
+        // Re-read so two writers (tabs, or processes sharing a locked store) cannot fork the chain.
+        const stored = load()
+        entries = stored.length > entries.length ? stored : entries
+        const seq = entries.length + 1
+        const prevHash = entries.length ? entries[entries.length - 1].hash : AUDIT_GENESIS_HASH
+        const body = { seq, event: clone(event), decision: decision ? clone(decision) : null, prevHash }
+        const hash = hashEntry(body)
+        const entry = Object.freeze({ ...body, hash, ...(signer ? { mac: signer.sign(hash) } : {}) })
+        entries = [...entries, entry]
+        try {
+          storage.setItem(key, JSON.stringify(entries))
+        } catch {
+          // A full store must not block the action, but the in-memory chain stays intact.
+        }
+        return entry
+      })
     },
     entries: () => clone(entries),
     query({ proposalId, intentId, type } = {}) {
@@ -147,7 +178,22 @@ export const createAuditLog = ({ storage = browserStorage() || createMemoryStora
         && (!type || entry.event.type === type)))
     },
     head: () => (entries.length ? entries[entries.length - 1].hash : AUDIT_GENESIS_HASH),
-    verify: () => verifyAuditChain(entries),
+    verify: () => verifyAuditChain(entries, { signer }),
+    /**
+     * Verify what is in storage now, not what this process remembers, so a rewrite made after start is seen.
+     * Stored text that cannot be read is a break, not an empty ledger.
+     */
+    verifyStored() {
+      let stored = []
+      try {
+        const raw = storage.getItem(key)
+        stored = raw ? JSON.parse(raw) : []
+        if (!Array.isArray(stored)) throw new TypeError('not a list')
+      } catch {
+        return { valid: false, entries: 0, head: AUDIT_GENESIS_HASH, firstBreak: { seq: null, reason: 'the stored ledger cannot be read' }, signatures: { checked: Boolean(signer), signed: 0 } }
+      }
+      return verifyAuditChain(stored, { signer })
+    },
   }
 }
 

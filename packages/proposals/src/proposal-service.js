@@ -2,7 +2,7 @@ import { evaluatePolicies, explainDecision } from '@highered/policy-engine'
 import { canonicalJson, getAuditLog, sha256Hex } from '@highered/demo-state'
 import { getAgent, getAgentForWorkUnit } from '../../../src/contracts/agent.js'
 import { createEvent } from '../../../src/contracts/event.js'
-import { validateIntent } from '../../../src/contracts/intent.js'
+import { createIntent, validateIntent } from '../../../src/contracts/intent.js'
 import { authorizeGatewayMcpRequest } from '../../../src/contracts/gw-mcp.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { canTransitionProposal, createProposal, validateProposal } from '../../../src/contracts/proposal.js'
@@ -326,6 +326,54 @@ export const createProposalService = ({
       const record = lookup(id)
       move(record, 'rejected', { kind: 'person', id: actor.id }, { detail: text(rationale), payload: { rationale: text(rationale) } })
       return view(record)
+    },
+
+    /**
+     * A person replaces an open proposal with a changed one. The replacement is
+     * drafted, policy-checked, optionally simulated, and submitted as a new
+     * proposal; the original is then declined. Approvals never carry over, and
+     * the two are linked (`replaces` / `replacedBy`) and audited. If the
+     * replacement cannot be drafted nothing changes.
+     *
+     * @param {string} id the proposal being replaced
+     * @param {object} options
+     * @param {object} options.actor the person revising
+     * @param {string} options.rationale why
+     * @param {object[]} options.steps the full replacement step list
+     * @param {string} [options.goal] stated goal of the revision
+     * @param {string} [options.channel]
+     * @param {(proposal: object) => object} [options.simulate] returns a simulation for the revised proposal
+     * @param {string} [options.label] how the change is described in history ("Revised", "Adjusted")
+     */
+    revise(id, { actor, rationale, steps, goal = '', channel = 'web', simulate = null, label = 'Revised' } = {}) {
+      requirePerson(actor, 'revise a proposal')
+      requireRationale(rationale, 'revise')
+      const original = lookup(id)
+      if (!canTransitionProposal(original.status, 'rejected')) fail('NOT_REVISABLE', `A proposal that is ${original.status} cannot be revised.`)
+      if (!Array.isArray(steps) || !steps.length) fail('NO_CHANGES', 'A revision needs the replacement steps.')
+      const refOf = (proposalId) => String(proposalId).replace(/^proposal-/, '').replace(/-/g, '').slice(0, 6)
+      const intent = createIntent({
+        subject: original.intent.subject, channel, utterance: text(rationale), createdAt: now(),
+        goal: text(goal) || `${label} proposal ${refOf(original.id)}`,
+        constraints: [{ kind: 'requirement', key: 'replaces', value: original.id }],
+        targetEntities: original.intent.targetEntities, consentScopes: original.intent.consentScopes,
+      })
+      const draft = service.draft({
+        intent, agentId: original.agentId, steps: clone(steps), rationale: `${original.rationale} ${label} by ${actor.id}: ${text(rationale)}`,
+        citations: original.citations, facts: original.facts, handoffs: original.handoffs,
+      })
+      const record = records.get(draft.id)
+      record.replaces = original.id
+      emit(record, 'proposal.revision_drafted', { kind: 'person', id: actor.id }, { payload: { replaces: original.id, rationale: text(rationale) } })
+      service.checkPolicy(draft.id)
+      if (simulate && record.status === 'policy_checked') service.simulate(draft.id, simulate(view(record)))
+      if (['policy_checked', 'simulated'].includes(record.status) && record.decision.outcome === 'require_approval') service.submitForApproval(draft.id)
+      original.replacedBy = record.id
+      move(original, 'rejected', { kind: 'person', id: actor.id }, {
+        detail: `${label}: replaced by ${refOf(record.id)}. ${text(rationale)}`,
+        payload: { rationale: text(rationale), replacedBy: record.id },
+      })
+      return { original: view(original), revised: view(record) }
     },
 
     /**

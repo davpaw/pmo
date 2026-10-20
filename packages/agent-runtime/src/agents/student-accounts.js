@@ -4,6 +4,7 @@ import { dollars, recordCitation } from './evidence.js'
 
 const ACCOUNT_BALANCE = 'highered.finances.account-balance'
 const PAYMENT_PLAN = 'highered.finances.payment-plan'
+const REFUND = 'highered.finances.refund'
 
 /** Student accounts: what a change costs, and whether the student's balance needs a plan. */
 export const studentAccountsAgent = defineAgent({
@@ -14,9 +15,25 @@ export const studentAccountsAgent = defineAgent({
       citations: [recordCitation(`account:${studentId}`, 'Student account balance')],
     })),
     stepTool(PAYMENT_PLAN, (payload) => (payload.studentId ? [] : ['studentId is required'])),
+    readTool(REFUND, ({ studentId }, ctx) => ({
+      data: { studentId, refundMinor: ctx.services.accounts.refundMinor(studentId) },
+      citations: [recordCitation(`refund:${studentId}`, 'Refund waiting on the student account')],
+    })),
   ],
 
   capabilities: {
+    /** What the student owes, what is coming back to them, and whether a plan is worth offering. */
+    'account-position': async (ctx, { studentId }) => {
+      const { balanceMinor } = await ctx.read(ACCOUNT_BALANCE, { studentId })
+      const { refundMinor } = await ctx.read(REFUND, { studentId })
+      const offerPlan = balanceMinor > 0 && refundMinor === 0
+      if (offerPlan) ctx.step(PAYMENT_PLAN, { studentId, reason: 'balance open and no refund to offset it', balanceMinor }, { summary: `Offer a payment plan on ${dollars(balanceMinor)}` })
+      return {
+        findings: { balanceMinor, refundMinor, offerPlan },
+        rationale: `${balanceMinor > 0 ? `${dollars(balanceMinor)} is owed` : 'Nothing is owed'}${refundMinor > 0 ? ` and ${dollars(refundMinor)} is waiting as a refund` : ''}.${offerPlan ? ' A payment plan is proposed.' : ''}`,
+      }
+    },
+
     /** The change in cost between two programs over the credits and terms still to go. */
     'tuition-delta': async (ctx, { studentId, fromProgramId, toProgramId, remainingCredits, terms }) => {
       const from = ctx.services.tuition.schedule(fromProgramId)

@@ -17,13 +17,22 @@ import path from 'node:path'
  * - keys are restricted to a safe alphabet, so a key can never name a path;
  * - a failed write is remembered in `failed` instead of being swallowed. The
  *   audit log catches storage errors so the demo keeps running; the server
- *   reads `failed` and stops accepting changes rather than act without a record.
+ *   reads `failed` and stops accepting changes rather than act without a record;
+ * - `withLock(key, fn)` runs a read-modify-write exclusively across processes on
+ *   this host (an exclusive-create lock file, broken only when stale), so two
+ *   servers sharing a directory cannot fork the audit chain. It is not a lock
+ *   for a network file system.
  */
 const KEY = /^[a-z0-9][a-z0-9._-]{0,80}$/
 const DIR_MODE = 0o700
 const FILE_MODE = 0o600
+const LOCK_STALE_MS = 10_000
+const LOCK_WAIT_MS = 5_000
+const LOCK_POLL_MS = 5
 
-export const createFileStorage = ({ dir, fsImpl = fs } = {}) => {
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+
+export const createFileStorage = ({ dir, fsImpl = fs, lockStaleMs = LOCK_STALE_MS, lockWaitMs = LOCK_WAIT_MS } = {}) => {
   if (!dir || typeof dir !== 'string') throw new TypeError('createFileStorage needs a directory.')
   const root = path.resolve(dir)
   fsImpl.mkdirSync(root, { recursive: true, mode: DIR_MODE })
@@ -33,9 +42,45 @@ export const createFileStorage = ({ dir, fsImpl = fs } = {}) => {
     if (!KEY.test(String(key))) throw new RangeError(`Invalid storage key: ${JSON.stringify(String(key).slice(0, 40))}`)
     return path.join(root, `${key}.json`)
   }
+  const held = new Set()
 
   const storage = {
     failed: null,
+    withLock(key, fn) {
+      const lock = `${fileFor(key)}.lock`
+      if (held.has(lock)) return fn() // the same process asking again is already inside
+      const deadline = Date.now() + lockWaitMs
+      for (;;) {
+        try {
+          const descriptor = fsImpl.openSync(lock, 'wx', FILE_MODE)
+          try { fsImpl.writeSync(descriptor, String(process.pid)) } finally { fsImpl.closeSync(descriptor) }
+          break
+        } catch (error) {
+          if (error.code !== 'EEXIST') throw error
+          try {
+            if (Date.now() - fsImpl.statSync(lock).mtimeMs > lockStaleMs) {
+              // Move it aside first: of several waiters, only one rename can succeed.
+              const aside = `${lock}.${process.pid}.stale`
+              fsImpl.renameSync(lock, aside)
+              fsImpl.unlinkSync(aside)
+              continue
+            }
+          } catch (inner) {
+            if (inner.code === 'ENOENT') continue // released or broken by someone else; try again
+            throw inner
+          }
+          if (Date.now() >= deadline) throw new Error(`Timed out waiting for the ${key} lock.`)
+          pause(LOCK_POLL_MS)
+        }
+      }
+      held.add(lock)
+      try {
+        return fn()
+      } finally {
+        held.delete(lock)
+        try { fsImpl.unlinkSync(lock) } catch { /* already gone */ }
+      }
+    },
     getItem(key) {
       try {
         return fsImpl.readFileSync(fileFor(key), 'utf8')

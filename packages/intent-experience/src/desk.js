@@ -1,6 +1,5 @@
 import { ProposalError } from '@highered/proposals'
 import { requestCapacityReview, requestProgramChange } from '@highered/agent-runtime'
-import { createIntent } from '../../../src/contracts/intent.js'
 import { DEFAULT_PROGRAMS, STAFF_ROLES, interpretUtterance } from './interpret.js'
 import { ADJUSTABLE_FIELDS, buildInbox, buildProposalCard, controlsFor, refOf } from './inbox.js'
 import { STEP_UP_CHANNELS } from './step-up.js'
@@ -169,24 +168,11 @@ export const createIntentDesk = ({
         step.payload[field] = number
         step.summary = `${step.summary || step.workUnitId} (adjusted by ${actor.id}: ${limits.label.toLowerCase()} ${number})`
       }
-      const intent = createIntent({
-        subject: original.intent.subject, channel, utterance: rationale, createdAt: now(),
+      const { revised } = proposals.revise(proposalId, {
+        actor, rationale, steps, channel, label: 'Adjusted',
         goal: `Adjust proposal ${refOf(original.id)}: ${changes.map(({ field, value }) => `${field} ${value}`).join(', ')}`,
-        constraints: [{ kind: 'requirement', key: 'replaces', value: original.id }],
-        targetEntities: original.intent.targetEntities, consentScopes: original.intent.consentScopes,
+        simulate: simulator ? (draft) => simulator.simulate(draft, simulationContext) : null,
       })
-      const draft = proposals.draft({
-        intent, agentId: original.agentId, steps, rationale: `${original.rationale} Adjusted by ${actor.id}: ${rationale}`,
-        citations: original.citations, facts: original.facts, handoffs: original.handoffs,
-      })
-      proposals.checkPolicy(draft.id)
-      let revised = proposals.get(draft.id)
-      if (simulator && revised.status === 'policy_checked') {
-        proposals.simulate(draft.id, simulator.simulate(revised, simulationContext))
-        revised = proposals.get(draft.id)
-      }
-      if (['policy_checked', 'simulated'].includes(revised.status) && revised.decision.outcome === 'require_approval') revised = proposals.submitForApproval(draft.id)
-      proposals.reject(original.id, { actor, rationale: `Adjusted: replaced by ${refOf(revised.id)}. ${rationale}` })
       complete('proposal.modify', 'inbox', actor.id, channel)
       onChange()
       return { ok: true, action: 'modify', replaced: original.id, proposal: revised, card: buildProposalCard(revised, { actor, now: now() }) }
