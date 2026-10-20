@@ -1,0 +1,22 @@
+{
+  "name": "@highered/feedback",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Screen feedback: a rubber-band annotation overlay for pilot, demo and production screens, a server gateway that files each note in Jira, and the reader that brings approved changes back to the PMO.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./overlay": "./src/overlay.js",
+    "./install": "./src/install.js"
+  },
+  "scripts": {
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/model-gateway": "file:../model-gateway"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": ["./src/install.js"]
+}

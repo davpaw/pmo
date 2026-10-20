@@ -33,6 +33,7 @@
     "pmo:validate": "node packages/pmo/scripts/pmo.mjs validate --fresh",
     "pmo:build": "node packages/pmo/scripts/pmo.mjs build --git",
     "pmo:hooks": "node packages/pmo/scripts/pmo.mjs hooks install",
+    "serve:feedback": "node packages/feedback/scripts/serve.mjs",
     "dev:pmo": "npm --workspace @highered/pmo run dev",
     "build:pmo": "npm --workspace @highered/pmo run build",
     "preview:pmo": "npm --workspace @highered/pmo run preview",

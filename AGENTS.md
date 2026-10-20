@@ -33,3 +33,6 @@ Add, re-scope or reorder steps on a `plan/<slug>` branch. Every open step needs 
 | `npm run pmo -- start <id>` | Create the step branch |
 | `npm run pmo -- check [--for-pr]` | Scope, imports, plan integrity, commits |
 | `npm run pmo:validate` | Plan, guardrails and catalog freshness |
+| `npm run pmo -- agent setup` | Save the key for the Ask the PMO Agent window to `.env.local` (also `agent status`, `agent prompt`) |
+| `npm run pmo -- changes sync` | Read Jira feedback that a product owner approved into the local inbox (also `list`, `show <KEY>`, `handoff <KEY> --step <id>`) |
+| `npm run serve:feedback` | Start the gateway that files circled-screen feedback in Jira (setup in `.env.example`) |

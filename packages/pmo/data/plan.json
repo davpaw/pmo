@@ -708,6 +708,77 @@
               "acceptance": ["An edit produces a diff on a plan/<slug> branch", "Validation errors block saving", "No write happens without confirmation"]
             }
           ]
+        },
+        {
+          "id": "6.2", "title": "Screen feedback to delivery",
+          "summary": "Reviewers circle part of a pilot, demo or production screen and comment; the note lands in Jira, a product owner approves it there, and the PMO and its agent bring the approved change back as a plan step implemented on a step branch.",
+          "steps": [
+            {
+              "id": "6.2.1", "title": "Jira structure and contract", "summary": "Two Jira projects (HEDFB for intake and approval, HED as a mirror of the plan), the statuses, labels, approval checklist, eight-stage loop, filters and data-handling rules, validated against the names the code uses.",
+              "status": "complete", "completedAt": "2026-10-20", "modules": ["pmo"],
+              "evidence": ["packages/pmo/data/jira.json", "packages/pmo/src/schema.js", "packages/pmo/src/node/changes.test.js"]
+            },
+            {
+              "id": "6.2.2", "title": "Annotation overlay and Jira gateway", "summary": "A rubber-band overlay that captures the circled area and interface landmarks (never field values), and a server gateway that validates, masks and files each note in Jira. Verified against a stubbed Jira.",
+              "status": "complete", "completedAt": "2026-10-20", "modules": ["feedback"], "dependsOn": ["6.2.1"],
+              "evidence": ["packages/feedback/src/overlay.js", "packages/feedback/src/install.js", "packages/feedback/src/handler.js", "packages/feedback/src/jira.js", "packages/feedback/src/feedback.test.js", "packages/feedback/scripts/serve.mjs"]
+            },
+            {
+              "id": "6.2.3", "title": "Approved changes into the PMO and its agent", "summary": "pmo changes sync, list, show and handoff; the PMO Agent reads the inbox as quoted data and follows a charter route for approved change requests.",
+              "status": "complete", "completedAt": "2026-10-20", "modules": ["pmo"], "dependsOn": ["6.2.1", "6.2.2"],
+              "evidence": ["packages/pmo/src/node/changes.js", "packages/pmo/src/node/inbox.js", "packages/pmo/src/agent/prompt.js", "packages/pmo/src/agent/instructions.js", "packages/pmo/src/node/changes.test.js"]
+            },
+            {
+              "id": "6.2.4", "title": "Connect to the real Jira site and run the loop once", "summary": "Create HEDFB and HED, the Feedback issue type, the workflow and the service account on the real site, then file a note from a screen, approve it, sync it, plan it and hand it off.",
+              "status": "incomplete", "kind": "external", "modules": ["feedback"], "dependsOn": ["6.2.2", "6.2.3"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Field names, the new search endpoint and workflow transition names are only verified against a stub until this runs." },
+              "value": { "score": 5, "why": "Nothing in 6.2 is proven until a real issue makes the round trip." },
+              "externalDeps": ["Jira Cloud site admin to create the projects, workflow and service account", "An API token for the service account"],
+              "questions": [
+                { "id": "jira-site", "ask": "Which Jira Cloud site hosts the HEDFB and HED projects, and are those the project keys to use?", "why": "Sets JIRA_BASE_URL and JIRA_FEEDBACK_PROJECT; jira.json is validated against these names.", "blocking": true },
+                { "id": "approvers", "ask": "Who holds the product owner role that may approve a change?", "why": "Only this role may move an issue to Approved for Build.", "default": "The program lead alone until a named group is given.", "blocking": false }
+              ],
+              "acceptance": ["A note filed from a screen appears in HEDFB with labels, the area and the data block", "Approving it makes pmo changes sync list it", "pmo changes handoff comments, labels and moves it to In Delivery", "A reporter cannot approve their own note"]
+            },
+            {
+              "id": "6.2.5", "title": "Annotator in the pilot shell and demo surfaces", "summary": "Load the feedback installer from the pilot shell and the root demo, with the environment and a reviewer token per audience, and mark private regions so no text is captured from them.",
+              "status": "roadmap", "modules": ["pilot-ui", "root-app"], "dependsOn": ["6.2.4"],
+              "scope": { "crossModuleReason": "The pilot shell and the root demo are separate surfaces that must both load the installer; the change in each is a few lines." },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "pilot-ui is frozen without a step that names it; tokens in a page are visible to everyone who can open it, so they only allow filing a note." },
+              "value": { "score": 4, "why": "Puts the capture where reviewers already are." },
+              "questions": [{ "id": "feedback-surfaces", "ask": "Which surfaces show the Feedback button?", "why": "Sets which pages load the installer.", "default": "Pilot and demo only; production waits for 6.2.6.", "blocking": false }],
+              "acceptance": ["The Feedback button and Alt+Shift+F open the overlay on a pilot page and the demo", "Elements marked data-private are never read", "No token appears in a committed file"]
+            },
+            {
+              "id": "6.2.6", "title": "Production identity, consent and audit for feedback", "summary": "Mount the gateway inside the platform server so identity comes from sign-in, apply a per-person rate limit, show a consent notice, and record each filed note in the event store.",
+              "status": "roadmap", "modules": ["feedback", "platform-server"], "dependsOn": ["6.2.4"],
+              "scope": { "crossModuleReason": "The handler lives in feedback and is mounted and authenticated by the platform server." },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Production screens can show student records and Jira is an external service; consent and retention must be agreed first." },
+              "value": { "score": 4, "why": "Shared tokens are not acceptable for production reviewers." },
+              "questions": [{ "id": "prod-text", "ask": "May production notes include any landmark text, or only the circled area and element names?", "why": "Sets captureText for production.", "default": "Element names and the circled area only; no text.", "blocking": false }],
+              "acceptance": ["A signed-in person files a note without a shared token", "The reporter in Jira is the signed-in person's id", "Each note produces an audit event", "FERPA and retention review is recorded"]
+            },
+            {
+              "id": "6.2.7", "title": "Screenshot capture with redaction", "summary": "Attach a screenshot of the circled area to the Jira issue with private regions blurred before it leaves the browser.",
+              "status": "roadmap", "modules": ["feedback"], "dependsOn": ["6.2.4"],
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "An image is the most likely place for student data to leak; redaction must be proven on pages with private regions." },
+              "value": { "score": 3, "why": "Faster triage; the area and landmarks already identify most screens." },
+              "acceptance": ["The issue has a screenshot attachment of the area", "Regions marked data-private are blurred in the file", "A page with no marked regions asks the reviewer before attaching"]
+            },
+            {
+              "id": "6.2.8", "title": "Close the loop automatically", "summary": "Mirror plan status into HED, move HEDFB issues to Done when the step pull request merges, and notify the reviewer, using Jira automation and a pmo-guard job.",
+              "status": "roadmap", "modules": ["pmo", "feedback"], "dependsOn": ["6.2.4"],
+              "scope": { "crossModuleReason": "The PMO owns the plan status and the feedback package owns the Jira client both jobs use." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Writes to Jira from CI needs a scoped service account and must never create approvals." },
+              "value": { "score": 3, "why": "Reviewers see their note answered without anyone updating Jira by hand." },
+              "acceptance": ["Merging a step moves its HED story and linked HEDFB issue to Done", "The comment links the pull request", "The CI account cannot approve an issue"]
+            }
+          ]
         }
       ]
     }

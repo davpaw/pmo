@@ -12,6 +12,7 @@ import guardrails from '../data/guardrails.json'
 import project from '../data/project.json'
 import { indexPlan } from './plan.js'
 import { DEFAULT_UI, NAV, pageTitle, parseRoute, renderRoute } from './views.js'
+import { mountAgentPanel } from './agent-panel.js'
 
 const app = document.querySelector('#app')
 const ui = DEFAULT_UI()
@@ -68,6 +69,10 @@ window.addEventListener('hashchange', () => {
 })
 
 render()
+
+// The agent window sits outside #app so route changes do not clear the conversation.
+const agentHost = document.querySelector('#agent')
+if (agentHost) mountAgentPanel(agentHost)
 
 // Live facts are optional; the app is fully usable without them.
 fetch('/data/live.json')

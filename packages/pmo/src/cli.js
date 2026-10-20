@@ -8,15 +8,18 @@ import { dirname, join, basename, resolve } from 'node:path'
 import { buildBrief, renderBriefMarkdown } from './briefing.js'
 import { checkChangedFiles, checkCommitMessage, checkImports, checkPlanIntegrity, checkReadyForPr, classifyBranch, scopeFor } from './isolation.js'
 import { branchNameFor, indexPlan, nextSteps, rankOpenSteps, readiness, rollup } from './plan.js'
-import { isOpen, validateGuardrails, validatePlan } from './schema.js'
+import { isOpen, validateGuardrails, validateJira, validatePlan } from './schema.js'
 import { buildCatalog } from './node/catalog-build.js'
 import { addedLines, baseRef, changedFiles, claimsFor, currentBranch, git, hasRef, mergeBase, showAt } from './node/git.js'
 import { buildLive } from './node/live.js'
 import { gatherFacts } from './node/preflight.js'
+import { commandAgent } from './node/agent-setup.js'
+import { commandChanges } from './node/changes.js'
+import { HANDED_OFF_LABEL, resolveJiraConfig } from '@highered/feedback'
 
 export const PLAN_PATH = 'packages/pmo/data/plan.json'
 const DATA = 'packages/pmo/data'
-const VALUE_FLAGS = new Set(['base', 'branch', 'limit', 'status', 'module', 'workstream'])
+const VALUE_FLAGS = new Set(['base', 'branch', 'limit', 'status', 'module', 'workstream', 'model', 'base-url', 'step', 'plan'])
 
 export const parseArgs = (argv) => {
   const positional = []
@@ -39,6 +42,7 @@ const readJson = (root, path) => JSON.parse(readFileSync(join(root, path), 'utf8
 export const loadData = (root) => {
   const catalogPath = join(root, DATA, 'catalog.generated.json')
   return {
+    jira: existsSync(join(root, DATA, 'jira.json')) ? readJson(root, `${DATA}/jira.json`) : null,
     plan: readJson(root, `${DATA}/plan.json`),
     project: readJson(root, `${DATA}/project.json`),
     guardrails: readJson(root, `${DATA}/guardrails.json`),
@@ -283,10 +287,17 @@ const commandNext = ({ data, args, out }) => {
   return 0
 }
 
+/** The names the feedback gateway uses, so jira.json cannot drift from the code. */
+const jiraContext = () => {
+  const defaults = resolveJiraConfig({})
+  return { project: defaults.project, approvedStatus: defaults.approvedStatus, handoffStatus: defaults.handoffStatus, handedOffLabel: HANDED_OFF_LABEL, labelKeys: ['feedback', 'env-<pilot|demo|prod>', 'cat-<change|bug|content|question>', 'module-<package id>'] }
+}
+
 const commandValidate = async ({ root, data, args, out }) => {
   const problems = [
     ...validatePlan(data.plan, { moduleIds: packageIds(root), pathExists: (p) => existsSync(join(root, p)) }),
     ...validateGuardrails(data.guardrails, { pathExists: (p) => existsSync(join(root, p)) }),
+    ...(data.jira ? validateJira(data.jira, jiraContext()) : []),
   ]
   if (args.flags.fresh) {
     const fresh = await buildCatalog({ root })
@@ -329,14 +340,16 @@ const HELP = `pmo - HigherEd program management
   status | list | next              Overview, step table, ranked next steps
   validate [--fresh]                 Plan, guardrails (and catalog freshness)
   build [--git]                      Regenerate the catalog (and live git facts)
-  hooks install                      Enable .githooks`
+  hooks install                      Enable .githooks
+  agent [status|setup|prompt]        Configure the Ask the PMO Agent window (key stays in .env.local)
+  changes [sync|list|show|handoff]   Approved Jira feedback: bring it in, then hand it off to a step or plan branch`
 
 /** @returns {Promise<number>} exit code */
-export const run = async (argv, { root, out = console } = {}) => {
+export const run = async (argv, { root, out = console, prompt, jira } = {}) => {
   const args = parseArgs(argv)
   const command = args.positional[0]
   const data = loadData(root)
-  const ctx = { root, data, args, out }
+  const ctx = { root, data, args, out, prompt, jira }
   switch (command) {
     case 'brief': return commandBrief(ctx)
     case 'start': return commandStart(ctx)
@@ -348,6 +361,8 @@ export const run = async (argv, { root, out = console } = {}) => {
     case 'validate': return commandValidate(ctx)
     case 'build': return commandBuild(ctx)
     case 'hooks': return commandHooks(ctx)
+    case 'agent': return commandAgent(ctx)
+    case 'changes': return commandChanges(ctx)
     default:
       out.log(HELP)
       return command && command !== 'help' ? 1 : 0

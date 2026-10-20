@@ -1,8 +1,14 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
+import { pmoAgentPlugin } from './src/node/agent-http.js'
 
-// Static app: reads data/*.json (committed) and public/data/live.json (generated, git-ignored).
+const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
+
+// The app reads data/*.json (committed) and public/data/live.json (generated, git-ignored).
+// The agent endpoint (/api/agent/*) is served by the dev and preview servers; its key never reaches the browser.
 export default defineConfig({
   base: '/',
+  plugins: [pmoAgentPlugin({ root: repoRoot })],
   server: { port: 5199, strictPort: true },
   preview: { port: 4199, strictPort: true },
 })

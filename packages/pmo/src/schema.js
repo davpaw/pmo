@@ -196,6 +196,61 @@ const findCycle = (steps) => {
   return null
 }
 
+/**
+ * Validate the Jira structure. `context` carries the names the feedback
+ * gateway uses, so the file and the code cannot drift apart.
+ *
+ * @param {object} jira
+ * @param {{ project?: string, approvedStatus?: string, handoffStatus?: string, handedOffLabel?: string, labelKeys?: string[] }} [context]
+ */
+export const validateJira = (jira, context = {}) => {
+  const problems = []
+  const add = (where, message) => problems.push(`jira ${where}: ${message}`)
+  if (!isObject(jira)) return ['jira: must be an object']
+  const keys = new Set()
+  const projects = Array.isArray(jira.projects) ? jira.projects : []
+  if (projects.length === 0) add('projects', 'must be a non-empty array')
+
+  for (const project of projects) {
+    const where = `project ${project?.key}`
+    if (!/^[A-Z][A-Z0-9]{1,9}$/.test(String(project?.key))) add(where, 'key must look like HEDFB')
+    if (keys.has(project?.key)) add(where, 'duplicate key')
+    keys.add(project?.key)
+    for (const field of ['name', 'purpose']) if (!project?.[field]) add(where, `${field} is required`)
+    if (!['intake', 'delivery'].includes(project?.role)) add(where, 'role must be intake or delivery')
+    if (!isObject(project?.access) || Object.keys(project.access).length === 0) add(where, 'access is required')
+    if (!Array.isArray(project?.issueTypes) || project.issueTypes.length === 0 || project.issueTypes.some((type) => !type?.name || !type?.use)) add(where, 'issueTypes need a name and a use')
+    const statuses = Array.isArray(project?.statuses) ? project.statuses : []
+    if (statuses.length === 0) add(where, 'statuses must be a non-empty array')
+    const names = new Set()
+    for (const status of statuses) {
+      if (!status?.name || !status?.meaning || !status?.movedBy) add(where, `status ${status?.name} needs name, meaning and movedBy`)
+      if (!['todo', 'in_progress', 'done'].includes(status?.category)) add(where, `status ${status?.name} category must be todo, in_progress or done`)
+      if (names.has(status?.name)) add(where, `duplicate status ${status?.name}`)
+      names.add(status?.name)
+    }
+    if (project?.role === 'intake') {
+      if (context.project && project.key !== context.project) add(where, `the feedback gateway files into ${context.project}`)
+      for (const name of [context.approvedStatus, context.handoffStatus].filter(Boolean)) if (!names.has(name)) add(where, `status "${name}" is used by the PMO and must exist`)
+      if (!Array.isArray(project.approvalChecklist) || project.approvalChecklist.length === 0) add(where, 'approvalChecklist is required')
+      const labels = Object.keys(project.labels ?? {})
+      for (const label of [context.handedOffLabel, ...(context.labelKeys ?? [])].filter(Boolean)) if (!labels.includes(label)) add(where, `labels must describe "${label}"`)
+    }
+  }
+  for (const role of ['intake', 'delivery']) if (!projects.some((project) => project?.role === role)) add('projects', `needs a ${role} project`)
+
+  if (!isObject(jira.sourceOfTruth) || !jira.sourceOfTruth.rule) add('sourceOfTruth', 'needs a rule')
+  const loop = Array.isArray(jira.loop) ? jira.loop : []
+  if (loop.length === 0) add('loop', 'must list the stages')
+  loop.forEach((stage, index) => {
+    if (stage?.n !== index + 1) add('loop', `stage ${index + 1} must be numbered ${index + 1}`)
+    for (const field of ['stage', 'where', 'owner', 'exit']) if (!stage?.[field]) add('loop', `stage ${index + 1} needs ${field}`)
+  })
+  for (const filter of Array.isArray(jira.filters) ? jira.filters : []) if (!filter?.name || !filter?.jql) add('filters', 'each filter needs a name and jql')
+  if (!isStringList(jira.dataHandling) || jira.dataHandling.length === 0) add('dataHandling', 'must state how personal data is handled')
+  return problems
+}
+
 /** Validate guardrails shape; returns problems. */
 export const validateGuardrails = (guardrails, context = {}) => {
   const problems = []

@@ -38,6 +38,7 @@
     "institution-twin": { "maturity": "pilot-grade", "tags": ["events"] },
     "intent-experience": { "maturity": "pilot-grade", "tags": ["agents", "privacy", "ui"] },
     "model-gateway": { "maturity": "pilot-grade", "tags": ["agents", "airouter", "privacy"] },
+    "feedback": { "maturity": "prototype", "tags": ["privacy", "jira", "pmo"] },
     "platform-server": { "maturity": "pilot-grade", "tags": ["backend", "events", "policy", "agents"] },
     "simulation": { "maturity": "pilot-grade", "tags": ["policy"] },
     "customer-onboarding": { "maturity": "prototype", "tags": [] },

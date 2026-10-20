@@ -16,9 +16,10 @@
     "build": "node scripts/pmo.mjs build --git && vite build",
     "preview": "vite preview",
     "cli": "node scripts/pmo.mjs",
-    "test": "node --test src/*.test.js src/node/*.test.js"
+    "test": "node --test src/*.test.js src/agent/*.test.js src/node/*.test.js"
   },
   "dependencies": {
+    "@highered/feedback": "file:../feedback",
     "@highered/shared-personalization": "file:../shared-personalization",
     "@highered/shared-ui": "file:../shared-ui"
   },

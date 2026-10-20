@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "note": "The Jira structure that sits around the PMO. Jira holds intake and approval; the plan (plan.json) and git hold the work. Validated by `npm run pmo:validate`; the feedback gateway and `pmo changes` use the names below.",
+  "sourceOfTruth": {
+    "intakeAndApproval": "Jira project HEDFB. A change is approved only by moving a feedback issue to Approved for Build.",
+    "workAndStatus": "packages/pmo/data/plan.json and git. Jira project HED mirrors the plan for people who work in Jira; it never decides what is built.",
+    "rule": "Nothing in Jira changes the repository. An approved change becomes a plan step on a plan/<slug> branch or an existing step on a step branch, through a reviewed pull request."
+  },
+  "projects": [
+    {
+      "key": "HEDFB",
+      "name": "HigherEd Feedback",
+      "role": "intake",
+      "purpose": "Every note a reviewer circles on a pilot, demo or production screen, from capture through triage to an approval decision.",
+      "access": {
+        "file": "Reviewer accounts through the feedback gateway only (a service account creates the issue; the reviewer is named in the description).",
+        "triage": "Product owners.",
+        "approve": "Product owner role only; a reporter cannot approve their own note.",
+        "pmo": "The PMO service account may read, comment, add the pmo-handed-off label and move an issue to In Delivery. It cannot approve."
+      },
+      "issueTypes": [
+        { "name": "Feedback", "use": "One circled note. The only type the gateway creates (set JIRA_FEEDBACK_ISSUE_TYPE=Feedback once it exists; Task works until then)." }
+      ],
+      "statuses": [
+        { "name": "New", "category": "todo", "meaning": "Filed by the gateway; nobody has looked at it.", "movedBy": "gateway" },
+        { "name": "Triage", "category": "in_progress", "meaning": "A product owner is checking it: duplicate, severity, module, acceptance criteria.", "movedBy": "product owner" },
+        { "name": "Needs Info", "category": "in_progress", "meaning": "Waiting for the reviewer to clarify.", "movedBy": "product owner" },
+        { "name": "Approved for Build", "category": "in_progress", "meaning": "Decided: build it. Requires priority, acceptance criteria, a module label and a no-personal-data check.", "movedBy": "product owner" },
+        { "name": "In Delivery", "category": "in_progress", "meaning": "The PMO has taken it onto a plan step or plan branch; the comment names the step.", "movedBy": "PMO automation" },
+        { "name": "Done", "category": "done", "meaning": "The step is merged and complete.", "movedBy": "PMO automation or product owner" },
+        { "name": "Declined", "category": "done", "meaning": "Will not be built (duplicate, out of scope, or not wanted). The reason is in a comment.", "movedBy": "product owner" }
+      ],
+      "approvalChecklist": [
+        "Priority is set.",
+        "The Acceptance criteria section of the description is written and testable.",
+        "A module-<package id> label is present (or the note says which module).",
+        "The text and the circled area contain no names, IDs, grades or other personal data."
+      ],
+      "labels": {
+        "feedback": "Added to every issue the gateway files.",
+        "env-<pilot|demo|prod>": "Where the note was filed.",
+        "cat-<change|bug|content|question>": "What kind of note it is.",
+        "module-<package id>": "The package the screen belongs to, for example module-pilot-student.",
+        "pmo-handed-off": "Set by `pmo changes handoff`; the approved-changes query skips these."
+      },
+      "components": "Optional: one component per module id. The PMO reads labels, so components are for Jira boards only."
+    },
+    {
+      "key": "HED",
+      "name": "HigherEd Delivery",
+      "role": "delivery",
+      "purpose": "A Jira mirror of the plan: epics and steps, for people who plan and report in Jira.",
+      "access": {
+        "edit": "PMO maintainers and the PMO service account.",
+        "view": "Everyone on the program."
+      },
+      "issueTypes": [
+        { "name": "Epic", "use": "A plan epic (for example 6.2). Summary starts with the epic id." },
+        { "name": "Story", "use": "A plan step (for example 6.2.4). Summary starts with the step id; custom field PMO step id holds it." },
+        { "name": "Bug", "use": "A defect found after a step merged. Linked to the step that introduced it." }
+      ],
+      "fields": [
+        { "name": "PMO step id", "type": "short text", "use": "Matches an id in plan.json; the join key between Jira and the plan." },
+        { "name": "Branch", "type": "development panel", "use": "step/<id>-<slug>, filled by the GitHub for Jira integration." }
+      ],
+      "statuses": [
+        { "name": "Backlog", "category": "todo", "meaning": "Plan status incomplete or roadmap; dependencies may be open.", "movedBy": "PMO automation" },
+        { "name": "Ready", "category": "todo", "meaning": "Every dependsOn step is complete; a brief can be started.", "movedBy": "PMO automation" },
+        { "name": "In Progress", "category": "in_progress", "meaning": "A step branch exists (pmo start).", "movedBy": "PMO automation" },
+        { "name": "In Review", "category": "in_progress", "meaning": "A pull request is open and pmo-guard is running.", "movedBy": "PMO automation" },
+        { "name": "Done", "category": "done", "meaning": "Plan status complete on main, with evidence.", "movedBy": "PMO automation" }
+      ],
+      "versions": "One Jira version per release/<slug> branch; Done stories are assigned when the release merges.",
+      "links": [
+        { "from": "HEDFB Feedback", "type": "is addressed by", "to": "HED Story", "use": "Shows which step answers a note. Added by the person who plans the change." }
+      ]
+    }
+  ],
+  "loop": [
+    { "n": 1, "stage": "Capture", "where": "Pilot, demo or production screen, then the feedback gateway", "owner": "Reviewer", "exit": "A HEDFB issue in New with labels, the circled area and its context." },
+    { "n": 2, "stage": "Triage", "where": "HEDFB", "owner": "Product owner", "exit": "Needs Info, Declined, or ready to approve with acceptance criteria written." },
+    { "n": 3, "stage": "Approve", "where": "HEDFB", "owner": "Product owner", "exit": "Approved for Build, with the approval checklist met." },
+    { "n": 4, "stage": "Intake", "where": "npm run pmo -- changes sync", "owner": "PMO", "exit": "The approved issues are in the local inbox and visible to the PMO Agent." },
+    { "n": 5, "stage": "Plan", "where": "PMO Agent and a plan/<slug> branch", "owner": "PMO maintainer", "exit": "The change maps to an existing step, or a new step is merged into plan.json with modules, effort, risk, value and acceptance criteria." },
+    { "n": 6, "stage": "Build", "where": "npm run pmo -- start <id>, then the step branch", "owner": "Developer or agent", "exit": "A pull request that passes pmo-guard and the step's verification commands." },
+    { "n": 7, "stage": "Hand off", "where": "npm run pmo -- changes handoff <KEY> --step <id>", "owner": "PMO", "exit": "The issue has a comment naming the step, the pmo-handed-off label, and the status In Delivery." },
+    { "n": 8, "stage": "Close", "where": "Merge of the step pull request", "owner": "PMO automation", "exit": "The HED story and the HEDFB issue are Done, with a comment linking the pull request." }
+  ],
+  "automation": [
+    { "when": "Issue created in HEDFB by the gateway", "then": "Set status New; notify the product owners." },
+    { "when": "HEDFB issue moves to Approved for Build and any checklist item is missing", "then": "Block the transition with a message listing what is missing." },
+    { "when": "HEDFB reporter and approver are the same account", "then": "Block the transition." },
+    { "when": "Step pull request opened", "then": "Move the HED story to In Review." },
+    { "when": "Step pull request merged and the step is complete in plan.json", "then": "Move the HED story and the linked HEDFB issue to Done." }
+  ],
+  "filters": [
+    { "name": "Waiting for triage", "jql": "project = HEDFB AND status = New ORDER BY created ASC" },
+    { "name": "Approved, not yet with the PMO", "jql": "project = HEDFB AND status = \"Approved for Build\" AND (labels is EMPTY OR labels not in (\"pmo-handed-off\")) ORDER BY created ASC" },
+    { "name": "In delivery", "jql": "project = HEDFB AND status = \"In Delivery\" ORDER BY updated DESC" },
+    { "name": "Production notes", "jql": "project = HEDFB AND labels = env-prod AND statusCategory != Done ORDER BY priority DESC, created ASC" }
+  ],
+  "dataHandling": [
+    "Feedback text and the circled area can show student data. The overlay never reads field values, and text capture is off in production.",
+    "The gateway masks emails, ID-like numbers and phone numbers before the note leaves the server. That is a safety net, not permission to include personal data.",
+    "Jira is an external service. Do not file a note about a specific student, and use synthetic data in pilots and demos."
+  ]
+}
