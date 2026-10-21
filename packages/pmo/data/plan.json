@@ -94,7 +94,9 @@
             },
             {
               "id": "1.5.4", "title": "Define the compliance agent", "summary": "compliance-agent is in the registry but has no definition. It prepares reviews and retention actions through compliance work units; it never decides.",
-              "status": "incomplete", "modules": ["agent-runtime"],
+              "status": "complete", "completedAt": "2026-10-21", "modules": ["agent-runtime"],
+              "evidence": ["packages/agent-runtime/src/agents/compliance.js", "packages/agent-runtime/src/agents/compliance-policies.js", "packages/agent-runtime/src/agents/index.js", "packages/agent-runtime/src/compliance-agent.test.js", "packages/agent-runtime/src/demo-services.js"],
+              "notes": "Explains policy, reads a person's own obligations and prepares consent, disclosure, incident, retention-hold and evidence-export proposals; every output cites the policy ids it relied on. Policies are stand-ins (COMPLIANCE_AGENT_POLICIES) until the compliance office publishes its own; the agent mirrors the compliance vocabularies without a package dependency and is not yet wired into the platform.",
               "dependsOn": ["3.5.2"],
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "An agent describing compliance posture can be mistaken for a decision; keep it propose-only." },

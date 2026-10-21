@@ -14,7 +14,7 @@ const units = (fragment) => fragment.steps.map((step) => step.workUnitId)
 
 test('the money, campus and reports agents agree with the registry and bind only what they own', () => {
   assert.deepEqual(validateAgentDefinitions(DEMO_AGENTS), [])
-  assert.equal(DEMO_AGENTS.length, 12)
+  assert.equal(DEMO_AGENTS.length, 13)
   for (const agent of [financialAidAgent, studentAccountsAgent, campusServicesAgent, operationsAgent]) assert.ok(agent.tools.length > 0)
 })
 
