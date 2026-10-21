@@ -30,6 +30,18 @@
         { "name": "Done", "category": "done", "meaning": "The step is merged and complete.", "movedBy": "PMO automation or product owner" },
         { "name": "Declined", "category": "done", "meaning": "Will not be built (duplicate, out of scope, or not wanted). The reason is in a comment.", "movedBy": "product owner" }
       ],
+      "initialStatus": "New",
+      "transitions": [
+        { "name": "Start triage", "from": ["New"], "to": "Triage", "movedBy": "product owner" },
+        { "name": "Ask reviewer", "from": ["Triage"], "to": "Needs Info", "movedBy": "product owner" },
+        { "name": "Reviewer replied", "from": ["Needs Info"], "to": "Triage", "movedBy": "product owner" },
+        { "name": "Approve", "from": ["Triage"], "to": "Approved for Build", "movedBy": "product owner", "conditions": ["The approver is not the reporter.", "The approval checklist is met."] },
+        { "name": "Decline", "from": ["New", "Triage", "Needs Info", "Approved for Build"], "to": "Declined", "movedBy": "product owner", "conditions": ["A comment gives the reason."] },
+        { "name": "Hand off", "from": ["Approved for Build"], "to": "In Delivery", "movedBy": "PMO automation" },
+        { "name": "Withdraw approval", "from": ["Approved for Build"], "to": "Triage", "movedBy": "product owner", "conditions": ["Only while the issue does not carry pmo-handed-off."] },
+        { "name": "Complete", "from": ["In Delivery"], "to": "Done", "movedBy": "PMO automation or product owner" },
+        { "name": "Reopen", "from": ["Done", "Declined"], "to": "Triage", "movedBy": "product owner" }
+      ],
       "approvalChecklist": [
         "Priority is set.",
         "The Acceptance criteria section of the description is written and testable.",
