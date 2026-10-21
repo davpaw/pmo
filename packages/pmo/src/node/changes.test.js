@@ -59,6 +59,23 @@ test('the Jira structure in the repo is valid and matches the names the gateway 
   assert.deepEqual(validateJira(jiraData, context), [])
 })
 
+test('the Jira validator rejects a workflow where the hand-off cannot happen or approval runs backwards', () => {
+  const context = { project: 'HEDFB', approvedStatus: 'Approved for Build', handoffStatus: 'In Delivery' }
+  const reversed = structuredClone(jiraData)
+  const { transitions } = reversed.projects[0]
+  // Approve leaves In Delivery instead of Triage, and nothing hands off from Approved for Build.
+  transitions.find((t) => t.name === 'Approve').from = ['In Delivery']
+  transitions.splice(transitions.findIndex((t) => t.name === 'Hand off'), 1)
+  const problems = validateJira(reversed, context).join('\n')
+  assert.match(problems, /from "Approved for Build" to "In Delivery", so that transition must exist/)
+  assert.match(problems, /"In Delivery" must not move back to "Approved for Build"/)
+  assert.match(problems, /status "In Delivery" cannot be reached/)
+
+  const stray = structuredClone(jiraData)
+  stray.projects[0].transitions.push({ name: 'Oops', from: ['Nowhere'], to: 'Done', movedBy: 'anyone' })
+  assert.match(validateJira(stray, context).join('\n'), /transition Oops uses unknown status Nowhere/)
+})
+
 test('the Jira validator catches drift and gaps', () => {
   const broken = structuredClone(jiraData)
   broken.projects[0].statuses = broken.projects[0].statuses.filter((status) => status.name !== 'Approved for Build')
