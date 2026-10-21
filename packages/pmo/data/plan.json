@@ -400,11 +400,11 @@
             {
               "id": "3.4.3", "title": "Offline sign-in: stub identity provider and authorization-code flow", "summary": "Token verification exists; browser sign-in does not. Build provider-agnostic sign-in (authorization code with PKCE) and a local stub identity provider (discovery, keys, authorize, token) so it is built and tested without a customer tenant.",
               "status": "roadmap", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"],
-              "scope": { "crossModuleReason": "New sign-in settings are recorded in setup and in the onboarding plan in the same change (G-031)." },
+              "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "New sign-in settings are recorded in setup and in the onboarding plan in the same change (G-031). The start script builds the platform API, so sign-in is wired there." },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Authentication and session handling; redirect, state, nonce and replay mistakes grant access." },
               "value": { "score": 5, "why": "Lets sign-in be built and proven before the customer's provider is known, and unblocks the compliance review." },
-              "env": { "keys": ["PLATFORM_OIDC_CLIENT_ID", "PLATFORM_OIDC_CLIENT_SECRET", "PLATFORM_OIDC_REDIRECT_URI", "PLATFORM_SESSION_SECRET"], "required": [], "services": ["platform-server"] },
+              "env": { "keys": ["PLATFORM_OIDC_CLIENT_ID", "PLATFORM_OIDC_CLIENT_SECRET", "PLATFORM_OIDC_REDIRECT_URI", "PLATFORM_SESSION_SECRET", "PLATFORM_OIDC_STUB"], "required": [], "services": ["platform-server"] },
               "tags": ["backend", "privacy"],
               "tasks": ["Build the stub provider for tests and local runs: discovery, key set, authorize and token endpoints, signed tokens with configurable groups", "Add the authorization-code flow with PKCE on the server: login redirect, callback, logout; verify the returned token with the existing authenticator", "Keep the provider's groups-to-roles map as the only source of roles", "Record the new settings in setup-orchestrator and the onboarding plan, as secret references with a rotation note"],
               "questions": [
