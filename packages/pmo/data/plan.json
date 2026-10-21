@@ -823,7 +823,9 @@
             },
             {
               "id": "6.2.9", "title": "Feedback overlay stays above the page", "summary": "Work done outside a step on main. The overlay and its button sat under some pilot components; raise the stacking order and fix the button contrast.",
-              "status": "incomplete", "modules": ["feedback"],
+              "status": "complete", "modules": ["feedback"],
+              "evidence": ["packages/feedback/src/overlay.js", "packages/feedback/src/feedback.test.js"],
+              "completedAt": "2026-10-20",
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Style values only; the change already exists as 7b83a9c on wip/feedback-overlay-stacking." },
               "value": { "score": 2, "why": "The Feedback button is unusable if a page component covers it." },
