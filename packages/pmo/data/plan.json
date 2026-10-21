@@ -295,7 +295,9 @@
             },
             {
               "id": "3.2.2", "title": "Decide the durable store technology", "summary": "File stores behind getItem and setItem are pilot-grade. Choose the production store; keep the interface storage-agnostic until then.",
-              "status": "roadmap", "kind": "decision", "modules": ["platform-server"],
+              "status": "complete", "kind": "decision", "modules": ["platform-server"],
+              "evidence": ["docs/EVENT-STORE-PLAN.md", "docs/AI-NATIVE-ALIGNMENT-PLAN.md"], "completedAt": "2026-10-20",
+              "notes": "Decision: managed Postgres, platform server on Vercel.",
               "scope": { "docs": ["docs/EVENT-STORE-PLAN.md", "docs/AI-NATIVE-ALIGNMENT-PLAN.md"] },
               "effort": { "size": "XS" },
               "risk": { "level": "medium", "notes": "Hard to reverse once data lands." },

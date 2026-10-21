@@ -211,7 +211,7 @@ Phases 1 and 3 can proceed in parallel after Phase 0. Phase 6 inbox work can sta
 | --- | --- |
 | Over-building a generic engine before value is shown | Drive every phase from the reference slice. Migrate SAP first and add other policy kinds only when the slice needs them. |
 | Policy engine choice (custom vs OPA/Cedar-style) | Start with a small JSON-condition evaluator that matches `sap.js` semantics. Keep the policy schema engine-neutral so it can be swapped. |
-| Durable store technology | Decide before Phase 7. Keep the event and audit interfaces storage-agnostic until then. |
+| Durable store technology | Decided in step 3.2.2: managed Postgres, platform server on Vercel. See `docs/EVENT-STORE-PLAN.md`. Callers stay behind the storage interface until the Postgres adapter lands. |
 | LLM mis-classifies intent or fabricates steps | Proposals reference only registered work units. The validator and decision point reject unknown steps. Citations are required. |
 | Privacy leakage through context building | Enforce the consent and minimum-context scope in the context builder (Phase 7). Add tests that restricted fields never reach AIRouter. |
 | Cross-package coupling | Packages communicate through contracts and events only. Add an import-boundary test to `test/module-exports.test.js`. |
