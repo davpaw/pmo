@@ -57,13 +57,17 @@ export const PLATFORM_ROLES = Object.freeze({
   POLICY_AUTHOR: 'policy-author',
   POLICY_REVIEWER: 'policy-reviewer',
   DATA_STEWARD: 'data-steward', // stages and publishes institution data loads
+  PROXY: 'proxy', // a parent, guardian or sponsor a student has authorized; reads only what that authorization covers
 })
+
+/** Records a student cannot hand to a proxy by signing: each needs its own consent and its own staff. */
+export const NON_PROXY_WORKSPACES = Object.freeze(['student-health', 'support', 'safety'])
 
 const SELF_SERVICE = [
   'admissions', 'enrollment', 'registration', 'academics', 'programs', 'records', 'finances', 'student-aid', 'aid-eligibility',
   'support', 'student-health', 'dorms', 'food-plans', 'student-id', 'parking', 'safety', 'catalog', 'schedule-optimizer', 'campus-life',
 ]
-const everything = (list) => list.flatMap((workspace) => ['read', 'propose'].map((operation) => `highered:workspace:${workspace}:${operation}`))
+const everything = (list, operations = ['read', 'propose']) => list.flatMap((workspace) => operations.map((operation) => `highered:workspace:${workspace}:${operation}`))
 
 /**
  * Least privilege by role. Staff roles reach the workspaces their job needs;
@@ -72,6 +76,8 @@ const everything = (list) => list.flatMap((workspace) => ['read', 'propose'].map
  */
 export const WORKSPACE_ACCESS_BY_ROLE = Object.freeze({
   student: SELF_SERVICE,
+  // The workspaces a proxy can ever reach; the role gets read scopes only (see READ_ONLY_ROLES).
+  proxy: SELF_SERVICE.filter((workspace) => !NON_PROXY_WORKSPACES.includes(workspace)),
   advisor: ['academics', 'registration', 'programs', 'records', 'schedule-optimizer', 'support', 'catalog', 'enrollment'],
   registrar: ['registration', 'records', 'academics', 'enrollment', 'programs', 'catalog', 'schedule-optimizer', 'admissions'],
   financial_aid_reviewer: ['student-aid', 'aid-eligibility', 'finances'],
@@ -108,6 +114,9 @@ export const WORKSPACE_ACCESS_BY_ROLE = Object.freeze({
 /** Roles allowed to act on another person's record (always logged as cross-subject access). */
 export const CROSS_SUBJECT_ROLES = Object.freeze(['advisor', 'registrar', 'financial_aid_reviewer', 'student-accounts', 'support-coach', 'id-office', 'health-staff', 'housing-coordinator', 'dining-manager', 'parking-manager', 'institution-admin', 'admissions-reader', 'admissions-director'])
 
-export const scopesForRoles = (roles = []) => [...new Set(roles.flatMap((role) => everything(WORKSPACE_ACCESS_BY_ROLE[role] || [])))]
+/** Roles that can read but never propose a change. */
+export const READ_ONLY_ROLES = Object.freeze([PLATFORM_ROLES.PROXY])
+
+export const scopesForRoles = (roles = []) => [...new Set(roles.flatMap((role) => everything(WORKSPACE_ACCESS_BY_ROLE[role] || [], READ_ONLY_ROLES.includes(role) ? ['read'] : undefined)))]
 
 export const hasRole = (actor, ...roles) => roles.some((role) => (actor?.roles || []).includes(role))

@@ -7,6 +7,7 @@ import { getAgentForWorkUnit } from '../../../src/contracts/agent.js'
 import { createEvent, validateEvent } from '../../../src/contracts/event.js'
 import { createIntent } from '../../../src/contracts/intent.js'
 import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, hasRole, scopesForRoles } from './auth.js'
+import { AuthorizationError, createAuthorizationStore } from './authorization-store.js'
 import { ConsentError, createConsentStore } from './consent-store.js'
 import { unitServedStatus } from './coverage.js'
 import { PolicyWorkflowError, createPolicyRegistry } from './policy-lifecycle.js'
@@ -123,6 +124,7 @@ export const createPlatformApi = ({
   const audit = createAuditLog({ storage: storage.ledger, key: AUDIT_KEY, signer: auditSigner })
   const events = createEventLog({ storage: storage.ledger, key: EVENTS_KEY })
   const consent = createConsentStore({ storage: storage.records, audit, now })
+  const authorizations = createAuthorizationStore({ storage: storage.records, audit, now, workUnits })
   const imports = createImportStore({ storage: storage.records, audit, now })
   const state = createStateStore({ storage: storage.records, audit, now, allowHandoffDelete })
   const policies = createPolicyRegistry({ storage: storage.policy, audit, now, workUnits })
@@ -148,6 +150,21 @@ export const createPlatformApi = ({
   const resolveSubject = (actor, requested, unit, reason) => {
     const subject = text(requested, 100) || actor.id
     if (subject === actor.id) return { subject }
+    // A proxy reads only what the student's signed authorization covers, only while it stands, and only to read.
+    if (unit.effect === 'read' && hasRole(actor, PLATFORM_ROLES.PROXY)) {
+      const verdict = authorizations.check({ proxyId: actor.id, studentId: subject, workUnitId: unit.id })
+      if (verdict.ok) {
+        // Logged before the record is touched, in the student's own access log; the read stops if it cannot be written.
+        auditEvent('access.proxy', actor, [{ type: 'person', id: subject }], { workUnitId: unit.id, mode: unit.effect, authorizationId: verdict.authorization.id })
+        if (storage.failed()) return { response: failure(503, 'STORAGE_UNAVAILABLE', 'Access is paused because the access could not be recorded.') }
+        return { subject }
+      }
+      if (!hasRole(actor, ...CROSS_SUBJECT_ROLES)) {
+        // Why it failed is for the reviewer; the proxy is only told that nothing current covers this.
+        auditEvent('access.denied', actor, [{ type: 'person', id: actor.id }], { workUnitId: unit.id, attemptedSubject: subject, via: 'proxy', code: verdict.code })
+        return { response: failure(403, 'PROXY_NOT_AUTHORIZED', 'No current authorization from this student covers this record.') }
+      }
+    }
     if (!hasRole(actor, ...CROSS_SUBJECT_ROLES)) {
       // The attempt is recorded against the caller; the person they named is not tagged by a stranger's guess.
       auditEvent('access.denied', actor, [{ type: 'person', id: actor.id }], { workUnitId: unit.id, attemptedSubject: subject })
@@ -267,13 +284,28 @@ export const createPlatformApi = ({
     return respond(200, { recovered: true, ledger: audit.verify(), writable: !storage.failed() })
   })
 
-  // Who has looked at my record: every cross-subject access entry that names me, with who, what, and why.
+  // Who has looked at my record: every staff and proxy access entry that names me, with who, what, and why.
+  // A proxy's reason is the purpose the student signed.
   route('GET', '/v1/platform/access-log', anyone, ({ actor, query }) => {
     const entries = audit.entries()
-      .filter((entry) => entry.event?.type === 'access.cross_subject' && entry.event.entityRefs?.some((ref) => ref.type === 'person' && ref.id === actor.id))
-      .map((entry) => ({ at: entry.event.at, byActorId: entry.event.actor.id, workUnitId: entry.event.payload?.workUnitId, mode: entry.event.payload?.mode, reason: entry.event.payload?.reason }))
+      .filter((entry) => ['access.cross_subject', 'access.proxy'].includes(entry.event?.type) && entry.event.entityRefs?.some((ref) => ref.type === 'person' && ref.id === actor.id))
+      .map((entry) => {
+        const { payload = {} } = entry.event
+        const shown = { at: entry.event.at, byActorId: entry.event.actor.id, workUnitId: payload.workUnitId, mode: payload.mode, reason: payload.reason }
+        return entry.event.type === 'access.proxy'
+          ? { ...shown, reason: authorizations.purposeOf(payload.authorizationId), via: 'proxy', authorizationId: payload.authorizationId }
+          : shown
+      })
     return respond(200, { accesses: entries.slice(-intParam(query.limit, 100, MAX_PAGE)) })
   })
+
+  // authorizations: the student signs one for a parent, guardian or sponsor; the proxy can see what they were given
+  route('GET', '/v1/platform/authorizations', anyone, ({ actor }) => respond(200, {
+    given: authorizations.listGiven(actor.id), received: authorizations.listReceived(actor.id), coverable: authorizations.coverable(),
+  }))
+  // The student is always the signed-in actor; a body cannot name another student, and a proxy cannot sign for anyone.
+  route('POST', '/v1/platform/authorizations', requireRole('student'), ({ actor, body }) => respond(201, { authorization: authorizations.create(actor.id, body) }), { writes: true })
+  route('POST', '/v1/platform/authorizations/:id/withdraw', requireRole('student'), ({ actor, params }) => respond(200, { authorization: authorizations.withdraw(params.id, actor.id) }), { writes: true })
 
   route('GET', '/v1/platform/work-units', anyone, () => respond(200, {
     workUnits: workUnits.map((unit) => {
@@ -541,6 +573,7 @@ export const createPlatformApi = ({
     if (error instanceof ProposalError) return failure(PROPOSAL_STATUS[error.code] || 409, error.code, error.message, error.details)
     if (error instanceof PolicyWorkflowError) return failure(POLICY_STATUS[error.code] || 409, error.code, error.message)
     if (error instanceof ConsentError) return failure(400, error.code, error.message)
+    if (error instanceof AuthorizationError) return failure(error.status, error.code, error.message)
     if (error instanceof StateError) return failure(error.status, error.code, error.message, error.details)
     if (error instanceof ImportError) return failure(IMPORT_STATUS[error.code] || 409, error.code, error.message, error.details)
     onError(error, requestId)
@@ -548,7 +581,7 @@ export const createPlatformApi = ({
   }
 
   const api = {
-    audit, events, consent, policies, proposals, imports, state,
+    audit, events, consent, authorizations, policies, proposals, imports, state,
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */
     consentFor: (subjectId) => consent.scopesFor(subjectId),
 
