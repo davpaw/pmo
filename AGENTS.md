@@ -39,3 +39,25 @@ Add, re-scope or reorder steps on a `plan/<slug>` branch. Every open step needs 
 | `npm run pmo -- agent setup` | Save the key for the Ask the PMO Agent window to `.env.local` (also `agent status`, `agent prompt`) |
 | `npm run pmo -- changes sync` | Read Jira feedback that a product owner approved into the local inbox (also `list`, `show <KEY>`, `handoff <KEY> --step <id>`) |
 | `npm run serve:feedback` | Start the gateway that files circled-screen feedback in Jira (setup in `.env.example`) |
+
+## Jira feedback workflow (HEDFB)
+
+`packages/pmo/data/jira.json` is the specification; `npm run pmo:validate` checks it against the names the code uses. Building the workflow on the Jira site is part of setup: `packages/setup-orchestrator` (`src/feedback-workflow.js`, `src/feedback-adapter.js`) lists it, asks the Jira admin to confirm it, and does not treat the connection as configured until they do. A test fails if it differs from `jira.json`. Change the workflow in both, in one step.
+
+| Transition | From | To | Moved by |
+| --- | --- | --- | --- |
+| Create | (start) | New | gateway |
+| Start triage | New | Triage | product owner |
+| Ask reviewer | Triage | Needs Info | product owner |
+| Reviewer replied | Needs Info | Triage | product owner |
+| Approve | Triage | Approved for Build | product owner |
+| Decline | New, Triage, Needs Info, Approved for Build | Declined | product owner |
+| Hand off | Approved for Build | In Delivery | PMO automation |
+| Withdraw approval | Approved for Build | Triage | product owner |
+| Complete | In Delivery | Done | PMO automation or product owner |
+| Reopen | Done, Declined | Triage | product owner |
+
+- New issues start in New. There is no To Do status.
+- Approve needs the approval checklist and an approver who is not the reporter. Decline needs a comment giving the reason. Withdraw approval is blocked once the issue has the `pmo-handed-off` label.
+- The PMO moves an issue only by Hand off (`pmo changes handoff`), which looks the transition up by its target status, so Approved for Build must lead to In Delivery. In Delivery must never lead back to Approved for Build.
+- Nothing in Jira changes the repository; an approved change reaches `main` only through a plan step and a reviewed pull request.

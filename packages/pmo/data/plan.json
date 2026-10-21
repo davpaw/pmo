@@ -988,7 +988,10 @@
             },
             {
               "id": "6.2.11", "title": "Make the Jira feedback workflow part of setup", "summary": "Setting up the Jira connection also means building the HEDFB workflow on the site, and setup-orchestrator owns configuration (G-031). Put the workflow in the feedback adapter: the statuses and transitions to build, an admin confirmation before the connection counts as configured, and a pointer in AGENTS.md.",
-              "status": "roadmap", "modules": ["setup-orchestrator"], "dependsOn": ["6.2.10"],
+              "status": "complete", "modules": ["setup-orchestrator"], "dependsOn": ["6.2.10"],
+              "evidence": ["packages/setup-orchestrator/src/feedback-workflow.js", "packages/setup-orchestrator/src/feedback-adapter.js", "packages/setup-orchestrator/src/integration-adapters.test.js", "AGENTS.md"],
+              "completedAt": "2026-10-21",
+              "notes": "The feedback adapter asks the Jira admin to confirm the workflow, refuses to validate or install without it, and reports the workflow in its install resources. A test compares it with jira.json. AGENTS.md points at setup-orchestrator.",
               "scope": { "docs": ["AGENTS.md"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Setup records and checks configuration only; nothing is sent to Jira. The workflow is repeated in jira.json, so a test reads that file to catch drift." },
