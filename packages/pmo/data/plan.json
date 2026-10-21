@@ -399,7 +399,10 @@
             },
             {
               "id": "3.4.3", "title": "Offline sign-in: stub identity provider and authorization-code flow", "summary": "Token verification exists; browser sign-in does not. Build provider-agnostic sign-in (authorization code with PKCE) and a local stub identity provider (discovery, keys, authorize, token) so it is built and tested without a customer tenant.",
-              "status": "roadmap", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"],
+              "status": "complete", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"],
+              "evidence": ["packages/platform-server/src/stub-idp.js", "packages/platform-server/src/sign-in.js", "packages/platform-server/src/sign-in-setup.js", "packages/platform-server/src/sign-in.test.js", "packages/setup-orchestrator/src/sign-in-adapter.js", "packages/setup-orchestrator/src/sign-in-adapter.test.js", "packages/customer-onboarding/src/plan.js", "scripts/serve-platform.mjs"],
+              "completedAt": "2026-10-21",
+              "notes": "Authorization code with PKCE, server-side session in a __Host- HttpOnly Secure SameSite=Lax cookie; roles only from the role map; stub provider only on loopback with PLATFORM_OIDC_STUB and refused in production. Sessions are in memory, so single instance. Live verification against a real provider not run.",
               "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "New sign-in settings are recorded in setup and in the onboarding plan in the same change (G-031). The start script builds the platform API, so sign-in is wired there." },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Authentication and session handling; redirect, state, nonce and replay mistakes grant access." },

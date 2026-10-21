@@ -135,7 +135,7 @@ export const buildOnboardingPlan = (input = {}) => {
   add(
     step('identity.idp', 'identity', "Connect the college's sign-in", 'customer', [60, 120, 480], {
       attention: 60, dependsOn: ['deploy.clone'], tool: 'platform-server', support: 'ready',
-      how: 'the college registers the platform as an OpenID Connect application and lists which of its groups map to which roles; set PLATFORM_OIDC_ISSUER, _AUDIENCE, _JWKS_URI and _ROLE_MAP_FILE. Development tokens then stop working.',
+      how: 'the college registers the platform as an OpenID Connect application (authorization code with PKCE; the return address is <platform address>/v1/platform/auth/callback) and lists which of its groups map to which roles; set PLATFORM_OIDC_ISSUER, _AUDIENCE, _JWKS_URI and _ROLE_MAP_FILE, then PLATFORM_OIDC_CLIENT_ID, PLATFORM_OIDC_REDIRECT_URI and PLATFORM_SESSION_SECRET (and PLATFORM_OIDC_CLIENT_SECRET if the college issued one) from vault references recorded in setup; rotation: a new client secret is created at the provider and the old one revoked there, a new session secret signs everyone out once. PLATFORM_OIDC_STUB is for a developer machine only and is refused in production. Development tokens then stop working.',
     }),
     step('identity.roles', 'identity', 'Assign staff to roles', 'human', [30, 60, 120], { attention: 40, dependsOn: ['identity.idp', 'deploy.platform'], tool: 'platform-server', support: 'manual', how: 'PLATFORM_ROLES and the role-to-workspace access table (auth.js)' }),
     step('identity.policy', 'identity', 'Review and publish the starting policies', 'human', [60, 120, 240], {

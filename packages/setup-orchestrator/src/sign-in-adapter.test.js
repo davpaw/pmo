@@ -1,0 +1,104 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+import {
+  SIGN_IN_CALLBACK_PATH, SIGN_IN_ENV_PROMPTS, SIGN_IN_LOCAL_ONLY_ENV_KEYS, SIGN_IN_ROTATION, signInSetupAdapter,
+} from './sign-in-adapter.js'
+import { getNextSetupPrompt } from './catalog-adapter.js'
+import { answerSetupPrompt, assessSetupReadiness, createSetupRun, installSetupModules, selectSetupModule, setModuleConfiguration } from './setup-run.js'
+
+const AT = '2026-10-21T10:00:00Z'
+const ANSWERS = {
+  sign_in_client_id: 'highered-web',
+  sign_in_redirect_uri: `https://platform.northstar.edu${SIGN_IN_CALLBACK_PATH}`,
+  sign_in_client_secret_issued: 'yes',
+  sign_in_client_secret_reference: 'vault://northstar/sign-in/client-secret',
+  sign_in_session_secret_reference: 'vault://northstar/sign-in/session-secret',
+}
+const fresh = () => selectSetupModule(createSetupRun({ selectedModules: ['sign-in'], createdAt: AT }), { moduleId: 'sign-in' }).run
+const answer = (run, promptId, value) => {
+  const result = answerSetupPrompt(run, { promptId, value, at: AT })
+  assert.deepEqual(result.errors, [], promptId)
+  return result.run
+}
+const answered = (answers = ANSWERS) => Object.entries(answers).reduce((run, [promptId, value]) => answer(run, promptId, value), fresh())
+
+test('setup asks for the client, the return address, whether there is a client secret, and the session secret, in that order', () => {
+  let run = fresh()
+  const asked = []
+  for (let prompt = getNextSetupPrompt(run, [signInSetupAdapter]); prompt; prompt = getNextSetupPrompt(run, [signInSetupAdapter])) {
+    asked.push(prompt.id)
+    run = answer(run, prompt.id, ANSWERS[prompt.id])
+  }
+  assert.deepEqual(asked, ['sign_in_client_id', 'sign_in_redirect_uri', 'sign_in_client_secret_issued', 'sign_in_client_secret_reference', 'sign_in_session_secret_reference'])
+})
+
+test('a public client is never asked for a client secret', () => {
+  let run = fresh()
+  for (const id of ['sign_in_client_id', 'sign_in_redirect_uri']) run = answer(run, id, ANSWERS[id])
+  run = answer(run, 'sign_in_client_secret_issued', 'no')
+  assert.deepEqual(signInSetupAdapter.getPrompts(run).map((prompt) => prompt.id), ['sign_in_session_secret_reference'])
+  run = answer(run, 'sign_in_session_secret_reference', ANSWERS.sign_in_session_secret_reference)
+  run = setModuleConfiguration(run, { moduleId: 'sign-in', config: signInSetupAdapter.buildConfig(run), at: AT }).run
+  assert.deepEqual(signInSetupAdapter.validate(run), [])
+  const { resources } = signInSetupAdapter.install(run)
+  assert.deepEqual(Object.keys(resources.credentialReferences), ['PLATFORM_SESSION_SECRET'])
+  assert.deepEqual(resources.envKeys, ['PLATFORM_OIDC_CLIENT_ID', 'PLATFORM_OIDC_REDIRECT_URI', 'PLATFORM_SESSION_SECRET'])
+})
+
+test('installing records references and a rotation note for each credential, and names every setting', () => {
+  let run = setModuleConfiguration(answered(), { moduleId: 'sign-in', config: signInSetupAdapter.buildConfig(answered()), at: AT }).run
+  run = assessSetupReadiness(run, { adapters: [signInSetupAdapter], at: AT }).run
+  const installed = installSetupModules(run, { adapters: [signInSetupAdapter], at: AT })
+  assert.deepEqual(installed.errors, [])
+  const { resources } = installed.run.moduleInstallations['sign-in']
+  assert.equal(resources.connectionState, 'configured_not_activated')
+  assert.deepEqual(resources.credentialReferences, {
+    PLATFORM_SESSION_SECRET: 'vault://northstar/sign-in/session-secret',
+    PLATFORM_OIDC_CLIENT_SECRET: 'vault://northstar/sign-in/client-secret',
+  })
+  assert.deepEqual(resources.rotationGuide, SIGN_IN_ROTATION)
+  assert.deepEqual([...resources.envKeys].sort(), Object.keys(SIGN_IN_ENV_PROMPTS).sort())
+  assert.deepEqual(resources.localOnlyEnvKeys, ['PLATFORM_OIDC_STUB'])
+  assert.equal(JSON.stringify(installed.run).includes('session-secret-value'), false)
+})
+
+test('a raw secret is refused and never echoed', () => {
+  const raw = 'f3a9c1d5e7b24680a1b2c3d4e5f60718293a4b5c6d7e8f90'
+  for (const promptId of ['sign_in_client_secret_reference', 'sign_in_session_secret_reference']) {
+    const result = answerSetupPrompt(fresh(), { promptId, value: raw, at: AT })
+    assert.equal(result.run, null, promptId)
+    assert.equal(JSON.stringify(result).includes(raw), false, 'the refusal does not repeat the value')
+  }
+  assert.equal(answerSetupPrompt(fresh(), { promptId: 'sign_in_session_secret_reference', value: 'my-session-secret', at: AT }).run, null, 'not a vault reference')
+})
+
+test('the return address must be the platform callback over https', () => {
+  const bad = ['http://platform.northstar.edu/v1/platform/auth/callback', 'https://platform.northstar.edu/', 'https://platform.northstar.edu/v1/platform/auth/callback?x=1',
+    'https://user:pw@platform.northstar.edu/v1/platform/auth/callback', 'https://platform.northstar.edu/v1/platform/auth/callback#f', 'platform.northstar.edu']
+  for (const uri of bad) {
+    const run = answered({ ...ANSWERS, sign_in_redirect_uri: uri })
+    assert.match(signInSetupAdapter.validate(run).join(' '), /Return address/, uri)
+  }
+  assert.deepEqual(signInSetupAdapter.validate(answered()), [])
+  assert.match(signInSetupAdapter.validate(answered({ ...ANSWERS, sign_in_client_id: 'has space' })).join(' '), /Client id/)
+})
+
+test('replacing the session secret asks for the old one to be retired before the connection is ready', () => {
+  let run = answered()
+  run = answer(run, 'sign_in_session_secret_reference', 'vault://northstar/sign-in/session-secret-2')
+  assert.equal(signInSetupAdapter.getPrompts(run)[0].id, 'sign_in_session_secret_reference_revoked')
+  assert.match(signInSetupAdapter.validate(run).join(' '), /previous session signing secret must be revoked/)
+  run = answer(run, 'sign_in_session_secret_reference_revoked', 'yes')
+  assert.deepEqual(signInSetupAdapter.validate(run), [])
+})
+
+test('detection reports key names only, and warns when the local stand-in provider is on', () => {
+  const quiet = signInSetupAdapter.detect({ env: { PLATFORM_OIDC_CLIENT_ID: 'x', PLATFORM_SESSION_SECRET: 'never-reported' } })
+  assert.deepEqual(quiet.detections, { signInEnvKeysPresent: ['PLATFORM_OIDC_CLIENT_ID', 'PLATFORM_SESSION_SECRET'], signInStubOn: false })
+  assert.equal(JSON.stringify(quiet).includes('never-reported'), false)
+  assert.deepEqual(quiet.suggestions, [])
+  const stub = signInSetupAdapter.detect({ env: { [SIGN_IN_LOCAL_ONLY_ENV_KEYS[0]]: 'true' } })
+  assert.equal(stub.detections.signInStubOn, true)
+  assert.match(stub.suggestions[0], /developer machine only/)
+})

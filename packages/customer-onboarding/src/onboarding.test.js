@@ -20,6 +20,16 @@ test('the default plan is consistent: every dependency exists, and the phases ru
   }
 })
 
+test('the sign-in step names every sign-in setting, how a credential is replaced, and that the stand-in provider is local only', () => {
+  const how = buildOnboardingPlan({}).steps.find((item) => item.id === 'identity.idp').how
+  for (const name of ['PLATFORM_OIDC_ISSUER', 'PLATFORM_OIDC_CLIENT_ID', 'PLATFORM_OIDC_REDIRECT_URI', 'PLATFORM_OIDC_CLIENT_SECRET', 'PLATFORM_SESSION_SECRET', 'PLATFORM_OIDC_STUB']) {
+    assert.ok(how.includes(name), name)
+  }
+  assert.match(how, /rotation/)
+  assert.match(how, /refused in production/)
+  assert.doesNotMatch(how, KEY_LIKE)
+})
+
 test('the totals and critical path add up', () => {
   const plan = buildOnboardingPlan({})
   const { elapsed, workingDays, attention, gates } = plan.totals

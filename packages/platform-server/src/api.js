@@ -93,6 +93,10 @@ export const createPlatformApi = ({
   readHandlers = {},
   /** Reaches the configured AI models for speech and text. Without one, requests are read by the built-in rules. */
   modelGateway = createModelGateway({ config: resolveModelConfig({}) }),
+  /** Browser sign-in with the college's provider (sign-in.js). Without one there are no sign-in routes. */
+  signIn = null,
+  /** The local stand-in provider (stub-idp.js); its authorize and key routes are mounted only when given. */
+  stubIdentityProvider = null,
   /** Server-side source of facts for policy checks (may be async). Request bodies are never a source of facts. */
   factsProvider = () => ({}),
   /** Signs each audit entry (see audit-signer.js). Without one the chain is tamper-evident only against accidents. */
@@ -212,6 +216,46 @@ export const createPlatformApi = ({
   const route = (method, path, authorize, handler, options = {}) => routes.push({ method, matcher: compile(path), authorize, handler, ...options })
 
   route('GET', '/v1/platform/health', null, () => respond(200, { status: storage.failed() || !ledgerIntact ? 'degraded' : 'ok' }), { public: true })
+
+  // ---- sign-in ----------------------------------------------------------------
+  // Neither a token nor a code is ever put in a response body, a log line or the ledger; the ledger records
+  // who signed in and, for a refusal, only the name of the check that failed.
+  if (signIn) {
+    const redirect = (location, cookies = []) => respond(302, undefined, { 'content-type': 'text/plain; charset=utf-8', location, ...(cookies.length ? { 'set-cookie': cookies } : {}) })
+    const system = { kind: 'system', id: 'platform' }
+    route('GET', '/v1/platform/auth/login', null, ({ query }) => {
+      const { location, cookies } = signIn.begin({ returnTo: query?.returnTo, loginHint: query?.login_hint })
+      return redirect(location, cookies)
+    }, { public: true })
+    route('GET', '/v1/platform/auth/callback', null, async ({ query, headers, ip }) => {
+      if (storage.failed() || !ledgerIntact) return failure(503, 'STORAGE_UNAVAILABLE', 'Sign-in is paused because the record store or audit ledger is not available.')
+      const result = await signIn.complete({ query: isPlain(query) ? query : {}, headers })
+      if (!result.ok) {
+        // Refusals are recorded, but one address cannot fill the ledger with them.
+        if (overLimit(failedAuth, ip, limits.failedAuthLimit, limits.windowMs)) return failure(429, 'RATE_LIMITED', 'Too many failed attempts.', undefined, { 'retry-after': '60' })
+        audit.append({ event: createEvent({ type: 'platform.sign_in_refused', entityRefs: [{ type: 'platform', id: 'sign-in' }], actor: system, at: now(), payload: { reason: result.reason } }) })
+        return failure(401, 'SIGN_IN_REFUSED', 'Sign-in could not be completed. Start again from the sign-in page.', undefined, { 'set-cookie': result.cookies })
+      }
+      auditEvent('platform.sign_in', result.actor, [{ type: 'person', id: result.actor.id }], { roles: result.actor.roles })
+      return redirect(result.returnTo, result.cookies)
+    }, { public: true })
+    route('GET', '/v1/platform/auth/session', anyone, ({ actor }) => respond(200, { actor: { id: actor.id, roles: actor.roles }, scopes: scopesForRoles(actor.roles) }))
+    route('POST', '/v1/platform/auth/logout', anyone, ({ actor, headers }) => {
+      const { cookies } = signIn.end(headers)
+      auditEvent('platform.sign_out', actor, [{ type: 'person', id: actor.id }], {})
+      return respond(200, { signedOut: true }, { 'set-cookie': cookies })
+    })
+  }
+  if (stubIdentityProvider) {
+    // The token endpoint is reached in memory by the platform itself (stubIdentityProvider.fetch), never over HTTP.
+    const prefix = '/v1/platform/stub-idp'
+    const fromProvider = (result) => (result.status === 302
+      ? respond(302, undefined, { 'content-type': 'text/plain; charset=utf-8', location: result.headers.location })
+      : respond(result.status, result.body, result.headers))
+    route('GET', `${prefix}/authorize`, null, ({ query }) => fromProvider(stubIdentityProvider.authorize(isPlain(query) ? query : {})), { public: true })
+    route('GET', `${prefix}/.well-known/openid-configuration`, null, () => respond(200, stubIdentityProvider.discovery()), { public: true })
+    route('GET', `${prefix}/jwks`, null, () => respond(200, stubIdentityProvider.jwks()), { public: true })
+  }
 
   // After a transient write failure: confirm every directory is writable, save what memory holds, and resume.
   // A ledger that fails verification is not cleared by this.
@@ -523,7 +567,7 @@ export const createPlatformApi = ({
         const { candidate, params } = matched
 
         if (overLimit(buckets, ip, limits.limit, limits.windowMs)) return out(failure(429, 'RATE_LIMITED', 'Too many requests.', undefined, { 'retry-after': '60' }))
-        if (candidate.public) return out(await candidate.handler({}))
+        if (candidate.public) return out(await candidate.handler({ query: isPlain(query) ? query : {}, headers, ip }))
 
         const actor = authenticator.authenticate(headers)
         if (!actor) {
@@ -541,7 +585,7 @@ export const createPlatformApi = ({
         if (candidate.writes && !isPlain(body)) return out(failure(400, 'BODY_INVALID', 'Send a JSON object.'))
 
         const channel = INTERFACE_CHANNELS.includes(headers['x-channel']) ? headers['x-channel'] : 'web'
-        const response = await candidate.handler({ actor, params, query: isPlain(query) ? query : {}, body: isPlain(body) ? body : {}, channel })
+        const response = await candidate.handler({ actor, params, query: isPlain(query) ? query : {}, body: isPlain(body) ? body : {}, channel, headers })
         if (candidate.proposals) persistProposals()
         // A change that could not be written to the ledger or store must not look successful.
         if (candidate.writes && storage.failed()) return out(failure(503, 'STORAGE_UNAVAILABLE', 'The change could not be recorded; do not assume it took effect.'))

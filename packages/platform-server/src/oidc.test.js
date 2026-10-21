@@ -122,6 +122,25 @@ test('private parameters and weak or encryption keys in a published key set are 
   assert.equal(auth.authenticate(bearer(makeToken({ kid: 'enc', key: other.privateKey }))), null)
 })
 
+test('an audience list accepts a token meant for any one of them, and none other', () => {
+  const auth = make({ audience: [AUDIENCE, 'browser-client'] })
+  assert.equal(auth.authenticate(bearer(makeToken())).id, 'u-1001')
+  assert.equal(auth.authenticate(bearer(makeToken({ claims: claimsFor({ aud: 'browser-client' }) }))).id, 'u-1001')
+  assert.equal(auth.authenticate(bearer(makeToken({ claims: claimsFor({ aud: 'someone-else' }) }))), null)
+  assert.throws(() => make({ audience: [AUDIENCE, ''] }), OidcConfigError)
+  assert.throws(() => make({ audience: [] }), OidcConfigError)
+})
+
+test('a sign-in nonce, when asked for, must match exactly; a token without one is refused', () => {
+  const auth = make()
+  const withNonce = makeToken({ claims: claimsFor({ nonce: 'n-1' }) })
+  assert.equal(auth.inspect(bearer(withNonce), { nonce: 'n-1' }).ok, true)
+  assert.equal(auth.inspect(bearer(withNonce), { nonce: 'n-2' }).reason, 'nonce')
+  assert.equal(auth.inspect(bearer(makeToken()), { nonce: 'n-1' }).reason, 'nonce')
+  assert.equal(auth.inspect(bearer(withNonce), { nonce: 7 }).reason, 'nonce')
+  assert.equal(auth.inspect(bearer(withNonce)).ok, true, 'a bearer request carries no nonce to check')
+})
+
 test('combined authenticators let the first match decide', () => {
   const dev = issueToken({ id: 'dev-1', roles: ['auditor'], expiresAt: null })
   const combined = combineAuthenticators(make(), createTokenAuthenticator({ entries: [dev.entry] }))
