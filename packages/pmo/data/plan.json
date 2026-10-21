@@ -290,7 +290,10 @@
           "steps": [
             {
               "id": "3.2.1", "title": "Registry status that reflects what is served", "summary": "Every unit says api.status planned although the server mounts all 126 paths. Add a served status per unit and a report listing units with no read handler.",
-              "status": "incomplete", "modules": ["platform-server"],
+              "status": "complete", "modules": ["platform-server"],
+              "evidence": ["packages/platform-server/src/coverage.js", "packages/platform-server/src/coverage.test.js", "scripts/validate-gw-mcp-work-units.mjs", "src/contracts/gw-mcp-work-units.js"],
+              "completedAt": "2026-10-21",
+              "notes": "api.status is now mounted for every unit; the server reports served per unit through /v1/platform/work-units. validate:gw-mcp-work-units lists the 13 read units with no handler. Registry version 2026-10-21.work-units.v2.",
               "scope": { "contracts": ["src/contracts/gw-mcp-work-units.js", "src/contracts/gw-mcp-work-units.test.js"], "extra": ["scripts/validate-gw-mcp-work-units.mjs"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Contract field addition; validator and tests change together." },
