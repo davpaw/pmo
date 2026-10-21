@@ -8,6 +8,7 @@ import { createEvent, validateEvent } from '../../../src/contracts/event.js'
 import { createIntent } from '../../../src/contracts/intent.js'
 import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, hasRole, scopesForRoles } from './auth.js'
 import { ConsentError, createConsentStore } from './consent-store.js'
+import { unitServedStatus } from './coverage.js'
 import { PolicyWorkflowError, createPolicyRegistry } from './policy-lifecycle.js'
 import { retentionReport } from './retention.js'
 import { ImportError, createImportStore } from './data-import.js'
@@ -231,10 +232,13 @@ export const createPlatformApi = ({
   })
 
   route('GET', '/v1/platform/work-units', anyone, () => respond(200, {
-    workUnits: workUnits.map((unit) => ({
-      id: unit.id, workspaceId: unit.workspaceId, label: unit.label, effect: unit.effect, method: unit.api.method, path: unit.api.path,
-      implemented: unit.effect === 'propose' || typeof (readHandlers[unit.id]?.run || readHandlers[unit.id]) === 'function',
-    })),
+    workUnits: workUnits.map((unit) => {
+      const status = unitServedStatus(unit, { readHandlers })
+      return {
+        id: unit.id, workspaceId: unit.workspaceId, label: unit.label, effect: unit.effect, method: unit.api.method, path: unit.api.path,
+        status, implemented: status === 'served',
+      }
+    }),
   }))
 
   // Speech or text to the service it is for. The platform builds the list of services (the ones this person's role can reach);

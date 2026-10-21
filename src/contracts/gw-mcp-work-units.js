@@ -86,6 +86,16 @@ export const GW_MCP_EXCLUDED_PACKAGES = Object.freeze([
   { packageName: '@highered/pilot-student', classification: 'composition', reason: 'Student role surface; child modules own actions.' },
 ])
 
+/**
+ * What the platform does with a unit's API path. The registry records only what is true of every unit (the server
+ * mounts the path); whether a handler answers it is known to the running server, which reports `served` through
+ * GET /v1/platform/work-units and the work-unit coverage report.
+ *   planned  the path is a contract only; no route is mounted
+ *   mounted  the route is mounted; a read with no handler answers 501, a proposal with no owning agent answers 500
+ *   served   a read handler, or the proposal gate with an owning agent, answers the route
+ */
+export const GW_MCP_API_STATUSES = Object.freeze(['planned', 'mounted', 'served'])
+
 const byModuleId = new Map(GW_MCP_DOMAIN_MODULES.map((item) => [item.id, item]))
 const work = (moduleId, key, effect, label, examples) => {
   const module = byModuleId.get(moduleId)
@@ -99,7 +109,7 @@ const work = (moduleId, key, effect, label, examples) => {
     effect,
     examples: Object.freeze(examples),
     api: Object.freeze({
-      status: 'planned',
+      status: 'mounted',
       method: effect === 'read' ? 'GET' : 'POST',
       path: resourcePath,
       proposalPath: effect === 'read' ? null : `${resourcePath}/proposals`,
@@ -262,7 +272,7 @@ const units = [
 
 export const GW_MCP_WORK_UNIT_REGISTRY = Object.freeze(units)
 export const GW_MCP_DOMAIN_PACKAGE_NAMES = Object.freeze(GW_MCP_DOMAIN_MODULES.map((module) => module.packageName).filter(Boolean))
-export const GW_MCP_WORK_UNIT_REGISTRY_VERSION = '2026-09-23.work-units.v1'
+export const GW_MCP_WORK_UNIT_REGISTRY_VERSION = '2026-10-21.work-units.v2'
 
 /** Verify completeness whenever modules/workspaces or packages are added. */
 export const validateGatewayMcpWorkUnits = ({ modules = GW_MCP_DOMAIN_MODULES, workUnits = GW_MCP_WORK_UNIT_REGISTRY, packageNames = [] } = {}) => {
@@ -279,6 +289,7 @@ export const validateGatewayMcpWorkUnits = ({ modules = GW_MCP_DOMAIN_MODULES, w
     if (!['read', 'propose', 'write'].includes(unit.effect)) errors.push(`work unit ${unit.id} has an invalid effect`)
     if (!Array.isArray(unit.examples) || !unit.examples.length) errors.push(`work unit ${unit.id} needs at least one user example`)
     if (!text(unit.api?.path).startsWith('/v1/') || !text(unit.api?.method)) errors.push(`work unit ${unit.id} needs an API mapping`)
+    if (!GW_MCP_API_STATUSES.includes(unit.api?.status)) errors.push(`work unit ${unit.id} has an invalid api.status: ${unit.api?.status}`)
     ids.add(unit.id); paths.add(unit.api?.path)
   }
   for (const packageName of unique(packageNames)) if (!classifiedPackages.has(packageName)) errors.push(`workspace package ${packageName} is not classified as a domain, composition, or utility package`)

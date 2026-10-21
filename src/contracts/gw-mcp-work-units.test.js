@@ -1,10 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  GW_MCP_API_STATUSES,
   GW_MCP_DOMAIN_MODULES,
   GW_MCP_DOMAIN_PACKAGE_NAMES,
   GW_MCP_EXCLUDED_PACKAGES,
   GW_MCP_WORK_UNIT_REGISTRY,
+  GW_MCP_WORK_UNIT_REGISTRY_VERSION,
   validateGatewayMcpWorkUnits,
 } from './gw-mcp-work-units.js'
 import { GW_MCP_SERVICE_REGISTRY } from './gw-mcp.js'
@@ -14,6 +16,14 @@ test('every domain module has governed, API-mapped work units and every workspac
   assert.deepEqual(validateGatewayMcpWorkUnits({ packageNames }), [])
   assert.equal(new Set(GW_MCP_WORK_UNIT_REGISTRY.map((unit) => unit.moduleId)).size, GW_MCP_DOMAIN_MODULES.length)
   assert.ok(GW_MCP_WORK_UNIT_REGISTRY.every((unit) => GW_MCP_SERVICE_REGISTRY.some((service) => service.id === unit.id && service.path === unit.api.path)))
+})
+
+test('every unit declares a known api.status, and the mounted routes are no longer called planned', () => {
+  assert.deepEqual([...GW_MCP_API_STATUSES], ['planned', 'mounted', 'served'])
+  assert.ok(GW_MCP_WORK_UNIT_REGISTRY.every((unit) => unit.api.status === 'mounted'))
+  assert.equal(GW_MCP_WORK_UNIT_REGISTRY_VERSION, '2026-10-21.work-units.v2')
+  const broken = GW_MCP_WORK_UNIT_REGISTRY.map((unit, index) => (index === 0 ? { ...unit, api: { ...unit.api, status: 'live' } } : unit))
+  assert.deepEqual(validateGatewayMcpWorkUnits({ workUnits: broken }), [`work unit ${broken[0].id} has an invalid api.status: live`])
 })
 
 test('Dorms captures resident work including RA, laundry, visitors, maintenance, and package storage', () => {

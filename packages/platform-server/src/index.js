@@ -8,6 +8,7 @@ export { ImportError, MAX_ROWS_PER_BATCH, createImportStore } from './data-impor
 export { OidcConfigError, combineAuthenticators, createOidcAuthenticator } from './oidc.js'
 export { checkOidc } from './oidc-check.js'
 export { liveReadHandlers } from './live-handlers.js'
+export { unitServedStatus, workUnitCoverage } from './coverage.js'
 export { MIN_AUDIT_KEY_LENGTH, createAuditSigner } from './audit-signer.js'
 export { DEFAULT_FACT_SOURCES, createServerFactsProvider } from './server-facts.js'
 export {
