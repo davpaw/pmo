@@ -723,7 +723,7 @@
             },
             {
               "id": "6.1.8", "title": "Record the setup-orchestrator and PMO-update rules in the agent instructions", "summary": "Guardrails G-031 and G-032 need to be in what an agent reads: AGENTS.md, the highered-pmo agent and the PMO Agent charter. New configuration goes through setup-orchestrator, and every agent updates the PMO when a task ends.",
-              "status": "incomplete", "modules": ["pmo"],
+              "status": "complete", "evidence": ["AGENTS.md", ".github/agents/highered-pmo.agent.md", "packages/pmo/src/agent/instructions.js", "packages/pmo/src/agent/agent.test.js"], "completedAt": "2026-10-20", "modules": ["pmo"],
               "scope": { "docs": ["AGENTS.md", ".github/agents/highered-pmo.agent.md"] },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Instruction text only; a test keeps the PMO Agent charter and AGENTS.md from drifting." },

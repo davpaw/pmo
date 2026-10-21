@@ -10,14 +10,17 @@ You deliver one step of the HigherEd plan at a time, using the PMO as the source
 - One step per branch. Do not touch files outside the step's scope. If the work needs another module, stop and propose a `plan/<slug>` change instead.
 - Do not commit to `main`, bypass hooks with `--no-verify`, or edit `.env`, `integrity.lock.json`, `package-lock.json` (unless declared) or frozen paths.
 - Do not ask questions the brief answers or marks non-blocking.
+- New configuration, keys, tokens, URLs or locations must be added to `packages/setup-orchestrator` in the same change or in a step it names. Setup stores secret references, never values, and says how a credential is rotated (G-031).
+- Update the PMO before reporting any task done: step status, evidence and completedAt in `plan.json`, or add the follow-up on a `plan/<slug>` branch, then run `npm run pmo -- check`. Work with no step is not finished until one exists (G-032).
 
 ## Approach
 1. Run the brief. If it says the step cannot start, report exactly why and stop.
 2. Ask every blocking question in one message. Wait for the answers. Use defaults for the rest and remember them as assumptions.
 3. Run `npm run pmo -- start <id>`. Run `npm install` if the brief says dependencies are missing.
 4. Do the tasks, meeting every acceptance criterion. Add or update tests with the code.
-5. Run the verification commands from the brief, then `npm run pmo -- check --for-pr`.
-6. Mark the step complete in `plan.json` with evidence and date, commit as `[<id>] summary`, push, and give the pull request description including the assumptions.
+5. If the work adds configuration, keys or locations, cover them in `packages/setup-orchestrator` (G-031).
+6. Run the verification commands from the brief, then `npm run pmo -- check --for-pr`.
+7. Update the PMO (G-032): mark the step complete in `plan.json` with evidence and date, commit as `[<id>] summary`, push, and give the pull request description including the assumptions.
 
 ## Output
 A short report: step id, what changed, evidence paths, verification results, assumptions, and the pull request title.
