@@ -1,6 +1,8 @@
 import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
 
 export * from './review.js'
+export * from './records.js'
+export * from './handlers.js'
 
 export const WORKSPACE_ID = 'compliance'
 
@@ -28,7 +30,10 @@ export const compliancePackage = Object.freeze({
   scope: 'institution',
   title: 'Compliance',
   summary: 'obligations, attestations and overdue follow-up.',
-  policies: ['Read-only over the synthetic dataset; projections omit what a role is not entitled to see.'],
+  policies: [
+    'Reads are read-only over the synthetic dataset; projections omit what a role is not entitled to see.',
+    'Consent, disclosures, incidents, retention holds and evidence exports change only as the executor of an approved proposal, and every disclosure is audited.',
+  ],
 })
 
 export default compliancePackage

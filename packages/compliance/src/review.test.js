@@ -46,11 +46,12 @@ test('every finding names a plan step, and each step exists in the plan', () => 
   }
 })
 
-test('the steps that carry findings are open or in progress, and a step lists the findings it resolves', () => {
+test('the steps that carry findings are open, in progress, or complete with evidence, and a step lists the findings it resolves', () => {
   const plan = planSteps()
   for (const step of stepsCarryingFindings()) {
-    const status = plan.get(step).status
-    assert.ok(['roadmap', 'incomplete'].includes(status), `${step} is ${status}`)
+    const { status, evidence = [] } = plan.get(step)
+    assert.ok(['roadmap', 'incomplete', 'complete'].includes(status), `${step} is ${status}`)
+    if (status === 'complete') assert.ok(evidence.length > 0, `${step} is complete without evidence`)
   }
   assert.deepEqual(findingsForStep('3.5.3').map((item) => item.id), ['F-03', 'F-06', 'F-07', 'F-23'])
 })

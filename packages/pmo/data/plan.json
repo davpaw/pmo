@@ -439,7 +439,10 @@
             },
             {
               "id": "3.5.2", "title": "Compliance work-unit handlers", "summary": "packages/compliance has a manifest and no behaviour. Implement the handlers behind its work units: consent checks, disclosure log and retention holds.",
-              "status": "roadmap", "modules": ["compliance"], "dependsOn": ["3.5.1"],
+              "status": "complete", "modules": ["compliance"], "dependsOn": ["3.5.1"],
+              "evidence": ["packages/compliance/src/handlers.js", "packages/compliance/src/handlers.test.js", "packages/compliance/src/records.js", "packages/compliance/src/records.test.js"],
+              "completedAt": "2026-10-21",
+              "notes": "Reads for policy and obligation (completion totals for admin and auditor only). Consent, incident and evidence-export run only through createComplianceExecutor, which refuses unless the proposal is approved, policy-cleared and has an approver. Consent grant and withdraw go through an injected consent store; a disclosure writes a log entry (FERPA 99.32 shape) and an audit event; holds and incidents are kept in the record with free text out of events. Holds sit under the incident unit (place_hold, release_hold) because no work unit names them. Not yet wired into scripts/serve-platform.mjs or the platform storage; that wiring is outside this step's scope.",
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Disclosure decisions must be auditable and propose-only." },
               "value": { "score": 4, "why": "Moves compliance from documents to enforced policy inputs." },
