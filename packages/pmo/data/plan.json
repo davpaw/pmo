@@ -376,13 +376,13 @@
           "summary": "From dev tokens to a production identity provider.",
           "steps": [
             {
-              "id": "3.4.1", "title": "Connect a production OIDC provider with a role map", "summary": "Point the server at the institution's identity provider; map provider groups to platform roles; verify with check:oidc.",
-              "status": "roadmap", "kind": "external", "modules": ["platform-server"],
+              "id": "3.4.1", "title": "Connect a production OIDC provider with a role map", "summary": "Point the server at the institution's identity provider; map provider groups to platform roles; verify with check:oidc. Token verification, the role map and the preflight exist and are tested; what remains is the live tenant.",
+              "status": "roadmap", "kind": "external", "modules": ["platform-server"], "dependsOn": ["3.4.3"],
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Role mapping mistakes grant access; test each group." },
               "value": { "score": 5, "why": "No real approver can sign in until this exists." },
               "externalDeps": ["Institution OIDC tenant"],
-              "env": { "keys": ["HIGHERED_OIDC_ISSUER", "HIGHERED_OIDC_AUDIENCE"], "required": ["HIGHERED_OIDC_ISSUER", "HIGHERED_OIDC_AUDIENCE"], "services": ["platform-server"] },
+              "env": { "keys": ["PLATFORM_OIDC_ISSUER", "PLATFORM_OIDC_AUDIENCE", "PLATFORM_OIDC_JWKS_URI", "PLATFORM_OIDC_ROLE_MAP_FILE"], "required": ["PLATFORM_OIDC_ISSUER", "PLATFORM_OIDC_AUDIENCE", "PLATFORM_OIDC_JWKS_URI", "PLATFORM_OIDC_ROLE_MAP_FILE"], "services": ["platform-server"] },
               "tags": ["backend", "privacy"],
               "questions": [{ "id": "oidc-tenant", "ask": "Which identity provider and tenant will be used?", "why": "Issuer, audience and group claim names depend on it.", "blocking": true }],
               "verify": ["npm run check:oidc"],
@@ -396,6 +396,23 @@
               "value": { "score": 4, "why": "Removes the easiest way to impersonate any user." },
               "tags": ["backend", "privacy"],
               "acceptance": ["With the production flag set, dev tokens return 401", "Local mode still allows them", "Test covers both"]
+            },
+            {
+              "id": "3.4.3", "title": "Offline sign-in: stub identity provider and authorization-code flow", "summary": "Token verification exists; browser sign-in does not. Build provider-agnostic sign-in (authorization code with PKCE) and a local stub identity provider (discovery, keys, authorize, token) so it is built and tested without a customer tenant.",
+              "status": "roadmap", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"],
+              "scope": { "crossModuleReason": "New sign-in settings are recorded in setup and in the onboarding plan in the same change (G-031)." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Authentication and session handling; redirect, state, nonce and replay mistakes grant access." },
+              "value": { "score": 5, "why": "Lets sign-in be built and proven before the customer's provider is known, and unblocks the compliance review." },
+              "env": { "keys": ["PLATFORM_OIDC_CLIENT_ID", "PLATFORM_OIDC_CLIENT_SECRET", "PLATFORM_OIDC_REDIRECT_URI", "PLATFORM_SESSION_SECRET"], "required": [], "services": ["platform-server"] },
+              "tags": ["backend", "privacy"],
+              "tasks": ["Build the stub provider for tests and local runs: discovery, key set, authorize and token endpoints, signed tokens with configurable groups", "Add the authorization-code flow with PKCE on the server: login redirect, callback, logout; verify the returned token with the existing authenticator", "Keep the provider's groups-to-roles map as the only source of roles", "Record the new settings in setup-orchestrator and the onboarding plan, as secret references with a rotation note"],
+              "questions": [
+                { "id": "session-holder", "ask": "Should the platform keep the session itself, or hand the browser the provider's token?", "why": "Sets where a token lives and how sign-out works.", "default": "The platform keeps a server-side session in an HttpOnly, Secure, SameSite cookie; the browser never holds the provider's token.", "blocking": false },
+                { "id": "issuer-count", "ask": "One provider per deployment, or several?", "why": "Several providers need an issuer chosen per request.", "default": "One provider per deployment, as the onboarding plan assumes.", "blocking": false }
+              ],
+              "acceptance": ["The login redirect carries state, a nonce and an S256 code challenge", "A callback with a wrong state, a replayed code or a wrong nonce is refused", "The returned token passes the same checks as a bearer token, and roles come only from the role map", "No token or code appears in a URL, a log line or an audit event", "The stub provider is never the configured issuer unless a local flag is set, and a test shows it", "Setup and the onboarding plan name every new setting"],
+              "verify": ["npm --workspace @highered/platform-server test"]
             }
           ]
         },
@@ -406,7 +423,7 @@
           "steps": [
             {
               "id": "3.5.1", "title": "FERPA and HIPAA review of the platform", "summary": "Run the compliance reviewer over protected-record segregation, retention and disclosure paths; record findings as plan steps or policies.",
-              "status": "roadmap", "kind": "decision", "modules": ["compliance"], "dependsOn": ["3.4.1"],
+              "status": "roadmap", "kind": "decision", "modules": ["compliance"], "dependsOn": ["3.4.3"],
               "scope": { "docs": ["docs/AI-NATIVE-ALIGNMENT-PLAN.md"] },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Findings can reshape scope." },
