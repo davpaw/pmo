@@ -759,7 +759,7 @@
             },
             {
               "id": "6.1.11", "title": "PMO briefing tests that do not depend on plan progress", "summary": "The test 'a blocked step reports why it cannot start' in packages/pmo/src/briefing.test.js reads the live plan and expects 3.2.3 to wait on 3.2.1. It fails as soon as 3.2.1 is complete. Build the blocked case from a copy of the plan so the test holds whatever the plan says.",
-              "status": "roadmap", "modules": ["pmo"],
+              "status": "complete", "completedAt": "2026-10-21", "evidence": ["packages/pmo/src/briefing.test.js"], "modules": ["pmo"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Test change only. Merge before step 3.2.1, whose completion turns the current test red." },
               "value": { "score": 4, "why": "Keeps npm test green as steps complete, so a finished step does not fail an unrelated check." },
