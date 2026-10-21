@@ -5,6 +5,7 @@ import {
   AI_ROUTER_RESPONSE_SCHEMA,
 } from './contracts/ai-router.js'
 import { buildSampleStudentAIRouterPayload } from './integrations/ai-router-client.js'
+import { PORTAL_ACCESS_POLICIES, evaluatePortalAction, policyExplanations, roleProfilesAt } from '@highered/policy-engine'
 
 export const portalThemes = [
   { value: 'midnight', label: 'Midnight' },
@@ -15,48 +16,8 @@ export const portalThemes = [
   { value: 'custom', label: 'Custom theme' },
 ]
 
-export const roleProfiles = {
-  guest: {
-    label: 'Guest',
-    description: 'Public visitor with limited navigation',
-    color: 'slate',
-  },
-  recruit: {
-    label: 'Recruit',
-    description: 'Prospective student exploring admissions',
-    color: 'cyan',
-  },
-  enrollee: {
-    label: 'Enrollee',
-    description: 'Pre-enrollment applicant with onboarding access',
-    color: 'indigo',
-  },
-  'student-full': {
-    label: 'Full-time Student',
-    description: 'Academic access with full scheduling rights',
-    color: 'emerald',
-  },
-  'student-part': {
-    label: 'Part-time Student',
-    description: 'Flexible learning access and reduced load status',
-    color: 'amber',
-  },
-  staff: {
-    label: 'Staff',
-    description: 'Institution operations and service access',
-    color: 'violet',
-  },
-  educator: {
-    label: 'Educator',
-    description: 'Faculty and instructional access',
-    color: 'rose',
-  },
-  'institution-admin': {
-    label: 'Institution Admin',
-    description: 'Institution-wide system administration',
-    color: 'teal',
-  },
-}
+// Role profiles are policy data in @highered/policy-engine; the portal reads the profiles in force.
+export const roleProfiles = roleProfilesAt()
 
 export const sampleUsers = [
   {
@@ -1600,7 +1561,7 @@ export const peopleWorkspaceModel = {
   ],
   controlPoints: [
     'Role assignments should inherit from organization topology where possible instead of hard-coding exceptions',
-    'People may hold multiple roles, but conflicts must be surfaced before unsafe actions are allowed',
+    ...policyExplanations(PORTAL_ACCESS_POLICIES, { ids: ['portal.sod.role-conflict'] }),
     'Identity, access, and reporting relationships should stay traceable through organizational change',
     'Administrative access changes should propagate safely to downstream systems through integrations',
   ],
@@ -2452,7 +2413,7 @@ export const registrationWorkspaceModel = {
     },
   ],
   approvalGuardrails: [
-    'Delegated approvals should respect role-based limits so advisors cannot grant registrar-only or safety-sensitive exceptions',
+    ...policyExplanations(PORTAL_ACCESS_POLICIES, { ids: ['portal.sod.delegated-approval-limits'] }),
     'Every override should capture rationale, approver identity, student acknowledgement when required, and any expiration or term scope',
     'Calendar publication should wait for the actual approved schedule action, not the mere existence of an open override request',
     'If an override is revoked later, the system should unwind the schedule, notify the student, and cancel or patch calendar events consistently',
@@ -4797,13 +4758,27 @@ export const projectTree = [
   },
 ]
 
-export const securityPolicies = [
-  'User access is derived from active role set and current academic status.',
-  'A staff member with a concurrent student role cannot self-approve or edit their own grade record.',
-  'Part-time and full-time study state alters course, advising, and support menu visibility.',
-  'Role changes and status transitions automatically recalculate the menu structure at login.',
-  'High-trust institutional tools are separated from student-facing actions by domain guard rails.',
-]
+// Generated from the access and separation-of-duties policies the decision point evaluates.
+export const securityPolicies = policyExplanations(PORTAL_ACCESS_POLICIES, {
+  ids: [
+    'portal.access.role-derived',
+    'portal.sod.no-self-grade-edit',
+    'portal.access.study-state-menu',
+    'portal.access.recalculated-on-change',
+    'portal.guardrail.high-trust-separation',
+  ],
+})
+
+/** What the decision point says when a staff member who is also a student edits their own grade. */
+const selfGradeEdit = evaluatePortalAction({
+  workUnitId: 'highered.records.record-correction',
+  actor: { id: 'dual-role', roles: ['staff', 'student-part'] },
+  subject: { id: 'dual-role', roles: ['student-part'] },
+  studyLoad: 'Part-time',
+})
+export const segregationCheck = selfGradeEdit.denials.some((item) => item.policyId === 'portal.sod.no-self-grade-edit')
+  ? 'Self-grade override blocked'
+  : 'Self-grade override not blocked'
 
 export const projectRoadmap = [
   {

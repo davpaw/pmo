@@ -26,7 +26,10 @@
             { "id": "1.2.1", "title": "Policy engine and SAP migration", "summary": "JSON-condition evaluator with allow, deny, require-approval, require-consent and recommend-only effects.", "status": "complete", "modules": ["policy-engine"], "evidence": ["packages/policy-engine/src/evaluate.js", "src/contracts/policy.js"] },
             {
               "id": "1.2.2", "title": "Move separation-of-duties prose and role profiles into policy data", "summary": "src/portal-data.js still holds separation-of-duties rules and role profiles as prose and constants. Express them as policies the decision point evaluates.",
-              "status": "incomplete", "modules": ["policy-engine", "root-app"],
+              "status": "complete", "modules": ["policy-engine", "root-app"],
+              "evidence": ["packages/policy-engine/src/role-policies.js", "packages/policy-engine/src/role-policies.test.js", "src/portal-data.test.js"],
+              "completedAt": "2026-10-20",
+              "notes": "Role profiles and eight portal access and separation-of-duties policies now live in packages/policy-engine/src/role-policies.js; portal-data.js derives roleProfiles, securityPolicies, the delegated-approval and role-conflict lines and the segregation check from them. Prose that is not a rule (menu wording, workspace summaries) was left alone.",
               "scope": { "crossModuleReason": "The rules live in root src/portal-data.js and must be read from the policy engine; both sides change together.", "contracts": ["src/contracts/academic-policies.js", "src/contracts/policy.js"] },
               "effort": { "size": "M", "notes": "Mechanical move plus a regression run of the existing role checks." },
               "risk": { "level": "medium", "notes": "Role checks gate approvals; a mistranslation silently widens access." },

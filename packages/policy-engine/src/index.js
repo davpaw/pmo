@@ -6,6 +6,16 @@ export {
   isPolicyActive,
   policyAppliesToStep,
 } from './evaluate.js'
+export {
+  INSTITUTION_ROLES,
+  PORTAL_ACCESS_POLICIES,
+  ROLE_PROFILES,
+  STUDENT_SIDE_ROLES,
+  deriveAccessFacts,
+  evaluatePortalAction,
+  policyExplanations,
+  roleProfilesAt,
+} from './role-policies.js'
 
 export const policyEnginePackage = {
   name: '@highered/policy-engine',

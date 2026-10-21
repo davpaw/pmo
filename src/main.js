@@ -133,6 +133,7 @@ import {
   advisingModel,
   architectureContractModel,
   securityPolicies,
+  segregationCheck,
   lifecycleWorkflowModel,
   studentDomainModel,
   studentHealthWorkspaceModel,
@@ -11658,7 +11659,7 @@ const renderOverview = () => {
           </div>
           <div>
             <dt>Segregation check</dt>
-            <dd>Self-grade override blocked</dd>
+            <dd>${segregationCheck}</dd>
           </div>
         </dl>
       </div>
