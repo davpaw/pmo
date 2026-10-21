@@ -4,6 +4,7 @@
  * references, never values; a deployment reads the values from its secret store into the env keys below.
  */
 import { checkCredentialReference, revocationFindings, revocationPrompts, rotationSummary } from './credential-references.js'
+import { FEEDBACK_WORKFLOW, FEEDBACK_WORKFLOW_PROMPT_ID } from './feedback-workflow.js'
 
 /** Each environment key of the feedback gateway and the prompt that sets it. */
 export const FEEDBACK_ENV_PROMPTS = Object.freeze({
@@ -54,6 +55,13 @@ export const feedbackSetupAdapter = {
       ...ask('JIRA_API_TOKEN', 'What vault reference holds the Jira API token?', 'vault://institution/jira/feedback-api-token'),
       ...ask('FEEDBACK_ORIGINS', 'Which page origins may send feedback? (comma separated)', 'https://demo.example.edu'),
       ...ask('FEEDBACK_TOKENS', 'What vault reference holds the reviewer tokens?', 'vault://institution/feedback/reviewer-tokens'),
+      ...(answers[FEEDBACK_WORKFLOW_PROMPT_ID] === undefined ? [{
+        id: FEEDBACK_WORKFLOW_PROMPT_ID,
+        label: `Is the ${answers[FEEDBACK_ENV_PROMPTS.JIRA_FEEDBACK_PROJECT] || 'feedback'} project workflow built as listed (new issues start in New; Hand off moves Approved for Build to In Delivery)?`,
+        kind: 'choice',
+        required: true,
+        options: [{ value: 'yes', label: 'Yes, the workflow matches' }, { value: 'no', label: 'Not yet' }],
+      }] : []),
       ...revocationPrompts(run, CREDENTIALS),
     ]
   },
@@ -67,6 +75,7 @@ export const feedbackSetupAdapter = {
       jiraTokenReference: answers[FEEDBACK_ENV_PROMPTS.JIRA_API_TOKEN] || '',
       gatewayOrigins: parseOrigins(answers[FEEDBACK_ENV_PROMPTS.FEEDBACK_ORIGINS]),
       reviewerTokensReference: answers[FEEDBACK_ENV_PROMPTS.FEEDBACK_TOKENS] || '',
+      workflowConfirmed: answers[FEEDBACK_WORKFLOW_PROMPT_ID] === 'yes',
     }
   },
   install(run) {
@@ -81,6 +90,8 @@ export const feedbackSetupAdapter = {
         issueType: config.issueType,
         serviceAccount: config.serviceAccount,
         gatewayOrigins: config.gatewayOrigins,
+        workflow: FEEDBACK_WORKFLOW,
+        workflowConfirmed: true,
         credentialReferences: { JIRA_API_TOKEN: config.jiraTokenReference, FEEDBACK_TOKENS: config.reviewerTokensReference },
         rotation: rotationSummary(run, CREDENTIALS),
         envKeys: Object.keys(FEEDBACK_ENV_PROMPTS),
@@ -98,6 +109,7 @@ export const feedbackSetupAdapter = {
     if (checkCredentialReference(config.reviewerTokensReference)) findings.push('Reviewer tokens must be a vault reference')
     if (!config.gatewayOrigins?.length) findings.push('At least one page origin is required')
     else if (!config.gatewayOrigins.every(isPageOrigin)) findings.push('Page origins must be https origins (http only for localhost) with no path or wildcard')
+    if (!config.workflowConfirmed) findings.push('The Jira workflow must be built as listed (New, Triage, Needs Info, Approved for Build, In Delivery, Done, Declined) and confirmed')
     return [...findings, ...revocationFindings(run, CREDENTIALS)]
   },
 }

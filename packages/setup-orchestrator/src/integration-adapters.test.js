@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 import { feedbackSetupAdapter, FEEDBACK_ENV_PROMPTS } from './feedback-adapter.js'
+import { FEEDBACK_WORKFLOW, FEEDBACK_WORKFLOW_PROMPT_ID } from './feedback-workflow.js'
 import { pmoAgentSetupAdapter, PMO_AGENT_ENV_PROMPTS } from './pmo-agent-adapter.js'
 import { checkCredentialReference, isCredentialPromptId, looksLikeRawSecret } from './credential-references.js'
 import { getNextSetupPrompt } from './catalog-adapter.js'
@@ -22,6 +23,7 @@ const FEEDBACK_ANSWERS = {
   feedback_jira_token_reference: 'vault://northstar/jira/feedback-api-token',
   feedback_gateway_origins: 'https://demo.northstar.edu, http://localhost:5173',
   feedback_reviewer_tokens_reference: 'vault://northstar/feedback/reviewer-tokens',
+  feedback_jira_workflow_confirmed: 'yes',
 }
 const PMO_AGENT_ANSWERS = {
   pmo_agent_base_url: 'https://api.openai.com/v1',
@@ -51,7 +53,7 @@ test('a run configures the Jira connection and the PMO Agent with references onl
     asked.push(prompt.id)
     run = answerSetupPrompt(run, { promptId: prompt.id, value: { ...FEEDBACK_ANSWERS, ...PMO_AGENT_ANSWERS }[prompt.id], at: AT }).run
   }
-  assert.deepEqual(asked, [...Object.values(FEEDBACK_ENV_PROMPTS), ...Object.values(PMO_AGENT_ENV_PROMPTS)])
+  assert.deepEqual(asked, [...Object.values(FEEDBACK_ENV_PROMPTS), FEEDBACK_WORKFLOW_PROMPT_ID, ...Object.values(PMO_AGENT_ENV_PROMPTS)])
   run = setModuleConfiguration(run, { moduleId: 'feedback', config: feedbackSetupAdapter.buildConfig(run), at: AT }).run
   run = setModuleConfiguration(run, { moduleId: 'pmo-agent', config: pmoAgentSetupAdapter.buildConfig(run), at: AT }).run
   const assessment = assessSetupReadiness(run, { adapters, at: AT })
@@ -60,6 +62,8 @@ test('a run configures the Jira connection and the PMO Agent with references onl
   assert.deepEqual(installation.errors, [])
   const { feedback, 'pmo-agent': agent } = installation.run.moduleInstallations
   assert.equal(feedback.resources.credentialReferences.JIRA_API_TOKEN, 'vault://northstar/jira/feedback-api-token')
+  assert.equal(feedback.resources.workflowConfirmed, true)
+  assert.equal(feedback.resources.workflow.initialStatus, 'New')
   assert.deepEqual(feedback.resources.gatewayOrigins, ['https://demo.northstar.edu', 'http://localhost:5173'])
   assert.equal(agent.resources.credentialReferences.PMO_AGENT_API_KEY, 'vault://northstar/pmo-agent/api-key')
   assert.equal(agent.resources.connectionState, 'configured_not_activated')
@@ -76,6 +80,33 @@ test('each environment key of the step maps to an adapter prompt', () => {
   assert.deepEqual(Object.keys(mapped).sort(), [...STEP_ENV].sort())
   const example = readFileSync(new URL('../../../.env.example', import.meta.url), 'utf8')
   for (const key of Object.keys(mapped)) assert.match(example, new RegExp(`^${key}=`, 'm'), `${key} is documented in .env.example`)
+})
+
+test('the Jira connection is not configured until the admin confirms the workflow was built', () => {
+  const { [FEEDBACK_WORKFLOW_PROMPT_ID]: _confirmed, ...withoutConfirmation } = FEEDBACK_ANSWERS
+  let run = configured('feedback', feedbackSetupAdapter, withoutConfirmation)
+  assert.deepEqual(feedbackSetupAdapter.getPrompts(run).map((prompt) => prompt.id), [FEEDBACK_WORKFLOW_PROMPT_ID])
+  assert.match(feedbackSetupAdapter.validate(run).join(' '), /workflow must be built/)
+  assert.ok(feedbackSetupAdapter.install(run).errors)
+
+  run = answerSetupPrompt(run, { promptId: FEEDBACK_WORKFLOW_PROMPT_ID, value: 'no', at: AT }).run
+  run = setModuleConfiguration(run, { moduleId: 'feedback', config: feedbackSetupAdapter.buildConfig(run), at: AT }).run
+  assert.match(feedbackSetupAdapter.validate(run).join(' '), /workflow must be built/)
+
+  run = answerSetupPrompt(run, { promptId: FEEDBACK_WORKFLOW_PROMPT_ID, value: 'yes', at: AT }).run
+  run = setModuleConfiguration(run, { moduleId: 'feedback', config: feedbackSetupAdapter.buildConfig(run), at: AT }).run
+  assert.deepEqual(feedbackSetupAdapter.validate(run), [])
+})
+
+test('the workflow setup lists is the one in the PMO Jira specification', () => {
+  const spec = JSON.parse(readFileSync(new URL('../../pmo/data/jira.json', import.meta.url), 'utf8'))
+  const project = spec.projects.find((entry) => entry.key === 'HEDFB')
+  assert.equal(FEEDBACK_WORKFLOW.initialStatus, project.initialStatus)
+  assert.deepEqual(FEEDBACK_WORKFLOW.statuses, project.statuses.map((status) => status.name))
+  assert.deepEqual(JSON.parse(JSON.stringify(FEEDBACK_WORKFLOW.transitions)), project.transitions)
+  const handOff = FEEDBACK_WORKFLOW.transitions.find((transition) => transition.name === 'Hand off')
+  assert.deepEqual([handOff.from, handOff.to], [['Approved for Build'], 'In Delivery'])
+  assert.equal(FEEDBACK_WORKFLOW.transitions.some((transition) => transition.from.includes('In Delivery') && transition.to === 'Approved for Build'), false)
 })
 
 test('a raw token or key is refused and never appears in the run state or its audit events', () => {
