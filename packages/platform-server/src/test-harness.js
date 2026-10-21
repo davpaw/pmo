@@ -26,6 +26,8 @@ export const TEST_POLICIES = Object.freeze([
 export const ACTORS = [
   { id: 'student-1', roles: ['student'] },
   { id: 'student-2', roles: ['student'] },
+  { id: 'proxy-1', roles: ['proxy'] },
+  { id: 'proxy-2', roles: ['proxy'] },
   { id: 'advisor-1', roles: ['advisor'] },
   { id: 'registrar-1', roles: ['registrar'] },
   { id: 'admin-1', roles: ['institution-admin'] },
