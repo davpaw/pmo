@@ -913,7 +913,7 @@
             {
               "id": "6.2.4", "title": "Connect to the real Jira site and run the loop once", "summary": "Create HEDFB and HED, the Feedback issue type, the workflow and the service account on the real site, then file a note from a screen, approve it, sync it, plan it and hand it off.",
               "status": "incomplete", "kind": "external", "modules": ["feedback"], "dependsOn": ["6.2.2", "6.2.3"],
-              "notes": "Parked. The first acceptance item is verified on the real site (KAN-10). The rest waits for Jira workflow transitions into the new statuses (Project settings > Workflow); a reporter also cannot approve their own note.",
+              "notes": "Parked. The first acceptance item is verified on the real site (KAN-10). The rest waits for the Jira workflow to be rebuilt to the transitions listed in jira.json (HEDFB: Approve from Triage to Approved for Build; Hand off from Approved for Build to In Delivery); the site's current workflow runs Approve from In Delivery. A reporter also cannot approve their own note.",
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "Field names, the new search endpoint and workflow transition names are only verified against a stub until this runs." },
               "value": { "score": 5, "why": "Nothing in 6.2 is proven until a real issue makes the round trip." },
@@ -972,6 +972,16 @@
               "tags": ["ui"],
               "tasks": ["Start the step, then cherry-pick 7b83a9c from wip/feedback-overlay-stacking with a [6.2.9] subject", "Add a test that the overlay z-index is above the pilot shell layers"],
               "acceptance": ["The overlay and button render above pilot components", "The button text meets contrast on its background", "A test asserts the stacking value"]
+            },
+            {
+              "id": "6.2.10", "title": "Define the intake workflow transitions and check them", "summary": "The Jira workflow on the real site has Approve running from In Delivery to Approved for Build and no move from Approved for Build to In Delivery, so approval cannot start and the PMO hand-off finds no transition. jira.json now lists the HEDFB transitions; make the validator check them so the file and the PMO cannot drift apart.",
+              "status": "roadmap", "modules": ["pmo"], "dependsOn": ["6.2.3"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Validation of a data file only; the Jira site itself is changed by hand in 6.2.4." },
+              "value": { "score": 4, "why": "Unblocks 6.2.4: the workflow to build in Jira is written down and checked." },
+              "tags": ["jira"],
+              "tasks": ["Validate initialStatus and transitions in validateJira", "Require Approved for Build to In Delivery, forbid In Delivery back to Approved for Build, and require every status to be reachable from New", "Add tests for the reversed workflow"],
+              "acceptance": ["npm run pmo:validate fails if a HEDFB transition names an unknown status", "It fails if the PMO hand-off transition is missing or if In Delivery can return to Approved for Build", "It fails if a status cannot be reached from New"]
             }
           ]
         }
