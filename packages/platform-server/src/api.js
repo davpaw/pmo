@@ -7,6 +7,8 @@ import { getAgentForWorkUnit } from '../../../src/contracts/agent.js'
 import { createEvent, validateEvent } from '../../../src/contracts/event.js'
 import { createIntent } from '../../../src/contracts/intent.js'
 import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, hasRole, scopesForRoles } from './auth.js'
+import { crossSubjectAccess, viewersOf } from './access-scope.js'
+import { AssignmentError, createAssignmentStore } from './assignment-store.js'
 import { AuthorizationError, createAuthorizationStore } from './authorization-store.js'
 import { ConsentError, createConsentStore } from './consent-store.js'
 import { unitServedStatus } from './coverage.js'
@@ -29,8 +31,8 @@ const AUDIT_KEY = 'audit-v1'
 const EVENTS_KEY = 'events-v1'
 const MAX_PAGE = 500
 const RESERVED_EVENT_PREFIXES = ['proposal.', 'policy.', 'consent.', 'access.', 'platform.', 'import.', 'state.']
-/** Workspaces whose proposals only the person, the named staff, and the approvers on the task may see; admin and auditor roles do not bypass this. */
-const RESTRICTED_WORKSPACES = Object.freeze({ 'student-health': ['health-staff'] })
+/** Workspaces whose proposals only the person, the named staff (see access-scope.js), and the approvers on the task may see;
+ *  admin and auditor roles do not bypass this: they see counts. */
 const MAX_TRACKED_KEYS = 10_000
 const ACCESS_REASON_MIN = 10
 
@@ -126,6 +128,14 @@ export const createPlatformApi = ({
   const consent = createConsentStore({ storage: storage.records, audit, now })
   const authorizations = createAuthorizationStore({ storage: storage.records, audit, now, workUnits })
   const imports = createImportStore({ storage: storage.records, audit, now })
+  // A student's program comes from the published student data, so a program assignment follows a change of program.
+  let programIndex = { version: null, byStudent: new Map() }
+  const programOf = (studentId) => {
+    const version = imports.datasetVersion('students')
+    if (programIndex.version !== version) programIndex = { version, byStudent: new Map(imports.datasetRows('students').map((row) => [row.student_id, row.program_code])) }
+    return programIndex.byStudent.get(studentId) ?? null
+  }
+  const assignments = createAssignmentStore({ storage: storage.records, audit, now, programOf })
   const state = createStateStore({ storage: storage.records, audit, now, allowHandoffDelete })
   const policies = createPolicyRegistry({ storage: storage.policy, audit, now, workUnits })
   policies.seed(seedPolicies)
@@ -170,10 +180,20 @@ export const createPlatformApi = ({
       auditEvent('access.denied', actor, [{ type: 'person', id: actor.id }], { workUnitId: unit.id, attemptedSubject: subject })
       return { response: failure(403, 'CROSS_SUBJECT_DENIED', 'You can only act on your own record.') }
     }
+    // Holding a staff role is not a legitimate educational interest: protected areas name their roles, and
+    // a caseload role reaches only the students assigned to it. The refusal is recorded against the caller.
+    const assigned = assignments.covers(actor.id, subject)
+    const access = crossSubjectAccess({ roles: actor.roles, workspaceId: unit.workspaceId, assigned: assigned.ok })
+    if (!access.allowed) {
+      auditEvent('access.denied', actor, [{ type: 'person', id: actor.id }], { workUnitId: unit.id, attemptedSubject: subject, via: 'staff', code: access.code })
+      return { response: failure(403, 'CROSS_SUBJECT_DENIED', access.code === 'NOT_ASSIGNED' ? 'This student is not assigned to you.' : 'Your role does not permit reading other people\'s records in this area.') }
+    }
     const why = text(reason, 500)
     if (why.length < ACCESS_REASON_MIN) return { response: failure(400, 'ACCESS_REASON_REQUIRED', `State why you need this person's record (at least ${ACCESS_REASON_MIN} characters) in accessReason.`) }
     // The record being touched is logged before it is touched, and the touch stops if the log cannot be written.
-    auditEvent('access.cross_subject', actor, [{ type: 'person', id: subject }], { workUnitId: unit.id, mode: unit.effect, reason: why })
+    auditEvent('access.cross_subject', actor, [{ type: 'person', id: subject }], {
+      workUnitId: unit.id, mode: unit.effect, reason: why, basis: access.basis, ...(access.basis === 'assignment' ? { assignmentId: assigned.assignmentId } : {}),
+    })
     if (storage.failed()) return { response: failure(503, 'STORAGE_UNAVAILABLE', 'Access is paused because the access could not be recorded.') }
     return { subject }
   }
@@ -190,21 +210,21 @@ export const createPlatformApi = ({
   const isSubjectOf = (actor, record) => record.intent.subject.id === actor.id
   const requesterOf = (record) => record.facts?.requestedBy?.id
   const isOnTask = (actor, record) => hasRole(actor, ...record.approvalTasks.flatMap((task) => [task.role, task.escalatedTo]).filter(Boolean))
-  const restrictedRolesFor = (record) => record.steps.flatMap((step) => {
-    const workspaceId = workUnits.find((unit) => unit.id === step.workUnitId)?.workspaceId
-    return RESTRICTED_WORKSPACES[workspaceId] || []
-  })
-  const touchesRestricted = (record) => record.steps.some((step) => RESTRICTED_WORKSPACES[workUnits.find((unit) => unit.id === step.workUnitId)?.workspaceId])
+  const workspaceOfStep = (step) => workUnits.find((unit) => unit.id === step.workUnitId)?.workspaceId
+  const restrictedRolesFor = (record) => record.steps.flatMap((step) => viewersOf(workspaceOfStep(step)) || [])
+  const protectedWorkspacesOf = (record) => [...new Set(record.steps.map(workspaceOfStep).filter((workspaceId) => viewersOf(workspaceId)))]
+  const touchesRestricted = (record) => protectedWorkspacesOf(record).length > 0
   const canSeeProposal = (actor, record) => {
     if (isSubjectOf(actor, record) || requesterOf(record) === actor.id || isOnTask(actor, record)) return true
-    // Health requests are not opened to the administrator or auditor by role alone.
+    // Requests in a protected workspace are not opened to the administrator or auditor by role alone.
     if (touchesRestricted(record)) return hasRole(actor, ...restrictedRolesFor(record))
     return hasRole(actor, PLATFORM_ROLES.ADMIN, PLATFORM_ROLES.AUDITOR)
   }
   // Admin and auditor see that a request exists and how it was decided, not the payload or the facts behind it.
   const canReadDetail = (actor, record) => isSubjectOf(actor, record) || requesterOf(record) === actor.id || isOnTask(actor, record)
+  // In a protected workspace the administrator does not decide; with no role named on the task, the workspace's own roles do.
   const canDecideProposal = (actor, record) => !isSubjectOf(actor, record) && requesterOf(record) !== actor.id
-    && hasRole(actor, ...taskRoles(record), ...(touchesRestricted(record) ? [] : [PLATFORM_ROLES.ADMIN]))
+    && hasRole(actor, ...taskRoles(record), ...(touchesRestricted(record) ? (taskRoles(record).length ? [] : restrictedRolesFor(record)) : [PLATFORM_ROLES.ADMIN]))
   const summarize = (record) => ({
     id: record.id, status: record.status, agentId: record.agentId, workUnitIds: record.steps.map((step) => step.workUnitId),
     subjectId: record.intent.subject.id, createdAt: record.createdAt, expiresAt: record.expiresAt, decision: decisionSummary(record),
@@ -306,6 +326,19 @@ export const createPlatformApi = ({
   // The student is always the signed-in actor; a body cannot name another student, and a proxy cannot sign for anyone.
   route('POST', '/v1/platform/authorizations', requireRole('student'), ({ actor, body }) => respond(201, { authorization: authorizations.create(actor.id, body) }), { writes: true })
   route('POST', '/v1/platform/authorizations/:id/withdraw', requireRole('student'), ({ actor, params }) => respond(200, { authorization: authorizations.withdraw(params.id, actor.id) }), { writes: true })
+
+  // assignments: which students a caseload role (advisor, coach, clinician) works with. The registrar or an administrator
+  // sets them, never for themselves; anyone can see their own.
+  const ASSIGNERS = ['registrar', PLATFORM_ROLES.ADMIN]
+  route('GET', '/v1/platform/assignments', anyone, ({ actor, query }) => {
+    const managing = hasRole(actor, ...ASSIGNERS)
+    const list = assignments.list({ staffId: managing ? text(query.staffId, 128) || undefined : actor.id })
+    return respond(200, { assignments: list.slice(-intParam(query.limit, 100, MAX_PAGE)), counts: assignments.counts() })
+  })
+  route('POST', '/v1/platform/assignments', requireRole(...ASSIGNERS), ({ actor, body }) => respond(201, {
+    assignments: assignments.assign({ actor, staffId: body.staffId, studentIds: body.studentIds, programCode: body.programCode, endsAt: body.endsAt }),
+  }), { writes: true })
+  route('POST', '/v1/platform/assignments/:id/end', requireRole(...ASSIGNERS), ({ actor, params }) => respond(200, { assignment: assignments.end(params.id, actor) }), { writes: true })
 
   route('GET', '/v1/platform/work-units', anyone, () => respond(200, {
     workUnits: workUnits.map((unit) => {
@@ -414,7 +447,15 @@ export const createPlatformApi = ({
   route('GET', '/v1/platform/proposals', anyone, ({ actor, query }) => {
     const status = text(query.status, 40) || undefined
     const visible = proposals.list({ status }).filter((record) => canSeeProposal(actor, record))
-    return respond(200, { proposals: visible.slice(-intParam(query.limit, 100, MAX_PAGE)).map(summarize) })
+    // An administrator or auditor is told how many requests in each protected workspace they cannot open, not whose.
+    const hidden = {}
+    if (hasRole(actor, PLATFORM_ROLES.ADMIN, PLATFORM_ROLES.AUDITOR)) {
+      for (const record of proposals.list({ status })) {
+        if (canSeeProposal(actor, record)) continue
+        for (const workspaceId of protectedWorkspacesOf(record)) hidden[workspaceId] = (hidden[workspaceId] || 0) + 1
+      }
+    }
+    return respond(200, { proposals: visible.slice(-intParam(query.limit, 100, MAX_PAGE)).map(summarize), ...(Object.keys(hidden).length ? { protectedCounts: hidden } : {}) })
   }, { proposals: true })
   route('GET', '/v1/platform/proposals/:id', anyone, ({ actor, params }) => {
     const found = proposalOr404(actor, params.id)
@@ -574,6 +615,7 @@ export const createPlatformApi = ({
     if (error instanceof PolicyWorkflowError) return failure(POLICY_STATUS[error.code] || 409, error.code, error.message)
     if (error instanceof ConsentError) return failure(400, error.code, error.message)
     if (error instanceof AuthorizationError) return failure(error.status, error.code, error.message)
+    if (error instanceof AssignmentError) return failure(error.status, error.code, error.message)
     if (error instanceof StateError) return failure(error.status, error.code, error.message, error.details)
     if (error instanceof ImportError) return failure(IMPORT_STATUS[error.code] || 409, error.code, error.message, error.details)
     onError(error, requestId)
@@ -581,7 +623,7 @@ export const createPlatformApi = ({
   }
 
   const api = {
-    audit, events, consent, authorizations, policies, proposals, imports, state,
+    audit, events, consent, authorizations, assignments, policies, proposals, imports, state,
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */
     consentFor: (subjectId) => consent.scopesFor(subjectId),
 

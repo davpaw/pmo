@@ -62,7 +62,21 @@ export const ACTORS = [
   { id: 'exec-1', roles: ['executive'] },
 ]
 
-export const createHarness = ({ dir = fs.mkdtempSync(path.join(os.tmpdir(), 'highered-platform-')), seedPolicies = TEST_POLICIES, apiOptions = {}, fsImpl = fs } = {}) => {
+/** The caseload roles work with these students unless a test says otherwise. */
+export const DEFAULT_ASSIGNMENTS = Object.freeze(['advisor-1', 'coach-1', 'health-1'].map((staffId) => Object.freeze({ staffId, studentIds: ['student-1', 'student-2', 'S1000001'] })))
+
+export const createHarness = ({
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'highered-platform-')), seedPolicies = TEST_POLICIES, apiOptions = {}, fsImpl = fs,
+  /** Who the caseload roles are assigned to: { staffId, studentIds }. Pass [] to start with none. */
+  assignments = DEFAULT_ASSIGNMENTS,
+} = {}) => {
+  if (assignments.length) {
+    fs.mkdirSync(path.join(dir, 'records'), { recursive: true })
+    const seeded = assignments.flatMap(({ staffId, studentIds }) => studentIds.map((studentId) => ({
+      staffId, kind: 'advisee', studentId, programCode: null, endsAt: null, assignedBy: 'registrar-seed', assignedAt: START, endedAt: null, endedBy: null,
+    }))).map((item, index) => ({ id: `asg-${String(index + 1).padStart(6, '0')}`, ...item }))
+    fs.writeFileSync(path.join(dir, 'records', 'assignments-v1.json'), JSON.stringify(seeded))
+  }
   const clock = { time: Date.parse(START) }
   const now = () => new Date(clock.time).toISOString()
   const issued = ACTORS.map((actor) => ({ actor, ...issueToken({ ...actor, expiresAt: null }) }))

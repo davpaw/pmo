@@ -96,7 +96,7 @@ export const WORKSPACE_ACCESS_BY_ROLE = Object.freeze({
   dean: ['programs', 'academics'],
   'catalog-manager': ['catalog', 'programs'],
   scheduler: ['schedule-optimizer', 'registration', 'catalog'],
-  'health-staff': ['student-health', 'support'],
+  'health-staff': ['student-health'],
   'housing-coordinator': ['dorms'],
   'dining-manager': ['food-plans'],
   'parking-manager': ['parking'],

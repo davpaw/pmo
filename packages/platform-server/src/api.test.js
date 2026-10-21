@@ -340,7 +340,7 @@ test('consent withdrawn after a request closes the request instead of letting it
   await h.call('student-1', 'PUT', '/v1/platform/consent', { body: { scopes: ['records-release'] } })
   const made = await h.call('student-1', 'POST', DISCLOSURE, { body: {} })
   assert.equal(made.status, 202)
-  const approver = ACTORS.find((actor) => actor.id === 'admin-1') // the default approval has no named role; the administrator decides it
+  const approver = ACTORS.find((actor) => actor.id === 'registrar-1') // no role is named on the default approval; records are protected, so the registrar decides it
   await h.call('student-1', 'PUT', '/v1/platform/consent', { body: { scopes: [] } })
   const approve = await h.call(approver.id, 'POST', `/v1/platform/proposals/${made.body.proposal.id}/approve`, { body: { rationale: 'Looks fine.' } })
   assert.equal(approve.status, 409)

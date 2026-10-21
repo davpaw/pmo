@@ -4,6 +4,8 @@ export { createPlatformServer } from './server.js'
 export { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, WORKSPACE_ACCESS_BY_ROLE, createTokenAuthenticator, hashToken, issueToken, scopesForRoles } from './auth.js'
 export { ConsentError, createConsentStore } from './consent-store.js'
 export { AuthorizationError, createAuthorizationStore } from './authorization-store.js'
+export { AssignmentError, createAssignmentStore } from './assignment-store.js'
+export { ASSIGNED_ROLES, PROTECTED_WORKSPACES, crossSubjectAccess, viewersOf } from './access-scope.js'
 export { MAX_STATE_VALUE_BYTES, STATE_KEY, StateError, createStateStore } from './state-store.js'
 export { ImportError, MAX_ROWS_PER_BATCH, createImportStore } from './data-import.js'
 export { OidcConfigError, combineAuthenticators, createOidcAuthenticator } from './oidc.js'
@@ -32,6 +34,7 @@ export const platformServerPackage = {
     identity: 'bearer-token-hash-actor-from-token',
     consent: 'server-held-self-service-never-from-request',
     proxyAccess: 'student-signed-authorization-read-only-checked-every-request-audited-in-student-access-log',
+    staffAccess: 'protected-workspaces-name-roles-caseload-roles-need-assignment-refusals-audited',
     policyChanges: 'draft-simulate-review-by-others-publish-no-backdating',
   },
 }
