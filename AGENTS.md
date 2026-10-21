@@ -8,7 +8,8 @@ The plan of record is `packages/pmo/data/plan.json`; the app that shows it is `n
 2. Ask the questions marked **blocking**, all in one message, and nothing else. Use each non-blocking question's default and list it as an assumption in the pull request.
 3. Run `npm run pmo -- start X.Y.Z`. It refuses to start if a prerequisite is incomplete, the tree is dirty, the step is already claimed by another branch, or Node is too old. It creates `step/X.Y.Z-<slug>` from an up-to-date `main` (add `--worktree` for a separate directory).
 4. Work inside the step's scope only. Commit as `[X.Y.Z] summary`.
-5. Finish: set the step to `complete` in `plan.json` with `evidence` (paths that exist) and `completedAt`, run `npm run pmo -- check --for-pr`, run the verification commands from the brief, push, and open a pull request using the checklist.
+5. Finish: set the step to `complete` in `plan.json` with `evidence` (paths that exist) and `completedAt`, run `npm run pmo -- check --for-pr`, run the verification commands from the brief, push, and open a pull request using the checklist. Do this before reporting the task done (G-032).
+6. Any task, with or without a step: update the PMO before you say it is done. Work that has no step is not finished until a step exists; add it on a `plan/<slug>` branch (G-032).
 
 ## Rules that are enforced
 
@@ -16,6 +17,8 @@ The plan of record is `packages/pmo/data/plan.json`; the app that shows it is `n
 - A step may change only the packages it lists, plus `plan.json` for its own step. Importing another package needs a declared dependency; relative imports may not leave the package (except `src/contracts/**`).
 - Frozen without a step that names them: `packages/pilot-ui/**`, `tokens.css`, `integrity.lock.json`, `.env`, `package-lock.json`.
 - Never commit directly to `main`. Hooks (`npm run pmo:hooks`) check locally and can be bypassed; the `pmo-guard` workflow is the check of record.
+- New functionality that needs configuration, keys, tokens, URLs or locations is added to `packages/setup-orchestrator` in the same change or in a step it names. Setup records secret references, never values, and says how a credential is rotated (G-031).
+- Every agent updates the PMO when a task ends: step status, `evidence` and `completedAt` in `plan.json`, or the follow-up added as a plan change, then `npm run pmo -- check` (G-032).
 - Foundational rules are in `packages/pmo/data/guardrails.json` (G-001 onward), each with its source document and how it is enforced.
 
 ## Changing the plan
