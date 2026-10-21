@@ -49,13 +49,16 @@
             { "id": "1.3.2", "title": "Hash-chained audit log", "summary": "Append-only audit log with verification, shared by every surface.", "status": "complete", "modules": ["demo-state"], "evidence": ["packages/demo-state/src/audit-log.js"] },
             {
               "id": "1.3.3", "title": "Revise a proposal in place instead of decline and redraft", "summary": "The proposal service has no revise, so approver 'modify' declines the original and drafts a new one. Add a versioned revise with the approver's change recorded.",
-              "status": "incomplete", "modules": ["proposals", "intent-experience"],
+              "status": "complete", "modules": ["proposals", "intent-experience"],
               "scope": { "crossModuleReason": "The approver desk is the only caller; it must adopt revise in the same step." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Changes the audit shape of proposals; policy re-check must run on every revision." },
               "value": { "score": 3, "why": "Removes a visible workaround in the approver flow and keeps one proposal id through review." },
               "tags": ["proposals"],
-              "acceptance": ["revise(proposalId, changes, actor) creates a new version on the same proposal id", "Policy is re-evaluated on every revision", "Audit shows each version and who changed it", "intent-experience modify uses revise"]
+              "acceptance": ["revise(proposalId, changes, actor) creates a new version on the same proposal id", "Policy is re-evaluated on every revision", "Audit shows each version and who changed it", "intent-experience modify uses revise"],
+              "evidence": ["packages/proposals/src/proposal-service.js", "packages/proposals/src/proposal-service.test.js", "packages/intent-experience/src/desk.js", "packages/intent-experience/src/desk.test.js"],
+              "completedAt": "2026-10-21",
+              "notes": "revise(id, { actor, rationale, steps, simulate }) keeps the proposal id, advances version, records each version and its author in versions, re-evaluates policy, resets approvals and approval tasks, and emits proposal.revised. Only a proposal awaiting approval can be revised; the lifecycle contract has no way back from approved."
             }
           ]
         },

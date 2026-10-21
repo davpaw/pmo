@@ -275,50 +275,138 @@ test('snapshot and restore carry proposals to a new service instance', () => {
   assert.equal(other.approvalQueue().length, 1)
 })
 
-test('revise replaces an open proposal: linked, re-checked, audited, with no approvals carried over', () => {
-  const { service, audit, toApproval } = setup()
+test('revise changes an awaiting proposal in place: same id, new version, policy re-checked, approvals reset, audited', () => {
+  const { service, audit, advance, toApproval } = setup()
   const first = toApproval([{ workUnitId: PAYMENT, payload: { amount: 60000 } }])
   assert.equal(first.status, 'awaiting_approval')
-
-  const { original, revised } = service.revise(first.id, { actor: advisor, rationale: 'Bring it under the limit.', steps: [{ workUnitId: PAYMENT, payload: { amount: 30000 } }] })
-  assert.equal(original.status, 'rejected')
-  assert.equal(original.replacedBy, revised.id)
-  assert.equal(revised.replaces, original.id)
-  assert.deepEqual(revised.approvals, [])
-  assert.equal(revised.steps[0].payload.amount, 30000)
-  assert.equal(revised.agentId, first.agentId)
-  assert.match(original.history.at(-1).detail, /^Revised: replaced by /)
-  assert.notEqual(revised.status, 'rejected')
-  assert.equal(revised.decision.requiredApprovals.some((item) => item.role === 'controller'), false, 'the smaller amount no longer needs the controller')
+  assert.equal(first.version, 1)
   assert.equal(first.decision.requiredApprovals.some((item) => item.role === 'controller'), true)
 
-  const types = audit.query({ proposalId: revised.id }).map((entry) => entry.event.type)
-  assert.ok(types.includes('proposal.revision_drafted'))
-  assert.equal(audit.query({ proposalId: original.id }).at(-1).event.payload.replacedBy, revised.id)
+  advance(3_600_000)
+  const revised = service.revise(first.id, { actor: advisor, rationale: 'Bring it under the limit.', steps: [{ workUnitId: PAYMENT, payload: { amount: 30000 } }] })
+  assert.equal(revised.id, first.id)
+  assert.equal(revised.version, 2)
+  assert.equal(revised.steps[0].payload.amount, 30000)
+  assert.equal(revised.decision.requiredApprovals.some((item) => item.role === 'controller'), false, 'the smaller amount no longer needs the controller')
+  assert.equal(service.list().length, 1, 'no second proposal is created')
+  assert.equal(service.get(first.id).version, 2)
+
+  assert.deepEqual(revised.versions.map((item) => [item.version, item.actor.kind, item.actor.id]), [[1, 'agent', first.agentId], [2, 'person', 'adv-1']])
+  assert.equal(revised.versions[0].steps[0].payload.amount, 60000, 'the earlier version is kept')
+  assert.equal(revised.versions[1].rationale, 'Bring it under the limit.')
+  assert.match(revised.history.at(-1).detail, /^Revised to version 2: Bring it under the limit\./)
+
+  const entry = audit.query({ proposalId: first.id }).at(-1)
+  assert.equal(entry.event.type, 'proposal.revised')
+  assert.equal(entry.event.actor.id, 'adv-1')
+  assert.equal(entry.event.payload.version, 2)
+  assert.equal(entry.event.payload.previousVersion, 1)
+  assert.equal(entry.decision.outcome, revised.decision.outcome, 'the audit entry carries the new policy decision')
   assert.equal(audit.verify().valid, true)
 })
 
-test('revise sends a still-large revision back to approval and attaches a simulation', () => {
+test('revise sends a still-large revision back to approval with fresh tasks and a new simulation', () => {
   const { service, toApproval } = setup()
   const first = toApproval([{ workUnitId: PAYMENT, payload: { amount: 60000 } }])
-  const { revised } = service.revise(first.id, {
+  const revised = service.revise(first.id, {
     actor: advisor, rationale: 'Smaller, still large.', steps: [{ workUnitId: PAYMENT, payload: { amount: 55000 } }],
-    simulate: () => ({ impacts: { cost: 55000 } }),
+    simulate: (candidate) => ({ impacts: { cost: candidate.steps[0].payload.amount } }),
   })
   assert.equal(revised.status, 'awaiting_approval')
   assert.equal(revised.simulation.impacts.cost, 55000)
   assert.equal(revised.approvalTasks.length, 1)
+  assert.equal(revised.approvalTasks[0].requiredLimit, 55000)
+  assert.equal(revised.approvalTasks[0].status, 'open')
+  assert.equal(service.approvalQueue({ role: 'controller' }).length, 1)
 })
 
-test('revise is for people, needs a reason and steps, and only works while the proposal is open', async () => {
-  const { service, toApproval } = setup()
+test('revising discards approvals given to the earlier version, and records who gave them', () => {
+  const twoRoles = policy({
+    id: 'plan-and-spend', kind: 'approval_threshold', effect: 'require_approval', approverRole: 'advisor', appliesTo: { workUnitIds: [PLAN] },
+    explanation: 'Plan changes need advisor approval.',
+  })
+  const { service, toApproval } = setup({ policies: [raise, noSelfApproval, twoRoles, spend] })
+  const first = toApproval([{ workUnitId: PLAN, payload: { program: 'CS' } }, { workUnitId: PAYMENT, payload: { amount: 60000 } }], { agentId: 'advising-agent', handoffs: [{ agentId: 'student-accounts-agent', workUnitIds: [PAYMENT] }] })
+  const approvedOnce = service.approve(first.id, { actor: advisor, rationale: 'Plan is sound.' })
+  assert.equal(approvedOnce.status, 'awaiting_approval')
+  assert.equal(approvedOnce.approvals.length, 1)
+
+  const revised = service.revise(first.id, {
+    actor: { kind: 'person', id: 'adv-2', role: 'advisor', roles: ['advisor'] }, rationale: 'Change the program.',
+    steps: [{ workUnitId: PLAN, payload: { program: 'BIO' } }, { workUnitId: PAYMENT, payload: { amount: 60000 } }],
+  })
+  assert.deepEqual(revised.approvals, [])
+  assert.equal(revised.approvalTasks.every((task) => task.status === 'open'), true)
+  assert.equal(revised.versions.at(-1).approvalsDiscarded[0].actorId, 'adv-1')
+  assert.equal(revised.status, 'awaiting_approval')
+})
+
+test('policy is re-evaluated on every revision, so a policy change since the last version applies', () => {
+  let current = [raise, noSelfApproval, spend]
+  const { service, audit, toApproval } = setup({ policies: () => current })
+  const first = toApproval([{ workUnitId: PAYMENT, payload: { amount: 60000 } }])
+  current = [raise, noSelfApproval, spend, policy({ id: 'freeze', kind: 'eligibility', effect: 'deny', appliesTo: { moduleIds: ['finances'] }, explanation: 'Payments are frozen.' })]
+  const revised = service.revise(first.id, { actor: advisor, rationale: 'Try again.', steps: [{ workUnitId: PAYMENT, payload: { amount: 70000 } }] })
+  assert.equal(revised.status, 'rejected')
+  assert.equal(revised.version, 2)
+  assert.match(revised.history.at(-1).detail, /frozen/i)
+  const types = audit.query({ proposalId: first.id }).map((entry) => entry.event.type)
+  assert.deepEqual(types.slice(-2), ['proposal.revised', 'proposal.rejected'])
+
+  const allowed = setup({ policies: [raise, noSelfApproval, spend] })
+  const open = allowed.toApproval([{ workUnitId: PAYMENT, payload: { amount: 60000 } }])
+  const smaller = allowed.service.revise(open.id, { actor: advisor, rationale: 'Under the threshold.', steps: [{ workUnitId: PAYMENT, payload: { amount: 100 } }] })
+  assert.equal(smaller.decision.requiredApprovals.some((item) => item.role === 'controller'), false)
+  assert.equal(smaller.status, 'awaiting_approval')
+})
+
+test('revise is for people, needs a reason and steps, and only works while the proposal awaits approval', () => {
+  const { service, toApproval, draft } = setup()
   const first = toApproval([{ workUnitId: PAYMENT, payload: { amount: 60000 } }])
   const steps = [{ workUnitId: PAYMENT, payload: { amount: 1 } }]
-  await rejects(() => service.revise(first.id, { actor: { kind: 'agent', id: 'advising-agent' }, rationale: 'x', steps }), 'HUMAN_REQUIRED')
-  await rejects(() => service.revise(first.id, { actor: advisor, rationale: ' ', steps }), 'RATIONALE_REQUIRED')
-  await rejects(() => service.revise(first.id, { actor: advisor, rationale: 'x', steps: [] }), 'NO_CHANGES')
-  // An invalid replacement changes nothing: the original is still open.
-  await rejects(() => service.revise(first.id, { actor: advisor, rationale: 'x', steps: [{ workUnitId: 'no.such.unit', payload: {} }] }), 'PROPOSAL_INVALID')
-  assert.equal(service.get(first.id).status, 'awaiting_approval')
-  assert.equal(service.list().length, 1, 'a replacement that cannot be drafted leaves nothing behind')
+  const code = (fn) => { try { fn() } catch (error) { return error.code } return null }
+  assert.equal(code(() => service.revise(first.id, { actor: { kind: 'agent', id: 'advising-agent' }, rationale: 'x', steps })), 'HUMAN_REQUIRED')
+  assert.equal(code(() => service.revise(first.id, { actor: advisor, rationale: ' ', steps })), 'RATIONALE_REQUIRED')
+  assert.equal(code(() => service.revise(first.id, { actor: advisor, rationale: 'x', steps: [] })), 'NO_CHANGES')
+  assert.equal(code(() => service.revise('proposal-missing', { actor: advisor, rationale: 'x', steps })), 'PROPOSAL_NOT_FOUND')
+  assert.equal(code(() => service.revise(first.id, { actor: advisor, rationale: 'x', steps: [{ workUnitId: 'no.such.unit', payload: {} }] })), 'PROPOSAL_INVALID')
+  assert.equal(code(() => service.revise(first.id, { actor: advisor, rationale: 'x', steps: [{ workUnitId: PLAN, payload: {} }] })), 'PROPOSAL_INVALID', 'a step the agent does not own is refused')
+
+  const unchanged = service.get(first.id)
+  assert.equal(unchanged.version, 1)
+  assert.equal(unchanged.steps[0].payload.amount, 60000)
+  assert.equal(unchanged.status, 'awaiting_approval')
+
+  const early = draft()
+  assert.equal(code(() => service.revise(early.id, { actor: advisor, rationale: 'x', steps: [{ workUnitId: PLAN, payload: {} }] })), 'NOT_REVISABLE')
+  service.reject(first.id, { actor: advisor, rationale: 'No.' })
+  assert.equal(code(() => service.revise(first.id, { actor: advisor, rationale: 'x', steps })), 'NOT_REVISABLE')
+})
+
+test('a revision that could not go to approval changes nothing', () => {
+  const consent = policy({
+    id: 'share-large', kind: 'consent', effect: 'require_consent', consentScope: 'share-large-payments', appliesTo: { workUnitIds: [PAYMENT] },
+    conditions: [{ source: { path: 'action.amount' }, operator: 'gte', value: 90000 }], explanation: 'Large payments need consent.',
+  })
+  const { service, toApproval } = setup({ policies: [raise, noSelfApproval, spend, consent] })
+  const first = toApproval([{ workUnitId: PAYMENT, payload: { amount: 60000 } }])
+  assert.throws(
+    () => service.revise(first.id, { actor: advisor, rationale: 'Make it bigger.', steps: [{ workUnitId: PAYMENT, payload: { amount: 95000 } }] }),
+    (error) => error.code === 'REVISION_NOT_SUBMITTABLE',
+  )
+  const unchanged = service.get(first.id)
+  assert.equal(unchanged.version, 1)
+  assert.equal(unchanged.steps[0].payload.amount, 60000)
+  assert.equal(unchanged.approvalTasks.length, 1)
+})
+
+test('a restored proposal from before versions existed can still be revised', () => {
+  const { service, toApproval } = setup()
+  const first = toApproval([{ workUnitId: PAYMENT, payload: { amount: 60000 } }])
+  const snapshot = service.snapshot().map(({ version, versions, ...rest }) => rest)
+  const other = setup().service
+  other.restore(snapshot)
+  const revised = other.revise(first.id, { actor: advisor, rationale: 'Smaller.', steps: [{ workUnitId: PAYMENT, payload: { amount: 55000 } }] })
+  assert.equal(revised.version, 2)
+  assert.deepEqual(revised.versions.map((item) => item.version), [2])
 })

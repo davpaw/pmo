@@ -2,7 +2,7 @@ import { evaluatePolicies, explainDecision } from '@highered/policy-engine'
 import { canonicalJson, getAuditLog, sha256Hex } from '@highered/demo-state'
 import { getAgent, getAgentForWorkUnit } from '../../../src/contracts/agent.js'
 import { createEvent } from '../../../src/contracts/event.js'
-import { createIntent, validateIntent } from '../../../src/contracts/intent.js'
+import { validateIntent } from '../../../src/contracts/intent.js'
 import { authorizeGatewayMcpRequest } from '../../../src/contracts/gw-mcp.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { canTransitionProposal, createProposal, validateProposal } from '../../../src/contracts/proposal.js'
@@ -19,6 +19,9 @@ import { canTransitionProposal, createProposal, validateProposal } from '../../.
  *   moment of execution so a policy change after approval still blocks it;
  * - execution also passes the GW MCP gateway with a grant derived from the
  *   approved proposal, so authentication, scope, and step-up apply too;
+ * - a person can revise an awaiting proposal in place: the id stays, the version
+ *   advances, policy is re-evaluated, approvals reset, and each version records
+ *   who wrote it;
  * - every move is appended to the hash-chained audit log.
  * It stores nothing outside the injected audit log; `snapshot()` and
  * `restore()` let a host persist proposals wherever it likes.
@@ -162,6 +165,27 @@ export const createProposalService = ({
 
   const view = (record) => clone(record)
 
+  const openTasks = (record, decision) => {
+    const created = now()
+    return decision.requiredApprovals.map((required, index) => {
+      const amount = Number(record.steps[required.stepIndex].payload?.amount)
+      return {
+        id: `${record.id}:task-${index + 1}`,
+        proposalId: record.id,
+        stepIndex: required.stepIndex,
+        workUnitId: record.steps[required.stepIndex].workUnitId,
+        policyId: required.policyId,
+        role: required.role,
+        requiredLimit: Number.isFinite(amount) ? amount : null,
+        createdAt: created,
+        dueAt: plus(created, approvalDueMs),
+        escalatedTo: null,
+        status: 'open',
+        satisfiedBy: null,
+      }
+    })
+  }
+
   const service = {
     /**
      * An agent turns an Intent into a draft proposal. Nothing is changed.
@@ -198,6 +222,8 @@ export const createProposalService = ({
         approvals: [],
         approvalTasks: [],
         execution: null,
+        version: 1,
+        versions: [{ version: 1, at: createdAt, actor: { kind: 'agent', id: agentId }, rationale: proposal.rationale, steps: clone(proposal.steps) }],
         expiresAt: plus(createdAt, proposalTtlMs),
       }
       records.set(record.id, record)
@@ -254,24 +280,7 @@ export const createProposalService = ({
       if (decision.outcome !== 'require_approval') {
         fail('RECOMMEND_ONLY', 'Policy allows AI to recommend this but not to submit it for execution; a person must act.', { explanation: explainDecision(decision) })
       }
-      const created = now()
-      record.approvalTasks = decision.requiredApprovals.map((required, index) => {
-        const amount = Number(record.steps[required.stepIndex].payload?.amount)
-        return {
-          id: `${record.id}:task-${index + 1}`,
-          proposalId: record.id,
-          stepIndex: required.stepIndex,
-          workUnitId: record.steps[required.stepIndex].workUnitId,
-          policyId: required.policyId,
-          role: required.role,
-          requiredLimit: Number.isFinite(amount) ? amount : null,
-          createdAt: created,
-          dueAt: plus(created, approvalDueMs),
-          escalatedTo: null,
-          status: 'open',
-          satisfiedBy: null,
-        }
-      })
+      record.approvalTasks = openTasks(record, decision)
       move(record, 'awaiting_approval', agent, { decision, payload: { tasks: record.approvalTasks.length } })
       return view(record)
     },
@@ -329,51 +338,68 @@ export const createProposalService = ({
     },
 
     /**
-     * A person replaces an open proposal with a changed one. The replacement is
-     * drafted, policy-checked, optionally simulated, and submitted as a new
-     * proposal; the original is then declined. Approvals never carry over, and
-     * the two are linked (`replaces` / `replacedBy`) and audited. If the
-     * replacement cannot be drafted nothing changes.
+     * A person changes an awaiting proposal in place. The id stays; the version
+     * advances. Policy is evaluated again for the new steps, approvals given to
+     * the previous version are discarded, a fresh set of approval tasks is
+     * opened, and `versions` records each version with who wrote it. Nothing
+     * changes unless the whole revision is valid and can still go to approval.
      *
-     * @param {string} id the proposal being replaced
+     * @param {string} id the proposal being revised
      * @param {object} options
      * @param {object} options.actor the person revising
      * @param {string} options.rationale why
      * @param {object[]} options.steps the full replacement step list
-     * @param {string} [options.goal] stated goal of the revision
-     * @param {string} [options.channel]
      * @param {(proposal: object) => object} [options.simulate] returns a simulation for the revised proposal
      * @param {string} [options.label] how the change is described in history ("Revised", "Adjusted")
      */
-    revise(id, { actor, rationale, steps, goal = '', channel = 'web', simulate = null, label = 'Revised' } = {}) {
+    revise(id, { actor, rationale, steps, simulate = null, label = 'Revised' } = {}) {
       requirePerson(actor, 'revise a proposal')
       requireRationale(rationale, 'revise')
-      const original = lookup(id)
-      if (!canTransitionProposal(original.status, 'rejected')) fail('NOT_REVISABLE', `A proposal that is ${original.status} cannot be revised.`)
+      const record = lookup(id)
+      if (record.status !== 'awaiting_approval') fail('NOT_REVISABLE', `A proposal that is ${record.status.replace(/_/g, ' ')} cannot be revised; only one awaiting approval can.`)
       if (!Array.isArray(steps) || !steps.length) fail('NO_CHANGES', 'A revision needs the replacement steps.')
-      const refOf = (proposalId) => String(proposalId).replace(/^proposal-/, '').replace(/-/g, '').slice(0, 6)
-      const intent = createIntent({
-        subject: original.intent.subject, channel, utterance: text(rationale), createdAt: now(),
-        goal: text(goal) || `${label} proposal ${refOf(original.id)}`,
-        constraints: [{ kind: 'requirement', key: 'replaces', value: original.id }],
-        targetEntities: original.intent.targetEntities, consentScopes: original.intent.consentScopes,
+
+      const revisedSteps = clone(steps).map((step) => ({ reversible: true, payload: {}, ...step }))
+      const candidate = { ...clone(record), steps: revisedSteps, approvals: [], approvalTasks: [] }
+      const agent = { ...getAgent(record.agentId), handoffWorkUnits: [...new Set(record.handoffs.flatMap((handoff) => handoff.workUnitIds || []))] }
+      const errors = validateProposal(candidate, { workUnits, agent })
+      if (errors.length) fail('PROPOSAL_INVALID', errors.join('; '), { errors })
+      const decision = evaluate(candidate, [])
+      if (!['allow', 'deny', 'require_approval'].includes(decision.outcome)) {
+        fail('REVISION_NOT_SUBMITTABLE', 'After this change the proposal could not go to approval.', { outcome: decision.outcome, explanation: explainDecision(decision) })
+      }
+      const simulation = simulate && decision.outcome !== 'deny' ? { ...clone(simulate(candidate)), at: now() } : null
+      if (simulation) {
+        simulation.scenarios = simulation.scenarios || []
+        simulation.impacts = simulation.impacts || {}
+        simulation.violations = simulation.violations || []
+      }
+
+      const person = { kind: 'person', id: actor.id }
+      const previous = record.version || 1
+      const discarded = record.approvals.map(({ actorId, role, at }) => ({ actorId, role, at }))
+      record.version = previous + 1
+      record.versions = [...(record.versions || []), {
+        version: record.version, at: now(), actor: person, rationale: text(rationale), steps: clone(revisedSteps),
+        ...(discarded.length ? { approvalsDiscarded: discarded } : {}),
+      }]
+      record.steps = revisedSteps
+      record.decision = decision
+      record.simulation = simulation
+      record.approvals = []
+      record.approvalTasks = decision.outcome === 'require_approval' ? openTasks(record, decision) : []
+      record.history.push({ status: record.status, at: now(), actor: person, detail: `${label} to version ${record.version}: ${text(rationale)}` })
+      emit(record, 'proposal.revised', person, {
+        decision,
+        payload: { version: record.version, previousVersion: previous, rationale: text(rationale), approvalsDiscarded: discarded.length },
       })
-      const draft = service.draft({
-        intent, agentId: original.agentId, steps: clone(steps), rationale: `${original.rationale} ${label} by ${actor.id}: ${text(rationale)}`,
-        citations: original.citations, facts: original.facts, handoffs: original.handoffs,
-      })
-      const record = records.get(draft.id)
-      record.replaces = original.id
-      emit(record, 'proposal.revision_drafted', { kind: 'person', id: actor.id }, { payload: { replaces: original.id, rationale: text(rationale) } })
-      service.checkPolicy(draft.id)
-      if (simulate && record.status === 'policy_checked') service.simulate(draft.id, simulate(view(record)))
-      if (['policy_checked', 'simulated'].includes(record.status) && record.decision.outcome === 'require_approval') service.submitForApproval(draft.id)
-      original.replacedBy = record.id
-      move(original, 'rejected', { kind: 'person', id: actor.id }, {
-        detail: `${label}: replaced by ${refOf(record.id)}. ${text(rationale)}`,
-        payload: { rationale: text(rationale), replacedBy: record.id },
-      })
-      return { original: view(original), revised: view(record) }
+      if (decision.outcome === 'deny') {
+        move(record, 'rejected', { kind: 'system', id: 'policy-engine' }, { detail: decision.denials[0]?.reason || 'Denied by policy.', decision })
+      } else if (decision.outcome === 'allow') {
+        record.expiresAt = plus(now(), executeWindowMs)
+        move(record, 'approved', { kind: 'system', id: 'policy-engine' }, { decision, detail: 'Policy allows this without a person.' })
+      }
+      return view(record)
     },
 
     /**
