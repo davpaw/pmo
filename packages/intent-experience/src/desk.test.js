@@ -126,7 +126,7 @@ test('declining records the reason and ends the proposal', async () => {
   assert.equal((await env.desk.decide({ proposalId: card.id, action: 'approve', actor: advisor, rationale: 'Too late.' })).code, 'NOT_ALLOWED')
 })
 
-test('adjusting declines the original and sends a revised, re-simulated proposal back for approval', async () => {
+test('adjusting revises the same proposal in place, re-simulated, and sends it back for approval', async () => {
   const env = await setup()
   const card = capacityCard(env)
   assert.equal((await env.desk.decide({ proposalId: card.id, action: 'modify', actor: registrar, rationale: 'Too many.', changes: [{ stepIndex: 0, field: 'sectionsToOpen', value: 99 }] })).code, 'INVALID_CHANGE')
@@ -134,18 +134,23 @@ test('adjusting declines the original and sends a revised, re-simulated proposal
   assert.equal((await env.desk.decide({ proposalId: card.id, action: 'modify', actor: registrar, rationale: 'Nothing.', changes: [] })).code, 'NO_CHANGES')
   assert.equal(env.proposals.get(card.id).status, 'awaiting_approval', 'failed adjustments change nothing')
 
+  const countBefore = env.proposals.list().length
   const result = await env.desk.decide({ proposalId: card.id, action: 'modify', actor: registrar, rationale: 'The department can staff two sections.', changes: [{ stepIndex: 0, field: 'sectionsToOpen', value: 2 }] })
   assert.equal(result.ok, true)
-  assert.equal(result.replaced, card.id)
-  assert.equal(env.proposals.get(card.id).status, 'rejected')
-  assert.match(env.proposals.get(card.id).history.at(-1).detail, /Adjusted: replaced by/)
-  const revised = env.proposals.get(result.proposal.id)
+  assert.equal(result.proposal.id, card.id, 'the proposal keeps its id')
+  assert.equal(result.version, 2)
+  const revised = env.proposals.get(card.id)
   assert.equal(revised.status, 'awaiting_approval')
+  assert.equal(env.proposals.list().length, countBefore, 'no second proposal is created')
+  assert.match(revised.history.at(-1).detail, /Adjusted to version 2: The department can staff two sections\./)
+  assert.deepEqual(revised.versions.map((version) => [version.version, version.actor.id]), [[1, revised.agentId], [2, registrar.id]])
+  assert.equal(revised.versions[0].steps[0].payload.sectionsToOpen, card.plan[0].adjustable[0].value)
   assert.equal(revised.steps[0].payload.sectionsToOpen, 2)
   assert.equal(revised.simulation.impacts.capacity.sectionsOpened, 4)
   assert.deepEqual(revised.approvals, [], 'approvals never carry over')
-  assert.equal(env.desk.inbox(registrar).items[0].id, revised.id)
-  assert.equal((await env.desk.decide({ proposalId: revised.id, action: 'modify', actor: advisor, rationale: 'x', changes: [{ stepIndex: 0, field: 'sectionsToOpen', value: 1 }] })).code, 'NOT_ALLOWED')
+  assert.equal(env.desk.inbox(registrar).items[0].id, card.id)
+  assert.equal(env.audit.query({ proposalId: card.id }).at(-1).event.type, 'proposal.revised')
+  assert.equal((await env.desk.decide({ proposalId: card.id, action: 'modify', actor: advisor, rationale: 'x', changes: [{ stepIndex: 0, field: 'sectionsToOpen', value: 1 }] })).code, 'NOT_ALLOWED')
   assert.equal(env.audit.verify().valid, true)
 })
 

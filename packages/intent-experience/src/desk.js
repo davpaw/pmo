@@ -151,9 +151,9 @@ export const createIntentDesk = ({
     },
 
     /**
-     * An approver changes an allowed field. The original is declined as
-     * "adjusted" and a revised proposal goes back through policy and
-     * simulation; approvals on the original never carry over.
+     * An approver changes an allowed field. The proposal keeps its id and moves
+     * to a new version that goes back through policy and simulation; approvals
+     * on the earlier version never carry over.
      */
     async modify({ proposalId, actor, rationale, changes = [], channel = 'web' }) {
       const original = proposals.get(proposalId)
@@ -168,14 +168,13 @@ export const createIntentDesk = ({
         step.payload[field] = number
         step.summary = `${step.summary || step.workUnitId} (adjusted by ${actor.id}: ${limits.label.toLowerCase()} ${number})`
       }
-      const { revised } = proposals.revise(proposalId, {
-        actor, rationale, steps, channel, label: 'Adjusted',
-        goal: `Adjust proposal ${refOf(original.id)}: ${changes.map(({ field, value }) => `${field} ${value}`).join(', ')}`,
+      const revised = proposals.revise(proposalId, {
+        actor, rationale, steps, label: 'Adjusted',
         simulate: simulator ? (draft) => simulator.simulate(draft, simulationContext) : null,
       })
       complete('proposal.modify', 'inbox', actor.id, channel)
       onChange()
-      return { ok: true, action: 'modify', replaced: original.id, proposal: revised, card: buildProposalCard(revised, { actor, now: now() }) }
+      return { ok: true, action: 'modify', version: revised.version, proposal: revised, card: buildProposalCard(revised, { actor, now: now() }) }
     },
 
     /** Execute an approved proposal through the proposal service's gate. */

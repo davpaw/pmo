@@ -915,7 +915,7 @@
         "Every channel produces the same Intent and Proposal objects; the desk adds no rules of its own.",
         "An approver sees the plan, the reasons, the policy trace and the simulated impact before deciding, and must give a reason.",
         "Approving over SMS or voice needs a verified, single-use, proposal-bound step-up code.",
-        "Modify never edits a proposal in place: the original is declined as adjusted and the revision goes back through policy and simulation."
+        "Modify revises the proposal in place: the id stays, the version advances, approvals reset, and the new version goes back through policy and simulation."
       ],
       "excluded": {
         "classification": "utility",
