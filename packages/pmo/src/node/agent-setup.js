@@ -8,7 +8,7 @@ import { Writable } from 'node:stream'
 import { describeAgentConfig, DEFAULT_BASE_URL, parseBaseUrl, resolveAgentConfig } from '../agent/config.js'
 import { CHARTER_VERSION } from '../agent/instructions.js'
 import { ENV_FILE, loadAgentEnv, loadKnowledge, writeAgentEnv } from './agent-sources.js'
-import { createAgentService } from '../agent/service.js'
+import { createAgentService, verifyKey } from '../agent/service.js'
 
 /** Asks on the terminal. A secret answer is not echoed. */
 export const terminalPrompt = (question, { secret = false } = {}) => new Promise((resolve) => {
@@ -24,23 +24,34 @@ export const terminalPrompt = (question, { secret = false } = {}) => new Promise
   muted = secret
 })
 
-const show = (out, root) => {
-  const info = describeAgentConfig(resolveAgentConfig(loadAgentEnv(root)))
-  out.log(`agent: ${info.configured ? 'ready' : 'not ready'}`)
+const verdicts = {
+  ready: 'ready (the model accepted the key)',
+  rejected: 'not ready (the model rejected the key)',
+  not_found: 'not ready (the model or address was not found)',
+  unverified: 'not verified (the model could not be checked just now)',
+}
+
+const show = async (out, root, fetchImpl) => {
+  const config = resolveAgentConfig(loadAgentEnv(root))
+  const info = describeAgentConfig(config)
+  let check = null
+  if (info.configured) check = await verifyKey({ config, fetchImpl })
+  out.log(`agent: ${check ? verdicts[check.state] : 'not ready (settings incomplete)'}`)
   out.log(`  settings from: ${info.source}`)
   out.log(`  model: ${info.model || '(not set)'}`)
   out.log(`  host: ${info.host || '(not set)'}`)
   out.log(`  key: ${info.keySet ? 'set (hidden)' : 'not set'}`)
   for (const issue of info.issues) out.log(`  problem: ${issue}`)
+  if (check?.message) out.log(`  problem: ${check.message}`)
   out.log(`  charter: version ${CHARTER_VERSION}, fixed in packages/pmo/src/agent/instructions.js`)
   return info
 }
 
-export const commandAgent = async ({ root, args, out, prompt = terminalPrompt }) => {
+export const commandAgent = async ({ root, args, out, prompt = terminalPrompt, fetchImpl }) => {
   const sub = args.positional[1] ?? 'status'
 
   if (sub === 'status') {
-    show(out, root)
+    await show(out, root, fetchImpl)
     return 0
   }
 
@@ -69,7 +80,7 @@ export const commandAgent = async ({ root, args, out, prompt = terminalPrompt })
     }
     const file = writeAgentEnv(root, { PMO_AGENT_API_KEY: key, PMO_AGENT_MODEL: model, PMO_AGENT_BASE_URL: parsed.url })
     out.log(`Saved to ${ENV_FILE} (${file}), readable only by you. That file is ignored by git; never commit a key.`)
-    show(out, root)
+    await show(out, root, fetchImpl)
     out.log('The running PMO app picks this up on the next question. Open it with: npm run dev:pmo')
     return 0
   }

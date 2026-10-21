@@ -345,11 +345,11 @@ const HELP = `pmo - HigherEd program management
   changes [sync|list|show|handoff]   Approved Jira feedback: bring it in, then hand it off to a step or plan branch`
 
 /** @returns {Promise<number>} exit code */
-export const run = async (argv, { root, out = console, prompt, jira } = {}) => {
+export const run = async (argv, { root, out = console, prompt, jira, fetchImpl } = {}) => {
   const args = parseArgs(argv)
   const command = args.positional[0]
   const data = loadData(root)
-  const ctx = { root, data, args, out, prompt, jira }
+  const ctx = { root, data, args, out, prompt, jira, fetchImpl }
   switch (command) {
     case 'brief': return commandBrief(ctx)
     case 'start': return commandStart(ctx)

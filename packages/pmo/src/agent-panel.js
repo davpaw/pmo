@@ -13,16 +13,24 @@ export const SUGGESTIONS = [
   'Which approved Jira changes are waiting, and how do I proceed on them?',
 ]
 
-export const initialState = () => ({ open: false, busy: false, draft: '', sessionId: null, messages: [], status: null })
+const MIN_KEY = 'pmo.agent.minimized'
+
+export const initialState = () => ({ open: false, minimized: false, busy: false, draft: '', sessionId: null, messages: [], status: null })
 
 const statusChip = (status) => {
   if (!status) return html`<span class="chip">Checking</span>`
-  return status.configured ? html`<span class="chip chip-ok">Ready</span>` : html`<span class="chip chip-warn">Not set up</span>`
+  if (!status.configured) return html`<span class="chip chip-warn">Not set up</span>`
+  if (status.ready) return html`<span class="chip chip-ok">Ready</span>`
+  if (status.state === 'rejected') return html`<span class="chip chip-warn">Key rejected</span>`
+  if (status.state === 'not_found') return html`<span class="chip chip-warn">Model not found</span>`
+  return html`<span class="chip chip-warn">Not verified</span>`
 }
 
 const setupHelp = (status) => html`<div class="agent-setup" role="note">
-  <p><strong>The agent needs a model key.</strong> Keys are read by the server from <code>.env.local</code> and never reach the browser.</p>
-  <p>Run <code>npm run pmo -- agent setup</code>. It asks for the key, model and optional base URL, then writes <code>.env.local</code>. No restart is needed.</p>
+  ${status?.configured
+    ? html`<p><strong>${status.usable ? 'The key could not be checked just now.' : 'The model did not accept these settings.'}</strong> The server checks the key with the model before showing Ready.</p>`
+    : html`<p><strong>The agent needs a model key.</strong> Keys are read by the server from <code>.env.local</code> and never reach the browser.</p>`}
+  <p>Run <code>npm exec pmo -- agent setup</code>. It asks for the key, model and optional base URL, then writes <code>.env.local</code>. No restart is needed.</p>
   ${status?.issues?.length ? html`<ul>${status.issues.map((issue) => html`<li>${issue}</li>`)}</ul>` : ''}
 </div>`
 
@@ -32,12 +40,15 @@ const message = (item) => html`<div class="agent-msg agent-msg-${item.role === '
   ${item.flagged ? html`<span class="chip chip-warn">Rules unchanged</span>` : ''}
 </div>`
 
-export const renderPanel = (state) => html`<section class="agent" aria-label="Ask the PMO Agent">
+export const renderPanel = (state) => state.minimized ? html`<section class="agent agent-min" aria-label="Ask the PMO Agent">
+  <button type="button" class="agent-restore" data-agent-restore aria-label="Show the PMO Agent">Ask the PMO Agent</button>
+</section>` : html`<section class="agent" aria-label="Ask the PMO Agent">
   <div class="agent-bar">
     <button type="button" class="agent-toggle" data-agent-toggle aria-expanded="${state.open ? 'true' : 'false'}" aria-controls="agent-body">Ask the PMO Agent</button>
     ${statusChip(state.status)}
-    ${state.status?.configured ? html`<span class="muted agent-model">${state.status.model}</span>` : ''}
+    ${state.status?.ready ? html`<span class="muted agent-model">${state.status.model}</span>` : ''}
     ${state.open && state.messages.length ? html`<button type="button" class="agent-link" data-agent-reset>New chat</button>` : ''}
+    <button type="button" class="agent-minimize" data-agent-minimize aria-label="Minimize the PMO Agent" title="Minimize">Minimize</button>
   </div>
   <div class="agent-body" id="agent-body" ${state.open ? '' : html`hidden`}>
     <div class="agent-log" role="log" aria-live="polite" tabindex="0" aria-label="Conversation">
@@ -47,11 +58,11 @@ export const renderPanel = (state) => html`<section class="agent" aria-label="As
         : state.messages.map(message)}
       ${state.busy ? html`<p class="muted" data-agent-busy>Thinking</p>` : ''}
     </div>
-    ${state.status && !state.status.configured ? setupHelp(state.status) : ''}
+    ${state.status && !state.status.ready ? setupHelp(state.status) : ''}
     <form class="agent-form" data-agent-form>
       <label class="visually-hidden" for="agent-input">Question for the PMO Agent</label>
-      <textarea id="agent-input" class="agent-input" rows="2" maxlength="4000" placeholder="Ask the PMO Agent" data-agent-input ${state.status?.configured ? '' : html`disabled`}>${state.draft}</textarea>
-      <button type="submit" class="button" ${state.busy || !state.status?.configured ? html`disabled` : ''}>Ask</button>
+      <textarea id="agent-input" class="agent-input" rows="2" maxlength="4000" placeholder="Ask the PMO Agent" data-agent-input ${state.status?.usable ? '' : html`disabled`}>${state.draft}</textarea>
+      <button type="submit" class="button" ${state.busy || !state.status?.usable ? html`disabled` : ''}>Ask</button>
     </form>
     <p class="muted agent-note">The agent's rules are fixed on the server. Nothing typed here can change them.</p>
   </div>
@@ -65,11 +76,11 @@ const errorText = (body, status) => (typeof body?.error === 'string' ? body.erro
  */
 export const mountAgentPanel = (host, { fetchImpl = (...args) => fetch(...args), getRoute = () => window.location.hash, doc = document } = {}) => {
   const state = initialState()
-
+  try { state.minimized = localStorage.getItem(MIN_KEY) === '1' } catch { /* not remembered */ }
   const render = () => {
     const hadFocus = doc.activeElement?.matches?.('[data-agent-input]')
     host.innerHTML = toHtml(renderPanel(state))
-    doc.body.dataset.agent = state.open ? 'open' : 'closed'
+    doc.body.dataset.agent = state.minimized ? 'min' : state.open ? 'open' : 'closed'
     const log = host.querySelector('.agent-log')
     if (log) log.scrollTop = log.scrollHeight
     if (hadFocus) host.querySelector('[data-agent-input]')?.focus()
@@ -93,13 +104,15 @@ export const mountAgentPanel = (host, { fetchImpl = (...args) => fetch(...args),
 
   const ask = async (text) => {
     const question = String(text ?? '').trim()
-    if (!question || state.busy || !state.status?.configured) return
+    if (!question || state.busy || !state.status?.usable) return
     state.messages.push({ role: 'user', text: question })
     state.draft = ''
     state.busy = true
     render()
+    let rejected = false
     try {
       const { response, json } = await post('/api/agent/ask', { sessionId: state.sessionId, message: question, route: getRoute() })
+      rejected = json?.code === 'rejected' || json?.code === 'not_found'
       if (json?.sessionId) state.sessionId = json.sessionId
       if (response.ok && json?.ok) state.messages.push({ role: 'agent', text: json.reply, flagged: Boolean(json.flagged) })
       else state.messages.push({ role: 'agent', text: errorText(json, response.status), error: true })
@@ -109,15 +122,22 @@ export const mountAgentPanel = (host, { fetchImpl = (...args) => fetch(...args),
     state.busy = false
     render()
     host.querySelector('[data-agent-input]')?.focus()
+    if (rejected) await refreshStatus()
   }
 
   host.addEventListener('click', (event) => {
-    const target = event.target.closest?.('[data-agent-toggle], [data-agent-reset], [data-agent-suggest]')
+    const target = event.target.closest?.('[data-agent-toggle], [data-agent-reset], [data-agent-suggest], [data-agent-minimize], [data-agent-restore]')
     if (!target) return
-    if ('agentToggle' in target.dataset) {
+    if ('agentMinimize' in target.dataset || 'agentRestore' in target.dataset) {
+      state.minimized = 'agentMinimize' in target.dataset
+      try { localStorage.setItem(MIN_KEY, state.minimized ? '1' : '0') } catch { /* private mode: not remembered */ }
+      render()
+      host.querySelector(state.minimized ? '[data-agent-restore]' : '[data-agent-toggle]')?.focus()
+    } else if ('agentToggle' in target.dataset) {
       state.open = !state.open
       render()
       if (state.open) host.querySelector('[data-agent-input]')?.focus()
+      if (state.open && !state.status?.ready) refreshStatus()
     } else if ('agentReset' in target.dataset) {
       if (state.sessionId) post('/api/agent/reset', { sessionId: state.sessionId }).catch(() => {})
       state.sessionId = null

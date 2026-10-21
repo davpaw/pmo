@@ -1,7 +1,8 @@
 /**
  * HTTP for the PMO Agent, as middleware for the Vite dev and preview servers.
  *
- *   GET  /api/agent/status   { configured, model, source, issues }  (never the key)
+ *   GET  /api/agent/status   { configured, ready, usable, state, model, source, issues }  (never the key;
+ *                            ready means the model accepted the key)
  *   POST /api/agent/ask      { sessionId?, message, route? } -> { ok, reply, sessionId, flagged }
  *   POST /api/agent/reset    { sessionId }
  *
@@ -53,7 +54,7 @@ export const createAgentMiddleware = ({ service }) => async (req, res, next) => 
   if (!path.startsWith('/api/agent/')) return next()
   try {
     if (!sameOrigin(req)) return send(res, 403, { ok: false, error: 'Cross-origin requests are not accepted.' })
-    if (path === '/api/agent/status' && req.method === 'GET') return send(res, 200, service.status())
+    if (path === '/api/agent/status' && req.method === 'GET') return send(res, 200, await service.status())
     if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'Use POST.' })
     if (!/^application\/json\b/i.test(req.headers['content-type'] ?? '')) return send(res, 415, { ok: false, error: 'Send application/json.' })
     const body = await readBody(req)

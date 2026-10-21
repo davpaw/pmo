@@ -12,7 +12,7 @@
  * per-process marker that only the system prompt carries.
  */
 
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { REMINDER, REMINDER_FLAGGED, looksLikeOverride } from './instructions.js'
 import { buildSystemPrompt, neutralise } from './prompt.js'
 
@@ -25,7 +25,12 @@ export const LIMITS = Object.freeze({
   requestsPerMinute: 20,
 })
 
+/** How long a key check is trusted. A good result lasts longer than a bad or unclear one. */
+export const VALIDATION = Object.freeze({ readyMs: 5 * 60_000, retryMs: 30_000, timeoutMs: 10_000 })
+
 const ROUTE = /^#\/[A-Za-z0-9./_-]{0,80}$/
+
+const fail = (code, message) => Object.assign(new Error(message), { code })
 
 /** One chat completion against an OpenAI-compatible API. Throws an Error with a safe message. */
 export const chat = async ({ config, messages, fetchImpl = globalThis.fetch }) => {
@@ -43,16 +48,37 @@ export const chat = async ({ config, messages, fetchImpl = globalThis.fetch }) =
       if (/max_completion_tokens/.test(detail)) response = await send('max_completion_tokens')
     }
   } catch (error) {
-    throw new Error(error?.name === 'TimeoutError' ? 'The model did not answer in time.' : 'The model could not be reached.')
+    throw error?.name === 'TimeoutError' ? fail('timeout', 'The model did not answer in time.') : fail('unreachable', 'The model could not be reached.')
   }
-  if (response.status === 401 || response.status === 403) throw new Error('The model rejected the key. Run: npm run pmo -- agent setup')
-  if (response.status === 404) throw new Error('The model or address was not found. Check the model id and base URL with: npm run pmo -- agent status')
-  if (response.status === 429) throw new Error('The model is rate limited. Try again shortly.')
-  if (!response.ok) throw new Error(`The model returned status ${response.status}.`)
+  if (response.status === 401 || response.status === 403) throw fail('rejected', 'The model rejected the key. Run: npm exec pmo -- agent setup')
+  if (response.status === 404) throw fail('not_found', 'The model or address was not found. Check the model id, and that the base URL ends in /v1 (for example https://api.anthropic.com/v1). Re-run: npm exec pmo -- agent setup')
+  if (response.status === 429) throw fail('rate_limited', 'The model is rate limited. Try again shortly.')
+  if (!response.ok) throw fail('status', `The model returned status ${response.status}.`)
   const body = await response.json().catch(() => null)
   const text = body?.choices?.[0]?.message?.content
-  if (typeof text !== 'string' || !text.trim()) throw new Error('The model returned no text.')
+  if (typeof text !== 'string' || !text.trim()) throw fail('empty', 'The model returned no text.')
   return text
+}
+
+/**
+ * Asks the model one tiny question, to learn whether the key, model and address
+ * work. Never throws. A rejected key or an unknown model is a definite no; an
+ * outage, timeout or rate limit proves nothing either way, so it is "unverified".
+ * @returns {Promise<{ state: 'ready' | 'rejected' | 'not_found' | 'unverified', message?: string }>}
+ */
+export const verifyKey = async ({ config, fetchImpl }) => {
+  try {
+    await chat({
+      config: { ...config, maxTokens: 16, timeoutMs: Math.min(config.timeoutMs, VALIDATION.timeoutMs) },
+      messages: [{ role: 'user', content: 'Reply with the word ok.' }],
+      fetchImpl,
+    })
+    return { state: 'ready' }
+  } catch (error) {
+    if (error.code === 'empty') return { state: 'ready' }
+    if (error.code === 'rejected' || error.code === 'not_found') return { state: error.code, message: error.message }
+    return { state: 'unverified', message: error.message }
+  }
 }
 
 /**
@@ -63,6 +89,20 @@ export const createAgentService = ({ getConfig, loadKnowledge, fetchImpl, now = 
   const marker = newMarker()
   const sessions = new Map()
   const recent = []
+  /** The latest key check. Keyed by a digest, so changing the key, model or address checks again and the key is never held here. */
+  let last = null
+
+  const verified = (config) => {
+    const id = createHash('sha256').update([config.baseUrl, config.model, config.secret()].join('\n')).digest('hex')
+    if (last?.id === id) {
+      if (last.pending) return last.pending
+      if (now() - last.at < (last.result.state === 'ready' ? VALIDATION.readyMs : VALIDATION.retryMs)) return Promise.resolve(last.result)
+    }
+    const entry = { id, at: now(), pending: null, result: null }
+    entry.pending = verifyKey({ config, fetchImpl }).then((result) => { entry.result = result; entry.at = now(); entry.pending = null; return result })
+    last = entry
+    return entry.pending
+  }
 
   const sweep = () => {
     const cutoff = now() - LIMITS.sessionTtlMs
@@ -89,9 +129,16 @@ export const createAgentService = ({ getConfig, loadKnowledge, fetchImpl, now = 
   }
 
   return {
-    status: () => {
+    /**
+     * `configured`: the settings are complete. `ready`: the model accepted the key.
+     * `usable`: ready, or not yet provable (outage, rate limit), so asking is still allowed.
+     */
+    status: async () => {
       const config = getConfig()
-      return { configured: config.configured, model: config.model, source: config.source, issues: [...config.issues] }
+      const base = { configured: config.configured, model: config.model, source: config.source }
+      if (!config.configured) return { ...base, state: 'unconfigured', ready: false, usable: false, issues: [...config.issues] }
+      const check = await verified(config)
+      return { ...base, state: check.state, ready: check.state === 'ready', usable: check.state === 'ready' || check.state === 'unverified', issues: check.message ? [check.message] : [] }
     },
 
     /** The exact system prompt a new conversation starts with (for maintainers; it holds no secrets). */
@@ -131,7 +178,8 @@ export const createAgentService = ({ getConfig, loadKnowledge, fetchImpl, now = 
         if (session.history.length > LIMITS.historyMessages) session.history.splice(0, session.history.length - LIMITS.historyMessages)
         return { ok: true, sessionId: id, reply, flagged }
       } catch (error) {
-        return { ok: false, status: 502, error: error.message, sessionId: id }
+        if (error.code === 'rejected' || error.code === 'not_found') last = null
+        return { ok: false, status: 502, error: error.message, code: error.code, sessionId: id }
       } finally {
         session.busy = false
         session.touched = now()
