@@ -571,6 +571,17 @@
               "tags": ["privacy"],
               "questions": [{ "id": "sis-vendor", "ask": "Which SIS and what delivery method?", "why": "Selects field mapping and security controls.", "blocking": true }],
               "acceptance": ["A sample extract imports with a mapping report", "Duplicates and errors are reported without exposing records", "Retention and archive rules apply"]
+            },
+            {
+              "id": "4.5.4", "title": "Setup orchestrator covers the PMO Agent and the Jira feedback connection", "summary": "Add a feedback adapter (Jira site, project, issue type, service account, token reference, gateway origins and reviewer-token references) and a PMO Agent adapter (model URL, model, key reference) to the setup orchestrator, with credential rotation as a first-class action. Setup records references, never values.",
+              "status": "incomplete", "modules": ["setup-orchestrator"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Credentials are involved; a test must prove no value is stored. The Jira token already used on the demo site was shared outside a secret store and has been rotated; setup must make rotation routine." },
+              "value": { "score": 4, "why": "Today these keys live only in .env.local and in people's heads; a real institution needs them captured, validated and rotatable." },
+              "env": { "keys": ["JIRA_BASE_URL", "JIRA_EMAIL", "JIRA_API_TOKEN", "JIRA_FEEDBACK_PROJECT", "JIRA_FEEDBACK_ISSUE_TYPE", "FEEDBACK_TOKENS", "FEEDBACK_ORIGINS", "PMO_AGENT_API_KEY", "PMO_AGENT_MODEL", "PMO_AGENT_BASE_URL"], "services": ["setup-orchestrator"] },
+              "tags": ["privacy"],
+              "tasks": ["Write feedbackSetupAdapter and pmoAgentSetupAdapter beside scheduler-adapter.js with detect, getPrompts, buildConfig, install and validate", "Require vault:// references for every credential and reject anything that looks like a raw token", "Record lastRotatedAt and a rotation prompt when a reference changes", "Register both adapters in main.js and index.js and add tests"],
+              "acceptance": ["A setup run can configure the Jira connection and the PMO Agent with references only", "A raw token or key in an answer is rejected and never appears in the run state or its audit events", "Replacing a credential reference records a rotation with a date", "Each key in the step's env list maps to an adapter prompt", "Tests cover validate, install and rotation"]
             }
           ]
         },
@@ -706,6 +717,27 @@
               "risk": { "level": "medium", "notes": "Writes to the repo from a browser needs a local helper and explicit confirmation." },
               "value": { "score": 2, "why": "Convenience; the JSON can be edited directly today." },
               "acceptance": ["An edit produces a diff on a plan/<slug> branch", "Validation errors block saving", "No write happens without confirmation"]
+            },
+            {
+              "id": "6.1.8", "title": "Record the setup-orchestrator and PMO-update rules in the agent instructions", "summary": "Guardrails G-031 and G-032 need to be in what an agent reads: AGENTS.md, the highered-pmo agent and the PMO Agent charter. New configuration goes through setup-orchestrator, and every agent updates the PMO when a task ends.",
+              "status": "incomplete", "modules": ["pmo"],
+              "scope": { "docs": ["AGENTS.md", ".github/agents/highered-pmo.agent.md"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Instruction text only; a test keeps the PMO Agent charter and AGENTS.md from drifting." },
+              "value": { "score": 4, "why": "The rules only work if every agent is told them at the start and at the end of a task." },
+              "tags": ["agents"],
+              "tasks": ["Add both rules to AGENTS.md under the enforced rules and the finish list", "Add them to the Constraints and Approach of .github/agents/highered-pmo.agent.md", "Add them to the PMO Agent charter in packages/pmo/src/agent/instructions.js and test that the charter names G-031 and G-032"],
+              "acceptance": ["AGENTS.md and the highered-pmo agent state both rules", "The PMO Agent charter names G-031 and G-032 and a test asserts it", "The finish checklist says to update plan.json before reporting a task done"]
+            },
+            {
+              "id": "6.1.9", "title": "PMO Agent window: check the key with the model, minimize, verify in the CLI", "summary": "Work done outside a step on a plan branch. The Ask the PMO Agent window validates the key against the model before saving it, can be minimized, and agent status verifies the same in the CLI.",
+              "status": "incomplete", "modules": ["pmo"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "The code and tests already exist on wip/agent-window-key-check; the step moves them onto a step branch." },
+              "value": { "score": 3, "why": "A wrong key is reported when it is entered instead of on the first question." },
+              "tags": ["agents"],
+              "tasks": ["Start the step, then cherry-pick fb8c593 from wip/agent-window-key-check with a [6.1.9] subject", "Run the pmo tests with the JIRA_* variables unset"],
+              "acceptance": ["An invalid key is rejected with the provider message and nothing is saved", "The window can be minimized and restored", "pmo agent status reports the key check result", "Tests cover the service, panel, HTTP route and setup"]
             }
           ]
         },
@@ -731,6 +763,7 @@
             {
               "id": "6.2.4", "title": "Connect to the real Jira site and run the loop once", "summary": "Create HEDFB and HED, the Feedback issue type, the workflow and the service account on the real site, then file a note from a screen, approve it, sync it, plan it and hand it off.",
               "status": "incomplete", "kind": "external", "modules": ["feedback"], "dependsOn": ["6.2.2", "6.2.3"],
+              "notes": "Parked. The first acceptance item is verified on the real site (KAN-10). The rest waits for Jira workflow transitions into the new statuses (Project settings > Workflow); a reporter also cannot approve their own note.",
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "Field names, the new search endpoint and workflow transition names are only verified against a stub until this runs." },
               "value": { "score": 5, "why": "Nothing in 6.2 is proven until a real issue makes the round trip." },
@@ -777,6 +810,16 @@
               "risk": { "level": "medium", "notes": "Writes to Jira from CI needs a scoped service account and must never create approvals." },
               "value": { "score": 3, "why": "Reviewers see their note answered without anyone updating Jira by hand." },
               "acceptance": ["Merging a step moves its HED story and linked HEDFB issue to Done", "The comment links the pull request", "The CI account cannot approve an issue"]
+            },
+            {
+              "id": "6.2.9", "title": "Feedback overlay stays above the page", "summary": "Work done outside a step on main. The overlay and its button sat under some pilot components; raise the stacking order and fix the button contrast.",
+              "status": "incomplete", "modules": ["feedback"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Style values only; the change already exists as 7b83a9c on wip/feedback-overlay-stacking." },
+              "value": { "score": 2, "why": "The Feedback button is unusable if a page component covers it." },
+              "tags": ["ui"],
+              "tasks": ["Start the step, then cherry-pick 7b83a9c from wip/feedback-overlay-stacking with a [6.2.9] subject", "Add a test that the overlay z-index is above the pilot shell layers"],
+              "acceptance": ["The overlay and button render above pilot components", "The button text meets contrast on its background", "A test asserts the stacking value"]
             }
           ]
         }
