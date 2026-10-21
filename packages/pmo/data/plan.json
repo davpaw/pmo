@@ -442,6 +442,89 @@
               "value": { "score": 4, "why": "Moves compliance from documents to enforced policy inputs." },
               "tags": ["privacy", "policy"],
               "acceptance": ["Each compliance work unit has a handler and tests", "Every disclosure writes an audit event", "No handler executes without an approved proposal"]
+            },
+            {
+              "id": "3.5.3", "title": "Segregate protected workspaces and require a legitimate educational interest", "summary": "Only student-health is segregated. Extend segregation to aid, support, records, dorms and safety, and replace role-only cross-student reads with an advisee or caseload check. Review the administrator's reach. From review 3.5.1, findings F-03, F-06, F-07 and F-23.",
+              "status": "roadmap", "modules": ["platform-server"], "dependsOn": ["3.5.1"],
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Tightening access can lock out staff who need it; roles and caseloads must be agreed with the registrar." },
+              "value": { "score": 5, "why": "Role scope alone lets any holder of a cross-student role read any student's record by typing a reason." },
+              "tags": ["privacy", "backend"],
+              "questions": [{ "id": "caseload-source", "ask": "Where do advisee and caseload assignments come from?", "why": "A legitimate-interest check needs an assignment to check against.", "default": "The student's advisor and program assignments in the imported student information data; no assignment means no access.", "blocking": false }],
+              "acceptance": ["A staff member with a cross-student role cannot read a student outside their assignment, and the refusal is audited", "Each protected workspace names the roles that may see its proposals, and administrators and auditors see counts, not subjects, for them", "A test lists every role against every protected workspace"]
+            },
+            {
+              "id": "3.5.4", "title": "Keep personal free text out of the audit ledger and event feed", "summary": "Rationales, execution outcomes and handler errors are stored in hash-chained entries that cannot be amended, and the audit and event feeds return them to auditors and administrators regardless of workspace. Keep identifiers and hashes in the ledger and free text in a separate store that can be redacted. From review 3.5.1, findings F-04, F-05 and F-11.",
+              "status": "roadmap", "modules": ["platform-server", "proposals"], "dependsOn": ["3.5.1"],
+              "scope": { "crossModuleReason": "Proposal events are produced in proposals and stored and served by platform-server." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Changes the audit entry shape; the chain must still verify and old entries must still read." },
+              "value": { "score": 5, "why": "Allows a record to be corrected or removed without breaking the ledger, and stops health detail reaching audit readers." },
+              "tags": ["privacy", "backend"],
+              "acceptance": ["Audit and event payloads carry identifiers, hashes and codes, not free text", "Redacting a free-text entry leaves the audit chain verifying", "An auditor reading the feeds sees no content from a restricted workspace", "A posted event payload with disallowed fields is refused"]
+            },
+            {
+              "id": "3.5.5", "title": "Complete the retention schedule and the disposal job", "summary": "The proposed schedule covers five record classes and never deletes. Cover every stored class, take the approved schedule from the records officer, add a reviewed disposal job, and let a person's server-held hand-off values be deleted. From review 3.5.1, findings F-12, F-13 and F-15.",
+              "status": "roadmap", "modules": ["platform-server", "setup-orchestrator"], "dependsOn": ["3.5.1"],
+              "scope": { "crossModuleReason": "The schedule file location is a new setting and is recorded in setup in the same change (G-031)." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Disposal is destructive and subject to legal hold; periods are institutional and legal decisions." },
+              "value": { "score": 4, "why": "Real data cannot be loaded responsibly while most record classes have no retention rule." },
+              "env": { "keys": ["PLATFORM_RETENTION_SCHEDULE_FILE"], "required": [], "services": ["platform-server"] },
+              "tags": ["privacy", "backend"],
+              "questions": [{ "id": "retention-approver", "ask": "Who approves the retention schedule, and is there a state schedule to follow?", "why": "The periods are an institutional and legal decision, not a technical one.", "default": "The registrar approves it; the proposed periods in the 3.5.1 review are used until then and the report keeps saying the schedule is not approved.", "blocking": false }],
+              "acceptance": ["Every stored record class has a retention rule or an explicit keep rule", "The report computes every rule, and a legal hold suspends disposal", "Disposal runs only from an approved list and writes an audit event", "Setup records the schedule file location and says who approves a change"]
+            },
+            {
+              "id": "3.5.6", "title": "Directory information designation and opt-out", "summary": "No directory-information designation or opt-out was found. Define which fields are directory information, honour a student's opt-out, and make the people directory unit read only those fields. From review 3.5.1, finding F-19.",
+              "status": "roadmap", "modules": ["people", "student-records"], "dependsOn": ["3.5.1"],
+              "scope": { "crossModuleReason": "The directory is read through people; the opt-out is a student record held in student-records." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "The designated fields are an institutional decision published in the annual notice." },
+              "value": { "score": 3, "why": "Directory disclosure is the one disclosure FERPA allows without consent, and only under a published designation." },
+              "tags": ["privacy"],
+              "questions": [{ "id": "directory-fields", "ask": "Which fields does the college designate as directory information?", "why": "Only designated fields may be shown without consent.", "default": "Name, enrollment status and program only; everything else needs consent.", "blocking": false }],
+              "acceptance": ["The directory returns only designated fields", "A student who has opted out is omitted, and the opt-out takes effect on the next read", "A test with canary values shows no other field leaves the directory unit"]
+            },
+            {
+              "id": "3.5.7", "title": "Parent, guardian and proxy authorization", "summary": "Consent can be set only by the person it concerns and no proxy role exists. Add an authorization record (recipient, purpose, records covered, expiry, signature) and a proxy role that works only within it. From review 3.5.1, finding F-02.",
+              "status": "roadmap", "modules": ["platform-server"], "dependsOn": ["3.5.1", "3.5.2"],
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "A mistake discloses a student's record to the wrong person." },
+              "value": { "score": 4, "why": "FERPA consent must name the records, the purpose and the recipient, and many colleges need to share with a guardian." },
+              "tags": ["privacy", "backend"],
+              "acceptance": ["An authorization names recipient, purpose, records covered and expiry, and is signed by the student", "A proxy can read only what the authorization covers, and only until it expires or is withdrawn", "Each proxy read is audited and shown to the student in their access log"]
+            },
+            {
+              "id": "3.5.8", "title": "Protect free text sent to a model and record the provider agreements", "summary": "Redaction of text sent to a model is by pattern and cannot find names, diagnoses or aid detail, and no provider agreement is recorded. Gate free text by sensitivity, make the AIRouter context builder inspect history, and have setup record the agreement for each provider. From review 3.5.1, findings F-08, F-09 and F-10.",
+              "status": "roadmap", "modules": ["model-gateway", "setup-orchestrator"], "dependsOn": ["3.5.1"],
+              "scope": { "contracts": ["src/contracts/ai-context.js", "src/contracts/ai-context.test.js"], "crossModuleReason": "A provider's agreement reference is a new setup answer and is recorded in the same change (G-031)." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Student text leaving the platform; the legal basis is a school-official arrangement or a business associate agreement." },
+              "value": { "score": 5, "why": "The named privacy risk in the alignment plan is not proven for free text." },
+              "tags": ["privacy", "airouter"],
+              "questions": [{ "id": "provider-agreements", "ask": "Does each model provider have a signed school-official arrangement, and a business associate agreement where HIPAA applies?", "why": "Without one, student text must not be sent to that provider.", "default": "No provider receives student free text until setup records an agreement reference for it.", "blocking": false }],
+              "acceptance": ["Free text from a student or a staff member is sent only when the student has consented and the provider has a recorded agreement", "Canary names and diagnoses typed into free text do not reach an outbound request", "Setup records an agreement reference per provider and says when it must be reviewed"]
+            },
+            {
+              "id": "3.5.9", "title": "Classify browser storage and clear protected keys at sign-out", "summary": "Browser keys holding grades, aid, support tickets and the audit log have no sensitivity class or lifetime and are cleared only on demand. Add a sensitivity class to the storage registry and clear protected keys at sign-out and after an idle period. From review 3.5.1, finding F-17.",
+              "status": "roadmap", "modules": ["demo-state"], "dependsOn": ["3.5.1"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Clearing too eagerly loses unsaved work." },
+              "value": { "score": 3, "why": "On a shared computer the next person can read the previous student's data." },
+              "tags": ["privacy", "frontend"],
+              "acceptance": ["Every registered key has a sensitivity class, and a test fails for a key without one", "Protected keys are cleared at sign-out and after the idle period", "The file ingestion store applies its retention without a click"]
+            },
+            {
+              "id": "3.5.10", "title": "Require the audit signing key and idle timeout outside local mode", "summary": "A missing audit signing key only logs a warning, sessions have no idle timeout, and dev tokens are printed at startup. Refuse to start in production without the key, add an idle timeout and stop printing tokens outside local mode. From review 3.5.1, findings F-16 and F-18.",
+              "status": "roadmap", "modules": ["platform-server", "setup-orchestrator"], "dependsOn": ["3.5.1"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "The idle timeout is a new setting and is recorded in setup in the same change (G-031). The start script prints tokens and warns about the key." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes start-up behaviour in production." },
+              "value": { "score": 4, "why": "An unsigned audit log and non-expiring sessions are not acceptable with real student data." },
+              "env": { "keys": ["PLATFORM_AUDIT_HMAC_KEY", "PLATFORM_SESSION_IDLE_MINUTES"], "required": [], "services": ["platform-server"] },
+              "tags": ["privacy", "backend"],
+              "acceptance": ["The server refuses to start in production without the audit signing key", "A session idle for the configured time is ended", "No token is printed outside local mode", "Setup records the idle timeout and the audit key reference with a rotation note"]
             }
           ]
         },
