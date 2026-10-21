@@ -4,7 +4,8 @@ import { createAuditLog, createMemoryStorage } from '@highered/demo-state'
 import { createProposalService, ProposalError } from '@highered/proposals'
 import { createIntent } from '../../../src/contracts/intent.js'
 import {
-  AgentRuntimeError, createAgentRuntime, defineAgent, mergeFragment, proposeFromFragment, readTool, stepTool, validateAgentDefinitions,
+  AgentRuntimeError, COMPLIANCE_AGENT_POLICIES, DEMO_AGENTS, createAgentRuntime, createDemoServices, defineAgent, mergeFragment, prepareProposal,
+  proposeFromFragment, readTool, stepTool, validateAgentDefinitions,
 } from './index.js'
 
 const ACADEMIC_PLAN = 'highered.academics.academic-plan'
@@ -178,4 +179,62 @@ test('a proposal filed by one agent carries other agents\' steps only through a 
   assert.throws(() => draft({}), (error) => error instanceof ProposalError && error.code === 'PROPOSAL_INVALID', 'no hand-off, no step')
   assert.throws(() => draft({ handoffs: [{ agentId: 'compliance-agent', workUnitIds: [ACADEMIC_PLAN] }] }), (error) => error.code === 'HANDOFF_NOT_ALLOWED')
   assert.throws(() => draft({ handoffs: [{ agentId: 'advising-agent', workUnitIds: ['highered.finances.payment'] }] }), (error) => error.code === 'HANDOFF_NOT_OWNED')
+})
+
+/* ------------------------------------------- the compliance agent, under policy */
+
+const complianceFiling = async (capability, args, { subject = 'staff-1', roles = ['staff'] } = {}) => {
+  const filed = createIntent({ subject: { id: subject, roles }, goal: 'Compliance request', targetEntities: [] })
+  const proposals = createProposalService({ policies: COMPLIANCE_AGENT_POLICIES, audit: createAuditLog({ storage: createMemoryStorage() }), now: () => '2026-10-21T12:00:00.000Z' })
+  const { fragment } = await createAgentRuntime({ agents: DEMO_AGENTS, services: createDemoServices({ twin: null }) }).run({ intent: filed, agentId: 'compliance-agent', capability, args })
+  const { proposal } = prepareProposal({ proposals, intent: filed, fragment })
+  return { proposals, proposal, fragment }
+}
+const officer = { kind: 'person', id: 'co-1', role: 'compliance-officer', roles: ['compliance-officer'] }
+const administrator = { kind: 'person', id: 'admin-1', role: 'institution-admin', roles: ['institution-admin'] }
+const rejectedWith = (code) => (error) => error instanceof ProposalError && error.code === code
+
+test('policy asks a compliance officer to approve a consent change, and nothing runs before then', async () => {
+  const { proposals, proposal } = await complianceFiling('consent-change', { action: 'grant', scopes: ['ai-context:schedule'] })
+  assert.equal(proposal.status, 'awaiting_approval')
+  assert.equal(proposal.decision.outcome, 'require_approval')
+  assert.equal(proposal.decision.executable, false)
+  assert.deepEqual(proposal.approvalTasks.map((task) => task.role), ['compliance-officer'])
+  assert.ok(proposal.citations.some((item) => item.kind === 'policy' && item.ref === 'demo.compliance.consent-approval'))
+
+  let executed = 0
+  const session = { authenticated: true, subjectId: officer.id, roles: officer.roles, scopes: ['highered:*'], stepUpVerified: true }
+  await assert.rejects(proposals.execute(proposal.id, { actor: officer, session, executor: () => { executed += 1 } }), rejectedWith('NOT_APPROVED'))
+  assert.equal(executed, 0)
+
+  assert.throws(() => proposals.approve(proposal.id, { actor: administrator, rationale: 'Looks fine.' }), rejectedWith('APPROVER_ROLE_MISMATCH'))
+  const approved = proposals.approve(proposal.id, { actor: officer, rationale: 'The request is the person\'s own.' })
+  assert.equal(approved.status, 'approved')
+  assert.equal(approved.decision.executable, true)
+})
+
+test('the person a compliance request is about cannot approve it', async () => {
+  const { proposals, proposal } = await complianceFiling('report-concern', { category: 'privacy', severity: 'low', summary: 'A printout was left in a shared room.' })
+  assert.deepEqual(proposal.approvalTasks.map((task) => task.role), ['compliance-officer'])
+  const self = { kind: 'person', id: 'staff-1', role: 'compliance-officer', roles: ['compliance-officer'] }
+  assert.throws(() => proposals.approve(proposal.id, { actor: self, rationale: 'Yes.' }), rejectedWith('SEPARATION_OF_DUTIES'))
+})
+
+test('policy denies a disclosure with no stated basis before anyone is asked to approve it', async () => {
+  const { proposal, fragment } = await complianceFiling('disclosure-request', {
+    studentId: 'staff-1', recipient: 'A third party', purpose: 'Unstated', records: ['enrollment'], basis: 'other',
+  })
+  assert.equal(fragment.steps.length, 1, 'the agent prepares what was asked; policy decides')
+  assert.equal(proposal.status, 'rejected')
+  assert.equal(proposal.decision.outcome, 'deny')
+  assert.deepEqual(proposal.decision.denials.map((denial) => denial.policyId), ['demo.compliance.disclosure-basis'])
+  assert.equal(proposal.approvalTasks.length, 0)
+})
+
+test('an evidence export goes to an administrator, and a hold to a compliance officer', async () => {
+  const exported = await complianceFiling('evidence-package', { kind: 'accreditation-review', range: { from: '2026-10-01', to: '2026-10-31' } }, { subject: 'aud-1', roles: ['auditor'] })
+  assert.deepEqual(exported.proposal.approvalTasks.map((task) => task.role), ['institution-admin'])
+  const held = await complianceFiling('retention-hold', { action: 'place', recordClass: 'transcript', studentId: 'staff-1', reason: 'litigation' })
+  assert.deepEqual(held.proposal.approvalTasks.map((task) => task.role), ['compliance-officer'])
+  assert.equal(held.proposal.status, 'awaiting_approval')
 })

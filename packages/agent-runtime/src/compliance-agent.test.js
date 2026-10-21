@@ -1,20 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createAuditLog, createMemoryStorage } from '@highered/demo-state'
-import { ProposalError, createProposalService } from '@highered/proposals'
 import { AGENT_REGISTRY } from '../../../src/contracts/agent.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { createIntent } from '../../../src/contracts/intent.js'
 import {
-  AgentRuntimeError, COMPLIANCE_AGENT_POLICIES, DEMO_AGENTS, complianceAgent, createAgentRuntime, createDemoServices, defineAgent,
-  prepareProposal, readTool, validateAgentDefinitions,
+  AgentRuntimeError, DEMO_AGENTS, complianceAgent, createAgentRuntime, createDemoServices, defineAgent, readTool, validateAgentDefinitions,
 } from './index.js'
 
-const NOW = '2026-10-21T12:00:00.000Z'
 const staff = { subject: 'staff-1', roles: ['staff'] }
 const auditor = { subject: 'aud-1', roles: ['auditor'] }
-const officer = { kind: 'person', id: 'co-1', role: 'compliance-officer', roles: ['compliance-officer'] }
-const administrator = { kind: 'person', id: 'admin-1', role: 'institution-admin', roles: ['institution-admin'] }
 
 const intentFor = ({ subject, roles }) => createIntent({ subject: { id: subject, roles }, goal: 'Compliance request', targetEntities: [] })
 const run = (capability, args, { who = staff, services = createDemoServices({ twin: null }), agents = DEMO_AGENTS } = {}) => createAgentRuntime({ agents, services }).run({
@@ -33,13 +27,6 @@ const CAPABILITIES = {
   'report-concern': { who: staff, args: { category: 'privacy', severity: 'low', summary: 'A printout was left in a shared room.' } },
   'retention-hold': { who: staff, args: { action: 'place', recordClass: 'transcript', studentId: 'staff-1', reason: 'litigation' } },
   'evidence-package': { who: auditor, args: { kind: 'accreditation-review', range: { from: '2026-10-01', to: '2026-10-31' } } },
-}
-
-const prepare = async (capability, args, who) => {
-  const proposals = createProposalService({ policies: COMPLIANCE_AGENT_POLICIES, audit: createAuditLog({ storage: createMemoryStorage() }), now: () => NOW })
-  const { fragment } = await run(capability, args, { who })
-  const { proposal } = prepareProposal({ proposals, intent: intentFor(who), fragment })
-  return { proposals, proposal, fragment }
 }
 
 test('the compliance agent is defined, bound only to compliance work units, and completes the registry', () => {
@@ -160,50 +147,6 @@ test('a step that carries any field beyond the named ones is refused', () => {
       assert.ok(problems.some((message) => message.includes(field)), `${tool.workUnitId} ${field}`)
     }
   }
-})
-
-test('policy asks a compliance officer to approve a consent change, and nothing runs before then', async () => {
-  const { proposals, proposal } = await prepare('consent-change', { action: 'grant', scopes: ['ai-context:schedule'] }, staff)
-  assert.equal(proposal.status, 'awaiting_approval')
-  assert.equal(proposal.decision.outcome, 'require_approval')
-  assert.equal(proposal.decision.executable, false)
-  assert.deepEqual(proposal.approvalTasks.map((task) => task.role), ['compliance-officer'])
-  assert.ok(proposal.citations.some((item) => item.kind === 'policy' && item.ref === 'demo.compliance.consent-approval'))
-
-  let executed = 0
-  const executor = () => { executed += 1 }
-  const session = { authenticated: true, subjectId: officer.id, roles: officer.roles, scopes: ['highered:*'], stepUpVerified: true }
-  await assert.rejects(proposals.execute(proposal.id, { actor: officer, session, executor }), (error) => error instanceof ProposalError && error.code === 'NOT_APPROVED')
-  assert.equal(executed, 0)
-
-  assert.throws(() => proposals.approve(proposal.id, { actor: administrator, rationale: 'Looks fine.' }), (error) => error instanceof ProposalError && error.code === 'APPROVER_ROLE_MISMATCH')
-  const approved = proposals.approve(proposal.id, { actor: officer, rationale: 'The request is the person\'s own.' })
-  assert.equal(approved.status, 'approved')
-  assert.equal(approved.decision.executable, true)
-})
-
-test('the person a request is about cannot approve it', async () => {
-  const { proposals, proposal } = await prepare('report-concern', { category: 'privacy', severity: 'low', summary: 'A printout was left in a shared room.' }, staff)
-  assert.deepEqual(proposal.approvalTasks.map((task) => task.role), ['compliance-officer'])
-  const self = { kind: 'person', id: 'staff-1', role: 'compliance-officer', roles: ['compliance-officer'] }
-  assert.throws(() => proposals.approve(proposal.id, { actor: self, rationale: 'Yes.' }), (error) => error instanceof ProposalError && error.code === 'SEPARATION_OF_DUTIES')
-})
-
-test('policy denies a disclosure with no stated basis before anyone is asked to approve it', async () => {
-  const { proposal, fragment } = await prepare('disclosure-request', { ...disclosure, basis: 'other', consentScope: undefined }, staff)
-  assert.equal(fragment.steps.length, 1, 'the agent prepares what was asked; policy decides')
-  assert.equal(proposal.status, 'rejected')
-  assert.equal(proposal.decision.outcome, 'deny')
-  assert.deepEqual(proposal.decision.denials.map((denial) => denial.policyId), ['demo.compliance.disclosure-basis'])
-  assert.equal(proposal.approvalTasks.length, 0)
-})
-
-test('an evidence export goes to an administrator, and a hold to a compliance officer', async () => {
-  const exported = await prepare('evidence-package', CAPABILITIES['evidence-package'].args, auditor)
-  assert.deepEqual(exported.proposal.approvalTasks.map((task) => task.role), ['institution-admin'])
-  const held = await prepare('retention-hold', CAPABILITIES['retention-hold'].args, staff)
-  assert.deepEqual(held.proposal.approvalTasks.map((task) => task.role), ['compliance-officer'])
-  assert.equal(held.proposal.status, 'awaiting_approval')
 })
 
 test('a read tool checks the role itself, so a capability cannot skip it', async () => {
