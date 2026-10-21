@@ -741,7 +741,7 @@
             },
             {
               "id": "6.1.10", "title": "PMO Agent window: minimize icon", "summary": "The window's minimize control is a text button. Replace it with an icon button with the same accessible name, keeping the restore button and the remembered state.",
-              "status": "incomplete", "modules": ["pmo"], "dependsOn": ["6.1.9"],
+              "status": "complete", "completedAt": "2026-10-21", "evidence": ["packages/pmo/src/agent-panel.js", "packages/pmo/src/style.css", "packages/pmo/src/agent-panel.test.js"], "modules": ["pmo"], "dependsOn": ["6.1.9"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Markup and style only; the minimize and restore behaviour from 6.1.9 is unchanged." },
               "value": { "score": 2, "why": "A compact, familiar control keeps the chat header uncluttered." },

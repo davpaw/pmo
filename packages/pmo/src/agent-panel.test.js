@@ -63,6 +63,18 @@ test('panel: messages and drafts are escaped, never interpreted', () => {
   assert.match(out, /Rules unchanged/)
 })
 
+test('panel: the minimize control is an icon button with an accessible name and no visible text', () => {
+  const out = render({ status: ok })
+  const button = out.match(/<button[^>]*data-agent-minimize[^>]*>([\s\S]*?)<\/button>/)
+  assert.ok(button, 'minimize button rendered')
+  assert.match(button[0], /aria-label="Minimize the PMO Agent"/)
+  assert.match(button[0], /title="Minimize"/)
+  assert.match(button[1], /^<svg[^>]*aria-hidden="true"/)
+  assert.match(button[1], /stroke="currentColor"/)
+  assert.ok(!/#[0-9a-f]{3,6}\b/i.test(button[1]), 'no literal colours')
+  assert.equal(button[1].replace(/<svg[\s\S]*<\/svg>/, '').trim(), '')
+})
+
 test('panel: minimizing leaves a small restore button and no bar, body or form', () => {
   const full = render({ status: ok })
   assert.match(full, /data-agent-minimize/)

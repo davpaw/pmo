@@ -48,7 +48,7 @@ export const renderPanel = (state) => state.minimized ? html`<section class="age
     ${statusChip(state.status)}
     ${state.status?.ready ? html`<span class="muted agent-model">${state.status.model}</span>` : ''}
     ${state.open && state.messages.length ? html`<button type="button" class="agent-link" data-agent-reset>New chat</button>` : ''}
-    <button type="button" class="agent-minimize" data-agent-minimize aria-label="Minimize the PMO Agent" title="Minimize">Minimize</button>
+    <button type="button" class="agent-minimize" data-agent-minimize aria-label="Minimize the PMO Agent" title="Minimize"><svg class="agent-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3 8h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   </div>
   <div class="agent-body" id="agent-body" ${state.open ? '' : html`hidden`}>
     <div class="agent-log" role="log" aria-live="polite" tabindex="0" aria-label="Conversation">

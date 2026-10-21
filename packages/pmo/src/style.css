@@ -150,7 +150,9 @@ body[data-agent='min'] { padding-bottom: 0; }
 }
 .agent-toggle[aria-expanded='true'] { background: var(--surface-2); color: var(--text); border-color: var(--border); }
 .agent-link { font: inherit; background: none; border: 0; color: var(--accent-contrast); text-decoration: underline; cursor: pointer; margin-left: auto; }
-.agent-minimize { font: inherit; background: none; border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-1) var(--space-3); color: var(--text); cursor: pointer; margin-left: auto; }
+.agent-minimize { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; background: none; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0; color: var(--text); cursor: pointer; margin-left: auto; }
+.agent-minimize:hover { background: var(--surface-2); }
+.agent-icon { display: block; pointer-events: none; }
 .agent-link + .agent-minimize { margin-left: 0; }
 .agent-min { left: auto; right: var(--space-4); bottom: var(--space-4); max-height: none; border: 1px solid var(--accent); border-radius: var(--radius-pill); overflow: hidden; }
 .agent-restore { font: inherit; font-weight: 600; padding: var(--space-1-5) var(--space-4); border: 0; background: var(--accent); color: var(--on-accent); cursor: pointer; }
