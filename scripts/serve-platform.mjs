@@ -15,6 +15,13 @@
 //   PLATFORM_OIDC_JWKS_URI       where the provider publishes its signing keys (https)
 //   PLATFORM_OIDC_ROLE_MAP_FILE  a JSON file mapping provider groups to platform roles, e.g. {"Registrar Office": "registrar"}
 //   PLATFORM_OIDC_ROLE_CLAIM     the claim that carries groups (default "groups")
+// Browser sign-in (the authorization-code flow) is added when these are set as well:
+//   PLATFORM_OIDC_CLIENT_ID      the client id the provider registered for this platform
+//   PLATFORM_OIDC_REDIRECT_URI   the https address the provider returns to: <platform address>/v1/platform/auth/callback
+//   PLATFORM_SESSION_SECRET      at least 32 characters; signs the session cookie. Rotating it signs everyone out.
+//   PLATFORM_OIDC_CLIENT_SECRET  only if the provider issued one (give a reference from your secret store, never the value in a file)
+// Working offline: PLATFORM_OIDC_STUB=true starts a stand-in provider on this machine. It is refused in production, off
+// loopback, and beside real provider settings.
 // With sign-in on, the development tokens below are neither accepted nor printed unless PLATFORM_DEV_TOKENS=true.
 //
 // AI models (server side only; put keys in .env.local, which is not committed):
@@ -29,9 +36,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createModelGateway, resolveModelConfig, describeModelConfig } from '../packages/model-gateway/src/index.js'
 import {
-  combineAuthenticators, createAuditSigner, createOidcAuthenticator, createPlatformApi, createPlatformServer, createPlatformStorage,
+  combineAuthenticators, createAuditSigner, createPlatformApi, createPlatformServer, createPlatformStorage,
   createServerFactsProvider, createTokenAuthenticator,
-  issueToken, liveReadHandlers,
+  issueToken, liveReadHandlers, signInFromEnvironment,
 } from '../packages/platform-server/src/index.js'
 import { PROGRAM_CHANGE_POLICIES } from '../packages/agent-runtime/src/index.js'
 import { FRONT_DOOR_POLICIES } from '../src/contracts/front-door-policies.js'
@@ -110,20 +117,15 @@ const actors = [
 ]
 const issued = actors.map((actor) => ({ actor, ...issueToken({ ...actor, expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString() }) }))
 
-const oidcSettings = ['ISSUER', 'AUDIENCE', 'JWKS_URI', 'ROLE_MAP_FILE'].map((name) => process.env[`PLATFORM_OIDC_${name}`])
-if (oidcSettings.some(Boolean) && !oidcSettings.every(Boolean)) {
-  console.error('Sign-in is half set up: PLATFORM_OIDC_ISSUER, _AUDIENCE, _JWKS_URI and _ROLE_MAP_FILE must all be given.')
+let signInSetup
+try {
+  signInSetup = await signInFromEnvironment({ env: process.env, host, port })
+} catch (error) {
+  console.error(error.message)
   process.exit(1)
 }
-const oidc = oidcSettings.every(Boolean)
-  ? createOidcAuthenticator({
-    issuer: oidcSettings[0],
-    audience: oidcSettings[1],
-    jwksUri: oidcSettings[2],
-    roleMap: JSON.parse(fs.readFileSync(path.resolve(oidcSettings[3]), 'utf8')),
-    roleClaim: process.env.PLATFORM_OIDC_ROLE_CLAIM || 'groups',
-  })
-  : null
+const { bearer: oidc, signIn, stub: stubIdentityProvider } = signInSetup
+if (signInSetup.mode === 'stub') console.warn(`Local stand-in sign-in is on: open http://${host}:${port}/v1/platform/auth/login?login_hint=registrar (also student, advisor, auditor, admin). It signs in whoever asks, so it runs on this machine only.`)
 const devTokensOn = !oidc || process.env.PLATFORM_DEV_TOKENS === 'true'
 const devAuthenticator = createTokenAuthenticator({ entries: devTokensOn ? issued.map((item) => item.entry) : [] })
 if (oidc) {
@@ -179,7 +181,9 @@ const readHandlers = {
 }
 api = createPlatformApi({
   storage,
-  authenticator: oidc ? combineAuthenticators(oidc, devAuthenticator) : devAuthenticator,
+  authenticator: combineAuthenticators(...[oidc, signIn, devAuthenticator].filter(Boolean)),
+  signIn,
+  stubIdentityProvider,
   seedPolicies: [
     ...PROGRAM_CHANGE_POLICIES.filter((item) => ![...SUPERSEDED_DEMO_POLICY_IDS, ...MONEY_SUPERSEDED_DEMO_POLICY_IDS].includes(item.id)),
     ...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES, ...SERVICES_POLICIES, ...CAMPUS_POLICIES, ...REPORTS_POLICIES,
@@ -203,7 +207,7 @@ server.listen(port, host, () => {
   const ai = describeModelConfig(modelConfig)
   console.log(`AI models: ${ai.connections.length ? ai.connections.map((item) => `${item.role} (${item.host})`).join(', ') : 'none configured; requests are read by built-in rules'}`)
   for (const line of [...ai.issues, ...ai.warnings]) console.log(`  note: ${line}`)
-  if (oidc) console.log(`Sign-in: ${oidcSettings[0]} (${oidc.keyCount()} signing keys)`)
+  if (oidc) console.log(`Sign-in: ${process.env.PLATFORM_OIDC_ISSUER} (${oidc.keyCount()} signing keys${signIn ? '; browser sign-in on' : ''})`)
   if (!devTokensOn) return
   console.log('Development tokens (valid 8 hours, shown once):')
   for (const item of issued) console.log(`  ${item.actor.id.padEnd(14)} ${item.actor.roles.join(',').padEnd(24)} ${item.token}`)

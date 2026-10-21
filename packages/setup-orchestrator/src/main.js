@@ -5,6 +5,7 @@ import { catalogSetupAdapter, getNextSetupPrompt } from './catalog-adapter.js'
 import { schedulerSetupAdapter } from './scheduler-adapter.js'
 import { feedbackSetupAdapter } from './feedback-adapter.js'
 import { pmoAgentSetupAdapter } from './pmo-agent-adapter.js'
+import { signInSetupAdapter } from './sign-in-adapter.js'
 import { createBrowserInstallationRegistry } from './installation-registry.js'
 import { readPlanInputs, renderPlanView } from './plan-view.js'
 import { createImportScreen } from './import-screen.js'
@@ -50,7 +51,7 @@ const renderPlan = () => {
 const render = () => {
   if (location.hash === '#plan') return renderPlan()
   if (location.hash === '#import') return importScreen.render()
-  const adapters = [catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter]
+  const adapters = [catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter]
   const prompt = getNextSetupPrompt(run, adapters)
   const catalogReadiness = run.moduleReadiness.catalog
   const selectedModuleLabels = run.selectedModules.map((moduleId) => adapters.find((adapter) => adapter.id === moduleId)?.title || moduleId).join(' + ')
@@ -112,7 +113,7 @@ const bindEvents = (prompt, adapters) => {
         const schedulerConfig = schedulerSetupAdapter.buildConfig(run)
         run = setModuleConfiguration(run, { moduleId: 'scheduler', config: schedulerConfig }).run
       }
-      for (const adapter of [feedbackSetupAdapter, pmoAgentSetupAdapter]) {
+      for (const adapter of [feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter]) {
         if (run.selectedModules.includes(adapter.id)) run = setModuleConfiguration(run, { moduleId: adapter.id, config: adapter.buildConfig(run) }).run
       }
     }

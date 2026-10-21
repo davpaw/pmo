@@ -1,0 +1,119 @@
+/**
+ * Browser sign-in with the college's identity provider: the client id the provider registered for this platform,
+ * the address it returns people to, and vault references for the session signing secret and, if the provider
+ * issued one, the client secret. Setup records references, never values; a deployment reads the values from its
+ * secret store into the env keys below.
+ *
+ * The provider's issuer, audience, key address and group-to-role map are the identity connection recorded
+ * during onboarding (the identity.idp step); this adapter adds what browser sign-in needs on top of them.
+ */
+import { checkCredentialReference, revocationFindings, revocationPrompts, rotationSummary } from './credential-references.js'
+
+/** Each environment key of browser sign-in and the prompt that sets it. */
+export const SIGN_IN_ENV_PROMPTS = Object.freeze({
+  PLATFORM_OIDC_CLIENT_ID: 'sign_in_client_id',
+  PLATFORM_OIDC_REDIRECT_URI: 'sign_in_redirect_uri',
+  PLATFORM_OIDC_CLIENT_SECRET: 'sign_in_client_secret_reference',
+  PLATFORM_SESSION_SECRET: 'sign_in_session_secret_reference',
+})
+
+/** Set only on a developer's machine; never recorded for a deployment, and the platform refuses it in production. */
+export const SIGN_IN_LOCAL_ONLY_ENV_KEYS = Object.freeze(['PLATFORM_OIDC_STUB'])
+export const SIGN_IN_CLIENT_SECRET_ISSUED_PROMPT = 'sign_in_client_secret_issued'
+export const SIGN_IN_CALLBACK_PATH = '/v1/platform/auth/callback'
+
+const CREDENTIALS = [
+  { id: SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_CLIENT_SECRET, envKey: 'PLATFORM_OIDC_CLIENT_SECRET', label: 'sign-in client secret' },
+  { id: SIGN_IN_ENV_PROMPTS.PLATFORM_SESSION_SECRET, envKey: 'PLATFORM_SESSION_SECRET', label: 'session signing secret' },
+]
+
+/** How each credential is replaced; stated with the installation so whoever runs it later knows. */
+export const SIGN_IN_ROTATION = Object.freeze({
+  PLATFORM_OIDC_CLIENT_SECRET: 'Create the new secret at the identity provider, record its reference here, redeploy, then revoke the old secret at the provider.',
+  PLATFORM_SESSION_SECRET: 'Record a new reference and redeploy. Everyone is signed out once, and the old secret stops being used at once.',
+})
+
+const isRedirectUri = (value) => {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && !url.username && !url.password && !url.hash && !url.search && url.pathname === SIGN_IN_CALLBACK_PATH
+  } catch { return false }
+}
+
+export const signInSetupAdapter = {
+  id: 'sign-in',
+  title: 'Browser sign-in',
+  /** Reports which keys are set, by name only; no value is read into the run. */
+  detect({ env = {} } = {}) {
+    const present = Object.keys(SIGN_IN_ENV_PROMPTS).filter((key) => String(env[key] ?? '').trim())
+    const stubOn = SIGN_IN_LOCAL_ONLY_ENV_KEYS.some((key) => env[key] === 'true')
+    return {
+      detections: { signInEnvKeysPresent: present, signInStubOn: stubOn },
+      suggestions: stubOn ? ['The local stand-in identity provider is switched on here. It is for a developer machine only and is refused in production.'] : [],
+    }
+  },
+  getPrompts(run) {
+    const answers = run.answers || {}
+    const ask = (key, label, placeholder) => (answers[SIGN_IN_ENV_PROMPTS[key]]
+      ? []
+      : [{ id: SIGN_IN_ENV_PROMPTS[key], label, kind: 'text', required: true, placeholder }])
+    return [
+      ...ask('PLATFORM_OIDC_CLIENT_ID', 'What client id did the identity provider register for this platform?', 'highered-web'),
+      ...ask('PLATFORM_OIDC_REDIRECT_URI', 'Which address does the provider return people to? (it must be registered at the provider)', `https://platform.example.edu${SIGN_IN_CALLBACK_PATH}`),
+      ...(answers[SIGN_IN_CLIENT_SECRET_ISSUED_PROMPT] ? [] : [{
+        id: SIGN_IN_CLIENT_SECRET_ISSUED_PROMPT,
+        label: 'Did the provider issue a client secret for this platform?',
+        kind: 'choice',
+        required: true,
+        options: [{ value: 'yes', label: 'Yes, there is a client secret' }, { value: 'no', label: 'No, it is a public client (PKCE only)' }],
+      }]),
+      ...(answers[SIGN_IN_CLIENT_SECRET_ISSUED_PROMPT] === 'yes'
+        ? ask('PLATFORM_OIDC_CLIENT_SECRET', 'What vault reference holds the client secret?', 'vault://institution/sign-in/client-secret')
+        : []),
+      ...ask('PLATFORM_SESSION_SECRET', 'What vault reference holds the session signing secret? (at least 32 random characters)', 'vault://institution/sign-in/session-secret'),
+      ...revocationPrompts(run, CREDENTIALS.filter(({ id }) => id !== SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_CLIENT_SECRET || answers[SIGN_IN_CLIENT_SECRET_ISSUED_PROMPT] === 'yes')),
+    ]
+  },
+  buildConfig(run) {
+    const answers = run.answers || {}
+    const hasClientSecret = answers[SIGN_IN_CLIENT_SECRET_ISSUED_PROMPT] === 'yes'
+    return {
+      clientId: answers[SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_CLIENT_ID] || '',
+      redirectUri: answers[SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_REDIRECT_URI] || '',
+      hasClientSecret,
+      clientSecretReference: hasClientSecret ? answers[SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_CLIENT_SECRET] || '' : '',
+      sessionSecretReference: answers[SIGN_IN_ENV_PROMPTS.PLATFORM_SESSION_SECRET] || '',
+    }
+  },
+  install(run) {
+    const findings = this.validate(run)
+    if (findings.length) return { errors: findings }
+    const config = run.moduleConfig?.['sign-in'] || this.buildConfig(run)
+    const used = CREDENTIALS.filter(({ envKey }) => envKey !== 'PLATFORM_OIDC_CLIENT_SECRET' || config.hasClientSecret)
+    return {
+      resources: {
+        connectionState: 'configured_not_activated',
+        clientId: config.clientId,
+        redirectUri: config.redirectUri,
+        credentialReferences: {
+          PLATFORM_SESSION_SECRET: config.sessionSecretReference,
+          ...(config.hasClientSecret ? { PLATFORM_OIDC_CLIENT_SECRET: config.clientSecretReference } : {}),
+        },
+        rotation: rotationSummary(run, used),
+        rotationGuide: Object.fromEntries(used.map(({ envKey }) => [envKey, SIGN_IN_ROTATION[envKey]])),
+        envKeys: Object.keys(SIGN_IN_ENV_PROMPTS).filter((key) => key !== 'PLATFORM_OIDC_CLIENT_SECRET' || config.hasClientSecret),
+        localOnlyEnvKeys: [...SIGN_IN_LOCAL_ONLY_ENV_KEYS],
+      },
+    }
+  },
+  validate(run) {
+    const config = run.moduleConfig?.['sign-in'] || this.buildConfig(run)
+    const findings = []
+    if (!/^[\x21-\x7e]{1,200}$/.test(config.clientId || '')) findings.push('Client id is required and cannot contain spaces')
+    if (!isRedirectUri(config.redirectUri)) findings.push(`Return address must be an https address ending ${SIGN_IN_CALLBACK_PATH}, with no credentials, query or fragment`)
+    if (config.hasClientSecret && checkCredentialReference(config.clientSecretReference)) findings.push('Client secret must be a vault reference')
+    if (checkCredentialReference(config.sessionSecretReference)) findings.push('Session signing secret must be a vault reference')
+    const used = CREDENTIALS.filter(({ envKey }) => envKey !== 'PLATFORM_OIDC_CLIENT_SECRET' || config.hasClientSecret)
+    return [...findings, ...revocationFindings(run, used)]
+  },
+}

@@ -61,7 +61,9 @@ export const createOidcAuthenticator = ({
   now = () => new Date().toISOString(), fetchImpl = globalThis.fetch, timeoutMs = 5000,
 } = {}) => {
   if (typeof issuer !== 'string' || !/^https:\/\//.test(issuer)) throw new OidcConfigError('The issuer must be an https address.')
-  if (typeof audience !== 'string' || !audience) throw new OidcConfigError('Name the audience this platform is registered as.')
+  // The audience is this platform's API, and, for browser sign-in, the client id an ID token is issued to.
+  const acceptedAudiences = Array.isArray(audience) ? audience : [audience]
+  if (!acceptedAudiences.length || acceptedAudiences.some((item) => typeof item !== 'string' || !item)) throw new OidcConfigError('Name the audience this platform is registered as.')
   if (jwksUri !== undefined && !/^https:\/\//.test(jwksUri)) throw new OidcConfigError('The JWKS address must be https.')
   if (!roleMap || typeof roleMap !== 'object' || Array.isArray(roleMap) || !Object.keys(roleMap).length) throw new OidcConfigError('Map at least one provider group to a platform role.')
   const table = new Map()
@@ -119,9 +121,11 @@ export const createOidcAuthenticator = ({
      * Why a request was or was not accepted, for the person setting up sign-in. The reason names the
      * check that failed and never carries a value from the token; the API itself only ever sees
      * `authenticate`, which gives a refusal no reason.
+     * With `nonce`, the token must carry exactly that nonce: the check that ties an ID token to the sign-in
+     * that asked for it.
      * @returns {{ ok: true, actor: object, groups: number } | { ok: false, reason: string }}
      */
-    inspect(headers = {}) {
+    inspect(headers = {}, { nonce } = {}) {
       const match = /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec(String(headers.authorization || ''))
       if (!match || match[1].length > MAX_TOKEN_CHARS) return refused('no_bearer')
       const [encodedHeader, encodedClaims, encodedSignature] = match[1].split('.')
@@ -158,13 +162,14 @@ export const createOidcAuthenticator = ({
       const skew = clockSkewSeconds
       if (claims.iss !== issuer) return refused('issuer')
       const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud]
-      if (!audiences.includes(audience)) return refused('audience')
+      if (!audiences.some((item) => acceptedAudiences.includes(item))) return refused('audience')
       if (!Number.isFinite(claims.exp) || claims.exp <= at - skew) return refused('expired')
       if (claims.nbf !== undefined && (!Number.isFinite(claims.nbf) || claims.nbf > at + skew)) return refused('not_yet_valid')
       if (claims.iat !== undefined && (!Number.isFinite(claims.iat) || claims.iat > at + skew)) return refused('issued_in_future')
       // A token that lives far longer than a sign-in should is refused, not trusted for its whole life.
       if (claims.exp - (Number.isFinite(claims.iat) ? claims.iat : at) > maxLifetimeSeconds + skew) return refused('lifetime_too_long')
       if (typeof claims.sub !== 'string' || !SUBJECT_PATTERN.test(claims.sub)) return refused('subject')
+      if (nonce !== undefined && (typeof nonce !== 'string' || claims.nonce !== nonce)) return refused('nonce')
 
       const groups = groupsOf(claims)
       const roles = [...new Set(groups.flatMap((group) => table.get(group) || []))]
