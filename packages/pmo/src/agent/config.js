@@ -46,7 +46,7 @@ export const resolveAgentConfig = (env = {}) => {
 
   const issues = []
   if (!apiKey && !model && !rawBase) {
-    return Object.freeze({ configured: false, issues: ['No key is set. Run: npm run pmo -- agent setup'], source: 'none', baseUrl: '', model: '', timeoutMs: 30_000, maxTokens: 1200, secret: hold('') })
+    return Object.freeze({ configured: false, issues: ['No key is set. Run: npm exec pmo -- agent setup'], source: 'none', baseUrl: '', model: '', timeoutMs: 30_000, maxTokens: 1200, secret: hold('') })
   }
   if (!apiKey) issues.push(`${prefix}API_KEY is missing.`)
   if (!model) issues.push(`${prefix}MODEL is missing.`)

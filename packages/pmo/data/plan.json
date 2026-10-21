@@ -731,7 +731,7 @@
             },
             {
               "id": "6.1.9", "title": "PMO Agent window: check the key with the model, minimize, verify in the CLI", "summary": "Work done outside a step on a plan branch. The Ask the PMO Agent window validates the key against the model before saving it, can be minimized, and agent status verifies the same in the CLI.",
-              "status": "incomplete", "modules": ["pmo"],
+              "status": "complete", "evidence": ["packages/pmo/src/agent/service.js", "packages/pmo/src/agent-panel.js", "packages/pmo/src/node/agent-http.js", "packages/pmo/src/node/agent-setup.js", "packages/pmo/src/agent/agent.test.js", "packages/pmo/src/agent-panel.test.js", "packages/pmo/src/node/agent-http.test.js"], "completedAt": "2026-10-20", "modules": ["pmo"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "The code and tests already exist on wip/agent-window-key-check; the step moves them onto a step branch." },
               "value": { "score": 3, "why": "A wrong key is reported when it is entered instead of on the first question." },

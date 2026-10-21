@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { describeAgentConfig, resolveAgentConfig } from './config.js'
 import { CHARTER, REMINDER, REMINDER_FLAGGED, looksLikeOverride } from './instructions.js'
 import { buildKnowledge, buildSystemPrompt, neutralise } from './prompt.js'
-import { LIMITS, chat, createAgentService } from './service.js'
+import { LIMITS, VALIDATION, chat, createAgentService } from './service.js'
 import { loadKnowledge } from '../node/agent-sources.js'
 
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url))
@@ -190,7 +190,76 @@ test('service: no key means no model call', async () => {
   assert.equal(result.ok, false)
   assert.equal(result.status, 503)
   assert.equal(model.calls.length, 0)
-  assert.equal(service.status().configured, false)
+  const status = await service.status()
+  assert.equal(status.configured, false)
+  assert.equal(status.ready, false)
+  assert.equal(status.usable, false)
+})
+
+const replying = (status, body = { choices: [{ message: { content: 'ok' } }] }) => {
+  const calls = []
+  return { calls, fetchImpl: async (url, init) => { calls.push(JSON.parse(init.body)); return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }) } }
+}
+
+test('status: Ready only once the model has accepted the key, and the check is cached', async () => {
+  const model = replying(200)
+  let clock = 0
+  const service = serviceWith(model, { now: () => clock })
+  const first = await service.status()
+  assert.deepEqual([first.state, first.ready, first.usable, first.configured], ['ready', true, true, true])
+  assert.equal(model.calls.length, 1)
+  assert.equal(model.calls[0].max_tokens, 16)
+  await service.status()
+  assert.equal(model.calls.length, 1, 'a second look uses the cached check')
+  clock += VALIDATION.readyMs + 1
+  await service.status()
+  assert.equal(model.calls.length, 2, 'the check is repeated after it expires')
+})
+
+test('status: a rejected key or unknown model is not Ready and not usable', async () => {
+  for (const [code, state] of [[401, 'rejected'], [403, 'rejected'], [404, 'not_found']]) {
+    const service = serviceWith(replying(code))
+    const status = await service.status()
+    assert.deepEqual([status.state, status.ready, status.usable], [state, false, false], String(code))
+    assert.equal(status.issues.length, 1)
+    assert.ok(!JSON.stringify(status).includes(env.PMO_AGENT_API_KEY), 'the key is never in the status')
+  }
+})
+
+test('status: an outage or rate limit is Not verified, still usable, and checked again soon', async () => {
+  const model = replying(429)
+  let clock = 0
+  const service = serviceWith(model, { now: () => clock })
+  const status = await service.status()
+  assert.deepEqual([status.state, status.ready, status.usable], ['unverified', false, true])
+  await service.status()
+  assert.equal(model.calls.length, 1)
+  clock += VALIDATION.retryMs + 1
+  await service.status()
+  assert.equal(model.calls.length, 2)
+  const down = serviceWith({ fetchImpl: async () => { throw new TypeError('fetch failed') } })
+  assert.equal((await down.status()).state, 'unverified')
+})
+
+test('status: changing the key checks again, and a rejection while asking clears the cached result', async () => {
+  let key = 'good-key'
+  const seen = []
+  const fetchImpl = async (url, init) => {
+    seen.push(init.headers.authorization)
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] }), { status: init.headers.authorization.includes('bad') ? 401 : 200, headers: { 'content-type': 'application/json' } })
+  }
+  const service = serviceWith({ fetchImpl }, { getConfig: () => resolveAgentConfig({ ...env, PMO_AGENT_API_KEY: key }) })
+  assert.equal((await service.status()).ready, true)
+  key = 'bad-key'
+  assert.equal((await service.status()).state, 'rejected')
+  assert.equal(seen.length, 2)
+  key = 'good-key'
+  assert.equal((await service.status()).ready, true)
+  const asked = await service.ask({ message: 'hello' })
+  assert.equal(asked.ok, true)
+  key = 'bad-key'
+  const refused = await service.ask({ message: 'again' })
+  assert.deepEqual([refused.ok, refused.code], [false, 'rejected'])
 })
 
 test('service: limits on message size and request rate', async () => {

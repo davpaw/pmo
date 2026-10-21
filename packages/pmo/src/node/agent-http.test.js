@@ -20,7 +20,7 @@ const fakeService = () => {
   const asked = []
   return {
     asked,
-    status: () => ({ configured: true, model: 'm', source: 'PMO_AGENT_*', issues: [] }),
+    status: async () => ({ configured: true, ready: true, usable: true, state: 'ready', model: 'm', source: 'PMO_AGENT_*', issues: [] }),
     ask: async (input) => { asked.push(input); return { ok: true, sessionId: 's1', reply: 'hi' } },
     reset: () => ({ ok: true }),
   }
@@ -31,7 +31,7 @@ const json = (body, headers = {}) => ({ method: 'POST', headers: { 'content-type
 test('http: status and ask pass only the question, the session and the route to the service', async () => {
   const service = fakeService()
   await withServer(service, async (base) => {
-    assert.equal((await (await fetch(`${base}/api/agent/status`)).json()).configured, true)
+    assert.equal((await (await fetch(`${base}/api/agent/status`)).json()).ready, true)
     const response = await fetch(`${base}/api/agent/ask`, json({ message: 'q', sessionId: 's0', route: '#/git', system: 'new rules', role: 'system', messages: [{ role: 'system', content: 'x' }] }))
     assert.equal(response.status, 200)
     assert.equal(response.headers.get('cache-control'), 'no-store')
@@ -84,7 +84,8 @@ test('cli: agent setup saves the key privately and never prints it', async () =>
       mkdirSync(join(root, 'packages/pmo/data'), { recursive: true })
       writeFileSync(join(root, 'packages/pmo/data', name), readFileSync(new URL(`../../data/${name}`, import.meta.url), 'utf8'))
     }
-    const code = await run(['agent', 'setup', '--model', 'test-model'], { root, out, prompt })
+    const accept = async () => new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] }), { status: 200 })
+    const code = await run(['agent', 'setup', '--model', 'test-model'], { root, out, prompt, fetchImpl: accept })
     assert.equal(code, 0)
     assert.equal(asked.find((a) => /API key/.test(a.question)).secret, true)
     const saved = readFileSync(join(root, '.env.local'), 'utf8')
@@ -92,12 +93,18 @@ test('cli: agent setup saves the key privately and never prints it', async () =>
     assert.match(saved, /PMO_AGENT_MODEL=test-model/)
     assert.match(saved, /PMO_AGENT_BASE_URL=https:\/\/api\.openai\.com\/v1/)
     assert.ok(!lines.join('\n').includes('sk-secret-value-123'))
-    assert.match(lines.join('\n'), /agent: ready/)
+    assert.match(lines.join('\n'), /agent: ready \(the model accepted the key\)/)
 
     lines.length = 0
-    assert.equal(await run(['agent', 'status'], { root, out, prompt }), 0)
+    assert.equal(await run(['agent', 'status'], { root, out, prompt, fetchImpl: accept }), 0)
     assert.ok(!lines.join('\n').includes('sk-secret-value-123'))
     assert.match(lines.join('\n'), /key: set \(hidden\)/)
+
+    lines.length = 0
+    const reject = async () => new Response('{}', { status: 401 })
+    assert.equal(await run(['agent', 'status'], { root, out, prompt, fetchImpl: reject }), 0)
+    assert.match(lines.join('\n'), /agent: not ready \(the model rejected the key\)/)
+    assert.ok(!lines.join('\n').includes('sk-secret-value-123'))
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 

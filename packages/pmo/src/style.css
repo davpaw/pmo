@@ -123,6 +123,7 @@ th { font-size: var(--size-xs); color: var(--text-muted); font-weight: 600; whit
 /* Ask the PMO Agent: docked to the bottom of the screen */
 body[data-agent='closed'] { padding-bottom: 56px; }
 body[data-agent='open'] { padding-bottom: 46vh; }
+body[data-agent='min'] { padding-bottom: 0; }
 .agent {
   position: fixed;
   left: 0;
@@ -149,6 +150,10 @@ body[data-agent='open'] { padding-bottom: 46vh; }
 }
 .agent-toggle[aria-expanded='true'] { background: var(--surface-2); color: var(--text); border-color: var(--border); }
 .agent-link { font: inherit; background: none; border: 0; color: var(--accent-contrast); text-decoration: underline; cursor: pointer; margin-left: auto; }
+.agent-minimize { font: inherit; background: none; border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-1) var(--space-3); color: var(--text); cursor: pointer; margin-left: auto; }
+.agent-link + .agent-minimize { margin-left: 0; }
+.agent-min { left: auto; right: var(--space-4); bottom: var(--space-4); max-height: none; border: 1px solid var(--accent); border-radius: var(--radius-pill); overflow: hidden; }
+.agent-restore { font: inherit; font-weight: 600; padding: var(--space-1-5) var(--space-4); border: 0; background: var(--accent); color: var(--on-accent); cursor: pointer; }
 .agent-body { display: flex; flex-direction: column; gap: var(--space-2); padding: 0 var(--space-4) var(--space-3); max-width: 1200px; width: 100%; margin: 0 auto; min-height: 0; flex: 1; }
 .agent-body[hidden] { display: none; }
 .agent-log { flex: 1; min-height: 80px; overflow-y: auto; padding: var(--space-2); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); }
