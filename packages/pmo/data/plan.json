@@ -426,7 +426,10 @@
           "steps": [
             {
               "id": "3.5.1", "title": "FERPA and HIPAA review of the platform", "summary": "Run the compliance reviewer over protected-record segregation, retention and disclosure paths; record findings as plan steps or policies.",
-              "status": "roadmap", "kind": "decision", "modules": ["compliance"], "dependsOn": ["3.4.3"],
+              "status": "complete", "kind": "decision", "modules": ["compliance"], "dependsOn": ["3.4.3"],
+              "evidence": ["packages/compliance/src/review.js", "packages/compliance/src/review.test.js", "docs/AI-NATIVE-ALIGNMENT-PLAN.md"],
+              "completedAt": "2026-10-21",
+              "notes": "23 findings (0 critical, 10 high, 12 medium, 1 low), each with an owner and a plan step; follow-up steps 3.5.3 to 3.5.10 were added in plan PR #18. Retention windows stated for 16 record classes, marked law or policy. Automated code review, not legal sign-off; F-10, F-14, F-19 and F-20 are unverified.",
               "scope": { "docs": ["docs/AI-NATIVE-ALIGNMENT-PLAN.md"] },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Findings can reshape scope." },

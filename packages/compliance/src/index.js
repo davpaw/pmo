@@ -1,5 +1,7 @@
 import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
 
+export * from './review.js'
+
 export const WORKSPACE_ID = 'compliance'
 
 export const createComplianceService = (dataset = defaultDataset()) => {
