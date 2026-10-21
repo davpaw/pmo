@@ -1,3 +1,5 @@
+import { checkCredentialReference, isCredentialPromptId, looksLikeKnownSecret } from './credential-references.js'
+
 /** Durable, versioned state for an institution's self-guided setup. */
 export const SETUP_RUN_VERSION = '2026-09-13.setup-run.v1'
 export const SETUP_RUN_STATES = Object.freeze([
@@ -29,6 +31,7 @@ export const createSetupRun = ({
   answers: {},
   moduleConfig: {},
   secretReferences: {},
+  credentialRotations: {},
   detections: {},
   suggestions: [],
   moduleReadiness: {},
@@ -56,8 +59,44 @@ export const beginDetection = (run, { detections = {}, suggestions = [], actor =
     suggestions: clone(suggestions),
   }, { type: 'detection_completed', actor, detail: 'Environment and source capabilities were detected.', at })
 
+/**
+ * Record the vault reference for a credential. A different reference for the same credential is a
+ * rotation: it is dated, and the answer confirming the old credential was revoked is cleared.
+ * A value that is not a vault reference is refused and is not stored or echoed.
+ */
+export const rotateCredentialReference = (run, { promptId, reference, actor = 'Institution administrator', at = new Date().toISOString() } = {}) => {
+  if (!promptId) return { run: null, errors: ['promptId is required'] }
+  const problem = checkCredentialReference(reference)
+  if (problem) return { run: null, errors: [`${promptId}: ${problem}`] }
+  const previous = run.secretReferences?.[promptId]
+  if (previous === reference) return { run, errors: [] }
+  const prior = run.credentialRotations?.[promptId]
+  const rotated = Boolean(previous)
+  const record = rotated
+    ? { firstRecordedAt: prior?.firstRecordedAt || at, lastRotatedAt: at, rotations: (prior?.rotations || 0) + 1, previousReference: previous }
+    : { firstRecordedAt: at, lastRotatedAt: null, rotations: 0, previousReference: null }
+  const answers = { ...(run.answers || {}), [promptId]: reference }
+  delete answers[`${promptId}_revoked`]
+  return {
+    run: update(run, {
+      state: 'collecting_config',
+      answers,
+      secretReferences: { ...(run.secretReferences || {}), [promptId]: reference },
+      credentialRotations: { ...(run.credentialRotations || {}), [promptId]: record },
+    }, {
+      type: rotated ? 'credential_rotated' : 'secret_reference_recorded',
+      actor,
+      detail: rotated ? `Rotated credential reference ${promptId}; the previous credential must be revoked.` : `Recorded credential reference ${promptId}.`,
+      at,
+    }),
+    errors: [],
+  }
+}
+
 export const answerSetupPrompt = (run, { promptId, value, actor = 'Institution administrator', at = new Date().toISOString() } = {}) => {
   if (!promptId) return { run: null, errors: ['promptId is required'] }
+  if (isCredentialPromptId(promptId)) return rotateCredentialReference(run, { promptId, reference: value, actor, at })
+  if (looksLikeKnownSecret(value)) return { run: null, errors: [`${promptId}: this looks like a credential; setup records vault references only`] }
   return {
     run: update(run, {
       state: 'collecting_config',
@@ -102,6 +141,8 @@ export const approveSetupSuggestion = (run, { suggestionId, actor = 'Institution
 
 export const recordSecretReference = (run, { key, reference, actor = 'Institution administrator', at = new Date().toISOString() } = {}) => {
   if (!key || !reference) return { run: null, errors: ['key and reference are required'] }
+  const problem = checkCredentialReference(reference)
+  if (problem) return { run: null, errors: [`${key}: ${problem}`] }
   return {
     run: update(run, { secretReferences: { ...(run.secretReferences || {}), [key]: reference } }, {
       type: 'secret_reference_recorded', actor, detail: `Recorded secret reference ${key}.`, at,
