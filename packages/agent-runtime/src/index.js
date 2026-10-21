@@ -6,8 +6,8 @@ export { runWorkflow, validateWorkflow, workflowHandoffs } from './workflow.js'
 export { proposeFromFragment } from './assemble.js'
 export { createDemoServices } from './demo-services.js'
 export {
-  DEMO_AGENTS, DEMO_SAP_POLICY, PROGRAM_CHANGE_WORKFLOW,
-  admissionsAgent, advisingAgent, campusServicesAgent, enrollmentAgent, financialAidAgent, operationsAgent, recruitingAgent, registrarAgent, schedulingAgent, studentAccountsAgent, studentSuccessAgent,
+  DEMO_AGENTS, DEMO_SAP_POLICY, PROGRAM_CHANGE_WORKFLOW, STUDENT_HEALTH_CONSENT_SCOPE,
+  admissionsAgent, advisingAgent, campusServicesAgent, enrollmentAgent, financialAidAgent, operationsAgent, recruitingAgent, registrarAgent, schedulingAgent, studentAccountsAgent, studentHealthAgent, studentSuccessAgent,
 } from './agents/index.js'
 export {
   PROGRAM_CHANGE_POLICIES, createDemoAgentRuntime, prepareProposal, programChangeExecutor, requestProgramChange,

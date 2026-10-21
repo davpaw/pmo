@@ -80,7 +80,9 @@
             { "id": "1.5.2", "title": "Eleven of thirteen registry agents", "summary": "Registrar, scheduling, advising, financial aid, student accounts, student success, admissions, enrollment, recruiting, campus services and operations are defined and tested.", "status": "complete", "modules": ["agent-runtime"], "evidence": ["packages/agent-runtime/src/agents/index.js", "packages/agent-runtime/src/money-campus-reports-agents.test.js", "scripts/validate-agent-registry.mjs"] },
             {
               "id": "1.5.3", "title": "Define the student-health agent", "summary": "student-health-agent is in the registry but has no definition. Bind it to the student-health work units with consent and minimum-context rules.",
-              "status": "incomplete", "modules": ["agent-runtime"],
+              "status": "complete", "completedAt": "2026-10-21", "modules": ["agent-runtime"],
+              "evidence": ["packages/agent-runtime/src/agents/student-health.js", "packages/agent-runtime/src/agents/index.js", "packages/agent-runtime/src/student-health-agent.test.js", "packages/agent-runtime/src/demo-services.js"],
+              "notes": "Reads appointment and availability facts and an overall immunization status only. Consent scope student-health:agent is held in the intent and checked before any read; it is not yet in a registered consent-scope list or a policy contract, which are outside this step.",
               "dependsOn": [],
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "HIPAA-adjacent data; a mistake exposes protected records. Needs the compliance reviewer agent." },
