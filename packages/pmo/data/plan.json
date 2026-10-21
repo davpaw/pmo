@@ -738,6 +738,16 @@
               "tags": ["agents"],
               "tasks": ["Start the step, then cherry-pick fb8c593 from wip/agent-window-key-check with a [6.1.9] subject", "Run the pmo tests with the JIRA_* variables unset"],
               "acceptance": ["An invalid key is rejected with the provider message and nothing is saved", "The window can be minimized and restored", "pmo agent status reports the key check result", "Tests cover the service, panel, HTTP route and setup"]
+            },
+            {
+              "id": "6.1.10", "title": "PMO Agent window: minimize icon", "summary": "The window's minimize control is a text button. Replace it with an icon button with the same accessible name, keeping the restore button and the remembered state.",
+              "status": "incomplete", "modules": ["pmo"], "dependsOn": ["6.1.9"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Markup and style only; the minimize and restore behaviour from 6.1.9 is unchanged." },
+              "value": { "score": 2, "why": "A compact, familiar control keeps the chat header uncluttered." },
+              "tags": ["agents", "ui"],
+              "tasks": ["Replace the Minimize text in the agent header with an inline SVG icon (a horizontal bar) drawn with currentColor, aria-hidden, inside the existing button", "Keep the aria-label, title and data-agent-minimize hook; size the button to the tap target and keep the focus style", "Test the rendered button has an icon, the accessible name and no visible text; run the panel tests"],
+              "acceptance": ["The header shows a minimize icon instead of the word Minimize", "The button keeps its accessible name and keyboard focus", "The icon uses design tokens or currentColor, no literal colours", "Minimize and restore still work and are remembered"]
             }
           ]
         },
