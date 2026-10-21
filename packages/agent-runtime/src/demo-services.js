@@ -5,6 +5,7 @@ import { DEMO_CATALOG } from '@highered/institution-twin'
 import { createProgramsService } from '@highered/programs'
 import { createRecruitingService } from '@highered/recruiting'
 import { buildDemoCohort, createCalibration } from '@highered/simulation'
+import { compliancePoliciesFor } from './agents/compliance-policies.js'
 
 /**
  * Stand-ins for the systems of record the agents read from. Each is a plain
@@ -40,6 +41,17 @@ const DEMO_HEALTH = {
   'student-full': { appointment: { hasUpcoming: true, date: '2026-11-03', location: 'Student Health Center' }, immunization: { status: 'pending', outstandingCount: 1 } },
   enrollee: { appointment: { hasUpcoming: false }, immunization: { status: 'complete', outstandingCount: 0 } },
 }
+// compliance fixtures: obligations by person and organisation totals, counts only
+const DEMO_OBLIGATIONS = {
+  'staff-1': [
+    { obligationId: 'OB-1', name: 'FERPA training', regulation: 'FERPA', dueAt: '2026-12-01', status: 'overdue' },
+    { obligationId: 'OB-2', name: 'HIPAA privacy refresher', regulation: 'HIPAA', dueAt: '2027-01-15', status: 'complete' },
+  ],
+}
+const DEMO_COMPLETION = [
+  { obligationId: 'OB-1', name: 'FERPA training', assigned: 120, complete: 104, outstanding: 16, dueAt: '2026-12-01' },
+  { obligationId: 'OB-2', name: 'HIPAA privacy refresher', assigned: 40, complete: 40, outstanding: 0, dueAt: '2027-01-15' },
+]
 const DEMO_METRICS = {
   'enrollment-headcount': { id: 'enrollment-headcount', label: 'Enrollment headcount', tier: 'aggregate' },
   'retention-rate': { id: 'retention-rate', label: 'Retention rate', tier: 'aggregate' },
@@ -95,6 +107,11 @@ export const createDemoServices = ({ twin, now = () => new Date().toISOString(),
     health: {
       appointment: (studentId) => ({ ...(DEMO_HEALTH[studentId]?.appointment || { hasUpcoming: false }) }),
       immunization: (studentId) => ({ ...(DEMO_HEALTH[studentId]?.immunization || { status: 'unknown', outstandingCount: 0 }) }),
+    },
+    compliance: {
+      policies: ({ workUnitId = null, q = '' } = {}) => compliancePoliciesFor({ workUnitId, q }).map((item) => ({ ...item })),
+      obligations: (personId) => (DEMO_OBLIGATIONS[personId] || []).map((row) => ({ ...row })),
+      completion: () => DEMO_COMPLETION.map((row) => ({ ...row })),
     },
     reports: {
       metric: (metricId) => (DEMO_METRICS[metricId] ? { ...DEMO_METRICS[metricId] } : null),

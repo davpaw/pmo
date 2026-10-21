@@ -21,7 +21,7 @@
     "read": 52,
     "propose": 74,
     "agents": 13,
-    "agentsDefined": 12,
+    "agentsDefined": 13,
     "designs": 24
   },
   "modules": [
@@ -3647,7 +3647,7 @@
       "path": "/v1/compliance/consent",
       "proposalPath": "/v1/compliance/consent/proposals",
       "agent": "compliance-agent",
-      "agentDefined": false
+      "agentDefined": true
     },
     {
       "id": "highered.compliance.evidence-export",
@@ -3659,7 +3659,7 @@
       "path": "/v1/compliance/evidence-export",
       "proposalPath": "/v1/compliance/evidence-export/proposals",
       "agent": "compliance-agent",
-      "agentDefined": false
+      "agentDefined": true
     },
     {
       "id": "highered.compliance.incident",
@@ -3671,7 +3671,7 @@
       "path": "/v1/compliance/incident",
       "proposalPath": "/v1/compliance/incident/proposals",
       "agent": "compliance-agent",
-      "agentDefined": false
+      "agentDefined": true
     },
     {
       "id": "highered.compliance.obligation",
@@ -3683,7 +3683,7 @@
       "path": "/v1/compliance/obligation",
       "proposalPath": null,
       "agent": "compliance-agent",
-      "agentDefined": false
+      "agentDefined": true
     },
     {
       "id": "highered.compliance.policy",
@@ -3695,7 +3695,7 @@
       "path": "/v1/compliance/policy",
       "proposalPath": null,
       "agent": "compliance-agent",
-      "agentDefined": false
+      "agentDefined": true
     },
     {
       "id": "highered.dining.dietary-accommodation",
@@ -4911,7 +4911,7 @@
       "coordinator": false,
       "canExecute": false,
       "handoffs": [],
-      "defined": false
+      "defined": true
     },
     {
       "id": "enrollment-agent",

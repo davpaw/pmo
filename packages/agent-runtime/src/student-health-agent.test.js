@@ -22,9 +22,9 @@ const CAPABILITIES = {
   'absence-note': { kind: 'absence-note' },
 }
 
-test('the student-health agent is defined, bound only to student-health work units, and is the twelfth definition', () => {
+test('the student-health agent is defined, bound only to student-health work units, and is a registered definition', () => {
   assert.deepEqual(validateAgentDefinitions(DEMO_AGENTS), [])
-  assert.equal(DEMO_AGENTS.length, 12)
+  assert.equal(DEMO_AGENTS.length, 13)
   const owned = GW_MCP_WORK_UNIT_REGISTRY.filter((unit) => unit.moduleId === 'student-health').map((unit) => unit.id).sort()
   assert.deepEqual(studentHealthAgent.tools.map((tool) => tool.workUnitId).sort(), owned)
   assert.deepEqual(studentHealthAgent.tools.filter((tool) => typeof tool.run === 'function').map((tool) => tool.workUnitId).sort(), [
