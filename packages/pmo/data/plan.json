@@ -987,15 +987,15 @@
               "acceptance": ["npm run pmo:validate fails if a HEDFB transition names an unknown status", "It fails if the PMO hand-off transition is missing or if In Delivery can return to Approved for Build", "It fails if a status cannot be reached from New"]
             },
             {
-              "id": "6.2.11", "title": "Record the Jira feedback workflow in the agent instructions", "summary": "AGENTS.md lists the Jira commands but not the workflow they depend on. Add the HEDFB transitions and rules so an agent and a Jira admin read the same table as jira.json.",
-              "status": "roadmap", "modules": ["pmo"], "dependsOn": ["6.2.10"],
+              "id": "6.2.11", "title": "Make the Jira feedback workflow part of setup", "summary": "Setting up the Jira connection also means building the HEDFB workflow on the site, and setup-orchestrator owns configuration (G-031). Put the workflow in the feedback adapter: the statuses and transitions to build, an admin confirmation before the connection counts as configured, and a pointer in AGENTS.md.",
+              "status": "roadmap", "modules": ["setup-orchestrator"], "dependsOn": ["6.2.10"],
               "scope": { "docs": ["AGENTS.md"] },
-              "effort": { "size": "XS" },
-              "risk": { "level": "low", "notes": "Instruction text only; jira.json stays the specification and is validated." },
-              "value": { "score": 3, "why": "The workflow was wrong on the Jira site until it was compared with the specification; a short table in the guide makes that comparison routine." },
-              "tags": ["jira", "agents"],
-              "tasks": ["Add a Jira feedback workflow section to AGENTS.md with the transition table and the approval, decline, hand-off and label rules"],
-              "acceptance": ["AGENTS.md lists every HEDFB transition from jira.json", "It says new issues start in New and that In Delivery never returns to Approved for Build"]
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Setup records and checks configuration only; nothing is sent to Jira. The workflow is repeated in jira.json, so a test reads that file to catch drift." },
+              "value": { "score": 4, "why": "The workflow was wrong on the Jira site until it was compared with the specification; setup now asks for it and refuses to call the connection configured without it." },
+              "tags": ["jira", "setup"],
+              "tasks": ["Define the HEDFB initial status, statuses and transitions in the feedback adapter", "Add a prompt asking the Jira admin to confirm the workflow was built to match, and make validate fail until it is", "Report the workflow and the confirmation in the install resources", "Test that the adapter's workflow equals the one in packages/pmo/data/jira.json", "Add a short Jira feedback workflow section to AGENTS.md that points at the adapter and jira.json"],
+              "acceptance": ["Setup lists every HEDFB transition and says new issues start in New", "The feedback connection is not configured until the admin confirms the workflow", "A test fails if the adapter and jira.json disagree", "No secret value is stored"]
             }
           ]
         }
