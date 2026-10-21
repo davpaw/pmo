@@ -12,15 +12,46 @@ const catalog = load('catalog.generated.json')
 const project = load('project.json')
 const guardrails = load('guardrails.json')
 const index = indexPlan(plan)
-const brief = (id, facts) => buildBrief({ index, id, catalog, project, guardrails, facts })
+
+// Briefs are tested against a fixed plan so they hold whatever the real plan says.
+const fixtureStep = (id, overrides = {}) => ({
+  id,
+  title: `Fixture ${id}`,
+  summary: 'Fixture step.',
+  status: 'incomplete',
+  modules: ['root-app', 'shared-ui'],
+  scope: { crossModuleReason: 'Fixture crosses modules.' },
+  effort: { size: 'S' },
+  risk: { level: 'low', notes: 'Fixture.' },
+  value: { score: 3, why: 'Fixture.' },
+  env: { ports: [5170] },
+  tasks: ['Do the fixture work'],
+  questions: [{ id: 'order', ask: 'Which first?', why: 'Fixture.', default: 'The smallest.', blocking: false }],
+  acceptance: ['The fixture passes'],
+  ...overrides
+})
+const fixturePlan = {
+  workstreams: [{
+    id: '9', title: 'Fixture workstream', epics: [{
+      id: '9.1', title: 'Fixture epic', steps: [
+        fixtureStep('9.1.1', { status: 'complete', evidence: ['package.json'], completedAt: '2026-01-01' }),
+        fixtureStep('9.1.2', { dependsOn: ['9.1.1'] }),
+        fixtureStep('9.1.3', { questions: [{ id: 'which', ask: 'Which store?', why: 'Fixture.', blocking: true }] }),
+        fixtureStep('9.1.4', { dependsOn: ['9.1.2'] })
+      ]
+    }]
+  }]
+}
+const fixtureIndex = indexPlan(fixturePlan)
+const brief = (id, facts) => buildBrief({ index: fixtureIndex, id, catalog, project, guardrails, facts })
 
 test('a brief carries everything an agent needs before starting', () => {
-  const b = brief('2.3.1')
+  const b = brief('9.1.2')
   assert.equal(b.ok, true)
   assert.equal(b.status, 'incomplete')
   assert.ok(b.metrics.effort && b.metrics.risk && b.metrics.value, 'decision data')
-  assert.ok(b.git.commands.some((c) => c.startsWith('git switch -c step/2.3.1-')))
-  assert.equal(classifyBranch(b.git.branch, project).stepId, '2.3.1', 'branch name satisfies the branching rule')
+  assert.ok(b.git.commands.some((c) => c.startsWith('git switch -c step/9.1.2-')))
+  assert.equal(classifyBranch(b.git.branch, project).stepId, '9.1.2', 'branch name satisfies the branching rule')
   assert.ok(b.scope.allow.includes('src/*.js'), 'virtual root-app module owns src/*.js')
   assert.ok(b.scope.allow.includes('packages/shared-ui/**'))
   assert.ok(b.acceptance.length > 0 && b.tasks.length > 0)
@@ -30,30 +61,30 @@ test('a brief carries everything an agent needs before starting', () => {
 })
 
 test('blocking questions are separated from defaulted ones', () => {
-  const b = brief('3.2.2')
+  const b = brief('9.1.3')
   assert.ok(b.questions.some((q) => q.blocking))
   const text = renderBriefMarkdown(b)
   assert.match(text, /Blocking \(ask now, in one message\)/)
-  const defaulted = brief('2.3.1')
+  const defaulted = brief('9.1.2')
   assert.equal(defaulted.questions.filter((q) => q.blocking).length, 0)
   assert.match(renderBriefMarkdown(defaulted), /No blocking questions/)
   assert.match(renderBriefMarkdown(defaulted), /default:/)
 })
 
 test('a blocked step reports why it cannot start', () => {
-  const b = brief('3.2.3')
+  const b = brief('9.1.4')
   assert.equal(b.canStart.ok, false)
-  assert.match(b.canStart.reasons.join(' '), /waiting on 3\.2\.1/)
+  assert.match(b.canStart.reasons.join(' '), /waiting on 9\.1\.2/)
 })
 
 test('a complete or unknown step has no start path', () => {
-  assert.equal(brief('1.1.1').canStart.ok, false)
+  assert.equal(brief('9.1.1').canStart.ok, false)
   assert.equal(brief('9.9.9').ok, false)
 })
 
 test('live facts add blocking and warning checks', () => {
-  const facts = { git: { clean: false, claims: ['step/2.3.1-other'], behind: 2 }, env: { node: '18.0.0', nodeModules: false, portsInUse: [5170] } }
-  const b = brief('2.3.1', facts)
+  const facts = { git: { clean: false, claims: ['step/9.1.2-other'], behind: 2 }, env: { node: '18.0.0', nodeModules: false, portsInUse: [5170] } }
+  const b = brief('9.1.2', facts)
   const failing = b.preflight.filter((c) => !c.ok)
   assert.deepEqual(failing.map((c) => c.id).sort(), ['base-current', 'dependencies', 'node', 'not-claimed', 'ports', 'tree-clean'])
   assert.equal(b.canStart.ok, false)
@@ -77,7 +108,7 @@ test('semver comparison used by the Node check', () => {
 test('every open step can be briefed without error', () => {
   for (const [id, entry] of index.steps) {
     if (entry.step.status === 'complete') continue
-    const b = brief(id)
+    const b = buildBrief({ index, id, catalog, project, guardrails })
     assert.equal(b.ok, true, id)
     assert.ok(renderBriefMarkdown(b).includes(`# Step ${id}:`), id)
   }
