@@ -975,7 +975,10 @@
             },
             {
               "id": "6.2.10", "title": "Define the intake workflow transitions and check them", "summary": "The Jira workflow on the real site has Approve running from In Delivery to Approved for Build and no move from Approved for Build to In Delivery, so approval cannot start and the PMO hand-off finds no transition. jira.json now lists the HEDFB transitions; make the validator check them so the file and the PMO cannot drift apart.",
-              "status": "roadmap", "modules": ["pmo"], "dependsOn": ["6.2.3"],
+              "status": "complete", "modules": ["pmo"], "dependsOn": ["6.2.3"],
+              "evidence": ["packages/pmo/src/schema.js", "packages/pmo/src/node/changes.test.js", "packages/pmo/data/jira.json"],
+              "completedAt": "2026-10-21",
+              "notes": "validateJira checks the HEDFB initialStatus and transitions: known statuses, the Approve move into Approved for Build, the hand-off move to In Delivery, no return from In Delivery, and every status reachable from New. The Jira site itself still has to be rebuilt by hand to match (6.2.4).",
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Validation of a data file only; the Jira site itself is changed by hand in 6.2.4." },
               "value": { "score": 4, "why": "Unblocks 6.2.4: the workflow to build in Jira is written down and checked." },

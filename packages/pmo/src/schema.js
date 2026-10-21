@@ -197,6 +197,41 @@ const findCycle = (steps) => {
 }
 
 /**
+ * Check the intake workflow: every transition joins statuses that exist, every
+ * status can be reached from the initial one, the approval and hand-off moves
+ * the PMO depends on exist, and nothing leaves In Delivery for Approved for Build.
+ */
+const validateTransitions = (project, names, context) => {
+  const problems = []
+  const transitions = Array.isArray(project.transitions) ? project.transitions : []
+  if (!names.has(project.initialStatus)) problems.push('initialStatus must be one of the statuses')
+  if (transitions.length === 0) return [...problems, 'transitions must be a non-empty array']
+  const edges = []
+  for (const transition of transitions) {
+    const label = `transition ${transition?.name}`
+    if (!transition?.name || !transition?.movedBy) problems.push(`${label} needs a name and movedBy`)
+    const from = Array.isArray(transition?.from) ? transition.from : []
+    if (from.length === 0) problems.push(`${label} needs from`)
+    for (const status of [...from, transition?.to]) if (!names.has(status)) problems.push(`${label} uses unknown status ${status}`)
+    for (const status of from) edges.push([status, transition?.to])
+  }
+  const has = (from, to) => edges.some(([a, b]) => a === from && b === to)
+  const { approvedStatus, handoffStatus } = context
+  if (approvedStatus && !edges.some(([from, to]) => to === approvedStatus && from !== handoffStatus)) problems.push(`nothing moves an issue into "${approvedStatus}"`)
+  if (approvedStatus && handoffStatus) {
+    if (!has(approvedStatus, handoffStatus)) problems.push(`the PMO moves an issue from "${approvedStatus}" to "${handoffStatus}", so that transition must exist`)
+    if (has(handoffStatus, approvedStatus)) problems.push(`"${handoffStatus}" must not move back to "${approvedStatus}"`)
+  }
+  const reached = new Set([project.initialStatus])
+  for (let grew = true; grew;) {
+    grew = false
+    for (const [from, to] of edges) if (reached.has(from) && !reached.has(to)) { reached.add(to); grew = true }
+  }
+  for (const name of names) if (!reached.has(name)) problems.push(`status "${name}" cannot be reached from "${project.initialStatus}"`)
+  return problems
+}
+
+/**
  * Validate the Jira structure. `context` carries the names the feedback
  * gateway uses, so the file and the code cannot drift apart.
  *
@@ -233,6 +268,7 @@ export const validateJira = (jira, context = {}) => {
       if (context.project && project.key !== context.project) add(where, `the feedback gateway files into ${context.project}`)
       for (const name of [context.approvedStatus, context.handoffStatus].filter(Boolean)) if (!names.has(name)) add(where, `status "${name}" is used by the PMO and must exist`)
       if (!Array.isArray(project.approvalChecklist) || project.approvalChecklist.length === 0) add(where, 'approvalChecklist is required')
+      problems.push(...validateTransitions(project, names, context).map((message) => `jira ${where}: ${message}`))
       const labels = Object.keys(project.labels ?? {})
       for (const label of [context.handedOffLabel, ...(context.labelKeys ?? [])].filter(Boolean)) if (!labels.includes(label)) add(where, `labels must describe "${label}"`)
     }
