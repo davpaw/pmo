@@ -3,6 +3,8 @@ import './style.css'
 import { html, toHtml } from '@highered/shared-ui'
 import { catalogSetupAdapter, getNextSetupPrompt } from './catalog-adapter.js'
 import { schedulerSetupAdapter } from './scheduler-adapter.js'
+import { feedbackSetupAdapter } from './feedback-adapter.js'
+import { pmoAgentSetupAdapter } from './pmo-agent-adapter.js'
 import { createBrowserInstallationRegistry } from './installation-registry.js'
 import { readPlanInputs, renderPlanView } from './plan-view.js'
 import { createImportScreen } from './import-screen.js'
@@ -48,7 +50,7 @@ const renderPlan = () => {
 const render = () => {
   if (location.hash === '#plan') return renderPlan()
   if (location.hash === '#import') return importScreen.render()
-  const adapters = [catalogSetupAdapter, schedulerSetupAdapter]
+  const adapters = [catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter]
   const prompt = getNextSetupPrompt(run, adapters)
   const catalogReadiness = run.moduleReadiness.catalog
   const selectedModuleLabels = run.selectedModules.map((moduleId) => adapters.find((adapter) => adapter.id === moduleId)?.title || moduleId).join(' + ')
@@ -94,6 +96,11 @@ const bindEvents = (prompt, adapters) => {
     event.preventDefault()
     const answer = new FormData(event.currentTarget).get('answer')
     const result = answerSetupPrompt(run, { promptId: prompt.id, value: answer })
+    if (!result.run) {
+      notice = result.errors.join(' · ')
+      render()
+      return
+    }
     run = result.run
     if (prompt.id === 'scheduler_handoff' && answer === 'connect') {
       run = selectSetupModule(run, { moduleId: 'scheduler' }).run
@@ -104,6 +111,9 @@ const bindEvents = (prompt, adapters) => {
       if (run.selectedModules.includes('scheduler')) {
         const schedulerConfig = schedulerSetupAdapter.buildConfig(run)
         run = setModuleConfiguration(run, { moduleId: 'scheduler', config: schedulerConfig }).run
+      }
+      for (const adapter of [feedbackSetupAdapter, pmoAgentSetupAdapter]) {
+        if (run.selectedModules.includes(adapter.id)) run = setModuleConfiguration(run, { moduleId: adapter.id, config: adapter.buildConfig(run) }).run
       }
     }
     persist()
