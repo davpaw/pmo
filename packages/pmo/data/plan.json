@@ -985,6 +985,17 @@
               "tags": ["jira"],
               "tasks": ["Validate initialStatus and transitions in validateJira", "Require Approved for Build to In Delivery, forbid In Delivery back to Approved for Build, and require every status to be reachable from New", "Add tests for the reversed workflow"],
               "acceptance": ["npm run pmo:validate fails if a HEDFB transition names an unknown status", "It fails if the PMO hand-off transition is missing or if In Delivery can return to Approved for Build", "It fails if a status cannot be reached from New"]
+            },
+            {
+              "id": "6.2.11", "title": "Record the Jira feedback workflow in the agent instructions", "summary": "AGENTS.md lists the Jira commands but not the workflow they depend on. Add the HEDFB transitions and rules so an agent and a Jira admin read the same table as jira.json.",
+              "status": "roadmap", "modules": ["pmo"], "dependsOn": ["6.2.10"],
+              "scope": { "docs": ["AGENTS.md"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Instruction text only; jira.json stays the specification and is validated." },
+              "value": { "score": 3, "why": "The workflow was wrong on the Jira site until it was compared with the specification; a short table in the guide makes that comparison routine." },
+              "tags": ["jira", "agents"],
+              "tasks": ["Add a Jira feedback workflow section to AGENTS.md with the transition table and the approval, decline, hand-off and label rules"],
+              "acceptance": ["AGENTS.md lists every HEDFB transition from jira.json", "It says new issues start in New and that In Delivery never returns to Approved for Build"]
             }
           ]
         }
