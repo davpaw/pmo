@@ -35,6 +35,11 @@ const DEMO_AID = { 'student-full': { receivedCents: 800_000, disbursedCents: 400
 const DEMO_CREDENTIALS = { 'student-full': { status: 'active', credentialId: 'id-student-full' }, enrollee: { status: 'none' }, 'student-lost': { status: 'deactivated', credentialId: 'id-student-lost' } }
 const DEMO_PERMITS = { 'student-full': { active: true, lot: 'B' } }
 const DEMO_MEAL_BALANCES = { 'student-full': 12_500 }
+// health fixtures hold status only: no diagnosis, visit reason or message ever enters this service
+const DEMO_HEALTH = {
+  'student-full': { appointment: { hasUpcoming: true, date: '2026-11-03', location: 'Student Health Center' }, immunization: { status: 'pending', outstandingCount: 1 } },
+  enrollee: { appointment: { hasUpcoming: false }, immunization: { status: 'complete', outstandingCount: 0 } },
+}
 const DEMO_METRICS = {
   'enrollment-headcount': { id: 'enrollment-headcount', label: 'Enrollment headcount', tier: 'aggregate' },
   'retention-rate': { id: 'retention-rate', label: 'Retention rate', tier: 'aggregate' },
@@ -86,6 +91,10 @@ export const createDemoServices = ({ twin, now = () => new Date().toISOString(),
       credential: (studentId) => ({ ...(DEMO_CREDENTIALS[studentId] || { status: 'none' }) }),
       permit: (studentId) => ({ ...(DEMO_PERMITS[studentId] || { active: false }) }),
       mealPlan: (studentId) => ({ balanceCents: DEMO_MEAL_BALANCES[studentId] ?? 0 }),
+    },
+    health: {
+      appointment: (studentId) => ({ ...(DEMO_HEALTH[studentId]?.appointment || { hasUpcoming: false }) }),
+      immunization: (studentId) => ({ ...(DEMO_HEALTH[studentId]?.immunization || { status: 'unknown', outstandingCount: 0 }) }),
     },
     reports: {
       metric: (metricId) => (DEMO_METRICS[metricId] ? { ...DEMO_METRICS[metricId] } : null),

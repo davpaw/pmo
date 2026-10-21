@@ -21,7 +21,7 @@
     "read": 52,
     "propose": 74,
     "agents": 13,
-    "agentsDefined": 11,
+    "agentsDefined": 12,
     "designs": 24
   },
   "modules": [
@@ -4726,7 +4726,7 @@
       "path": "/v1/student-health/accommodation-note",
       "proposalPath": "/v1/student-health/accommodation-note/proposals",
       "agent": "student-health-agent",
-      "agentDefined": false
+      "agentDefined": true
     },
     {
       "id": "highered.student-health.appointment",
@@ -4738,7 +4738,7 @@
       "path": "/v1/student-health/appointment",
       "proposalPath": null,
       "agent": "student-health-agent",
-      "agentDefined": false
+      "agentDefined": true
     },
     {
       "id": "highered.student-health.appointment-request",
@@ -4750,7 +4750,7 @@
       "path": "/v1/student-health/appointment-request",
       "proposalPath": "/v1/student-health/appointment-request/proposals",
       "agent": "student-health-agent",
-      "agentDefined": false
+      "agentDefined": true
     },
     {
       "id": "highered.student-health.immunization",
@@ -4762,7 +4762,7 @@
       "path": "/v1/student-health/immunization",
       "proposalPath": null,
       "agent": "student-health-agent",
-      "agentDefined": false
+      "agentDefined": true
     },
     {
       "id": "highered.student-health.secure-message",
@@ -4774,7 +4774,7 @@
       "path": "/v1/student-health/secure-message",
       "proposalPath": "/v1/student-health/secure-message/proposals",
       "agent": "student-health-agent",
-      "agentDefined": false
+      "agentDefined": true
     },
     {
       "id": "highered.support.appointment",
@@ -5046,7 +5046,7 @@
       "coordinator": false,
       "canExecute": false,
       "handoffs": [],
-      "defined": false
+      "defined": true
     },
     {
       "id": "student-success-agent",
