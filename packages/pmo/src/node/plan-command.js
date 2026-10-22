@@ -9,8 +9,10 @@ import { join, resolve } from 'node:path'
 import { classifyBranch } from '../isolation.js'
 import {
   EPIC_TEMPLATE, STEP_TEMPLATE, TEMPLATE_HINTS, WORKSTREAM_TEMPLATE,
-  insertEpic, insertStep, insertWorkstream, prepareEpic, prepareRemove, prepareSet, prepareStep, prepareWorkstream, removeStep, replaceStep,
+  insertEpic, insertStep, insertWorkstream, nextStepId, prepareEpic, prepareRemove, prepareSet, prepareStep, prepareWorkstream, removeStep, replaceStep,
 } from '../plan-edit.js'
+import { askForStep, isYes } from '../plan-prompt.js'
+import { terminalPrompt } from './agent-setup.js'
 import { currentBranch } from './git.js'
 
 const readJson = (args, what) => {
@@ -43,10 +45,11 @@ const commandTemplate = ({ args, out }) => {
 
 /**
  * Shared by every command that writes the plan: the plan-branch rule, the
- * report of problems and the write. `change(text)` returns either
- * `{ problems }` or `{ text, wrote, dry }`, where text is the new plan file.
+ * report of problems and the write. `change(text)` returns, or resolves to,
+ * either `{ problems }` or `{ text, wrote, dry }`, where text is the new plan
+ * file.
  */
-const writeChange = ({ root, data, out, planPath, args, verb }, change) => {
+const writeChange = async ({ root, data, out, planPath, args, verb }, change) => {
   const fail = (message) => {
     say(out, message)
     return 1
@@ -59,10 +62,11 @@ const writeChange = ({ root, data, out, planPath, args, verb }, change) => {
   const file = join(root, planPath)
   let result
   try {
-    result = change(readFileSync(file, 'utf8'))
+    result = await change(readFileSync(file, 'utf8'))
   } catch (error) {
     return fail(error.message)
   }
+  if (result.cancelled) return fail(`${result.cancelled} Nothing was written.`)
   if (result.problems) {
     for (const problem of result.problems) say(out, `  ${problem}`)
     return fail(`not changed: ${result.problems.length} problem(s). Nothing was written.`)
@@ -79,12 +83,43 @@ const writeChange = ({ root, data, out, planPath, args, verb }, change) => {
 
 const checkContext = ({ root, moduleIds }) => ({ moduleIds, pathExists: (path) => existsSync(join(root, path)) })
 
-const commandAdd = (ctx) => writeChange({ ...ctx, verb: 'add' }, (text) => {
-  const draft = readJson(ctx.args, 'step')
-  const epicId = typeof ctx.args.flags.epic === 'string' ? ctx.args.flags.epic : String(draft?.id ?? '').split('.').slice(0, 2).join('.')
-  if (!epicId) throw new Error('name the epic with --epic <id> (for example 4.4), or give the step an id')
+/** Questions on the terminal (or the injected reader), then the finished step shown for confirmation. */
+const promptForStep = async (ctx) => {
+  const { args, data, out, prompt } = ctx
+  const ask = prompt ?? (process.stdin.isTTY && process.stdout.isTTY ? terminalPrompt : null)
+  if (!ask) throw new Error('give the step with --file <step.json> or --json \'{...}\'; asking for it needs a terminal')
+  const epics = data.plan.workstreams.flatMap((ws) => ws.epics)
+  const steps = epics.flatMap((epic) => epic.steps)
+  const { epicId, draft } = await askForStep({
+    ask,
+    say: (line) => out.log(line),
+    epicId: typeof args.flags.epic === 'string' ? args.flags.epic : undefined,
+    epicIds: epics.map((epic) => epic.id),
+    nextId: (id) => nextStepId(data.plan, id),
+    moduleIds: ctx.moduleIds,
+    stepIds: steps.map((step) => step.id),
+  })
+  return { epicId, draft, ask }
+}
+
+const commandAdd = (ctx) => writeChange({ ...ctx, verb: 'add' }, async (text) => {
+  const { args, out } = ctx
+  const prompting = args.flags.file === undefined && args.flags.json === undefined
+  let draft
+  let epicId
+  let ask
+  if (prompting) ({ epicId, draft, ask } = await promptForStep(ctx))
+  else {
+    draft = readJson(args, 'step')
+    epicId = typeof args.flags.epic === 'string' ? args.flags.epic : String(draft?.id ?? '').split('.').slice(0, 2).join('.')
+    if (!epicId) throw new Error('name the epic with --epic <id> (for example 4.4), or give the step an id')
+  }
   const { step, problems } = prepareStep(ctx.data.plan, epicId, draft, checkContext(ctx))
   if (!step) return { problems }
+  if (prompting && args.flags['dry-run'] !== true) {
+    out.log(JSON.stringify(step, null, 2))
+    if (!isYes(await ask(`Add ${step.id} to epic ${epicId}? [y/N]: `))) return { cancelled: 'Cancelled.' }
+  }
   return { text: insertStep(text, epicId, step), dry: `${step.id} would be added to epic ${epicId}`, wrote: `added ${step.id}: ${step.title}` }
 })
 
