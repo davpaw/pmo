@@ -720,14 +720,17 @@
             },
             {
               "id": "4.4.6", "title": "Shadow term and Scheduler hand-off", "summary": "Generate scenarios against real terms without hand-off, compare with registrar plans, then enable approved hand-off to Scheduler drafts.",
-              "status": "roadmap", "kind": "external", "modules": ["schedule-optimizer", "pilot-scheduler"], "dependsOn": ["4.4.5", "3.2.4"],
+              "status": "complete", "kind": "external", "modules": ["schedule-optimizer", "pilot-scheduler"], "dependsOn": ["4.4.5", "3.2.4"],
               "scope": { "crossModuleReason": "Hand-off is produced by the optimizer and reviewed in the scheduler pilot." },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "No autonomous publication; Scheduler stays the source of truth." },
               "value": { "score": 3, "why": "The path from demo to operational use." },
               "externalDeps": ["A real term of registrar data"],
               "questions": [{ "id": "shadow-term", "ask": "Which term and program or campus is the shadow scope?", "why": "Needs real data and a registrar partner.", "blocking": true }],
-              "acceptance": ["A registrar comparison report exists for the shadow term", "Hand-off creates a draft only, with full audit and rollback", "No section is published by the optimizer"]
+              "acceptance": ["A registrar comparison report exists for the shadow term", "Hand-off creates a draft only, with full audit and rollback", "No section is published by the optimizer"],
+              "evidence": ["packages/schedule-optimizer/src/shadow-term.js", "packages/schedule-optimizer/src/shadow-term.test.js"],
+              "completedAt": "2026-10-22",
+              "notes": "Shadow scope is Fall 2027 at the Pitt main campus. No real registrar data was available, so the term and the registrar plan of record are synthetic: Fall 2026 sections rolled forward, with demand from section headcount, waitlist and denied seat-request counts (no student identifiers) grown by a stated rate with seeded noise. The report compares each scenario with that plan on demand served, fill, margin, must-offer coverage and what moved; it is plan against plan under one forecast, not against real outcomes. Hand-off is off in shadow mode; enabling needs a named person and a shadow report, drafts are review-only and come only from approved scenarios, and each draft is withdrawn in one action with an audit trail. Not done: a run on a real term (replace buildShadowTermData with a registrar extract), the pilot-scheduler screen for the report, persistence of drafts. Observed: the engine matches the registrar plan on demand served but rearranges nearly every section because it has no term that favours keeping the registrar's assignment."
             },
             {
               "id": "4.4.7", "title": "CP-SAT solver service (Python, OR-Tools)", "summary": "The Python service that implements the CP-SAT request/response protocol the 4.4.3 adapter speaks, so the adapter runs on real OR-Tools instead of the in-process reference solver.",

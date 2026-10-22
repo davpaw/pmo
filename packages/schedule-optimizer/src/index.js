@@ -11,6 +11,7 @@ export * from './cpsat-reference-solver.js'
 export * from './engine-adapters.js'
 export * from './engine-contract.js'
 export * from './scenario-evaluation.js'
+export * from './shadow-term.js'
 
 export const scheduleOptimizerModule = {
   name: '@highered/schedule-optimizer',
