@@ -728,6 +728,26 @@
               "externalDeps": ["A real term of registrar data"],
               "questions": [{ "id": "shadow-term", "ask": "Which term and program or campus is the shadow scope?", "why": "Needs real data and a registrar partner.", "blocking": true }],
               "acceptance": ["A registrar comparison report exists for the shadow term", "Hand-off creates a draft only, with full audit and rollback", "No section is published by the optimizer"]
+            },
+            {
+              "id": "4.4.7", "title": "CP-SAT solver service (Python, OR-Tools)", "summary": "The Python service that implements the CP-SAT request/response protocol the 4.4.3 adapter speaks, so the adapter runs on real OR-Tools instead of the in-process reference solver.",
+              "status": "roadmap", "kind": "build", "modules": ["schedule-optimizer"], "dependsOn": ["4.4.3"],
+              "scope": { "extra": ["services/cpsat-solver/**"], "crossModuleReason": "The service is the other side of the adapter's transport and lives outside the Node packages." },
+              "effort": { "size": "XL" },
+              "risk": { "level": "high", "notes": "Solve time and memory at institution scale are unproven; the 4.4.3 host re-checks every returned assignment, so a wrong answer is refused, not trusted." },
+              "value": { "score": 4, "why": "Replaces the reference solver with a global optimizer; until then the CP-SAT path is verified only against a stand-in." },
+              "externalDeps": ["OR-Tools CP-SAT runtime", "Python 3.11 or later"],
+              "tags": ["scheduling"],
+              "acceptance": ["The service passes the engine contract suite through the adapter", "On benchmark data the objective equals or beats the heuristic", "A solve over its time budget returns the best incumbent with its status, or a structured infeasibility result", "The same snapshot, seed and budget return the same schedule", "The service requires a bearer token and holds no student-level data"]
+            },
+            {
+              "id": "4.4.8", "title": "Setup orchestrator coverage for the solver service", "summary": "Setup asks for and records the solver service URL and token reference, checks the connection, and says how the token is rotated.",
+              "status": "roadmap", "kind": "build", "modules": ["setup-orchestrator", "schedule-optimizer"], "dependsOn": ["4.4.3"],
+              "scope": { "crossModuleReason": "Setup owns configuration and the optimizer names the settings it reads (G-031)." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Records a secret reference, never the value." },
+              "value": { "score": 3, "why": "The solver cannot be turned on in an installation without a documented, checked setting." },
+              "acceptance": ["Setup lists the solver URL and the solver token reference and records the reference, never the value", "A connection check reports reachable, unauthorised or unreachable", "The rotation procedure for the token is stated", "The optimizer reads the same setting names that setup records"]
             }
           ]
         },
