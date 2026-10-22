@@ -70,14 +70,20 @@ export const fileIngestionManagerModule = {
     'common_app_application_feed',
     'federal_aid_isir_integration',
     'transcript_dip_import',
+    'sis_edfi_ods_api',
   ],
   ingestionLimits: DEFAULT_INGESTION_LIMITS,
   policies: [
     'Uploaded files are bounded by ingestionLimits before they are decompressed or parsed, so a malformed or hostile archive cannot exhaust memory.',
     'Each intake template should declare the expected file format, required headers, and required mapping fields before rows are staged.',
     'Duplicate detection, error review, and archive retention should remain separate from downstream campus workflow decisions.',
-    'Recovery actions should be explicit and auditable so a failed run can be retried only after the underlying issue is remediated.'
+    'Recovery actions should be explicit and auditable so a failed run can be retried only after the underlying issue is remediated.',
+    'The SIS connector runs server-side with credentials named by reference; rejected records are reported by row, column and code, never by content.',
   ],
 }
+
+export { EDFI_SETUP, ED_FI_RESOURCES, EdFiError, createEdFiClient, credentialsFromEnv } from './sis-edfi-client.js'
+export { EDFI_FIELD_MAP, mapEdFi, termCodeFor } from './sis-edfi-mapping.js'
+export { archiveEntry, purgeArchive, stageEntity, stagedKey, syncEdFi } from './sis-sync.js'
 
 export default fileIngestionManagerModule
