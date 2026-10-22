@@ -4,6 +4,8 @@ export * from './forecasting.js'
 export * from './schedule-optimizer.js'
 export * from './teacher-assignments.js'
 export * from './service.js'
+export * from './engine-adapters.js'
+export * from './engine-contract.js'
 
 export const scheduleOptimizerModule = {
   name: '@highered/schedule-optimizer',
