@@ -16,6 +16,10 @@ export const validateDemandForecast = (forecast = {}) => {
   const prohibited = unique(forecast.featureSources).filter((feature) => PROHIBITED_FORECAST_FEATURES.includes(feature.toLowerCase()))
   if (prohibited.length) errors.push(`forecast uses prohibited feature sources: ${prohibited.join(', ')}`)
   if (!Array.isArray(forecast.predictions) || !forecast.predictions.length) errors.push('forecast.predictions are required')
+  // A forecast that names the model registry must come from an approved, back-tested model version.
+  if (forecast.registry !== undefined && !(forecast.registry?.status === 'approved' && text(forecast.registry.approvedBy) && text(forecast.registry.backtestId))) {
+    errors.push('forecast model is not approved in the registry')
+  }
   for (const prediction of forecast.predictions || []) {
     const predicted = number(prediction.predictedDemand)
     const low = number(prediction.lowDemand)
