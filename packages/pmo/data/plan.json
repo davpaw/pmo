@@ -745,12 +745,12 @@
             },
             {
               "id": "4.4.8", "title": "Setup orchestrator coverage for the solver service", "summary": "Setup asks for and records the solver service URL and token reference, checks the connection, and says how the token is rotated.",
-              "status": "roadmap", "kind": "build", "modules": ["setup-orchestrator", "schedule-optimizer"], "dependsOn": ["4.4.3"],
-              "scope": { "crossModuleReason": "Setup owns configuration and the optimizer names the settings it reads (G-031)." },
+              "status": "roadmap", "kind": "build", "modules": ["setup-orchestrator", "schedule-optimizer", "customer-onboarding"], "dependsOn": ["4.4.3"],
+              "scope": { "crossModuleReason": "Setup owns configuration and the optimizer names the settings it reads, and the onboarding plan names every setting setup records (G-031)." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Records a secret reference, never the value." },
               "value": { "score": 3, "why": "The solver cannot be turned on in an installation without a documented, checked setting." },
-              "acceptance": ["Setup lists the solver URL and the solver token reference and records the reference, never the value", "A connection check reports reachable, unauthorised or unreachable", "The rotation procedure for the token is stated", "The optimizer reads the same setting names that setup records"]
+              "acceptance": ["Setup lists the solver URL and the solver token reference and records the reference, never the value", "A connection check reports reachable, unauthorised or unreachable", "The rotation procedure for the token is stated", "The optimizer reads the same setting names that setup records", "The onboarding plan lists the solver URL and the token reference as a setup item, with the rotation note"]
             },
             {
               "id": "4.4.9", "title": "Stability objective: keep the registrar assignment unless a change pays", "summary": "Adds a change-cost term and a pinned-section option so the optimizer keeps the registrar's room, time and instructor unless moving a section improves the objective by more than a stated cost. The 4.4.6 shadow run moved nearly every section because nothing preferred the existing plan.",
@@ -764,14 +764,14 @@
             },
             {
               "id": "4.4.10", "title": "Real-term shadow run, Scheduler screen and draft persistence", "summary": "Replaces the synthetic term with a registrar extract, adds a pilot-scheduler screen for the shadow report and hand-off control, and persists drafts, the decision log and the forecast registry.",
-              "status": "roadmap", "kind": "build", "modules": ["schedule-optimizer", "pilot-scheduler"], "dependsOn": ["4.4.6", "4.4.9"],
-              "scope": { "crossModuleReason": "The screen lives in pilot-scheduler and reads the optimizer's shadow report." },
+              "status": "roadmap", "kind": "build", "modules": ["schedule-optimizer", "pilot-scheduler", "customer-onboarding"], "dependsOn": ["4.4.6", "4.4.9"],
+              "scope": { "crossModuleReason": "The screen lives in pilot-scheduler and reads the optimizer's shadow report, and the registrar extract is a new onboarding entity (G-031)." },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Needs a real registrar extract and a storage decision; the extract must carry no student-level data (G-006)." },
               "value": { "score": 4, "why": "The only step that tests the optimizer against what the registrar actually ran." },
               "tags": ["scheduling"],
               "questions": [{ "id": "registrar-extract", "ask": "Which term and extract format will the registrar supply?", "why": "Needs real data and a registrar partner.", "blocking": true }, { "id": "draft-storage", "ask": "Where are drafts, the decision log and the forecast registry stored?", "why": "Sets the persistence adapter and the storage registry entries.", "blocking": true }],
-              "acceptance": ["A registrar extract maps to the optimizer input; rows that cannot be mapped are listed, not dropped", "The Scheduler screen shows the shadow report, the comparison and the hand-off control, with the same gates as the module", "Drafts, the decision log and the forecast registry survive a restart", "The report states that outcomes are compared with the registrar's actual term, with the figures used", "Any storage key or setting is declared in the storage registry and the setup orchestrator (G-015, G-031)"]
+              "acceptance": ["A registrar extract maps to the optimizer input; rows that cannot be mapped are listed, not dropped", "The Scheduler screen shows the shadow report, the comparison and the hand-off control, with the same gates as the module", "Drafts, the decision log and the forecast registry survive a restart", "The report states that outcomes are compared with the registrar's actual term, with the figures used", "The registrar extract is an onboarding entity with a template, a key and a wave, and the onboarding plan lists it", "Any storage key or setting is declared in the storage registry and the setup orchestrator (G-015, G-031)"]
             }
           ]
         },
@@ -829,6 +829,16 @@
               "tags": ["privacy"],
               "tasks": ["Add a server entry that runs a sync with credentials read from the references and returns the reports only", "Publish accepted rows through the import store in wave order, one wave at a time, with step-up approval as for other imports", "Persist the change-version cursor and refuse a publish whose cursor is stale", "Add an ingestion console view for the mapping report, rejected counts and archive entries"],
               "acceptance": ["A sync publishes terms, students, sections and enrollments in wave order and nothing twice", "The response and the console show counts, row numbers, columns and codes, never record contents", "A failed or aborted sync publishes nothing from the failed wave onward"]
+            },
+            {
+              "id": "4.5.7", "title": "Onboarding plan drift test", "summary": "A test fails when a setting setup-orchestrator records, or an entity or feed the platform import API accepts, is missing from the onboarding plan and its templates.",
+              "status": "roadmap", "modules": ["customer-onboarding", "setup-orchestrator"],
+              "scope": { "crossModuleReason": "The test reads setup's settings and the import API's entities and checks them against the onboarding plan (G-031)." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "The first run will find existing gaps; each is fixed or listed as a named exception with a reason, never silently skipped." },
+              "value": { "score": 4, "why": "Turns G-031 from a convention into a failing test." },
+              "tags": ["onboarding"],
+              "acceptance": ["Every setup setting and secret reference appears as an onboarding plan item", "Every entity and feed the import API accepts has an onboarding entity or feed with a template, a key and a wave", "Adding a setting or an entity without updating the onboarding plan makes the test fail, and a test shows it", "Any exception is named in the test with a reason", "Nothing in the plan changes for an installation that uses none of the new settings"]
             }
           ]
         },
@@ -1016,6 +1026,16 @@
               "tags": ["pmo"],
               "questions": [{ "id": "plan-add-input", "ask": "Should plan add take the step as a JSON file, or ask for each field interactively?", "why": "Sets how an agent and a person use it.", "default": "A JSON file or --json string, with template printing the skeleton; interactive prompting is not built.", "blocking": false }],
               "acceptance": ["plan template prints a skeleton that lists every required field", "plan add refuses on any branch that is not plan/<slug>", "plan add refuses a step that fails the plan schema and lists every problem, without writing", "The next free id in the epic is assigned when the step has none; a given id must belong to the epic and be unused", "A new step is always added as roadmap; completion fields are refused", "The file is changed by insertion only: every existing step is identical after the write, and plan validate passes", "The inserted text matches the file's layout"]
+            },
+            {
+              "id": "6.1.13", "title": "Steps declare their onboarding impact", "summary": "Each open step states whether it changes what a new customer must configure or load: none, config (settings, keys, URLs) or data (a new import entity or feed). pmo validate requires a step marked config or data to list setup-orchestrator and customer-onboarding in its modules, and the PMO brief prints the impact.",
+              "status": "roadmap", "modules": ["pmo"], "dependsOn": ["6.1.12"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Applies to every open step, so existing open steps need the field added in the same change; a wrong value hides a gap rather than creating one." },
+              "value": { "score": 4, "why": "Makes G-031 checkable at plan time, before a feature is built without its setup and onboarding coverage." },
+              "tags": ["pmo"],
+              "questions": [{ "id": "onboarding-default", "ask": "What should an open step with no onboarding field be treated as?", "why": "Sets whether the field is required or inferred.", "default": "Required on open steps; validation fails when it is missing.", "blocking": false }],
+              "acceptance": ["The plan schema accepts onboarding: none | config | data on a step and refuses any other value", "An open step without it fails validation, listing the step", "A step marked config or data that does not list setup-orchestrator and customer-onboarding fails validation, unless scope.onboardingReason says why not", "The brief prints the impact and, for config or data, the two modules to include", "Every currently open step has the field set, with the reason where it is not none", "The 6.1.12 template includes the field"]
             }
           ]
         },
