@@ -751,6 +751,29 @@
               "tags": ["privacy"],
               "tasks": ["Write feedbackSetupAdapter and pmoAgentSetupAdapter beside scheduler-adapter.js with detect, getPrompts, buildConfig, install and validate", "Require vault:// references for every credential and reject anything that looks like a raw token", "Record lastRotatedAt and a rotation prompt when a reference changes", "Register both adapters in main.js and index.js and add tests"],
               "acceptance": ["A setup run can configure the Jira connection and the PMO Agent with references only", "A raw token or key in an answer is rejected and never appears in the run state or its audit events", "Replacing a credential reference records a rotation with a date", "Each key in the step's env list maps to an adapter prompt", "Tests cover validate, install and rotation"]
+            },
+            {
+              "id": "4.5.5", "title": "Setup orchestrator covers the Ed-Fi SIS connection", "summary": "Add an Ed-Fi adapter to the setup orchestrator (ODS/API base URL, key and secret references, and the connection check) so the connector built in 4.5.3 is configured, validated and rotated through setup instead of by hand. The references are EDFI_BASE_URL, EDFI_CLIENT_ID and EDFI_CLIENT_SECRET, as recorded by EDFI_SETUP in the ingestion manager.",
+              "status": "roadmap", "kind": "build", "modules": ["setup-orchestrator"], "dependsOn": ["4.5.3", "4.5.4"],
+              "scope": { "crossModuleReason": "G-031: new configuration is added to setup in a step that names it. The connector built in 4.5.3 only records references." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Credentials are involved; a test must prove no value is stored and that rotation is recorded." },
+              "value": { "score": 4, "why": "Without it the SIS connector can only be configured by editing .env.local." },
+              "env": { "keys": ["EDFI_BASE_URL", "EDFI_CLIENT_ID", "EDFI_CLIENT_SECRET"], "services": ["setup-orchestrator"] },
+              "tags": ["privacy"],
+              "tasks": ["Write an Ed-Fi setup adapter beside the feedback and PMO Agent adapters with detect, getPrompts, buildConfig, install and validate", "Require vault:// references for the key and secret and reject anything that looks like a raw value", "Validate the base URL (https, or loopback for a test server) and the read-only access the connector needs", "Record the rotation procedure from EDFI_SETUP and lastRotatedAt when a reference changes", "Register the adapter and add tests"],
+              "acceptance": ["A setup run can configure the Ed-Fi connection with references only", "A raw key or secret in an answer is rejected and never appears in the run state or its audit events", "Replacing a credential reference records a rotation with a date", "Each key in the step's env list maps to an adapter prompt"]
+            },
+            {
+              "id": "4.5.6", "title": "Publish SIS sync results to the platform stores", "summary": "Hand the rows a SIS sync accepts (terms, students, sections, enrollments, in wave order) to the platform's import store, apply the saved change-version cursor between runs, and show the mapping report, rejected-row counts and archive entries in the ingestion console. 4.5.3 produces the rows and the reports; nothing yet publishes them.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "file-ingestion-manager"], "dependsOn": ["4.5.3", "3.2.6"],
+              "scope": { "crossModuleReason": "The ingestion manager runs the sync; the platform server owns the import store that publishes it." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Publishing writes student records; a wave published out of order or twice would corrupt the system of record." },
+              "value": { "score": 4, "why": "Closes the gap between a SIS pull and records the platform can use." },
+              "tags": ["privacy"],
+              "tasks": ["Add a server entry that runs a sync with credentials read from the references and returns the reports only", "Publish accepted rows through the import store in wave order, one wave at a time, with step-up approval as for other imports", "Persist the change-version cursor and refuse a publish whose cursor is stale", "Add an ingestion console view for the mapping report, rejected counts and archive entries"],
+              "acceptance": ["A sync publishes terms, students, sections and enrollments in wave order and nothing twice", "The response and the console show counts, row numbers, columns and codes, never record contents", "A failed or aborted sync publishes nothing from the failed wave onward"]
             }
           ]
         },
