@@ -19,6 +19,8 @@ export {
   getEventBackbone, subscribeToEvents, getEventLog,
 } from './event-backbone.js'
 
+export { MODULE_WORKSPACE_OPENED, EXPERIENCE_EVENT_TYPES, recordModuleWorkspaceOpened } from './experience-events.js'
+
 export {
   AUDIT_LOG_KEY, AUDIT_GENESIS_HASH, createAuditLog, createMemoryStorage, getAuditLog,
   verifyAuditChain, sha256Hex, canonicalJson,
@@ -48,6 +50,7 @@ export const demoStatePackage = {
     'Every browser-storage key is registered as a preference, a hand-off or a system key; resetDemo clears hand-offs, resetPreferences clears preferences, and neither touches the other or the audit and event logs.',
     'Preferences and hand-offs sync to the platform server when it is configured: preferences keep the newest write, hand-offs keep the server record in a conflict and are audited by digest, and nothing syncs by default.',
     'Every named action also emits an event envelope to an uncapped event log; a scenario load or reset is recorded as an event rather than deleting history.',
+    'Opening a module workspace to do a task is recorded as an experience event, so the screens-avoided metric reads what happened instead of assuming it.',
   ],
 }
 

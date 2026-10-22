@@ -82,11 +82,17 @@ export const renderProposalCard = (card, { open = false } = {}) => {
     </article>`
 }
 
+const METRIC_BASIS_NOTE = Object.freeze({
+  recorded: 'Baselines come from recorded module visits.',
+  mixed: 'Baselines are recorded where module visits exist and estimated for the rest.',
+  estimated: 'Baselines are estimates, not telemetry.',
+})
+
 export const renderMetricsStrip = (summary) => `
   <section class="ix-metrics" aria-label="Screens avoided">
     <strong>${summary.screensAvoided}</strong> screens avoided across ${summary.tasks} task${summary.tasks === 1 ? '' : 's'}
     (${Math.round(summary.avoidedShare * 100)}% of the module-screen baseline; ${Math.round(summary.intentShare * 100)}% of tasks done from the intent bar or inbox).
-    <span class="ix-note">Baselines are estimates, not telemetry.</span>
+    <span class="ix-note">${METRIC_BASIS_NOTE[summary.basis] || METRIC_BASIS_NOTE.estimated}</span>
   </section>`
 
 export const renderInbox = ({ inbox, approvers = [], activeApproverId = '', metricsSummary = null, flash = null, loading = false } = {}) => {

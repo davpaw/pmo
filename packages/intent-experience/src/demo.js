@@ -1,4 +1,4 @@
-import { createAuditLog, createEventBackbone, createEventLog, createMemoryStorage } from '@highered/demo-state'
+import { MODULE_WORKSPACE_OPENED, createAuditLog, createEventBackbone, createEventLog, createMemoryStorage, getEventLog } from '@highered/demo-state'
 import { buildDemoTwinSeed, connectTwin, createInstitutionTwin } from '@highered/institution-twin'
 import { createProposalService } from '@highered/proposals'
 import { createSimulator } from '@highered/simulation'
@@ -42,6 +42,8 @@ export const DEMO_SEEDS = Object.freeze([
 
 export const createDemoExperience = async ({
   clock = createDemoClock(), storage = null, audit = createAuditLog({ storage: createMemoryStorage() }), seed = true, deliverCode = () => {},
+  // where module workspaces record that they were opened; the shared event log by default
+  moduleEvents = () => getEventLog({ type: MODULE_WORKSPACE_OPENED }),
 } = {}) => {
   const { now } = clock
   const backbone = createEventBackbone({ log: createEventLog({ storage: createMemoryStorage() }) })
@@ -51,7 +53,7 @@ export const createDemoExperience = async ({
   const runtime = createDemoAgentRuntime({ twin, now, services })
   const simulator = createSimulator({ now })
   const simulationContext = { twin, services }
-  const metrics = createScreensMetric({ storage, now })
+  const metrics = createScreensMetric({ storage, now, events: moduleEvents })
   const stepUp = createStepUp({ now, deliver: deliverCode })
 
   const programExecutor = programChangeExecutor({ publish: (event) => backbone.publish(event), now })

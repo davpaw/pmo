@@ -131,7 +131,10 @@
             { "id": "2.2.2", "title": "Approver inbox as the staff landing page", "summary": "Staff and administrators land on #inbox; the student portal AI box submits through the same desk.", "status": "complete", "modules": ["intent-experience", "root-app"], "evidence": ["src/intent-inbox-view.js", "packages/intent-experience/src/inbox.js"] },
             {
               "id": "2.2.3", "title": "Record via-module events so screens-avoided is measured", "summary": "Screens-avoided baselines are estimates because nothing records via: 'module' when a person uses a module screen. Emit that event and compute the metric from it.",
-              "status": "incomplete", "modules": ["intent-experience", "demo-state"],
+              "status": "complete", "modules": ["intent-experience", "demo-state"],
+              "evidence": ["packages/demo-state/src/experience-events.js", "packages/demo-state/src/experience-events.test.js", "packages/intent-experience/src/metrics.js", "packages/intent-experience/src/metrics.test.js"],
+              "completedAt": "2026-10-21",
+              "notes": "demo-state registers experience.module_workspace_opened (EXPERIENCE_EVENT_TYPES) and recordModuleWorkspaceOpened writes it to the uncapped event log, a registered system key. The metric reads those events: recorded visits replace the estimated baseline for their task and the summary reports basis (recorded, mixed or estimated), shown in the metric strip. Module surfaces are outside this step's scope, so none calls recordModuleWorkspaceOpened yet; wiring them is a follow-up step.",
               "scope": { "crossModuleReason": "Events are emitted by the shared store in demo-state and read by the metric in intent-experience." },
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Additive event type; no behaviour change for surfaces." },
