@@ -165,16 +165,15 @@
             },
             {
               "id": "2.2.5", "title": "Real step-up authentication for SMS and voice decisions", "summary": "Step-up is a stub and the sender identity is a weak factor. Verify a one-time code through an SMS or voice provider before a decision executes.",
-              "status": "roadmap", "kind": "external", "modules": ["intent-experience", "platform-server"],
-              "dependsOn": ["3.4.1"],
-              "scope": { "crossModuleReason": "The code is issued and verified by the server and requested by the desk." },
+              "status": "roadmap", "kind": "external", "modules": ["intent-experience", "platform-server", "setup-orchestrator"], "dependsOn": ["3.4.3"],
+              "scope": { "crossModuleReason": "The code is issued and verified by the server, requested by the desk, and its provider configuration is recorded by setup (G-031). Identity comes from whichever sign-in is configured, so the live tenant (3.4.1) is not a prerequisite." },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Authentication for approvals; provider outages must fail closed." },
               "value": { "score": 4, "why": "Without it SMS and voice approvals cannot be offered to real institutions." },
               "externalDeps": ["SMS/voice provider account"],
-              "env": { "keys": ["HIGHERED_STEPUP_PROVIDER_URL", "HIGHERED_STEPUP_PROVIDER_KEY"], "required": ["HIGHERED_STEPUP_PROVIDER_KEY"], "services": ["platform-server"] },
               "tags": ["privacy", "backend"],
-              "questions": [{ "id": "stepup-provider", "ask": "Which SMS or voice provider will issue the codes?", "why": "Determines the adapter and its failure modes.", "blocking": true }],
+              "questions": [{ "id": "stepup-provider", "ask": "Which SMS or voice provider will issue the codes?", "why": "Determines the adapter and its failure modes.", "blocking": false, "default": "A provider offered through AIRouter when one is configured; otherwise a directly configured provider, with the notice written by a model chosen for conversation and multilingual ability (built-in templates when no model answers)." }],
+              "env": { "keys": ["HIGHERED_STEPUP_PROVIDER", "HIGHERED_STEPUP_PROVIDER_URL", "HIGHERED_STEPUP_PROVIDER_KEY", "HIGHERED_STEPUP_MESSAGE_MODEL"], "required": ["HIGHERED_STEPUP_PROVIDER_KEY"], "services": ["platform-server"] },
               "acceptance": ["A decision over SMS or voice executes only after a valid code", "Expired, reused and wrong codes are rejected and audited", "Provider failure denies the decision rather than approving it"]
             }
           ]
