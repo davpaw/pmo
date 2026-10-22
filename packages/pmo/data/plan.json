@@ -1008,7 +1008,8 @@
             },
             {
               "id": "6.1.12", "title": "CLI: add and template plan steps", "summary": "`pmo plan template` prints a skeleton step; `pmo plan add --epic <id> --file <step.json>` validates a step against the plan schema, assigns the next id in the epic, and inserts it in the plan file's existing layout, so a step is captured without hand-editing plan.json.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete", "completedAt": "2026-10-22", "evidence": ["packages/pmo/src/plan-edit.js", "packages/pmo/src/plan-edit.test.js", "packages/pmo/src/node/plan-command.js", "packages/pmo/src/node/plan-command.test.js"], "kind": "build", "modules": ["pmo"],
+              "notes": "Input is a JSON file (--file) or string (--json); interactive prompting is not built (default assumption). The step is validated against the plan schema, reporting only problems the new step adds, and is inserted as text at the end of the epic so the rest of plan.json is byte-for-byte unchanged; before writing, the result is parsed and compared with the old plan plus the step, and the write is refused if anything else differs. --dry-run checks a step on any branch. Not built: editing or removing a step, adding an epic or workstream, setting a step complete, and AGENTS.md (outside this step scope) does not list the command yet; the CLI help and the PMO agent instructions do.",
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Writes plan.json. It refuses off a plan/ branch, only inserts, and checks that every existing step is unchanged afterwards." },
               "value": { "score": 4, "why": "Capturing new functionality in the plan is how G-032 is met; today it means hand-editing a large JSON file and finding the missing fields from validate." },
