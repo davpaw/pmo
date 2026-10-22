@@ -343,7 +343,7 @@ const HELP = `pmo - HigherEd program management
   build [--git]                      Regenerate the catalog (and live git facts)
   hooks install                      Enable .githooks
   agent [status|setup|prompt]        Configure the Ask the PMO Agent window (key stays in .env.local)
-  plan [template|add]                Print a step skeleton, or add a validated step to an epic (plan/ branch)
+  plan template|add|set|remove|epic|workstream  Change the plan without hand-editing plan.json (plan/ branch; see pmo plan)
   changes [sync|list|show|handoff]   Approved Jira feedback: bring it in, then hand it off to a step or plan branch`
 
 /** @returns {Promise<number>} exit code */
