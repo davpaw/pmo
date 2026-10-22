@@ -751,6 +751,27 @@
               "risk": { "level": "low", "notes": "Records a secret reference, never the value." },
               "value": { "score": 3, "why": "The solver cannot be turned on in an installation without a documented, checked setting." },
               "acceptance": ["Setup lists the solver URL and the solver token reference and records the reference, never the value", "A connection check reports reachable, unauthorised or unreachable", "The rotation procedure for the token is stated", "The optimizer reads the same setting names that setup records"]
+            },
+            {
+              "id": "4.4.9", "title": "Stability objective: keep the registrar assignment unless a change pays", "summary": "Adds a change-cost term and a pinned-section option so the optimizer keeps the registrar's room, time and instructor unless moving a section improves the objective by more than a stated cost. The 4.4.6 shadow run moved nearly every section because nothing preferred the existing plan.",
+              "status": "roadmap", "kind": "build", "modules": ["schedule-optimizer"], "dependsOn": ["4.4.6"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A weight that is too high hides real improvements; the report must show moves with and without the term." },
+              "value": { "score": 4, "why": "Without it, a schedule the registrar can adopt is indistinguishable from a rearrangement of the whole term." },
+              "tags": ["scheduling"],
+              "questions": [{ "id": "move-cost-weights", "ask": "Should moving a section's room, time and instructor count as separate costs, and at what relative weights?", "why": "Sets how strongly the optimizer prefers the existing plan.", "default": "Time 3, instructor 2, room 1.", "blocking": false }],
+              "acceptance": ["Input may carry a prior assignment per section; the engine contract and both adapters accept it", "A change-cost weight of zero reproduces today's results exactly", "Sections can be pinned and are never moved; a pin that violates a hard constraint is reported, not dropped", "The shadow report lists the sections moved with and without the term", "On the synthetic Fall 2027 data the access scenario moves far fewer sections than the 4.4.6 baseline at no loss of demand served"]
+            },
+            {
+              "id": "4.4.10", "title": "Real-term shadow run, Scheduler screen and draft persistence", "summary": "Replaces the synthetic term with a registrar extract, adds a pilot-scheduler screen for the shadow report and hand-off control, and persists drafts, the decision log and the forecast registry.",
+              "status": "roadmap", "kind": "build", "modules": ["schedule-optimizer", "pilot-scheduler"], "dependsOn": ["4.4.6", "4.4.9"],
+              "scope": { "crossModuleReason": "The screen lives in pilot-scheduler and reads the optimizer's shadow report." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Needs a real registrar extract and a storage decision; the extract must carry no student-level data (G-006)." },
+              "value": { "score": 4, "why": "The only step that tests the optimizer against what the registrar actually ran." },
+              "tags": ["scheduling"],
+              "questions": [{ "id": "registrar-extract", "ask": "Which term and extract format will the registrar supply?", "why": "Needs real data and a registrar partner.", "blocking": true }, { "id": "draft-storage", "ask": "Where are drafts, the decision log and the forecast registry stored?", "why": "Sets the persistence adapter and the storage registry entries.", "blocking": true }],
+              "acceptance": ["A registrar extract maps to the optimizer input; rows that cannot be mapped are listed, not dropped", "The Scheduler screen shows the shadow report, the comparison and the hand-off control, with the same gates as the module", "Drafts, the decision log and the forecast registry survive a restart", "The report states that outcomes are compared with the registrar's actual term, with the figures used", "Any storage key or setting is declared in the storage registry and the setup orchestrator (G-015, G-031)"]
             }
           ]
         },
