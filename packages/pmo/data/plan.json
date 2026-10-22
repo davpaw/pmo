@@ -1005,6 +1005,16 @@
               "tags": ["pmo", "tests"],
               "tasks": ["In packages/pmo/src/briefing.test.js, build the index from structuredClone of the plan, set step 3.2.1 to incomplete in the copy, and assert that 3.2.3 cannot start and its reasons say it is waiting on 3.2.1", "Check the other tests in the file and in packages/pmo/src for steps named by id that would break when those steps complete, and fix them the same way", "Run the pmo tests with the JIRA_* variables unset, then npm test"],
               "acceptance": ["The blocked-step test passes whether 3.2.1 is open or complete in plan.json", "No pmo test depends on the live status of a named step except where it asserts the plan itself", "npm test passes with 3.2.1 marked complete"]
+            },
+            {
+              "id": "6.1.12", "title": "CLI: add and template plan steps", "summary": "`pmo plan template` prints a skeleton step; `pmo plan add --epic <id> --file <step.json>` validates a step against the plan schema, assigns the next id in the epic, and inserts it in the plan file's existing layout, so a step is captured without hand-editing plan.json.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Writes plan.json. It refuses off a plan/ branch, only inserts, and checks that every existing step is unchanged afterwards." },
+              "value": { "score": 4, "why": "Capturing new functionality in the plan is how G-032 is met; today it means hand-editing a large JSON file and finding the missing fields from validate." },
+              "tags": ["pmo"],
+              "questions": [{ "id": "plan-add-input", "ask": "Should plan add take the step as a JSON file, or ask for each field interactively?", "why": "Sets how an agent and a person use it.", "default": "A JSON file or --json string, with template printing the skeleton; interactive prompting is not built.", "blocking": false }],
+              "acceptance": ["plan template prints a skeleton that lists every required field", "plan add refuses on any branch that is not plan/<slug>", "plan add refuses a step that fails the plan schema and lists every problem, without writing", "The next free id in the epic is assigned when the step has none; a given id must belong to the epic and be unused", "A new step is always added as roadmap; completion fields are refused", "The file is changed by insertion only: every existing step is identical after the write, and plan validate passes", "The inserted text matches the file's layout"]
             }
           ]
         },
