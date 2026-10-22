@@ -342,7 +342,17 @@
             },
             {
               "id": "3.2.4", "title": "Durable store behind the existing interface", "summary": "Implement the chosen store behind getItem and setItem for ledger, records and policy, with the same atomicity and locking guarantees.",
-              "status": "roadmap", "modules": ["platform-server"], "dependsOn": ["3.2.2"],
+              "status": "complete", "modules": ["platform-server"], "dependsOn": ["3.2.2"],
+              "evidence": [
+                "packages/platform-server/src/postgres-storage.js",
+                "packages/platform-server/src/sync-connection.js",
+                "packages/platform-server/src/pg-driver.js",
+                "packages/platform-server/src/standin-driver.js",
+                "packages/platform-server/src/storage-select.js",
+                "packages/platform-server/src/postgres-storage.test.js"
+              ],
+              "completedAt": "2026-10-21",
+              "notes": "Offline path: built and tested against a SQLite stand-in that runs the same SQL; not yet run against a real Postgres. Decided here: the interface stays synchronous (the driver runs in a worker thread behind a blocking connection), not widened and not cached. pg is not a dependency yet (package.json and package-lock.json are outside this step), so the Postgres driver fails with a clear message until a step adds it. Not wired into scripts/serve-platform.mjs, .env.example or the setup orchestrator (outside this step's scope); follow-up needed. The database holds the ledger as one value per key; an append-only events table is part of the event-store work.",
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "Data integrity and migration; the audit chain must stay verifiable." },
               "value": { "score": 5, "why": "Prerequisite to any production deployment." },
