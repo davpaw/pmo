@@ -15,11 +15,12 @@ import { buildLive } from './node/live.js'
 import { gatherFacts } from './node/preflight.js'
 import { commandAgent } from './node/agent-setup.js'
 import { commandChanges } from './node/changes.js'
+import { commandPlan } from './node/plan-command.js'
 import { HANDED_OFF_LABEL, resolveJiraConfig } from '@highered/feedback'
 
 export const PLAN_PATH = 'packages/pmo/data/plan.json'
 const DATA = 'packages/pmo/data'
-const VALUE_FLAGS = new Set(['base', 'branch', 'limit', 'status', 'module', 'workstream', 'model', 'base-url', 'step', 'plan'])
+const VALUE_FLAGS = new Set(['base', 'branch', 'limit', 'status', 'module', 'workstream', 'model', 'base-url', 'step', 'plan', 'epic', 'file', 'json'])
 
 export const parseArgs = (argv) => {
   const positional = []
@@ -342,6 +343,7 @@ const HELP = `pmo - HigherEd program management
   build [--git]                      Regenerate the catalog (and live git facts)
   hooks install                      Enable .githooks
   agent [status|setup|prompt]        Configure the Ask the PMO Agent window (key stays in .env.local)
+  plan [template|add]                Print a step skeleton, or add a validated step to an epic (plan/ branch)
   changes [sync|list|show|handoff]   Approved Jira feedback: bring it in, then hand it off to a step or plan branch`
 
 /** @returns {Promise<number>} exit code */
@@ -363,6 +365,7 @@ export const run = async (argv, { root, out = console, prompt, jira, fetchImpl }
     case 'hooks': return commandHooks(ctx)
     case 'agent': return commandAgent(ctx)
     case 'changes': return commandChanges(ctx)
+    case 'plan': return commandPlan({ ...ctx, moduleIds: packageIds(root), planPath: PLAN_PATH })
     default:
       out.log(HELP)
       return command && command !== 'help' ? 1 : 0
