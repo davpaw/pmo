@@ -47,6 +47,17 @@ const sandbox = () => {
   return {
     root, sh, write, lines, errors,
     pmo: (...argv) => run(argv, { root, out }),
+    // Runs a command whose questions are answered from `answers`; returns what was asked.
+    ask: async (answers, ...argv) => {
+      const queue = [...answers]
+      const asked = []
+      const prompt = async (question) => {
+        asked.push(question)
+        return queue.shift() ?? ''
+      }
+      const code = await run(argv, { root, out, prompt })
+      return { code, asked, left: queue.length }
+    },
     plan: () => JSON.parse(readFileSync(join(root, PLAN), 'utf8')),
     text: () => [...lines, ...errors].join('\n'),
     cleanup: () => rmSync(root, { recursive: true, force: true }),
@@ -219,4 +230,51 @@ test('template prints epic and workstream skeletons', async (t) => {
   assert.equal(await s.pmo('plan', 'template', 'workstream'), 0)
   assert.deepEqual(Object.keys(JSON.parse(s.lines.join('\n'))), ['title', 'summary', 'epic'])
   assert.equal(await s.pmo('plan', 'template', 'nope'), 1)
+})
+
+const ANSWERS = ['Interactive step', 'Asked for', 'build', 'alpha', '', 'S', 'low', 'Nothing shared', '4', 'Wanted', '', 'n', 'It works', '']
+
+test('add with no JSON asks for the step, shows it and writes it only after confirmation', async (t) => {
+  const s = sandbox()
+  t.after(s.cleanup)
+  planBranch(s)
+  const before = readFileSync(join(s.root, PLAN), 'utf8')
+  const declined = await s.ask(['1.1', ...ANSWERS, 'n'], 'plan', 'add')
+  assert.equal(declined.code, 1)
+  assert.match(s.text(), /Cancelled\. Nothing was written\./)
+  assert.equal(readFileSync(join(s.root, PLAN), 'utf8'), before)
+
+  const accepted = await s.ask(['1.1', ...ANSWERS, 'y'], 'plan', 'add')
+  assert.equal(accepted.code, 0)
+  assert.equal(accepted.left, 0)
+  assert.match(s.text(), /added 1\.1\.2: Interactive step/)
+  const step = s.plan().workstreams[0].epics[0].steps[1]
+  assert.deepEqual([step.id, step.status, step.value.score, step.acceptance], ['1.1.2', 'roadmap', 4, ['It works']])
+})
+
+test('with --epic the epic is not asked for, and a dry run does not ask for confirmation', async (t) => {
+  const s = sandbox()
+  t.after(s.cleanup)
+  const run = await s.ask(ANSWERS, 'plan', 'add', '--epic', '1.1', '--dry-run')
+  assert.equal(run.code, 0)
+  assert.equal(run.asked.some((q) => q.startsWith('Epic')), false)
+  assert.equal(run.asked.some((q) => q.startsWith('Add 1.1.2')), false)
+  assert.match(s.text(), /1\.1\.2 would be added/)
+})
+
+test('prompting happens on a plan branch only, before any question is asked', async (t) => {
+  const s = sandbox()
+  t.after(s.cleanup)
+  const run = await s.ask(['1.1'], 'plan', 'add')
+  assert.equal(run.code, 1)
+  assert.deepEqual(run.asked, [])
+  assert.match(s.text(), /runs on a plan\/<slug> branch/)
+})
+
+test('with no JSON and no terminal, add fails with the usage instead of waiting', async (t) => {
+  const s = sandbox()
+  t.after(s.cleanup)
+  planBranch(s)
+  assert.equal(await s.pmo('plan', 'add', '--epic', '1.1'), 1)
+  assert.match(s.text(), /--file <step\.json> or --json .*needs a terminal/)
 })

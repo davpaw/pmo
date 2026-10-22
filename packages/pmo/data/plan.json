@@ -1051,7 +1051,8 @@
             },
             {
               "id": "6.1.15", "title": "Interactive prompting for plan add", "summary": "pmo plan add with no --file or --json, run in a terminal, asks for each field in turn with the allowed values and defaults, shows the step, and asks to confirm before writing. Non-interactive runs keep requiring JSON.",
-              "status": "roadmap", "modules": ["pmo"], "dependsOn": ["6.1.14"],
+              "status": "complete", "completedAt": "2026-10-22", "evidence": ["packages/pmo/src/plan-prompt.js", "packages/pmo/src/plan-prompt.test.js", "packages/pmo/src/node/plan-command.js", "packages/pmo/src/node/plan-command.test.js", "AGENTS.md"], "modules": ["pmo"], "dependsOn": ["6.1.14"],
+              "notes": "plan add with neither --file nor --json asks for epic (unless --epic), title, summary, kind, modules, a cross-module reason when needed, dependencies, effort, risk, value, tags, questions and acceptance; each answer is checked and asked again with the reason; the finished step is shown and written only after y (a dry run skips the confirmation). With no terminal and no JSON it fails with the usage. The reader is injected (the existing prompt option of run), so tests need no terminal. Checked by hand on a real terminal up to the kind prompt with --dry-run. Prompting covers plan add only; plan set, epic and workstream still take JSON. Piped stdin is not supported: each question opens its own readline interface, so buffered lines can be lost; it is a terminal feature.",
               "scope": { "docs": ["AGENTS.md"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Input handling only; the step still passes through the same validation and insertion as JSON input." },

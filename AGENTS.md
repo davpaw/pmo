@@ -36,7 +36,7 @@ Add, re-scope or reorder steps on a `plan/<slug>` branch. The `pmo plan` command
 | `npm run pmo -- start <id>` | Create the step branch |
 | `npm run pmo -- check [--for-pr]` | Scope, imports, plan integrity, commits |
 | `npm run pmo -- plan template [step\|epic\|workstream]` | Print the skeleton of a new step, epic or workstream with the allowed values |
-| `npm run pmo -- plan add --epic <id> (--file step.json \| --json '{...}') [--dry-run]` | Add a roadmap step to an epic |
+| `npm run pmo -- plan add --epic <id> (--file step.json \| --json '{...}') [--dry-run]` | Add a roadmap step to an epic; with no `--file` or `--json`, in a terminal, it asks for each field and confirms before writing |
 | `npm run pmo -- plan set <id> (--file changes.json \| --json '{...}') [--dry-run]` | Change fields of a roadmap step; `null` removes a field |
 | `npm run pmo -- plan remove <id> [--dry-run]` | Remove a roadmap step that nothing depends on |
 | `npm run pmo -- plan epic --workstream <id> (--file epic.json \| --json '{...}') [--dry-run]` | Add an epic with its first step |
