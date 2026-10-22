@@ -23,7 +23,8 @@ import path from 'node:path'
  *   servers sharing a directory cannot fork the audit chain. It is not a lock
  *   for a network file system.
  */
-const KEY = /^[a-z0-9][a-z0-9._-]{0,80}$/
+export const STORAGE_KEY_PATTERN = /^[a-z0-9][a-z0-9._-]{0,80}$/
+const KEY = STORAGE_KEY_PATTERN
 const DIR_MODE = 0o700
 const FILE_MODE = 0o600
 const LOCK_STALE_MS = 10_000
@@ -135,6 +136,7 @@ export const createFileStorage = ({ dir, fsImpl = fs, lockStaleMs = LOCK_STALE_M
  * (institutional rules, no personal data).
  */
 export const createPlatformStorage = ({ root, fsImpl = fs } = {}) => ({
+  kind: 'file',
   ledger: createFileStorage({ dir: path.join(root, 'ledger'), fsImpl }),
   records: createFileStorage({ dir: path.join(root, 'records'), fsImpl }),
   policy: createFileStorage({ dir: path.join(root, 'policy'), fsImpl }),

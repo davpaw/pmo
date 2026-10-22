@@ -1,4 +1,7 @@
-export { createFileStorage, createPlatformStorage } from './file-storage.js'
+export { STORAGE_KEY_PATTERN, createFileStorage, createPlatformStorage } from './file-storage.js'
+export { MIGRATIONS, createPlatformPostgresStorage, migratePostgres } from './postgres-storage.js'
+export { createSyncConnection } from './sync-connection.js'
+export { DATABASE_URL_ENV, createPlatformStorageFromEnvironment } from './storage-select.js'
 export { createPlatformApi } from './api.js'
 export { createPlatformServer } from './server.js'
 export { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, WORKSPACE_ACCESS_BY_ROLE, createTokenAuthenticator, hashToken, issueToken, scopesForRoles } from './auth.js'
@@ -31,6 +34,7 @@ export const platformServerPackage = {
   summary: 'File-backed platform API holding the ledger, consent, policy changes and cross-surface state behind bearer-token identity.',
   approach: {
     storage: 'file-backed-behind-localstorage-compatible-interface-segregated-ledger-records-policy',
+    durableStorage: 'postgres-behind-the-same-interface-via-sync-worker-connection-advisory-lock-per-key-file-store-stays-selectable',
     identity: 'bearer-token-hash-actor-from-token',
     consent: 'server-held-self-service-never-from-request',
     proxyAccess: 'student-signed-authorization-read-only-checked-every-request-audited-in-student-access-log',
