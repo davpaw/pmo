@@ -1,5 +1,5 @@
 import { buildOptimizedSchedules, SCHEDULE_SOLVER } from './schedule-optimizer.js'
-import { createCpSatEngineAdapter } from './cpsat-adapter.js'
+import { CPSAT_ENGINE_ID, createCpSatEngineAdapter } from './cpsat-adapter.js'
 import { createReferenceSolverTransport } from './cpsat-reference-solver.js'
 
 /** The deterministic constraint heuristic, as an engine adapter. */
@@ -11,7 +11,7 @@ export const heuristicEngineAdapter = Object.freeze({
 
 /** The CP-SAT adapter on the in-process reference solver. A real solver service gets its own adapter instance and is added here too. */
 export const cpSatReferenceAdapter = createCpSatEngineAdapter({
-  id: 'highered-cp-sat-reference',
+  id: `${CPSAT_ENGINE_ID}-reference`,
   title: 'CP-SAT adapter on the in-process reference solver',
   transport: createReferenceSolverTransport(),
   runtime: 'reference-stub',
