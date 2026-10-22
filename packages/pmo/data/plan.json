@@ -165,7 +165,7 @@
             },
             {
               "id": "2.2.5", "title": "Real step-up authentication for SMS and voice decisions", "summary": "Step-up is a stub and the sender identity is a weak factor. Verify a one-time code through an SMS or voice provider before a decision executes.",
-              "status": "roadmap", "kind": "external", "modules": ["intent-experience", "platform-server", "setup-orchestrator"], "dependsOn": ["3.4.3"],
+              "status": "complete", "kind": "external", "modules": ["intent-experience", "platform-server", "setup-orchestrator"], "dependsOn": ["3.4.3"],
               "scope": { "crossModuleReason": "The code is issued and verified by the server, requested by the desk, and its provider configuration is recorded by setup (G-031). Identity comes from whichever sign-in is configured, so the live tenant (3.4.1) is not a prerequisite." },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Authentication for approvals; provider outages must fail closed." },
@@ -174,7 +174,10 @@
               "tags": ["privacy", "backend"],
               "questions": [{ "id": "stepup-provider", "ask": "Which SMS or voice provider will issue the codes?", "why": "Determines the adapter and its failure modes.", "blocking": false, "default": "A provider offered through AIRouter when one is configured; otherwise a directly configured provider, with the notice written by a model chosen for conversation and multilingual ability (built-in templates when no model answers)." }],
               "env": { "keys": ["HIGHERED_STEPUP_PROVIDER", "HIGHERED_STEPUP_PROVIDER_URL", "HIGHERED_STEPUP_PROVIDER_KEY", "HIGHERED_STEPUP_MESSAGE_MODEL"], "required": ["HIGHERED_STEPUP_PROVIDER_KEY"], "services": ["platform-server"] },
-              "acceptance": ["A decision over SMS or voice executes only after a valid code", "Expired, reused and wrong codes are rejected and audited", "Provider failure denies the decision rather than approving it"]
+              "acceptance": ["A decision over SMS or voice executes only after a valid code", "Expired, reused and wrong codes are rejected and audited", "Provider failure denies the decision rather than approving it"],
+              "evidence": ["packages/intent-experience/src/step-up.js", "packages/intent-experience/src/step-up.test.js", "packages/intent-experience/src/desk.test.js", "packages/platform-server/src/step-up-provider.js", "packages/platform-server/src/step-up-provider.test.js", "packages/setup-orchestrator/src/step-up-adapter.js", "packages/setup-orchestrator/src/step-up-adapter.test.js"],
+              "completedAt": "2026-10-22",
+              "notes": "Assumptions: the provider default in the question was taken (AIRouter when enabled, else a directly configured provider; the notice is written by the model gateway's choice or the named HIGHERED_STEPUP_MESSAGE_MODEL, with built-in notices in seven languages when no model answers). AIRouter has no published code-delivery operation, so the AIRouter route posts to HIGHERED_STEPUP_PROVIDER_URL or the AIRouter base address plus /notify/one-time-code, with the JSON body in step-up-provider.js; AIRouter must accept it. A model sees only language, channel and minutes left, never the code or the number. Verified only against a recording fake provider and fake model; no live SMS, voice or AIRouter account was used. Fail-closed delivery, audited rejections (wrong, expired, reused, locked, token) and the setup record (vault references, rotation, route) are tested. Not done: the desk still runs in the browser demo with no sender, so no platform-server route issues or verifies codes yet, and createDemoExperience is not given stepUpProviderFromEnvironment(...).deliver by any server; that needs its own step, as does reading the phone number from the verified sign-in profile (3.4.4)."
             }
           ]
         },

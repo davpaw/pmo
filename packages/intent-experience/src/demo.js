@@ -54,7 +54,7 @@ export const createDemoExperience = async ({
   const simulator = createSimulator({ now })
   const simulationContext = { twin, services }
   const metrics = createScreensMetric({ storage, now, events: moduleEvents })
-  const stepUp = createStepUp({ now, deliver: deliverCode })
+  const stepUp = createStepUp({ now, deliver: deliverCode, audit })
 
   const programExecutor = programChangeExecutor({ publish: (event) => backbone.publish(event), now })
   const sectionsExecutor = sectionsOpenedExecutor({ publish: (event) => backbone.publish(event), now })

@@ -15,6 +15,7 @@ export { OidcConfigError, combineAuthenticators, createOidcAuthenticator } from 
 export { checkOidc } from './oidc-check.js'
 export { LOGIN_COOKIE, SESSION_COOKIE, SignInConfigError, createSignIn, discoverEndpoints, safeReturnTo } from './sign-in.js'
 export { STUB_CLIENT_ID, STUB_ISSUER, STUB_PATH, STUB_ROLE_MAP, STUB_USERS, signInFromEnvironment } from './sign-in-setup.js'
+export { DEFAULT_AIROUTER_PATH, NOTICES as STEP_UP_NOTICES, StepUpConfigError, stepUpProviderFromEnvironment } from './step-up-provider.js'
 export { createStubIdentityProvider } from './stub-idp.js'
 export { liveReadHandlers } from './live-handlers.js'
 export { unitServedStatus, workUnitCoverage } from './coverage.js'

@@ -18,6 +18,7 @@ const REASONS = Object.freeze({
   expired: 'That code has expired. Send the command again for a new one.',
   locked: 'Too many wrong codes. Send the command again for a new one.',
   unknown: 'That confirmation is no longer valid. Send the command again.',
+  used: 'That code was already used. Send the command again for a new one.',
 })
 
 export const createChannelGateway = ({ desk, proposals, stepUp, directory = {} } = {}) => {
@@ -56,7 +57,8 @@ export const createChannelGateway = ({ desk, proposals, stepUp, directory = {} }
         if (!control.enabled) return reply(channel, control.reason, { ok: false, code: 'NOT_ALLOWED' })
         const rationale = decision[3].trim()
         if (!rationale) return reply(channel, `Add a reason: ${decision[1].toUpperCase()} ${decision[2]} <reason>.`, { ok: false, code: 'RATIONALE_REQUIRED' })
-        const challenge = stepUp.issue({ actorId: actor.id, proposalId: found.id, action, channel, pending: { rationale } })
+        const challenge = await stepUp.issue({ actorId: actor.id, proposalId: found.id, action, channel, pending: { rationale }, destination: from, language: actor.language || null })
+        if (!challenge.ok) return reply(channel, 'We could not send a confirmation code, so nothing was approved. Try again shortly.', { ok: false, code: 'STEP_UP_UNAVAILABLE' })
         return reply(channel, `Confirm ${action} for ${refOf(found.id)}: reply CODE <digits> using the code sent to your registered device. It expires at ${challenge.expiresAt.slice(11, 16)} UTC.`, { ok: true, challenge: { challengeId: challenge.challengeId, expiresAt: challenge.expiresAt } })
       }
 

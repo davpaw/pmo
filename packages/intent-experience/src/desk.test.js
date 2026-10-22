@@ -196,10 +196,42 @@ test('an SMS approval needs the proposal-bound code before anything changes', as
   assert.equal((await env.gateway.receive({ channel: 'sms', from: '+15550101', text: `CODE ${env.sent[0].code}` })).code, 'NO_CHALLENGE')
 })
 
+test('when the provider cannot send the code, the SMS decision is denied and nothing changes', async () => {
+  for (const deliverCode of [() => ({ ok: false, reason: 'provider_unavailable' }), () => { throw new Error('provider down') }]) {
+    const env = await createDemoExperience({ deliverCode })
+    const card = capacityCard(env)
+    const started = await env.gateway.receive({ channel: 'sms', from: '+15550101', text: `APPROVE ${card.ref} Rooms are available.` })
+    assert.equal(started.ok, false)
+    assert.equal(started.code, 'STEP_UP_UNAVAILABLE')
+    assert.match(started.reply, /nothing was approved/)
+    assert.equal(env.stepUp.active({ actorId: registrar.id }), null)
+    assert.equal(env.proposals.get(card.id).status, 'awaiting_approval')
+    assert.equal((await env.gateway.receive({ channel: 'sms', from: '+15550101', text: 'CODE 123456' })).code, 'NO_CHALLENGE')
+    assert.equal(env.audit.query({ proposalId: card.id }).some((entry) => entry.event.type === 'step_up.delivery_failed'), true)
+    const direct = await env.desk.decide({ proposalId: card.id, action: 'approve', actor: registrar, rationale: 'ok', channel: 'sms' })
+    assert.equal(direct.code, 'STEP_UP_REQUIRED')
+  }
+})
+
+test('the provider is told where to send the code, the code reuse is refused, and each rejection is audited', async () => {
+  const env = await setup()
+  const card = capacityCard(env)
+  await env.gateway.receive({ channel: 'sms', from: '+15550101', text: `APPROVE ${card.ref} Rooms are available.` })
+  assert.equal(env.sent[0].destination, '+15550101')
+
+  await env.gateway.receive({ channel: 'sms', from: '+15550101', text: `CODE ${env.sent[0].code === '000000' ? '111111' : '000000'}` })
+  await env.gateway.receive({ channel: 'sms', from: '+15550101', text: `CODE ${env.sent[0].code}` })
+  const types = env.audit.query({ proposalId: card.id }).map((entry) => entry.event.type)
+  assert.deepEqual(types.filter((type) => type.startsWith('step_up.')), ['step_up.issued', 'step_up.code_rejected', 'step_up.verified'])
+  const text = JSON.stringify(env.audit.query({ proposalId: card.id }).map((entry) => entry.event))
+  assert.equal(text.includes(env.sent[0].code), false)
+  assert.equal(text.includes('+15550101'), false)
+})
+
 test('a code issued for one action cannot authorise another', async () => {
   const env = await setup()
   const card = capacityCard(env)
-  const challenge = env.stepUp.issue({ actorId: registrar.id, proposalId: card.id, action: 'approve', channel: 'sms' })
+  const challenge = await env.stepUp.issue({ actorId: registrar.id, proposalId: card.id, action: 'approve', channel: 'sms' })
   const { token } = env.stepUp.verify({ challengeId: challenge.challengeId, code: env.sent[0].code })
   const swapped = await env.desk.decide({ proposalId: card.id, action: 'reject', actor: registrar, rationale: 'Changed my mind.', channel: 'sms', stepUpToken: token })
   assert.equal(swapped.code, 'STEP_UP_REQUIRED')
