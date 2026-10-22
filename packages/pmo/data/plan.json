@@ -708,12 +708,15 @@
             },
             {
               "id": "4.4.5", "title": "Scenario evaluation and decision support", "summary": "Run access, balanced and margin scenarios; simulate demand, absence and outage cases; compare with the prior schedule and explain changes.",
-              "status": "roadmap", "modules": ["schedule-optimizer"], "dependsOn": ["4.4.3", "4.4.4"],
+              "status": "complete", "modules": ["schedule-optimizer"], "dependsOn": ["4.4.3", "4.4.4"],
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Relaxations must be explicit human choices, never silent." },
               "value": { "score": 4, "why": "Planners choose among trade-offs instead of accepting one opaque answer." },
               "tags": ["scheduling"],
-              "acceptance": ["Each scenario reports demand served, coverage, fill, margin and utilisation", "Only approved scenarios are stored as Scheduler review drafts", "Rejected and superseded scenarios are retained for audit"]
+              "acceptance": ["Each scenario reports demand served, coverage, fill, margin and utilisation", "Only approved scenarios are stored as Scheduler review drafts", "Rejected and superseded scenarios are retained for audit"],
+              "evidence": ["packages/schedule-optimizer/src/scenario-evaluation.js", "packages/schedule-optimizer/src/scenario-evaluation.test.js"],
+              "completedAt": "2026-10-22",
+              "notes": "Evaluation runs on any engine adapter: metrics under low, expected and high demand, hard-constraint check, instructor absence and room outage re-solved by the same engine (never relaxed), comparison with a prior schedule with a reason per change, and a decision log that keeps every scenario and exposes only approved ones as drafts; approving a scenario with unassigned offerings requires naming each. Approving a scenario supersedes the earlier approved one for the same planning input. Not built: waitlist spillover, policy-change and institution-configured scenarios, student-impact metrics beyond unmet seats (no student-level data), persistence of the log, and the Scheduler pilot view (4.4.6)."
             },
             {
               "id": "4.4.6", "title": "Shadow term and Scheduler hand-off", "summary": "Generate scenarios against real terms without hand-off, compare with registrar plans, then enable approved hand-off to Scheduler drafts.",
