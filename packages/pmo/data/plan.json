@@ -696,12 +696,15 @@
             },
             {
               "id": "4.4.4", "title": "Demand forecasting platform with model registry", "summary": "Versioned back-tests, calibration, drift monitoring and an approval status per model; approved forecast payloads only.",
-              "status": "roadmap", "modules": ["schedule-optimizer"], "dependsOn": ["4.4.2"],
+              "status": "complete", "modules": ["schedule-optimizer"], "dependsOn": ["4.4.2"],
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Forecasts are decision support; no protected traits as features." },
               "value": { "score": 4, "why": "Better demand estimates feed every scenario." },
               "tags": ["scheduling", "privacy"],
-              "acceptance": ["Each model version has a back-test and calibration report", "An unapproved model cannot supply a forecast to the optimizer", "Rollback to the prior approved model is one action"]
+              "acceptance": ["Each model version has a back-test and calibration report", "An unapproved model cannot supply a forecast to the optimizer", "Rollback to the prior approved model is one action"],
+              "evidence": ["packages/schedule-optimizer/src/forecast-registry.js", "packages/schedule-optimizer/src/forecast-registry.test.js", "packages/schedule-optimizer/src/forecasting.js"],
+              "completedAt": "2026-10-22",
+              "notes": "In-memory model registry: back-test and calibration reports by segment, approval gate, drift and freshness checks, one-action rollback, and the only supplier of a registry-marked demandForecast; the optimizer rejects a registry-marked forecast without approval. Fallback is explicit planning assumptions. Not built: offline training pipeline, persistence of the registry, human override workflow, reconciliation to program and campus totals."
             },
             {
               "id": "4.4.5", "title": "Scenario evaluation and decision support", "summary": "Run access, balanced and margin scenarios; simulate demand, absence and outage cases; compare with the prior schedule and explain changes.",
