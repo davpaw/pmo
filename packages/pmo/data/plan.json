@@ -367,6 +367,19 @@
               "risk": { "level": "medium", "notes": "Rehearse on a copy; migration is not reversible in place." },
               "value": { "score": 3, "why": "Lets existing pilot data move rather than be re-entered." },
               "acceptance": ["Migration is idempotent and dry-run capable", "Hash chain verifies before and after", "Row counts match per store"]
+            },
+            {
+              "id": "3.2.6", "title": "Wire the Postgres store into the server, setup and dependencies", "summary": "Step 3.2.4 built the Postgres store and the selector but nothing uses it yet. Add pg, choose the store from HIGHERED_DATABASE_URL at server start, apply migrations from a script, and cover the new configuration in the setup orchestrator.",
+              "status": "roadmap", "modules": ["platform-server", "setup-orchestrator"], "dependsOn": ["3.2.4"],
+              "scope": { "extra": ["scripts/serve-platform.mjs", ".env.example", "package.json", "package-lock.json"], "crossModuleReason": "The setup orchestrator must record the database connection (a secret reference, never the value, with how it is rotated) in the same change that makes the server read it (G-031)." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Adds the first runtime database dependency; the local file store must stay the default without the URL." },
+              "value": { "score": 5, "why": "Without it the Postgres store exists but no deployment can use it; also lets the store be exercised against a real Postgres." },
+              "tags": ["backend", "setup"],
+              "env": { "keys": ["HIGHERED_DATABASE_URL"], "required": ["HIGHERED_DATABASE_URL"], "services": ["platform-server"] },
+              "questions": [{ "id": "real-postgres", "ask": "Which Postgres will the same tests run against?", "why": "3.2.4 was verified on a stand-in that runs the same SQL, not on Postgres.", "default": "A local or disposable Postgres supplied by the developer.", "blocking": false }],
+              "tasks": ["Add pg as a dependency of platform-server", "Use createPlatformStorageFromEnvironment in scripts/serve-platform.mjs and stop the server when the store reports a failure", "Add a migration script that calls migratePostgres", "Add HIGHERED_DATABASE_URL to .env.example and to the setup orchestrator with how the credential is rotated", "Run the storage suite against a real Postgres when a URL is supplied"],
+              "acceptance": ["With HIGHERED_DATABASE_URL unset the server starts on the file store as before", "With it set the server uses Postgres and refuses to start on an unmigrated database", "The setup orchestrator lists the connection and records a reference, not the value", "The storage tests pass against a real Postgres"]
             }
           ]
         },
