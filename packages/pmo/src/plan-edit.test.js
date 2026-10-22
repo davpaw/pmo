@@ -2,7 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { STEP_TEMPLATE, insertStep, nextStepId, prepareStep, renderStep } from './plan-edit.js'
+import {
+  STEP_TEMPLATE, insertEpic, insertStep, insertWorkstream, nextStepId, prepareEpic, prepareRemove, prepareSet, prepareStep, prepareWorkstream, removeStep, renderStep, replaceStep,
+} from './plan-edit.js'
 import { validatePlan } from './schema.js'
 
 const PLAN_TEXT = readFileSync(fileURLToPath(new URL('../data/plan.json', import.meta.url)), 'utf8')
@@ -128,4 +130,125 @@ test('brackets and quotes inside strings do not confuse the insertion point', ()
   const parsed = JSON.parse(insertStep(JSON.stringify(tricky, null, 2), '1.1', step))
   assert.equal(parsed.workstreams[0].epics[0].steps.length, 2)
   assert.equal(parsed.workstreams[0].epics[0].steps[1].title, 'Has ] and [ and "quotes"')
+})
+
+/* ---------------------------------------------------- change or remove a step */
+
+const open = (p) => allSteps(p).find((s) => s.status === 'roadmap' && !allSteps(p).some((o) => (o.dependsOn ?? []).includes(s.id)))
+const lineDiff = (a, b) => {
+  const left = a.split('\n')
+  const right = b.split('\n')
+  return { removed: left.filter((l) => !right.includes(l)), added: right.filter((l) => !left.includes(l)) }
+}
+
+test('set changes fields of a roadmap step; null removes one', () => {
+  const target = open(plan)
+  const { step, problems } = prepareSet(plan, target.id, { value: { score: 5, why: 'Changed.' }, tags: null }, { moduleIds: MODULES.concat(target.modules) })
+  assert.deepEqual(problems, [])
+  assert.deepEqual(step.value, { score: 5, why: 'Changed.' })
+  assert.equal('tags' in step, false)
+  assert.equal(step.id, target.id)
+})
+
+test('set refuses a step that is not roadmap, fixed fields, an empty change and a no-op', () => {
+  const done = allSteps(plan).find((s) => s.status === 'complete')
+  assert.match(prepareSet(plan, done.id, { title: 'x' }).problems.join(), /only roadmap steps can be changed/)
+  assert.match(prepareSet(plan, '9.9.9', { title: 'x' }).problems.join(), /not in the plan/)
+  const target = open(plan)
+  for (const field of ['id', 'status', 'evidence', 'completedAt', 'notes']) assert.match(prepareSet(plan, target.id, { [field]: 'x' }).problems.join(), new RegExp(`${field} cannot be changed`))
+  assert.match(prepareSet(plan, target.id, {}).problems.join(), /non-empty JSON object/)
+  assert.match(prepareSet(plan, target.id, { title: target.title }).problems.join(), /nothing would change/)
+})
+
+test('set reports only what the change breaks', () => {
+  const target = open(plan)
+  const { step, problems } = prepareSet(plan, target.id, { acceptance: [], dependsOn: [target.id] }, { moduleIds: MODULES.concat(target.modules) })
+  assert.equal(step, null)
+  const text = problems.join('\n')
+  assert.match(text, /acceptance/)
+  assert.match(text, /cannot depend on itself/)
+})
+
+test('replaceStep rewrites one step and leaves every other line of the file as it was', () => {
+  const target = open(plan)
+  const changed = { ...target, value: { score: 5, why: 'Changed.' } }
+  const next = replaceStep(PLAN_TEXT, target.id, changed)
+  assert.deepEqual(allSteps(JSON.parse(next)).find((s) => s.id === target.id).value, changed.value)
+  const { removed, added } = lineDiff(PLAN_TEXT, next)
+  assert.ok(removed.length <= 12 && added.length <= 12, `${removed.length} removed, ${added.length} added`)
+  assert.equal(allSteps(JSON.parse(next)).length, allSteps(plan).length)
+})
+
+test('remove refuses a step something depends on, a step that is not roadmap and the last step of an epic', () => {
+  const depended = allSteps(plan).find((s) => s.status === 'roadmap' && allSteps(plan).some((o) => (o.dependsOn ?? []).includes(s.id)))
+  assert.match(prepareRemove(plan, depended.id).problems.join(), /depends? on/)
+  const done = allSteps(plan).find((s) => s.status === 'complete')
+  assert.match(prepareRemove(plan, done.id).problems.join(), /only roadmap steps can be removed/)
+  const lone = structuredClone(plan)
+  lone.workstreams[0].epics[0].steps = [{ ...draft(), id: '1.1.1', status: 'roadmap' }]
+  assert.match(prepareRemove(lone, '1.1.1').problems.join(), /only step in epic 1\.1/)
+})
+
+test('removeStep deletes a first, a middle and a last step and nothing else', () => {
+  const epic = plan.workstreams.flatMap((ws) => ws.epics).find((e) => e.steps.length >= 3 && e.steps.every((s) => s.status === 'roadmap' || s.status === 'complete'))
+  for (const index of [0, 1, epic.steps.length - 1]) {
+    const id = epic.steps[index].id
+    const next = removeStep(PLAN_TEXT, id)
+    const after = JSON.parse(next)
+    assert.equal(allSteps(after).some((s) => s.id === id), false, id)
+    assert.equal(allSteps(after).length, allSteps(plan).length - 1)
+  }
+})
+
+test('replaceStep and removeStep refuse a step that is not in the file', () => {
+  assert.throws(() => replaceStep(PLAN_TEXT, '4.4.99', { id: '4.4.99' }), /not found/)
+  assert.throws(() => removeStep(PLAN_TEXT, '4.4.99'), /not found/)
+})
+
+/* ------------------------------------------------ add an epic or a workstream */
+
+const epicDraft = (overrides = {}) => ({ title: 'A new epic', summary: 'Why it exists.', step: draft(), ...overrides })
+
+test('an epic is added to a workstream with the next id and a first step', () => {
+  const { epic, problems } = prepareEpic(plan, '6', epicDraft(), { moduleIds: MODULES })
+  assert.deepEqual(problems, [])
+  const ws6 = plan.workstreams.find((ws) => ws.id === '6')
+  const highest = Math.max(...ws6.epics.map((e) => Number(e.id.split('.')[1])))
+  assert.equal(epic.id, `6.${highest + 1}`)
+  assert.equal(epic.steps[0].id, `${epic.id}.1`)
+  assert.equal(epic.steps[0].status, 'roadmap')
+})
+
+test('an epic needs a first step, a known workstream and only known fields', () => {
+  assert.match(prepareEpic(plan, '99', epicDraft()).problems.join(), /workstream 99 is not in the plan/)
+  assert.match(prepareEpic(plan, '6', { title: 't', summary: 's' }).problems.join(), /step is required/)
+  assert.match(prepareEpic(plan, '6', epicDraft({ extra: 1 })).problems.join(), /unknown field extra/)
+  assert.match(prepareEpic(plan, '6', epicDraft({ step: { ...draft(), status: 'complete' } }), { moduleIds: MODULES }).problems.join(), /added as roadmap/)
+  assert.match(prepareEpic(plan, '6', epicDraft({ title: '' }), { moduleIds: MODULES }).problems.join(), /title is required/)
+})
+
+test('insertEpic adds one epic to the workstream and changes nothing else', () => {
+  const { epic } = prepareEpic(plan, '6', epicDraft(), { moduleIds: MODULES })
+  const next = insertEpic(PLAN_TEXT, '6', epic)
+  const after = JSON.parse(next)
+  assert.deepEqual(validatePlan(after, { moduleIds: MODULES.concat(allSteps(plan).flatMap((s) => s.modules ?? [])) }), validatePlan(plan, { moduleIds: MODULES.concat(allSteps(plan).flatMap((s) => s.modules ?? [])) }))
+  assert.equal(after.workstreams.find((ws) => ws.id === '6').epics.at(-1).id, epic.id)
+  const { removed } = lineDiff(PLAN_TEXT, next)
+  assert.equal(removed.length, 0)
+  assert.throws(() => insertEpic(PLAN_TEXT, '99', epic), /workstream 99 not found/)
+})
+
+test('a workstream is added with its first epic and step, and its text keeps the file layout', () => {
+  const draftWs = { title: 'A new workstream', summary: 'Why.', epic: epicDraft() }
+  const { workstream, problems } = prepareWorkstream(plan, draftWs, { moduleIds: MODULES })
+  assert.deepEqual(problems, [])
+  const highest = Math.max(...plan.workstreams.map((ws) => Number(ws.id)))
+  assert.equal(workstream.id, String(highest + 1))
+  assert.equal(workstream.epics[0].id, `${workstream.id}.1`)
+  assert.equal(workstream.epics[0].steps[0].id, `${workstream.id}.1.1`)
+  const next = insertWorkstream(PLAN_TEXT, workstream)
+  assert.equal(JSON.parse(next).workstreams.at(-1).id, workstream.id)
+  assert.equal(lineDiff(PLAN_TEXT, next).removed.length, 0)
+  assert.match(next, new RegExp(`\\n    \\{\\n      "id": "${workstream.id}",\\n      "title": "A new workstream"`))
+  assert.match(prepareWorkstream(plan, { title: 't', summary: 's' }).problems.join(), /epic is required/)
 })

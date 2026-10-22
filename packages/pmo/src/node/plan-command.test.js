@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { run } from '../cli.js'
+import { validatePlan } from '../schema.js'
 import { git } from './git.js'
 
 const DATA = fileURLToPath(new URL('../../data/', import.meta.url))
@@ -131,6 +132,91 @@ test('add needs exactly one source, valid JSON and a known epic', async (t) => {
 test('an unknown plan subcommand prints usage and fails', async (t) => {
   const s = sandbox()
   t.after(s.cleanup)
-  assert.equal(await s.pmo('plan', 'remove'), 1)
+  assert.equal(await s.pmo('plan', 'nope'), 1)
   assert.match(s.text(), /usage: pmo plan/)
+})
+
+const second = () => newStep({ title: 'Second step' })
+
+const planBranch = (s) => {
+  s.sh('switch', '-q', '-c', 'plan/more')
+}
+
+const withTwoSteps = async (s) => {
+  planBranch(s)
+  assert.equal(await s.pmo('plan', 'add', '--epic', '1.1', '--json', JSON.stringify(second())), 0)
+  assert.equal(await s.pmo('plan', 'add', '--epic', '1.1', '--json', JSON.stringify(newStep({ title: 'Third step', dependsOn: ['1.1.2'] }))), 0)
+}
+
+test('set changes a roadmap step on a plan branch and refuses elsewhere and for fixed fields', async (t) => {
+  const s = sandbox()
+  t.after(s.cleanup)
+  await withTwoSteps(s)
+  assert.equal(await s.pmo('plan', 'set', '1.1.2', '--json', JSON.stringify({ title: 'Renamed', value: { score: 5, why: 'w' } })), 0)
+  assert.match(s.text(), /changed 1\.1\.2: Renamed/)
+  assert.equal(s.plan().workstreams[0].epics[0].steps[1].title, 'Renamed')
+  assert.equal(await s.pmo('plan', 'set', '1.1.2', '--json', JSON.stringify({ status: 'complete' })), 1)
+  assert.match(s.text(), /status cannot be changed/)
+  assert.equal(await s.pmo('plan', 'set', '1.1.1', '--json', JSON.stringify({ title: 'x' })), 1)
+  assert.match(s.text(), /only roadmap steps can be changed/)
+  assert.equal(await s.pmo('plan', 'set'), 1)
+  assert.match(s.text(), /usage: pmo plan set/)
+  s.sh('switch', '-q', 'main')
+  assert.equal(await s.pmo('plan', 'set', '1.1.2', '--json', JSON.stringify({ title: 'Other' })), 1)
+  assert.match(s.text(), /runs on a plan\/<slug> branch/)
+})
+
+test('remove deletes a roadmap step and refuses one that others depend on', async (t) => {
+  const s = sandbox()
+  t.after(s.cleanup)
+  await withTwoSteps(s)
+  assert.equal(await s.pmo('plan', 'remove', '1.1.2'), 1)
+  assert.match(s.text(), /1\.1\.3 depends on 1\.1\.2/)
+  assert.equal(await s.pmo('plan', 'remove', '1.1.3', '--dry-run'), 0)
+  assert.deepEqual(ids(s.plan()), ['1.1.1', '1.1.2', '1.1.3'])
+  assert.equal(await s.pmo('plan', 'remove', '1.1.3'), 0)
+  assert.match(s.text(), /removed 1\.1\.3/)
+  assert.deepEqual(ids(s.plan()), ['1.1.1', '1.1.2'])
+  assert.equal(await s.pmo('plan', 'remove', '1.1.1'), 1)
+  assert.match(s.text(), /only roadmap steps can be removed/)
+})
+
+test('epic and workstream add their first step and take the next ids', async (t) => {
+  const s = sandbox()
+  t.after(s.cleanup)
+  planBranch(s)
+  const epic = { title: 'E2', summary: 's', step: newStep() }
+  assert.equal(await s.pmo('plan', 'epic', '--workstream', '1', '--json', JSON.stringify(epic)), 0)
+  assert.match(s.text(), /added epic 1\.2: E2, with its first step 1\.2\.1/)
+  assert.equal(await s.pmo('plan', 'epic', '--json', JSON.stringify(epic)), 1)
+  assert.match(s.text(), /--workstream <id>/)
+  const workstream = { title: 'W2', summary: 's', epic }
+  assert.equal(await s.pmo('plan', 'workstream', '--json', JSON.stringify(workstream)), 0)
+  assert.match(s.text(), /added workstream 2: W2, with epic 2\.1 and its first step 2\.1\.1/)
+  const plan = s.plan()
+  assert.deepEqual(plan.workstreams.map((ws) => ws.id), ['1', '2'])
+  assert.deepEqual(plan.workstreams[0].epics.map((e) => e.id), ['1.1', '1.2'])
+  assert.equal(plan.workstreams[1].epics[0].steps[0].id, '2.1.1')
+  assert.deepEqual(validatePlan(plan, { moduleIds: ['alpha'] }), [])
+})
+
+test('epic and workstream write nothing when the first step is invalid', async (t) => {
+  const s = sandbox()
+  t.after(s.cleanup)
+  planBranch(s)
+  const before = readFileSync(join(s.root, PLAN), 'utf8')
+  assert.equal(await s.pmo('plan', 'epic', '--workstream', '1', '--json', JSON.stringify({ title: 'E', summary: 's', step: { title: 'x' } })), 1)
+  assert.equal(await s.pmo('plan', 'workstream', '--json', JSON.stringify({ title: 'W', summary: 's' })), 1)
+  assert.equal(readFileSync(join(s.root, PLAN), 'utf8'), before)
+})
+
+test('template prints epic and workstream skeletons', async (t) => {
+  const s = sandbox()
+  t.after(s.cleanup)
+  assert.equal(await s.pmo('plan', 'template', 'epic'), 0)
+  assert.deepEqual(Object.keys(JSON.parse(s.lines.join('\n'))), ['title', 'summary', 'step'])
+  s.lines.length = 0
+  assert.equal(await s.pmo('plan', 'template', 'workstream'), 0)
+  assert.deepEqual(Object.keys(JSON.parse(s.lines.join('\n'))), ['title', 'summary', 'epic'])
+  assert.equal(await s.pmo('plan', 'template', 'nope'), 1)
 })

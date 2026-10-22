@@ -1039,7 +1039,8 @@
             },
             {
               "id": "6.1.14", "title": "Plan commands: edit or remove a step, add an epic or workstream", "summary": "pmo plan set changes fields of an open step, pmo plan remove deletes an open step nothing depends on, and pmo plan epic / pmo plan workstream add an empty epic or workstream. All write plan.json as text so the rest of the file does not move.",
-              "status": "roadmap", "modules": ["pmo"], "dependsOn": ["6.1.12"],
+              "status": "complete", "completedAt": "2026-10-22", "evidence": ["packages/pmo/src/plan-edit.js", "packages/pmo/src/plan-edit.test.js", "packages/pmo/src/node/plan-command.js", "packages/pmo/src/node/plan-command.test.js", "AGENTS.md"], "modules": ["pmo"], "dependsOn": ["6.1.12"],
+              "notes": "plan set, plan remove, plan epic and plan workstream, each with --dry-run and the plan-branch rule, and plan template epic|workstream. Deviation from the acceptance wording: an epic or workstream cannot be added empty, because the plan schema requires every epic to have a step and every workstream an epic; so plan epic and plan workstream add the new epic or workstream together with its first step (and first epic). Not built: removing an epic or workstream, reordering steps. Writes are text edits of the one array touched, checked by comparing the result with the old plan plus the intended change, and refused otherwise.",
               "scope": { "docs": ["AGENTS.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Edits and removals change existing plan text, so each is checked the way plan add is: the result must equal the old plan with only the intended change, or nothing is written." },
