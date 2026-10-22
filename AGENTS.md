@@ -23,7 +23,7 @@ The plan of record is `packages/pmo/data/plan.json`; the app that shows it is `n
 
 ## Changing the plan
 
-Add, re-scope or reorder steps on a `plan/<slug>` branch. Every open step needs modules, effort, risk, value, acceptance criteria and, where relevant, questions, dependencies and environment. Run `npm run pmo:validate` after editing. When package structure changes, run `npm run pmo:build` and commit `catalog.generated.json`.
+Add, re-scope or reorder steps on a `plan/<slug>` branch; `pmo plan add` writes a new step without hand-editing `plan.json`. Every open step needs modules, effort, risk, value, acceptance criteria and, where relevant, questions, dependencies and environment. Run `npm run pmo:validate` after editing. When package structure changes, run `npm run pmo:build` and commit `catalog.generated.json`.
 
 ## Commands
 
@@ -35,6 +35,8 @@ Add, re-scope or reorder steps on a `plan/<slug>` branch. Every open step needs 
 | `npm run pmo -- brief <id>` | Everything needed to start a step |
 | `npm run pmo -- start <id>` | Create the step branch |
 | `npm run pmo -- check [--for-pr]` | Scope, imports, plan integrity, commits |
+| `npm run pmo -- plan template` | Print the skeleton of a new step with the allowed values |
+| `npm run pmo -- plan add --epic <id> (--file step.json \| --json '{...}') [--dry-run]` | Add a roadmap step to an epic; runs on a `plan/<slug>` branch, `--dry-run` anywhere |
 | `npm run pmo:validate` | Plan, guardrails and catalog freshness |
 | `npm run pmo -- agent setup` | Save the key for the Ask the PMO Agent window to `.env.local` (also `agent status`, `agent prompt`) |
 | `npm run pmo -- changes sync` | Read Jira feedback that a product owner approved into the local inbox (also `list`, `show <KEY>`, `handoff <KEY> --step <id>`) |

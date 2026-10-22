@@ -1036,6 +1036,27 @@
               "tags": ["pmo"],
               "questions": [{ "id": "onboarding-default", "ask": "What should an open step with no onboarding field be treated as?", "why": "Sets whether the field is required or inferred.", "default": "Required on open steps; validation fails when it is missing.", "blocking": false }],
               "acceptance": ["The plan schema accepts onboarding: none | config | data on a step and refuses any other value", "An open step without it fails validation, listing the step", "A step marked config or data that does not list setup-orchestrator and customer-onboarding fails validation, unless scope.onboardingReason says why not", "The brief prints the impact and, for config or data, the two modules to include", "Every currently open step has the field set, with the reason where it is not none", "The 6.1.12 template includes the field"]
+            },
+            {
+              "id": "6.1.14", "title": "Plan commands: edit or remove a step, add an epic or workstream", "summary": "pmo plan set changes fields of an open step, pmo plan remove deletes an open step nothing depends on, and pmo plan epic / pmo plan workstream add an empty epic or workstream. All write plan.json as text so the rest of the file does not move.",
+              "status": "roadmap", "modules": ["pmo"], "dependsOn": ["6.1.12"],
+              "scope": { "docs": ["AGENTS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Edits and removals change existing plan text, so each is checked the way plan add is: the result must equal the old plan with only the intended change, or nothing is written." },
+              "value": { "score": 3, "why": "Closes the gap that left re-scoping and restructuring as hand edits of a 4,000-line file." },
+              "tags": ["pmo"],
+              "questions": [{ "id": "remove-rule", "ask": "May a step that is in progress or complete be edited or removed?", "why": "Completed steps are history and in-progress steps are claimed by a branch.", "default": "No. Only roadmap steps can be edited or removed; others are refused with the reason.", "blocking": false }],
+              "acceptance": ["plan set <id> changes named fields of a roadmap step and refuses id, status and completion fields", "plan remove <id> refuses a step another step depends on, naming the dependents, and refuses a step that is not roadmap", "plan epic and plan workstream add an empty epic or workstream with the next free id, a title and a summary", "Each command runs only on a plan/<slug> branch (except --dry-run), validates the result and changes nothing else in plan.json, proven by a test", "AGENTS.md lists the new commands"]
+            },
+            {
+              "id": "6.1.15", "title": "Interactive prompting for plan add", "summary": "pmo plan add with no --file or --json, run in a terminal, asks for each field in turn with the allowed values and defaults, shows the step, and asks to confirm before writing. Non-interactive runs keep requiring JSON.",
+              "status": "roadmap", "modules": ["pmo"], "dependsOn": ["6.1.14"],
+              "scope": { "docs": ["AGENTS.md"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Input handling only; the step still passes through the same validation and insertion as JSON input." },
+              "value": { "score": 2, "why": "Lets a person add a step without writing JSON; agents keep using JSON." },
+              "tags": ["pmo"],
+              "acceptance": ["Run in a terminal with no --file or --json, plan add asks for title, summary, kind, modules, dependencies, effort, risk, value, acceptance and questions", "Each answer is checked as it is given and asked again with the reason when it is invalid", "The finished step is shown and written only after confirmation", "With no terminal attached and no JSON, the command fails with the usage line instead of waiting for input", "Prompts are driven by an injected reader so tests need no terminal", "AGENTS.md mentions the interactive form"]
             }
           ]
         },
