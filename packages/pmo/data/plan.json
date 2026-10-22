@@ -671,12 +671,14 @@
             { "id": "4.4.1", "title": "Heuristic optimizer, forecasting and teacher assignment", "summary": "The current planning input and output contract with a heuristic engine, demand forecast and instructor assignment.", "status": "complete", "modules": ["schedule-optimizer"], "evidence": ["packages/schedule-optimizer/src/schedule-optimizer.js", "packages/schedule-optimizer/src/forecasting.js", "packages/schedule-optimizer/src/teacher-assignments.js"] },
             {
               "id": "4.4.2", "title": "Contract lock: tests run against any engine adapter", "summary": "Make the contract tests engine-agnostic so the heuristic and a solver adapter prove the same behaviour.",
-              "status": "incomplete", "modules": ["schedule-optimizer"],
+              "status": "complete", "modules": ["schedule-optimizer"],
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Refactors tests; no behaviour change." },
               "value": { "score": 4, "why": "First milestone in the plan and the safety net for every later engine." },
               "tags": ["scheduling"],
-              "acceptance": ["One contract suite runs against the heuristic adapter", "Adding an adapter requires no test changes", "Hard-constraint assertions cover overlap, capacity and must-offer"]
+              "acceptance": ["One contract suite runs against the heuristic adapter", "Adding an adapter requires no test changes", "Hard-constraint assertions cover overlap, capacity and must-offer"],
+              "evidence": ["packages/schedule-optimizer/src/engine-contract.js", "packages/schedule-optimizer/src/engine-contract.test.js", "packages/schedule-optimizer/src/engine-contract-fixtures.js", "packages/schedule-optimizer/src/engine-adapters.js"],
+              "completedAt": "2026-10-22"
             },
             {
               "id": "4.4.3", "title": "CP-SAT solver adapter with infeasibility diagnostics", "summary": "A global optimizer adapter implementing the locked contract: feasibility preprocessor, solver budgets, deterministic seed, best-known incumbent on timeout and structured infeasibility results.",
