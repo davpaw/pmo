@@ -142,6 +142,17 @@
               "acceptance": ["Opening a module workspace emits a via-module event", "The metric uses recorded events when present and labels estimates otherwise", "Tests cover both paths", "Event type is registered in storage and event contracts"]
             },
             {
+              "id": "2.2.6", "title": "Record a visit whenever a module workspace is opened", "summary": "Step 2.2.3 added recordModuleWorkspaceOpened and the metric that reads it, but no surface calls it, so screens-avoided still runs on estimates. Call it where the student shell and the suite showcase open a module workspace.",
+              "status": "roadmap", "modules": ["student-shell", "suite-showcase"], "dependsOn": ["2.2.3"],
+              "scope": { "crossModuleReason": "The recorder lives in demo-state and is read by intent-experience; the surfaces that open module workspaces only call it." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "One call per workspace open; a failed write must not stop the screen opening." },
+              "value": { "score": 3, "why": "Without callers the recorded baseline never appears and the headline number stays an estimate." },
+              "tags": ["metrics"],
+              "tasks": ["Find where each surface opens a module workspace and name the task it serves", "Call recordModuleWorkspaceOpened there, swallowing a failed write", "Test that opening a workspace writes the event"],
+              "acceptance": ["Opening a module workspace from each surface writes an experience.module_workspace_opened event", "The screens-avoided summary reports recorded or mixed once a workspace has been opened", "A failed event write does not stop the workspace opening"]
+            },
+            {
               "id": "2.2.4", "title": "Approver inbox state on the server", "summary": "Inbox and desk state live in one browser's localStorage. Persist approver queue state through the platform server so two people see the same inbox.",
               "status": "roadmap", "modules": ["intent-experience", "platform-server"],
               "dependsOn": ["3.2.2"],
