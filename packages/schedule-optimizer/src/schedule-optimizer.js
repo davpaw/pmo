@@ -14,7 +14,7 @@ const has = (values, value) => !Array.isArray(values) || !values.length || value
 const overlap = (left = [], right = []) => left.some((value) => right.includes(value))
 const slug = (value = '') => text(value).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
-const normalizedWeights = (weights = {}) => {
+export const normalizeObjectiveWeights = (weights = {}) => {
   const candidate = { ...DEFAULT_OBJECTIVE_WEIGHTS, ...weights }
   const total = Object.values(candidate).reduce((sum, value) => sum + Math.max(0, number(value)), 0)
   return total ? Object.fromEntries(Object.entries(candidate).map(([key, value]) => [key, Math.max(0, number(value)) / total])) : { ...DEFAULT_OBJECTIVE_WEIGHTS }
@@ -56,7 +56,7 @@ export const validateSchedulePlanningInput = (input = {}) => {
   return unique(errors)
 }
 
-const strategies = Object.freeze([
+export const SCHEDULE_STRATEGIES = Object.freeze([
   { id: 'access', label: 'Access first', weights: { access: 0.55, fill: 0.2, margin: 0.05, choice: 0.1, resourceEfficiency: 0.1 } },
   { id: 'balanced', label: 'Balanced plan', weights: DEFAULT_OBJECTIVE_WEIGHTS },
   { id: 'margin', label: 'Margin protected', weights: { access: 0.15, fill: 0.2, margin: 0.5, choice: 0.05, resourceEfficiency: 0.1 } },
@@ -71,14 +71,14 @@ const roomMatchesOffering = (room, offering) => (
 const roomAvailable = (room, slotId) => has(room.availableSlotIds, slotId)
 const instructorAvailable = (instructor, slotId) => Array.isArray(instructor.availableSlotIds) && instructor.availableSlotIds.includes(slotId)
 
-const marginFor = (offering, expectedEnrollment) => (
+export const scheduleMarginFor = (offering, expectedEnrollment) => (
   expectedEnrollment * number(offering.revenuePerSeat)
   - number(offering.instructorCost)
   - number(offering.materialCost)
   - number(offering.roomCost)
 )
 
-const optionScore = ({ offering, room, expectedEnrollment, capacity, margin, weights, strategy }) => {
+export const scheduleOptionScore = ({ offering, room, expectedEnrollment, capacity, margin, weights, strategy }) => {
   const fill = capacity ? Math.min(1, expectedEnrollment / capacity) : 0
   const access = Math.min(1, capacity / Math.max(number(offering.maxClassSize), expectedEnrollment, 1))
   const normalizedMargin = Math.max(0, margin) / Math.max(1, expectedEnrollment * Math.max(number(offering.revenuePerSeat), 1))
@@ -97,13 +97,13 @@ const candidateOptions = ({ offering, input, state, weights, strategy }) => {
       const capacity = Math.min(number(offering.maxClassSize), number(room.capacity))
       if (capacity < number(offering.minClassSize, 1)) continue
       const expectedEnrollment = Math.min(demand.expected, capacity)
-      const margin = marginFor(offering, expectedEnrollment)
+      const margin = scheduleMarginFor(offering, expectedEnrollment)
       if (!offering.mustOffer && number(input.hardLimits?.minimumMargin, Number.NEGATIVE_INFINITY) > margin) continue
       for (const instructor of input.instructors.filter((candidate) => offering.instructorIds.includes(candidate.id) && instructorAvailable(candidate, slot.id))) {
         if (state.instructorSlots.has(`${instructor.id}:${slot.id}`)) continue
         const maxSections = number(instructor.maxSections, Number.POSITIVE_INFINITY)
         if ((state.instructorSections.get(instructor.id) || 0) >= maxSections) continue
-        const score = optionScore({ offering, room, expectedEnrollment, capacity, margin, weights, strategy })
+        const score = scheduleOptionScore({ offering, room, expectedEnrollment, capacity, margin, weights, strategy })
         options.push({ slot, room, instructor, capacity, expectedEnrollment, margin, demand, score })
       }
     }
@@ -114,7 +114,7 @@ const candidateOptions = ({ offering, input, state, weights, strategy }) => {
 const offeringPriority = (offering, input, strategy) => {
   const demand = getDemandEstimate(offering, input.demandForecast)
   const requirement = number(offering.requirementPriority) + (offering.mustOffer ? 10_000 : 0)
-  const financial = marginFor(offering, demand.expected)
+  const financial = scheduleMarginFor(offering, demand.expected)
   return strategy === 'margin' ? requirement * 1000 + financial : requirement * 1000 + demand.expected
 }
 
@@ -132,8 +132,47 @@ const summarizeScenario = (sections, unassigned) => {
   }
 }
 
+/** One section for a chosen option; shared by every engine so sections look the same whoever solved them. */
+export const buildScheduleSection = (offering, option) => ({
+  id: `optimized-${slug(offering.id)}-${slug(option.slot.id)}-${slug(option.room.id)}`,
+  offeringId: offering.id,
+  courseId: offering.courseId,
+  courseCode: offering.courseCode || offering.courseId,
+  title: offering.title || offering.courseId,
+  kind: offering.kind || 'course',
+  slotId: option.slot.id,
+  roomId: option.room.id,
+  roomType: option.room.roomType,
+  buildingType: option.room.buildingType || null,
+  campusId: option.room.campusId || option.slot.campusId || null,
+  instructorId: option.instructor.id,
+  capacity: option.capacity,
+  minClassSize: number(offering.minClassSize, 1),
+  expectedEnrollment: option.expectedEnrollment,
+  demandRange: { low: option.demand.low, expected: option.demand.expected, high: option.demand.high, confidence: option.demand.confidence },
+  margin: Number(option.margin.toFixed(2)),
+  requirementCoverage: unique(offering.requirementCoverage),
+  programIds: unique(offering.programIds),
+  explanation: {
+    reason: `Assigned ${option.room.id}, ${option.slot.id}, and ${option.instructor.id} while satisfying room type, room capacity, availability, instructor availability, cohort conflict, and class-size limits.`,
+    forecastModel: option.demand.model,
+    objectiveScore: Number(option.score.toFixed(4)),
+  },
+})
+
+/** The scenario envelope for a set of sections; engines supply the solver identity and any extra fields. */
+export const assembleScheduleScenario = ({ input, strategy, weights, solver, sections, unassigned, id, auditDetail, extra = {} }) => ({
+  id: id || `scenario-${slug(input.id)}-${strategy.id}`,
+  state: 'proposed', strategy: strategy.id, strategyLabel: strategy.label,
+  planningInputId: input.id, catalogReleaseId: input.catalogReleaseId, termId: input.termId, scope: clone(input.scope),
+  sourceSnapshot: clone(input.sourceSnapshot || {}), objectiveWeights: weights, solver,
+  sections, unassigned, metrics: summarizeScenario(sections, unassigned),
+  ...extra,
+  audit: [{ type: 'scenario_generated', at: new Date().toISOString(), detail: auditDetail || `${sections.length} feasible section(s) generated.` }],
+})
+
 const buildScenario = (input, strategy) => {
-  const weights = normalizedWeights({ ...input.objectiveWeights, ...strategy.weights })
+  const weights = normalizeObjectiveWeights({ ...input.objectiveWeights, ...strategy.weights })
   const state = { roomSlots: new Set(), instructorSlots: new Set(), instructorSections: new Map(), cohortGroupsBySlot: new Map() }
   const sections = []
   const unassigned = []
@@ -148,48 +187,16 @@ const buildScenario = (input, strategy) => {
     state.instructorSlots.add(`${option.instructor.id}:${option.slot.id}`)
     state.instructorSections.set(option.instructor.id, (state.instructorSections.get(option.instructor.id) || 0) + 1)
     state.cohortGroupsBySlot.set(option.slot.id, unique([...(state.cohortGroupsBySlot.get(option.slot.id) || []), ...unique(offering.cohortGroupIds)]))
-    sections.push({
-      id: `optimized-${slug(offering.id)}-${slug(option.slot.id)}-${slug(option.room.id)}`,
-      offeringId: offering.id,
-      courseId: offering.courseId,
-      courseCode: offering.courseCode || offering.courseId,
-      title: offering.title || offering.courseId,
-      kind: offering.kind || 'course',
-      slotId: option.slot.id,
-      roomId: option.room.id,
-      roomType: option.room.roomType,
-      buildingType: option.room.buildingType || null,
-      campusId: option.room.campusId || option.slot.campusId || null,
-      instructorId: option.instructor.id,
-      capacity: option.capacity,
-      minClassSize: number(offering.minClassSize, 1),
-      expectedEnrollment: option.expectedEnrollment,
-      demandRange: { low: option.demand.low, expected: option.demand.expected, high: option.demand.high, confidence: option.demand.confidence },
-      margin: Number(option.margin.toFixed(2)),
-      requirementCoverage: unique(offering.requirementCoverage),
-      programIds: unique(offering.programIds),
-      explanation: {
-        reason: `Assigned ${option.room.id}, ${option.slot.id}, and ${option.instructor.id} while satisfying room type, room capacity, availability, instructor availability, cohort conflict, and class-size limits.`,
-        forecastModel: option.demand.model,
-        objectiveScore: Number(option.score.toFixed(4)),
-      },
-    })
+    sections.push(buildScheduleSection(offering, option))
   }
-  return {
-    id: `scenario-${slug(input.id)}-${strategy.id}`,
-    state: 'proposed', strategy: strategy.id, strategyLabel: strategy.label,
-    planningInputId: input.id, catalogReleaseId: input.catalogReleaseId, termId: input.termId, scope: clone(input.scope),
-    sourceSnapshot: clone(input.sourceSnapshot || {}), objectiveWeights: weights, solver: SCHEDULE_SOLVER,
-    sections, unassigned, metrics: summarizeScenario(sections, unassigned),
-    audit: [{ type: 'scenario_generated', at: new Date().toISOString(), detail: `${sections.length} feasible section(s) generated.` }],
-  }
+  return assembleScheduleScenario({ input, strategy, weights, solver: SCHEDULE_SOLVER, sections, unassigned })
 }
 
 /** Generate access, balanced, and margin-focused feasible scenarios from one immutable planning snapshot. */
 export const buildOptimizedSchedules = (input = {}) => {
   const errors = validateSchedulePlanningInput(input)
   if (errors.length) return { scenarios: [], errors }
-  return { scenarios: strategies.map((strategy) => buildScenario(input, strategy)), errors: [] }
+  return { scenarios: SCHEDULE_STRATEGIES.map((strategy) => buildScenario(input, strategy)), errors: [] }
 }
 
 /** Stress a scenario against low, expected, and high demand without changing its approved assignments. */
