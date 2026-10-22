@@ -59,6 +59,7 @@ export const ENTITIES = Object.freeze({
 /** Feeds that arrive as API envelopes rather than files. Contract: src/contracts/dining-imports.js. */
 export const API_FEEDS = Object.freeze({
   dining_locations: { title: 'Dining locations', stage: 'POST /v1/dining/imports/locations', publish: 'POST /v1/dining/imports/{import_id}/publish', note: 'Staged and validated first; a stale or malformed feed cannot publish; publishing needs step-up verification.' },
+  sis_edfi: { title: 'Student information system (Ed-Fi ODS/API)', stage: 'Run the ingestion manager SIS sync (Ed-Fi ODS/API, Data Standard 4.x): terms, students, sections and enrollments are read, mapped to the entity templates and staged', publish: 'Review the mapping report and the rejected-row counts, then publish each entity in wave order', note: 'Read-only access with a key and secret kept as references; rejected rows are reported by number, column and code, never by content; a sync leaves an archive manifest, not the data.' },
   dining_menus: { title: 'Dining menus', stage: 'POST /v1/dining/imports/menus', publish: 'POST /v1/dining/imports/{import_id}/publish', note: 'No student identity, balances or health information in the feed.' },
 })
 

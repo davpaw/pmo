@@ -1,0 +1,488 @@
+{
+  "sessions": [
+    {
+      "id": "00000000000000000000000000000001",
+      "schoolReference": {
+        "schoolId": 255901001
+      },
+      "schoolYearTypeReference": {
+        "schoolYear": 2027
+      },
+      "sessionName": "Fall 2026",
+      "beginDate": "2026-08-24",
+      "endDate": "2026-12-18",
+      "termDescriptor": "uri://ed-fi.org/TermDescriptor#Fall",
+      "totalInstructionalDays": 80
+    },
+    {
+      "id": "00000000000000000000000000000002",
+      "schoolReference": {
+        "schoolId": 255901001
+      },
+      "schoolYearTypeReference": {
+        "schoolYear": 2027
+      },
+      "sessionName": "Spring 2027",
+      "beginDate": "2027-01-11",
+      "endDate": "2027-05-14",
+      "termDescriptor": "uri://ed-fi.org/TermDescriptor#Spring",
+      "totalInstructionalDays": 80
+    },
+    {
+      "id": "00000000000000000000000000000003",
+      "schoolReference": {
+        "schoolId": 255901002
+      },
+      "schoolYearTypeReference": {
+        "schoolYear": 2027
+      },
+      "sessionName": "Fall 2026",
+      "beginDate": "2026-08-24",
+      "endDate": "2026-12-18",
+      "termDescriptor": "uri://ed-fi.org/TermDescriptor#Fall",
+      "totalInstructionalDays": 80
+    },
+    {
+      "id": "00000000000000000000000000000004",
+      "schoolReference": {
+        "schoolId": 255901001
+      },
+      "schoolYearTypeReference": {
+        "schoolYear": 2027
+      },
+      "sessionName": "Intersession",
+      "beginDate": "2027-01-04",
+      "endDate": "2027-01-08",
+      "termDescriptor": "uri://ed-fi.org/TermDescriptor#Other",
+      "totalInstructionalDays": 80
+    }
+  ],
+  "students": [
+    {
+      "id": "00000000000000000000000000000005",
+      "studentUniqueId": "A-1001",
+      "firstName": "Ada",
+      "lastSurname": "Example",
+      "birthDate": "2001-02-03",
+      "_etag": "\"5\""
+    },
+    {
+      "id": "00000000000000000000000000000006",
+      "studentUniqueId": "A-1002",
+      "firstName": "Ben",
+      "lastSurname": "Sample",
+      "birthDate": "2001-02-03",
+      "_etag": "\"6\""
+    },
+    {
+      "id": "00000000000000000000000000000007",
+      "studentUniqueId": "A-1003",
+      "firstName": "Cy",
+      "lastSurname": "Placeholder",
+      "birthDate": "2001-02-03",
+      "_etag": "\"7\""
+    },
+    {
+      "id": "00000000000000000000000000000008",
+      "studentUniqueId": "A-1004",
+      "firstName": "Dee",
+      "lastSurname": "Fixture",
+      "birthDate": "2001-02-03",
+      "_etag": "\"8\""
+    },
+    {
+      "id": "00000000000000000000000000000009",
+      "studentUniqueId": "A-1001",
+      "firstName": "Ada",
+      "lastSurname": "Example",
+      "birthDate": "2001-02-03",
+      "_etag": "\"9\""
+    },
+    {
+      "id": "0000000000000000000000000000000a",
+      "studentUniqueId": "A-1006",
+      "firstName": "Eli",
+      "lastSurname": "Testcase",
+      "birthDate": "2001-02-03",
+      "_etag": "\"10\""
+    }
+  ],
+  "studentEducationOrganizationAssociations": [
+    {
+      "id": "0000000000000000000000000000000b",
+      "educationOrganizationReference": {
+        "educationOrganizationId": 255901
+      },
+      "studentReference": {
+        "studentUniqueId": "A-1001"
+      },
+      "electronicMails": [
+        {
+          "electronicMailAddress": "ada.example@example.edu",
+          "electronicMailTypeDescriptor": "uri://ed-fi.org/ElectronicMailTypeDescriptor#Organization"
+        }
+      ]
+    },
+    {
+      "id": "0000000000000000000000000000000c",
+      "educationOrganizationReference": {
+        "educationOrganizationId": 255901
+      },
+      "studentReference": {
+        "studentUniqueId": "A-1002"
+      },
+      "electronicMails": [
+        {
+          "electronicMailAddress": "ben.sample@example.edu",
+          "electronicMailTypeDescriptor": "uri://ed-fi.org/ElectronicMailTypeDescriptor#Organization"
+        }
+      ]
+    },
+    {
+      "id": "0000000000000000000000000000000d",
+      "educationOrganizationReference": {
+        "educationOrganizationId": 255901
+      },
+      "studentReference": {
+        "studentUniqueId": "A-1004"
+      },
+      "electronicMails": [
+        {
+          "electronicMailAddress": "dee.fixture@example.edu",
+          "electronicMailTypeDescriptor": "uri://ed-fi.org/ElectronicMailTypeDescriptor#Organization"
+        }
+      ]
+    },
+    {
+      "id": "0000000000000000000000000000000e",
+      "educationOrganizationReference": {
+        "educationOrganizationId": 255901
+      },
+      "studentReference": {
+        "studentUniqueId": "A-1006"
+      },
+      "electronicMails": [
+        {
+          "electronicMailAddress": "eli.testcase@example.edu",
+          "electronicMailTypeDescriptor": "uri://ed-fi.org/ElectronicMailTypeDescriptor#Organization"
+        }
+      ]
+    }
+  ],
+  "studentSchoolAssociations": [
+    {
+      "id": "0000000000000000000000000000000f",
+      "schoolReference": {
+        "schoolId": 255901001
+      },
+      "studentReference": {
+        "studentUniqueId": "A-1001"
+      },
+      "entryDate": "2025-08-25",
+      "entryGradeLevelDescriptor": "uri://ed-fi.org/GradeLevelDescriptor#Postsecondary"
+    },
+    {
+      "id": "00000000000000000000000000000010",
+      "schoolReference": {
+        "schoolId": 255901001
+      },
+      "studentReference": {
+        "studentUniqueId": "A-1002"
+      },
+      "entryDate": "2022-08-22",
+      "entryGradeLevelDescriptor": "uri://ed-fi.org/GradeLevelDescriptor#Postsecondary",
+      "exitWithdrawDate": "2024-05-20",
+      "exitWithdrawTypeDescriptor": "uri://ed-fi.org/ExitWithdrawTypeDescriptor#Transferred"
+    },
+    {
+      "id": "00000000000000000000000000000011",
+      "schoolReference": {
+        "schoolId": 255901001
+      },
+      "studentReference": {
+        "studentUniqueId": "A-1002"
+      },
+      "entryDate": "2025-08-25",
+      "entryGradeLevelDescriptor": "uri://ed-fi.org/GradeLevelDescriptor#Postsecondary"
+    },
+    {
+      "id": "00000000000000000000000000000012",
+      "schoolReference": {
+        "schoolId": 255901001
+      },
+      "studentReference": {
+        "studentUniqueId": "A-1003"
+      },
+      "entryDate": "2026-08-24",
+      "entryGradeLevelDescriptor": "uri://ed-fi.org/GradeLevelDescriptor#Postsecondary"
+    },
+    {
+      "id": "00000000000000000000000000000013",
+      "schoolReference": {
+        "schoolId": 255901001
+      },
+      "studentReference": {
+        "studentUniqueId": "A-1004"
+      },
+      "entryDate": "2022-08-22",
+      "entryGradeLevelDescriptor": "uri://ed-fi.org/GradeLevelDescriptor#Postsecondary",
+      "exitWithdrawDate": "2026-05-15",
+      "exitWithdrawTypeDescriptor": "uri://ed-fi.org/ExitWithdrawTypeDescriptor#Graduated"
+    },
+    {
+      "id": "00000000000000000000000000000014",
+      "schoolReference": {
+        "schoolId": 255901001
+      },
+      "studentReference": {
+        "studentUniqueId": "A-1006"
+      },
+      "entryDate": "2026-08-24",
+      "entryGradeLevelDescriptor": "uri://ed-fi.org/GradeLevelDescriptor#Postsecondary"
+    }
+  ],
+  "studentProgramAssociations": [
+    {
+      "id": "00000000000000000000000000000015",
+      "beginDate": "2025-08-25",
+      "educationOrganizationReference": {
+        "educationOrganizationId": 255901
+      },
+      "programReference": {
+        "educationOrganizationId": 255901,
+        "programName": "HONORS",
+        "programTypeDescriptor": "uri://ed-fi.org/ProgramTypeDescriptor#Minor"
+      },
+      "studentReference": {
+        "studentUniqueId": "A-1001"
+      }
+    },
+    {
+      "id": "00000000000000000000000000000016",
+      "beginDate": "2025-08-25",
+      "educationOrganizationReference": {
+        "educationOrganizationId": 255901
+      },
+      "programReference": {
+        "educationOrganizationId": 255901,
+        "programName": "NURS-BS",
+        "programTypeDescriptor": "uri://ed-fi.org/ProgramTypeDescriptor#Major"
+      },
+      "studentReference": {
+        "studentUniqueId": "A-1001"
+      }
+    },
+    {
+      "id": "00000000000000000000000000000017",
+      "beginDate": "2025-08-25",
+      "educationOrganizationReference": {
+        "educationOrganizationId": 255901
+      },
+      "programReference": {
+        "educationOrganizationId": 255901,
+        "programName": "BIO-BS",
+        "programTypeDescriptor": "uri://ed-fi.org/ProgramTypeDescriptor#Major"
+      },
+      "studentReference": {
+        "studentUniqueId": "A-1002"
+      }
+    },
+    {
+      "id": "00000000000000000000000000000018",
+      "beginDate": "2026-08-24",
+      "educationOrganizationReference": {
+        "educationOrganizationId": 255901
+      },
+      "programReference": {
+        "educationOrganizationId": 255901,
+        "programName": "STAT-BS",
+        "programTypeDescriptor": "uri://ed-fi.org/ProgramTypeDescriptor#Major"
+      },
+      "studentReference": {
+        "studentUniqueId": "A-1003"
+      }
+    },
+    {
+      "id": "00000000000000000000000000000019",
+      "beginDate": "2022-08-22",
+      "educationOrganizationReference": {
+        "educationOrganizationId": 255901
+      },
+      "programReference": {
+        "educationOrganizationId": 255901,
+        "programName": "ENG-BA",
+        "programTypeDescriptor": "uri://ed-fi.org/ProgramTypeDescriptor#Major"
+      },
+      "studentReference": {
+        "studentUniqueId": "A-1004"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "0000000000000000000000000000001a",
+      "sectionIdentifier": "01",
+      "courseOfferingReference": {
+        "localCourseCode": "ENG-101",
+        "schoolId": 255901001,
+        "schoolYear": 2027,
+        "sessionName": "Fall 2026"
+      },
+      "availableCredits": 3,
+      "sequenceOfCourse": 1
+    },
+    {
+      "id": "0000000000000000000000000000001b",
+      "sectionIdentifier": "02",
+      "courseOfferingReference": {
+        "localCourseCode": "ENG-101",
+        "schoolId": 255901001,
+        "schoolYear": 2027,
+        "sessionName": "Fall 2026"
+      },
+      "availableCredits": 3,
+      "sequenceOfCourse": 1
+    },
+    {
+      "id": "0000000000000000000000000000001c",
+      "sectionIdentifier": "01",
+      "courseOfferingReference": {
+        "localCourseCode": "NURS-210",
+        "schoolId": 255901001,
+        "schoolYear": 2027,
+        "sessionName": "Fall 2026"
+      },
+      "availableCredits": 3,
+      "sequenceOfCourse": 1
+    },
+    {
+      "id": "0000000000000000000000000000001d",
+      "sectionIdentifier": "01",
+      "courseOfferingReference": {
+        "localCourseCode": "BIO-120",
+        "schoolId": 255901001,
+        "schoolYear": 2027,
+        "sessionName": "Spring 2027"
+      },
+      "availableCredits": 3,
+      "sequenceOfCourse": 1
+    },
+    {
+      "id": "0000000000000000000000000000001e",
+      "sectionIdentifier": "01",
+      "courseOfferingReference": {
+        "localCourseCode": "MUS-100",
+        "schoolId": 255901001,
+        "schoolYear": 2027,
+        "sessionName": "Intersession"
+      },
+      "availableCredits": 3,
+      "sequenceOfCourse": 1
+    },
+    {
+      "id": "0000000000000000000000000000001f",
+      "sectionIdentifier": "01",
+      "courseOfferingReference": {
+        "localCourseCode": "ENG-101",
+        "schoolId": 255901001,
+        "schoolYear": 2027,
+        "sessionName": "Fall 2026"
+      },
+      "availableCredits": 3,
+      "sequenceOfCourse": 1
+    }
+  ],
+  "studentSectionAssociations": [
+    {
+      "id": "00000000000000000000000000000020",
+      "beginDate": "2026-08-24",
+      "sectionReference": {
+        "localCourseCode": "ENG-101",
+        "schoolId": 255901001,
+        "schoolYear": 2027,
+        "sectionIdentifier": "01",
+        "sessionName": "Fall 2026"
+      },
+      "studentReference": {
+        "studentUniqueId": "A-1001"
+      },
+      "homeroomIndicator": false
+    },
+    {
+      "id": "00000000000000000000000000000021",
+      "beginDate": "2026-08-24",
+      "sectionReference": {
+        "localCourseCode": "NURS-210",
+        "schoolId": 255901001,
+        "schoolYear": 2027,
+        "sectionIdentifier": "01",
+        "sessionName": "Fall 2026"
+      },
+      "studentReference": {
+        "studentUniqueId": "A-1001"
+      },
+      "homeroomIndicator": false
+    },
+    {
+      "id": "00000000000000000000000000000022",
+      "beginDate": "2026-08-24",
+      "endDate": "2026-09-30",
+      "sectionReference": {
+        "localCourseCode": "ENG-101",
+        "schoolId": 255901001,
+        "schoolYear": 2027,
+        "sectionIdentifier": "02",
+        "sessionName": "Fall 2026"
+      },
+      "studentReference": {
+        "studentUniqueId": "A-1002"
+      },
+      "homeroomIndicator": false
+    },
+    {
+      "id": "00000000000000000000000000000023",
+      "beginDate": "2027-01-11",
+      "sectionReference": {
+        "localCourseCode": "BIO-120",
+        "schoolId": 255901001,
+        "schoolYear": 2027,
+        "sectionIdentifier": "01",
+        "sessionName": "Spring 2027"
+      },
+      "studentReference": {
+        "studentUniqueId": "A-1002"
+      },
+      "homeroomIndicator": false
+    },
+    {
+      "id": "00000000000000000000000000000024",
+      "beginDate": "2026-08-24",
+      "sectionReference": {
+        "localCourseCode": "ENG-101",
+        "schoolId": 255901001,
+        "schoolYear": 2027,
+        "sectionIdentifier": "01",
+        "sessionName": "Fall 2026"
+      },
+      "studentReference": {
+        "studentUniqueId": "A-9999"
+      },
+      "homeroomIndicator": false
+    },
+    {
+      "id": "00000000000000000000000000000025",
+      "beginDate": "2026-08-24",
+      "sectionReference": {
+        "localCourseCode": "ENG-101",
+        "schoolId": 255901001,
+        "schoolYear": 2027,
+        "sectionIdentifier": "01",
+        "sessionName": "Fall 2026"
+      },
+      "studentReference": {
+        "studentUniqueId": "A-1001"
+      },
+      "homeroomIndicator": false
+    }
+  ]
+}

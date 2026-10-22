@@ -228,3 +228,18 @@ test('the plan view gives a screen display strings, the critical path and the ga
   assert.ok(gap.gap)
   assert.equal(steps.find((step) => step.id === 'deploy.clone').ownerLabel, 'Automatic')
 })
+
+test('the SIS feed is opt-in, and when chosen the plan imports then publishes it after collection and deploy', () => {
+  const ids = (input) => buildOnboardingPlan(input).steps.map((item) => item.id)
+  assert.equal(ids({}).some((id) => id.includes('sis_edfi')), false)
+  assert.equal(normalizeProfile({ feeds: ['sis_edfi'] }).feeds[0], 'sis_edfi')
+
+  const plan = buildOnboardingPlan({ feeds: ['sis_edfi'] })
+  assert.deepEqual(validatePlan(plan), [])
+  const imported = plan.steps.find((item) => item.id === 'ingest.sis_edfi.import')
+  const published = plan.steps.find((item) => item.id === 'ingest.sis_edfi.publish')
+  assert.match(imported.how, /Ed-Fi ODS\/API/)
+  assert.deepEqual(published.dependsOn, ['ingest.sis_edfi.import'])
+  assert.ok(plan.schedule['ingest.sis_edfi.import'].start >= plan.schedule['deploy.platform'].end)
+  assert.doesNotMatch(JSON.stringify(plan), KEY_LIKE)
+})

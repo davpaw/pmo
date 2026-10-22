@@ -684,7 +684,8 @@
         "Uploaded files are bounded by ingestionLimits before they are decompressed or parsed, so a malformed or hostile archive cannot exhaust memory.",
         "Each intake template should declare the expected file format, required headers, and required mapping fields before rows are staged.",
         "Duplicate detection, error review, and archive retention should remain separate from downstream campus workflow decisions.",
-        "Recovery actions should be explicit and auditable so a failed run can be retried only after the underlying issue is remediated."
+        "Recovery actions should be explicit and auditable so a failed run can be retried only after the underlying issue is remediated.",
+        "The SIS connector runs server-side with credentials named by reference; rejected records are reported by row, column and code, never by content."
       ],
       "excluded": {
         "classification": "utility",
