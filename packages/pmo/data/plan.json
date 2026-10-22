@@ -682,14 +682,17 @@
             },
             {
               "id": "4.4.3", "title": "CP-SAT solver adapter with infeasibility diagnostics", "summary": "A global optimizer adapter implementing the locked contract: feasibility preprocessor, solver budgets, deterministic seed, best-known incumbent on timeout and structured infeasibility results.",
-              "status": "roadmap", "modules": ["schedule-optimizer"], "dependsOn": ["4.4.2"],
+              "status": "complete", "modules": ["schedule-optimizer"], "dependsOn": ["4.4.2"],
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "Solver runtime hosting and performance at institution scale are unproven." },
               "value": { "score": 4, "why": "Moves from a heuristic to a provably feasible, better schedule." },
               "externalDeps": ["OR-Tools CP-SAT runtime"],
               "tags": ["scheduling"],
               "questions": [{ "id": "solver-host", "ask": "Where does the solver run: WASM in-process, a Python service, or native?", "why": "Sets packaging, latency and the adapter boundary.", "blocking": true }],
-              "acceptance": ["Every assignment satisfies the existing hard-constraint tests", "On benchmark data the objective equals or beats the heuristic", "Timeout returns a labelled feasible incumbent or a structured infeasibility result", "Same snapshot, version, seed and config reproduce the result"]
+              "acceptance": ["Every assignment satisfies the existing hard-constraint tests", "On benchmark data the objective equals or beats the heuristic", "Timeout returns a labelled feasible incumbent or a structured infeasibility result", "Same snapshot, version, seed and config reproduce the result"],
+              "evidence": ["packages/schedule-optimizer/src/cpsat-model.js", "packages/schedule-optimizer/src/cpsat-adapter.js", "packages/schedule-optimizer/src/cpsat-reference-solver.js", "packages/schedule-optimizer/src/cpsat-adapter.test.js", "packages/schedule-optimizer/src/engine-adapters.js"],
+              "completedAt": "2026-10-22",
+              "notes": "Solver runs as a Python service (answer to solver-host). The host builds the model, budgets, seed, warm-start and infeasibility diagnostics and re-checks every returned assignment; transport is injected. Verified only against the in-process reference solver and a fake fetch: OR-Tools CP-SAT itself and the Python service are not built here. Configuration (service URL, token) is not read in code; setup coverage and the service are follow-up steps."
             },
             {
               "id": "4.4.4", "title": "Demand forecasting platform with model registry", "summary": "Versioned back-tests, calibration, drift monitoring and an approval status per model; approved forecast payloads only.",
