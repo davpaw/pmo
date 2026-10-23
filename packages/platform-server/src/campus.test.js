@@ -95,8 +95,19 @@ test('a campus announcement is approved by student affairs, not by the moderator
 test('units with a handler are listed as implemented', async () => {
   const h = campus()
   const listing = (await h.call('admin-1', 'GET', '/v1/platform/work-units')).body.workUnits
-  for (const id of ['highered.housing.assignment', 'highered.dining.meal-plan-balance', 'highered.parking.permit', 'highered.safety.incident-status', 'highered.campus-life.event-search']) {
+  for (const id of ['highered.housing.assignment', 'highered.housing.resident-assistant', 'highered.housing.package-status', 'highered.dining.meal-plan-balance', 'highered.parking.permit', 'highered.safety.incident-status', 'highered.campus-life.event-search']) {
     assert.equal(listing.find((unit) => unit.id === id).implemented, true, id)
   }
   assert.equal(listing.find((unit) => unit.id === 'highered.dining.menu').implemented, false)
+})
+
+test('the resident assistant and package reads answer for the student, and not for another student', async () => {
+  const h = campus()
+  for (const path of ['/v1/housing/resident-assistant', '/v1/housing/package-status']) {
+    const own = await h.call('student-1', 'GET', path)
+    assert.equal(own.status, 200, `${path} ${JSON.stringify(own.body)}`)
+    assert.equal(own.body.data.found, false, 'no data or no assignment for this demonstration person, and the answer says so')
+    assert.equal((await h.call('student-2', 'GET', path, { query: { subject: 'student-1' } })).status, 403, path)
+    assert.ok(refused(await h.call('dining-1', 'GET', path, { query: { subject: 'student-1', accessReason: 'Checking on a student request' } })), `${path}: a dining manager does not reach housing`)
+  }
 })
