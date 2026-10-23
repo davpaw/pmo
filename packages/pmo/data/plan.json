@@ -195,10 +195,11 @@
               "risk": { "level": "high", "notes": "Easy to break rendering silently; the earlier attempt broke the app." },
               "value": { "score": 5, "why": "Closes the largest XSS surface and lets render-safety cover the root app." },
               "tags": ["ui"],
-              "env": { "ports": [5170] },
-              "tasks": ["List every innerHTML assignment in src/*.js", "Convert one section; run the app and the smoke probe", "Repeat per section; commit each slice", "Add the root surface to the render-safety test", "Run the payload probe on every surface"],
               "questions": [{ "id": "slice-order", "ask": "Which sections first?", "why": "Smaller risk if the highest-traffic views go last.", "default": "Smallest studios first, src/main.js body last.", "blocking": false }],
-              "acceptance": ["No raw template literal is assigned to innerHTML in root app files", "Payload probe reports zero executions on the root surface", "No [object Object] or visible markup in the rendered app", "render-safety test covers the root surface and passes"]
+              "tasks": ["List every innerHTML assignment in src/*.js", "Convert one section; run the app and the smoke probe", "Repeat per section; commit each slice", "Add the root surface to the render-safety test", "Run the payload probe on every surface"],
+              "env": { "ports": [5170] },
+              "acceptance": ["No raw template literal is assigned to innerHTML in root app files", "Payload probe reports zero executions on the root surface", "No [object Object] or visible markup in the rendered app", "render-safety test covers the root surface and passes"],
+              "onboarding": "none"
             },
             {
               "id": "2.3.2", "title": "Split src/main.js along its existing seams", "summary": "Break the 14k-line file into recruiting, campus map, campaigns, gradebook and lifecycle modules enough to be navigable and testable. Not a rewrite.",
@@ -207,7 +208,8 @@
               "risk": { "level": "medium", "notes": "Shared mutable state between sections; move by seam, not by line count." },
               "value": { "score": 4, "why": "Makes the root app testable and reviewable; unblocks per-area ownership." },
               "tags": ["ui"],
-              "acceptance": ["No source file over about 2000 lines", "Behaviour unchanged: smoke and gradebook tests pass", "Each extracted module has at least one test"]
+              "acceptance": ["No source file over about 2000 lines", "Behaviour unchanged: smoke and gradebook tests pass", "Each extracted module has at least one test"],
+              "onboarding": "none"
             },
             {
               "id": "2.3.3", "title": "Smoke test every surface with a payload probe", "summary": "One smoke test per surface: renders, no console error, no horizontal overflow, no script execution under the payload probe.",
@@ -217,7 +219,8 @@
               "risk": { "level": "low", "notes": "Test-only; may surface real defects to triage." },
               "value": { "score": 4, "why": "Regression net for every demo surface before the larger refactors." },
               "tags": ["ui"],
-              "acceptance": ["Each of the four surfaces has a smoke case", "Probe reports zero executions on each", "Runs inside npm test"]
+              "acceptance": ["Each of the four surfaces has a smoke case", "Probe reports zero executions on each", "Runs inside npm test"],
+              "onboarding": "none"
             },
             {
               "id": "2.3.4", "title": "Code-split the root bundle", "summary": "The root bundle is about 645 KB. Split by studio so the opening portal loads what it shows.",
@@ -225,7 +228,8 @@
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Dynamic imports change load order; check the demo narratives still run." },
               "value": { "score": 2, "why": "Faster first paint on conference networks." },
-              "acceptance": ["Main chunk under 300 KB after build", "Studios load on demand", "Narrative B headless test still passes"]
+              "acceptance": ["Main chunk under 300 KB after build", "Studios load on demand", "Narrative B headless test still passes"],
+              "onboarding": "none"
             }
           ]
         },
@@ -272,7 +276,8 @@
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Copy only." },
               "value": { "score": 2, "why": "Removes an obviously wrong first impression." },
-              "acceptance": ["No Planned label on a surface that runs", "Smoke test passes"]
+              "acceptance": ["No Planned label on a surface that runs", "Smoke test passes"],
+              "onboarding": "none"
             },
             {
               "id": "2.5.4", "title": "Presenter tools: scenario jump, persona jump, speaker notes", "summary": "Reset, jump to a scenario or persona and show speaker notes without leaving the demo.",
@@ -344,7 +349,8 @@
               "value": { "score": 5, "why": "Turns the server from a router into the system of record the pilots can call." },
               "tags": ["gw-mcp", "backend"],
               "questions": [{ "id": "handler-order", "ask": "Which domain wave first?", "why": "Value differs per domain.", "default": "Wave 1 from module-designs (admissions, registration, aid) first.", "blocking": false }],
-              "acceptance": ["No read work unit returns 501 in the platform API test", "Each handler has a test against seeded data", "Reads never mutate state"]
+              "acceptance": ["No read work unit returns 501 in the platform API test", "Each handler has a test against seeded data", "Reads never mutate state"],
+              "onboarding": "none"
             },
             {
               "id": "3.2.4", "title": "Durable store behind the existing interface", "summary": "Implement the chosen store behind getItem and setItem for ledger, records and policy, with the same atomicity and locking guarantees.",
@@ -403,7 +409,8 @@
               "risk": { "level": "low", "notes": "Event interface is preserved; ordering is internal." },
               "value": { "score": 3, "why": "Removes two documented defects in long demo sessions." },
               "tags": ["events"],
-              "acceptance": ["Out-of-order delivery is re-ordered by seq in a test", "A full localStorage does not stop the log from persisting a reload", "Public event API unchanged"]
+              "acceptance": ["Out-of-order delivery is re-ordered by seq in a test", "A full localStorage does not stop the log from persisting a reload", "Public event API unchanged"],
+              "onboarding": "none"
             },
             {
               "id": "3.3.2", "title": "Read-access control in the event store", "summary": "Events about a student are visible only to roles allowed to see that student. Enforce in the store, not only in twin projections.",
@@ -625,7 +632,8 @@
               "risk": { "level": "medium", "notes": "May expose real leaks that need follow-up fixes." },
               "value": { "score": 5, "why": "The named privacy risk in the alignment plan has no regression test." },
               "tags": ["privacy", "airouter"],
-              "acceptance": ["Canary values in every restricted field never appear in an outbound request body", "A request without consent sends no student fields", "Test fails if a new context path skips the filter"]
+              "acceptance": ["Canary values in every restricted field never appear in an outbound request body", "A request without consent sends no student fields", "Test fails if a new context path skips the filter"],
+              "onboarding": "none"
             }
           ]
         }
@@ -1004,7 +1012,8 @@
               "value": { "score": 5, "why": "Without it every rule in this plan is advisory." },
               "externalDeps": ["Admin access to the GitHub repository"],
               "questions": [{ "id": "required-reviews", "ask": "How many approving reviews does main require?", "why": "Sets the branch protection rule.", "default": "One review, and the pmo-guard check must pass.", "blocking": false }],
-              "acceptance": ["Direct pushes to main are rejected", "pmo-guard is a required status check", "The setting is noted in AGENTS.md"]
+              "acceptance": ["Direct pushes to main are rejected", "pmo-guard is a required status check", "The setting is noted in AGENTS.md"],
+              "onboarding": "none"
             },
             {
               "id": "6.1.6", "title": "Per-module release tags and version bumps", "summary": "Tag <package>@<version> on release branches, bump package versions through a command, and show the latest tag per module in the catalog and app.",
@@ -1134,16 +1143,14 @@
             {
               "id": "6.2.4", "title": "Connect to the real Jira site and run the loop once", "summary": "Create HEDFB and HED, the Feedback issue type, the workflow and the service account on the real site, then file a note from a screen, approve it, sync it, plan it and hand it off.",
               "status": "incomplete", "kind": "external", "modules": ["feedback"], "dependsOn": ["6.2.2", "6.2.3"],
-              "notes": "Parked. The first acceptance item is verified on the real site (KAN-10). The rest waits for the Jira workflow to be rebuilt to the transitions listed in jira.json (HEDFB: Approve from Triage to Approved for Build; Hand off from Approved for Build to In Delivery); the site's current workflow runs Approve from In Delivery. A reporter also cannot approve their own note.",
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "Field names, the new search endpoint and workflow transition names are only verified against a stub until this runs." },
               "value": { "score": 5, "why": "Nothing in 6.2 is proven until a real issue makes the round trip." },
               "externalDeps": ["Jira Cloud site admin to create the projects, workflow and service account", "An API token for the service account"],
-              "questions": [
-                { "id": "jira-site", "ask": "Which Jira Cloud site hosts the HEDFB and HED projects, and are those the project keys to use?", "why": "Sets JIRA_BASE_URL and JIRA_FEEDBACK_PROJECT; jira.json is validated against these names.", "blocking": true },
-                { "id": "approvers", "ask": "Who holds the product owner role that may approve a change?", "why": "Only this role may move an issue to Approved for Build.", "default": "The program lead alone until a named group is given.", "blocking": false }
-              ],
-              "acceptance": ["A note filed from a screen appears in HEDFB with labels, the area and the data block", "Approving it makes pmo changes sync list it", "pmo changes handoff comments, labels and moves it to In Delivery", "A reporter cannot approve their own note"]
+              "questions": [{ "id": "jira-site", "ask": "Which Jira Cloud site hosts the HEDFB and HED projects, and are those the project keys to use?", "why": "Sets JIRA_BASE_URL and JIRA_FEEDBACK_PROJECT; jira.json is validated against these names.", "blocking": true }, { "id": "approvers", "ask": "Who holds the product owner role that may approve a change?", "why": "Only this role may move an issue to Approved for Build.", "default": "The program lead alone until a named group is given.", "blocking": false }],
+              "acceptance": ["A note filed from a screen appears in HEDFB with labels, the area and the data block", "Approving it makes pmo changes sync list it", "pmo changes handoff comments, labels and moves it to In Delivery", "A reporter cannot approve their own note"],
+              "notes": "Parked. The first acceptance item is verified on the real site (KAN-10). The rest waits for the Jira workflow to be rebuilt to the transitions listed in jira.json (HEDFB: Approve from Triage to Approved for Build; Hand off from Approved for Build to In Delivery); the site's current workflow runs Approve from In Delivery. A reporter also cannot approve their own note.",
+              "onboarding": "none"
             },
             {
               "id": "6.2.5", "title": "Annotator in the pilot shell and demo surfaces", "summary": "Load the feedback installer from the pilot shell and the root demo, with the environment and a reviewer token per audience, and mark private regions so no text is captured from them.",
