@@ -5,14 +5,39 @@ export const WORKSPACE_ID = 'student-health'
 // Status only. Intake content, diagnoses and visit reasons are never held here.
 const status = (row) => ({ studentId: row.studentId, intakeStatus: row.intakeStatus, immunizationCleared: row.immunizationCleared, routedTo: row.routedTo })
 
+const APPOINTMENT_KINDS = Object.freeze(['clinic', 'telehealth', 'immunization'])
+const APPOINTMENT_STATUSES = Object.freeze(['scheduled', 'completed', 'cancelled'])
+// Time, place, kind and state only. Never a reason, a clinician or a note, whatever a row carries.
+const appointment = (row) => ({
+  id: row.id,
+  startsAt: row.startsAt,
+  place: typeof row.place === 'string' ? row.place.slice(0, 120) : null,
+  kind: APPOINTMENT_KINDS.includes(row.kind) ? row.kind : 'visit',
+  status: APPOINTMENT_STATUSES.includes(row.status) ? row.status : 'scheduled',
+})
+
 export const createStudentHealthService = (dataset = defaultDataset()) => {
   const base = createServiceFacade(WORKSPACE_ID, dataset)
   const { healthIntakes } = base.tables
+  const asOf = Date.parse(dataset.meta?.asOf ?? new Date().toISOString())
   return Object.freeze({
     ...base,
     status: (studentId) => {
       const row = healthIntakes.find((item) => item.studentId === studentId)
       return row ? status(row) : null
+    },
+    /**
+     * Appointments for one student, from a `healthAppointments` table of { id, studentId, startsAt, place, kind, status }
+     * rows. The demonstration data has no such table, so this is null until a college publishes one. Nothing about why
+     * the visit is booked is held or returned.
+     */
+    appointmentsFor: (studentId) => {
+      const rows = base.tables.healthAppointments
+      if (!Array.isArray(rows)) return null
+      const mine = rows.filter((row) => row.studentId === studentId && Number.isFinite(Date.parse(row.startsAt))).map(appointment)
+      const upcoming = mine.filter((row) => row.status === 'scheduled' && Date.parse(row.startsAt) >= asOf).sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
+      const past = mine.filter((row) => !upcoming.includes(row)).sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt)).slice(0, 5)
+      return { upcoming, past }
     },
     /** Counts by intake status, without names or ids. */
     summary: () => {

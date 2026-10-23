@@ -113,3 +113,17 @@ test('the profile read answers for the signed-in person, and not for one with no
   assert.equal(none.body.data.found, false)
   assert.notEqual(none.status, 501)
 })
+
+test('the appointment read answers through the API for the person and for health staff, and for no one else', async () => {
+  const h = services()
+  const own = await h.call('student-1', 'GET', '/v1/student-health/appointment')
+  assert.equal(own.status, 200, JSON.stringify(own.body))
+  assert.equal(own.body.workUnitId, 'highered.student-health.appointment')
+  assert.equal(own.body.data.found, false)
+  assert.equal((await h.call('student-2', 'GET', '/v1/student-health/appointment', { query: { subject: 'student-1' } })).status, 403)
+  assert.ok([400, 403].includes((await h.call('health-1', 'GET', '/v1/student-health/appointment', { query: { subject: STUDENT } })).status), 'health staff need a stated reason')
+  const staff = await h.call('health-1', 'GET', '/v1/student-health/appointment', { query: { subject: STUDENT, accessReason: REASON } })
+  assert.equal(staff.status, 200, JSON.stringify(staff.body))
+  assert.ok([403, 404].includes((await h.call('coach-1', 'GET', '/v1/student-health/appointment', { query: { subject: STUDENT, accessReason: REASON } })).status))
+  assert.ok([403, 404].includes((await h.call('admin-1', 'GET', '/v1/student-health/appointment', { query: { subject: STUDENT, accessReason: REASON } })).status), 'the administrator does not reach health by default')
+})
