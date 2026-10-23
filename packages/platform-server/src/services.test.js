@@ -7,9 +7,10 @@ import { createIdReadHandlers } from '../../student-id/src/index.js'
 import { createPeopleReadHandlers } from '../../people/src/index.js'
 import { createHarness, TEST_POLICIES } from './test-harness.js'
 
+const readHandlers = { ...createSupportReadHandlers(), ...createStudentHealthReadHandlers(), ...createIdReadHandlers(), ...createPeopleReadHandlers() }
 const services = () => createHarness({
   seedPolicies: [TEST_POLICIES[0], ...SERVICES_POLICIES],
-  apiOptions: { readHandlers: { ...createSupportReadHandlers(), ...createStudentHealthReadHandlers(), ...createIdReadHandlers(), ...createPeopleReadHandlers() } },
+  apiOptions: { readHandlers },
 })
 
 const REASON = 'Following up on a student request'
@@ -93,11 +94,22 @@ test('the staff directory is for the administrator and department administrators
   assert.ok([403, 404].includes((await h.call('student-1', 'GET', '/v1/people/directory')).status))
 })
 
-test('units with a handler are listed as implemented, and the ones with no data are not', async () => {
+test('units with a handler are listed as implemented, and the ones with no handler are not', async () => {
   const h = services()
   const listing = (await h.call('admin-1', 'GET', '/v1/platform/work-units')).body.workUnits
-  for (const id of ['highered.support.case-status', 'highered.student-health.immunization', 'highered.identity.credential-status', 'highered.people.directory']) {
+  const mine = listing.filter((unit) => unit.effect === 'read' && /^highered\.(support|student-health|identity|people)\./.test(unit.id))
+  assert.ok(mine.length >= 4)
+  // Derived from the handlers built above, so serving another unit never needs this test edited.
+  for (const unit of mine) assert.equal(unit.implemented, unit.id in readHandlers, unit.id)
+  for (const id of ['highered.support.case-status', 'highered.student-health.immunization', 'highered.identity.credential-status', 'highered.people.directory', 'highered.people.profile']) {
     assert.equal(listing.find((unit) => unit.id === id).implemented, true, id)
   }
-  for (const id of ['highered.student-health.appointment', 'highered.people.profile']) assert.equal(listing.find((unit) => unit.id === id).implemented, false, id)
+})
+
+test('the profile read answers for the signed-in person, and not for one with no employee record', async () => {
+  const h = services()
+  const none = await h.call('admin-1', 'GET', '/v1/people/profile')
+  assert.equal(none.status, 200, JSON.stringify(none.body))
+  assert.equal(none.body.data.found, false)
+  assert.notEqual(none.status, 501)
 })
