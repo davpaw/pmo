@@ -16,7 +16,7 @@ import { mountAgentPanel } from './agent-panel.js'
 
 const app = document.querySelector('#app')
 const ui = DEFAULT_UI()
-const ctx = { plan, index: indexPlan(plan), catalog, guardrails, project, live: null }
+const ctx = { plan, index: indexPlan(plan), catalog, guardrails, project, live: null, hostname: window.location.hostname }
 
 const frame = (route) => html`<div class="shell">
   <header class="topbar"><h1>HigherEd program management</h1>

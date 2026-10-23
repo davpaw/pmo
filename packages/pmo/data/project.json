@@ -60,6 +60,7 @@
   "ports": {
     "pmo-dev": 5199,
     "pmo-preview": 4199,
+    "module-launcher": 5198,
     "range": "5170-5199 dev, 4170-4199 preview, 8787 platform server, 4180 demo server"
   },
   "completion": {

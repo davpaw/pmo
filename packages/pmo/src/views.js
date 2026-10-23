@@ -27,6 +27,18 @@ const chip = (tone, text) => html`<span class="chip chip-${tone}">${text}</span>
 const statusChip = (status) => chip(STATUS_TONE[status] ?? 'neutral', STATUS_LABEL[status] ?? status)
 const riskChip = (risk) => (risk ? chip(RISK_TONE[risk.level] ?? 'neutral', risk.level) : '')
 const stepLink = (id, title) => html`<a href="#/steps/${id}">${id}${title ? html` ${title}` : ''}</a>`
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]'])
+
+/**
+ * The address of the module launcher, only when this page is itself open on this machine. A PMO served from anywhere
+ * else (a deployed copy) gets no link and no port: the launcher is for localhost only and is never deployed.
+ */
+export const launcherLink = ({ hostname, project } = {}) => {
+  const port = project?.ports?.['module-launcher']
+  if (!LOOPBACK_HOSTS.has(String(hostname ?? '').toLowerCase()) || !Number.isInteger(port)) return null
+  return { href: `http://localhost:${port}/`, port }
+}
+
 const moduleLink = (id) => html`<a href="#/modules/${id}">${id}</a>`
 const moduleLinks = (ids) => (ids.length ? ids.map((id, i) => html`${i > 0 ? ', ' : ''}${moduleLink(id)}`) : html`<span class="muted">none</span>`)
 
@@ -99,7 +111,9 @@ const modulesView = (ctx, ui) => {
         <td>${m.pilot ? html`<a href="#/modules/${m.pilot.package}">${m.pilot.package}</a>` : m.pilotFor?.length ? html`pilot for ${moduleLinks(m.pilotFor)}` : html`<span class="muted">-</span>`}</td>
         <td>${steps.length - open} done, ${open} open</td></tr>`
     })
-  return html`<div class="filters">${search('modules.q', f.q, 'Search modules')}${select('modules.kind', f.kind, kinds.map((k) => [k, k]), 'Kind')}</div>
+  const launcher = launcherLink({ hostname: ctx.hostname, project: ctx.project })
+  return html`${launcher ? html`<p class="note">Start, stop and open modules from the <a href="${launcher.href}" target="_blank" rel="noopener noreferrer">module launcher</a> (localhost only; run <code>npm --workspace @highered/module-launcher run start</code> first and open the address it prints).</p>` : ''}
+    <div class="filters">${search('modules.q', f.q, 'Search modules')}${select('modules.kind', f.kind, kinds.map((k) => [k, k]), 'Kind')}</div>
     ${table(['Module', 'Kind', 'Version', 'Maturity', 'Pilot', 'Plan steps'], rows, 'No module matches.')}`
 }
 

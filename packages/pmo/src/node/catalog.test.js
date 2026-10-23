@@ -37,3 +37,10 @@ test('each module that lists dependsOn is listed as a dependent of its targets',
   const byId = Object.fromEntries(catalog.modules.map((m) => [m.id, m]))
   for (const m of catalog.modules) for (const dep of m.dependsOn) assert.ok(byId[dep]?.dependents.includes(m.id), `${dep} should list ${m.id}`)
 })
+
+test('the module launcher is tooling with tests and no dev server or build output, so nothing deploys it', () => {
+  const launcher = committed().modules.find((m) => m.id === 'module-launcher')
+  assert.equal(launcher.kind, 'tooling')
+  assert.equal(launcher.hasTests, true)
+  assert.equal(launcher.dev, null)
+})
