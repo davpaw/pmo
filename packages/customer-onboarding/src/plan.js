@@ -113,6 +113,10 @@ export const buildOnboardingPlan = (input = {}) => {
     step('deploy.verify', 'deploy', 'Run the validators', 'automated', [1, 2, 4], { dependsOn: ['deploy.install'], tool: 'npm', how: 'npm run validate:module-designs, validate:agent-registry, validate:gw-mcp-work-units, validate:workspace-studios' }),
     step('deploy.tests', 'deploy', 'Run package tests', 'automated', [2, 4, 8], { dependsOn: ['deploy.install'], tool: 'npm', how: 'npm run test:packages' }),
     step('deploy.build', 'deploy', 'Build all packages', 'automated', [2, 4, 10], { dependsOn: ['deploy.verify'], tool: 'npm', how: 'npm run build:all' }),
+    step('deploy.certificates', 'deploy', 'Set the certificate issuer and signing key', 'human', [10, 20, 40], {
+      attention: 15, dependsOn: ['deploy.env'], tool: 'setup-orchestrator', support: 'ready',
+      how: 'Setup records HIGHERED_CERTIFICATE_ISSUER and a vault reference for HIGHERED_CERTIFICATE_SIGNING_KEY (32 bytes or more, apart from the audit key); never the key itself. Rotation: record the new reference, redeploy, then revoke the old key; documents signed with it stop verifying until Records re-signs them. A document is issued only for a conferred record, and revoking one is a Records event.',
+    }),
     step('deploy.platform', 'deploy', 'Start the platform API and the portal', 'automated', [1, 2, 5], {
       dependsOn: ['deploy.build', 'deploy.env'], tool: 'platform-server', how: 'npm run platform:serve (8787), ./scripts/start.sh (4170); GET /v1/platform/health',
     }),

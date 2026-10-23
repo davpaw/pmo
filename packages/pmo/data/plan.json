@@ -770,13 +770,15 @@
             },
             {
               "id": "4.2.4", "title": "Certificate document rendering and signature", "summary": "Bind an issued legal-document number, template version, issuer and timestamp after conferral; render and sign the document; store the transcript entry.",
-              "status": "roadmap", "modules": ["catalog", "platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["3.2.4"],
+              "status": "complete", "modules": ["catalog", "platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["3.2.4"],
               "scope": { "crossModuleReason": "Rendering contract in catalog, storage and signing in platform-server." },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Legal documents; revocation must remain a Records event." },
               "value": { "score": 3, "why": "Completes the issuance path the contracts describe." },
               "tags": ["privacy"],
               "acceptance": ["Issuance is impossible before conferral", "Each document records template version and issuer", "Revocation produces an audited Records event and marks the document revoked"],
+              "evidence": ["packages/catalog/src/certificate-document-template.js", "packages/catalog/src/certificate-document-template.test.js", "packages/platform-server/src/certificate-documents.js", "packages/platform-server/src/certificate-documents.test.js", "packages/setup-orchestrator/src/certificate-adapter.js", "packages/setup-orchestrator/src/certificate-adapter.test.js", "packages/customer-onboarding/src/plan.js"],
+              "completedAt": "2026-10-22",
               "onboarding": "config"
             }
           ]

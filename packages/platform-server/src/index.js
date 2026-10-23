@@ -8,6 +8,7 @@ export { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, WORKSPACE_ACCESS_BY_ROLE, createTo
 export { ConsentError, createConsentStore } from './consent-store.js'
 export { AuthorizationError, createAuthorizationStore } from './authorization-store.js'
 export { AssignmentError, createAssignmentStore } from './assignment-store.js'
+export { CERTIFICATE_DOCUMENTS_KEY, CERTIFICATE_ISSUED_EVENT, CERTIFICATE_REVOKED_EVENT, CertificateDocumentError, createCertificateDocumentStore } from './certificate-documents.js'
 export { ASSIGNED_ROLES, PROTECTED_WORKSPACES, crossSubjectAccess, viewersOf } from './access-scope.js'
 export { MAX_STATE_VALUE_BYTES, STATE_KEY, StateError, createStateStore } from './state-store.js'
 export { ImportError, MAX_ROWS_PER_BATCH, createImportStore } from './data-import.js'

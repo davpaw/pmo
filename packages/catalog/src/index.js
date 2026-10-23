@@ -64,3 +64,4 @@ export const catalogModule = {
 export default catalogModule
 
 export { CATALOG_PUBLISHED_ENTITIES, catalogFromPublished, createCatalogReadHandlersFromPublished } from './published.js'
+export * from './certificate-document-template.js'

@@ -243,3 +243,10 @@ test('the SIS feed is opt-in, and when chosen the plan imports then publishes it
   assert.ok(plan.schedule['ingest.sis_edfi.import'].start >= plan.schedule['deploy.platform'].end)
   assert.doesNotMatch(JSON.stringify(plan), KEY_LIKE)
 })
+
+test('the certificate step names both settings and how the key is replaced, and carries no key', () => {
+  const how = buildOnboardingPlan({}).steps.find((item) => item.id === 'deploy.certificates').how
+  for (const name of ['HIGHERED_CERTIFICATE_ISSUER', 'HIGHERED_CERTIFICATE_SIGNING_KEY']) assert.ok(how.includes(name), name)
+  assert.match(how, /Rotation/)
+  assert.doesNotMatch(how, KEY_LIKE)
+})
