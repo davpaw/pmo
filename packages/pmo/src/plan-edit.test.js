@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {
-  STEP_TEMPLATE, insertEpic, insertStep, insertWorkstream, nextStepId, prepareEpic, prepareRemove, prepareSet, prepareStep, prepareWorkstream, removeStep, renderStep, replaceStep,
+  STEP_TEMPLATE, TEMPLATE_HINTS, insertEpic, insertStep, insertWorkstream, nextStepId, prepareEpic, prepareRemove, prepareSet, prepareStep, prepareWorkstream, removeStep, renderStep, replaceStep,
 } from './plan-edit.js'
 import { validatePlan } from './schema.js'
 
@@ -19,6 +19,7 @@ const draft = (overrides = {}) => ({
   risk: { level: 'low', notes: 'Nothing shared changes.' },
   value: { score: 3, why: 'It is wanted.' },
   acceptance: ['It works'],
+  onboarding: 'none',
   ...overrides,
 })
 
@@ -52,6 +53,20 @@ test('every problem in a bad draft is reported', () => {
 
 test('the template fails validation until it is filled in', () => {
   assert.equal(prepareStep(plan, '6.1', structuredClone(STEP_TEMPLATE), { moduleIds: MODULES }).step, null)
+})
+
+test('the template and its hints include the onboarding field', () => {
+  assert.equal(STEP_TEMPLATE.onboarding, 'none')
+  assert.ok(TEMPLATE_HINTS.some((line) => /^onboarding: none \| config \| data/.test(line) && /scope\.onboardingReason/.test(line)))
+})
+
+test('a draft without onboarding is refused, and one that declares it is added', () => {
+  const { onboarding, ...without } = draft()
+  assert.equal(onboarding, 'none')
+  const refused = prepareStep(plan, '6.1', without, { moduleIds: MODULES })
+  assert.equal(refused.step, null)
+  assert.match(refused.problems.join('\n'), /onboarding must be one of none, config, data/)
+  assert.equal(prepareStep(plan, '6.1', draft(), { moduleIds: MODULES }).step.onboarding, 'none')
 })
 
 test('a draft cannot be complete, carry completion fields, or take another epic\'s or a used id', () => {
@@ -103,7 +118,8 @@ test('the inserted text uses the layout of the file around it', () => {
   assert.match(lines[1], /^ {14}"id": "6\.1\.\d+", "title": "A new step", "summary": "What it does\."/)
   assert.match(lines[2], /^ {14}"status": "roadmap", "modules": \["pmo"\], "dependsOn": \["6\.1\.1"\]/)
   assert.ok(lines.some((l) => l === '              "effort": { "size": "S" },'))
-  assert.equal(lines.at(-2).startsWith('              "acceptance": ["It works"]'), true)
+  assert.ok(lines.includes('              "acceptance": ["It works"],'))
+  assert.equal(lines.at(-2), '              "onboarding": "none"')
   assert.equal(lines.at(-1), '            }')
 })
 

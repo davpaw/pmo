@@ -20,7 +20,7 @@ const fixturePlan = () => ({
 
 const newStep = (overrides = {}) => ({
   title: 'Added by the command', summary: 's', modules: ['alpha'],
-  effort: { size: 'S' }, risk: { level: 'low', notes: 'n' }, value: { score: 3, why: 'w' }, acceptance: ['a'], ...overrides,
+  effort: { size: 'S' }, risk: { level: 'low', notes: 'n' }, value: { score: 3, why: 'w' }, acceptance: ['a'], onboarding: 'none', ...overrides,
 })
 
 const sandbox = () => {
@@ -232,7 +232,7 @@ test('template prints epic and workstream skeletons', async (t) => {
   assert.equal(await s.pmo('plan', 'template', 'nope'), 1)
 })
 
-const ANSWERS = ['Interactive step', 'Asked for', 'build', 'alpha', '', 'S', 'low', 'Nothing shared', '4', 'Wanted', '', 'n', 'It works', '']
+const ANSWERS = ['Interactive step', 'Asked for', 'build', 'alpha', '', 'S', 'low', 'Nothing shared', '4', 'Wanted', '', '', 'n', 'It works', '']
 
 test('add with no JSON asks for the step, shows it and writes it only after confirmation', async (t) => {
   const s = sandbox()

@@ -13,6 +13,7 @@ const packageIds = ['root-app', ...readdirSync(join(ROOT, 'packages'), { withFil
 const openStep = (overrides = {}) => ({
   id: '1.1.1', title: 'T', summary: 'S', status: 'incomplete', modules: ['alpha'],
   effort: { size: 'M' }, risk: { level: 'low', notes: 'n' }, value: { score: 3, why: 'w' }, acceptance: ['a'],
+  onboarding: 'none',
   ...overrides,
 })
 const planWith = (...steps) => ({ workstreams: [{ id: '1', title: 'W', summary: 's', epics: [{ id: '1.1', title: 'E', summary: 's', steps }] }] })
@@ -27,6 +28,34 @@ test('an open step needs effort, risk, value and acceptance criteria', () => {
   const text = problems.join('\n')
   for (const word of ['effort.size', 'risk needs', 'value needs', 'acceptance']) assert.match(text, new RegExp(word))
   assert.deepEqual(validatePlan(planWith(openStep())), [])
+})
+
+test('onboarding is none, config or data, and an open step must have it', () => {
+  for (const value of ['none', 'config', 'data']) {
+    const step = openStep({ onboarding: value, modules: ['setup-orchestrator', 'customer-onboarding'], scope: { crossModuleReason: 'both' } })
+    assert.deepEqual(validatePlan(planWith(step)), [], value)
+  }
+  assert.match(validatePlan(planWith(openStep({ onboarding: 'some' }))).join('\n'), /step 1\.1\.1: onboarding must be one of none, config, data/)
+  const { onboarding, ...without } = openStep()
+  assert.equal(onboarding, 'none')
+  assert.match(validatePlan(planWith(without)).join('\n'), /step 1\.1\.1: onboarding must be one of/)
+  const done = { id: '1.1.1', title: 'T', summary: 'S', status: 'complete', modules: ['alpha'], evidence: ['x'] }
+  assert.deepEqual(validatePlan(planWith(done), { pathExists: () => true }), [])
+})
+
+test('config or data needs setup-orchestrator and customer-onboarding, unless a reason says why not', () => {
+  const both = ['setup-orchestrator', 'customer-onboarding']
+  for (const onboarding of ['config', 'data']) {
+    const text = validatePlan(planWith(openStep({ onboarding }))).join('\n')
+    assert.match(text, /step 1\.1\.1: onboarding is .*setup-orchestrator and customer-onboarding/)
+    const one = validatePlan(planWith(openStep({ onboarding, modules: ['alpha', 'setup-orchestrator'], scope: { crossModuleReason: 'r' } }))).join('\n')
+    assert.match(one, /modules must include customer-onboarding, or/)
+    assert.doesNotMatch(one, /setup-orchestrator, or|setup-orchestrator and/)
+    assert.deepEqual(validatePlan(planWith(openStep({ onboarding, modules: ['alpha', ...both], scope: { crossModuleReason: 'r' } }))), [])
+    assert.deepEqual(validatePlan(planWith(openStep({ onboarding, scope: { onboardingReason: 'Step 4.4.8 covers it.' } }))), [])
+  }
+  assert.deepEqual(validatePlan(planWith(openStep({ onboarding: 'none' }))), [])
+  assert.match(validatePlan(planWith(openStep({ onboarding: 'config', scope: { onboardingReason: '  ' } }))).join('\n'), /onboardingReason must be a non-empty string/)
 })
 
 test('a complete step needs evidence that exists', () => {

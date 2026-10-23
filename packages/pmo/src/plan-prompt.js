@@ -7,7 +7,7 @@
  * a draft step; the command still validates it as a whole before writing.
  */
 
-import { EFFORT_POINTS, RISK_FACTOR, STEP_KINDS } from './schema.js'
+import { EFFORT_POINTS, ONBOARDING_IMPACTS, ONBOARDING_MODULES, RISK_FACTOR, STEP_KINDS } from './schema.js'
 
 const list = (text) => text.split(',').map((item) => item.trim()).filter(Boolean)
 export const isYes = (text) => /^y(es)?$/i.test(String(text).trim())
@@ -74,6 +74,16 @@ export const askForStep = async ({ ask, say, epicId, epicIds, nextId, moduleIds,
   draft.value = { score: value, why: await field('Why that value', required('the reason')) }
   const tags = await field('Tags (comma separated; blank for none)', names('tag'))
   if (tags.length > 0) draft.tags = tags
+  draft.onboarding = await field(`Onboarding impact for a new customer (${ONBOARDING_IMPACTS.join(' | ')})`, choice(ONBOARDING_IMPACTS, 'none'), 'none')
+  const missing = draft.onboarding === 'none' ? [] : ONBOARDING_MODULES.filter((module) => !draft.modules.includes(module))
+  if (missing.length > 0) {
+    const reason = (await ask(`Where is the setup and onboarding covered, if not in ${missing.join(' and ')}? (blank to add them to modules): `)).trim()
+    if (reason) draft.scope = { ...draft.scope, onboardingReason: reason }
+    else {
+      draft.modules = [...draft.modules, ...missing]
+      if (!draft.scope?.crossModuleReason) draft.scope = { ...draft.scope, crossModuleReason: await field('Why does this step need more than one module', required('the reason')) }
+    }
+  }
 
   const questions = []
   while (isYes(await ask('Add a question for whoever starts this step? [y/N]: '))) {

@@ -6,7 +6,7 @@
 
 import { branchNameFor, decisionScore, effortPoints, readiness, transitiveDependents } from './plan.js'
 import { matchesAny, scopeFor } from './isolation.js'
-import { isOpen } from './schema.js'
+import { ONBOARDING_MODULES, isOpen } from './schema.js'
 
 const semverParts = (v) => String(v).replace(/^v/, '').split('.').map((n) => Number.parseInt(n, 10) || 0)
 export const semverAtLeast = (actual, min) => {
@@ -174,6 +174,7 @@ export const buildBrief = ({ index, id, catalog, project, guardrails, facts }) =
     })),
     preflight: checks,
     questions,
+    onboarding: onboardingFor(step),
     git: {
       base: project.mainBranch,
       branch: branchName,
@@ -229,6 +230,18 @@ export const buildBrief = ({ index, id, catalog, project, guardrails, facts }) =
 
 const bullet = (items) => items.map((item) => `- ${item}`).join('\n')
 
+/** What the step changes for a new customer's setup, and the modules that carry it (config or data). */
+export const onboardingFor = (step) => {
+  const impact = step.onboarding ?? null
+  const carried = impact === 'config' || impact === 'data'
+  return {
+    impact,
+    modules: carried ? [...ONBOARDING_MODULES] : [],
+    missing: carried ? ONBOARDING_MODULES.filter((id) => !(step.modules ?? []).includes(id)) : [],
+    reason: step.scope?.onboardingReason ?? null,
+  }
+}
+
 /** Render a brief as markdown for an agent prompt or a terminal. */
 export const renderBriefMarkdown = (brief) => {
   if (!brief.ok) return `# ${brief.error}\n`
@@ -270,6 +283,14 @@ export const renderBriefMarkdown = (brief) => {
   if (brief.env.ports.length) add(`- Ports: ${brief.env.ports.join(', ')}`)
   for (const run of brief.env.run) add(`- Run ${run.module}: \`${run.command}\` (port ${run.port})`)
   for (const service of brief.env.services) add(`- Service ${service.name}: \`${service.command ?? 'not started locally'}\`${service.port ? ` (port ${service.port})` : ''}`)
+  add('')
+
+  add('## Onboarding impact', `- Impact: ${brief.onboarding.impact ?? 'not declared'}`)
+  if (brief.onboarding.modules.length) {
+    add(`- Include ${brief.onboarding.modules.join(' and ')} in this step so setup and onboarding carry the change (G-031).`)
+    if (brief.onboarding.missing.length) add(`- Not in this step's modules: ${brief.onboarding.missing.join(', ')}`)
+  }
+  if (brief.onboarding.reason) add(`- Reason: ${brief.onboarding.reason}`)
   add('')
 
   add('## Modules')

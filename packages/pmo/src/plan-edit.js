@@ -9,7 +9,7 @@
  * intended change.
  */
 
-import { COMPLETION_FIELDS, EFFORT_POINTS, RISK_FACTOR, STEP_KINDS, validatePlan } from './schema.js'
+import { COMPLETION_FIELDS, EFFORT_POINTS, ONBOARDING_IMPACTS, ONBOARDING_MODULES, RISK_FACTOR, STEP_KINDS, validatePlan } from './schema.js'
 
 /** The skeleton `pmo plan template` prints. Placeholders fail validation until they are filled. */
 export const STEP_TEMPLATE = Object.freeze({
@@ -23,6 +23,7 @@ export const STEP_TEMPLATE = Object.freeze({
   value: { score: 3, why: '' },
   tags: [],
   questions: [],
+  onboarding: 'none',
   acceptance: [''],
 })
 
@@ -36,15 +37,16 @@ export const TEMPLATE_HINTS = Object.freeze([
   `risk.level: ${Object.keys(RISK_FACTOR).join(' | ')}; risk.notes: required text`,
   'value.score: integer 1-5; value.why: required text',
   'acceptance: at least one testable outcome',
+  `onboarding: ${ONBOARDING_IMPACTS.join(' | ')}; config or data needs ${ONBOARDING_MODULES.join(' and ')} in modules, or scope.onboardingReason`,
   'questions: { id, ask, why, blocking, default }; a non-blocking question needs a default',
-  'optional: scope { extra, contracts, docs, crossModuleReason }, externalDeps, tasks, env, tags',
+  'optional: scope { extra, contracts, docs, crossModuleReason, onboardingReason }, externalDeps, tasks, env, tags',
   'id: omit to take the next free id in the epic; status is always roadmap',
 ])
 
 /** Keys written on the first two lines of a step, in this order. The rest follow one to a line. */
 const HEAD = ['id', 'title', 'summary']
 const STATE = ['status', 'kind', 'modules', 'dependsOn']
-const TAIL = ['scope', 'effort', 'risk', 'value', 'externalDeps', 'tags', 'questions', 'tasks', 'env', 'acceptance']
+const TAIL = ['scope', 'effort', 'risk', 'value', 'externalDeps', 'tags', 'questions', 'tasks', 'env', 'acceptance', 'onboarding']
 const DROP_WHEN_EMPTY = ['dependsOn', 'tags', 'questions', 'tasks', 'externalDeps']
 
 const isPlainObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v)

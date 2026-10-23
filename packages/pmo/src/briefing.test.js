@@ -105,6 +105,28 @@ test('semver comparison used by the Node check', () => {
   assert.equal(semverAtLeast('20.19.0', '20.19.0'), true)
 })
 
+test('the brief prints the onboarding impact and, for config or data, the two modules to include', () => {
+  const onboardingPlan = { workstreams: [{ id: '9', title: 'W', epics: [{ id: '9.1', title: 'E', steps: [
+    fixtureStep('9.1.1', { onboarding: 'none' }),
+    fixtureStep('9.1.2', { onboarding: 'config' }),
+    fixtureStep('9.1.3', { onboarding: 'data', modules: ['setup-orchestrator', 'customer-onboarding'], scope: { crossModuleReason: 'x' } }),
+    fixtureStep('9.1.4', { onboarding: 'config', scope: { crossModuleReason: 'x', onboardingReason: 'Covered by step 4.4.8.' } }),
+  ] }] }] }
+  const of = (id) => buildBrief({ index: indexPlan(onboardingPlan), id, catalog, project, guardrails })
+
+  assert.deepEqual(of('9.1.1').onboarding, { impact: 'none', modules: [], missing: [], reason: null })
+  assert.deepEqual(of('9.1.2').onboarding.modules, ['setup-orchestrator', 'customer-onboarding'])
+  assert.deepEqual(of('9.1.2').onboarding.missing, ['setup-orchestrator', 'customer-onboarding'])
+  assert.deepEqual(of('9.1.3').onboarding.missing, [])
+  assert.equal(of('9.1.4').onboarding.reason, 'Covered by step 4.4.8.')
+
+  assert.match(renderBriefMarkdown(of('9.1.1')), /## Onboarding impact\n- Impact: none\n/)
+  const text = renderBriefMarkdown(of('9.1.2'))
+  assert.match(text, /- Impact: config/)
+  assert.match(text, /Include setup-orchestrator and customer-onboarding in this step/)
+  assert.match(renderBriefMarkdown(of('9.1.4')), /- Reason: Covered by step 4\.4\.8\./)
+})
+
 test('every open step can be briefed without error', () => {
   for (const [id, entry] of index.steps) {
     if (entry.step.status === 'complete') continue

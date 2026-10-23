@@ -12,6 +12,14 @@ export const STEP_KINDS = ['build', 'decision', 'external']
 export const EFFORT_POINTS = { XS: 1, S: 2, M: 3, L: 5, XL: 8 }
 export const RISK_FACTOR = { low: 1, medium: 0.8, high: 0.6 }
 
+/**
+ * What a step changes for a new customer's setup: nothing, a setting or credential
+ * (config), or the data a college loads (data). The last two must be carried by
+ * setup-orchestrator and customer-onboarding (G-031).
+ */
+export const ONBOARDING_IMPACTS = ['none', 'config', 'data']
+export const ONBOARDING_MODULES = ['setup-orchestrator', 'customer-onboarding']
+
 export const STEP_ID = /^\d+\.\d+\.\d+$/
 export const EPIC_ID = /^\d+\.\d+$/
 export const WORKSTREAM_ID = /^\d+$/
@@ -151,8 +159,12 @@ const validateStep = (step, where, { add, moduleIds, pathExists }) => {
       for (const key of ['extra', 'contracts', 'docs']) {
         if (step.scope[key] !== undefined && !isStringList(step.scope[key])) add(where, `scope.${key} must be a list of path globs`)
       }
+      if (step.scope.onboardingReason !== undefined && (typeof step.scope.onboardingReason !== 'string' || step.scope.onboardingReason.trim() === '')) {
+        add(where, 'scope.onboardingReason must be a non-empty string')
+      }
     }
   }
+  validateOnboarding(step, where, add)
   if (step.questions !== undefined) {
     if (!Array.isArray(step.questions)) add(where, 'questions must be a list')
     else {
@@ -167,6 +179,20 @@ const validateStep = (step, where, { add, moduleIds, pathExists }) => {
   }
   if (step.env !== undefined && !isObject(step.env)) add(where, 'env must be an object')
   return undefined
+}
+
+/** An open step says whether it changes what a new customer must configure or load, and where that is carried. */
+const validateOnboarding = (step, where, add) => {
+  if (!ONBOARDING_IMPACTS.includes(step.onboarding)) {
+    add(where, `onboarding must be one of ${ONBOARDING_IMPACTS.join(', ')}`)
+    return
+  }
+  if (step.onboarding === 'none' || !isStringList(step.modules)) return
+  const missing = ONBOARDING_MODULES.filter((id) => !step.modules.includes(id))
+  const reason = step.scope?.onboardingReason
+  if (missing.length > 0 && !(typeof reason === 'string' && reason.trim() !== '')) {
+    add(where, `onboarding is ${step.onboarding}, so modules must include ${missing.join(' and ')}, or scope.onboardingReason must say where it is covered`)
+  }
 }
 
 const findCycle = (steps) => {

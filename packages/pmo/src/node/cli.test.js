@@ -11,7 +11,7 @@ const DATA = fileURLToPath(new URL('../../data/', import.meta.url))
 
 const step = (id, overrides = {}) => ({
   id, title: `Step ${id}`, summary: 's', status: 'incomplete', modules: ['alpha'],
-  effort: { size: 'M' }, risk: { level: 'low', notes: 'n' }, value: { score: 3, why: 'w' }, acceptance: ['a'], ...overrides,
+  effort: { size: 'M' }, risk: { level: 'low', notes: 'n' }, value: { score: 3, why: 'w' }, acceptance: ['a'], onboarding: 'none', ...overrides,
 })
 const fixturePlan = () => ({
   version: 1,
