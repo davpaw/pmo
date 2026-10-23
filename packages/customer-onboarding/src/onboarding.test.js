@@ -250,3 +250,14 @@ test('the certificate step names both settings and how the key is replaced, and 
   assert.match(how, /Rotation/)
   assert.doesNotMatch(how, KEY_LIKE)
 })
+
+test('the database step names the setting and the migration command, says how a credential is replaced, and carries no connection string', () => {
+  const plan = buildOnboardingPlan({})
+  const how = plan.steps.find((item) => item.id === 'deploy.database').how
+  for (const name of ['HIGHERED_DATABASE_URL', 'npm run platform:migrate', 'PLATFORM_DATA_DIR']) assert.ok(how.includes(name), name)
+  assert.match(how, /Rotation/)
+  assert.match(how, /refuses to start/)
+  assert.doesNotMatch(how, KEY_LIKE)
+  assert.doesNotMatch(how, /postgres(ql)?:\/\//i)
+  assert.ok(plan.steps.find((item) => item.id === 'deploy.platform').dependsOn.includes('deploy.database'), 'the platform starts after the database is ready')
+})
