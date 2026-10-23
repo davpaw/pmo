@@ -26,7 +26,7 @@ test('a student reads their own housing, dining and parking answers and not anot
 
 test('open beds, lot availability, event search and emergency guidance are open to a signed-in student', async () => {
   const h = campus()
-  for (const path of ['/v1/housing/available-rooms', '/v1/parking/availability', '/v1/campus-life/event-search', '/v1/safety/emergency-guidance']) {
+  for (const path of ['/v1/housing/available-rooms', '/v1/dining/menu', '/v1/parking/availability', '/v1/campus-life/event-search', '/v1/safety/emergency-guidance']) {
     assert.equal((await h.call('student-1', 'GET', path)).status, 200, path)
   }
 })
@@ -95,10 +95,9 @@ test('a campus announcement is approved by student affairs, not by the moderator
 test('units with a handler are listed as implemented', async () => {
   const h = campus()
   const listing = (await h.call('admin-1', 'GET', '/v1/platform/work-units')).body.workUnits
-  for (const id of ['highered.housing.assignment', 'highered.housing.resident-assistant', 'highered.housing.package-status', 'highered.dining.meal-plan-balance', 'highered.parking.permit', 'highered.safety.incident-status', 'highered.campus-life.event-search']) {
+  for (const id of ['highered.housing.assignment', 'highered.housing.resident-assistant', 'highered.housing.package-status', 'highered.dining.meal-plan-balance', 'highered.dining.menu', 'highered.parking.permit', 'highered.safety.incident-status', 'highered.campus-life.event-search']) {
     assert.equal(listing.find((unit) => unit.id === id).implemented, true, id)
   }
-  assert.equal(listing.find((unit) => unit.id === 'highered.dining.menu').implemented, false)
 })
 
 test('the resident assistant and package reads answer for the student, and not for another student', async () => {
@@ -110,4 +109,14 @@ test('the resident assistant and package reads answer for the student, and not f
     assert.equal((await h.call('student-2', 'GET', path, { query: { subject: 'student-1' } })).status, 403, path)
     assert.ok(refused(await h.call('dining-1', 'GET', path, { query: { subject: 'student-1', accessReason: 'Checking on a student request' } })), `${path}: a dining manager does not reach housing`)
   }
+})
+
+test('the dining menu is open to a signed-in person, answers instead of 501, and is not open to someone who is not signed in', async () => {
+  const h = campus()
+  const answer = await h.call('student-1', 'GET', '/v1/dining/menu', { query: { meal: 'dinner' } })
+  assert.equal(answer.status, 200, JSON.stringify(answer.body))
+  assert.equal(answer.body.workUnitId, 'highered.dining.menu')
+  assert.equal(answer.body.data.found, false, 'the demonstration data has no menus, and the answer says so')
+  assert.equal((await h.call('dining-1', 'GET', '/v1/dining/menu')).status, 200)
+  assert.equal((await h.call('nobody-signed-in', 'GET', '/v1/dining/menu')).status, 401)
 })
