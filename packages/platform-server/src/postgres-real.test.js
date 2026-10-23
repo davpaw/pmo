@@ -7,10 +7,11 @@ import { createSyncConnection } from './sync-connection.js'
 /**
  * The storage behaviour against a real Postgres. It runs only when HIGHERED_DATABASE_URL is set (for example
  * `node --env-file=.env.local --test src/postgres-real.test.js`) and is skipped otherwise, so the suite stays green
- * with no database. Everything happens in a schema created for the run and dropped at the end; the database's own
+ * with no database. HIGHERED_TEST_DATABASE_URL, if set, is used instead (for example a direct address when the main one
+ * is a pooler). Everything happens in a schema created for the run and dropped at the end; the database's own
  * tables are never touched.
  */
-const URL_VALUE = String(process.env.HIGHERED_DATABASE_URL || '').trim()
+const URL_VALUE = String(process.env.HIGHERED_TEST_DATABASE_URL || process.env.HIGHERED_DATABASE_URL || '').trim()
 const skip = URL_VALUE ? false : 'HIGHERED_DATABASE_URL is not set, so there is no real Postgres to run against'
 const DRIVER = new URL('./pg-driver.js', import.meta.url).href
 
@@ -19,6 +20,14 @@ const openSchema = () => {
   const connection = createSyncConnection({ driver: DRIVER, config: { url: URL_VALUE }, timeoutMs: 20_000 })
   connection.query(`CREATE SCHEMA ${schema}`)
   connection.query(`SET search_path TO ${schema}`)
+  // A connection pooler that hands each statement to a different session would put the tables in the database's own
+  // schema. Check the setting held, and if it did not, drop what was made and stop before any table is created.
+  const held = connection.query('SELECT current_schema() AS schema').rows[0]?.schema
+  if (held !== schema) {
+    connection.query(`DROP SCHEMA ${schema} CASCADE`)
+    connection.close()
+    throw new Error('This connection does not keep session settings (a pooled address?). Set HIGHERED_TEST_DATABASE_URL to a direct address.')
+  }
   return { schema, connection, drop: () => { try { connection.query(`DROP SCHEMA ${schema} CASCADE`) } finally { connection.close() } } }
 }
 
