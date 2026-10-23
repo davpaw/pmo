@@ -2,6 +2,7 @@ export { API_FEEDS, ENTITIES, REFERENCES, convertRows, entityNames, recordKey, t
 export {
   ONBOARDING_DEFAULTS, THROUGHPUT, WORKING_DAY_MINUTES, buildOnboardingPlan, formatMinutes, normalizeProfile, renderPlanText, schedulePlan, validatePlan,
 } from './plan.js'
+export { IDENTITY_PROVIDERS, identityProvider } from './identity-providers.js'
 export { planToView } from './view.js'
 export { MIN_MAPPING_CONFIDENCE, approveMappings, buildMappingRequest, buildProfileRequest, proposeProfile, suggestHeaderMappings } from './intake.js'
 

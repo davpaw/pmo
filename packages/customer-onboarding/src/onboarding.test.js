@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  approveMappings, buildOnboardingPlan, convertRows, entityNames, formatMinutes, normalizeProfile, proposeProfile, renderPlanText,
+  IDENTITY_PROVIDERS, approveMappings, buildOnboardingPlan, convertRows, entityNames, formatMinutes, normalizeProfile, proposeProfile, renderPlanText,
   schedulePlan, suggestHeaderMappings, templateCsv, validatePlan,
 } from './index.js'
 
@@ -242,4 +242,34 @@ test('the SIS feed is opt-in, and when chosen the plan imports then publishes it
   assert.deepEqual(published.dependsOn, ['ingest.sis_edfi.import'])
   assert.ok(plan.schedule['ingest.sis_edfi.import'].start >= plan.schedule['deploy.platform'].end)
   assert.doesNotMatch(JSON.stringify(plan), KEY_LIKE)
+})
+
+test('the identity step lists every supported provider and, once setup records a choice, that provider’s console steps', () => {
+  const open = buildOnboardingPlan({}).steps.find((item) => item.id === 'identity.idp').how
+  for (const provider of IDENTITY_PROVIDERS) assert.ok(open.includes(provider.title), provider.id)
+  assert.match(open, /sign-in does not start/)
+  assert.doesNotMatch(open, /Provider side:/)
+  for (const provider of IDENTITY_PROVIDERS) {
+    const how = buildOnboardingPlan({ identityProvider: provider.id }).steps.find((item) => item.id === 'identity.idp').how
+    assert.ok(how.includes(`PLATFORM_OIDC_PROVIDER_PROFILE=${provider.id}`), provider.id)
+    assert.match(how, /Provider side: 1\./)
+    assert.ok(how.includes(provider.consoleSteps[0]), provider.id)
+    assert.ok(how.includes('/v1/platform/auth/callback'), provider.id)
+    assert.doesNotMatch(how, KEY_LIKE)
+  }
+  assert.match(buildOnboardingPlan({ identityProvider: 'google-workspace' }).steps.find((item) => item.id === 'identity.idp').how, /verified email or domain/)
+  assert.match(buildOnboardingPlan({ identityProvider: 'okta' }).steps.find((item) => item.id === 'identity.idp').how, /PLATFORM_OIDC_ROLE_CLAIM/)
+})
+
+test('an unknown identity provider is dropped and reported, so no other provider’s steps are shown', () => {
+  const profile = normalizeProfile({ identityProvider: 'netscape' })
+  assert.equal(profile.identityProvider, '')
+  assert.ok(profile.issues.some((issue) => /identity provider/.test(issue)))
+})
+
+test('the provider list is the one setup records and the platform reads', () => {
+  assert.deepEqual(
+    IDENTITY_PROVIDERS.map(({ id, roleClaim, roleMapStyle }) => [id, roleClaim, roleMapStyle]),
+    [['entra-id', 'groups', 'group-id'], ['adfs', 'group', 'group-name'], ['okta', 'groups', 'group-name'], ['google-workspace', null, 'email-or-domain'], ['keycloak', 'groups', 'group-path'], ['oidc', 'groups', 'group-name']],
+  )
 })

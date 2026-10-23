@@ -6,6 +6,7 @@ import { createStubIdentityProvider } from './stub-idp.js'
 
 const SECRET = 'a-session-secret-that-is-long-enough-for-use'
 const PROVIDER = {
+  PLATFORM_OIDC_PROVIDER_PROFILE: 'oidc',
   PLATFORM_OIDC_ISSUER: 'https://login.college.edu',
   PLATFORM_OIDC_AUDIENCE: 'highered-api',
   PLATFORM_OIDC_JWKS_URI: 'https://login.college.edu/keys',
@@ -82,4 +83,17 @@ test('a stub sign-in works from the start-up result alone', async () => {
   assert.equal(done.ok, true)
   assert.deepEqual(done.actor.roles, ['advisor'])
   assert.equal(new URL(location).searchParams.get('client_id'), STUB_CLIENT_ID)
+})
+
+test('an unknown or missing profile stops sign-in from starting instead of leaving it open', async () => {
+  const { PLATFORM_OIDC_PROVIDER_PROFILE, ...withoutProfile } = { ...PROVIDER }
+  assert.ok(PLATFORM_OIDC_PROVIDER_PROFILE)
+  await assert.rejects(signInFromEnvironment({ env: withoutProfile, readFile }), SignInConfigError)
+  for (const profile of ['netscape', 'OKTA', ' okta']) {
+    await assert.rejects(signInFromEnvironment({ env: { ...PROVIDER, PLATFORM_OIDC_PROVIDER_PROFILE: profile }, readFile }), SignInConfigError, profile)
+  }
+})
+
+test('an issuer that does not belong to the chosen profile stops sign-in from starting', async () => {
+  await assert.rejects(signInFromEnvironment({ env: { ...PROVIDER, PLATFORM_OIDC_PROVIDER_PROFILE: 'okta' }, readFile }), /issuer address for the okta profile/)
 })

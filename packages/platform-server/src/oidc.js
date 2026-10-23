@@ -1,4 +1,5 @@
 import { createPublicKey, verify } from 'node:crypto'
+import { ROLE_MAP_STYLES } from './idp-profiles.js'
 import { PLATFORM_ROLES, WORKSPACE_ACCESS_BY_ROLE } from './auth.js'
 
 /**
@@ -37,6 +38,18 @@ export class OidcConfigError extends Error {
 
 const KNOWN_ROLES = new Set([...Object.keys(WORKSPACE_ACCESS_BY_ROLE), ...Object.values(PLATFORM_ROLES)])
 
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const DOMAIN_KEY = /^domain:[a-z0-9.-]+\.[a-z]{2,}$/
+
+/** Whether a role-map key looks like the style it is used with, so a map written for another provider is caught at startup. */
+const keyProblem = (style, key) => {
+  if (style === 'group-id') return GUID.test(key) ? null : 'must be a group object id'
+  if (style === 'group-path') return key.startsWith('/') ? null : 'must be a full group path starting with /'
+  if (style === 'email-or-domain') return EMAIL.test(key) || DOMAIN_KEY.test(key) ? null : 'must be an email address or domain:<hosted domain>'
+  return null
+}
+
 const decode = (part) => JSON.parse(Buffer.from(part, 'base64url').toString('utf8'))
 
 /** Keys the provider publishes, reduced to the public signing keys this platform accepts. */
@@ -57,7 +70,7 @@ export const usableKeys = (jwks) => (Array.isArray(jwks?.keys) ? jwks.keys : [])
   .filter(Boolean)
 
 export const createOidcAuthenticator = ({
-  issuer, audience, jwks, jwksUri, roleMap, roleClaim = 'groups', clockSkewSeconds = 60, maxLifetimeSeconds = 24 * 60 * 60,
+  issuer, audience, jwks, jwksUri, roleMap, roleClaim = 'groups', roleMapStyle = 'group-name', clockSkewSeconds = 60, maxLifetimeSeconds = 24 * 60 * 60,
   now = () => new Date().toISOString(), fetchImpl = globalThis.fetch, timeoutMs = 5000,
 } = {}) => {
   if (typeof issuer !== 'string' || !/^https:\/\//.test(issuer)) throw new OidcConfigError('The issuer must be an https address.')
@@ -66,8 +79,13 @@ export const createOidcAuthenticator = ({
   if (!acceptedAudiences.length || acceptedAudiences.some((item) => typeof item !== 'string' || !item)) throw new OidcConfigError('Name the audience this platform is registered as.')
   if (jwksUri !== undefined && !/^https:\/\//.test(jwksUri)) throw new OidcConfigError('The JWKS address must be https.')
   if (!roleMap || typeof roleMap !== 'object' || Array.isArray(roleMap) || !Object.keys(roleMap).length) throw new OidcConfigError('Map at least one provider group to a platform role.')
+  if (!ROLE_MAP_STYLES.includes(roleMapStyle)) throw new OidcConfigError(`The role-map style ${String(roleMapStyle)} is not one the platform knows.`)
+  const byEmail = roleMapStyle === 'email-or-domain'
   const table = new Map()
-  for (const [group, roles] of Object.entries(roleMap)) {
+  for (const [rawGroup, roles] of Object.entries(roleMap)) {
+    const problem = keyProblem(roleMapStyle, rawGroup)
+    if (problem) throw new OidcConfigError(`Role-map key ${rawGroup} ${problem}.`)
+    const group = byEmail ? rawGroup.toLowerCase() : rawGroup
     const list = Array.isArray(roles) ? roles : [roles]
     const unknown = list.filter((role) => !KNOWN_ROLES.has(role))
     if (!list.length || unknown.length) throw new OidcConfigError(`Group ${group} maps to a role the platform does not have${unknown.length ? `: ${unknown.join(', ')}` : ''}.`)
@@ -106,7 +124,18 @@ export const createOidcAuthenticator = ({
     refreshing = refresh().catch(() => {}).finally(() => { refreshing = null })
   }
 
+  /**
+   * Google Workspace tokens carry no groups. An email address counts only when the provider says it is verified, and
+   * the hosted domain only when the verified address is in it, so an unverified address grants nothing.
+   */
+  const identitiesOf = (claims) => {
+    if (claims.email_verified !== true || typeof claims.email !== 'string' || !EMAIL.test(claims.email)) return []
+    const email = claims.email.toLowerCase()
+    const hd = typeof claims.hd === 'string' ? claims.hd.toLowerCase() : ''
+    return [email, ...(hd && email.endsWith(`@${hd}`) ? [`domain:${hd}`] : [])]
+  }
   const groupsOf = (claims) => {
+    if (byEmail) return identitiesOf(claims)
     const raw = claims[roleClaim]
     const list = Array.isArray(raw) ? raw : typeof raw === 'string' ? [raw] : []
     return list.filter((item) => typeof item === 'string').slice(0, 200)

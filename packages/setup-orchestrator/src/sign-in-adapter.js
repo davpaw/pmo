@@ -7,10 +7,14 @@
  * The provider's issuer, audience, key address and group-to-role map are the identity connection recorded
  * during onboarding (the identity.idp step); this adapter adds what browser sign-in needs on top of them.
  */
+import { IDP_PROFILES, idpProfile } from './idp-profiles.js'
 import { checkCredentialReference, revocationFindings, revocationPrompts, rotationSummary } from './credential-references.js'
 
 /** Each environment key of browser sign-in and the prompt that sets it. */
 export const SIGN_IN_ENV_PROMPTS = Object.freeze({
+  PLATFORM_OIDC_PROVIDER_PROFILE: 'sign_in_provider_profile',
+  PLATFORM_OIDC_ISSUER: 'sign_in_issuer',
+  PLATFORM_OIDC_ROLE_CLAIM: 'sign_in_role_claim',
   PLATFORM_OIDC_CLIENT_ID: 'sign_in_client_id',
   PLATFORM_OIDC_REDIRECT_URI: 'sign_in_redirect_uri',
   PLATFORM_OIDC_CLIENT_SECRET: 'sign_in_client_secret_reference',
@@ -32,6 +36,9 @@ export const SIGN_IN_ROTATION = Object.freeze({
   PLATFORM_OIDC_CLIENT_SECRET: 'Create the new secret at the identity provider, record its reference here, redeploy, then revoke the old secret at the provider.',
   PLATFORM_SESSION_SECRET: 'Record a new reference and redeploy. Everyone is signed out once, and the old secret stops being used at once.',
 })
+
+const ROLE_CLAIM = /^[A-Za-z0-9][A-Za-z0-9_:./-]{0,99}$/
+const hasRoleClaim = (profile) => Boolean(profile?.roleClaim)
 
 const isRedirectUri = (value) => {
   try {
@@ -57,7 +64,17 @@ export const signInSetupAdapter = {
     const ask = (key, label, placeholder) => (answers[SIGN_IN_ENV_PROMPTS[key]]
       ? []
       : [{ id: SIGN_IN_ENV_PROMPTS[key], label, kind: 'text', required: true, placeholder }])
+    const profile = idpProfile(answers[SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_PROVIDER_PROFILE])
     return [
+      ...(answers[SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_PROVIDER_PROFILE] ? [] : [{
+        id: SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_PROVIDER_PROFILE,
+        label: 'Which identity provider does the college sign in with?',
+        kind: 'choice',
+        required: true,
+        options: IDP_PROFILES.map((item) => ({ value: item.id, label: item.title })),
+      }]),
+      ...(profile ? ask('PLATFORM_OIDC_ISSUER', `What is the ${profile.title} issuer address?`, profile.issuerExample) : []),
+      ...(hasRoleClaim(profile) ? ask('PLATFORM_OIDC_ROLE_CLAIM', 'Which claim in the token carries the person\u2019s groups?', profile.roleClaim) : []),
       ...ask('PLATFORM_OIDC_CLIENT_ID', 'What client id did the identity provider register for this platform?', 'highered-web'),
       ...ask('PLATFORM_OIDC_REDIRECT_URI', 'Which address does the provider return people to? (it must be registered at the provider)', `https://platform.example.edu${SIGN_IN_CALLBACK_PATH}`),
       ...(answers[SIGN_IN_CLIENT_SECRET_ISSUED_PROMPT] ? [] : [{
@@ -77,7 +94,12 @@ export const signInSetupAdapter = {
   buildConfig(run) {
     const answers = run.answers || {}
     const hasClientSecret = answers[SIGN_IN_CLIENT_SECRET_ISSUED_PROMPT] === 'yes'
+    const profile = idpProfile(answers[SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_PROVIDER_PROFILE])
     return {
+      providerProfile: answers[SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_PROVIDER_PROFILE] || '',
+      issuer: String(answers[SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_ISSUER] || '').trim(),
+      roleClaim: hasRoleClaim(profile) ? String(answers[SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_ROLE_CLAIM] || '').trim() : '',
+      roleMapStyle: profile?.roleMapStyle || '',
       clientId: answers[SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_CLIENT_ID] || '',
       redirectUri: answers[SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_REDIRECT_URI] || '',
       hasClientSecret,
@@ -93,6 +115,10 @@ export const signInSetupAdapter = {
     return {
       resources: {
         connectionState: 'configured_not_activated',
+        providerProfile: config.providerProfile,
+        issuer: config.issuer,
+        roleClaim: config.roleClaim || null,
+        roleMapStyle: config.roleMapStyle,
         clientId: config.clientId,
         redirectUri: config.redirectUri,
         credentialReferences: {
@@ -101,7 +127,7 @@ export const signInSetupAdapter = {
         },
         rotation: rotationSummary(run, used),
         rotationGuide: Object.fromEntries(used.map(({ envKey }) => [envKey, SIGN_IN_ROTATION[envKey]])),
-        envKeys: Object.keys(SIGN_IN_ENV_PROMPTS).filter((key) => key !== 'PLATFORM_OIDC_CLIENT_SECRET' || config.hasClientSecret),
+        envKeys: Object.keys(SIGN_IN_ENV_PROMPTS).filter((key) => (key !== 'PLATFORM_OIDC_CLIENT_SECRET' || config.hasClientSecret) && (key !== 'PLATFORM_OIDC_ROLE_CLAIM' || config.roleClaim)),
         localOnlyEnvKeys: [...SIGN_IN_LOCAL_ONLY_ENV_KEYS],
       },
     }
@@ -109,6 +135,13 @@ export const signInSetupAdapter = {
   validate(run) {
     const config = run.moduleConfig?.['sign-in'] || this.buildConfig(run)
     const findings = []
+    const profile = idpProfile(config.providerProfile)
+    if (!profile) findings.push('Choose one of the supported identity providers')
+    else {
+      if (!profile.issuerPattern.test(config.issuer || '')) findings.push(`Issuer is not a ${profile.title} issuer address (for example ${profile.issuerExample})`)
+      if (hasRoleClaim(profile) && !ROLE_CLAIM.test(config.roleClaim || '')) findings.push('Role claim is required and may use letters, digits and : . / _ - only')
+      if (config.roleMapStyle !== profile.roleMapStyle) findings.push(`Role-map style for ${profile.title} must be ${profile.roleMapStyle}`)
+    }
     if (!/^[\x21-\x7e]{1,200}$/.test(config.clientId || '')) findings.push('Client id is required and cannot contain spaces')
     if (!isRedirectUri(config.redirectUri)) findings.push(`Return address must be an https address ending ${SIGN_IN_CALLBACK_PATH}, with no credentials, query or fragment`)
     if (config.hasClientSecret && checkCredentialReference(config.clientSecretReference)) findings.push('Client secret must be a vault reference')

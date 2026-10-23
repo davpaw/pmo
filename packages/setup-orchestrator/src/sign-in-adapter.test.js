@@ -9,6 +9,9 @@ import { answerSetupPrompt, assessSetupReadiness, createSetupRun, installSetupMo
 
 const AT = '2026-10-21T10:00:00Z'
 const ANSWERS = {
+  sign_in_provider_profile: 'okta',
+  sign_in_issuer: 'https://northstar.okta.com/oauth2/default',
+  sign_in_role_claim: 'groups',
   sign_in_client_id: 'highered-web',
   sign_in_redirect_uri: `https://platform.northstar.edu${SIGN_IN_CALLBACK_PATH}`,
   sign_in_client_secret_issued: 'yes',
@@ -23,19 +26,19 @@ const answer = (run, promptId, value) => {
 }
 const answered = (answers = ANSWERS) => Object.entries(answers).reduce((run, [promptId, value]) => answer(run, promptId, value), fresh())
 
-test('setup asks for the client, the return address, whether there is a client secret, and the session secret, in that order', () => {
+test('setup asks for the provider, its issuer and role claim, the client, the return address, whether there is a client secret, and the session secret, in that order', () => {
   let run = fresh()
   const asked = []
   for (let prompt = getNextSetupPrompt(run, [signInSetupAdapter]); prompt; prompt = getNextSetupPrompt(run, [signInSetupAdapter])) {
     asked.push(prompt.id)
     run = answer(run, prompt.id, ANSWERS[prompt.id])
   }
-  assert.deepEqual(asked, ['sign_in_client_id', 'sign_in_redirect_uri', 'sign_in_client_secret_issued', 'sign_in_client_secret_reference', 'sign_in_session_secret_reference'])
+  assert.deepEqual(asked, ['sign_in_provider_profile', 'sign_in_issuer', 'sign_in_role_claim', 'sign_in_client_id', 'sign_in_redirect_uri', 'sign_in_client_secret_issued', 'sign_in_client_secret_reference', 'sign_in_session_secret_reference'])
 })
 
 test('a public client is never asked for a client secret', () => {
   let run = fresh()
-  for (const id of ['sign_in_client_id', 'sign_in_redirect_uri']) run = answer(run, id, ANSWERS[id])
+  for (const id of ['sign_in_provider_profile', 'sign_in_issuer', 'sign_in_role_claim', 'sign_in_client_id', 'sign_in_redirect_uri']) run = answer(run, id, ANSWERS[id])
   run = answer(run, 'sign_in_client_secret_issued', 'no')
   assert.deepEqual(signInSetupAdapter.getPrompts(run).map((prompt) => prompt.id), ['sign_in_session_secret_reference'])
   run = answer(run, 'sign_in_session_secret_reference', ANSWERS.sign_in_session_secret_reference)
@@ -43,7 +46,7 @@ test('a public client is never asked for a client secret', () => {
   assert.deepEqual(signInSetupAdapter.validate(run), [])
   const { resources } = signInSetupAdapter.install(run)
   assert.deepEqual(Object.keys(resources.credentialReferences), ['PLATFORM_SESSION_SECRET'])
-  assert.deepEqual(resources.envKeys, ['PLATFORM_OIDC_CLIENT_ID', 'PLATFORM_OIDC_REDIRECT_URI', 'PLATFORM_SESSION_SECRET'])
+  assert.deepEqual(resources.envKeys, ['PLATFORM_OIDC_PROVIDER_PROFILE', 'PLATFORM_OIDC_ISSUER', 'PLATFORM_OIDC_ROLE_CLAIM', 'PLATFORM_OIDC_CLIENT_ID', 'PLATFORM_OIDC_REDIRECT_URI', 'PLATFORM_SESSION_SECRET'])
 })
 
 test('installing records references and a rotation note for each credential, and names every setting', () => {
@@ -101,4 +104,62 @@ test('detection reports key names only, and warns when the local stand-in provid
   const stub = signInSetupAdapter.detect({ env: { [SIGN_IN_LOCAL_ONLY_ENV_KEYS[0]]: 'true' } })
   assert.equal(stub.detections.signInStubOn, true)
   assert.match(stub.suggestions[0], /developer machine only/)
+})
+
+const configured = (answers) => {
+  const run = answered(answers)
+  return setModuleConfiguration(run, { moduleId: 'sign-in', config: signInSetupAdapter.buildConfig(run), at: AT }).run
+}
+
+test('every supported provider is offered, and the installation record keeps the choice, issuer, claim and role-map style', () => {
+  const prompt = signInSetupAdapter.getPrompts(fresh())[0]
+  assert.deepEqual(prompt.options.map((option) => option.value), ['entra-id', 'adfs', 'okta', 'google-workspace', 'keycloak', 'oidc'])
+  const { resources } = signInSetupAdapter.install(configured())
+  assert.equal(resources.providerProfile, 'okta')
+  assert.equal(resources.issuer, ANSWERS.sign_in_issuer)
+  assert.equal(resources.roleClaim, 'groups')
+  assert.equal(resources.roleMapStyle, 'group-name')
+})
+
+test('each profile accepts its own issuer and refuses another provider’s', () => {
+  const ISSUERS = {
+    'entra-id': 'https://login.microsoftonline.com/0f2a9c1e-3b4d-4e5f-8a6b-7c8d9e0f1a2b/v2.0',
+    adfs: 'https://adfs.northstar.edu/adfs',
+    okta: 'https://northstar.okta.com/oauth2/default',
+    'google-workspace': 'https://accounts.google.com',
+    keycloak: 'https://sso.northstar.edu/realms/northstar',
+    oidc: 'https://idp.northstar.edu',
+  }
+  for (const [profile, issuer] of Object.entries(ISSUERS)) {
+    const own = configured({ ...ANSWERS, sign_in_provider_profile: profile, sign_in_issuer: issuer })
+    assert.deepEqual(signInSetupAdapter.validate(own), [], profile)
+    for (const [other, foreign] of profile === 'oidc' ? [] : Object.entries(ISSUERS)) {
+      if (other === 'oidc' || other === profile) continue
+      assert.match(signInSetupAdapter.validate(configured({ ...ANSWERS, sign_in_provider_profile: profile, sign_in_issuer: foreign })).join(' '), /issuer address/, `${profile} with ${other}`)
+    }
+  }
+  assert.match(signInSetupAdapter.validate(configured({ ...ANSWERS, sign_in_issuer: 'http://northstar.okta.com' })).join(' '), /issuer address/)
+})
+
+test('an unknown profile is refused and nothing is installed', () => {
+  const run = configured({ ...ANSWERS, sign_in_provider_profile: 'netscape' })
+  assert.match(signInSetupAdapter.validate(run).join(' '), /supported identity providers/)
+  assert.ok(signInSetupAdapter.install(run).errors.length)
+})
+
+test('Google Workspace has no role claim to ask for, and keys its role map by verified email or domain', () => {
+  const answers = { ...ANSWERS, sign_in_provider_profile: 'google-workspace', sign_in_issuer: 'https://accounts.google.com' }
+  delete answers.sign_in_role_claim
+  const run = answered(answers)
+  assert.ok(!signInSetupAdapter.getPrompts(run).some((prompt) => prompt.id === 'sign_in_role_claim'))
+  const configuredRun = configured(answers)
+  assert.deepEqual(signInSetupAdapter.validate(configuredRun), [])
+  const { resources } = signInSetupAdapter.install(configuredRun)
+  assert.equal(resources.roleMapStyle, 'email-or-domain')
+  assert.equal(resources.roleClaim, null)
+  assert.ok(!resources.envKeys.includes('PLATFORM_OIDC_ROLE_CLAIM'))
+})
+
+test('a role claim that is not a claim name is refused', () => {
+  assert.match(signInSetupAdapter.validate(configured({ ...ANSWERS, sign_in_role_claim: 'groups; drop' })).join(' '), /Role claim/)
 })
