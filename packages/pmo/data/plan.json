@@ -394,6 +394,102 @@
               "env": { "keys": ["HIGHERED_DATABASE_URL"], "required": ["HIGHERED_DATABASE_URL"], "services": ["platform-server"] },
               "acceptance": ["With HIGHERED_DATABASE_URL unset the server starts on the file store as before", "With it set the server uses Postgres and refuses to start on an unmigrated database", "The setup orchestrator lists the connection and records a reference, not the value", "The storage tests pass against a real Postgres"],
               "onboarding": "config"
+            },
+            {
+              "id": "3.2.7", "title": "Read handler for people.profile", "summary": "Review an authorized profile: add the read handler for highered.people.profile in packages/people and wire it in scripts/serve-platform.mjs. Split from 3.2.3, which may not edit domain packages.",
+              "status": "roadmap", "kind": "build", "modules": ["people"], "dependsOn": ["3.2.1"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Only the caller or a person they are authorized for; roles and assignments, no restricted fields. Reads only; no state changes." },
+              "value": { "score": 3, "why": "Removes a 501 so the pilots and agents can call this unit; part of 3.2.3's goal that no read unit is unimplemented." },
+              "tags": ["gw-mcp", "backend"],
+              "questions": [{ "id": "data-source", "ask": "Where does the handler read from if the demonstration dataset has no table for it?", "why": "Inventing rows would make the unit look served with made-up facts.", "blocking": false, "default": "Read the existing demonstration dataset; where it has no table, answer found:false with a clear message and record the data gap in the module design rather than inventing rows." }],
+              "acceptance": ["highered.people.profile no longer returns 501 in the platform API", "Each handler has a test against seeded data, including a caller who must be refused or see less", "The handler reads only and never changes state", "The unit is listed as served by the platform's work-unit report"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.2.8", "title": "Read handler for records.attendance", "summary": "View authorized attendance history: add the read handler for highered.records.attendance in packages/student-records and wire it in scripts/serve-platform.mjs. Split from 3.2.3, which may not edit domain packages.",
+              "status": "roadmap", "kind": "build", "modules": ["student-records"], "dependsOn": ["3.2.1"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "A student sees their own history; staff need an educational interest. Attendance has no data today (module-design gap), so this may answer found:false. Reads only; no state changes." },
+              "value": { "score": 3, "why": "Removes a 501 so the pilots and agents can call this unit; part of 3.2.3's goal that no read unit is unimplemented." },
+              "tags": ["gw-mcp", "backend"],
+              "questions": [{ "id": "data-source", "ask": "Where does the handler read from if the demonstration dataset has no table for it?", "why": "Inventing rows would make the unit look served with made-up facts.", "blocking": false, "default": "Read the existing demonstration dataset; where it has no table, answer found:false with a clear message and record the data gap in the module design rather than inventing rows." }],
+              "acceptance": ["highered.records.attendance no longer returns 501 in the platform API", "Each handler has a test against seeded data, including a caller who must be refused or see less", "The handler reads only and never changes state", "The unit is listed as served by the platform's work-unit report"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.2.9", "title": "Read handler for finances.refund and finances.tax-document", "summary": "Check refund status and retrieve a tax document: add the read handlers for highered.finances.refund, highered.finances.tax-document in packages/finance-operations and wire them in scripts/serve-platform.mjs. Split from 3.2.3, which may not edit domain packages.",
+              "status": "roadmap", "kind": "build", "modules": ["finance-operations"], "dependsOn": ["3.2.1"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Money facts: a student sees only their own, and a tax document is not returned in the clear to another role. Reads only; no state changes." },
+              "value": { "score": 3, "why": "Removes a 501 so the pilots and agents can call this unit; part of 3.2.3's goal that no read unit is unimplemented." },
+              "tags": ["gw-mcp", "backend"],
+              "questions": [{ "id": "data-source", "ask": "Where does the handler read from if the demonstration dataset has no table for it?", "why": "Inventing rows would make the unit look served with made-up facts.", "blocking": false, "default": "Read the existing demonstration dataset; where it has no table, answer found:false with a clear message and record the data gap in the module design rather than inventing rows." }],
+              "acceptance": ["highered.finances.refund and highered.finances.tax-document no longer return 501 in the platform API", "Each handler has a test against seeded data, including a caller who must be refused or see less", "The handler reads only and never changes state", "The unit is listed as served by the platform's work-unit report"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.2.10", "title": "Read handler for student-health.appointment", "summary": "Review health appointments: add the read handler for highered.student-health.appointment in packages/student-health and wire it in scripts/serve-platform.mjs. Split from 3.2.3, which may not edit domain packages.",
+              "status": "roadmap", "kind": "build", "modules": ["student-health"], "dependsOn": ["3.2.1"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Health data: health staff or the student only; no appointment reason in the response. Reads only; no state changes." },
+              "value": { "score": 3, "why": "Removes a 501 so the pilots and agents can call this unit; part of 3.2.3's goal that no read unit is unimplemented." },
+              "tags": ["gw-mcp", "backend"],
+              "questions": [{ "id": "data-source", "ask": "Where does the handler read from if the demonstration dataset has no table for it?", "why": "Inventing rows would make the unit look served with made-up facts.", "blocking": false, "default": "Read the existing demonstration dataset; where it has no table, answer found:false with a clear message and record the data gap in the module design rather than inventing rows." }],
+              "acceptance": ["highered.student-health.appointment no longer returns 501 in the platform API", "Each handler has a test against seeded data, including a caller who must be refused or see less", "The handler reads only and never changes state", "The unit is listed as served by the platform's work-unit report"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.2.11", "title": "Read handler for housing.resident-assistant and housing.package-status", "summary": "Resident assistant and package status: add the read handlers for highered.housing.resident-assistant, highered.housing.package-status in packages/dorms and wire them in scripts/serve-platform.mjs. Split from 3.2.3, which may not edit domain packages.",
+              "status": "roadmap", "kind": "build", "modules": ["dorms"], "dependsOn": ["3.2.1"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "A resident sees their own package status; an assistant sees only their own floor or building. Reads only; no state changes." },
+              "value": { "score": 3, "why": "Removes a 501 so the pilots and agents can call this unit; part of 3.2.3's goal that no read unit is unimplemented." },
+              "tags": ["gw-mcp", "backend"],
+              "questions": [{ "id": "data-source", "ask": "Where does the handler read from if the demonstration dataset has no table for it?", "why": "Inventing rows would make the unit look served with made-up facts.", "blocking": false, "default": "Read the existing demonstration dataset; where it has no table, answer found:false with a clear message and record the data gap in the module design rather than inventing rows." }],
+              "acceptance": ["highered.housing.resident-assistant and highered.housing.package-status no longer return 501 in the platform API", "Each handler has a test against seeded data, including a caller who must be refused or see less", "The handler reads only and never changes state", "The unit is listed as served by the platform's work-unit report"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.2.12", "title": "Read handler for dining.menu", "summary": "Dining menu: add the read handler for highered.dining.menu in packages/food-plans and wire it in scripts/serve-platform.mjs. Split from 3.2.3, which may not edit domain packages.",
+              "status": "roadmap", "kind": "build", "modules": ["food-plans"], "dependsOn": ["3.2.1"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Public facts; no person data. Reads only; no state changes." },
+              "value": { "score": 3, "why": "Removes a 501 so the pilots and agents can call this unit; part of 3.2.3's goal that no read unit is unimplemented." },
+              "tags": ["gw-mcp", "backend"],
+              "questions": [{ "id": "data-source", "ask": "Where does the handler read from if the demonstration dataset has no table for it?", "why": "Inventing rows would make the unit look served with made-up facts.", "blocking": false, "default": "Read the existing demonstration dataset; where it has no table, answer found:false with a clear message and record the data gap in the module design rather than inventing rows." }],
+              "acceptance": ["highered.dining.menu no longer returns 501 in the platform API", "Each handler has a test against seeded data, including a caller who must be refused or see less", "The handler reads only and never changes state", "The unit is listed as served by the platform's work-unit report"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.2.13", "title": "Read handler for operations.space-availability and operations.facility-status", "summary": "Space availability and facility status: add the read handlers for highered.operations.space-availability, highered.operations.facility-status in packages/business-operations and wire them in scripts/serve-platform.mjs. Split from 3.2.3, which may not edit domain packages.",
+              "status": "roadmap", "kind": "build", "modules": ["business-operations"], "dependsOn": ["3.2.1"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Operational facts; no person data. Reads only; no state changes." },
+              "value": { "score": 3, "why": "Removes a 501 so the pilots and agents can call this unit; part of 3.2.3's goal that no read unit is unimplemented." },
+              "tags": ["gw-mcp", "backend"],
+              "questions": [{ "id": "data-source", "ask": "Where does the handler read from if the demonstration dataset has no table for it?", "why": "Inventing rows would make the unit look served with made-up facts.", "blocking": false, "default": "Read the existing demonstration dataset; where it has no table, answer found:false with a clear message and record the data gap in the module design rather than inventing rows." }],
+              "acceptance": ["highered.operations.space-availability and highered.operations.facility-status no longer return 501 in the platform API", "Each handler has a test against seeded data, including a caller who must be refused or see less", "The handler reads only and never changes state", "The unit is listed as served by the platform's work-unit report"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.2.14", "title": "Read handler for campus-life.club-directory", "summary": "Club directory: add the read handler for highered.campus-life.club-directory in packages/campus-life and wire it in scripts/serve-platform.mjs. Split from 3.2.3, which may not edit domain packages.",
+              "status": "roadmap", "kind": "build", "modules": ["campus-life"], "dependsOn": ["3.2.1"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Public facts; officers’ contact details only where the club published them. Reads only; no state changes." },
+              "value": { "score": 3, "why": "Removes a 501 so the pilots and agents can call this unit; part of 3.2.3's goal that no read unit is unimplemented." },
+              "tags": ["gw-mcp", "backend"],
+              "questions": [{ "id": "data-source", "ask": "Where does the handler read from if the demonstration dataset has no table for it?", "why": "Inventing rows would make the unit look served with made-up facts.", "blocking": false, "default": "Read the existing demonstration dataset; where it has no table, answer found:false with a clear message and record the data gap in the module design rather than inventing rows." }],
+              "acceptance": ["highered.campus-life.club-directory no longer returns 501 in the platform API", "Each handler has a test against seeded data, including a caller who must be refused or see less", "The handler reads only and never changes state", "The unit is listed as served by the platform's work-unit report"],
+              "onboarding": "none"
             }
           ]
         },
