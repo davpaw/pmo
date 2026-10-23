@@ -56,6 +56,21 @@ export const createPeopleDirectory = (service = createPeopleService()) => {
     directory: ({ role } = {}) => roleAssignments
       .filter((item) => item.status === 'active' && (!role || item.role === role))
       .map((item) => ({ role: item.role, scope: item.scope, name: nameOf(staff.find((member) => member.id === item.staffId)) })),
+    /**
+     * One person's own profile: name, school, primary role and the roles they hold with their scope and state. The
+     * email is for the person themselves; anyone else (an authorized reader) gets the profile without it.
+     */
+    profile: (staffId, { own = false } = {}) => {
+      const member = staff.find((item) => item.id === staffId)
+      if (!member) return null
+      const assignments = roleAssignments.filter((item) => item.staffId === staffId)
+        .map((item) => ({ role: item.role, scope: item.scope, status: item.status, grantedAt: item.grantedAt, expiresAt: item.expiresAt }))
+      return {
+        id: member.id, name: nameOf(member), role: member.role, school: member.school,
+        ...(own ? { email: member.email } : {}),
+        assignments, pendingApproval: assignments.filter((item) => item.status === 'pending-approval').length,
+      }
+    },
     /** Counts for the access owner. */
     reviewSummary: (rules = DEFAULT_SEPARATION_RULES) => ({
       assignments: roleAssignments.length,
@@ -69,10 +84,17 @@ export const createPeopleDirectory = (service = createPeopleService()) => {
   })
 }
 
-/** The directory is for staff; students do not reach this workspace. */
+/**
+ * The directory is for staff; students do not reach this workspace. A profile is read about the person the request is
+ * for: their own, or one the platform has authorized the caller to read. It never changes anything.
+ */
 export const createPeopleReadHandlers = (directory = createPeopleDirectory()) => Object.freeze({
   'highered.people.directory': {
     roles: ['institution-admin', 'department-admin'],
     run: ({ query }) => ({ entries: directory.directory({ role: typeof query?.role === 'string' ? query.role.slice(0, 60) : undefined }).slice(0, 50) }),
+  },
+  'highered.people.profile': ({ actor, subject }) => {
+    const profile = directory.profile(String(subject ?? ''), { own: Boolean(actor?.id) && actor.id === subject })
+    return profile ? { found: true, ...profile } : { found: false, message: 'No employee profile is on file for this person.' }
   },
 })
