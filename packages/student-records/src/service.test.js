@@ -44,3 +44,53 @@ test('the transcript handler answers for the subject only and says when there is
   assert.equal(mine.found, true)
   assert.ok(mine.requests.every((item) => !('studentId' in item)))
 })
+
+const withAttendance = (rows) => createRecordsReadHandlers(createRecordsService({ ...dataset, tables: { ...dataset.tables, attendance: rows } }))['highered.records.attendance']
+const ROWS = (id) => [
+  { studentId: id, sectionId: 'BIO101-1', date: '2026-09-01', status: 'present' },
+  { studentId: id, sectionId: 'BIO101-1', date: '2026-09-03', status: 'absent' },
+  { studentId: id, sectionId: 'BIO101-1', date: '2026-09-08', status: 'late' },
+  { studentId: id, sectionId: 'ENG102-2', date: '2026-09-02', status: 'excused' },
+  { studentId: 'someone-else', sectionId: 'BIO101-1', date: '2026-09-03', status: 'absent' },
+]
+
+test('with no attendance data the handler says so and invents nothing', () => {
+  const handlers = createRecordsReadHandlers(service)
+  const answer = handlers['highered.records.attendance']({ subject: studentId })
+  assert.equal(answer.found, false)
+  assert.match(answer.message, /not recorded/)
+  assert.deepEqual(Object.keys(answer).sort(), ['found', 'message'])
+  assert.equal(handlers['highered.records.attendance']({ subject: 'nobody' }).found, false)
+})
+
+test('with attendance rows it answers for the subject only, by section, and can narrow to one section', () => {
+  const run = withAttendance(ROWS(studentId))
+  const all = run({ subject: studentId })
+  assert.equal(all.found, true)
+  assert.deepEqual(all.sections, [
+    { sectionId: 'BIO101-1', sessions: 3, present: 1, absent: 1, late: 1, excused: 0 },
+    { sectionId: 'ENG102-2', sessions: 1, present: 0, absent: 0, late: 0, excused: 1 },
+  ])
+  assert.equal(all.recent[0].date, '2026-09-08')
+  assert.ok(all.recent.every((row) => !('studentId' in row)), 'rows carry no student id')
+  const one = run({ subject: studentId, query: { section: 'ENG102-2' } })
+  assert.deepEqual(one.sections.map((item) => item.sectionId), ['ENG102-2'])
+  assert.deepEqual(one.recent.map((row) => row.sectionId), ['ENG102-2'])
+  assert.equal(run({ subject: studentId, query: { section: 'NOPE' } }).found, false)
+})
+
+test('another student’s rows are never in the answer, and a student with none gets found:false', () => {
+  const run = withAttendance(ROWS(studentId))
+  assert.equal(JSON.stringify(run({ subject: studentId })).includes('someone-else'), false)
+  const other = dataset.tables.students.find((row) => row.id !== studentId)
+  assert.equal(run({ subject: other.id }).found, false)
+})
+
+test('reading attendance changes nothing', () => {
+  const rows = ROWS(studentId)
+  const before = JSON.stringify(rows)
+  const answer = withAttendance(rows)({ subject: studentId })
+  answer.sections.push({ sectionId: 'forged' })
+  answer.recent.length = 0
+  assert.equal(JSON.stringify(rows), before)
+})
