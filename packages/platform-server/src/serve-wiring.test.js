@@ -54,6 +54,14 @@ test('the operations reads are wired in the server script and answer from the de
   assert.equal((await facility.json()).data.found, false, 'the demonstration data has no building status')
 })
 
+test('the club directory is wired in the server script and answers instead of 501', async (t) => {
+  const server = await startServer()
+  t.after(server.stop)
+  const response = await server.get('/v1/campus-life/club-directory', { q: 'robotics' })
+  assert.equal(response.status, 200)
+  assert.equal((await response.json()).data.found, false, 'the demonstration data has no club directory')
+})
+
 test('every read unit the server serves answers through the API; only the ones still planned return 501', async (t) => {
   const server = await startServer()
   t.after(server.stop)
@@ -66,6 +74,6 @@ test('every read unit the server serves answers through the API; only the ones s
     if (response.status === 501) planned.push(unit.id)
   }
   // The units named here are the ones with no handler yet; the list only ever shrinks.
-  const STILL_PLANNED = new Set(['highered.campus-life.club-directory', 'highered.compliance.policy', 'highered.compliance.obligation'])
+  const STILL_PLANNED = new Set(['highered.compliance.policy', 'highered.compliance.obligation'])
   assert.deepEqual(planned.filter((id) => !STILL_PLANNED.has(id)), [], 'a read unit that should be served returned 501')
 })
