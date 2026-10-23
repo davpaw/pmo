@@ -150,18 +150,19 @@
               "value": { "score": 3, "why": "Without callers the recorded baseline never appears and the headline number stays an estimate." },
               "tags": ["metrics"],
               "tasks": ["Find where each surface opens a module workspace and name the task it serves", "Call recordModuleWorkspaceOpened there, swallowing a failed write", "Test that opening a workspace writes the event"],
-              "acceptance": ["Opening a module workspace from each surface writes an experience.module_workspace_opened event", "The screens-avoided summary reports recorded or mixed once a workspace has been opened", "A failed event write does not stop the workspace opening"]
+              "acceptance": ["Opening a module workspace from each surface writes an experience.module_workspace_opened event", "The screens-avoided summary reports recorded or mixed once a workspace has been opened", "A failed event write does not stop the workspace opening"],
+              "onboarding": "none"
             },
             {
               "id": "2.2.4", "title": "Approver inbox state on the server", "summary": "Inbox and desk state live in one browser's localStorage. Persist approver queue state through the platform server so two people see the same inbox.",
-              "status": "roadmap", "modules": ["intent-experience", "platform-server"],
-              "dependsOn": ["3.2.2"],
+              "status": "roadmap", "modules": ["intent-experience", "platform-server"], "dependsOn": ["3.2.2"],
               "scope": { "crossModuleReason": "The desk adapter and the server routes it calls change together." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Concurrent approvers need conflict handling; reuse the baseVersion pattern from state sync." },
               "value": { "score": 4, "why": "Required for any real approver; today the inbox cannot be shared." },
               "tags": ["backend"],
-              "acceptance": ["Two sessions see the same queue", "A concurrent decision returns a conflict, not a silent overwrite", "Local-only mode still works when no platform URL is set"]
+              "acceptance": ["Two sessions see the same queue", "A concurrent decision returns a conflict, not a silent overwrite", "Local-only mode still works when no platform URL is set"],
+              "onboarding": "none"
             },
             {
               "id": "2.2.5", "title": "Real step-up authentication for SMS and voice decisions", "summary": "Step-up is a stub and the sender identity is a weak factor. Verify a one-time code through an SMS or voice provider before a decision executes.",
@@ -252,7 +253,8 @@
               "risk": { "level": "low", "notes": "No code." },
               "value": { "score": 4, "why": "Scopes 2.5.2 and 2.5.3." },
               "questions": [{ "id": "demo-format", "ask": "Will the demo be live-driven, self-guided or recorded?", "why": "Self-guided needs a stepper and fail-safe resets.", "blocking": true }],
-              "acceptance": ["The decision and date are recorded in docs/MVP-DEMO-PLAN.md section 6"]
+              "acceptance": ["The decision and date are recorded in docs/MVP-DEMO-PLAN.md section 6"],
+              "onboarding": "none"
             },
             {
               "id": "2.5.2", "title": "Guided stepper that walks the narrative script", "summary": "A visible you-are-here stepper over the narrative beats, with next and back.",
@@ -261,7 +263,8 @@
               "risk": { "level": "low", "notes": "Presentation layer only." },
               "value": { "score": 4, "why": "Makes the narrative repeatable by anyone." },
               "tags": ["ui"],
-              "acceptance": ["Stepper lists every beat of narrative B", "Each beat jumps to the right surface and persona", "Smoke test covers the stepper"]
+              "acceptance": ["Stepper lists every beat of narrative B", "Each beat jumps to the right surface and persona", "Smoke test covers the stepper"],
+              "onboarding": "none"
             },
             {
               "id": "2.5.3", "title": "Fix stale Planned labels on the root app", "summary": "The root app still labels Student Portal and Institution Portal as Planned though both exist.",
@@ -278,7 +281,8 @@
               "risk": { "level": "low", "notes": "Must never alter real state outside resetDemo." },
               "value": { "score": 3, "why": "Cuts rehearsal time and recovers from a wrong click." },
               "tags": ["ui"],
-              "acceptance": ["Scenario and persona jumps work from any surface", "Speaker notes are hidden from the audience view", "Reset uses resetDemo and clears nothing else"]
+              "acceptance": ["Scenario and persona jumps work from any surface", "Speaker notes are hidden from the audience view", "Reset uses resetDemo and clears nothing else"],
+              "onboarding": "none"
             }
           ]
         }
@@ -368,20 +372,22 @@
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Rehearse on a copy; migration is not reversible in place." },
               "value": { "score": 3, "why": "Lets existing pilot data move rather than be re-entered." },
-              "acceptance": ["Migration is idempotent and dry-run capable", "Hash chain verifies before and after", "Row counts match per store"]
+              "acceptance": ["Migration is idempotent and dry-run capable", "Hash chain verifies before and after", "Row counts match per store"],
+              "onboarding": "none"
             },
             {
               "id": "3.2.6", "title": "Wire the Postgres store into the server, setup and dependencies", "summary": "Step 3.2.4 built the Postgres store and the selector but nothing uses it yet. Add pg, choose the store from HIGHERED_DATABASE_URL at server start, apply migrations from a script, and cover the new configuration in the setup orchestrator.",
-              "status": "roadmap", "modules": ["platform-server", "setup-orchestrator"], "dependsOn": ["3.2.4"],
+              "status": "roadmap", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["3.2.4"],
               "scope": { "extra": ["scripts/serve-platform.mjs", ".env.example", "package.json", "package-lock.json"], "crossModuleReason": "The setup orchestrator must record the database connection (a secret reference, never the value, with how it is rotated) in the same change that makes the server read it (G-031)." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Adds the first runtime database dependency; the local file store must stay the default without the URL." },
               "value": { "score": 5, "why": "Without it the Postgres store exists but no deployment can use it; also lets the store be exercised against a real Postgres." },
               "tags": ["backend", "setup"],
-              "env": { "keys": ["HIGHERED_DATABASE_URL"], "required": ["HIGHERED_DATABASE_URL"], "services": ["platform-server"] },
               "questions": [{ "id": "real-postgres", "ask": "Which Postgres will the same tests run against?", "why": "3.2.4 was verified on a stand-in that runs the same SQL, not on Postgres.", "default": "A local or disposable Postgres supplied by the developer.", "blocking": false }],
               "tasks": ["Add pg as a dependency of platform-server", "Use createPlatformStorageFromEnvironment in scripts/serve-platform.mjs and stop the server when the store reports a failure", "Add a migration script that calls migratePostgres", "Add HIGHERED_DATABASE_URL to .env.example and to the setup orchestrator with how the credential is rotated", "Run the storage suite against a real Postgres when a URL is supplied"],
-              "acceptance": ["With HIGHERED_DATABASE_URL unset the server starts on the file store as before", "With it set the server uses Postgres and refuses to start on an unmigrated database", "The setup orchestrator lists the connection and records a reference, not the value", "The storage tests pass against a real Postgres"]
+              "env": { "keys": ["HIGHERED_DATABASE_URL"], "required": ["HIGHERED_DATABASE_URL"], "services": ["platform-server"] },
+              "acceptance": ["With HIGHERED_DATABASE_URL unset the server starts on the file store as before", "With it set the server uses Postgres and refuses to start on an unmigrated database", "The setup orchestrator lists the connection and records a reference, not the value", "The storage tests pass against a real Postgres"],
+              "onboarding": "config"
             }
           ]
         },
@@ -407,7 +413,8 @@
               "risk": { "level": "high", "notes": "A filter bug leaks protected records; needs the compliance review." },
               "value": { "score": 4, "why": "Makes the event log a security boundary instead of a convenience." },
               "tags": ["events", "privacy"],
-              "acceptance": ["A role without access receives no events about that student", "Twin projections pass the actor and are unchanged for authorised roles", "Tests cover each role grant"]
+              "acceptance": ["A role without access receives no events about that student", "Twin projections pass the actor and are unchanged for authorised roles", "Tests cover each role grant"],
+              "onboarding": "none"
             }
           ]
         },
@@ -419,15 +426,17 @@
             {
               "id": "3.4.1", "title": "Connect a production OIDC provider with a role map", "summary": "Point the server at the institution's identity provider; map provider groups to platform roles; verify with check:oidc. Token verification, the role map and the preflight exist and are tested; what remains is the live tenant.",
               "status": "roadmap", "kind": "external", "modules": ["platform-server"], "dependsOn": ["3.4.3"],
+              "scope": { "onboardingReason": "The sign-in setup adapter (3.4.3) and the onboarding step identity.idp already record the provider settings; 3.4.4 extends them." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Role mapping mistakes grant access; test each group." },
               "value": { "score": 5, "why": "No real approver can sign in until this exists." },
               "externalDeps": ["Institution OIDC tenant"],
-              "env": { "keys": ["PLATFORM_OIDC_ISSUER", "PLATFORM_OIDC_AUDIENCE", "PLATFORM_OIDC_JWKS_URI", "PLATFORM_OIDC_ROLE_MAP_FILE"], "required": ["PLATFORM_OIDC_ISSUER", "PLATFORM_OIDC_AUDIENCE", "PLATFORM_OIDC_JWKS_URI", "PLATFORM_OIDC_ROLE_MAP_FILE"], "services": ["platform-server"] },
               "tags": ["backend", "privacy"],
               "questions": [{ "id": "oidc-tenant", "ask": "Which identity provider and tenant will be used?", "why": "Issuer, audience and group claim names depend on it.", "blocking": true }],
+              "env": { "keys": ["PLATFORM_OIDC_ISSUER", "PLATFORM_OIDC_AUDIENCE", "PLATFORM_OIDC_JWKS_URI", "PLATFORM_OIDC_ROLE_MAP_FILE"], "required": ["PLATFORM_OIDC_ISSUER", "PLATFORM_OIDC_AUDIENCE", "PLATFORM_OIDC_JWKS_URI", "PLATFORM_OIDC_ROLE_MAP_FILE"], "services": ["platform-server"] },
+              "acceptance": ["check:oidc passes against the tenant", "Each provider group maps to exactly the intended platform role", "Tokens from another issuer are rejected"],
               "verify": ["npm run check:oidc"],
-              "acceptance": ["check:oidc passes against the tenant", "Each provider group maps to exactly the intended platform role", "Tokens from another issuer are rejected"]
+              "onboarding": "config"
             },
             {
               "id": "3.4.2", "title": "Disable dev bearer tokens outside local mode", "summary": "Dev tokens must not authenticate when the server runs in a non-local configuration.",
@@ -436,7 +445,8 @@
               "risk": { "level": "low", "notes": "Fail closed; document the local flag." },
               "value": { "score": 4, "why": "Removes the easiest way to impersonate any user." },
               "tags": ["backend", "privacy"],
-              "acceptance": ["With the production flag set, dev tokens return 401", "Local mode still allows them", "Test covers both"]
+              "acceptance": ["With the production flag set, dev tokens return 401", "Local mode still allows them", "Test covers both"],
+              "onboarding": "none"
             },
             {
               "id": "3.4.3", "title": "Offline sign-in: stub identity provider and authorization-code flow", "summary": "Token verification exists; browser sign-in does not. Build provider-agnostic sign-in (authorization code with PKCE) and a local stub identity provider (discovery, keys, authorize, token) so it is built and tested without a customer tenant.",
@@ -469,7 +479,8 @@
               "questions": [{ "id": "idp-profiles", "ask": "Which identity providers must be supported at launch?", "why": "Each profile needs its own claim mapping and tests.", "blocking": false, "default": "Microsoft Entra ID, ADFS (2016 or later, OpenID Connect), Okta, Google Workspace, Keycloak, and a generic OIDC profile that also covers Shibboleth or CAS deployments exposing OIDC. SAML-only providers are out of scope; the answer for them is an OIDC broker." }, { "id": "google-roles", "ask": "How are roles assigned for Google Workspace, whose tokens carry no group claim?", "why": "The role map cannot read groups from the token.", "blocking": false, "default": "A role map keyed by verified email address or the hosted-domain (hd) claim, kept in the same role-map file; reading Workspace groups through the Directory API is left to a later step." }],
               "tasks": ["Define the provider profiles as data (Entra ID, ADFS, Okta, Google Workspace, Keycloak, generic OIDC) with issuer pattern, role claim, role-map style and console steps", "Extend the setup orchestrator sign-in adapter: profile prompt, per-profile validation, installation record, rotation guide, env keys", "Show the profile's registration steps in onboarding (identity.idp)", "Read the profile and role claim in the platform's sign-in setup and authenticator; tests with a realistic token per profile"],
               "env": { "keys": ["PLATFORM_OIDC_PROVIDER_PROFILE", "PLATFORM_OIDC_ROLE_CLAIM"], "required": [], "services": ["platform-server"] },
-              "acceptance": ["The setup orchestrator's sign-in adapter asks which identity provider the college uses, from the supported profiles, and records the choice in the installation record", "Setup validates each profile's answers (issuer pattern, role claim, role-map style) and refuses an unknown profile or an unrecognised issuer for the chosen profile", "Setup records only vault references for the client secret and session secret, never values, and states how each is rotated; the new env keys PLATFORM_OIDC_PROVIDER_PROFILE and PLATFORM_OIDC_ROLE_CLAIM are listed with the other sign-in keys (G-031)", "Onboarding lists the supported identity providers and shows the provider-side registration steps for the profile chosen in setup", "The platform accepts a realistic token for each profile and refuses one with the wrong issuer, audience or role claim", "An unknown or missing profile keeps sign-in off rather than open", "A provider that cannot supply groups (Google Workspace) maps roles from a verified email or domain without trusting an unverified one"]
+              "acceptance": ["The setup orchestrator's sign-in adapter asks which identity provider the college uses, from the supported profiles, and records the choice in the installation record", "Setup validates each profile's answers (issuer pattern, role claim, role-map style) and refuses an unknown profile or an unrecognised issuer for the chosen profile", "Setup records only vault references for the client secret and session secret, never values, and states how each is rotated; the new env keys PLATFORM_OIDC_PROVIDER_PROFILE and PLATFORM_OIDC_ROLE_CLAIM are listed with the other sign-in keys (G-031)", "Onboarding lists the supported identity providers and shows the provider-side registration steps for the profile chosen in setup", "The platform accepts a realistic token for each profile and refuses one with the wrong issuer, audience or role claim", "An unknown or missing profile keeps sign-in off rather than open", "A provider that cannot supply groups (Google Workspace) maps roles from a verified email or domain without trusting an unverified one"],
+              "onboarding": "config"
             }
           ]
         },
@@ -524,30 +535,33 @@
               "risk": { "level": "high", "notes": "Changes the audit entry shape; the chain must still verify and old entries must still read." },
               "value": { "score": 5, "why": "Allows a record to be corrected or removed without breaking the ledger, and stops health detail reaching audit readers." },
               "tags": ["privacy", "backend"],
-              "acceptance": ["Audit and event payloads carry identifiers, hashes and codes, not free text", "Redacting a free-text entry leaves the audit chain verifying", "An auditor reading the feeds sees no content from a restricted workspace", "A posted event payload with disallowed fields is refused"]
+              "acceptance": ["Audit and event payloads carry identifiers, hashes and codes, not free text", "Redacting a free-text entry leaves the audit chain verifying", "An auditor reading the feeds sees no content from a restricted workspace", "A posted event payload with disallowed fields is refused"],
+              "onboarding": "none"
             },
             {
               "id": "3.5.5", "title": "Complete the retention schedule and the disposal job", "summary": "The proposed schedule covers five record classes and never deletes. Cover every stored class, take the approved schedule from the records officer, add a reviewed disposal job, and let a person's server-held hand-off values be deleted. From review 3.5.1, findings F-12, F-13 and F-15.",
-              "status": "roadmap", "modules": ["platform-server", "setup-orchestrator"], "dependsOn": ["3.5.1"],
+              "status": "roadmap", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["3.5.1"],
               "scope": { "crossModuleReason": "The schedule file location is a new setting and is recorded in setup in the same change (G-031)." },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Disposal is destructive and subject to legal hold; periods are institutional and legal decisions." },
               "value": { "score": 4, "why": "Real data cannot be loaded responsibly while most record classes have no retention rule." },
-              "env": { "keys": ["PLATFORM_RETENTION_SCHEDULE_FILE"], "required": [], "services": ["platform-server"] },
               "tags": ["privacy", "backend"],
               "questions": [{ "id": "retention-approver", "ask": "Who approves the retention schedule, and is there a state schedule to follow?", "why": "The periods are an institutional and legal decision, not a technical one.", "default": "The registrar approves it; the proposed periods in the 3.5.1 review are used until then and the report keeps saying the schedule is not approved.", "blocking": false }],
-              "acceptance": ["Every stored record class has a retention rule or an explicit keep rule", "The report computes every rule, and a legal hold suspends disposal", "Disposal runs only from an approved list and writes an audit event", "Setup records the schedule file location and says who approves a change"]
+              "env": { "keys": ["PLATFORM_RETENTION_SCHEDULE_FILE"], "required": [], "services": ["platform-server"] },
+              "acceptance": ["Every stored record class has a retention rule or an explicit keep rule", "The report computes every rule, and a legal hold suspends disposal", "Disposal runs only from an approved list and writes an audit event", "Setup records the schedule file location and says who approves a change"],
+              "onboarding": "config"
             },
             {
               "id": "3.5.6", "title": "Directory information designation and opt-out", "summary": "No directory-information designation or opt-out was found. Define which fields are directory information, honour a student's opt-out, and make the people directory unit read only those fields. From review 3.5.1, finding F-19.",
-              "status": "roadmap", "modules": ["people", "student-records"], "dependsOn": ["3.5.1"],
+              "status": "roadmap", "modules": ["people", "student-records", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["3.5.1"],
               "scope": { "crossModuleReason": "The directory is read through people; the opt-out is a student record held in student-records." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "The designated fields are an institutional decision published in the annual notice." },
               "value": { "score": 3, "why": "Directory disclosure is the one disclosure FERPA allows without consent, and only under a published designation." },
               "tags": ["privacy"],
               "questions": [{ "id": "directory-fields", "ask": "Which fields does the college designate as directory information?", "why": "Only designated fields may be shown without consent.", "default": "Name, enrollment status and program only; everything else needs consent.", "blocking": false }],
-              "acceptance": ["The directory returns only designated fields", "A student who has opted out is omitted, and the opt-out takes effect on the next read", "A test with canary values shows no other field leaves the directory unit"]
+              "acceptance": ["The directory returns only designated fields", "A student who has opted out is omitted, and the opt-out takes effect on the next read", "A test with canary values shows no other field leaves the directory unit"],
+              "onboarding": "config"
             },
             {
               "id": "3.5.7", "title": "Parent, guardian and proxy authorization", "summary": "Consent can be set only by the person it concerns and no proxy role exists. Add an authorization record (recipient, purpose, records covered, expiry, signature) and a proxy role that works only within it. From review 3.5.1, finding F-02.",
@@ -563,14 +577,15 @@
             },
             {
               "id": "3.5.8", "title": "Protect free text sent to a model and record the provider agreements", "summary": "Redaction of text sent to a model is by pattern and cannot find names, diagnoses or aid detail, and no provider agreement is recorded. Gate free text by sensitivity, make the AIRouter context builder inspect history, and have setup record the agreement for each provider. From review 3.5.1, findings F-08, F-09 and F-10.",
-              "status": "roadmap", "modules": ["model-gateway", "setup-orchestrator"], "dependsOn": ["3.5.1"],
+              "status": "roadmap", "modules": ["model-gateway", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["3.5.1"],
               "scope": { "contracts": ["src/contracts/ai-context.js", "src/contracts/ai-context.test.js"], "crossModuleReason": "A provider's agreement reference is a new setup answer and is recorded in the same change (G-031)." },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Student text leaving the platform; the legal basis is a school-official arrangement or a business associate agreement." },
               "value": { "score": 5, "why": "The named privacy risk in the alignment plan is not proven for free text." },
               "tags": ["privacy", "airouter"],
               "questions": [{ "id": "provider-agreements", "ask": "Does each model provider have a signed school-official arrangement, and a business associate agreement where HIPAA applies?", "why": "Without one, student text must not be sent to that provider.", "default": "No provider receives student free text until setup records an agreement reference for it.", "blocking": false }],
-              "acceptance": ["Free text from a student or a staff member is sent only when the student has consented and the provider has a recorded agreement", "Canary names and diagnoses typed into free text do not reach an outbound request", "Setup records an agreement reference per provider and says when it must be reviewed"]
+              "acceptance": ["Free text from a student or a staff member is sent only when the student has consented and the provider has a recorded agreement", "Canary names and diagnoses typed into free text do not reach an outbound request", "Setup records an agreement reference per provider and says when it must be reviewed"],
+              "onboarding": "config"
             },
             {
               "id": "3.5.9", "title": "Classify browser storage and clear protected keys at sign-out", "summary": "Browser keys holding grades, aid, support tickets and the audit log have no sensitivity class or lifetime and are cleared only on demand. Add a sensitivity class to the storage registry and clear protected keys at sign-out and after an idle period. From review 3.5.1, finding F-17.",
@@ -579,18 +594,20 @@
               "risk": { "level": "medium", "notes": "Clearing too eagerly loses unsaved work." },
               "value": { "score": 3, "why": "On a shared computer the next person can read the previous student's data." },
               "tags": ["privacy", "frontend"],
-              "acceptance": ["Every registered key has a sensitivity class, and a test fails for a key without one", "Protected keys are cleared at sign-out and after the idle period", "The file ingestion store applies its retention without a click"]
+              "acceptance": ["Every registered key has a sensitivity class, and a test fails for a key without one", "Protected keys are cleared at sign-out and after the idle period", "The file ingestion store applies its retention without a click"],
+              "onboarding": "none"
             },
             {
               "id": "3.5.10", "title": "Require the audit signing key and idle timeout outside local mode", "summary": "A missing audit signing key only logs a warning, sessions have no idle timeout, and dev tokens are printed at startup. Refuse to start in production without the key, add an idle timeout and stop printing tokens outside local mode. From review 3.5.1, findings F-16 and F-18.",
-              "status": "roadmap", "modules": ["platform-server", "setup-orchestrator"], "dependsOn": ["3.5.1"],
+              "status": "roadmap", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["3.5.1"],
               "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "The idle timeout is a new setting and is recorded in setup in the same change (G-031). The start script prints tokens and warns about the key." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Changes start-up behaviour in production." },
               "value": { "score": 4, "why": "An unsigned audit log and non-expiring sessions are not acceptable with real student data." },
-              "env": { "keys": ["PLATFORM_AUDIT_HMAC_KEY", "PLATFORM_SESSION_IDLE_MINUTES"], "required": [], "services": ["platform-server"] },
               "tags": ["privacy", "backend"],
-              "acceptance": ["The server refuses to start in production without the audit signing key", "A session idle for the configured time is ended", "No token is printed outside local mode", "Setup records the idle timeout and the audit key reference with a rotation note"]
+              "env": { "keys": ["PLATFORM_AUDIT_HMAC_KEY", "PLATFORM_SESSION_IDLE_MINUTES"], "required": [], "services": ["platform-server"] },
+              "acceptance": ["The server refuses to start in production without the audit signing key", "A session idle for the configured time is ended", "No token is printed outside local mode", "Setup records the idle timeout and the audit key reference with a rotation note"],
+              "onboarding": "config"
             }
           ]
         },
@@ -637,24 +654,26 @@
             { "id": "4.2.2", "title": "Registrar approval policy for conferral and revocation", "summary": "Conferral and revocation are policy-gated record events.", "status": "complete", "modules": ["root-app"], "evidence": ["src/contracts/academic-policies.js"] },
             {
               "id": "4.2.3", "title": "Offering inventory, payment and refund persistence", "summary": "Persist offerings with atomic inventory writes, idempotent registration, payment and refund workflow and attendance aggregation behind the existing contracts.",
-              "status": "roadmap", "modules": ["catalog", "platform-server"], "dependsOn": ["3.2.4"],
+              "status": "roadmap", "modules": ["catalog", "platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["3.2.4"],
               "scope": { "crossModuleReason": "Contracts live in catalog; storage and routes live in platform-server." },
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "Money and inventory: idempotency and refunds must be exact." },
               "value": { "score": 4, "why": "Turns the continuing-ed seam into a revenue workflow." },
               "externalDeps": ["Payment processor"],
               "questions": [{ "id": "payment-provider", "ask": "Which payment processor and refund policy apply?", "why": "Determines the adapter and refund rules.", "default": "Use a stub processor; record real integration as a follow-up.", "blocking": false }],
-              "acceptance": ["Two concurrent registrations cannot oversell a seat", "A repeated request with the same idempotency key has no second effect", "A refund reverses exactly the original charge"]
+              "acceptance": ["Two concurrent registrations cannot oversell a seat", "A repeated request with the same idempotency key has no second effect", "A refund reverses exactly the original charge"],
+              "onboarding": "config"
             },
             {
               "id": "4.2.4", "title": "Certificate document rendering and signature", "summary": "Bind an issued legal-document number, template version, issuer and timestamp after conferral; render and sign the document; store the transcript entry.",
-              "status": "roadmap", "modules": ["catalog", "platform-server"], "dependsOn": ["3.2.4"],
+              "status": "roadmap", "modules": ["catalog", "platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["3.2.4"],
               "scope": { "crossModuleReason": "Rendering contract in catalog, storage and signing in platform-server." },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Legal documents; revocation must remain a Records event." },
               "value": { "score": 3, "why": "Completes the issuance path the contracts describe." },
               "tags": ["privacy"],
-              "acceptance": ["Issuance is impossible before conferral", "Each document records template version and issuer", "Revocation produces an audited Records event and marks the document revoked"]
+              "acceptance": ["Issuance is impossible before conferral", "Each document records template version and issuer", "Revocation produces an audited Records event and marks the document revoked"],
+              "onboarding": "config"
             }
           ]
         },
@@ -667,14 +686,15 @@
             { "id": "4.3.2", "title": "Dining catalog service and plan studio", "summary": "Catalog service and the dining plan and operations studios.", "status": "complete", "modules": ["food-plans"], "evidence": ["src/services/dining-catalog-service.js", "src/dining-plan-studio.js", "src/dining-operations-studio.js"] },
             {
               "id": "4.3.3", "title": "Live dining provider import connectors", "summary": "Connect real meal-plan and POS providers to the import schemas through the ingestion manager.",
-              "status": "roadmap", "kind": "external", "modules": ["food-plans", "file-ingestion-manager"],
+              "status": "roadmap", "kind": "external", "modules": ["food-plans", "file-ingestion-manager", "setup-orchestrator", "customer-onboarding"],
               "scope": { "crossModuleReason": "Connectors are defined by food-plans schemas and run in the ingestion manager." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Provider formats drift; keep schema validation strict." },
               "value": { "score": 3, "why": "Replaces fixtures with a real feed for one campus service." },
               "externalDeps": ["Dining provider export or API"],
               "questions": [{ "id": "dining-provider", "ask": "Which dining provider and delivery format (file drop or API)?", "why": "Selects the connector.", "blocking": true }],
-              "acceptance": ["A provider file validates against the import schema", "Errors report structure only, never student data", "Archive and retention rules apply"]
+              "acceptance": ["A provider file validates against the import schema", "Errors report structure only, never student data", "Archive and retention rules apply"],
+              "onboarding": "data"
             }
           ]
         },
@@ -750,13 +770,14 @@
             {
               "id": "4.4.7", "title": "CP-SAT solver service (Python, OR-Tools)", "summary": "The Python service that implements the CP-SAT request/response protocol the 4.4.3 adapter speaks, so the adapter runs on real OR-Tools instead of the in-process reference solver.",
               "status": "roadmap", "kind": "build", "modules": ["schedule-optimizer"], "dependsOn": ["4.4.3"],
-              "scope": { "extra": ["services/cpsat-solver/**"], "crossModuleReason": "The service is the other side of the adapter's transport and lives outside the Node packages." },
+              "scope": { "extra": ["services/cpsat-solver/**"], "crossModuleReason": "The service is the other side of the adapter's transport and lives outside the Node packages.", "onboardingReason": "Setup and onboarding coverage for the solver service is step 4.4.8." },
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "Solve time and memory at institution scale are unproven; the 4.4.3 host re-checks every returned assignment, so a wrong answer is refused, not trusted." },
               "value": { "score": 4, "why": "Replaces the reference solver with a global optimizer; until then the CP-SAT path is verified only against a stand-in." },
               "externalDeps": ["OR-Tools CP-SAT runtime", "Python 3.11 or later"],
               "tags": ["scheduling"],
-              "acceptance": ["The service passes the engine contract suite through the adapter", "On benchmark data the objective equals or beats the heuristic", "A solve over its time budget returns the best incumbent with its status, or a structured infeasibility result", "The same snapshot, seed and budget return the same schedule", "The service requires a bearer token and holds no student-level data"]
+              "acceptance": ["The service passes the engine contract suite through the adapter", "On benchmark data the objective equals or beats the heuristic", "A solve over its time budget returns the best incumbent with its status, or a structured infeasibility result", "The same snapshot, seed and budget return the same schedule", "The service requires a bearer token and holds no student-level data"],
+              "onboarding": "config"
             },
             {
               "id": "4.4.8", "title": "Setup orchestrator coverage for the solver service", "summary": "Setup asks for and records the solver service URL and token reference, checks the connection, and says how the token is rotated.",
@@ -765,7 +786,8 @@
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Records a secret reference, never the value." },
               "value": { "score": 3, "why": "The solver cannot be turned on in an installation without a documented, checked setting." },
-              "acceptance": ["Setup lists the solver URL and the solver token reference and records the reference, never the value", "A connection check reports reachable, unauthorised or unreachable", "The rotation procedure for the token is stated", "The optimizer reads the same setting names that setup records", "The onboarding plan lists the solver URL and the token reference as a setup item, with the rotation note"]
+              "acceptance": ["Setup lists the solver URL and the solver token reference and records the reference, never the value", "A connection check reports reachable, unauthorised or unreachable", "The rotation procedure for the token is stated", "The optimizer reads the same setting names that setup records", "The onboarding plan lists the solver URL and the token reference as a setup item, with the rotation note"],
+              "onboarding": "config"
             },
             {
               "id": "4.4.9", "title": "Stability objective: keep the registrar assignment unless a change pays", "summary": "Adds a change-cost term and a pinned-section option so the optimizer keeps the registrar's room, time and instructor unless moving a section improves the objective by more than a stated cost. The 4.4.6 shadow run moved nearly every section because nothing preferred the existing plan.",
@@ -775,18 +797,20 @@
               "value": { "score": 4, "why": "Without it, a schedule the registrar can adopt is indistinguishable from a rearrangement of the whole term." },
               "tags": ["scheduling"],
               "questions": [{ "id": "move-cost-weights", "ask": "Should moving a section's room, time and instructor count as separate costs, and at what relative weights?", "why": "Sets how strongly the optimizer prefers the existing plan.", "default": "Time 3, instructor 2, room 1.", "blocking": false }],
-              "acceptance": ["Input may carry a prior assignment per section; the engine contract and both adapters accept it", "A change-cost weight of zero reproduces today's results exactly", "Sections can be pinned and are never moved; a pin that violates a hard constraint is reported, not dropped", "The shadow report lists the sections moved with and without the term", "On the synthetic Fall 2027 data the access scenario moves far fewer sections than the 4.4.6 baseline at no loss of demand served"]
+              "acceptance": ["Input may carry a prior assignment per section; the engine contract and both adapters accept it", "A change-cost weight of zero reproduces today's results exactly", "Sections can be pinned and are never moved; a pin that violates a hard constraint is reported, not dropped", "The shadow report lists the sections moved with and without the term", "On the synthetic Fall 2027 data the access scenario moves far fewer sections than the 4.4.6 baseline at no loss of demand served"],
+              "onboarding": "none"
             },
             {
               "id": "4.4.10", "title": "Real-term shadow run, Scheduler screen and draft persistence", "summary": "Replaces the synthetic term with a registrar extract, adds a pilot-scheduler screen for the shadow report and hand-off control, and persists drafts, the decision log and the forecast registry.",
-              "status": "roadmap", "kind": "build", "modules": ["schedule-optimizer", "pilot-scheduler", "customer-onboarding"], "dependsOn": ["4.4.6", "4.4.9"],
+              "status": "roadmap", "kind": "build", "modules": ["schedule-optimizer", "pilot-scheduler", "customer-onboarding", "setup-orchestrator"], "dependsOn": ["4.4.6", "4.4.9"],
               "scope": { "crossModuleReason": "The screen lives in pilot-scheduler and reads the optimizer's shadow report, and the registrar extract is a new onboarding entity (G-031)." },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Needs a real registrar extract and a storage decision; the extract must carry no student-level data (G-006)." },
               "value": { "score": 4, "why": "The only step that tests the optimizer against what the registrar actually ran." },
               "tags": ["scheduling"],
               "questions": [{ "id": "registrar-extract", "ask": "Which term and extract format will the registrar supply?", "why": "Needs real data and a registrar partner.", "blocking": true }, { "id": "draft-storage", "ask": "Where are drafts, the decision log and the forecast registry stored?", "why": "Sets the persistence adapter and the storage registry entries.", "blocking": true }],
-              "acceptance": ["A registrar extract maps to the optimizer input; rows that cannot be mapped are listed, not dropped", "The Scheduler screen shows the shadow report, the comparison and the hand-off control, with the same gates as the module", "Drafts, the decision log and the forecast registry survive a restart", "The report states that outcomes are compared with the registrar's actual term, with the figures used", "The registrar extract is an onboarding entity with a template, a key and a wave, and the onboarding plan lists it", "Any storage key or setting is declared in the storage registry and the setup orchestrator (G-015, G-031)"]
+              "acceptance": ["A registrar extract maps to the optimizer input; rows that cannot be mapped are listed, not dropped", "The Scheduler screen shows the shadow report, the comparison and the hand-off control, with the same gates as the module", "Drafts, the decision log and the forecast registry survive a restart", "The report states that outcomes are compared with the registrar's actual term, with the figures used", "The registrar extract is an onboarding entity with a template, a key and a wave, and the onboarding plan lists it", "Any storage key or setting is declared in the storage registry and the setup orchestrator (G-015, G-031)"],
+              "onboarding": "data"
             }
           ]
         },
@@ -824,15 +848,16 @@
             },
             {
               "id": "4.5.5", "title": "Setup orchestrator covers the Ed-Fi SIS connection", "summary": "Add an Ed-Fi adapter to the setup orchestrator (ODS/API base URL, key and secret references, and the connection check) so the connector built in 4.5.3 is configured, validated and rotated through setup instead of by hand. The references are EDFI_BASE_URL, EDFI_CLIENT_ID and EDFI_CLIENT_SECRET, as recorded by EDFI_SETUP in the ingestion manager.",
-              "status": "roadmap", "kind": "build", "modules": ["setup-orchestrator"], "dependsOn": ["4.5.3", "4.5.4"],
-              "scope": { "crossModuleReason": "G-031: new configuration is added to setup in a step that names it. The connector built in 4.5.3 only records references." },
+              "status": "roadmap", "kind": "build", "modules": ["setup-orchestrator", "customer-onboarding"], "dependsOn": ["4.5.3", "4.5.4"],
+              "scope": { "crossModuleReason": "The onboarding plan names the Ed-Fi connection, its credential references and how they are rotated." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Credentials are involved; a test must prove no value is stored and that rotation is recorded." },
               "value": { "score": 4, "why": "Without it the SIS connector can only be configured by editing .env.local." },
-              "env": { "keys": ["EDFI_BASE_URL", "EDFI_CLIENT_ID", "EDFI_CLIENT_SECRET"], "services": ["setup-orchestrator"] },
               "tags": ["privacy"],
               "tasks": ["Write an Ed-Fi setup adapter beside the feedback and PMO Agent adapters with detect, getPrompts, buildConfig, install and validate", "Require vault:// references for the key and secret and reject anything that looks like a raw value", "Validate the base URL (https, or loopback for a test server) and the read-only access the connector needs", "Record the rotation procedure from EDFI_SETUP and lastRotatedAt when a reference changes", "Register the adapter and add tests"],
-              "acceptance": ["A setup run can configure the Ed-Fi connection with references only", "A raw key or secret in an answer is rejected and never appears in the run state or its audit events", "Replacing a credential reference records a rotation with a date", "Each key in the step's env list maps to an adapter prompt"]
+              "env": { "keys": ["EDFI_BASE_URL", "EDFI_CLIENT_ID", "EDFI_CLIENT_SECRET"], "services": ["setup-orchestrator"] },
+              "acceptance": ["A setup run can configure the Ed-Fi connection with references only", "A raw key or secret in an answer is rejected and never appears in the run state or its audit events", "Replacing a credential reference records a rotation with a date", "Each key in the step's env list maps to an adapter prompt"],
+              "onboarding": "config"
             },
             {
               "id": "4.5.6", "title": "Publish SIS sync results to the platform stores", "summary": "Hand the rows a SIS sync accepts (terms, students, sections, enrollments, in wave order) to the platform's import store, apply the saved change-version cursor between runs, and show the mapping report, rejected-row counts and archive entries in the ingestion console. 4.5.3 produces the rows and the reports; nothing yet publishes them.",
@@ -843,7 +868,8 @@
               "value": { "score": 4, "why": "Closes the gap between a SIS pull and records the platform can use." },
               "tags": ["privacy"],
               "tasks": ["Add a server entry that runs a sync with credentials read from the references and returns the reports only", "Publish accepted rows through the import store in wave order, one wave at a time, with step-up approval as for other imports", "Persist the change-version cursor and refuse a publish whose cursor is stale", "Add an ingestion console view for the mapping report, rejected counts and archive entries"],
-              "acceptance": ["A sync publishes terms, students, sections and enrollments in wave order and nothing twice", "The response and the console show counts, row numbers, columns and codes, never record contents", "A failed or aborted sync publishes nothing from the failed wave onward"]
+              "acceptance": ["A sync publishes terms, students, sections and enrollments in wave order and nothing twice", "The response and the console show counts, row numbers, columns and codes, never record contents", "A failed or aborted sync publishes nothing from the failed wave onward"],
+              "onboarding": "none"
             },
             {
               "id": "4.5.7", "title": "Onboarding plan drift test", "summary": "A test fails when a setting setup-orchestrator records, or an entity or feed the platform import API accepts, is missing from the onboarding plan and its templates.",
@@ -853,7 +879,8 @@
               "risk": { "level": "medium", "notes": "The first run will find existing gaps; each is fixed or listed as a named exception with a reason, never silently skipped." },
               "value": { "score": 4, "why": "Turns G-031 from a convention into a failing test." },
               "tags": ["onboarding"],
-              "acceptance": ["Every setup setting and secret reference appears as an onboarding plan item", "Every entity and feed the import API accepts has an onboarding entity or feed with a template, a key and a wave", "Adding a setting or an entity without updating the onboarding plan makes the test fail, and a test shows it", "Any exception is named in the test with a reason", "Nothing in the plan changes for an installation that uses none of the new settings"]
+              "acceptance": ["Every setup setting and secret reference appears as an onboarding plan item", "Every entity and feed the import API accepts has an onboarding entity or feed with a template, a key and a wave", "Adding a setting or an entity without updating the onboarding plan makes the test fail, and a test shows it", "Any exception is named in the test with a reason", "Nothing in the plan changes for an installation that uses none of the new settings"],
+              "onboarding": "none"
             }
           ]
         },
@@ -869,7 +896,8 @@
               "risk": { "level": "high", "notes": "Protected health information." },
               "value": { "score": 3, "why": "Closes the only domain with no pilot." },
               "tags": ["privacy"],
-              "acceptance": ["Each student-health work unit has a handler and tests", "No record content is returned without consent", "A pilot link exists in the module catalog"]
+              "acceptance": ["Each student-health work unit has a handler and tests", "No record content is returned without consent", "A pilot link exists in the module catalog"],
+              "onboarding": "none"
             },
             {
               "id": "4.6.2", "title": "People, student ID and student support handlers", "summary": "Bring three scaffold modules to the same handler-and-test depth as the pilot-grade domains.",
@@ -878,7 +906,8 @@
               "effort": { "size": "L" },
               "risk": { "level": "low", "notes": "Follows the established handler pattern." },
               "value": { "score": 3, "why": "Raises coverage across three domains the services pilot already shows." },
-              "acceptance": ["Each module's read units have handlers and tests", "Module designs list no remaining gap that these handlers close"]
+              "acceptance": ["Each module's read units have handlers and tests", "Module designs list no remaining gap that these handlers close"],
+              "onboarding": "none"
             }
           ]
         }
@@ -908,14 +937,15 @@
           "steps": [
             {
               "id": "5.2.1", "title": "Platform API adapter in the pilot kernel with student and advisor pilots", "summary": "A kernel part that reads and proposes through the platform API when configured, falling back to seeded local data. Prove it with the student and advisor pilots.",
-              "status": "roadmap", "modules": ["pilot-kernel", "pilot-student", "pilot-advisor"], "dependsOn": ["3.2.3"],
+              "status": "roadmap", "modules": ["pilot-kernel", "pilot-student", "pilot-advisor", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["3.2.3"],
               "scope": { "crossModuleReason": "The adapter is in the kernel; two roles prove it without touching the rest." },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "The kernel is shared by every pilot; the adapter must be opt-in and not change defaults." },
               "value": { "score": 5, "why": "First pilots running on real server data instead of seeds." },
-              "env": { "keys": ["VITE_PLATFORM_API_URL", "VITE_PLATFORM_DEV_TOKEN"], "services": ["platform-server"] },
               "tags": ["ui", "backend"],
-              "acceptance": ["With no platform URL both pilots behave exactly as today", "With the URL set both read through the API and propose through the desk", "Boundary tests still pass: roles never import each other"]
+              "env": { "keys": ["VITE_PLATFORM_API_URL", "VITE_PLATFORM_DEV_TOKEN"], "services": ["platform-server"] },
+              "acceptance": ["With no platform URL both pilots behave exactly as today", "With the URL set both read through the API and propose through the desk", "Boundary tests still pass: roles never import each other"],
+              "onboarding": "config"
             },
             {
               "id": "5.2.2", "title": "Remaining pilots on the platform API", "summary": "Roll the adapter across the other role and domain pilots.",
@@ -924,7 +954,8 @@
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Mechanical but wide." },
               "value": { "score": 4, "why": "Every role sees the same facts as the server." },
-              "acceptance": ["Each listed pilot works with and without a platform URL", "Boundary tests pass"]
+              "acceptance": ["Each listed pilot works with and without a platform URL", "Boundary tests pass"],
+              "onboarding": "none"
             },
             {
               "id": "5.2.3", "title": "Decide when pilot-ui is retired", "summary": "pilot-ui is the frozen proven prototype. Decide the parity bar after which it is archived.",
@@ -934,7 +965,8 @@
               "risk": { "level": "low", "notes": "No code." },
               "value": { "score": 2, "why": "Removes ambiguity about which pilot is current." },
               "questions": [{ "id": "retire-bar", "ask": "What parity with pilot-suite is required before pilot-ui is archived?", "why": "pilot-ui is frozen until then.", "blocking": true }],
-              "acceptance": ["The parity bar and date are recorded in the alignment plan"]
+              "acceptance": ["The parity bar and date are recorded in the alignment plan"],
+              "onboarding": "none"
             }
           ]
         },
@@ -980,7 +1012,8 @@
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Tags are additive; release branches already limit scope to versions and the integrity lock." },
               "value": { "score": 3, "why": "Gives each module a real, linkable version in git." },
-              "acceptance": ["pmo release <package> bumps the version and tags the commit on a release branch", "The module detail view shows the latest tag and commits since", "check refuses a release branch that changes more than versions and the integrity lock"]
+              "acceptance": ["pmo release <package> bumps the version and tags the commit on a release branch", "The module detail view shows the latest tag and commits since", "check refuses a release branch that changes more than versions and the integrity lock"],
+              "onboarding": "none"
             },
             {
               "id": "6.1.7", "title": "Plan editing from the PMO app", "summary": "Add, re-scope and reorder steps from the UI by writing a plan/<slug> branch change, so the plan stays reviewable.",
@@ -988,7 +1021,8 @@
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Writes to the repo from a browser needs a local helper and explicit confirmation." },
               "value": { "score": 2, "why": "Convenience; the JSON can be edited directly today." },
-              "acceptance": ["An edit produces a diff on a plan/<slug> branch", "Validation errors block saving", "No write happens without confirmation"]
+              "acceptance": ["An edit produces a diff on a plan/<slug> branch", "Validation errors block saving", "No write happens without confirmation"],
+              "onboarding": "none"
             },
             {
               "id": "6.1.8", "title": "Record the setup-orchestrator and PMO-update rules in the agent instructions", "summary": "Guardrails G-031 and G-032 need to be in what an agent reads: AGENTS.md, the highered-pmo agent and the PMO Agent charter. New configuration goes through setup-orchestrator, and every agent updates the PMO when a task ends.",
@@ -1050,7 +1084,8 @@
               "value": { "score": 4, "why": "Makes G-031 checkable at plan time, before a feature is built without its setup and onboarding coverage." },
               "tags": ["pmo"],
               "questions": [{ "id": "onboarding-default", "ask": "What should an open step with no onboarding field be treated as?", "why": "Sets whether the field is required or inferred.", "default": "Required on open steps; validation fails when it is missing.", "blocking": false }],
-              "acceptance": ["The plan schema accepts onboarding: none | config | data on a step and refuses any other value", "An open step without it fails validation, listing the step", "A step marked config or data that does not list setup-orchestrator and customer-onboarding fails validation, unless scope.onboardingReason says why not", "The brief prints the impact and, for config or data, the two modules to include", "Every currently open step has the field set, with the reason where it is not none", "The 6.1.12 template includes the field"]
+              "acceptance": ["The plan schema accepts onboarding: none | config | data on a step and refuses any other value", "An open step without it fails validation, listing the step", "A step marked config or data that does not list setup-orchestrator and customer-onboarding fails validation, unless scope.onboardingReason says why not", "The brief prints the impact and, for config or data, the two modules to include", "Every currently open step has the field set, with the reason where it is not none", "The 6.1.12 template includes the field"],
+              "onboarding": "none"
             },
             {
               "id": "6.1.14", "title": "Plan commands: edit or remove a step, add an epic or workstream", "summary": "pmo plan set changes fields of an open step, pmo plan remove deletes an open step nothing depends on, and pmo plan epic / pmo plan workstream add an empty epic or workstream. All write plan.json as text so the rest of the file does not move.",
@@ -1118,7 +1153,8 @@
               "risk": { "level": "medium", "notes": "pilot-ui is frozen without a step that names it; tokens in a page are visible to everyone who can open it, so they only allow filing a note." },
               "value": { "score": 4, "why": "Puts the capture where reviewers already are." },
               "questions": [{ "id": "feedback-surfaces", "ask": "Which surfaces show the Feedback button?", "why": "Sets which pages load the installer.", "default": "Pilot and demo only; production waits for 6.2.6.", "blocking": false }],
-              "acceptance": ["The Feedback button and Alt+Shift+F open the overlay on a pilot page and the demo", "Elements marked data-private are never read", "No token appears in a committed file"]
+              "acceptance": ["The Feedback button and Alt+Shift+F open the overlay on a pilot page and the demo", "Elements marked data-private are never read", "No token appears in a committed file"],
+              "onboarding": "none"
             },
             {
               "id": "6.2.6", "title": "Production identity, consent and audit for feedback", "summary": "Mount the gateway inside the platform server so identity comes from sign-in, apply a per-person rate limit, show a consent notice, and record each filed note in the event store.",
@@ -1128,7 +1164,8 @@
               "risk": { "level": "high", "notes": "Production screens can show student records and Jira is an external service; consent and retention must be agreed first." },
               "value": { "score": 4, "why": "Shared tokens are not acceptable for production reviewers." },
               "questions": [{ "id": "prod-text", "ask": "May production notes include any landmark text, or only the circled area and element names?", "why": "Sets captureText for production.", "default": "Element names and the circled area only; no text.", "blocking": false }],
-              "acceptance": ["A signed-in person files a note without a shared token", "The reporter in Jira is the signed-in person's id", "Each note produces an audit event", "FERPA and retention review is recorded"]
+              "acceptance": ["A signed-in person files a note without a shared token", "The reporter in Jira is the signed-in person's id", "Each note produces an audit event", "FERPA and retention review is recorded"],
+              "onboarding": "none"
             },
             {
               "id": "6.2.7", "title": "Screenshot capture with redaction", "summary": "Attach a screenshot of the circled area to the Jira issue with private regions blurred before it leaves the browser.",
@@ -1136,7 +1173,8 @@
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "An image is the most likely place for student data to leak; redaction must be proven on pages with private regions." },
               "value": { "score": 3, "why": "Faster triage; the area and landmarks already identify most screens." },
-              "acceptance": ["The issue has a screenshot attachment of the area", "Regions marked data-private are blurred in the file", "A page with no marked regions asks the reviewer before attaching"]
+              "acceptance": ["The issue has a screenshot attachment of the area", "Regions marked data-private are blurred in the file", "A page with no marked regions asks the reviewer before attaching"],
+              "onboarding": "none"
             },
             {
               "id": "6.2.8", "title": "Close the loop automatically", "summary": "Mirror plan status into HED, move HEDFB issues to Done when the step pull request merges, and notify the reviewer, using Jira automation and a pmo-guard job.",
@@ -1145,7 +1183,8 @@
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Writes to Jira from CI needs a scoped service account and must never create approvals." },
               "value": { "score": 3, "why": "Reviewers see their note answered without anyone updating Jira by hand." },
-              "acceptance": ["Merging a step moves its HED story and linked HEDFB issue to Done", "The comment links the pull request", "The CI account cannot approve an issue"]
+              "acceptance": ["Merging a step moves its HED story and linked HEDFB issue to Done", "The comment links the pull request", "The CI account cannot approve an issue"],
+              "onboarding": "none"
             },
             {
               "id": "6.2.9", "title": "Feedback overlay stays above the page", "summary": "Work done outside a step on main. The overlay and its button sat under some pilot components; raise the stacking order and fix the button contrast.",
