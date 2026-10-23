@@ -1119,6 +1119,19 @@
               "value": { "score": 2, "why": "Lets a person add a step without writing JSON; agents keep using JSON." },
               "tags": ["pmo"],
               "acceptance": ["Run in a terminal with no --file or --json, plan add asks for title, summary, kind, modules, dependencies, effort, risk, value, acceptance and questions", "Each answer is checked as it is given and asked again with the reason when it is invalid", "The finished step is shown and written only after confirmation", "With no terminal attached and no JSON, the command fails with the usage line instead of waiting for input", "Prompts are driven by an injected reader so tests need no terminal", "AGENTS.md mentions the interactive form"]
+            },
+            {
+              "id": "6.1.16", "title": "Module gaps point at plan steps", "summary": "Each gap in a module design record becomes a planned gap (names a roadmap step), an out-of-scope gap (reason and owner) or is refused. The validator fails on an unplanned gap, and on a planned gap whose step is complete, so the list cannot go stale.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "contracts": ["src/contracts/module-designs.js", "src/contracts/module-designs.test.js"], "extra": ["scripts/validate-module-designs.mjs"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Changes the shape of the gaps field that module design records and anything reading them depend on; existing gaps need a one-time classification." },
+              "value": { "score": 3, "why": "Gaps are free text with no owner or plan link, so they go stale as steps complete, for example the certificate gaps now that certificate documents exist." },
+              "tags": ["pmo", "contracts"],
+              "questions": [{ "id": "gap-existing", "ask": "Who classifies the existing gaps as planned or out of scope, and which steps do the planned ones point at?", "why": "A gap with no step has to be added as a plan step or declared out of scope; that is a product call.", "blocking": false, "default": "Classify each existing gap as planned when a roadmap step covers it, otherwise out of scope with owner 'product owner'; list the reclassifications in the pull request." }],
+              "tasks": ["Define the gap shape in src/contracts/module-designs.js: { text, step } for planned, { text, outOfScope: { reason, owner } } for out of scope", "Extend scripts/validate-module-designs.mjs: refuse a gap with neither, refuse a planned gap whose step does not exist or is complete, and print the open gaps per module", "Classify the existing gaps and keep the module-design tests green", "Show open gaps per module in pmo brief for the steps that name that module"],
+              "acceptance": ["Every gap in a module design record names a roadmap step or states why it is out of scope and who owns that decision", "npm run validate:module-designs fails on a gap with neither, on a planned gap whose step does not exist, and on one whose step is complete", "The open gaps for each module are listed by the validator", "Existing gaps are classified and the module-design tests pass"],
+              "onboarding": "none"
             }
           ]
         },
