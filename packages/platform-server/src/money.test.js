@@ -62,12 +62,19 @@ test('a rule change goes to the aid director, not the reviewer who proposed it',
   assert.equal((await h.call('aid-director-1', 'POST', `${url}/approve`, { body: { rationale: 'Effect understood.' } })).body.proposal.status, 'approved')
 })
 
-test('money read units are listed as implemented, and the ones with no data are not', async () => {
+test('money read units are listed as implemented and answer through the API', async () => {
   const h = money()
   const listing = (await h.call('admin-1', 'GET', '/v1/platform/work-units')).body.workUnits
   for (const id of ['highered.finances.account-balance', 'highered.student-aid.aid-summary', 'highered.student-aid.disbursement',
-    'highered.aid-eligibility.eligibility', 'highered.aid-eligibility.renewal']) {
+    'highered.aid-eligibility.eligibility', 'highered.aid-eligibility.renewal', 'highered.finances.refund', 'highered.finances.tax-document']) {
     assert.equal(listing.find((unit) => unit.id === id).implemented, true, id)
   }
-  for (const id of ['highered.finances.refund', 'highered.finances.tax-document']) assert.equal(listing.find((unit) => unit.id === id).implemented, false, id)
+  for (const path of ['/v1/finances/refund', '/v1/finances/tax-document']) {
+    const own = await h.call('student-1', 'GET', path)
+    assert.equal(own.status, 200, `${path} ${JSON.stringify(own.body)}`)
+    assert.equal(own.body.data.found, false, 'the demonstration data has no refunds or tax forms, and the answer says so')
+    assert.equal((await h.call('student-2', 'GET', path, { query: { subject: 'student-1' } })).status, 403, `${path}: another student is refused`)
+    assert.ok([400, 403].includes((await h.call('accounts-1', 'GET', path, { query: { subject: STUDENT } })).status), `${path}: staff need a stated reason`)
+    assert.equal((await h.call('accounts-1', 'GET', path, { query: { subject: STUDENT, accessReason: REASON } })).status, 200, `${path}: staff with a reason`)
+  }
 })

@@ -427,7 +427,7 @@
             },
             {
               "id": "3.2.9", "title": "Read handler for finances.refund and finances.tax-document", "summary": "Check refund status and retrieve a tax document: add the read handlers for highered.finances.refund, highered.finances.tax-document in packages/finance-operations and wire them in scripts/serve-platform.mjs. Split from 3.2.3, which may not edit domain packages.",
-              "status": "roadmap", "kind": "build", "modules": ["finance-operations", "platform-server"], "dependsOn": ["3.2.1"],
+              "status": "complete", "kind": "build", "modules": ["finance-operations", "platform-server"], "dependsOn": ["3.2.1"],
               "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "money.test.js asserts that finances.refund and finances.tax-document have no handler; the test is updated in the same change that serves the unit, or the platform suite fails." },
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "Money facts: a student sees only their own, and a tax document is not returned in the clear to another role. Reads only; no state changes." },
@@ -435,6 +435,9 @@
               "tags": ["gw-mcp", "backend"],
               "questions": [{ "id": "data-source", "ask": "Where does the handler read from if the demonstration dataset has no table for it?", "why": "Inventing rows would make the unit look served with made-up facts.", "blocking": false, "default": "Read the existing demonstration dataset; where it has no table, answer found:false with a clear message and record the data gap in the module design rather than inventing rows." }],
               "acceptance": ["highered.finances.refund and highered.finances.tax-document no longer return 501 in the platform API", "Each handler has a test against seeded data, including a caller who must be refused or see less", "The handler reads only and never changes state", "The unit is listed as served by the platform's work-unit report"],
+              "evidence": ["packages/finance-operations/src/service.js", "packages/finance-operations/src/service.test.js", "packages/platform-server/src/money.test.js"],
+              "completedAt": "2026-10-23",
+              "notes": "The demonstration data has no refund or tax-form table, so both handlers answer found:false with a plain message and invent nothing. When a refunds table or a taxDocuments table is present they answer for the subject only. A refund answer carries status, method label and dates; a tax-form answer carries the status and reason of each form, never its content. Account and routing numbers, tax identifiers, addresses and download addresses are not returned however a row was loaded (tested with a poisoned row). The module design gap 'no data' still stands. The handlers are in createFinanceReadHandlers, so the live (published-data) handlers serve them too; serve-platform.mjs is unchanged.",
               "onboarding": "none"
             },
             {
