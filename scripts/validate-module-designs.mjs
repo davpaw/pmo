@@ -1,7 +1,7 @@
 import { readdir, readFile, access } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
-import { MODULE_DESIGNS, validateModuleDesigns } from '../src/contracts/module-designs.js'
+import { MODULE_DESIGNS, gapPlanErrors, validateModuleDesigns } from '../src/contracts/module-designs.js'
 import { validateFrontDoorPolicies } from '../src/contracts/front-door-policies.js'
 import { validateAcademicPolicies } from '../src/contracts/academic-policies.js'
 import { WIDGET_REGISTRY } from '../packages/student-portal/src/constants.js'
@@ -14,7 +14,17 @@ const knownStudios = srcFiles.filter((name) => name.endsWith('-studio.js')).map(
 const packageDirs = (await readdir(join(root, 'packages'), { withFileTypes: true })).filter((entry) => entry.isDirectory())
 const knownPilots = packageDirs.map((entry) => entry.name).filter((name) => name.startsWith('pilot-'))
 
-const errors = [...validateFrontDoorPolicies(), ...validateAcademicPolicies(), ...validateModuleDesigns({
+const planSteps = new Map()
+const collectSteps = (node) => {
+  if (Array.isArray(node)) node.forEach(collectSteps)
+  else if (node && typeof node === 'object') {
+    if (/^\d+\.\d+\.\d+$/.test(node.id || '') && node.status) planSteps.set(node.id, node.status)
+    Object.values(node).forEach(collectSteps)
+  }
+}
+collectSteps(JSON.parse(await readFile(join(root, 'packages', 'pmo', 'data', 'plan.json'), 'utf8')))
+
+const errors = [...gapPlanErrors({ steps: planSteps }), ...validateFrontDoorPolicies(), ...validateAcademicPolicies(), ...validateModuleDesigns({
   knownWidgets: WIDGET_REGISTRY.map((widget) => widget.id),
   knownStudios,
   knownPilots,
@@ -35,4 +45,10 @@ for (const card of MODULE_DESIGNS.filter((item) => item.depth === 'designed')) {
 
 if (errors.length) throw new Error(`Module design validation failed:\n- ${errors.join('\n- ')}`)
 const designed = MODULE_DESIGNS.filter((card) => card.depth === 'designed').length
+const open = (card) => ({ planned: card.gapRecords.filter((gap) => gap.step !== undefined), outOfScope: card.gapRecords.filter((gap) => gap.outOfScope !== undefined) })
+console.log('Open gaps by module (planned / out of scope):')
+for (const card of MODULE_DESIGNS) {
+  const { planned, outOfScope } = open(card)
+  console.log(`  ${card.moduleId.padEnd(20)} ${planned.length} / ${outOfScope.length}${planned.length ? `   planned: ${planned.map((gap) => gap.step).join(', ')}` : ''}`)
+}
 console.log(`Module designs validate ${MODULE_DESIGNS.length} modules (${designed} designed, ${MODULE_DESIGNS.length - designed} outlined).`)

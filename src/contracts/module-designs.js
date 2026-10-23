@@ -56,6 +56,17 @@ const unitId = (moduleId, key) => {
   return `highered.${module.apiNamespace}.${key}`
 }
 
+/**
+ * What a gap is. Planned: it names the roadmap step that closes it (checked against plan.json by
+ * scripts/validate-module-designs.mjs, which also fails once that step is complete). Out of scope: no step will close
+ * it, and it says why and who owns that decision. A gap that is neither is refused.
+ */
+export const NOT_PLANNED_REASON = 'No roadmap step covers this yet.'
+export const DEFAULT_GAP_OWNER = 'product owner'
+const STEP_ID = /^\d+\.\d+\.\d+$/
+const planned = (step, text) => Object.freeze({ text, step })
+const outOfScope = (text, reason = NOT_PLANNED_REASON, owner = DEFAULT_GAP_OWNER) => Object.freeze({ text, outOfScope: Object.freeze({ reason, owner }) })
+
 /** A card that records only the facts known today; wave says when its full design is due. */
 const outline = (moduleId, { persona, also = [], headline, widget = null, studios = [], pilot = null, tier, gaps, wave = 3 }) => Object.freeze({
   moduleId,
@@ -142,8 +153,8 @@ const admissions = Object.freeze({
     { persona: 'admissions-director', task: 'Confirm or send back a recommendation with a reason', via: 'inbox', narrative: 'B' },
   ]),
   gaps: Object.freeze([
-    'Decision criteria (the minimum GPA) live in pilot code, not in policy data.',
-    'Canvas and credential-evaluation hand-offs are not designed.',
+    outOfScope('Decision criteria (the minimum GPA) live in pilot code, not in policy data.'),
+    outOfScope('Canvas and credential-evaluation hand-offs are not designed.'),
   ]),
 })
 
@@ -222,9 +233,9 @@ const recruiting = Object.freeze({
     { persona: 'enrollment-manager', task: 'Approve or send back a campaign with a reason', via: 'inbox', narrative: 'B' },
   ]),
   gaps: Object.freeze([
-    'The MarketCircle contract exists but audience approval is not connected to it.',
-    'Yield by territory needs applications joined to prospects; the funnel does not show it yet.',
-    'The platform policy still asks for approval on every campaign. The per-kind limit applies in the pilot and the agent, not yet in the platform policy engine.',
+    outOfScope('The MarketCircle contract exists but audience approval is not connected to it.'),
+    outOfScope('Yield by territory needs applications joined to prospects; the funnel does not show it yet.'),
+    outOfScope('The platform policy still asks for approval on every campaign. The per-kind limit applies in the pilot and the agent, not yet in the platform policy engine.'),
   ]),
 })
 
@@ -298,8 +309,8 @@ const enrollment = Object.freeze({
     { persona: 'financial_aid_reviewer', task: 'Approve the aid part of a strategy', via: 'inbox', narrative: 'B' },
   ]),
   gaps: Object.freeze([
-    'Multi-term scenarios are not designed.',
-    'Scenario assumptions are estimates; observed yield by cohort is not yet fed back.',
+    outOfScope('Multi-term scenarios are not designed.'),
+    outOfScope('Scenario assumptions are estimates; observed yield by cohort is not yet fed back.'),
   ]),
 })
 
@@ -371,10 +382,10 @@ const programs = Object.freeze({
     { persona: 'student', task: 'Ask what a major requires and in what order', via: 'intent' },
   ]),
   gaps: Object.freeze([
-    'The dean’s escalation point is applied in the pilot and the agent; the platform policy engine always names the committee.',
-    'Impact ignores transfer credit, waivers and students who may change major.',
-    'Only requirement additions are modeled; dropped courses and re-credited requirements are not.',
-    'Program reviews are designed on the card but not yet in the pilot.',
+    outOfScope('The dean’s escalation point is applied in the pilot and the agent; the platform policy engine always names the committee.'),
+    outOfScope('Impact ignores transfer credit, waivers and students who may change major.'),
+    outOfScope('Only requirement additions are modeled; dropped courses and re-credited requirements are not.'),
+    outOfScope('Program reviews are designed on the card but not yet in the pilot.'),
   ]),
 })
 
@@ -479,11 +490,11 @@ const registration = freezeDeep({
     { persona: 'registrar', task: 'See which holds block registration and how long the waitlists are', via: 'studio' },
   ],
   gaps: [
-    'The constraint solver is not wired to the schedule-optimizer contract.',
-    'Prerequisites are not modeled in the data, so an override is judged on the reason given.',
-    'Atomic seat hold and waitlist for continuing-ed offerings follow the continuing-ed plan and are not built.',
-    'Add, drop and waitlist are read-only handlers and self-service on the card; the platform has no handler that changes a schedule.',
-    'The agent has no new read tools for seat pressure or holds.',
+    planned('4.4.7', 'The constraint solver is not wired to the schedule-optimizer contract.'),
+    outOfScope('Prerequisites are not modeled in the data, so an override is judged on the reason given.'),
+    planned('4.2.3', 'Atomic seat hold and waitlist for continuing-ed offerings follow the continuing-ed plan and are not built.'),
+    outOfScope('Add, drop and waitlist are read-only handlers and self-service on the card; the platform has no handler that changes a schedule.'),
+    outOfScope('The agent has no new read tools for seat pressure or holds.'),
   ],
 })
 
@@ -564,12 +575,12 @@ const academics = freezeDeep({
     { persona: 'advisor', task: 'See which students on the caseload are off track', via: 'studio' },
   ],
   gaps: [
-    'Prerequisites are not modeled; a course-fit answer says so rather than guessing.',
-    'The projection uses one flat rule (120 credits, 15 a term); majors with different loads are not modeled.',
-    'Transfer credit, waivers and a change of major are not in the projection.',
-    'Transcript export is not designed.',
-    'Appointments and learning support are self-service on the card and have no pilot screen.',
-    'The agent has no new read tools for degree progress.',
+    outOfScope('Prerequisites are not modeled; a course-fit answer says so rather than guessing.'),
+    outOfScope('The projection uses one flat rule (120 credits, 15 a term); majors with different loads are not modeled.'),
+    outOfScope('Transfer credit, waivers and a change of major are not in the projection.'),
+    outOfScope('Transcript export is not designed.'),
+    outOfScope('Appointments and learning support are self-service on the card and have no pilot screen.'),
+    outOfScope('The agent has no new read tools for degree progress.'),
   ],
 })
 
@@ -643,11 +654,11 @@ const catalog = freezeDeep({
     { persona: 'registrar', task: 'Publish a release with its conflicts and the gate in front of them', via: 'inbox' },
   ],
   gaps: [
-    'The publication gate is applied in the pilot; the platform policy engine names one approver and cannot express the thresholds.',
-    'Source review is on the card but not in the pilot.',
-    'The prerequisite explorer is missing.',
-    'Continuing-ed offerings and certificate definitions follow the continuing-ed plan.',
-    'The agent has no new read tools for the catalog.',
+    outOfScope('The publication gate is applied in the pilot; the platform policy engine names one approver and cannot express the thresholds.'),
+    outOfScope('Source review is on the card but not in the pilot.'),
+    outOfScope('The prerequisite explorer is missing.'),
+    planned('4.2.3', 'Continuing-ed offerings and certificate definitions follow the continuing-ed plan.'),
+    outOfScope('The agent has no new read tools for the catalog.'),
   ],
 })
 
@@ -732,11 +743,11 @@ const scheduleOptimizer = freezeDeep({
     { persona: 'scheduler', task: 'Take in the handoff and see that nothing is published by it', via: 'inbox' },
   ],
   gaps: [
-    'The constraint solver is not wired to the schedule-optimizer contract; the scenario is the existing assignment, not a fresh optimization.',
-    'Hard violations are room and instructor double-booking and over-capacity only.',
-    'The gate and the handoff approver are applied in the pilot; the platform policy engine names one approver and cannot express the thresholds.',
-    'Engine phases one to four (global optimizer, demand forecast, scenario evaluation, shadow mode) have not started.',
-    'The agent has no new read tools for scenarios.',
+    planned('4.4.7', 'The constraint solver is not wired to the schedule-optimizer contract; the scenario is the existing assignment, not a fresh optimization.'),
+    outOfScope('Hard violations are room and instructor double-booking and over-capacity only.'),
+    outOfScope('The gate and the handoff approver are applied in the pilot; the platform policy engine names one approver and cannot express the thresholds.'),
+    planned('4.4.7', 'Engine phases one to four (global optimizer, demand forecast, scenario evaluation, shadow mode) have not started.'),
+    outOfScope('The agent has no new read tools for scenarios.'),
   ],
 })
 
@@ -826,12 +837,12 @@ const records = freezeDeep({
     { persona: 'registrar', task: 'See how many requests are stale and how many releases are active, without names', via: 'studio' },
   ],
   gaps: [
-    'Attendance has no data, so the attendance unit has no handler.',
-    'Record requests and disclosures are self-service on the card; the platform has no handler that records them.',
-    'Record correction is on the card but not in a pilot.',
-    'Certificate records are not on the proposal state machine.',
-    'Transcript export and the verification API are not designed.',
-    'The agent has no new read tools for records.',
+    planned('3.2.8', 'Attendance has no data, so the attendance unit has no handler.'),
+    outOfScope('Record requests and disclosures are self-service on the card; the platform has no handler that records them.'),
+    outOfScope('Record correction is on the card but not in a pilot.'),
+    outOfScope('Certificate records are not on the proposal state machine.'),
+    outOfScope('Transcript export and the verification API are not designed.'),
+    outOfScope('The agent has no new read tools for records.'),
   ],
 })
 
@@ -902,13 +913,13 @@ const finances = freezeDeep({
     { persona: 'student-accounts', task: 'Change how many installments a plan may have and see how many accounts it opens to', via: 'studio' },
   ],
   gaps: [
-    'Refunds and the 1098-T have no data, so the refund and tax-document units have no handler.',
-    'Payments are self-service on the card; the platform has no handler that moves money or records a payment.',
-    'The plan terms are applied in the pilot; the platform policy engine names one approver and cannot express them.',
-    'Plans requested by students are decided through the platform; the pilot holds the terms, not the decision.',
-    'No reconciliation view.',
-    'The finance projection for the twin is open.',
-    'The agent has no new read tools for the account.',
+    planned('3.2.9', 'Refunds and the 1098-T have no data, so the refund and tax-document units have no handler.'),
+    outOfScope('Payments are self-service on the card; the platform has no handler that moves money or records a payment.'),
+    outOfScope('The plan terms are applied in the pilot; the platform policy engine names one approver and cannot express them.'),
+    outOfScope('Plans requested by students are decided through the platform; the pilot holds the terms, not the decision.'),
+    outOfScope('No reconciliation view.'),
+    outOfScope('The finance projection for the twin is open.'),
+    outOfScope('The agent has no new read tools for the account.'),
   ],
 })
 
@@ -987,11 +998,11 @@ const studentAid = freezeDeep({
     { persona: 'financial_aid_reviewer', task: 'See how many verifications are open and how long the oldest has waited', via: 'studio' },
   ],
   gaps: [
-    'Disbursement dates are not in the data; the answer says whether an award is paid, ready, delayed or waiting, not when.',
-    'Document upload and loan decisions are self-service on the card; the platform has no handler that records them.',
-    'Aid appeals are on the card but not in a pilot; pilot-aid is the applicant-stage package.',
-    'Multi-year planning is not designed.',
-    'The agent has no new read tools for aid.',
+    outOfScope('Disbursement dates are not in the data; the answer says whether an award is paid, ready, delayed or waiting, not when.'),
+    outOfScope('Document upload and loan decisions are self-service on the card; the platform has no handler that records them.'),
+    outOfScope('Aid appeals are on the card but not in a pilot; pilot-aid is the applicant-stage package.'),
+    outOfScope('Multi-year planning is not designed.'),
+    outOfScope('The agent has no new read tools for aid.'),
   ],
 })
 
@@ -1064,13 +1075,13 @@ const aidEligibility = freezeDeep({
     { persona: 'aid-director', task: 'Set how many students a change may newly put at risk, and decide a proposal', via: 'inbox' },
   ],
   gaps: [
-    'The thresholds are illustrative; the institution’s SAP policy governs real decisions.',
-    'The service evaluates GPA and pace from transcripts; the maximum timeframe and degree-audit counters are in the SAP engine but not wired to it.',
-    'Renewal uses the same thresholds for every award; scholarship-specific renewal terms are not modeled.',
-    'The impact gate is applied in the pilot; the platform policy engine names one approver and cannot express it.',
-    'The pilot role aid-reviewer stands for the platform role financial_aid_reviewer; exception review is on the card but not in the pilot.',
-    'SAP shared policies can be produced from the rule, but the platform does not seed them.',
-    'The agent has no new read tools for eligibility.',
+    outOfScope('The thresholds are illustrative; the institution’s SAP policy governs real decisions.'),
+    outOfScope('The service evaluates GPA and pace from transcripts; the maximum timeframe and degree-audit counters are in the SAP engine but not wired to it.'),
+    outOfScope('Renewal uses the same thresholds for every award; scholarship-specific renewal terms are not modeled.'),
+    outOfScope('The impact gate is applied in the pilot; the platform policy engine names one approver and cannot express it.'),
+    outOfScope('The pilot role aid-reviewer stands for the platform role financial_aid_reviewer; exception review is on the card but not in the pilot.'),
+    outOfScope('SAP shared policies can be produced from the rule, but the platform does not seed them.'),
+    outOfScope('The agent has no new read tools for eligibility.'),
   ],
 })
 
@@ -1135,12 +1146,12 @@ const support = freezeDeep({
     { persona: 'support-coach', task: 'Set how many days a case may wait, and decide a referral', via: 'inbox' },
   ],
   gaps: [
-    'Routing a request to the module that owns it is not designed; the service lists cases but does not hand them on.',
-    'The platform holds a support-referral consent scope but no per-case consent record; the caseload counts cases that need a consent check.',
-    'The wait rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express a threshold.',
-    'The pilot role support-coach stands for the platform role of the same name; referral decisions are in the platform API, not in the pilot inbox.',
-    'Service requests, appointments and case messages are self-service with no handler that records them.',
-    'The agent has no new read tools for cases.',
+    outOfScope('Routing a request to the module that owns it is not designed; the service lists cases but does not hand them on.'),
+    outOfScope('The platform holds a support-referral consent scope but no per-case consent record; the caseload counts cases that need a consent check.'),
+    outOfScope('The wait rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express a threshold.'),
+    outOfScope('The pilot role support-coach stands for the platform role of the same name; referral decisions are in the platform API, not in the pilot inbox.'),
+    outOfScope('Service requests, appointments and case messages are self-service with no handler that records them.'),
+    outOfScope('The agent has no new read tools for cases.'),
   ],
 })
 
@@ -1202,12 +1213,12 @@ const studentHealth = freezeDeep({
     { persona: 'health-staff', task: 'Decide an accommodation request with a reason', via: 'inbox' },
   ],
   gaps: [
-    'There is no pilot: health data is restricted to health staff, so no role surface is built for it.',
-    'Appointments have no data and no handler; highered.student-health.appointment answers from nothing.',
-    'Appointment requests and secure messages are self-service with no handler that records them.',
-    'Accommodation decisions are in the platform API only.',
-    'Only immunization status is shown; no clinical record is, by design.',
-    'The agent has no new read tools for health.',
+    planned('4.6.1', 'There is no pilot: health data is restricted to health staff, so no role surface is built for it.'),
+    planned('3.2.10', 'Appointments have no data and no handler; highered.student-health.appointment answers from nothing.'),
+    outOfScope('Appointment requests and secure messages are self-service with no handler that records them.'),
+    outOfScope('Accommodation decisions are in the platform API only.'),
+    outOfScope('Only immunization status is shown; no clinical record is, by design.'),
+    outOfScope('The agent has no new read tools for health.'),
   ],
 })
 
@@ -1278,12 +1289,12 @@ const studentId = freezeDeep({
     { persona: 'id-office', task: 'Choose which systems must be in sync before issue, and decide a replacement', via: 'inbox' },
   ],
   gaps: [
-    'Card production (printing, pickup, activation) is not designed.',
-    'Credentials carry no timestamps, so photo and sync wait times cannot be measured.',
-    'The issue rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express it.',
-    'The pilot role id-office stands for the platform role of the same name; replacement and access-fix decisions are in the platform API, not in the pilot inbox.',
-    'Lost-card suspension is self-service with no handler that records it.',
-    'The agent has no new read tools for credentials.',
+    outOfScope('Card production (printing, pickup, activation) is not designed.'),
+    outOfScope('Credentials carry no timestamps, so photo and sync wait times cannot be measured.'),
+    outOfScope('The issue rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express it.'),
+    outOfScope('The pilot role id-office stands for the platform role of the same name; replacement and access-fix decisions are in the platform API, not in the pilot inbox.'),
+    outOfScope('Lost-card suspension is self-service with no handler that records it.'),
+    outOfScope('The agent has no new read tools for credentials.'),
   ],
 })
 
@@ -1354,13 +1365,13 @@ const people = freezeDeep({
     { persona: 'department-admin', task: 'Certify the access a review asks about', via: 'inbox' },
   ],
   gaps: [
-    'Only three separation pairs are protected by default; the institution’s own duty matrix is not modeled.',
-    'The staff directory is not reachable by students, because workspace scopes grant read and propose together.',
-    'The profile unit has no handler; highered.people.profile answers from nothing.',
-    'The pilot role access-admin stands for the platform role institution-admin; the pilot role admin is already claimed by operations.',
-    'Role grants and access reviews are decided in the pilot inbox, but the pilot does not write them back to the platform’s role tables.',
-    'Reviews are opened by hand; no schedule or expiry is modeled.',
-    'The agent has no new read tools for people.',
+    outOfScope('Only three separation pairs are protected by default; the institution’s own duty matrix is not modeled.'),
+    outOfScope('The staff directory is not reachable by students, because workspace scopes grant read and propose together.'),
+    planned('3.2.7', 'The profile unit has no handler; highered.people.profile answers from nothing.'),
+    outOfScope('The pilot role access-admin stands for the platform role institution-admin; the pilot role admin is already claimed by operations.'),
+    outOfScope('Role grants and access reviews are decided in the pilot inbox, but the pilot does not write them back to the platform’s role tables.'),
+    outOfScope('Reviews are opened by hand; no schedule or expiry is modeled.'),
+    outOfScope('The agent has no new read tools for people.'),
   ],
 })
 
@@ -1434,13 +1445,13 @@ const dorms = freezeDeep({
     { persona: 'housing-staff', task: 'Decide a service request or a visitor with a reason', via: 'inbox' },
   ],
   gaps: [
-    'Roommate matching is not designed; the match studio shows what exists, not a rule.',
-    'The accessible reserve is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.',
-    'The pilot role housing-coordinator stands for the platform role of the same name; service and visitor decisions are in the platform API, not in the pilot inbox.',
-    'Maintenance has no crew, no schedule and no status after the decision.',
-    'The RA message and the laundry reservation are self-service with no handler that records them.',
-    'Package status has no data and no handler; highered.housing.package-status answers from nothing.',
-    'The agent has no new read tools for housing.',
+    outOfScope('Roommate matching is not designed; the match studio shows what exists, not a rule.'),
+    outOfScope('The accessible reserve is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.'),
+    outOfScope('The pilot role housing-coordinator stands for the platform role of the same name; service and visitor decisions are in the platform API, not in the pilot inbox.'),
+    outOfScope('Maintenance has no crew, no schedule and no status after the decision.'),
+    outOfScope('The RA message and the laundry reservation are self-service with no handler that records them.'),
+    planned('3.2.11', 'Package status has no data and no handler; highered.housing.package-status answers from nothing.'),
+    outOfScope('The agent has no new read tools for housing.'),
   ],
 })
 
@@ -1510,13 +1521,13 @@ const foodPlans = freezeDeep({
     { persona: 'dining-staff', task: 'Decide a plan change or an accommodation with a reason', via: 'inbox' },
   ],
   gaps: [
-    'Dietary accommodation review is a proposal with no studio view.',
-    'The pace tolerance is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.',
-    'The pilot role dining-manager stands for the platform role of the same name; plan decisions are in the platform API, not in the pilot inbox.',
-    'Balances are modeled; no card-reader or point-of-sale feed is connected.',
-    'Menus carry no allergen data, so the menu cannot be filtered by an accommodation.',
-    'The feedback unit is self-service with no handler that records it.',
-    'The agent has no new read tools for dining.',
+    outOfScope('Dietary accommodation review is a proposal with no studio view.'),
+    outOfScope('The pace tolerance is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.'),
+    outOfScope('The pilot role dining-manager stands for the platform role of the same name; plan decisions are in the platform API, not in the pilot inbox.'),
+    outOfScope('Balances are modeled; no card-reader or point-of-sale feed is connected.'),
+    outOfScope('Menus carry no allergen data, so the menu cannot be filtered by an accommodation.'),
+    outOfScope('The feedback unit is self-service with no handler that records it.'),
+    outOfScope('The agent has no new read tools for dining.'),
   ],
 })
 
@@ -1596,12 +1607,12 @@ const parking = freezeDeep({
     { persona: 'student-affairs', task: 'Decide a citation appeal with a reason', via: 'inbox' },
   ],
   gaps: [
-    'Permit validation at the gate is not designed.',
-    'The crowded threshold is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.',
-    'The pilot role parking-manager stands for the platform role of the same name; permit and citation decisions are in the platform API, not in the pilot inbox.',
-    'Lot counts are modeled; no sensor or gate feed is connected.',
-    'Fines and payment are not designed; the citation proposal decides a waiver only.',
-    'The agent has no new read tools for parking.',
+    outOfScope('Permit validation at the gate is not designed.'),
+    outOfScope('The crowded threshold is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.'),
+    outOfScope('The pilot role parking-manager stands for the platform role of the same name; permit and citation decisions are in the platform API, not in the pilot inbox.'),
+    outOfScope('Lot counts are modeled; no sensor or gate feed is connected.'),
+    outOfScope('Fines and payment are not designed; the citation proposal decides a waiver only.'),
+    outOfScope('The agent has no new read tools for parking.'),
   ],
 })
 
@@ -1679,13 +1690,13 @@ const safety = freezeDeep({
     { persona: 'safety-officer', task: 'Triage a report or assign an escort with a reason', via: 'inbox' },
   ],
   gaps: [
-    'Disclosure beyond the responder needs a named approver and is not designed.',
-    'The escalation window is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.',
-    'The pilot role safety-responder stands for the platform role of the same name; triage decisions are in the platform API, not in the pilot inbox.',
-    'Reports are not linked to the reporter, so incident-status cannot tell a student what became of their own report.',
-    'This card is not a dispatch or emergency system: it never replaces calling campus safety or emergency services.',
-    'Emergency guidance is fixed text, not tied to a building or a campus alert feed.',
-    'The agent has no new read tools for safety.',
+    outOfScope('Disclosure beyond the responder needs a named approver and is not designed.'),
+    outOfScope('The escalation window is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.'),
+    outOfScope('The pilot role safety-responder stands for the platform role of the same name; triage decisions are in the platform API, not in the pilot inbox.'),
+    outOfScope('Reports are not linked to the reporter, so incident-status cannot tell a student what became of their own report.'),
+    outOfScope('This card is not a dispatch or emergency system: it never replaces calling campus safety or emergency services.'),
+    outOfScope('Emergency guidance is fixed text, not tied to a building or a campus alert feed.'),
+    outOfScope('The agent has no new read tools for safety.'),
   ],
 })
 
@@ -1754,13 +1765,13 @@ const campusLife = freezeDeep({
     { persona: 'student-affairs', task: 'Approve or reject an announcement someone else drafted, with a reason', via: 'inbox' },
   ],
   gaps: [
-    'Moderation is in the inbox only for announcements; reported messages and events have no review path.',
-    'The screening terms are a short fixed list; the institution’s own conduct standard is not modeled.',
-    'The pilot roles events-moderator and student-affairs stand for the platform roles of the same names; club and message decisions are in the platform API, not in the pilot inbox.',
-    'Approval records the decision; nothing is actually sent to a channel, because outbound delivery goes through the GW MCP and no channel is connected.',
-    'Events and clubs are modeled; no calendar or student-organization system is connected.',
-    'RSVPs are self-service with no handler that records them.',
-    'The agent has no new read tools for campus life.',
+    outOfScope('Moderation is in the inbox only for announcements; reported messages and events have no review path.'),
+    outOfScope('The screening terms are a short fixed list; the institution’s own conduct standard is not modeled.'),
+    outOfScope('The pilot roles events-moderator and student-affairs stand for the platform roles of the same names; club and message decisions are in the platform API, not in the pilot inbox.'),
+    outOfScope('Approval records the decision; nothing is actually sent to a channel, because outbound delivery goes through the GW MCP and no channel is connected.'),
+    outOfScope('Events and clubs are modeled; no calendar or student-organization system is connected.'),
+    outOfScope('RSVPs are self-service with no handler that records them.'),
+    outOfScope('The agent has no new read tools for campus life.'),
   ],
 })
 
@@ -1838,30 +1849,65 @@ const reports = freezeDeep({
     { persona: 'institutional-research', task: 'Run the agents and see which published reports were due, held back for old data, or queued for delivery', via: 'studio' },
   ],
   gaps: [
-    'The AI designer is not connected yet: the model gateway can send a report question to a keyed model, but no route does that, so the pilot still drafts from a rules reader; the model hint (fast, balanced or careful) only reaches AIRouter, and a direct connection ignores it.',
-    'The saved library is a snapshot held by the pilot and the service; the platform does not store it, so definitions do not survive a restart of the server.',
-    'The fingerprint of a definition is a fast hash for spotting change, not a cryptographic seal.',
-    'Delivery is a queued intent; nothing is sent, because outbound delivery goes through the GW MCP and it is not connected.',
-    'There is no scheduler host: the pilot advances a simulated clock and the runner is called by hand, so nothing wakes on its own.',
-    'The operations-agent is declared; it has not run a report, and no agent has a read tool for the library yet.',
-    'The metric list is fixed in code; a new metric needs a governed entry, and there is no screen to propose one.',
-    'A change condition compares with the last run only, not with a named baseline or a season.',
-    'Small-group hiding covers each cell alone; hiding a second cell so a total cannot be subtracted is not done.',
-    'The platform policy engine names one approver, so author-cannot-approve is enforced in the library and the pilot, not in the platform.',
-    'Executives can subscribe in the platform and by intent, but the pilot has no executive screen for it.',
-    'Workspace scopes grant read and propose together; there is no scope that lets someone view a report without being able to propose one.',
-    'Schedules run in the stated time zone with basic daylight-saving handling; a skipped or repeated hour is not tested against a calendar.',
+    outOfScope('The AI designer is not connected yet: the model gateway can send a report question to a keyed model, but no route does that, so the pilot still drafts from a rules reader; the model hint (fast, balanced or careful) only reaches AIRouter, and a direct connection ignores it.'),
+    outOfScope('The saved library is a snapshot held by the pilot and the service; the platform does not store it, so definitions do not survive a restart of the server.'),
+    outOfScope('The fingerprint of a definition is a fast hash for spotting change, not a cryptographic seal.'),
+    outOfScope('Delivery is a queued intent; nothing is sent, because outbound delivery goes through the GW MCP and it is not connected.'),
+    outOfScope('There is no scheduler host: the pilot advances a simulated clock and the runner is called by hand, so nothing wakes on its own.'),
+    outOfScope('The operations-agent is declared; it has not run a report, and no agent has a read tool for the library yet.'),
+    outOfScope('The metric list is fixed in code; a new metric needs a governed entry, and there is no screen to propose one.'),
+    outOfScope('A change condition compares with the last run only, not with a named baseline or a season.'),
+    outOfScope('Small-group hiding covers each cell alone; hiding a second cell so a total cannot be subtracted is not done.'),
+    outOfScope('The platform policy engine names one approver, so author-cannot-approve is enforced in the library and the pilot, not in the platform.'),
+    outOfScope('Executives can subscribe in the platform and by intent, but the pilot has no executive screen for it.'),
+    outOfScope('Workspace scopes grant read and propose together; there is no scope that lets someone view a report without being able to propose one.'),
+    outOfScope('Schedules run in the stated time zone with basic daylight-saving handling; a skipped or repeated hour is not tested against a calendar.'),
   ],
 })
 
 const OUTLINES = [
-  outline('operations', { persona: 'operations-manager', headline: 'What is broken or at risk across campus operations?', pilot: 'pilot-operations', tier: 'aggregate', gaps: ['No KPI and exception dashboard.'] }),
-  outline('compliance', { persona: 'compliance-officer', headline: 'Which obligations are due, and who has not completed them?', tier: 'aggregate', wave: 2, gaps: ['No role shell.', 'FERPA and HIPAA rules are not yet policy data.'] }),
+  outline('operations', { persona: 'operations-manager', headline: 'What is broken or at risk across campus operations?', pilot: 'pilot-operations', tier: 'aggregate', gaps: [outOfScope('No KPI and exception dashboard.')] }),
+  outline('compliance', { persona: 'compliance-officer', headline: 'Which obligations are due, and who has not completed them?', tier: 'aggregate', wave: 2, gaps: [outOfScope('No role shell.'), outOfScope('FERPA and HIPAA rules are not yet policy data.')] }),
 ]
 
-export const MODULE_DESIGNS = Object.freeze([admissions, recruiting, enrollment, programs, registration, academics, catalog, scheduleOptimizer, records, finances, studentAid, aidEligibility, support, studentHealth, studentId, people, dorms, foodPlans, parking, safety, campusLife, reports, ...OUTLINES])
+/** `gaps` stays the list of sentences the panel shows; `gapRecords` keeps what each one is. */
+const withGapRecords = (card) => Object.freeze({ ...card, gapRecords: card.gaps, gaps: Object.freeze(card.gaps.map((gap) => gap.text)) })
+
+export const MODULE_DESIGNS = Object.freeze([admissions, recruiting, enrollment, programs, registration, academics, catalog, scheduleOptimizer, records, finances, studentAid, aidEligibility, support, studentHealth, studentId, people, dorms, foodPlans, parking, safety, campusLife, reports, ...OUTLINES].map(withGapRecords))
 
 export const getModuleDesign = (moduleId = '') => MODULE_DESIGNS.find((card) => card.moduleId === String(moduleId)) || null
+
+/** Why a card's gap records are not acceptable: each is planned (a step id) or out of scope (a reason and an owner), never both or neither. */
+export const gapRecordErrors = (card) => {
+  const errors = []
+  const label = card.moduleId
+  const records = card.gapRecords
+  if (!Array.isArray(records) || records.length !== card.gaps?.length) return [`${label}: every gap needs a record`]
+  records.forEach((gap, index) => {
+    const where = `${label}: gap ${index + 1}`
+    const hasStep = gap?.step !== undefined
+    const hasOut = gap?.outOfScope !== undefined
+    if (!String(gap?.text || '').trim()) errors.push(`${where} has no text`)
+    else if (card.gaps[index] !== gap.text) errors.push(`${where}: gaps and gapRecords disagree`)
+    if (hasStep === hasOut) errors.push(`${where} must name a roadmap step or be out of scope, not both or neither`)
+    if (hasStep && !STEP_ID.test(String(gap.step))) errors.push(`${where}: "${gap.step}" is not a step id`)
+    if (hasOut && (!String(gap.outOfScope?.reason || '').trim() || !String(gap.outOfScope?.owner || '').trim())) errors.push(`${where}: out of scope needs a reason and an owner`)
+  })
+  return errors
+}
+
+/**
+ * Why a planned gap points at the wrong place. `steps` maps each plan step id to its status; a step that is missing
+ * or complete cannot be what keeps a gap open, so the gap is stale or its step is wrong.
+ */
+export const gapPlanErrors = ({ designs = MODULE_DESIGNS, steps } = {}) => designs.flatMap((card) => (card.gapRecords || [])
+  .filter((gap) => gap.step !== undefined)
+  .flatMap((gap) => {
+    const status = steps.get(gap.step)
+    if (status === undefined) return [`${card.moduleId}: gap "${gap.text.slice(0, 50)}" names step ${gap.step}, which is not in the plan`]
+    if (status === 'complete') return [`${card.moduleId}: gap "${gap.text.slice(0, 50)}" names step ${gap.step}, which is complete; remove the gap or point it at open work`]
+    return []
+  }))
 
 const unique = (items) => [...new Set(items)]
 const unitById = new Map(GW_MCP_WORK_UNIT_REGISTRY.map((unit) => [unit.id, unit]))
@@ -1903,6 +1949,7 @@ export const validateModuleDesigns = ({
     if (!/\?$/.test(String(card.headline || ''))) errors.push(`${label}: headline must be the question the module answers`)
     if (!PRIVACY_TIERS.includes(card.privacy?.tier)) errors.push(`${label}: privacy tier is invalid`)
     if (!card.gaps?.length) errors.push(`${label}: record what is still missing`)
+    errors.push(...gapRecordErrors(card))
     if (card.assets?.widget && knownWidgets && !knownWidgets.includes(card.assets.widget)) errors.push(`${label}: unknown widget ${card.assets.widget}`)
     for (const studio of card.assets?.studios || []) if (knownStudios && !knownStudios.includes(studio)) errors.push(`${label}: unknown studio ${studio}`)
     if (card.assets?.pilot && knownPilots && !knownPilots.includes(card.assets.pilot)) errors.push(`${label}: unknown pilot package ${card.assets.pilot}`)
