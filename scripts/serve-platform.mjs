@@ -69,6 +69,8 @@ import { createSupportReadHandlers } from '../packages/student-support/src/index
 import { createStudentHealthReadHandlers } from '../packages/student-health/src/index.js'
 import { createIdReadHandlers } from '../packages/student-id/src/index.js'
 import { createPeopleReadHandlers } from '../packages/people/src/index.js'
+import { createOperationsReadHandlers, createOperationsService } from '../packages/business-operations/src/index.js'
+import { defaultDataset } from '../packages/synthetic-data/src/index.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 if (fs.existsSync(path.join(root, '.env.local'))) process.loadEnvFile(path.join(root, '.env.local'))
@@ -178,6 +180,8 @@ const readHandlers = {
   ...createSafetyReadHandlers(),
   ...createCampusLifeReadHandlers(),
   ...createReportsReadHandlers(),
+  // Space answers come from the class timetable in the demonstration data until a college publishes its own.
+  ...createOperationsReadHandlers(createOperationsService(defaultDataset())),
 }
 api = createPlatformApi({
   storage,

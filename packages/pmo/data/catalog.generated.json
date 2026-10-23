@@ -201,7 +201,7 @@
       "maturity": "pilot-grade",
       "tags": [],
       "path": "packages/business-operations",
-      "hasTests": false,
+      "hasTests": true,
       "dev": null,
       "dependsOn": [],
       "dependents": [],
