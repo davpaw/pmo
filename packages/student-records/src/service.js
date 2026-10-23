@@ -37,6 +37,23 @@ export const createRecordsService = (dataset = defaultDataset()) => {
         creditsAttempted: rows.reduce((total, row) => total + row.credits, 0),
       }
     },
+    /**
+     * Attendance for one student, by section, from an `attendance` table of { studentId, sectionId, date, status } rows
+     * (status present, absent, late or excused). The demonstration data has no such table, so this is null until a
+     * college publishes one; nothing is estimated or made up in its place.
+     */
+    attendanceFor: (studentId) => {
+      const rows = base.tables.attendance
+      if (!Array.isArray(rows)) return null
+      const mine = rows.filter((row) => row.studentId === studentId)
+      const sections = [...new Set(mine.map((row) => row.sectionId))].sort().map((sectionId) => {
+        const inSection = mine.filter((row) => row.sectionId === sectionId)
+        const count = (status) => inSection.filter((row) => row.status === status).length
+        return { sectionId, sessions: inSection.length, present: count('present'), absent: count('absent'), late: count('late'), excused: count('excused') }
+      })
+      const recent = [...mine].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 10).map((row) => ({ sectionId: row.sectionId, date: row.date, status: row.status }))
+      return { sections, recent }
+    },
     requestsFor: (studentId) => transcriptRequests.filter((item) => item.studentId === studentId)
       .map((item) => ({ id: item.id, recipient: item.recipient, purpose: item.purpose, status: item.status, requestedAt: item.requestedAt })),
     /** Who may see this student's record: each release, its scope, and whether it is still in force. */
@@ -63,5 +80,15 @@ export const createRecordsReadHandlers = (service = createRecordsService()) => O
     const transcript = service.transcript(subject)
     if (!transcript) return { found: false, message: 'No academic record is on file for this person.' }
     return { found: true, ...transcript, requests: service.requestsFor(subject), releases: service.releasesFor(subject) }
+  },
+  /** A student sees their own; the platform resolves `subject` and decides who else may ask. Reads only. */
+  'highered.records.attendance': ({ subject, query }) => {
+    if (!service.transcript(subject)) return { found: false, message: 'No academic record is on file for this person.' }
+    const attendance = service.attendanceFor(subject)
+    if (!attendance) return { found: false, message: 'Attendance is not recorded in the data yet, so there is nothing to show.' }
+    const section = typeof query?.section === 'string' ? query.section.slice(0, 40) : ''
+    const sections = section ? attendance.sections.filter((item) => item.sectionId === section) : attendance.sections
+    if (!sections.length) return { found: false, message: section ? 'No attendance is recorded for that section.' : 'No attendance is recorded for this person yet.' }
+    return { found: true, sections, recent: section ? attendance.recent.filter((row) => row.sectionId === section) : attendance.recent }
   },
 })
