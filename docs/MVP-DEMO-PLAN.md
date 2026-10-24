@@ -200,6 +200,7 @@ Say no to these unless the narrative actually needs them:
 
 1. **The narrative.** Confirm "one hold, five points of view," or name the story you actually want to tell. *Blocks Phase 0, scopes everything.*
 2. **Audience and format.** Live-driven by you, self-guided by them, or recorded? Self-guided raises the bar on Phase 5 substantially.
+   **Decided 2026-10-24: live-driven.** A person presents and drives it, so no self-guided stepper or fail-safe reset is needed (the guided stepper 2.5.2 and the presenter tools 2.5.4 stay frozen with the rest of the demo until after the GA beta), and no video has to be re-recorded when the product changes. The demo control bar already gives the driver a scenario picker, the beats and a reset (§8). The demo is revisited on the real platform API after the beta.
 3. **State layer.** Client-side store (recommended) or thin backend?
 4. **Root app's fate.** Is the Opening Portal the demo's front door and shell, or is it one surface among four? This decides whether Phase 1 unifies *into* it or *around* it — a materially different amount of work.
 5. **Date.** A fixed demo date changes sequencing: with under three weeks I would do Phases 0 → 1 → 3 → 5 and defer Phase 2's cross-surface sync to scripted fixtures.
