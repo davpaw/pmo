@@ -1024,7 +1024,10 @@
       "scope": "shared",
       "version": "0.1.0",
       "maturity": "prototype",
-      "tags": [],
+      "tags": [
+        "pmo",
+        "post-beta"
+      ],
       "path": "packages/module-launcher",
       "hasTests": true,
       "dev": null,
@@ -2230,6 +2233,7 @@
       "version": "0.1.0",
       "maturity": "delivered",
       "tags": [
+        "beta",
         "ui"
       ],
       "path": "packages/pmo",
@@ -2525,6 +2529,7 @@
       "tags": [
         "lifecycle",
         "messaging",
+        "post-beta",
         "ui"
       ],
       "path": ".",

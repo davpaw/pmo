@@ -347,6 +347,7 @@
     "pmo": {
       "maturity": "delivered",
       "tags": [
+        "beta",
         "ui"
       ]
     },
@@ -413,6 +414,13 @@
         "lifecycle",
         "ui"
       ]
+    },
+    "module-launcher": {
+      "maturity": "prototype",
+      "tags": [
+        "pmo",
+        "post-beta"
+      ]
     }
   },
   "pilotDefaults": {
@@ -431,9 +439,10 @@
       "kind": "app",
       "maturity": "prototype",
       "tags": [
-        "ui",
+        "lifecycle",
         "messaging",
-        "lifecycle"
+        "post-beta",
+        "ui"
       ],
       "path": ".",
       "owns": [
