@@ -291,3 +291,11 @@ test('the database step names the setting and the migration command, says how a 
   assert.doesNotMatch(how, /postgres(ql)?:\/\//i)
   assert.ok(plan.steps.find((item) => item.id === 'deploy.platform').dependsOn.includes('deploy.database'), 'the platform starts after the database is ready')
 })
+
+test('the sign-in step says how to use the simulated Google sign-in until the provider is known, and how to replace it at delivery', () => {
+  const how = buildOnboardingPlan({}).steps.find((item) => item.id === 'identity.idp').how
+  assert.match(how, /PLATFORM_OIDC_STUB=true simulates Google sign-in with seed people for each role/)
+  assert.match(how, /demos and acceptance tests/)
+  assert.match(how, /at delivery unset it and set the PLATFORM_OIDC settings/)
+  assert.match(how, /refused in production/)
+})

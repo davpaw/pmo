@@ -19,7 +19,9 @@ const SECURITY_HEADERS = Object.freeze({
 })
 
 const send = (res, status, headers, body) => {
-  const payload = body === undefined ? '' : JSON.stringify(body)
+  // A page the platform itself builds (the stand-in sign-in's account chooser) goes out as HTML; everything else is JSON.
+  const html = typeof body === 'string' && /^text\/html\b/i.test(String(headers?.['content-type'] ?? ''))
+  const payload = body === undefined ? '' : html ? body : JSON.stringify(body)
   res.writeHead(status, { ...SECURITY_HEADERS, ...headers, 'content-length': Buffer.byteLength(payload) })
   res.end(payload)
 }

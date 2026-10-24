@@ -4,7 +4,8 @@ import { randomBytes } from 'node:crypto'
 import { idpProfile } from './idp-profiles.js'
 import { createOidcAuthenticator } from './oidc.js'
 import { SignInConfigError, createSignIn, discoverEndpoints } from './sign-in.js'
-import { createStubIdentityProvider } from './stub-idp.js'
+import { GOOGLE_ISSUER, createStubIdentityProvider } from './stub-idp.js'
+import { GOOGLE_ROLE_MAP, GOOGLE_SEED_PEOPLE } from './simulated-google.js'
 
 /**
  * Turns the environment into the platform's sign-in pieces, so the startup script holds no policy and the
@@ -15,8 +16,10 @@ import { createStubIdentityProvider } from './stub-idp.js'
  *             and the role-map style), PLATFORM_OIDC_ISSUER, _AUDIENCE, _JWKS_URI and _ROLE_MAP_FILE: bearer tokens from the college's provider are
  *             accepted. With PLATFORM_OIDC_CLIENT_ID, _REDIRECT_URI and PLATFORM_SESSION_SECRET as well, people can sign in
  *             from a browser (the authorization-code flow); _CLIENT_SECRET is added if the provider issued one.
- *   stub      PLATFORM_OIDC_STUB=true: the local stand-in provider answers, for working offline. It is refused in production,
- *             on any address but this machine's, and beside real provider settings, so it cannot become the issuer by accident.
+ *   stub      PLATFORM_OIDC_STUB=true (or google): the local stand-in provider answers, for working offline, demos and acceptance
+ *             tests. It simulates Google OAuth with seed people and roles (simulated-google.js); PLATFORM_OIDC_STUB=generic keeps the
+ *             older group-based flavor. It is refused in production, on any address but this machine's, and beside real provider
+ *             settings, so it cannot become the issuer by accident. Replacing it with the college's provider is configuration only.
  */
 // One college per deployment (see tenancy.js): one identity provider and one role map for the whole deployment.
 export const STUB_CLIENT_ID = 'highered-local'
@@ -58,7 +61,9 @@ export const signInFromEnvironment = async ({
 } = {}) => {
   const get = (name) => read(env, `PLATFORM_OIDC_${name}`)
   const providerSettings = OIDC_NAMES.map(get)
-  const stubWanted = env.PLATFORM_OIDC_STUB === 'true'
+  // true and google are the Google simulation; generic is the older group-based stand-in; anything else is off.
+  const stubFlavor = ({ true: 'google', google: 'google', generic: 'generic' })[env.PLATFORM_OIDC_STUB]
+  const stubWanted = Boolean(stubFlavor)
 
   if (stubWanted) {
     if (env.NODE_ENV === 'production') throw new SignInConfigError('The stub identity provider is for local runs and cannot be started in production.')
@@ -67,15 +72,21 @@ export const signInFromEnvironment = async ({
     const origin = `http://${host.includes(':') && !host.startsWith('[') ? `[${host}]` : host}:${port}`
     const clientId = get('CLIENT_ID') || STUB_CLIENT_ID
     const redirectUri = get('REDIRECT_URI') || `${origin}${CALLBACK_PATH}`
+    const google = stubFlavor === 'google'
+    const stubIssuer = google ? GOOGLE_ISSUER : STUB_ISSUER
     const stub = createStubIdentityProvider({
-      issuer: STUB_ISSUER,
+      issuer: stubIssuer,
       baseUrl: `${origin}${STUB_PATH}`,
+      flavor: stubFlavor,
       clients: [{ clientId, redirectUris: [redirectUri], ...(get('CLIENT_SECRET') ? { clientSecret: get('CLIENT_SECRET') } : {}) }],
-      users: STUB_USERS.map((user) => ({ ...user, groups: [...user.groups] })),
+      users: google ? GOOGLE_SEED_PEOPLE.map((user) => ({ ...user })) : STUB_USERS.map((user) => ({ ...user, groups: [...user.groups] })),
     })
-    const authenticator = createOidcAuthenticator({ issuer: STUB_ISSUER, audience: [clientId], jwks: stub.jwks(), roleMap: { ...STUB_ROLE_MAP } })
+    const authenticator = createOidcAuthenticator({
+      issuer: stubIssuer, audience: [clientId], jwks: stub.jwks(),
+      ...(google ? { roleMap: { ...GOOGLE_ROLE_MAP }, roleMapStyle: 'email-or-domain' } : { roleMap: { ...STUB_ROLE_MAP } }),
+    })
     const signIn = createSignIn({
-      issuer: STUB_ISSUER,
+      issuer: stubIssuer,
       clientId,
       clientSecret: get('CLIENT_SECRET'),
       redirectUri,

@@ -23,7 +23,8 @@
 //   PLATFORM_OIDC_REDIRECT_URI   the https address the provider returns to: <platform address>/v1/platform/auth/callback
 //   PLATFORM_SESSION_SECRET      at least 32 characters; signs the session cookie. Rotating it signs everyone out.
 //   PLATFORM_OIDC_CLIENT_SECRET  only if the provider issued one (give a reference from your secret store, never the value in a file)
-// Working offline: PLATFORM_OIDC_STUB=true starts a stand-in provider on this machine. It is refused in production, off
+// Working offline, demos and acceptance tests: PLATFORM_OIDC_STUB=true simulates Google sign-in on this machine, with seed people for each role
+// (PLATFORM_OIDC_STUB=generic keeps the older group-based stand-in). It is refused in production, off
 // loopback, and beside real provider settings.
 // With sign-in on, the development tokens below are neither accepted nor printed unless PLATFORM_DEV_TOKENS=true. They are for local
 // mode only (NODE_ENV not production, PLATFORM_HOST loopback): anywhere else they are off, PLATFORM_DEV_TOKENS=true stops the start,
@@ -133,7 +134,7 @@ try {
   process.exit(1)
 }
 const { bearer: oidc, signIn, stub: stubIdentityProvider } = signInSetup
-if (signInSetup.mode === 'stub') console.warn(`Local stand-in sign-in is on: open http://${host}:${port}/v1/platform/auth/login?login_hint=registrar (also student, advisor, auditor, admin). It signs in whoever asks, so it runs on this machine only.`)
+if (signInSetup.mode === 'stub') console.warn(`Simulated sign-in is on (this machine only, no real accounts): open http://${host}:${port}/v1/platform/auth/login to choose a person, or add ?login_hint=registrar (also student, advisor, bursar, admin, auditor and others). It signs in whoever is chosen; the people who must be refused are marked on the page.`)
 // Development tokens work only in local mode; anywhere else they are off, and asking for them, or having no provider, stops the start.
 const devTokens = devTokenPolicy({ env: process.env, host, bearerProviderOn: Boolean(oidc), anyProviderOn: Boolean(oidc || signIn) })
 if (devTokens.problems.length) {

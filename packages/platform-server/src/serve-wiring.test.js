@@ -6,6 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { SESSION_COOKIE } from './sign-in.js'
 
 /**
  * Starts the real server script and calls it, so what is tested is what is wired in scripts/serve-platform.mjs and not a
@@ -16,10 +17,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)) }) })
 const BLANK = ['HIGHERED_DATABASE_URL', 'PLATFORM_OIDC_ISSUER', 'PLATFORM_OIDC_AUDIENCE', 'PLATFORM_OIDC_JWKS_URI', 'PLATFORM_OIDC_ROLE_MAP_FILE', 'PLATFORM_OIDC_CLIENT_ID', 'PLATFORM_OIDC_REDIRECT_URI', 'PLATFORM_SESSION_SECRET', 'PLATFORM_OIDC_CLIENT_SECRET', 'PLATFORM_OIDC_STUB', 'PLATFORM_OIDC_PROVIDER_PROFILE']
 
-const startServer = async () => {
+const startServer = async (extraEnv = {}) => {
   const port = await freePort()
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'highered-serve-'))
-  const env = { ...process.env, ...Object.fromEntries(BLANK.map((name) => [name, ''])), PLATFORM_PORT: String(port), PLATFORM_HOST: '127.0.0.1', PLATFORM_DATA_DIR: dataDir, PLATFORM_DEV_TOKENS: 'true' }
+  const env = { ...process.env, ...Object.fromEntries(BLANK.map((name) => [name, ''])), PLATFORM_PORT: String(port), PLATFORM_HOST: '127.0.0.1', PLATFORM_DATA_DIR: dataDir, PLATFORM_DEV_TOKENS: 'true', ...extraEnv }
   const child = spawn(process.execPath, [path.join(root, 'scripts', 'serve-platform.mjs')], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] })
   let output = ''
   child.stdout.on('data', (chunk) => { output += chunk })
@@ -31,7 +32,7 @@ const startServer = async () => {
   }
   const token = /institution-admin\s+(\S+)/.exec(output)[1]
   const get = (pathname, query = {}) => fetch(`http://127.0.0.1:${port}${pathname}?${new URLSearchParams(query)}`, { headers: { authorization: `Bearer ${token}` } })
-  return { get, port, stop: () => { child.kill('SIGTERM'); fs.rmSync(dataDir, { recursive: true, force: true }) } }
+  return { get, port, token, stop: () => { child.kill('SIGTERM'); fs.rmSync(dataDir, { recursive: true, force: true }) } }
 }
 
 test('the operations reads are wired in the server script and answer from the demonstration timetable', async (t) => {
@@ -87,4 +88,55 @@ test('no read unit the server lists returns 501', async (t) => {
     if (response.status === 501) planned.push(unit.id)
   }
   assert.deepEqual(planned, [], 'a read unit returned 501: it has no handler wired in scripts/serve-platform.mjs')
+})
+
+const unescape = (value) => value.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>')
+const cookiePair = (response) => response.headers.getSetCookie().map((line) => line.split(';')[0]).filter((pair) => !/=$/.test(pair))
+
+/** Sign in as a person over real HTTP: the platform's login, the chooser page, the person's link, the callback, then the session. */
+const signInOverHttp = async (server, login) => {
+  const origin = `http://127.0.0.1:${server.port}`
+  const begun = await fetch(`${origin}/v1/platform/auth/login?returnTo=/workspace`, { redirect: 'manual' })
+  assert.equal(begun.status, 302)
+  const loginCookies = cookiePair(begun)
+  const chooser = await fetch(begun.headers.get('location'), { redirect: 'manual' })
+  assert.equal(chooser.status, 200)
+  assert.match(chooser.headers.get('content-type'), /^text\/html/)
+  const html = await chooser.text()
+  assert.match(html, /Choose an account/)
+  const link = [...html.matchAll(/href="([^"]+)"/g)].map((match) => unescape(match[1])).find((item) => new URL(item).searchParams.get('login_hint') === login)
+  assert.ok(link, `the chooser lists ${login}`)
+  const chosen = await fetch(link, { redirect: 'manual' })
+  assert.equal(chosen.status, 302)
+  const callback = new URL(chosen.headers.get('location'))
+  assert.equal(callback.origin, origin)
+  const done = await fetch(`${origin}${callback.pathname}${callback.search}`, { redirect: 'manual', headers: { cookie: loginCookies.join('; ') } })
+  const session = done.headers.getSetCookie().map((line) => line.split(';')[0]).filter((pair) => pair.startsWith(`${SESSION_COOKIE}=`) && !pair.endsWith('='))
+  const me = session.length ? await fetch(`${origin}/v1/platform/work-units`, { headers: { cookie: session.join('; ') } }) : null
+  return { status: done.status, session, me }
+}
+
+test('over real HTTP the simulated Google sign-in shows the chooser, signs a person in with their roles, and refuses the people who must be refused', async (t) => {
+  const server = await startServer({ PLATFORM_OIDC_STUB: 'true' })
+  t.after(server.stop)
+  const origin = `http://127.0.0.1:${server.port}`
+  const discovery = await (await fetch(`${origin}/v1/platform/stub-idp/.well-known/openid-configuration`)).json()
+  assert.equal(discovery.issuer, 'https://accounts.google.com')
+  assert.deepEqual(discovery.id_token_signing_alg_values_supported, ['RS256'])
+
+  const registrar = await signInOverHttp(server, 'registrar')
+  assert.equal(registrar.session.length, 1, 'a session cookie is set')
+  assert.equal(registrar.me.status, 200, 'the session is accepted by the API')
+  const who = await (await fetch(`${origin}/v1/platform/auth/session`, { headers: { cookie: registrar.session.join('; ') } })).json()
+  assert.deepEqual(who.actor, { id: 'E90002', roles: ['registrar'] })
+
+  const student = await signInOverHttp(server, 'student')
+  const asStudent = await (await fetch(`${origin}/v1/platform/auth/session`, { headers: { cookie: student.session.join('; ') } })).json()
+  assert.deepEqual(asStudent.actor, { id: 'S1000001', roles: ['student'] })
+
+  for (const login of ['unverified', 'visitor', 'spoofed', 'norole']) {
+    const refused = await signInOverHttp(server, login)
+    assert.deepEqual(refused.session, [], `${login} gets no session`)
+    assert.equal(refused.me, null)
+  }
 })

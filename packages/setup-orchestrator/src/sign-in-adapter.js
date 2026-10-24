@@ -24,6 +24,17 @@ export const SIGN_IN_ENV_PROMPTS = Object.freeze({
 /** Set only on a developer's machine; never recorded for a deployment, and the platform refuses it in production. */
 export const SIGN_IN_LOCAL_ONLY_ENV_KEYS = Object.freeze(['PLATFORM_OIDC_STUB'])
 export const SIGN_IN_CLIENT_SECRET_ISSUED_PROMPT = 'sign_in_client_secret_issued'
+/**
+ * Until the college's own provider is known (it is chosen at pilot or beta delivery), demos and acceptance tests sign in
+ * through a local simulation of Google OAuth with seed people and roles. It is a developer-machine setting, never
+ * recorded for a deployment, and replacing it is configuration only.
+ */
+export const SIGN_IN_SIMULATOR = Object.freeze({
+  env: 'PLATFORM_OIDC_STUB',
+  values: Object.freeze({ true: 'the Google simulation (the default)', google: 'the Google simulation', generic: 'the older group-based stand-in' }),
+  people: 'seed people for each beta role, plus four that must be refused; the chooser page at /v1/platform/auth/login lists them',
+  swapAtDelivery: 'Unset PLATFORM_OIDC_STUB and answer the prompts here: the identity provider profile (google-workspace or another), its issuer, role claim and role map file. The simulation already uses the google-workspace profile and its email-or-domain role map, so nothing else changes.',
+})
 export const SIGN_IN_CALLBACK_PATH = '/v1/platform/auth/callback'
 
 const CREDENTIALS = [
@@ -56,7 +67,7 @@ export const signInSetupAdapter = {
     const stubOn = SIGN_IN_LOCAL_ONLY_ENV_KEYS.some((key) => env[key] === 'true')
     return {
       detections: { signInEnvKeysPresent: present, signInStubOn: stubOn },
-      suggestions: stubOn ? ['The local stand-in identity provider is switched on here. It is for a developer machine only and is refused in production.'] : [],
+      suggestions: stubOn ? ['The simulated Google sign-in is switched on here. It is for a developer machine and acceptance tests only and is refused in production; replace it with the college\u2019s provider at delivery.'] : [],
     }
   },
   getPrompts(run) {
@@ -129,6 +140,7 @@ export const signInSetupAdapter = {
         rotationGuide: Object.fromEntries(used.map(({ envKey }) => [envKey, SIGN_IN_ROTATION[envKey]])),
         envKeys: Object.keys(SIGN_IN_ENV_PROMPTS).filter((key) => (key !== 'PLATFORM_OIDC_CLIENT_SECRET' || config.hasClientSecret) && (key !== 'PLATFORM_OIDC_ROLE_CLAIM' || config.roleClaim)),
         localOnlyEnvKeys: [...SIGN_IN_LOCAL_ONLY_ENV_KEYS],
+        simulator: { ...SIGN_IN_SIMULATOR, values: { ...SIGN_IN_SIMULATOR.values } },
       },
     }
   },
