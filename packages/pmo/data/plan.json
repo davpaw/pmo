@@ -193,8 +193,8 @@
               "scope": { "crossModuleReason": "Register the root surface in shared-ui's render-safety test so the conversion is enforced.", "extra": ["test/smoke/**"] },
               "effort": { "size": "L", "notes": "About 100 sites; slice by studio." },
               "risk": { "level": "high", "notes": "Easy to break rendering silently; the earlier attempt broke the app." },
-              "value": { "score": 5, "why": "Closes the largest XSS surface and lets render-safety cover the root app." },
-              "tags": ["ui"],
+              "value": { "score": 1, "why": "Closes the largest XSS surface and lets render-safety cover the root app. Frozen until after the GA beta." },
+              "tags": ["post-beta", "ui"],
               "questions": [{ "id": "slice-order", "ask": "Which sections first?", "why": "Smaller risk if the highest-traffic views go last.", "default": "Smallest studios first, src/main.js body last.", "blocking": false }],
               "tasks": ["List every innerHTML assignment in src/*.js", "Convert one section; run the app and the smoke probe", "Repeat per section; commit each slice", "Add the root surface to the render-safety test", "Run the payload probe on every surface"],
               "env": { "ports": [5170] },
@@ -206,8 +206,8 @@
               "status": "incomplete", "modules": ["root-app"], "dependsOn": ["2.3.1"],
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Shared mutable state between sections; move by seam, not by line count." },
-              "value": { "score": 4, "why": "Makes the root app testable and reviewable; unblocks per-area ownership." },
-              "tags": ["ui"],
+              "value": { "score": 1, "why": "Makes the root app testable and reviewable; unblocks per-area ownership. Frozen until after the GA beta." },
+              "tags": ["post-beta", "ui"],
               "acceptance": ["No source file over about 2000 lines", "Behaviour unchanged: smoke and gradebook tests pass", "Each extracted module has at least one test"],
               "onboarding": "none"
             },
@@ -217,8 +217,8 @@
               "scope": { "extra": ["test/smoke/**", "test/smoke.test.js"] },
               "effort": { "size": "M", "notes": "The harness already exists in test/smoke." },
               "risk": { "level": "low", "notes": "Test-only; may surface real defects to triage." },
-              "value": { "score": 4, "why": "Regression net for every demo surface before the larger refactors." },
-              "tags": ["ui"],
+              "value": { "score": 1, "why": "Regression net for every demo surface before the larger refactors. Frozen until after the GA beta." },
+              "tags": ["post-beta", "ui"],
               "acceptance": ["Each of the four surfaces has a smoke case", "Probe reports zero executions on each", "Runs inside npm test"],
               "onboarding": "none"
             },
@@ -227,7 +227,8 @@
               "status": "incomplete", "modules": ["root-app"], "dependsOn": ["2.3.2"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Dynamic imports change load order; check the demo narratives still run." },
-              "value": { "score": 2, "why": "Faster first paint on conference networks." },
+              "value": { "score": 1, "why": "Faster first paint on conference networks. Frozen until after the GA beta." },
+              "tags": ["post-beta"],
               "acceptance": ["Main chunk under 300 KB after build", "Studios load on demand", "Narrative B headless test still passes"],
               "onboarding": "none"
             }
@@ -276,7 +277,8 @@
               "status": "incomplete", "modules": ["root-app"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Copy only." },
-              "value": { "score": 2, "why": "Removes an obviously wrong first impression." },
+              "value": { "score": 1, "why": "Removes an obviously wrong first impression. Frozen until after the GA beta." },
+              "tags": ["post-beta"],
               "acceptance": ["No Planned label on a surface that runs", "Smoke test passes"],
               "onboarding": "none"
             },
@@ -535,8 +537,8 @@
               "status": "incomplete", "modules": ["demo-state"],
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Event interface is preserved; ordering is internal." },
-              "value": { "score": 3, "why": "Removes two documented defects in long demo sessions." },
-              "tags": ["events"],
+              "value": { "score": 1, "why": "Removes two documented defects in long demo sessions. Frozen until after the GA beta." },
+              "tags": ["events", "post-beta"],
               "acceptance": ["Out-of-order delivery is re-ordered by seq in a test", "A full localStorage does not stop the log from persisting a reload", "Public event API unchanged"],
               "onboarding": "none"
             },
@@ -762,7 +764,7 @@
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "May expose real leaks that need follow-up fixes." },
               "value": { "score": 5, "why": "The named privacy risk in the alignment plan has no regression test." },
-              "tags": ["privacy", "airouter"],
+              "tags": ["airouter", "beta", "privacy"],
               "acceptance": ["Canary values in every restricted field never appear in an outbound request body", "A request without consent sends no student fields", "Test fails if a new context path skips the filter"],
               "onboarding": "none"
             }
@@ -1400,6 +1402,7 @@
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Settings change; can be reverted." },
               "value": { "score": 5, "why": "Without it every rule in this plan is advisory." },
+              "tags": ["beta"],
               "externalDeps": ["Admin access to the GitHub repository"],
               "questions": [{ "id": "required-reviews", "ask": "How many approving reviews does main require?", "why": "Sets the branch protection rule.", "default": "One review, and the pmo-guard check must pass.", "blocking": false }],
               "acceptance": ["Direct pushes to main are rejected", "pmo-guard is a required status check", "The setting is noted in AGENTS.md"],
@@ -1571,6 +1574,7 @@
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "Field names, the new search endpoint and workflow transition names are only verified against a stub until this runs." },
               "value": { "score": 5, "why": "Nothing in 6.2 is proven until a real issue makes the round trip." },
+              "tags": ["beta"],
               "externalDeps": ["Jira Cloud site admin to create the projects, workflow and service account", "An API token for the service account"],
               "questions": [{ "id": "jira-site", "ask": "Which Jira Cloud site hosts the HEDFB and HED projects, and are those the project keys to use?", "why": "Sets JIRA_BASE_URL and JIRA_FEEDBACK_PROJECT; jira.json is validated against these names.", "blocking": true }, { "id": "approvers", "ask": "Who holds the product owner role that may approve a change?", "why": "Only this role may move an issue to Approved for Build.", "default": "The program lead alone until a named group is given.", "blocking": false }],
               "acceptance": ["A note filed from a screen appears in HEDFB with labels, the area and the data block", "Approving it makes pmo changes sync list it", "pmo changes handoff comments, labels and moves it to In Delivery", "A reporter cannot approve their own note"],
@@ -1683,7 +1687,7 @@
               "value": { "score": 5, "why": "Everything else in the workstream follows from this decision." },
               "tags": ["beta"],
               "questions": [{ "id": "beta-scope-confirm", "ask": "Is the scope in the epic summary the scope you want for the first design partners?", "why": "It decides what is built and what is frozen.", "blocking": false, "default": "Yes: the academic and money core, with people, identity, compliance and reports, and three role screens." }],
-              "acceptance": ["The product owner confirms the beta scope, the exit criteria and the post-beta list", "Every module and every open step is tagged beta or post-beta", "Post-beta steps rank below beta steps in pmo next"],
+              "acceptance": ["The product owner confirms the beta scope: the academic and money core, with people, identity, compliance and reports, and three role screens", "Every module and every open step is tagged beta or post-beta (the PMO and the developer tooling are tagged too)", "Post-beta steps carry the lowest value so they rank low; strict ordering of every beta step above every post-beta step is delivered by 7.1.2"],
               "onboarding": "none"
             },
             {
@@ -1693,8 +1697,8 @@
               "risk": { "level": "low", "notes": "Read-only views over data that already exists." },
               "value": { "score": 3, "why": "One place to see how close the beta is and what is frozen." },
               "tags": ["beta"],
-              "tasks": ["Add a phase to each capability from its module's tag in the catalog build", "Add the Beta view and filters", "Tests beside the code"],
-              "acceptance": ["The module and capability lists can be filtered by beta scope", "A Beta page shows complete and open steps for each exit criterion", "Tests cover the tag inheritance and the readiness totals"],
+              "tasks": ["Add a phase to each capability from its module's tag in the catalog build", "Rank beta steps before post-beta steps in the decision ranking (pmo next, the decisions view and the brief's ordering), then by score", "Add the Beta view and filters", "Tests beside the code"],
+              "acceptance": ["The module and capability lists can be filtered by beta scope", "A Beta page shows complete and open steps for each exit criterion", "pmo next ranks every beta step above every post-beta step, whatever their decision scores", "Tests cover the tag inheritance, the ranking rule and the readiness totals"],
               "onboarding": "none"
             }
           ]
