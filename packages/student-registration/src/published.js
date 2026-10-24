@@ -47,6 +47,23 @@ const courseKey = (code) => String(code ?? '').toUpperCase().replace(/[^A-Z0-9]/
 
 const STATUS_ALIASES = { registered: 'enrolled', enrolled: 'enrolled', waitlist: 'waitlisted', waitlisted: 'waitlisted' }
 
+/**
+ * Holds from what a customer published. A released hold (a release date, or a status that says so) is left out. A hold
+ * blocks registration unless the file says it does not: a hold that wrongly blocks is noticed at once, while one that
+ * wrongly lets a student register is not.
+ */
+export const holdsFromPublished = (source) => source.datasetRows('holds')
+  .filter((row) => String(row.status).toLowerCase() === 'active' && !row.released_date)
+  .map((row) => ({
+    id: `HOLD-${String(row.student_id)}-${String(row.hold_code)}`,
+    studentId: String(row.student_id),
+    type: String(row.hold_type).toLowerCase(),
+    label: row.label ? String(row.label) : String(row.hold_type),
+    owner: row.owner ? String(row.owner) : null,
+    placedAt: row.placed_date ? `${row.placed_date}T00:00:00.000Z` : null,
+    blocksRegistration: !['no', 'false'].includes(String(row.blocks_registration ?? '').toLowerCase()),
+  }))
+
 /** The registration tables from what a customer published; null where nothing was. */
 export const registrationTablesFromPublished = (source) => {
   const sectionRows = source.datasetRows('sections')
@@ -86,11 +103,11 @@ export const registrationTablesFromPublished = (source) => {
       status: !known ? 'unknown' : enrolled >= capacity ? 'full' : 'open',
     }
   })
-  // Holds and seat requests in the demonstration data point at demonstration sections and students.
-  return { sections, enrollments, seatRequests: [], holds: [] }
+  // Seat requests in the demonstration data point at demonstration sections and students; holds are the college's own.
+  return { sections, enrollments, seatRequests: [], holds: holdsFromPublished(source) }
 }
 
-export const REGISTRATION_PUBLISHED_ENTITIES = Object.freeze(['sections', 'enrollments', 'courses'])
+export const REGISTRATION_PUBLISHED_ENTITIES = Object.freeze(['sections', 'enrollments', 'courses', 'holds'])
 
 let baseDataset
 const demonstrationDataset = () => (baseDataset ||= defaultDataset())

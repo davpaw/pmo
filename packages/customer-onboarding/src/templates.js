@@ -15,6 +15,9 @@ import { normalizeHeader, resolveHeaders } from '../../file-ingestion-manager/sr
 const col = (id, type = 'string', required = false, limits = {}) => ({ id, type, required, ...limits })
 
 export const CHARGE_KINDS = Object.freeze(['charge', 'payment', 'aid', 'credit'])
+export const ROLE_STATUSES = Object.freeze(['active', 'pending-approval', 'expired', 'revoked'])
+export const HOLD_STATUSES = Object.freeze(['active', 'released'])
+const YES_NO = Object.freeze(['yes', 'no', 'true', 'false'])
 
 export const ENTITIES = Object.freeze({
   terms: { wave: 1, key: ['term_code'], via: 'csv', title: 'Academic terms', columns: [col('term_code', 'string', true), col('name', 'string', true), col('start_date', 'date', true), col('end_date', 'date', true)] },
@@ -54,6 +57,61 @@ export const ENTITIES = Object.freeze({
     // and a payment, aid or credit takes away from it, so the direction comes from `kind`.
     columns: [col('ledger_id', 'string', true), col('student_id', 'string', true), col('term_code', 'string', true), col('kind', 'string', true, { oneOf: CHARGE_KINDS }), col('category'), col('description'), col('amount', 'number', true, { min: 0 }), col('posted_date', 'date', true)],
   },
+  // ---- the entities the beta adds (step 7.2.1 decided them, 7.2.2 loads them) ----
+  // Deliberately without account or routing numbers, tax identifiers, dates of birth or free text about a person.
+  role_assignments: {
+    wave: 3, key: ['staff_id', 'role', 'scope'], via: 'csv', title: 'Role assignments',
+    columns: [col('staff_id', 'string', true), col('role', 'string', true), col('scope', 'string', true), col('granted_date', 'date'), col('expires_date', 'date'), col('status', 'string', true, { oneOf: ROLE_STATUSES })],
+  },
+  compliance_obligations: {
+    wave: 3, key: ['obligation_id'], via: 'csv', title: 'Compliance obligations',
+    columns: [col('obligation_id', 'string', true), col('name', 'string', true), col('regulation'), col('cadence'), col('owner_id'), col('due_date', 'date', true), col('status', 'string', true)],
+  },
+  holds: {
+    wave: 4, key: ['student_id', 'hold_code'], via: 'csv', title: 'Holds',
+    // A hold is released when it has a release date or the status says so; a released hold never blocks registration.
+    columns: [col('student_id', 'string', true), col('hold_code', 'string', true), col('hold_type', 'string', true), col('label'), col('owner'), col('placed_date', 'date'), col('released_date', 'date'), col('blocks_registration', 'string', false, { oneOf: YES_NO }), col('status', 'string', true, { oneOf: HOLD_STATUSES })],
+  },
+  advising_relationships: {
+    wave: 4, key: ['student_id', 'advisor_id'], via: 'csv', title: 'Advising relationships',
+    columns: [col('student_id', 'string', true), col('advisor_id', 'string', true), col('kind', 'string', false, { oneOf: ['primary', 'interim'] }), col('start_date', 'date'), col('end_date', 'date'), col('status', 'string', true, { oneOf: ['active', 'ended'] })],
+  },
+  transcript_requests: {
+    wave: 4, key: ['request_id'], via: 'csv', title: 'Transcript requests',
+    columns: [col('request_id', 'string', true), col('student_id', 'string', true), col('recipient', 'string', true), col('purpose'), col('status', 'string', true), col('requested_date', 'date', true)],
+  },
+  release_consents: {
+    wave: 4, key: ['consent_id'], via: 'csv', title: 'Record release consents',
+    columns: [col('consent_id', 'string', true), col('student_id', 'string', true), col('recipient', 'string', true), col('scope', 'string', true), col('granted_date', 'date'), col('expires_date', 'date', true)],
+  },
+  id_credentials: {
+    wave: 4, key: ['student_id'], via: 'csv', title: 'Student ID credentials',
+    // No card number: the status of the card is what the platform answers with.
+    columns: [col('student_id', 'string', true), col('card_status', 'string', true), col('photo_status'), col('issued_date', 'date'), col('last_sync_date', 'date')],
+  },
+  payment_plans: {
+    wave: 4, key: ['student_id', 'term_code'], via: 'csv', title: 'Payment plans',
+    // `installment_amount` is in currency units (cents allowed), like charges.
+    columns: [col('student_id', 'string', true), col('term_code', 'string', true), col('installments', 'number', false, { min: 1 }), col('paid_installments', 'number', false, { min: 0 }), col('installment_amount', 'number', false, { min: 0 }), col('next_due_date', 'date'), col('status', 'string', true)],
+  },
+  refunds: {
+    wave: 4, key: ['refund_id'], via: 'csv', title: 'Refunds',
+    // How the refund is sent is a label (original payment, bank transfer, check); never the account it goes to.
+    columns: [col('refund_id', 'string', true), col('student_id', 'string', true), col('term_code'), col('amount', 'number', true, { min: 0 }), col('status', 'string', true, { oneOf: ['requested', 'approved', 'sent'] }), col('method', 'string', false, { oneOf: ['original-payment', 'bank-transfer', 'check'] }), col('requested_date', 'date', true), col('expected_date', 'date'), col('sent_date', 'date')],
+  },
+  aid_verifications: {
+    wave: 4, key: ['student_id', 'aid_year'], via: 'csv', title: 'Aid verifications',
+    // `documents` is a semicolon-separated list of the documents asked for, by name.
+    columns: [col('student_id', 'string', true), col('aid_year', 'string', true), col('status', 'string', true), col('requested_date', 'date'), col('documents')],
+  },
+  sap_reviews: {
+    wave: 4, key: ['student_id', 'term_code'], via: 'csv', title: 'Satisfactory academic progress reviews',
+    columns: [col('student_id', 'string', true), col('term_code', 'string', true), col('status', 'string', true), col('gpa', 'number', false, { min: 0 }), col('pace', 'number', false, { min: 0 })],
+  },
+  compliance_attestations: {
+    wave: 4, key: ['obligation_id', 'staff_id'], via: 'csv', title: 'Compliance attestations',
+    columns: [col('obligation_id', 'string', true), col('staff_id', 'string', true), col('status', 'string', true), col('completed_date', 'date')],
+  },
 })
 
 /** Feeds that arrive as API envelopes rather than files. Contract: src/contracts/dining-imports.js. */
@@ -72,6 +130,18 @@ export const REFERENCES = Object.freeze({
   aid_awards: [ref('student_id', 'students'), ref('term_code', 'terms')],
   grades: [ref('student_id', 'students'), ref('term_code', 'terms'), ref('course_code', 'courses')],
   charges: [ref('student_id', 'students'), ref('term_code', 'terms')],
+  role_assignments: [ref('staff_id', 'staff')],
+  compliance_obligations: [ref('owner_id', 'staff', 'staff_id')],
+  holds: [ref('student_id', 'students')],
+  advising_relationships: [ref('student_id', 'students'), ref('advisor_id', 'staff', 'staff_id')],
+  transcript_requests: [ref('student_id', 'students')],
+  release_consents: [ref('student_id', 'students')],
+  id_credentials: [ref('student_id', 'students')],
+  payment_plans: [ref('student_id', 'students'), ref('term_code', 'terms')],
+  refunds: [ref('student_id', 'students'), ref('term_code', 'terms')],
+  aid_verifications: [ref('student_id', 'students')],
+  sap_reviews: [ref('student_id', 'students'), ref('term_code', 'terms')],
+  compliance_attestations: [ref('obligation_id', 'compliance_obligations'), ref('staff_id', 'staff')],
 })
 
 export const entityNames = () => Object.keys(ENTITIES)

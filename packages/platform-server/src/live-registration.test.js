@@ -75,3 +75,22 @@ test('published data survives a restart and the reads are the same', async () =>
   const search = await h.call('student-1', 'GET', '/v1/registration/course-search', { query: { courseId: 'CS101' } })
   assert.equal(search.body.data.total, 2)
 })
+
+test('a published hold shows on the student’s schedule and stops them registering; releasing it takes effect on the next read', async () => {
+  const h = harness()
+  await loadAll(h)
+  const before = await h.call('student-1', 'GET', '/v1/registration/schedule')
+  assert.deepEqual([before.body.data.holds, before.body.data.canRegister], [[], true], 'no holds published, none shown')
+  await load(h, 'holds', [
+    { student_id: 'student-1', hold_code: 'ADV', hold_type: 'Advising', label: 'Advising meeting required', owner: 'Academic Advising', placed_date: '2026-09-07', blocks_registration: 'yes', status: 'active' },
+    { student_id: 'student-1', hold_code: 'LIB', hold_type: 'Library', label: 'Overdue book', blocks_registration: 'no', status: 'active' },
+    { student_id: 'student-1', hold_code: 'OLD', hold_type: 'Financial', released_date: '2026-09-30', status: 'active' },
+  ])
+  const held = await h.call('student-1', 'GET', '/v1/registration/schedule')
+  assert.deepEqual(held.body.data.holds.map((hold) => hold.label), ['Advising meeting required', 'Overdue book'], 'the released hold is not shown')
+  assert.equal(held.body.data.canRegister, false)
+  await load(h, 'holds', [{ student_id: 'student-1', hold_code: 'ADV', hold_type: 'Advising', status: 'released' }])
+  const released = await h.call('student-1', 'GET', '/v1/registration/schedule')
+  assert.deepEqual(released.body.data.holds.map((hold) => hold.label), ['Overdue book'])
+  assert.equal(released.body.data.canRegister, true, 'a hold that does not block does not stop registration')
+})

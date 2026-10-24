@@ -84,3 +84,55 @@ test('before anything is published the reads show the demonstration data', async
     assert.equal(response.status, 200, path)
   }
 })
+
+test('published requests, consents, plans, refunds and verifications are what a student sees, and only their own', async () => {
+  const h = harness()
+  await loadBase(h)
+  await load(h, 'grades', [{ student_id: 'student-1', term_code: 'F26', course_code: 'CS 101', credits: 3, grade: 'A' }, { student_id: 'student-2', term_code: 'F26', course_code: 'CS 102', credits: 3, grade: 'B' }])
+  await load(h, 'charges', [
+    { ledger_id: 'L1', student_id: 'student-1', term_code: 'F26', kind: 'charge', category: 'tuition', amount: 5000, posted_date: '2026-08-01' },
+    { ledger_id: 'L2', student_id: 'student-2', term_code: 'F26', kind: 'charge', category: 'tuition', amount: 4000, posted_date: '2026-08-01' },
+  ])
+  await load(h, 'transcript_requests', [
+    { request_id: 'TR-1', student_id: 'student-1', recipient: 'Graduate School', purpose: 'Application', status: 'received', requested_date: '2026-10-01' },
+    { request_id: 'TR-2', student_id: 'student-2', recipient: 'Employer', status: 'sent', requested_date: '2026-10-02' },
+  ])
+  await load(h, 'release_consents', [
+    { consent_id: 'RC-1', student_id: 'student-1', recipient: 'Parent or guardian', scope: 'Grades', expires_date: '2099-12-01' },
+    { consent_id: 'RC-2', student_id: 'student-2', recipient: 'Employer', scope: 'Enrollment', expires_date: '2099-12-01' },
+  ])
+  await load(h, 'payment_plans', [{ student_id: 'student-1', term_code: 'F26', installments: 4, paid_installments: 1, installment_amount: 1250, next_due_date: '2026-11-15', status: 'active' }])
+  await load(h, 'refunds', [
+    { refund_id: 'R1', student_id: 'student-1', term_code: 'F26', amount: 125.5, status: 'approved', method: 'bank-transfer', requested_date: '2026-10-01', expected_date: '2026-10-10' },
+    { refund_id: 'R2', student_id: 'student-2', amount: 999, status: 'sent', requested_date: '2026-10-02' },
+  ])
+  await load(h, 'aid_verifications', [{ student_id: 'student-1', aid_year: '2026-27', status: 'pending', requested_date: '2026-10-02', documents: 'Identity statement; Tax transcript' }])
+
+  const transcript = (await h.call('student-1', 'GET', '/v1/records/transcript')).body.data
+  assert.deepEqual(transcript.requests.map((item) => item.id), ['TR-1'])
+  assert.deepEqual(transcript.releases.map((item) => [item.id, item.active]), [['RC-1', true]])
+  assert.doesNotMatch(JSON.stringify(transcript), /TR-2|RC-2|Employer|student-2/)
+
+  const account = (await h.call('student-1', 'GET', '/v1/finances/account-balance')).body.data
+  assert.equal(account.balanceCents, 500000)
+  assert.equal(account.plan.installmentCents, 125000)
+  assert.equal(account.verificationPending, true)
+  assert.doesNotMatch(JSON.stringify(account), /student-2|4000/)
+
+  const refund = (await h.call('student-1', 'GET', '/v1/finances/refund')).body.data
+  assert.deepEqual(refund.refunds.map((item) => [item.id, item.amountCents, item.method]), [['R1', 12550, 'bank-transfer']])
+  assert.doesNotMatch(JSON.stringify(refund), /R2|999/)
+
+  const other = (await h.call('student-2', 'GET', '/v1/finances/account-balance')).body.data
+  assert.equal(other.plan, null, 'another student has no plan')
+  assert.equal((await h.call('student-2', 'GET', '/v1/finances/refund')).body.data.refunds[0].id, 'R2')
+  assert.equal((await h.call('student-2', 'GET', '/v1/finances/account-balance', { query: { subject: 'student-1' } })).status, 403)
+})
+
+test('with no refunds published the refund read says they are not recorded, and the new entities do not disturb the ten', async () => {
+  const h = harness()
+  await loadBase(h)
+  await load(h, 'charges', [{ ledger_id: 'L1', student_id: 'student-1', term_code: 'F26', kind: 'charge', amount: 100, posted_date: '2026-08-01' }])
+  assert.match((await h.call('student-1', 'GET', '/v1/finances/refund')).body.data.message, /not recorded/)
+  assert.equal((await h.call('student-1', 'GET', '/v1/finances/account-balance')).body.data.balanceCents, 10000)
+})

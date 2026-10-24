@@ -5,10 +5,46 @@ import { createFinanceReadHandlers, createFinanceService } from './service.js'
  * Published charges and payments, read by the finance service.
  *
  * The account is the published ledger: `amount` is in currency units (cents allowed) and is read as that
- * many cents, a charge adds to the balance and every other kind takes away from it. Payment plans and aid
- * verifications are not part of the load, so none are shown for published students, and a student who is
- * on a plan elsewhere can still be shown as eligible for one here.
+ * many cents, a charge adds to the balance and every other kind takes away from it. Payment plans, refunds and aid
+ * verifications are the college's own when it published them. With no payment plans published none are shown, and a
+ * student who is on a plan elsewhere can still be shown as eligible for one here; with no refunds published the refund
+ * answer says refunds are not recorded rather than that there are none.
  */
+const startOfDay = (date) => `${date}T00:00:00.000Z`
+const cents = (amount) => Math.round(Number(amount) * 100)
+const ENDED_PLAN = new Set(['completed', 'cancelled', 'closed', 'paid-off'])
+
+/** One current plan for each student: ended plans are left out, and with several the term that started last wins. */
+export const paymentPlansFromPublished = (source) => {
+  const latest = new Map()
+  // Term codes do not sort in time order (S26 is before F26), so "latest" comes from the published terms' start dates.
+  const started = new Map(source.datasetRows('terms').map((term) => [String(term.term_code), String(term.start_date)]))
+  const when = (row) => started.get(String(row.term_code)) ?? ''
+  const rows = source.datasetRows('payment_plans').filter((row) => !ENDED_PLAN.has(String(row.status).toLowerCase()))
+    .sort((a, b) => when(b).localeCompare(when(a)) || String(b.term_code).localeCompare(String(a.term_code)))
+  for (const row of rows) if (!latest.has(String(row.student_id))) latest.set(String(row.student_id), row)
+  return [...latest.values()].map((row) => ({
+    studentId: String(row.student_id), installments: Number(row.installments) || 0, paid: Number(row.paid_installments) || 0,
+    installmentCents: cents(row.installment_amount || 0), nextDueAt: row.next_due_date ? startOfDay(row.next_due_date) : null,
+  }))
+}
+
+/** Refunds from what a customer published, or undefined when none were (so the answer says they are not recorded). */
+export const refundsFromPublished = (source) => {
+  const rows = source.datasetRows('refunds')
+  if (!rows.length) return undefined
+  return rows.map((row) => ({
+    id: String(row.refund_id), studentId: String(row.student_id), amountCents: cents(row.amount), status: String(row.status).toLowerCase(),
+    method: row.method ? String(row.method).toLowerCase() : null, requestedAt: startOfDay(row.requested_date),
+    expectedBy: row.expected_date ? String(row.expected_date) : null, sentAt: row.sent_date ? startOfDay(row.sent_date) : null,
+  }))
+}
+
+export const aidVerificationsFromPublished = (source) => source.datasetRows('aid_verifications').map((row) => ({
+  studentId: String(row.student_id), aidYear: String(row.aid_year), status: String(row.status).toLowerCase(),
+  documents: String(row.documents ?? '').split(';').map((item) => item.trim()).filter(Boolean), requestedAt: row.requested_date ? startOfDay(row.requested_date) : null,
+}))
+
 export const financeTablesFromPublished = (source) => {
   const rows = source.datasetRows('charges')
   if (!rows.length) return null
@@ -21,10 +57,11 @@ export const financeTablesFromPublished = (source) => {
     id: String(row.student_id), name: { first: row.first_name, last: row.last_name, preferred: row.first_name },
     email: row.email, status: String(row.status).toLowerCase(), directoryOptOut: true,
   }))
-  return { accountLedger, paymentPlans: [], aidVerifications: [], students }
+  const refunds = refundsFromPublished(source)
+  return { accountLedger, paymentPlans: paymentPlansFromPublished(source), aidVerifications: aidVerificationsFromPublished(source), students, ...(refunds ? { refunds } : {}) }
 }
 
-export const FINANCE_PUBLISHED_ENTITIES = Object.freeze(['charges', 'students'])
+export const FINANCE_PUBLISHED_ENTITIES = Object.freeze(['charges', 'students', 'payment_plans', 'refunds', 'aid_verifications'])
 
 let baseDataset
 const demonstrationDataset = () => (baseDataset ||= defaultDataset())

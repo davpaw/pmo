@@ -9,14 +9,11 @@ import { ENTITIES } from './templates.js'
  *   authored  HigherEd creates it when someone decides something (a waitlist request, a catalog release)
  *   later     the beta does not load it; the unit that reads it answers "not loaded" until a college provides it
  *
- * The ten entities already in the import templates are listed with their source and owner too. The entities beyond
- * the ten are drafts in the same shape as ENTITIES (wave, key, columns) but are NOT importable yet: loading them, and
- * the readers that use them, are step 7.2.2. A draft never carries an account or routing number, a tax identifier or a
- * date of birth; the test that reads this file checks the column names for that.
+ * Every import entity, the original ten and the twelve the beta adds, has its template in templates.js (the twelve were
+ * drafts here until step 7.2.2 promoted them), and is listed below with its source and owner. A template never carries
+ * an account or routing number, a tax identifier or a date of birth; the test that reads this file checks the column
+ * names for that.
  */
-const col = (id, type = 'string', required = false, limits = {}) => ({ id, type, required, ...limits })
-const ref = (column, entity, targetColumn = column) => ({ column, entity, targetColumn })
-
 export const SUPPLY_KINDS = Object.freeze(['import', 'derived', 'authored', 'later'])
 
 /** Source systems named by what they do, because each college's product differs. */
@@ -45,7 +42,7 @@ export const ENTITY_SUPPLY = Object.freeze({
   aid_awards: supply('import', SOURCES.aid, 'financial aid office'),
   grades: supply('import', SOURCES.sis, 'registrar'),
   charges: supply('import', SOURCES.billing, 'bursar'),
-  // Beyond the ten, to be loaded by 7.2.2
+  // Beyond the ten (templates added in step 7.2.2)
   holds: supply('import', SOURCES.sis, 'registrar'),
   advising_relationships: supply('import', SOURCES.sis, 'advising office'),
   role_assignments: supply('import', SOURCES.hr, 'IT access administrator'),
@@ -69,23 +66,6 @@ export const ENTITY_SUPPLY = Object.freeze({
   // Not loaded in the beta
   attendance: supply('later', SOURCES.lms, 'registrar'),
   tax_documents: supply('later', SOURCES.tax, 'bursar'),
-})
-
-const PAST = ['student_id', 'term_code']
-/** Draft templates for the new import entities. Waves continue the existing order: a later wave refers to an earlier one. */
-export const PLANNED_TEMPLATES = Object.freeze({
-  role_assignments: { wave: 3, key: ['staff_id', 'role', 'scope'], title: 'Role assignments', columns: [col('staff_id', 'string', true), col('role', 'string', true), col('scope', 'string', true), col('granted_date', 'date'), col('expires_date', 'date'), col('status', 'string', true)], references: [ref('staff_id', 'staff')] },
-  compliance_obligations: { wave: 2, key: ['obligation_id'], title: 'Compliance obligations', columns: [col('obligation_id', 'string', true), col('name', 'string', true), col('regulation'), col('due_date', 'date', true), col('status', 'string', true)], references: [] },
-  compliance_attestations: { wave: 3, key: ['obligation_id', 'staff_id'], title: 'Compliance attestations', columns: [col('obligation_id', 'string', true), col('staff_id', 'string', true), col('status', 'string', true), col('completed_date', 'date')], references: [ref('obligation_id', 'compliance_obligations'), ref('staff_id', 'staff')] },
-  holds: { wave: 4, key: ['student_id', 'hold_code'], title: 'Holds', columns: [col('student_id', 'string', true), col('hold_code', 'string', true), col('hold_type', 'string', false, { oneOf: ['financial', 'academic', 'conduct', 'administrative'] }), col('placed_date', 'date'), col('released_date', 'date'), col('status', 'string', true)], references: [ref('student_id', 'students')] },
-  advising_relationships: { wave: 4, key: ['student_id', 'advisor_id'], title: 'Advising relationships', columns: [col('student_id', 'string', true), col('advisor_id', 'string', true), col('kind', 'string', false, { oneOf: ['primary', 'interim'] }), col('start_date', 'date'), col('end_date', 'date'), col('status', 'string', true)], references: [ref('student_id', 'students'), ref('advisor_id', 'staff', 'staff_id')] },
-  transcript_requests: { wave: 4, key: ['request_id'], title: 'Transcript requests', columns: [col('request_id', 'string', true), col('student_id', 'string', true), col('recipient', 'string', true), col('purpose'), col('status', 'string', true), col('requested_date', 'date', true)], references: [ref('student_id', 'students')] },
-  release_consents: { wave: 4, key: ['consent_id'], title: 'Record release consents', columns: [col('consent_id', 'string', true), col('student_id', 'string', true), col('recipient', 'string', true), col('scope', 'string', true), col('granted_date', 'date'), col('expires_date', 'date', true)], references: [ref('student_id', 'students')] },
-  id_credentials: { wave: 4, key: ['student_id'], title: 'Student ID credentials', columns: [col('student_id', 'string', true), col('card_status', 'string', true), col('photo_status'), col('issued_date', 'date'), col('last_sync_date', 'date')], references: [ref('student_id', 'students')] },
-  payment_plans: { wave: 5, key: PAST, title: 'Payment plans', columns: [col('student_id', 'string', true), col('term_code', 'string', true), col('installments', 'number', false, { min: 1 }), col('paid_installments', 'number', false, { min: 0 }), col('installment_amount', 'number', false, { min: 0 }), col('next_due_date', 'date'), col('status', 'string', true)], references: [ref('student_id', 'students'), ref('term_code', 'terms')] },
-  refunds: { wave: 5, key: ['refund_id'], title: 'Refunds', columns: [col('refund_id', 'string', true), col('student_id', 'string', true), col('term_code'), col('amount', 'number', true, { min: 0 }), col('status', 'string', true, { oneOf: ['requested', 'approved', 'sent'] }), col('method', 'string', false, { oneOf: ['original-payment', 'bank-transfer', 'check'] }), col('requested_date', 'date', true), col('expected_date', 'date'), col('sent_date', 'date')], references: [ref('student_id', 'students')] },
-  aid_verifications: { wave: 5, key: PAST, title: 'Aid verifications', columns: [col('student_id', 'string', true), col('term_code', 'string', true), col('status', 'string', true), col('due_date', 'date'), col('completed_date', 'date')], references: [ref('student_id', 'students'), ref('term_code', 'terms')] },
-  sap_reviews: { wave: 5, key: PAST, title: 'Satisfactory academic progress reviews', columns: [col('student_id', 'string', true), col('term_code', 'string', true), col('result', 'string', true), col('gpa', 'number', false, { min: 0 }), col('pace', 'number', false, { min: 0 }), col('reviewed_date', 'date')], references: [ref('student_id', 'students'), ref('term_code', 'terms')] },
 })
 
 const U = (module, key) => `highered.${module}.${key}`
@@ -115,7 +95,7 @@ const existing = new Set(Object.keys(ENTITIES))
 /** Every entity the beta names, with how it is supplied, who owns it, which template it has and which units need it. */
 export const betaEntityPlan = () => Object.entries(ENTITY_SUPPLY).map(([id, how]) => {
   const units = Object.entries(BETA_UNIT_NEEDS).filter(([, entities]) => entities.includes(id)).map(([unit]) => unit)
-  const template = existing.has(id) ? 'in the import templates' : PLANNED_TEMPLATES[id] ? 'draft, loaded in step 7.2.2' : how.step ? `modelled in step ${how.step}` : null
+  const template = existing.has(id) ? 'in the import templates' : how.step ? `modelled in step ${how.step}` : null
   return { id, kind: how.kind, source: how.source, owner: how.owner, template, units }
 })
 
