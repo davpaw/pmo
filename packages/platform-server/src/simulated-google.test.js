@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash, createPublicKey, randomBytes, verify } from 'node:crypto'
-import { GOOGLE_EXPECTED_ROLES, GOOGLE_HOSTED_DOMAIN, GOOGLE_REFUSED_LOGINS, GOOGLE_ROLE_MAP, GOOGLE_SEED_PEOPLE, GOOGLE_STUDENT_DOMAIN } from './simulated-google.js'
+import { GOOGLE_EXPECTED_ROLES, GOOGLE_HOSTED_DOMAIN, GOOGLE_REFUSED_LOGINS, GOOGLE_ROLE_MAP, GOOGLE_SEED_PEOPLE, GOOGLE_SEED_RECORDS, GOOGLE_STUDENT_DOMAIN } from './simulated-google.js'
 import { GOOGLE_ISSUER, createStubIdentityProvider } from './stub-idp.js'
 import { signInFromEnvironment, STUB_CLIENT_ID } from './sign-in-setup.js'
 
@@ -60,9 +60,10 @@ test('an unverified address says so in the token, and a person outside the domai
 test('a login hint names a person by short login or by email address, in any case; an unknown one is refused, not guessed', () => {
   const stub = make()
   const sub = (hint) => claimsOf(exchange(stub, hint).body.id_token).sub
-  assert.equal(sub('advisor'), 'E90001')
-  assert.equal(sub(`SAM.ADVISOR@${GOOGLE_HOSTED_DOMAIN}`), 'E90001')
-  assert.equal(sub(' sam.advisor@northstar.example.edu '), 'E90001')
+  assert.match(sub('advisor'), /^1\d{20}$/, 'a Google-style number, not a record id')
+  const advisor = sub('advisor')
+  assert.equal(sub(`SAM.ADVISOR@${GOOGLE_HOSTED_DOMAIN}`), advisor)
+  assert.equal(sub(' sam.advisor@northstar.example.edu '), advisor)
   const { challenge } = pkce()
   const unknown = stub.authorize(params(challenge, { login_hint: 'nobody@example.com' }))
   assert.equal(unknown.status, 302)
@@ -123,7 +124,9 @@ test('the people are well formed: unique, on reserved example domains, with no r
   }
   assert.deepEqual(GOOGLE_REFUSED_LOGINS, ['unverified', 'visitor', 'spoofed', 'norole'])
   const students = GOOGLE_SEED_PEOPLE.filter((person) => GOOGLE_EXPECTED_ROLES[person.login]?.includes('student') && person.login.startsWith('student'))
-  assert.deepEqual(students.map((person) => person.sub), ['S1000001', 'S1000002'], 'the demo students are the first two people in the data')
+  assert.deepEqual(GOOGLE_SEED_RECORDS.filter((record) => record.kind === 'student').slice(0, 2).map((record) => record.id), ['S1000001', 'S1000002'], 'the demo students are the first two people in the data')
+  assert.equal(students.length, 2)
+  for (const person of GOOGLE_SEED_PEOPLE) assert.equal(GOOGLE_SEED_RECORDS.some((record) => record.id === person.sub), false, 'a subject is no one\u2019s record id')
 })
 
 test('the role map keys people by verified email, and one person by hosted domain only', () => {

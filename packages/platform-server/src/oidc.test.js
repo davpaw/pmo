@@ -28,7 +28,7 @@ const make = (options = {}) => createOidcAuthenticator({ issuer: ISSUER, audienc
 
 test('a token the provider signed is accepted and its groups become platform roles', () => {
   const auth = make()
-  assert.deepEqual(auth.authenticate(bearer(makeToken())), { id: 'u-1001', kind: 'person', roles: ['registrar'] })
+  assert.deepEqual(auth.authenticate(bearer(makeToken())), { id: 'u-1001', kind: 'person', roles: ['registrar'], provider: { subject: 'u-1001', email: null } })
   assert.deepEqual(auth.authenticate(bearer(makeToken({ claims: claimsFor({ groups: ['IT Admins', 'Registrar Office', 'Unmapped'] }) }))).roles.sort(), ['data-steward', 'institution-admin', 'registrar'])
   assert.deepEqual(auth.authenticate(bearer(makeToken({ claims: claimsFor({ groups: 'Students', aud: ['other', AUDIENCE] }) }))).roles, ['student'])
 })

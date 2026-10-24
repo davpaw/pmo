@@ -55,7 +55,7 @@ test('a code is exchanged for an ID token that the platform accepts, with the no
 
   const verdict = createOidcAuthenticator({ issuer: ISSUER, audience: ['c1'], jwks: stub.jwks(), roleMap: ROLE_MAP, now: () => NOW })
     .inspect({ authorization: `Bearer ${answer.body.id_token}` }, { nonce: 'nonce-1' })
-  assert.deepEqual(verdict.actor, { id: 'stub-registrar', kind: 'person', roles: ['registrar'] })
+  assert.deepEqual(verdict.actor, { id: 'stub-registrar', kind: 'person', roles: ['registrar'], provider: { subject: 'stub-registrar', email: null } })
 })
 
 test('an unknown client or an unregistered redirect address is never redirected to', () => {
