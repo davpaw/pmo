@@ -252,7 +252,7 @@
           "steps": [
             {
               "id": "2.5.1", "title": "Decide the demo audience and format", "summary": "Live-driven, self-guided or recorded. Self-guided raises the bar on the stepper and presenter tools.",
-              "status": "roadmap", "kind": "decision", "modules": ["root-app"],
+              "status": "complete", "kind": "decision", "modules": ["root-app"],
               "scope": { "docs": ["docs/MVP-DEMO-PLAN.md"] },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "No code." },
@@ -260,6 +260,9 @@
               "tags": ["post-beta"],
               "questions": [{ "id": "demo-format", "ask": "Will the demo be live-driven, self-guided or recorded?", "why": "Self-guided needs a stepper and fail-safe resets.", "blocking": true }],
               "acceptance": ["The decision and date are recorded in docs/MVP-DEMO-PLAN.md section 6"],
+              "evidence": ["docs/MVP-DEMO-PLAN.md"],
+              "completedAt": "2026-10-24",
+              "notes": "Decided on 2026-10-24: the demo is live-driven (a person presents and drives it). It is recorded in docs/MVP-DEMO-PLAN.md section 6, item 2, with its consequences: no self-guided stepper or fail-safe reset is needed, so 2.5.2 and 2.5.4 stay frozen with the rest of the demo until after the GA beta, and the demo is revisited on the real platform API after the beta. The step itself is post-beta and was done on request.",
               "onboarding": "none"
             },
             {
