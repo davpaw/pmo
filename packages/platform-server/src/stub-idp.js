@@ -1,5 +1,8 @@
 import { createHash, generateKeyPairSync, randomBytes, sign, timingSafeEqual } from 'node:crypto'
 
+/** Google's issuer. The simulation uses it so the platform's role map, claim handling and profile are the ones real Google will use. */
+export const GOOGLE_ISSUER = 'https://accounts.google.com'
+
 /**
  * A stand-in identity provider for tests and local runs: OpenID Connect discovery, a key set, an authorize
  * endpoint and a token endpoint, with signed ID tokens that carry whatever groups the test gives a person.
@@ -10,6 +13,11 @@ import { createHash, generateKeyPairSync, randomBytes, sign, timingSafeEqual } f
  *
  * It is strict where a real provider is permissive (state, a nonce and an S256 challenge are all required),
  * so a platform that skips one of them fails against it.
+ *
+ * Two flavors. `generic` signs ES256 tokens that carry a groups claim. `google` simulates Google OAuth: RS256 tokens
+ * with Google's claims (sub, email, email_verified, hd, name, given_name, family_name, picture, locale, azp, nonce) and
+ * no groups, and, when the request names no one, a Google-style account chooser listing the people it was given. A
+ * person is named by `login_hint`, which matches a short login or an email address. No real Google account is involved.
  */
 const CODE_TTL_MS = 60 * 1000
 const MAX_OPEN_CODES = 1000
@@ -20,6 +28,10 @@ const MAX_STATE_CHARS = 512
 const sha256 = (value) => createHash('sha256').update(String(value)).digest()
 const sameText = (a, b) => timingSafeEqual(sha256(a), sha256(b))
 const b64 = (value) => Buffer.from(JSON.stringify(value)).toString('base64url')
+
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
+const CHOOSER_STYLE = 'body{font:15px system-ui,sans-serif;max-width:420px;margin:48px auto;padding:0 16px;color:#202124}h1{font-size:24px;font-weight:400}p{color:#5f6368}ul{list-style:none;padding:0;border-top:1px solid #dadce0}li{border-bottom:1px solid #dadce0}a{display:block;padding:12px 4px;color:inherit;text-decoration:none}a:hover,a:focus{background:#f1f3f4}small{color:#5f6368}.note{font-size:13px}'
+const CHOOSER_CSP = `default-src 'none'; style-src 'sha256-${createHash('sha256').update(CHOOSER_STYLE).digest('base64')}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`
 
 const oauthError = (status, error, description) => ({
   status,
@@ -33,6 +45,7 @@ export const createStubIdentityProvider = ({
   clients = [],
   users = [],
   groupsClaim = 'groups',
+  flavor = 'generic',
   tokenLifetimeSeconds = 300,
   now = () => new Date().toISOString(),
 } = {}) => {
@@ -42,12 +55,18 @@ export const createStubIdentityProvider = ({
     if (!client?.clientId || !Array.isArray(client.redirectUris) || !client.redirectUris.length) throw new TypeError('Each client needs a clientId and redirectUris.')
   }
   if (!Array.isArray(users) || !users.length) throw new TypeError('The stub provider needs at least one person to sign in.')
+  if (!['generic', 'google'].includes(flavor)) throw new TypeError('The stub provider flavor is generic or google.')
+  const google = flavor === 'google'
   for (const user of users) {
-    if (!user?.login || !user.sub || !Array.isArray(user.groups)) throw new TypeError('Each person needs a login, a sub and groups.')
+    if (google) {
+      if (!user?.login || !user.sub || typeof user.email !== 'string' || !user.email.includes('@')) throw new TypeError('Each person needs a login, a sub and an email.')
+    } else if (!user?.login || !user.sub || !Array.isArray(user.groups)) throw new TypeError('Each person needs a login, a sub and groups.')
   }
 
-  const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
-  const kid = `stub-${randomBytes(6).toString('hex')}`
+  // Google signs with RS256; the generic flavor keeps its short ES256 key.
+  const { privateKey, publicKey } = google ? generateKeyPairSync('rsa', { modulusLength: 2048 }) : generateKeyPairSync('ec', { namedCurve: 'P-256' })
+  const alg = google ? 'RS256' : 'ES256'
+  const kid = `${google ? 'sim-google' : 'stub'}-${randomBytes(6).toString('hex')}`
   const base = baseUrl.replace(/\/+$/, '')
   const codes = new Map()
   const nowSeconds = () => Math.floor(Date.parse(now()) / 1000)
@@ -69,12 +88,21 @@ export const createStubIdentityProvider = ({
       response_types_supported: ['code'],
       grant_types_supported: ['authorization_code'],
       subject_types_supported: ['public'],
-      scopes_supported: ['openid', 'profile'],
+      scopes_supported: google ? ['openid', 'email', 'profile'] : ['openid', 'profile'],
+      ...(google ? { claims_supported: ['aud', 'azp', 'email', 'email_verified', 'exp', 'family_name', 'given_name', 'hd', 'iat', 'iss', 'locale', 'name', 'nonce', 'picture', 'sub'] } : {}),
       code_challenge_methods_supported: ['S256'],
-      id_token_signing_alg_values_supported: ['ES256'],
+      id_token_signing_alg_values_supported: [alg],
       token_endpoint_auth_methods_supported: ['client_secret_post', 'none'],
     }),
-    jwks: () => ({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid, use: 'sig', alg: 'ES256' }] }),
+    jwks: () => ({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid, use: 'sig', alg }] }),
+
+    /** A Google-style "Choose an account" page. Every value is escaped, and the page links back to authorize with the person named. */
+    chooser(params) {
+      const link = (user) => `${base}/authorize?${new URLSearchParams({ ...Object.fromEntries(Object.entries(params).filter(([, value]) => typeof value === 'string')), login_hint: user.login })}`
+      const items = users.map((user) => `<li><a href="${escapeHtml(link(user))}"><strong>${escapeHtml(user.name || user.email)}</strong><br>${escapeHtml(user.email)}${user.label ? `<br><small>${escapeHtml(user.label)}</small>` : ''}</a></li>`).join('')
+      const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Choose an account</title><style>${CHOOSER_STYLE}</style></head><body><h1>Choose an account</h1><p>to continue to HigherEd</p><ul>${items}</ul><p class="note">Simulated Google sign-in for demonstrations and tests. No real Google account is involved.</p></body></html>`
+      return { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': CHOOSER_CSP, 'x-frame-options': 'DENY' }, body: html }
+    },
 
     /**
      * What the browser reaches when it is sent to sign in. An unknown client or an unregistered redirect
@@ -96,7 +124,11 @@ export const createStubIdentityProvider = ({
       if (!String(params.scope || '').split(' ').includes('openid')) return back({ error: 'invalid_scope' })
       if (params.code_challenge_method !== 'S256' || !CHALLENGE.test(String(params.code_challenge || ''))) return back({ error: 'invalid_request', error_description: 'an S256 code challenge is required' })
       if (typeof params.nonce !== 'string' || !params.nonce || params.nonce.length > MAX_STATE_CHARS) return back({ error: 'invalid_request', error_description: 'nonce is required' })
-      const user = params.login_hint ? users.find((item) => item.login === params.login_hint) : users.length === 1 ? users[0] : null
+      const hint = typeof params.login_hint === 'string' ? params.login_hint.trim().toLowerCase() : ''
+      const named = hint ? users.find((item) => item.login.toLowerCase() === hint || (google && item.email.toLowerCase() === hint)) : users.length === 1 ? users[0] : null
+      // Google asks who to sign in as when the request names no one; the generic flavor refuses.
+      if (!named && !hint && google) return provider.chooser(params)
+      const user = named
       if (!user) return back({ error: 'access_denied' })
 
       purgeCodes()
@@ -127,17 +159,18 @@ export const createStubIdentityProvider = ({
       if (!VERIFIER.test(verifier) || !sameText(sha256(verifier).toString('base64url'), entry.challenge)) return oauthError(400, 'invalid_grant', 'The code verifier does not match.')
 
       const issuedAt = nowSeconds()
-      const head = `${b64({ alg: 'ES256', kid, typ: 'JWT' })}.${b64({
-        iss: issuer,
-        sub: entry.user.sub,
-        aud: client.clientId,
-        iat: issuedAt,
-        auth_time: issuedAt,
-        exp: issuedAt + tokenLifetimeSeconds,
-        nonce: entry.nonce,
-        [groupsClaim]: entry.user.groups,
-      })}`
-      const signature = sign('sha256', Buffer.from(head), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url')
+      const person = entry.user
+      const claims = google
+        ? {
+          iss: issuer, azp: client.clientId, aud: client.clientId, sub: person.sub, ...(person.hd ? { hd: person.hd } : {}),
+          email: person.email, email_verified: person.emailVerified !== false,
+          ...(person.name ? { name: person.name } : {}), ...(person.givenName ? { given_name: person.givenName } : {}), ...(person.familyName ? { family_name: person.familyName } : {}),
+          ...(person.picture ? { picture: person.picture } : {}), locale: 'en',
+          iat: issuedAt, exp: issuedAt + tokenLifetimeSeconds, nonce: entry.nonce,
+        }
+        : { iss: issuer, sub: person.sub, aud: client.clientId, iat: issuedAt, auth_time: issuedAt, exp: issuedAt + tokenLifetimeSeconds, nonce: entry.nonce, [groupsClaim]: person.groups }
+      const head = `${b64({ alg, kid, typ: 'JWT' })}.${b64(claims)}`
+      const signature = (google ? sign('sha256', Buffer.from(head), privateKey) : sign('sha256', Buffer.from(head), { key: privateKey, dsaEncoding: 'ieee-p1363' })).toString('base64url')
       return {
         status: 200,
         headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },

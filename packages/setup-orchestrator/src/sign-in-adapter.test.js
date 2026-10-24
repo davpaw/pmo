@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
-  SIGN_IN_CALLBACK_PATH, SIGN_IN_ENV_PROMPTS, SIGN_IN_LOCAL_ONLY_ENV_KEYS, SIGN_IN_ROTATION, signInSetupAdapter,
+  SIGN_IN_CALLBACK_PATH, SIGN_IN_ENV_PROMPTS, SIGN_IN_LOCAL_ONLY_ENV_KEYS, SIGN_IN_ROTATION, SIGN_IN_SIMULATOR, signInSetupAdapter,
 } from './sign-in-adapter.js'
 import { getNextSetupPrompt } from './catalog-adapter.js'
 import { answerSetupPrompt, assessSetupReadiness, createSetupRun, installSetupModules, selectSetupModule, setModuleConfiguration } from './setup-run.js'
@@ -103,7 +103,7 @@ test('detection reports key names only, and warns when the local stand-in provid
   assert.deepEqual(quiet.suggestions, [])
   const stub = signInSetupAdapter.detect({ env: { [SIGN_IN_LOCAL_ONLY_ENV_KEYS[0]]: 'true' } })
   assert.equal(stub.detections.signInStubOn, true)
-  assert.match(stub.suggestions[0], /developer machine only/)
+  assert.match(stub.suggestions[0], /developer machine and acceptance tests only/)
 })
 
 const configured = (answers) => {
@@ -162,4 +162,23 @@ test('Google Workspace has no role claim to ask for, and keys its role map by ve
 
 test('a role claim that is not a claim name is refused', () => {
   assert.match(signInSetupAdapter.validate(configured({ ...ANSWERS, sign_in_role_claim: 'groups; drop' })).join(' '), /Role claim/)
+})
+
+test('the installation says how to start the simulated Google sign-in and how to replace it at delivery, and never records it as a deployment setting', () => {
+  const run = configured()
+  const { resources } = signInSetupAdapter.install(run)
+  assert.deepEqual(resources.simulator, { ...SIGN_IN_SIMULATOR, values: { ...SIGN_IN_SIMULATOR.values } })
+  assert.equal(resources.simulator.env, 'PLATFORM_OIDC_STUB')
+  assert.deepEqual(Object.keys(resources.simulator.values).sort(), ['generic', 'google', 'true'])
+  assert.match(resources.simulator.swapAtDelivery, /Unset PLATFORM_OIDC_STUB/)
+  assert.match(resources.simulator.swapAtDelivery, /google-workspace/)
+  assert.deepEqual(resources.localOnlyEnvKeys, ['PLATFORM_OIDC_STUB'])
+  assert.equal(resources.envKeys.includes('PLATFORM_OIDC_STUB'), false, 'a developer-machine setting is not a deployment key')
+})
+
+test('detecting the simulator says it is the simulated Google sign-in and is to be replaced at delivery', () => {
+  const found = signInSetupAdapter.detect({ env: { PLATFORM_OIDC_STUB: 'true' } })
+  assert.equal(found.detections.signInStubOn, true)
+  assert.match(found.suggestions.join(' '), /simulated Google sign-in/)
+  assert.match(found.suggestions.join(' '), /replace it with the college/)
 })

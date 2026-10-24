@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { SignInConfigError } from './sign-in.js'
 import { STUB_CLIENT_ID, STUB_ISSUER, STUB_PATH, signInFromEnvironment } from './sign-in-setup.js'
-import { createStubIdentityProvider } from './stub-idp.js'
+import { GOOGLE_ISSUER, createStubIdentityProvider } from './stub-idp.js'
 
 const SECRET = 'a-session-secret-that-is-long-enough-for-use'
 const PROVIDER = {
@@ -55,14 +55,24 @@ test('the stub provider is never the configured issuer unless the local flag is 
   for (const value of ['', 'false', 'yes', '1', 'TRUE']) {
     assert.equal((await signInFromEnvironment({ env: { PLATFORM_OIDC_STUB: value } })).stub, null, value)
   }
-  const flagged = await signInFromEnvironment({ env: { PLATFORM_OIDC_STUB: 'true' } })
-  assert.equal(flagged.mode, 'stub')
-  assert.equal(flagged.stub.issuer, STUB_ISSUER)
-  assert.equal(flagged.bearer, null, 'its tokens are not bearer credentials')
-  assert.equal(flagged.stub.discovery().authorization_endpoint, `http://127.0.0.1:8787${STUB_PATH}/authorize`)
+  for (const value of ['true', 'google']) {
+    const flagged = await signInFromEnvironment({ env: { PLATFORM_OIDC_STUB: value } })
+    assert.equal(flagged.mode, 'stub')
+    assert.equal(flagged.stub.issuer, GOOGLE_ISSUER, `${value} simulates Google`)
+    assert.equal(flagged.bearer, null, 'its tokens are not bearer credentials')
+    assert.equal(flagged.stub.discovery().authorization_endpoint, `http://127.0.0.1:8787${STUB_PATH}/authorize`)
+  }
+  const generic = await signInFromEnvironment({ env: { PLATFORM_OIDC_STUB: 'generic' } })
+  assert.equal(generic.stub.issuer, STUB_ISSUER, 'the older group-based stand-in stays available')
 })
 
 test('the stub provider is refused in production, off this machine, and beside real provider settings', async () => {
+  for (const value of ['true', 'google', 'generic']) {
+    const flavor = { PLATFORM_OIDC_STUB: value }
+    await assert.rejects(signInFromEnvironment({ env: { ...flavor, NODE_ENV: 'production' } }), SignInConfigError, `${value} in production`)
+    await assert.rejects(signInFromEnvironment({ env: flavor, host: '0.0.0.0' }), /this machine/, `${value} off loopback`)
+    await assert.rejects(signInFromEnvironment({ env: { ...flavor, ...PROVIDER }, readFile }), SignInConfigError, `${value} beside real settings`)
+  }
   const flag = { PLATFORM_OIDC_STUB: 'true' }
   await assert.rejects(signInFromEnvironment({ env: { ...flag, NODE_ENV: 'production' } }), SignInConfigError)
   await assert.rejects(signInFromEnvironment({ env: flag, host: '0.0.0.0' }), /this machine/)
