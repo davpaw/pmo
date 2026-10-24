@@ -40,9 +40,18 @@ export const PEOPLE_PUBLISHED_ENTITIES = Object.freeze(['staff', 'role_assignmen
 let baseDataset
 const demonstrationDataset = () => (baseDataset ||= defaultDataset())
 
-/** Read handlers over what was published, or over the demonstration data when nothing was. */
-export const createPeopleReadHandlersFromPublished = (source) => {
-  const base = demonstrationDataset()
+const NOT_LOADED = Object.freeze({ found: false, notLoaded: true, message: 'Staff records are not loaded yet.' })
+
+/** Read handlers over what was published, over the demonstration data, or "not loaded" when demonstration is off. */
+export const createPeopleReadHandlersFromPublished = (source, { demonstration = true } = {}) => {
   const tables = source ? peopleTablesFromPublished(source) : null
+  if (!tables && !demonstration) {
+    const shape = createPeopleReadHandlers()
+    return Object.freeze({
+      'highered.people.directory': { roles: shape['highered.people.directory'].roles, run: () => ({ ...NOT_LOADED, entries: [] }) },
+      'highered.people.profile': () => ({ ...NOT_LOADED }),
+    })
+  }
+  const base = demonstrationDataset()
   return createPeopleReadHandlers(createPeopleDirectory(createPeopleService(tables ? { ...base, tables: { ...base.tables, ...tables } } : base)))
 }

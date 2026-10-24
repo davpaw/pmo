@@ -53,7 +53,7 @@ import { MONEY_POLICIES, MONEY_SUPERSEDED_DEMO_POLICY_IDS } from '../src/contrac
 import { SERVICES_POLICIES } from '../src/contracts/services-policies.js'
 import { CAMPUS_POLICIES } from '../src/contracts/campus-policies.js'
 import { REPORTS_POLICIES } from '../src/contracts/reports-policies.js'
-import { createReportsReadHandlers } from '../packages/reports/src/index.js'
+import { REPORTS_PUBLISHED_ENTITIES, createReportsReadHandlersFromPublished } from '../packages/reports/src/index.js'
 import { createHousingReadHandlers } from '../packages/dorms/src/index.js'
 import { createDiningReadHandlers } from '../packages/food-plans/src/index.js'
 import { createParkingReadHandlers } from '../packages/parking/src/index.js'
@@ -63,21 +63,21 @@ import { createAdmissionsReadHandlers } from '../packages/admissions/src/index.j
 import { createRecruitingReadHandlers } from '../packages/recruiting/src/index.js'
 import { createEnrollmentReadHandlers } from '../packages/enrollment/src/index.js'
 import { createProgramsReadHandlers } from '../packages/programs/src/index.js'
-import { REGISTRATION_PUBLISHED_ENTITIES, createRegistrationReadHandlersFromPublished } from '../packages/student-registration/src/index.js'
-import { createAcademicsReadHandlers } from '../packages/student-academics/src/index.js'
+import { REGISTRATION_PUBLISHED_ENTITIES, createRegistrationReadHandlersFromPublished, registrationTablesFromPublished } from '../packages/student-registration/src/index.js'
+import { ACADEMICS_PUBLISHED_ENTITIES, createAcademicsReadHandlersFromPublished } from '../packages/student-academics/src/index.js'
 import { CATALOG_PUBLISHED_ENTITIES, createCatalogReadHandlersFromPublished } from '../packages/catalog/src/index.js'
 import { createScheduleReadHandlers } from '../packages/schedule-optimizer/src/index.js'
 import { RECORDS_PUBLISHED_ENTITIES, createRecordsReadHandlersFromPublished } from '../packages/student-records/src/index.js'
-import { FINANCE_PUBLISHED_ENTITIES, createFinanceReadHandlersFromPublished } from '../packages/finance-operations/src/index.js'
+import { FINANCE_PUBLISHED_ENTITIES, createFinanceReadHandlersFromPublished, financeTablesFromPublished } from '../packages/finance-operations/src/index.js'
 import { AID_PUBLISHED_ENTITIES, createStudentAidReadHandlersFromPublished } from '../packages/student-aid/src/index.js'
 import { ELIGIBILITY_PUBLISHED_ENTITIES, createEligibilityReadHandlersFromPublished } from '../packages/aid-eligibility/src/index.js'
 import { createSupportReadHandlers } from '../packages/student-support/src/index.js'
 import { createStudentHealthReadHandlers } from '../packages/student-health/src/index.js'
 import { createIdReadHandlers } from '../packages/student-id/src/index.js'
-import { createPeopleReadHandlers } from '../packages/people/src/index.js'
+import { PEOPLE_PUBLISHED_ENTITIES, createPeopleReadHandlersFromPublished } from '../packages/people/src/index.js'
 import { createOperationsReadHandlers, createOperationsService } from '../packages/business-operations/src/index.js'
 import { defaultDataset } from '../packages/synthetic-data/src/index.js'
-import { createComplianceReadHandlers } from '../packages/compliance/src/index.js'
+import { COMPLIANCE_PUBLISHED_ENTITIES, complianceTablesFromPublished, createComplianceReadHandlersFromPublished } from '../packages/compliance/src/index.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 if (fs.existsSync(path.join(root, '.env.local'))) process.loadEnvFile(path.join(root, '.env.local'))
@@ -159,7 +159,7 @@ const storage = store.storage
 // While the store is failing the API refuses changes; if it stays failed the server stops so it is restarted onto a working connection.
 const watcher = watchStorage({ storage, log: (line) => console.error(line), onGiveUp: () => process.exit(1) })
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { watcher.stop(); store.close(); process.exit(0) })
-// Registration, catalog, student aid, records, finance and aid eligibility reads come from what a customer has published (demonstration data until
+// Registration, catalog, student aid, records, finance, aid eligibility, academics, people, compliance and report reads come from what a customer has published (demonstration data until
 // something is); the rest still read the demonstration data.
 let api
 const liveRegistration = liveReadHandlers({
@@ -171,6 +171,17 @@ const liveCatalog = liveReadHandlers({ getImports: () => api?.imports, entities:
 const liveRecords = liveReadHandlers({ getImports: () => api?.imports, entities: RECORDS_PUBLISHED_ENTITIES, build: createRecordsReadHandlersFromPublished })
 const liveFinance = liveReadHandlers({ getImports: () => api?.imports, entities: FINANCE_PUBLISHED_ENTITIES, build: createFinanceReadHandlersFromPublished })
 const liveEligibility = liveReadHandlers({ getImports: () => api?.imports, entities: ELIGIBILITY_PUBLISHED_ENTITIES, build: createEligibilityReadHandlersFromPublished })
+const liveAcademics = liveReadHandlers({ getImports: () => api?.imports, entities: ACADEMICS_PUBLISHED_ENTITIES, build: createAcademicsReadHandlersFromPublished })
+const livePeople = liveReadHandlers({ getImports: () => api?.imports, entities: PEOPLE_PUBLISHED_ENTITIES, build: createPeopleReadHandlersFromPublished })
+const liveCompliance = liveReadHandlers({ getImports: () => api?.imports, entities: COMPLIANCE_PUBLISHED_ENTITIES, build: createComplianceReadHandlersFromPublished })
+// Reports reads tables owned by other packages; each owner builds its own from the published rows and reports only composes them.
+const liveReports = liveReadHandlers({
+  getImports: () => api?.imports,
+  entities: [...new Set([...REPORTS_PUBLISHED_ENTITIES, ...REGISTRATION_PUBLISHED_ENTITIES, ...FINANCE_PUBLISHED_ENTITIES, ...COMPLIANCE_PUBLISHED_ENTITIES])],
+  build: (imports) => createReportsReadHandlersFromPublished(imports, {
+    tables: imports ? { ...registrationTablesFromPublished(imports), ...financeTablesFromPublished(imports), ...complianceTablesFromPublished(imports) } : {},
+  }),
+})
 const liveAid = liveReadHandlers({ getImports: () => api?.imports, entities: AID_PUBLISHED_ENTITIES, build: createStudentAidReadHandlersFromPublished })
 const auditKey = process.env.PLATFORM_AUDIT_HMAC_KEY
 let auditSigner = null
@@ -186,7 +197,7 @@ const readHandlers = {
   ...createEnrollmentReadHandlers(),
   ...createProgramsReadHandlers(),
   ...liveRegistration,
-  ...createAcademicsReadHandlers(),
+  ...liveAcademics,
   ...liveCatalog,
   ...createScheduleReadHandlers(),
   ...liveRecords,
@@ -196,16 +207,16 @@ const readHandlers = {
   ...createSupportReadHandlers(),
   ...createStudentHealthReadHandlers(),
   ...createIdReadHandlers(),
-  ...createPeopleReadHandlers(),
+  ...livePeople,
   ...createHousingReadHandlers(),
   ...createDiningReadHandlers(),
   ...createParkingReadHandlers(),
   ...createSafetyReadHandlers(),
   ...createCampusLifeReadHandlers(),
-  ...createReportsReadHandlers(),
+  ...liveReports,
   // Space answers come from the class timetable in the demonstration data until a college publishes its own.
   ...createOperationsReadHandlers(createOperationsService(defaultDataset())),
-  ...createComplianceReadHandlers(),
+  ...liveCompliance,
 }
 api = createPlatformApi({
   storage,
