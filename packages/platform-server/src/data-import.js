@@ -135,7 +135,11 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
       const index = Object.fromEntries(targets.map((target) => [target, Object.fromEntries(ENTITIES[target].key.map((column) => [column, new Set(Object.values(dataset(target).rows).map((row) => row[column]))]))]))
       const unresolved = {}
       for (const row of batch.accepted) {
-        for (const ref of refs) if (!index[ref.entity][ref.targetColumn].has(row[ref.column])) unresolved[ref.column] = (unresolved[ref.column] || 0) + 1
+        for (const ref of refs) {
+          // An optional reference left blank refers to nothing; a required one cannot be blank, because staging rejected it.
+          if (row[ref.column] === undefined || row[ref.column] === '') continue
+          if (!index[ref.entity][ref.targetColumn].has(row[ref.column])) unresolved[ref.column] = (unresolved[ref.column] || 0) + 1
+        }
       }
       if (Object.keys(unresolved).length) throw new ImportError('REFERENCES_UNRESOLVED', 'Some rows refer to records that are not published.', { unresolved })
 

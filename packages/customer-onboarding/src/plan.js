@@ -40,7 +40,13 @@ export const normalizeProfile = (input = {}) => {
   const idp = String(input.identityProvider ?? '')
   if (idp && !identityProvider(idp)) issues.push(`identity provider "${idp.slice(0, 40)}" is not one this platform signs in with`)
   const courses = Math.max(50, Math.min(30000, Math.round(students * 0.2)))
-  const derived = { terms: 12, programs: 100, courses, sections: courses * 3, staff: Math.round(students * 0.1), students, enrollments: students * 8, aid_awards: Math.round(students * 0.6), grades: students * 24, charges: students * 6 }
+  const derived = { terms: 12, programs: 100, courses, sections: courses * 3, staff: Math.round(students * 0.1), students, enrollments: students * 8, aid_awards: Math.round(students * 0.6), grades: students * 24, charges: students * 6,
+    // Planning estimates for the entities the beta adds: most students have one advisor and one card, a tenth have a hold, a
+    // plan or a request, and each staff member has a role and a few training obligations.
+    role_assignments: Math.round(students * 0.1), compliance_obligations: 12, holds: Math.round(students * 0.1), advising_relationships: students,
+    transcript_requests: Math.round(students * 0.1), release_consents: Math.round(students * 0.1), id_credentials: students,
+    payment_plans: Math.round(students * 0.1), refunds: Math.round(students * 0.05), aid_verifications: Math.round(students * 0.2),
+    sap_reviews: Math.round(students * 0.3), compliance_attestations: Math.round(students * 0.1) * 8 }
   const rows = Object.fromEntries(entities.map((name) => [name, count(input.rows?.[name], derived[name], 5_000_000) || derived[name]]))
   return {
     institutionName: String(input.institutionName ?? '').replace(/[<>\u0000-\u001f]/g, ' ').trim().slice(0, 120),

@@ -19,6 +19,7 @@ export const createPeopleService = (dataset = defaultDataset()) => {
 }
 
 export * from './service.js'
+export * from './published.js'
 
 export const peoplePackage = Object.freeze({
   name: '@highered/people',
