@@ -172,6 +172,10 @@ const outOfRange = (column, raw) => (column.min !== undefined && Number(raw) < c
  * keys (see `recordKey`) already waiting in another file; a row with one of them is rejected as
  * `already_staged`, so two files cannot carry the same record.
  */
+const MAX_DUPLICATE_KEYS = 50
+/** A record's key as a person reads it: the key columns' values, in order. */
+export const displayKey = (definition, record) => definition.key.map((id) => record[id]).join(' / ')
+
 export const recordKey = (entity, record) => ENTITIES[entity].key.map((id) => record[id]).join('\u0000')
 
 export const convertRows = ({ entity, rows = [], headers, approvedMappings = {}, existingKeys } = {}) => {
@@ -197,6 +201,7 @@ export const convertRows = ({ entity, rows = [], headers, approvedMappings = {},
   const rejected = []
   const seen = new Set()
   const byError = {}
+  const duplicateKeys = []
   rows.forEach((row, index) => {
     const record = {}
     const errors = []
@@ -209,16 +214,19 @@ export const convertRows = ({ entity, rows = [], headers, approvedMappings = {},
     }
     if (!errors.length) {
       const key = definition.key.map((id) => record[id]).join('\u0000')
-      if (seen.has(key)) errors.push({ column: definition.key.join('+'), code: 'duplicate_key' })
-      else if (existingKeys?.has(key)) errors.push({ column: definition.key.join('+'), code: 'already_staged' })
-      else seen.add(key)
+      const repeated = seen.has(key) ? 'duplicate_key' : existingKeys?.has(key) ? 'already_staged' : null
+      if (repeated) {
+        errors.push({ column: definition.key.join('+'), code: repeated })
+        // The key is the record's identifier, never its content; it lets a steward find the repeated record.
+        if (duplicateKeys.length < MAX_DUPLICATE_KEYS && !duplicateKeys.includes(displayKey(definition, record))) duplicateKeys.push(displayKey(definition, record))
+      } else seen.add(key)
     }
     if (errors.length) {
       rejected.push({ row: index + 1, errors })
       for (const error of errors) byError[error.code] = (byError[error.code] || 0) + 1
     } else accepted.push(record)
   })
-  return { ok: true, ...report, accepted, rejected, summary: { total: rows.length, accepted: accepted.length, rejected: rejected.length, byError } }
+  return { ok: true, ...report, accepted, rejected, duplicateKeys, summary: { total: rows.length, accepted: accepted.length, rejected: rejected.length, byError } }
 }
 
 export { normalizeHeader }

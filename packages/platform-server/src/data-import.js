@@ -31,6 +31,7 @@ export const MAX_ROWS_PER_BATCH = 5000
 const MAX_COLUMNS = 60
 const MAX_TEXT = 1000
 const MAX_REJECTS_KEPT = 200
+const MAX_ORPHAN_IDS = 20
 const BATCHES_KEY = 'imports-v1'
 const datasetKey = (entity) => `dataset-${entity.replaceAll('_', '-')}-v1`
 const clip = (value, max = 120) => String(value ?? '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, max)
@@ -105,7 +106,7 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
         id: newId(), entity, status: 'staged', source: clip(source, 200) || null, stagedBy: actor.id, stagedAt: now(),
         summary: done.summary, resolution: done.resolution,
         rejected: done.rejected.slice(0, MAX_REJECTS_KEPT), rejectedTruncated: done.rejected.length > MAX_REJECTS_KEPT,
-        accepted: done.accepted,
+        accepted: done.accepted, duplicateKeys: done.duplicateKeys || [],
         updatesPublished: done.accepted.filter((row) => dataset(entity).rows[recordKey(entity, row)]).length,
       }
       batches.push(batch)
@@ -174,21 +175,49 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
       return view(batch)
     },
 
-    /** Per entity: what was staged, what is published, and what is left over. The check that the load is complete. */
+    /**
+     * Per entity: what was received, staged, rejected (by cause) and published, how old the published data is, and what is
+     * wrong in it. Orphans and duplicates are listed by key, never by content, and only up to a cap with the full count beside it.
+     */
     reconciliation() {
+      const at = now()
       return entityNames().map((name) => {
         const own = batches.filter((item) => item.entity === name)
         const total = (status, field) => own.filter((item) => item.status === status).reduce((sum, item) => sum + (item.summary?.[field] || 0), 0)
         const published = dataset(name)
+        const kept = own.filter((item) => item.status !== 'discarded')
+        const rejectedByCause = {}
+        for (const item of kept) for (const [code, count] of Object.entries(item.summary.byError || {})) rejectedByCause[code] = (rejectedByCause[code] || 0) + count
+        const publishTimes = own.filter((item) => item.status === 'published').map((item) => item.publishedAt).sort()
+        const repeatedKeys = [...new Set(kept.flatMap((item) => item.duplicateKeys || []))]
+        const rows = Object.values(published.rows)
+        const orphans = []
+        let orphanCount = 0
+        for (const ref of REFERENCES[name] || []) {
+          const known = new Set(Object.values(dataset(ref.entity).rows).map((row) => row[ref.targetColumn]))
+          for (const row of rows) {
+            if (row[ref.column] === undefined || row[ref.column] === '' || known.has(row[ref.column])) continue
+            orphanCount += 1
+            if (orphans.length < MAX_ORPHAN_IDS) orphans.push({ column: ref.column, refersTo: ref.entity, key: ENTITIES[name].key.map((column) => row[column]).join(' / ') })
+          }
+        }
         return {
           entity: name, wave: ENTITIES[name].wave,
           received: own.reduce((sum, item) => sum + item.summary.total, 0),
           staged: total('staged', 'accepted'),
-          publishedBatches: own.filter((item) => item.status === 'published').length,
-          publishedRows: Object.keys(published.rows).length,
-          rejected: own.filter((item) => item.status !== 'discarded').reduce((sum, item) => sum + item.summary.rejected, 0),
+          publishedBatches: publishTimes.length,
+          publishedRows: rows.length,
+          rejected: kept.reduce((sum, item) => sum + item.summary.rejected, 0),
+          rejectedByCause,
           discarded: own.filter((item) => item.status === 'discarded').length,
           datasetVersion: published.version, updatedAt: published.updatedAt,
+          firstPublishedAt: publishTimes[0] ?? null,
+          lastPublishedAt: publishTimes.at(-1) ?? null,
+          ageHours: published.updatedAt ? Math.max(0, Math.round((Date.parse(at) - Date.parse(published.updatedAt)) / 36e5)) : null,
+          updatedByResend: own.filter((item) => item.status === 'published').reduce((sum, item) => sum + (item.decision?.updated || 0), 0),
+          duplicates: { rejected: (rejectedByCause.duplicate_key || 0) + (rejectedByCause.already_staged || 0), keys: repeatedKeys.slice(0, MAX_ORPHAN_IDS), keysTruncated: repeatedKeys.length > MAX_ORPHAN_IDS },
+          orphans: { count: orphanCount, refs: orphans, truncated: orphanCount > orphans.length },
+          state: !rows.length ? (total('staged', 'accepted') ? 'staged-not-published' : 'not-loaded') : orphanCount || Object.keys(rejectedByCause).length ? 'needs-attention' : 'loaded',
         }
       })
     },

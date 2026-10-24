@@ -1779,13 +1779,16 @@
             },
             {
               "id": "7.2.4", "title": "Reconciliation and data-quality report for a loaded college", "summary": "A report per entity: rows received, staged, rejected by cause, published, orphaned references, duplicates and how fresh the data is, readable by the data steward and the product owner.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server", "customer-onboarding"], "dependsOn": ["7.2.2"],
+              "status": "complete", "kind": "build", "modules": ["platform-server", "customer-onboarding"], "dependsOn": ["7.2.2"],
               "scope": { "crossModuleReason": "The report is served by platform-server and the onboarding plan's reconcile step calls it." },
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Counts only; no personal data in the report." },
               "value": { "score": 4, "why": "A college must be able to trust and verify what was loaded before relying on any answer." },
               "tags": ["beta"],
               "acceptance": ["The report shows each count and the oldest publish time per entity", "An orphaned reference or a duplicate key is listed by id, not content", "The onboarding plan's reconcile step uses it"],
+              "evidence": ["packages/platform-server/src/data-import.js", "packages/platform-server/src/import-quality.test.js", "packages/platform-server/src/api.js", "packages/customer-onboarding/src/templates.js", "packages/customer-onboarding/src/plan.js"],
+              "completedAt": "2026-10-24",
+              "notes": "The existing reconciliation (GET /v1/platform/imports/reconciliation, auditor, administrator and data steward) now also reports per entity: rejected by cause, first and last publish time, age in hours, rows updated by resend, repeated keys and orphaned references by key (capped at 20, full count beside), and a state (not-loaded, staged-not-published, needs-attention, loaded). Keys are identifiers, never row content. The onboarding verify.reconcile step now says to resolve needs-attention and not-loaded entities. Assumptions: no separate product-owner role exists, so the institution administrator is the product owner; \"oldest publish time\" is reported as firstPublishedAt next to lastPublishedAt and ageHours.",
               "onboarding": "none"
             },
             {
