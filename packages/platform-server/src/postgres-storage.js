@@ -24,6 +24,7 @@ import { STORAGE_KEY_PATTERN } from './file-storage.js'
  *   `store` column. Nothing here deletes history: `removeItem` removes a key,
  *   as the file store does; the audit chain itself lives in the ledger value.
  */
+// One college per deployment (see tenancy.js): platform_kv has no tenant column, so one database holds one college.
 export const MIGRATIONS = Object.freeze([
   {
     id: '0001-platform-kv',

@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
+// One college per deployment (see tenancy.js): this directory belongs to one college; the keys have no tenant part.
 /**
  * localStorage-compatible storage on the local filesystem.
  *
