@@ -568,7 +568,7 @@
           "The pilot role housing-coordinator stands for the platform role of the same name; service and visitor decisions are in the platform API, not in the pilot inbox.",
           "Maintenance has no crew, no schedule and no status after the decision.",
           "The RA message and the laundry reservation are self-service with no handler that records them.",
-          "Package status has no data and no handler; highered.housing.package-status answers from nothing.",
+          "Package status has no data, so highered.housing.package-status answers that nothing is recorded.",
           "The agent has no new read tools for housing."
         ]
       },
@@ -756,7 +756,7 @@
           "runtime": "defined"
         },
         "gaps": [
-          "Refunds and the 1098-T have no data, so the refund and tax-document units have no handler.",
+          "Refunds and the 1098-T have no data, so the refund and tax-document units answer that nothing is recorded.",
           "Payments are self-service on the card; the platform has no handler that moves money or records a payment.",
           "The plan terms are applied in the pilot; the platform policy engine names one approver and cannot express them.",
           "Plans requested by students are decided through the platform; the pilot holds the terms, not the decision.",
@@ -1121,7 +1121,6 @@
         "gaps": [
           "Only three separation pairs are protected by default; the institution’s own duty matrix is not modeled.",
           "The staff directory is not reachable by students, because workspace scopes grant read and propose together.",
-          "The profile unit has no handler; highered.people.profile answers from nothing.",
           "The pilot role access-admin stands for the platform role institution-admin; the pilot role admin is already claimed by operations.",
           "Role grants and access reviews are decided in the pilot inbox, but the pilot does not write them back to the platform’s role tables.",
           "Reviews are opened by hand; no schedule or expiry is modeled.",
@@ -2987,7 +2986,7 @@
         },
         "gaps": [
           "There is no pilot: health data is restricted to health staff, so no role surface is built for it.",
-          "Appointments have no data and no handler; highered.student-health.appointment answers from nothing.",
+          "Appointments have no data, so highered.student-health.appointment answers that nothing is recorded.",
           "Appointment requests and secure messages are self-service with no handler that records them.",
           "Accommodation decisions are in the platform API only.",
           "Only immunization status is shown; no clinical record is, by design.",
@@ -3138,7 +3137,7 @@
           "runtime": "defined"
         },
         "gaps": [
-          "Attendance has no data, so the attendance unit has no handler.",
+          "Attendance has no data, so the attendance unit answers that nothing is recorded.",
           "Record requests and disclosures are self-service on the card; the platform has no handler that records them.",
           "Record correction is on the card but not in a pilot.",
           "Certificate records are not on the proposal state machine.",

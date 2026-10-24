@@ -1508,7 +1508,7 @@
             },
             {
               "id": "6.1.16", "title": "Module gaps point at plan steps", "summary": "Each gap in a module design record becomes a planned gap (names a roadmap step), an out-of-scope gap (reason and owner) or is refused. The validator fails on an unplanned gap, and on a planned gap whose step is complete, so the list cannot go stale.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete", "kind": "build", "modules": ["pmo"],
               "scope": { "contracts": ["src/contracts/module-designs.js", "src/contracts/module-designs.test.js"], "extra": ["scripts/validate-module-designs.mjs"] },
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Changes the shape of the gaps field that module design records and anything reading them depend on; existing gaps need a one-time classification." },
@@ -1517,6 +1517,9 @@
               "questions": [{ "id": "gap-existing", "ask": "Who classifies the existing gaps as planned or out of scope, and which steps do the planned ones point at?", "why": "A gap with no step has to be added as a plan step or declared out of scope; that is a product call.", "blocking": false, "default": "Classify each existing gap as planned when a roadmap step covers it, otherwise out of scope with owner 'product owner'; list the reclassifications in the pull request." }],
               "tasks": ["Define the gap shape in src/contracts/module-designs.js: { text, step } for planned, { text, outOfScope: { reason, owner } } for out of scope", "Extend scripts/validate-module-designs.mjs: refuse a gap with neither, refuse a planned gap whose step does not exist or is complete, and print the open gaps per module", "Classify the existing gaps and keep the module-design tests green", "Show open gaps per module in pmo brief for the steps that name that module"],
               "acceptance": ["Every gap in a module design record names a roadmap step or states why it is out of scope and who owns that decision", "npm run validate:module-designs fails on a gap with neither, on a planned gap whose step does not exist, and on one whose step is complete", "The open gaps for each module are listed by the validator", "Existing gaps are classified and the module-design tests pass"],
+              "evidence": ["src/contracts/module-designs.js", "src/contracts/module-designs.test.js", "scripts/validate-module-designs.mjs", "packages/pmo/src/briefing.js", "packages/pmo/src/briefing.test.js", "packages/pmo/src/cli.js"],
+              "completedAt": "2026-10-23",
+              "notes": "All recorded gaps are now planned or decided: 128 point at an open roadmap step (the module-gap epic 4.7, plus 4.2.3, 4.4.7, 4.6.1 and 7.2.1) and 3 are out of scope with a stated reason (a clinical record and an emergency system by design; package status frozen until after the GA beta). One gap was removed as resolved (the people profile now has a handler). Five gaps whose steps were completed (3.2.7 to 3.2.11) were reworded: their handlers exist, and what is missing is data. The validator refuses a gap with neither a step nor a real reason, refuses the old placeholder reason, and fails once a planned gap's step is complete. card.gaps stays the list of sentences (the design panel reads it); card.gapRecords holds the structure.",
               "onboarding": "none"
             },
             {
