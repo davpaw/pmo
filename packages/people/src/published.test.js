@@ -62,3 +62,13 @@ test('with nothing published the handlers read the demonstration people, as befo
   assert.ok(handlers['highered.people.directory'].run({ query: {} }).entries.length > 0)
   assert.equal(handlers['highered.people.profile']({ actor: { id: 'E00001' }, subject: 'E00001' }).found, true)
 })
+
+test('with nothing published the directory is the demonstration data, or "not loaded" when demonstration is off', () => {
+  const demo = createPeopleReadHandlersFromPublished(source({}))
+  assert.ok(demo['highered.people.directory'].run({ query: {} }).entries.length > 0)
+  const off = createPeopleReadHandlersFromPublished(source({}), { demonstration: false })
+  assert.deepEqual(off['highered.people.directory'].roles, demo['highered.people.directory'].roles)
+  assert.deepEqual(off['highered.people.directory'].run({ query: {} }), { found: false, notLoaded: true, message: 'Staff records are not loaded yet.', entries: [] })
+  assert.equal(off['highered.people.profile']({ actor: { id: 'E1' }, subject: 'E1' }).notLoaded, true)
+  assert.equal(createPeopleReadHandlersFromPublished(source({ staff: STAFF }), { demonstration: false })['highered.people.profile']({ actor: { id: 'E1' }, subject: 'E1' }).found, true)
+})

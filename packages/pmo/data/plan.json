@@ -1765,13 +1765,16 @@
             },
             {
               "id": "7.2.3", "title": "Published-data readers for academics, people, compliance and reports", "summary": "Registration, catalog, records, finance, aid and eligibility already read what a college publishes. Do the same for academics (advising relationships), people (staff, role assignments and advising relationships; the reader exists since 7.2.2) and compliance (obligations and attestations), plus reports, so every beta read answers from the college's data.",
-              "status": "roadmap", "kind": "build", "modules": ["student-academics", "people", "compliance", "reports"], "dependsOn": ["7.2.2"],
+              "status": "complete", "kind": "build", "modules": ["student-academics", "people", "compliance", "reports"], "dependsOn": ["7.2.2"],
               "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "The readers are in four packages and wired together in the server script." },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Reads feed policy decisions; an answer from stale or demonstration data is wrong in a way no one sees." },
               "value": { "score": 5, "why": "Completes the real-data reads for every beta module." },
               "tags": ["beta"],
               "acceptance": ["Each of the four modules builds its read handlers from published data and says 'not loaded' when there is none", "The people reader built in 7.2.2 is wired into the server script and rebuilt when staff, role assignments or advising relationships are published", "Academics uses published advising relationships and compliance uses published obligations and attestations", "Handlers are rebuilt when the published data changes", "Each reader has tests against published seeded data"],
+              "evidence": ["packages/student-academics/src/published.js", "packages/student-academics/src/published.test.js", "packages/people/src/published.js", "packages/compliance/src/published.js", "packages/compliance/src/published.test.js", "packages/reports/src/published.js", "packages/reports/src/published.test.js", "packages/reports/src/served.test.js", "scripts/serve-platform.mjs"],
+              "completedAt": "2026-10-24",
+              "notes": "Academics, people, compliance and reports read what a college published and are wired into the server through liveReadHandlers; a test starts the real server script and publishes over HTTP. Academics never invents requirements or a start year (requirements \"not loaded\", onTrack null). Reports derives headcount per term from published terms and enrollments, takes other tables composed by the server, and answers \"not loaded\" for a metric whose tables were not published; aid.sap_reviews stays not loaded until 7.2.7. Each reader takes demonstration:false for an explicit not-loaded answer; removing the demonstration fallback in the server is 7.2.5.",
               "onboarding": "none"
             },
             {

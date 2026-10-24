@@ -18,15 +18,22 @@ export const DEFAULT_PROGRESS_RULES = Object.freeze({
 
 const ceilDiv = (a, b) => Math.ceil(a / b)
 
-export const createAcademicsService = (dataset = defaultDataset(), rules = DEFAULT_PROGRESS_RULES) => {
+/**
+ * `requirementsFor(major)` says what a major needs; the default is the demonstration plan. A college's own data has no
+ * requirements until they are loaded (step 4.7.7), so its reader passes one that returns null: the service then reports
+ * the requirements as not loaded instead of showing a demonstration major's courses as the student's own.
+ */
+export const demonstrationRequirements = (major) => planFor(major)
+
+export const createAcademicsService = (dataset = defaultDataset(), rules = DEFAULT_PROGRESS_RULES, { requirementsFor = demonstrationRequirements } = {}) => {
   const base = createServiceFacade(WORKSPACE_ID, dataset)
   const { students, transcripts, advisorRelationships, staff } = base.tables
   const student = (id) => students.find((item) => item.id === id) || null
   const passed = (studentId) => transcripts.filter((row) => row.studentId === studentId && !NOT_PASSED.has(row.grade))
 
   const requirements = (major) => {
-    const { core, electives } = planFor(major)
-    return { core, electives }
+    const plan = requirementsFor(major)
+    return plan ? { core: plan.core, electives: plan.electives } : null
   }
 
   const progressOf = (studentId) => {
@@ -34,18 +41,24 @@ export const createAcademicsService = (dataset = defaultDataset(), rules = DEFAU
     if (!item) return null
     const done = passed(studentId)
     const doneIds = new Set(done.map((row) => row.courseId))
-    const { core, electives } = requirements(item.major)
+    const plan = requirements(item.major)
     const earned = done.reduce((total, row) => total + row.credits, 0)
     const creditsLeft = Math.max(0, rules.creditsToGraduate - earned)
     const termsNeeded = ceilDiv(creditsLeft, rules.creditsPerTerm)
-    const termsAvailable = Math.max(0, (item.cohortYear + rules.yearsToDegree - rules.asOfYear) * rules.termsPerYear)
+    // Without a known start year nothing is said about being on time: unknown is not the same as late.
+    const known = Number.isFinite(item.cohortYear)
+    const termsAvailable = known ? Math.max(0, (item.cohortYear + rules.yearsToDegree - rules.asOfYear) * rules.termsPerYear) : null
     return {
-      studentId, major: item.major, cohortYear: item.cohortYear,
+      studentId, major: item.major, cohortYear: known ? item.cohortYear : null,
       creditsEarned: earned, creditsToGraduate: rules.creditsToGraduate, creditsLeft,
-      coreRequired: core.length, coreDone: core.filter((course) => doneIds.has(course.id)).length,
-      coreRemaining: core.filter((course) => !doneIds.has(course.id)).map((course) => ({ id: course.id, code: course.code, title: course.title, credits: course.credits })),
-      electiveOptions: electives.length,
-      projection: { basis: 'modeled', termsNeeded, termsAvailable, onTrack: termsNeeded <= termsAvailable, assumes: `${rules.creditsPerTerm} credits a term, ${rules.creditsToGraduate} to graduate` },
+      ...(plan
+        ? {
+          coreRequired: plan.core.length, coreDone: plan.core.filter((course) => doneIds.has(course.id)).length,
+          coreRemaining: plan.core.filter((course) => !doneIds.has(course.id)).map((course) => ({ id: course.id, code: course.code, title: course.title, credits: course.credits })),
+          electiveOptions: plan.electives.length,
+        }
+        : { coreRequired: null, coreDone: null, coreRemaining: null, electiveOptions: null, requirements: 'not loaded' }),
+      projection: { basis: 'modeled', termsNeeded, termsAvailable, onTrack: known ? termsNeeded <= termsAvailable : null, assumes: `${rules.creditsPerTerm} credits a term, ${rules.creditsToGraduate} to graduate` },
     }
   }
 
@@ -66,19 +79,21 @@ export const createAcademicsService = (dataset = defaultDataset(), rules = DEFAU
     courseFit: (studentId, courseId) => {
       const item = student(studentId)
       if (!item) return null
-      const { core, electives } = requirements(item.major)
-      const inCore = core.find((course) => course.id === courseId)
-      const inElectives = electives.find((course) => course.id === courseId)
+      const plan = requirements(item.major)
+      const inCore = plan?.core.find((course) => course.id === courseId)
+      const inElectives = plan?.electives.find((course) => course.id === courseId)
       return {
         studentId, courseId, major: item.major,
-        countsTowardMajor: Boolean(inCore || inElectives),
+        // With no requirements loaded the answer is unknown, not "no".
+        countsTowardMajor: plan ? Boolean(inCore || inElectives) : null,
         as: inCore ? 'core' : inElectives ? 'elective' : null,
+        ...(plan ? {} : { requirements: 'not loaded' }),
         alreadyPassed: passed(studentId).some((row) => row.courseId === courseId),
         prerequisites: 'not modeled',
       }
     },
     /** Active students whose modeled projection cannot finish in time: a count, never a list. */
-    offTrackCount: () => students.filter((item) => item.status === 'active' && !progressOf(item.id).projection.onTrack).length,
+    offTrackCount: () => students.filter((item) => item.status === 'active' && progressOf(item.id).projection.onTrack === false).length,
   })
 }
 
