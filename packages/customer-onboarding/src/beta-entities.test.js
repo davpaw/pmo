@@ -1,0 +1,81 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { ENTITIES, REFERENCES } from './templates.js'
+import { BETA_UNIT_NEEDS, ENTITY_SUPPLY, PLANNED_TEMPLATES, SUPPLY_KINDS, betaEntityPlan, buildOnboardingPlan, renderPlanText } from './index.js'
+
+// The PMO's catalog says which modules are in the beta and which units each has; it is read as data, not imported.
+const catalog = JSON.parse(fs.readFileSync(new URL('../../pmo/data/catalog.generated.json', import.meta.url), 'utf8'))
+const betaModules = new Set(catalog.modules.filter((module) => module.tags.includes('beta')).map((module) => module.id))
+const betaUnits = catalog.capabilities.filter((capability) => betaModules.has(capability.module))
+
+test('every beta unit says which entities it needs, and nothing else is listed', () => {
+  assert.deepEqual(Object.keys(BETA_UNIT_NEEDS).sort(), betaUnits.map((unit) => unit.id).sort())
+  assert.ok(betaUnits.length >= 50)
+})
+
+test('every entity a unit names is one the plan knows how to get, and every entity is needed by some unit', () => {
+  const known = new Set(Object.keys(ENTITY_SUPPLY))
+  for (const [unit, entities] of Object.entries(BETA_UNIT_NEEDS)) for (const entity of entities) assert.ok(known.has(entity), `${unit} names ${entity}`)
+  const needed = new Set(Object.values(BETA_UNIT_NEEDS).flat())
+  for (const entity of known) assert.ok(needed.has(entity), `${entity} is needed by no beta unit`)
+})
+
+test('every entity names its source system, who corrects it and how it is supplied', () => {
+  for (const [id, how] of Object.entries(ENTITY_SUPPLY)) {
+    assert.ok(SUPPLY_KINDS.includes(how.kind), id)
+    assert.ok(how.source.length > 3 && how.owner.length > 3, id)
+  }
+  for (const id of Object.keys(ENTITIES)) assert.equal(ENTITY_SUPPLY[id].kind, 'import', `${id} is an import template already`)
+  assert.equal(Object.keys(ENTITIES).length, 10, 'the ten existing templates are untouched here')
+})
+
+test('an entity is imported, derived, authored or not loaded in the beta, and only an import has a template', () => {
+  for (const [id, how] of Object.entries(ENTITY_SUPPLY)) {
+    const hasTemplate = id in ENTITIES || id in PLANNED_TEMPLATES
+    if (how.kind === 'import') assert.ok(hasTemplate || how.step, `${id} is an import with no template and no step that models it`)
+    else assert.equal(hasTemplate, false, `${id} is ${how.kind} so it has no import template`)
+  }
+  assert.deepEqual(['attendance', 'tax_documents'], Object.entries(ENTITY_SUPPLY).filter(([, how]) => how.kind === 'later').map(([id]) => id).sort())
+})
+
+test('each draft template is well formed: a key in its columns, references that point at an earlier wave', () => {
+  for (const [id, template] of Object.entries(PLANNED_TEMPLATES)) {
+    const columns = new Set(template.columns.map((column) => column.id))
+    assert.equal(columns.size, template.columns.length, `${id}: duplicate column`)
+    for (const key of template.key) assert.ok(columns.has(key), `${id}: key ${key} is not a column`)
+    for (const key of template.key) assert.equal(template.columns.find((column) => column.id === key).required, true, `${id}: key ${key} must be required`)
+    assert.ok(!(id in ENTITIES), `${id} is not importable yet (step 7.2.2)`)
+    for (const reference of template.references) {
+      assert.ok(columns.has(reference.column), `${id}: reference column ${reference.column}`)
+      const target = ENTITIES[reference.entity] ?? PLANNED_TEMPLATES[reference.entity]
+      assert.ok(target, `${id} refers to ${reference.entity}`)
+      assert.ok(target.columns.some((column) => column.id === reference.targetColumn), `${id}: ${reference.entity} has no ${reference.targetColumn}`)
+      assert.ok(target.wave < template.wave, `${id} (wave ${template.wave}) refers to ${reference.entity} (wave ${target.wave}), which loads later`)
+    }
+  }
+  assert.ok(Object.keys(REFERENCES).length > 0)
+})
+
+test('no template column can hold an account number, a routing number, a tax identifier, a date of birth or free text about a person', () => {
+  const forbidden = /account_?(number|no)|routing|iban|ssn|social|tax_?id|\btin\b|birth|dob|note|comment|reason|diagnos|medical|password|secret|token|phone/i
+  for (const [id, template] of [...Object.entries(PLANNED_TEMPLATES), ...Object.entries(ENTITIES)]) {
+    for (const column of template.columns) assert.doesNotMatch(column.id, forbidden, `${id}.${column.id}`)
+  }
+})
+
+test('the entity plan lists each entity once with its units, and the onboarding plan carries and prints it', () => {
+  const entities = betaEntityPlan()
+  assert.equal(new Set(entities.map((item) => item.id)).size, entities.length)
+  assert.equal(entities.length, Object.keys(ENTITY_SUPPLY).length)
+  const holds = entities.find((item) => item.id === 'holds')
+  assert.equal(holds.owner, 'registrar')
+  assert.ok(holds.units.includes('highered.registration.registration-change'))
+  assert.match(holds.template, /7\.2\.2/)
+  const plan = buildOnboardingPlan({})
+  assert.deepEqual(plan.data.entities, entities)
+  const text = renderPlanText(plan)
+  for (const kind of SUPPLY_KINDS) assert.match(text, new RegExp(`\\n  ${kind}: `))
+  assert.match(text, /refunds \(billing and student accounts system; bursar\)/)
+  assert.doesNotMatch(renderPlanText(plan, { detail: false }), /Data the beta needs/, 'the short form stays short')
+})

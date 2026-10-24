@@ -1716,13 +1716,16 @@
           "steps": [
             {
               "id": "7.2.1", "title": "Decide the entities the beta needs beyond the ten, and who supplies each", "summary": "The import templates carry ten entities (terms, programs, courses, sections, staff, students, enrollments, aid awards, grades, charges). Decide which more the beta needs (holds, advising relationships, role assignments, payments and refunds, transcript requests, release consents, degree requirements and prerequisites) and which system supplies each.",
-              "status": "roadmap", "kind": "decision", "modules": ["customer-onboarding"],
+              "status": "complete", "kind": "decision", "modules": ["customer-onboarding"],
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "A missing entity surfaces late as an empty answer on a real college's data." },
               "value": { "score": 5, "why": "The data plane is the largest gap between the control plane and a college using it." },
               "tags": ["beta"],
               "questions": [{ "id": "entities-list", "ask": "Which entities does the beta add to the ten?", "why": "Each one needs a template, a loader and a reader.", "blocking": false, "default": "Holds, advising relationships, role assignments, payments and refunds, transcript requests and release consents; degree requirements and prerequisites through step 4.7.7." }],
               "acceptance": ["Each beta read and propose unit names the entities it needs", "Each entity names its source system and who owns correcting it", "The list is recorded as import templates in the onboarding plan"],
+              "evidence": ["packages/customer-onboarding/src/beta-entities.js", "packages/customer-onboarding/src/beta-entities.test.js", "packages/customer-onboarding/src/plan.js"],
+              "completedAt": "2026-10-24",
+              "notes": "Decided on 2026-10-24 from what the 54 beta units actually read (the tables their services use), not only from the default list. Beyond the ten import templates the beta needs 20 more entities: 12 to import (holds, advising_relationships, role_assignments, payment_plans, refunds, transcript_requests, release_consents, aid_verifications, sap_reviews, id_credentials, compliance_obligations, compliance_attestations), 2 modelled in step 4.7.7 (degree_requirements, prerequisites), 1 derived (term_summaries), 3 authored in HigherEd (seat_requests, catalog_releases, catalog_conflicts) and 2 not loaded in the beta, so their units answer 'not loaded' (attendance, tax_documents). The default list named 6 of the 12; payment_plans, aid_verifications, sap_reviews, id_credentials and the two compliance entities were added because beta units read them. Payments need no new entity: the charges template already carries payments, aid and credits by kind. Each entity names its source system and who corrects it, each of the 54 units names its entities, and the drafts (wave, key, columns, references) are in packages/customer-onboarding/src/beta-entities.js and printed in the onboarding plan. They are not importable yet: loading them and their readers is step 7.2.2, which should load the 12 listed above. A test fails if a beta unit has no entry, an entity is unknown or orphaned, a draft refers to a later wave, or a column could hold an account or routing number, a tax identifier, a date of birth or free text about a person.",
               "onboarding": "none"
             },
             {

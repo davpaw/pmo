@@ -1,3 +1,4 @@
+import { betaEntityPlan } from './beta-entities.js'
 import { IDENTITY_PROVIDERS, identityProvider } from './identity-providers.js'
 import { API_FEEDS, ENTITIES, entityNames } from './templates.js'
 
@@ -268,7 +269,7 @@ export const buildOnboardingPlan = (input = {}) => {
     step('golive.cutover', 'golive', 'Final delta import and turn schedules on', 'human', [30, 60, 120], { attention: 40, dependsOn: ['golive.activate'], tool: 'scheduler', support: 'manual', how: 'run the import flow once, then enable the schedules' }),
   )
 
-  const plan = { profile, steps: steps.map((item) => ({ ...item, minutes: item.minutes })), phases: PHASES.map((phase) => ({ ...phase })) }
+  const plan = { profile, steps: steps.map((item) => ({ ...item, minutes: item.minutes })), phases: PHASES.map((phase) => ({ ...phase })), data: { entities: betaEntityPlan() } }
   return { ...plan, ...schedulePlan(plan) }
 }
 
@@ -366,6 +367,14 @@ export const renderPlanText = (plan, { detail = true } = {}) => {
       if (item.gap) lines.push(`       GAP: ${item.gap}`)
     }
   })
+  if (detail && plan.data?.entities?.length) {
+    lines.push('')
+    lines.push('Data the beta needs, by how it is supplied (the system it comes from; who corrects it):')
+    for (const kind of ['import', 'derived', 'authored', 'later']) {
+      const group = plan.data.entities.filter((item) => item.kind === kind)
+      if (group.length) lines.push(`  ${kind}: ${group.map((item) => `${item.id} (${item.source}; ${item.owner})`).join(', ')}`)
+    }
+  }
   lines.push('')
   lines.push('* on the critical path   ! a step with no working tool yet')
   return lines.join('\n')
