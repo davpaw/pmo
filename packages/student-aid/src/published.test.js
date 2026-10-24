@@ -42,3 +42,31 @@ test('awards keep the published amount and status; an unrecognised status is car
   assert.equal(disbursement.awards[0].state, 'unknown')
   assert.equal(handlers['highered.student-aid.aid-summary']({ subject: 'S1000002' }).found, false, 'demonstration students are gone once real ones are loaded')
 })
+
+const VERIFICATIONS = [
+  { student_id: 'S1', aid_year: '2026-27', status: 'Pending', requested_date: '2026-09-01', documents: 'Tax transcript; Household size statement' },
+  { student_id: 'S2', aid_year: '2026-27', status: 'complete', documents: 'Identity statement' },
+]
+const STUDENT2 = { ...STUDENT, student_id: 'S2' }
+
+test('published verifications are what the aid summary shows as needed, only for that student and only while pending', () => {
+  const data = source({ students: [STUDENT, STUDENT2], terms: [TERM], aid_awards: [{ student_id: 'S1', term_code: 'F26', award_type: 'Pell Grant', amount: 1000, status: 'offered' }], aid_verifications: VERIFICATIONS })
+  const handlers = createStudentAidReadHandlersFromPublished(data)
+  const mine = handlers['highered.student-aid.aid-summary']({ subject: 'S1' })
+  assert.deepEqual(mine.pending.filter((item) => item.kind === 'verification').map((item) => item.label), ['Tax transcript is needed for verification.', 'Household size statement is needed for verification.'])
+  const other = handlers['highered.student-aid.aid-summary']({ subject: 'S2' })
+  assert.equal(other.pending.some((item) => item.kind === 'verification'), false, 'a completed verification is not asked for again')
+  assert.doesNotMatch(JSON.stringify(other), /Tax transcript/, 'nobody sees another student’s documents')
+})
+
+test('verifications alone are enough to replace the demonstration tables, and a student with none has none', () => {
+  assert.equal(aidTablesFromPublished(source({ aid_verifications: VERIFICATIONS })).aidAwards.length, 0)
+  const handlers = createStudentAidReadHandlersFromPublished(source({ students: [STUDENT, STUDENT2], aid_verifications: [VERIFICATIONS[0]] }))
+  assert.equal(handlers['highered.student-aid.aid-summary']({ subject: 'S2' }).pending.length, 0)
+})
+
+test('with nothing published the aid reads are the demonstration data, or "not loaded" when demonstration is off', () => {
+  assert.equal(createStudentAidReadHandlersFromPublished(source({}))['highered.student-aid.aid-summary']({ subject: 'S1000001' }).found, true)
+  const off = createStudentAidReadHandlersFromPublished(source({}), { demonstration: false })
+  for (const id of ['highered.student-aid.aid-summary', 'highered.student-aid.disbursement']) assert.deepEqual(off[id]({ subject: 'S1' }), { found: false, notLoaded: true, message: 'Student aid records are not loaded yet.' }, id)
+})

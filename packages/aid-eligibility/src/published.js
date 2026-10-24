@@ -5,26 +5,37 @@ import { createEligibilityReadHandlers, createEligibilityService } from './servi
 
 /**
  * Published grades and awards, read by the aid eligibility service, so it agrees with the aid and records
- * reads. Standing comes from the published grades; a renewable award is one of the published awards. Aid
- * reviews are not part of the load, so none are shown. Once either grades or awards are published, the
+ * reads. Standing comes from the published grades; a renewable award is one of the published awards; a review is
+ * one the college published (`sap_reviews`), and a student with none has none. Once either grades or awards are published, the
  * demonstration data stops being used for the other too: a student with no published grades has no
  * coursework, not demonstration coursework.
  */
+export const sapReviewsFromPublished = (source) => source.datasetRows('sap_reviews').map((row) => ({
+  studentId: String(row.student_id), term: String(row.term_code), status: String(row.status).trim().toLowerCase(),
+  gpa: row.gpa === undefined || row.gpa === null || row.gpa === '' ? null : Number(row.gpa),
+  pace: row.pace === undefined || row.pace === null || row.pace === '' ? null : Number(row.pace),
+}))
+
 export const eligibilityTablesFromPublished = (source) => {
   const transcripts = transcriptsFromPublished(source)
   const aid = aidTablesFromPublished(source)
-  if (!transcripts.length && !aid) return null
+  const sapReviews = sapReviewsFromPublished(source)
+  if (!transcripts.length && !aid && !sapReviews.length) return null
   const students = source.datasetRows('students').map((row) => ({ id: String(row.student_id), status: String(row.status).toLowerCase() }))
-  return { transcripts, students, sapReviews: [], aidAwards: aid?.aidAwards || [] }
+  return { transcripts, students, sapReviews, aidAwards: aid?.aidAwards || [] }
 }
 
-export const ELIGIBILITY_PUBLISHED_ENTITIES = Object.freeze(['grades', 'aid_awards', 'students', 'terms'])
+export const ELIGIBILITY_PUBLISHED_ENTITIES = Object.freeze(['grades', 'aid_awards', 'sap_reviews', 'students', 'terms'])
 
 let baseDataset
 const demonstrationDataset = () => (baseDataset ||= defaultDataset())
 
-export const createEligibilityReadHandlersFromPublished = (source) => {
-  const base = demonstrationDataset()
+const NOT_LOADED = Object.freeze({ found: false, notLoaded: true, message: 'Aid eligibility records are not loaded yet.' })
+
+/** Read handlers over what was published, over the demonstration data, or "not loaded" when demonstration is off. */
+export const createEligibilityReadHandlersFromPublished = (source, { demonstration = true } = {}) => {
   const tables = source ? eligibilityTablesFromPublished(source) : null
+  if (!tables && !demonstration) return Object.freeze(Object.fromEntries(Object.keys(createEligibilityReadHandlers()).map((id) => [id, () => ({ ...NOT_LOADED })])))
+  const base = demonstrationDataset()
   return createEligibilityReadHandlers(createEligibilityService(tables ? { ...base, tables: { ...base.tables, ...tables } } : base))
 }
