@@ -1802,8 +1802,8 @@
               "risk": { "level": "high", "notes": "A lost or duplicated package means a decision that was approved but never acted on, or acted on twice." },
               "value": { "score": 5, "why": "Makes approval mean something to the college." },
               "tags": ["beta"],
-              "tasks": ["Idempotent package creation tied to the approval event", "Delivery with retry, acknowledgement and failure state", "Setup entry for the destination and its credential"],
-              "acceptance": ["An approved proposal always produces exactly one package, even across a restart or a retry", "A package shows delivered, acknowledged or failed, and a failure raises an alert", "The package carries ids and the fields the destination needs, never restricted data", "Setup records the destination and how its credential is rotated"],
+              "tasks": ["Idempotent package creation tied to the approval event, for the outbox units named in proposal-effects.js", "Delivery with retry, acknowledgement and failure state", "Setup entry for the destination and its credential"],
+              "acceptance": ["An approved proposal for an outbox unit (the 21 in proposal-effects.js) always produces exactly one package, even across a restart or a retry", "An approved proposal for a record unit (the other 10) produces no package", "A package shows delivered, acknowledged or failed, and a failure raises an alert", "The package carries ids and the fields the destination needs, never restricted data", "Setup records the destination and how its credential is rotated"],
               "onboarding": "config"
             },
             {
@@ -1852,13 +1852,14 @@
             },
             {
               "id": "7.3.7", "title": "Tell people when a decision is made or fails", "summary": "Deliver approval requests and outcomes by email and SMS through the GW MCP, honouring consent, quiet hours and the channel the person chose, and tell the owner when an outbox package fails.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["7.3.2"],
-              "scope": { "crossModuleReason": "Delivery is a platform-server capability configured through setup (G-031)." },
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "intent-experience", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["7.3.2"],
+              "scope": { "crossModuleReason": "Delivery is a platform-server capability configured through setup (G-031), and the approval prompts that must say what approving does are in intent-experience." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Messages reach real people; a wrong recipient or a repeated send is visible and hard to take back." },
               "value": { "score": 4, "why": "Approvers and owners find out without watching a screen." },
               "tags": ["beta"],
-              "acceptance": ["An approver is told of a request and an outcome by their chosen channel", "No message is sent without consent, and none outside quiet hours", "Setup records the delivery provider and how its credential is rotated"],
+              "tasks": ["Delivery of approval requests and outcomes with consent and quiet hours", "Replace the 'before this takes effect' wording in the intent-experience approval prompts with the effect notice (step 7.3.1)", "Setup entry for the delivery provider and its credential"],
+              "acceptance": ["An approver is told of a request and an outcome by their chosen channel", "No message is sent without consent, and none outside quiet hours", "The approval prompt over SMS and voice says what approving does, taken from the proposal's effect notice, and never 'before this takes effect' for an outbox unit", "Setup records the delivery provider and how its credential is rotated"],
               "onboarding": "config"
             }
           ]
