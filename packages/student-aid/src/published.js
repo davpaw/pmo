@@ -8,7 +8,8 @@ import { createStudentAidReadHandlers, createStudentAidService } from './service
  * demonstration ones. Nothing is invented to fill a gap: an award's amount is the published amount in
  * whole currency units (dollars), its aid year comes from its term's start date, and a status the portal
  * does not know is carried as `unknown` and shown as such rather than guessed. Verification requests are
- * not part of the load, so none are shown for published students.
+ * the college's own (`aid_verifications`); none are shown for a student the college published none for.
+ * Finance reads the same entity for its verification flag, with the same mapping.
  */
 
 const STATUS_ALIASES = Object.freeze({
@@ -33,10 +34,17 @@ export const awardKindOf = (name) => {
   return 'Other'
 }
 
-/** The aid tables from what a customer published; null where no awards were. */
+export const aidVerificationsFromPublished = (source) => source.datasetRows('aid_verifications').map((row) => ({
+  studentId: String(row.student_id), aidYear: String(row.aid_year), status: String(row.status).trim().toLowerCase(),
+  documents: String(row.documents ?? '').split(';').map((item) => item.trim()).filter(Boolean),
+  requestedAt: row.requested_date ? `${row.requested_date}T00:00:00.000Z` : null,
+}))
+
+/** The aid tables from what a customer published; null where neither awards nor verifications were. */
 export const aidTablesFromPublished = (source) => {
   const awardRows = source.datasetRows('aid_awards')
-  if (!awardRows.length) return null
+  const aidVerifications = aidVerificationsFromPublished(source)
+  if (!awardRows.length && !aidVerifications.length) return null
   const years = new Map(source.datasetRows('terms').map((term) => [String(term.term_code), aidYearOf(term.start_date)]))
   const aidAwards = awardRows.map((row, index) => ({
     id: `AW-${String(index + 1).padStart(5, '0')}`,
@@ -52,16 +60,20 @@ export const aidTablesFromPublished = (source) => {
     email: row.email, cohortYear: null, major: null, school: null, advisorId: null, residency: 'unknown',
     status: String(row.status).toLowerCase(), directoryOptOut: true, campus: null,
   }))
-  return { aidAwards, aidVerifications: [], students }
+  return { aidAwards, aidVerifications, students }
 }
 
-export const AID_PUBLISHED_ENTITIES = Object.freeze(['aid_awards', 'students', 'terms'])
+export const AID_PUBLISHED_ENTITIES = Object.freeze(['aid_awards', 'aid_verifications', 'students', 'terms'])
 
 let baseDataset
 const demonstrationDataset = () => (baseDataset ||= defaultDataset())
 
-export const createStudentAidReadHandlersFromPublished = (source) => {
-  const base = demonstrationDataset()
+const NOT_LOADED = Object.freeze({ found: false, notLoaded: true, message: 'Student aid records are not loaded yet.' })
+
+/** Read handlers over what was published, over the demonstration data, or "not loaded" when demonstration is off. */
+export const createStudentAidReadHandlersFromPublished = (source, { demonstration = true } = {}) => {
   const tables = source ? aidTablesFromPublished(source) : null
+  if (!tables && !demonstration) return Object.freeze(Object.fromEntries(Object.keys(createStudentAidReadHandlers()).map((id) => [id, () => ({ ...NOT_LOADED })])))
+  const base = demonstrationDataset()
   return createStudentAidReadHandlers(createStudentAidService(tables ? { ...base, tables: { ...base.tables, ...tables } } : base))
 }

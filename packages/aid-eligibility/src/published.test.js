@@ -36,3 +36,17 @@ test('publishing only grades leaves no demonstration awards behind', () => {
   const handlers = createEligibilityReadHandlersFromPublished(source({ students: DATA.students, grades: DATA.grades }))
   assert.deepEqual(handlers['highered.aid-eligibility.renewal']({ subject: 'S1' }).awards, [])
 })
+
+test('a published review is the one the eligibility answer shows, only for that student', () => {
+  const data = { ...DATA, sap_reviews: [{ student_id: 'S2', term_code: 'F26', status: 'Warning', gpa: 1.4, pace: 55 }] }
+  const handlers = createEligibilityReadHandlersFromPublished(source(data))
+  assert.deepEqual(handlers['highered.aid-eligibility.eligibility']({ subject: 'S2' }).review, { status: 'warning', term: 'F26' })
+  assert.equal(handlers['highered.aid-eligibility.eligibility']({ subject: 'S1' }).review, null)
+  assert.equal(eligibilityTablesFromPublished(source({ sap_reviews: data.sap_reviews })).sapReviews[0].pace, 55)
+})
+
+test('with nothing published the reads are the demonstration data, or "not loaded" when demonstration is off', () => {
+  assert.equal(createEligibilityReadHandlersFromPublished(source({}))['highered.aid-eligibility.eligibility']({ subject: 'S1000001' }).found, true)
+  const off = createEligibilityReadHandlersFromPublished(source({}), { demonstration: false })
+  for (const id of ['highered.aid-eligibility.eligibility', 'highered.aid-eligibility.renewal']) assert.deepEqual(off[id]({ subject: 'S1' }), { found: false, notLoaded: true, message: 'Aid eligibility records are not loaded yet.' }, id)
+})

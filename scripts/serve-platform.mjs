@@ -70,10 +70,10 @@ import { createScheduleReadHandlers } from '../packages/schedule-optimizer/src/i
 import { RECORDS_PUBLISHED_ENTITIES, createRecordsReadHandlersFromPublished } from '../packages/student-records/src/index.js'
 import { FINANCE_PUBLISHED_ENTITIES, createFinanceReadHandlersFromPublished, financeTablesFromPublished } from '../packages/finance-operations/src/index.js'
 import { AID_PUBLISHED_ENTITIES, createStudentAidReadHandlersFromPublished } from '../packages/student-aid/src/index.js'
-import { ELIGIBILITY_PUBLISHED_ENTITIES, createEligibilityReadHandlersFromPublished } from '../packages/aid-eligibility/src/index.js'
+import { ELIGIBILITY_PUBLISHED_ENTITIES, createEligibilityReadHandlersFromPublished, sapReviewsFromPublished } from '../packages/aid-eligibility/src/index.js'
 import { createSupportReadHandlers } from '../packages/student-support/src/index.js'
 import { createStudentHealthReadHandlers } from '../packages/student-health/src/index.js'
-import { createIdReadHandlers } from '../packages/student-id/src/index.js'
+import { ID_PUBLISHED_ENTITIES, createIdReadHandlersFromPublished } from '../packages/student-id/src/index.js'
 import { PEOPLE_PUBLISHED_ENTITIES, createPeopleReadHandlersFromPublished } from '../packages/people/src/index.js'
 import { createOperationsReadHandlers, createOperationsService } from '../packages/business-operations/src/index.js'
 import { defaultDataset } from '../packages/synthetic-data/src/index.js'
@@ -177,11 +177,12 @@ const liveCompliance = liveReadHandlers({ getImports: () => api?.imports, entiti
 // Reports reads tables owned by other packages; each owner builds its own from the published rows and reports only composes them.
 const liveReports = liveReadHandlers({
   getImports: () => api?.imports,
-  entities: [...new Set([...REPORTS_PUBLISHED_ENTITIES, ...REGISTRATION_PUBLISHED_ENTITIES, ...FINANCE_PUBLISHED_ENTITIES, ...COMPLIANCE_PUBLISHED_ENTITIES])],
+  entities: [...new Set([...REPORTS_PUBLISHED_ENTITIES, ...REGISTRATION_PUBLISHED_ENTITIES, ...FINANCE_PUBLISHED_ENTITIES, ...COMPLIANCE_PUBLISHED_ENTITIES, 'sap_reviews'])],
   build: (imports) => createReportsReadHandlersFromPublished(imports, {
-    tables: imports ? { ...registrationTablesFromPublished(imports), ...financeTablesFromPublished(imports), ...complianceTablesFromPublished(imports) } : {},
+    tables: imports ? { ...registrationTablesFromPublished(imports), ...financeTablesFromPublished(imports), ...complianceTablesFromPublished(imports), sapReviews: sapReviewsFromPublished(imports) } : {},
   }),
 })
+const liveId = liveReadHandlers({ getImports: () => api?.imports, entities: ID_PUBLISHED_ENTITIES, build: createIdReadHandlersFromPublished })
 const liveAid = liveReadHandlers({ getImports: () => api?.imports, entities: AID_PUBLISHED_ENTITIES, build: createStudentAidReadHandlersFromPublished })
 const auditKey = process.env.PLATFORM_AUDIT_HMAC_KEY
 let auditSigner = null
@@ -206,7 +207,7 @@ const readHandlers = {
   ...liveEligibility,
   ...createSupportReadHandlers(),
   ...createStudentHealthReadHandlers(),
-  ...createIdReadHandlers(),
+  ...liveId,
   ...livePeople,
   ...createHousingReadHandlers(),
   ...createDiningReadHandlers(),

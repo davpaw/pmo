@@ -35,14 +35,16 @@ const wording = Object.freeze({
 export const credentialView = (row) => ({
   status: row.status,
   photoStatus: row.photoStatus,
-  cardEnding: row.cardNumber.slice(-4),
-  access: row.accessSystems.map((entry) => ({ system: entry.system, state: entry.sync === 'ok' ? 'working' : entry.sync, note: wording[entry.sync] || wording.pending })),
+  cardEnding: row.cardNumber ? row.cardNumber.slice(-4) : null,
+  ...(row.issuedAt !== undefined ? { issuedAt: row.issuedAt, lastSyncedAt: row.lastSyncedAt ?? null } : {}),
+  ...(row.accessSystems ? {} : { accessNotLoaded: true }),
+  access: (row.accessSystems || []).map((entry) => ({ system: entry.system, state: entry.sync === 'ok' ? 'working' : entry.sync, note: wording[entry.sync] || wording.pending })),
 })
 
 /** Counts for the office. A card is held when it is ready but a required system is not in sync. */
 export const issueReadiness = (service = createStudentIdService(), rule = DEFAULT_ISSUE_RULE) => {
   const rows = service.tables.credentials
-  const ready = rows.filter((row) => row.status === 'ready-for-issue')
+  const ready = rows.filter((row) => row.status === 'ready-for-issue' && row.accessSystems)
   const inSync = (row) => rule.requiredSystems.every((system) => row.accessSystems.find((entry) => entry.system === system)?.sync === 'ok')
   const held = ready.filter((row) => !inSync(row))
   const bySystem = {}
@@ -53,6 +55,7 @@ export const issueReadiness = (service = createStudentIdService(), rule = DEFAUL
     photoRejected: mask(service.photoQueue('rejected').length),
     syncExceptionsBySystem: Object.fromEntries(Object.entries(bySystem).map(([system, count]) => [system, mask(count)])),
     requiredSystems: [...rule.requiredSystems],
+    ...(rows.some((row) => !row.accessSystems) ? { syncNotLoaded: mask(rows.filter((row) => row.status === 'ready-for-issue' && !row.accessSystems).length) } : {}),
   }
 }
 
