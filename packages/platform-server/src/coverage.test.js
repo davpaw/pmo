@@ -22,7 +22,7 @@ test('the report counts served and mounted units and lists reads with no handler
   const report = workUnitCoverage({ workUnits, readHandlers: { a: () => ({}), stray: () => ({}) }, agentFor: () => ({}) })
   assert.deepEqual(report.readsWithoutHandler, ['b'])
   assert.deepEqual(report.unknownHandlers, ['stray'])
-  assert.deepEqual(report.counts, { total: 3, served: 2, mounted: 1, reads: 2, readsWithoutHandler: 1 })
+  assert.deepEqual(report.counts, { total: 3, served: 2, mounted: 1, notLoaded: 0, reads: 2, readsWithoutHandler: 1 })
   assert.deepEqual(report.units.map((unit) => unit.status), ['served', 'mounted', 'served'])
 })
 
@@ -43,4 +43,13 @@ test('the platform lists each unit with its served status, and a read with no ha
   assert.equal(other.status, 'mounted')
   assert.equal(other.implemented, false)
   assert.ok(listing.every((item) => ['mounted', 'served'].includes(item.status)))
+})
+
+test('a handler that says it is not loaded is reported as not-loaded, not served', () => {
+  const notLoaded = Object.assign(() => ({}), { loaded: () => false })
+  const loaded = Object.assign(() => ({}), { loaded: () => true })
+  const readHandlers = { a: notLoaded, b: loaded, c: { roles: ['x'], run: () => ({}), loaded: () => false } }
+  assert.deepEqual(['a', 'b', 'c'].map((id) => unitServedStatus(read(id), { readHandlers })), ['not-loaded', 'served', 'not-loaded'])
+  const report = workUnitCoverage({ workUnits: [read('a'), read('b')], readHandlers: { a: notLoaded, b: loaded } })
+  assert.deepEqual([report.counts.served, report.counts.notLoaded, report.readsWithoutHandler], [1, 1, []])
 })

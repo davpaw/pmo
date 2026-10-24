@@ -41,8 +41,8 @@ test('over real HTTP a student sees their published credential, aid verification
     const done = await server.call('steward-demo', 'POST', `/v1/platform/imports/${staged.body.import.id}/publish`, { body: { rationale: 'Counts match the file.' } })
     assert.equal(done.status, 200, JSON.stringify(done.body))
   }
-  const demo = await server.call('student-full', 'GET', '/v1/identity/credential-status')
-  assert.equal(demo.status, 200)
+  const before = await server.call('student-full', 'GET', '/v1/identity/credential-status')
+  assert.equal(before.body.data.notLoaded, true, 'nothing published, and demonstration data is off')
 
   await load('terms', [{ term_code: 'F26', name: 'Fall 2026', start_date: '2026-08-24', end_date: '2026-12-18' }])
   await load('programs', [{ program_code: 'CS', title: 'Computer Science' }])

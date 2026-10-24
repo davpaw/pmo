@@ -44,7 +44,7 @@ import { createModelGateway, resolveModelConfig, describeModelConfig } from '../
 import {
   combineAuthenticators, createAuditSigner, createPlatformApi, createPlatformServer, openPlatformStorage, watchStorage,
   createServerFactsProvider, devTokenAuthenticator, devTokenPolicy,
-  issueToken, liveReadHandlers, signInFromEnvironment,
+  issueToken, liveReadHandlers, signInFromEnvironment, demonstrationMode, notLoadedHandlers,
 } from '../packages/platform-server/src/index.js'
 import { PROGRAM_CHANGE_POLICIES } from '../packages/agent-runtime/src/index.js'
 import { FRONT_DOOR_POLICIES } from '../src/contracts/front-door-policies.js'
@@ -86,6 +86,14 @@ const modelGateway = createModelGateway({ config: modelConfig })
 const dataDir = path.resolve(process.env.PLATFORM_DATA_DIR || path.join(root, '.data', 'platform'))
 const port = Number(process.env.PLATFORM_PORT || 8787)
 const host = process.env.PLATFORM_HOST || '127.0.0.1'
+// Whether demonstration data may answer is decided first, so a refused request stops the start before anything else is set up.
+const demonstration = demonstrationMode({ env: process.env })
+if (demonstration.problems.length) {
+  for (const problem of demonstration.problems) console.error(problem)
+  process.exit(1)
+}
+if (demonstration.on) console.warn('Demonstration data is on (this machine only): modules with nothing published answer from made-up records. Do not load a real college here.')
+
 const origins = (process.env.PLATFORM_ORIGINS || '').split(',').map((item) => item.trim()).filter(Boolean)
 
 const actors = [
@@ -159,31 +167,31 @@ const storage = store.storage
 // While the store is failing the API refuses changes; if it stays failed the server stops so it is restarted onto a working connection.
 const watcher = watchStorage({ storage, log: (line) => console.error(line), onGiveUp: () => process.exit(1) })
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { watcher.stop(); store.close(); process.exit(0) })
-// Registration, catalog, student aid, records, finance, aid eligibility, academics, people, compliance and report reads come from what a customer has published (demonstration data until
-// something is); the rest still read the demonstration data.
+// Every module's reads come from what a customer has published. Demonstration data answers only when it is asked for
+// (PLATFORM_DEMONSTRATION_DATA=true, refused in production or with a database); otherwise a module with nothing published
+// says it is not loaded, and so does one that has no published-data reader yet.
 let api
-const liveRegistration = liveReadHandlers({
-  getImports: () => api?.imports,
-  entities: REGISTRATION_PUBLISHED_ENTITIES,
-  build: createRegistrationReadHandlersFromPublished,
-})
-const liveCatalog = liveReadHandlers({ getImports: () => api?.imports, entities: CATALOG_PUBLISHED_ENTITIES, build: createCatalogReadHandlersFromPublished })
-const liveRecords = liveReadHandlers({ getImports: () => api?.imports, entities: RECORDS_PUBLISHED_ENTITIES, build: createRecordsReadHandlersFromPublished })
-const liveFinance = liveReadHandlers({ getImports: () => api?.imports, entities: FINANCE_PUBLISHED_ENTITIES, build: createFinanceReadHandlersFromPublished })
-const liveEligibility = liveReadHandlers({ getImports: () => api?.imports, entities: ELIGIBILITY_PUBLISHED_ENTITIES, build: createEligibilityReadHandlersFromPublished })
-const liveAcademics = liveReadHandlers({ getImports: () => api?.imports, entities: ACADEMICS_PUBLISHED_ENTITIES, build: createAcademicsReadHandlersFromPublished })
-const livePeople = liveReadHandlers({ getImports: () => api?.imports, entities: PEOPLE_PUBLISHED_ENTITIES, build: createPeopleReadHandlersFromPublished })
-const liveCompliance = liveReadHandlers({ getImports: () => api?.imports, entities: COMPLIANCE_PUBLISHED_ENTITIES, build: createComplianceReadHandlersFromPublished })
+const live = (entities, build, loadedWhen, always) => liveReadHandlers({ getImports: () => api?.imports, entities, build, demonstration: demonstration.on, loadedWhen, always })
+const demonstrationOnly = (handlers) => (demonstration.on ? handlers : notLoadedHandlers(handlers))
+const liveRegistration = live(REGISTRATION_PUBLISHED_ENTITIES, createRegistrationReadHandlersFromPublished, ['sections', 'enrollments'])
+const liveCatalog = live(CATALOG_PUBLISHED_ENTITIES, createCatalogReadHandlersFromPublished, ['courses'])
+const liveRecords = live(RECORDS_PUBLISHED_ENTITIES, createRecordsReadHandlersFromPublished, ['grades'])
+const liveFinance = live(FINANCE_PUBLISHED_ENTITIES, createFinanceReadHandlersFromPublished, ['charges'])
+const liveEligibility = live(ELIGIBILITY_PUBLISHED_ENTITIES, createEligibilityReadHandlersFromPublished, ['grades', 'aid_awards', 'sap_reviews'])
+const liveAcademics = live(ACADEMICS_PUBLISHED_ENTITIES, createAcademicsReadHandlersFromPublished, ['students', 'grades'])
+const livePeople = live(PEOPLE_PUBLISHED_ENTITIES, createPeopleReadHandlersFromPublished, ['staff', 'role_assignments', 'advising_relationships'])
+const liveCompliance = live(COMPLIANCE_PUBLISHED_ENTITIES, createComplianceReadHandlersFromPublished, ['compliance_obligations', 'compliance_attestations'], ['highered.compliance.policy'])
 // Reports reads tables owned by other packages; each owner builds its own from the published rows and reports only composes them.
-const liveReports = liveReadHandlers({
-  getImports: () => api?.imports,
-  entities: [...new Set([...REPORTS_PUBLISHED_ENTITIES, ...REGISTRATION_PUBLISHED_ENTITIES, ...FINANCE_PUBLISHED_ENTITIES, ...COMPLIANCE_PUBLISHED_ENTITIES, 'sap_reviews'])],
-  build: (imports) => createReportsReadHandlersFromPublished(imports, {
+const liveReports = live(
+  [...new Set([...REPORTS_PUBLISHED_ENTITIES, ...REGISTRATION_PUBLISHED_ENTITIES, ...FINANCE_PUBLISHED_ENTITIES, ...COMPLIANCE_PUBLISHED_ENTITIES, 'sap_reviews'])],
+  (imports, options) => createReportsReadHandlersFromPublished(imports, {
+    ...options,
     tables: imports ? { ...registrationTablesFromPublished(imports), ...financeTablesFromPublished(imports), ...complianceTablesFromPublished(imports), sapReviews: sapReviewsFromPublished(imports) } : {},
   }),
-})
-const liveId = liveReadHandlers({ getImports: () => api?.imports, entities: ID_PUBLISHED_ENTITIES, build: createIdReadHandlersFromPublished })
-const liveAid = liveReadHandlers({ getImports: () => api?.imports, entities: AID_PUBLISHED_ENTITIES, build: createStudentAidReadHandlersFromPublished })
+  ['enrollments', 'sections', 'holds', 'charges', 'payment_plans', 'aid_verifications', 'compliance_obligations', 'compliance_attestations', 'sap_reviews'],
+)
+const liveId = live(ID_PUBLISHED_ENTITIES, createIdReadHandlersFromPublished, ['id_credentials'])
+const liveAid = live(AID_PUBLISHED_ENTITIES, createStudentAidReadHandlersFromPublished, ['aid_awards', 'aid_verifications'])
 const auditKey = process.env.PLATFORM_AUDIT_HMAC_KEY
 let auditSigner = null
 if (auditKey) {
@@ -193,30 +201,30 @@ if (auditKey) {
 }
 
 const readHandlers = {
-  ...createAdmissionsReadHandlers(),
-  ...createRecruitingReadHandlers(),
-  ...createEnrollmentReadHandlers(),
-  ...createProgramsReadHandlers(),
+  ...demonstrationOnly(createAdmissionsReadHandlers()),
+  ...demonstrationOnly(createRecruitingReadHandlers()),
+  ...demonstrationOnly(createEnrollmentReadHandlers()),
+  ...demonstrationOnly(createProgramsReadHandlers()),
   ...liveRegistration,
   ...liveAcademics,
   ...liveCatalog,
-  ...createScheduleReadHandlers(),
+  ...demonstrationOnly(createScheduleReadHandlers()),
   ...liveRecords,
   ...liveFinance,
   ...liveAid,
   ...liveEligibility,
-  ...createSupportReadHandlers(),
-  ...createStudentHealthReadHandlers(),
+  ...demonstrationOnly(createSupportReadHandlers()),
+  ...demonstrationOnly(createStudentHealthReadHandlers()),
   ...liveId,
   ...livePeople,
-  ...createHousingReadHandlers(),
-  ...createDiningReadHandlers(),
-  ...createParkingReadHandlers(),
-  ...createSafetyReadHandlers(),
-  ...createCampusLifeReadHandlers(),
+  ...demonstrationOnly(createHousingReadHandlers()),
+  ...demonstrationOnly(createDiningReadHandlers()),
+  ...demonstrationOnly(createParkingReadHandlers()),
+  ...demonstrationOnly(createSafetyReadHandlers()),
+  ...demonstrationOnly(createCampusLifeReadHandlers()),
   ...liveReports,
-  // Space answers come from the class timetable in the demonstration data until a college publishes its own.
-  ...createOperationsReadHandlers(createOperationsService(defaultDataset())),
+  // Space answers come from the class timetable in the demonstration data; a college has no way to publish its own yet.
+  ...demonstrationOnly(createOperationsReadHandlers(createOperationsService(defaultDataset()))),
   ...liveCompliance,
 }
 api = createPlatformApi({
