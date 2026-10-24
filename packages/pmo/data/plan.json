@@ -1681,13 +1681,16 @@
           "steps": [
             {
               "id": "7.1.1", "title": "Agree the GA beta scope, exit criteria and what is out", "summary": "Confirm the beta scope and exit criteria in the 7.1 epic summary, and that every module and open step carries a beta or post-beta tag. The tags drive ranking: post-beta work is frozen until the beta ships.",
-              "status": "roadmap", "kind": "decision", "modules": ["pmo"],
+              "status": "complete", "kind": "decision", "modules": ["pmo"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "A wrong scope decision moves months of work." },
               "value": { "score": 5, "why": "Everything else in the workstream follows from this decision." },
               "tags": ["beta"],
               "questions": [{ "id": "beta-scope-confirm", "ask": "Is the scope in the epic summary the scope you want for the first design partners?", "why": "It decides what is built and what is frozen.", "blocking": false, "default": "Yes: the academic and money core, with people, identity, compliance and reports, and three role screens." }],
               "acceptance": ["The product owner confirms the beta scope: the academic and money core, with people, identity, compliance and reports, and three role screens", "Every module and every open step is tagged beta or post-beta (the PMO and the developer tooling are tagged too)", "Post-beta steps carry the lowest value so they rank low; strict ordering of every beta step above every post-beta step is delivered by 7.1.2"],
+              "evidence": ["packages/pmo/data/plan.json", "packages/pmo/data/modules.json"],
+              "completedAt": "2026-10-24",
+              "notes": "Decided on 2026-10-24 by the product owner, in four choices: the beta covers the academic and money core (registration, catalog, academics, records, finances, student aid, aid eligibility) plus people, identity, compliance and reports; the user interface is student, advisor and registrar screens on the platform API; the release is a design-partner beta with 1 to 3 colleges; and demo and pilot work is frozen and rebuilt on the stable core afterwards. The scope is recorded as beta and post-beta tags on every module (37 beta, 32 post-beta, plus the PMO and the demo shell) and every open step, and the exit criteria B1 to B9 are in the 7.1 epic summary. The exit criteria and the post-beta list were adopted as written, by default, and have not yet been reviewed one by one: review them in the epic summary and change them on a plan branch. Strict ordering of beta above post-beta in pmo next is built in 7.1.2.",
               "onboarding": "none"
             },
             {
