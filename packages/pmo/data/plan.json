@@ -581,6 +581,7 @@
             {
               "id": "3.4.2", "title": "Disable dev bearer tokens outside local mode", "summary": "Dev tokens must not authenticate when the server runs in a non-local configuration.",
               "status": "roadmap", "modules": ["platform-server"], "dependsOn": [],
+              "scope": { "extra": ["scripts/serve-platform.mjs"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Fail closed; document the local flag." },
               "value": { "score": 4, "why": "Removes the easiest way to impersonate any user." },
