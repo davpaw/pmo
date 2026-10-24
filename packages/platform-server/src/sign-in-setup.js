@@ -18,6 +18,7 @@ import { createStubIdentityProvider } from './stub-idp.js'
  *   stub      PLATFORM_OIDC_STUB=true: the local stand-in provider answers, for working offline. It is refused in production,
  *             on any address but this machine's, and beside real provider settings, so it cannot become the issuer by accident.
  */
+// One college per deployment (see tenancy.js): one identity provider and one role map for the whole deployment.
 export const STUB_CLIENT_ID = 'highered-local'
 export const STUB_ISSUER = 'https://stub-idp.localhost'
 export const STUB_PATH = '/v1/platform/stub-idp'

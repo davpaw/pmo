@@ -1871,13 +1871,16 @@
           "steps": [
             {
               "id": "7.4.1", "title": "Decide the tenancy model: one deployment per college", "summary": "Decide whether a deployment serves one college or many. One per college keeps data isolation simple for the beta; multi-tenant is a GA question.",
-              "status": "roadmap", "kind": "decision", "modules": ["platform-server"],
+              "status": "complete", "kind": "decision", "modules": ["platform-server"],
               "effort": { "size": "XS" },
               "risk": { "level": "medium", "notes": "Retrofitting tenant isolation later touches every store and route." },
               "value": { "score": 4, "why": "Settles isolation, backup and upgrade design before they are built." },
               "tags": ["beta"],
               "questions": [{ "id": "tenancy", "ask": "One deployment per college or many colleges in one?", "why": "It sets isolation, backup and upgrade design.", "blocking": false, "default": "One deployment per college for the beta; multi-tenant is decided for GA." }],
               "acceptance": ["The decision is recorded with its consequences for storage, identity and upgrades", "Nothing in the beta assumes more than one college per deployment, and the code says so where it matters"],
+              "evidence": ["packages/platform-server/src/tenancy.js", "packages/platform-server/src/tenancy.test.js", "packages/platform-server/src/file-storage.js", "packages/platform-server/src/postgres-storage.js", "packages/platform-server/src/storage-select.js", "packages/platform-server/src/sign-in-setup.js"],
+              "completedAt": "2026-10-24",
+              "notes": "Decided on 2026-10-24: one deployment serves one college. The consequences for storage, identity, audit, upgrades, operations and isolation are in packages/platform-server/src/tenancy.js; isolation comes from running a separate deployment per college, not from code paths inside one. Nothing in the platform has a tenant dimension today (no key, column, route, audit entry, policy or event), and a test fails if code starts to name a tenant, a college id or a consortium, or if a storage key or table gains a tenant part; the four files where it matters (the file store, the Postgres store, the database choice and sign-in) carry a marker comment that a test checks. Multi-tenant is a decision for GA and would touch every store, key, route and audit entry. One risk the code cannot catch alone: nothing stops an operator pointing two colleges at the same database or data directory, which would mix their records. A deployment identity (the college recorded in the store at first start, refused if a different one starts against it) is added to step 7.5.1, which also owns the configuration.",
               "onboarding": "none"
             },
             {

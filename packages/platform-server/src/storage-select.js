@@ -9,6 +9,7 @@ import { createSyncConnection } from './sync-connection.js'
  * the choice for local demos. The URL is read here and handed to the connection
  * worker only; it never appears in an error, a log or a return value.
  */
+// One college per deployment (see tenancy.js): the URL names this college's own database; never point two colleges at one.
 export const DATABASE_URL_ENV = 'HIGHERED_DATABASE_URL'
 const DEFAULT_DRIVER = new URL('./pg-driver.js', import.meta.url).href
 const SCHEME = /^postgres(?:ql)?:\/\//i
