@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { randomBytes } from 'node:crypto'
+import { idpProfile } from './idp-profiles.js'
 import { createOidcAuthenticator } from './oidc.js'
 import { SignInConfigError, createSignIn, discoverEndpoints } from './sign-in.js'
 import { createStubIdentityProvider } from './stub-idp.js'
@@ -10,7 +11,8 @@ import { createStubIdentityProvider } from './stub-idp.js'
  * rules below are testable.
  *
  *   off       no provider settings: only the development tokens work (the default).
- *   provider  PLATFORM_OIDC_ISSUER, _AUDIENCE, _JWKS_URI and _ROLE_MAP_FILE: bearer tokens from the college's provider are
+ *   provider  PLATFORM_OIDC_PROVIDER_PROFILE (which provider the college chose; it sets the issuer pattern, the default role claim
+ *             and the role-map style), PLATFORM_OIDC_ISSUER, _AUDIENCE, _JWKS_URI and _ROLE_MAP_FILE: bearer tokens from the college's provider are
  *             accepted. With PLATFORM_OIDC_CLIENT_ID, _REDIRECT_URI and PLATFORM_SESSION_SECRET as well, people can sign in
  *             from a browser (the authorization-code flow); _CLIENT_SECRET is added if the provider issued one.
  *   stub      PLATFORM_OIDC_STUB=true: the local stand-in provider answers, for working offline. It is refused in production,
@@ -100,13 +102,21 @@ export const signInFromEnvironment = async ({
   }
 
   const [issuer, audience, jwksUri, roleMapFile] = providerSettings
+  // The provider is a choice made at setup. An unknown or missing profile stops sign-in from starting; it never falls
+  // back to accepting a token because it looks plausible.
+  const profileId = read(env, 'PLATFORM_OIDC_PROVIDER_PROFILE')
+  const profile = idpProfile(profileId)
+  if (!profile) throw new SignInConfigError(`PLATFORM_OIDC_PROVIDER_PROFILE must name the college's identity provider (entra-id, adfs, okta, google-workspace, keycloak or oidc); ${profileId ? `"${profileId}" is not one` : 'it is not set'}, so sign-in is not started.`)
+  if (!profile.issuerPattern.test(issuer)) throw new SignInConfigError(`PLATFORM_OIDC_ISSUER is not an issuer address for the ${profile.id} profile.`)
+  const roleClaim = profile.roleClaim ? get('ROLE_CLAIM') || profile.roleClaim : undefined
   const clientId = get('CLIENT_ID')
   const bearer = createOidcAuthenticator({
     issuer,
     audience: clientId ? [audience, clientId] : audience,
     jwksUri,
     roleMap: JSON.parse(readFile(roleMapFile)),
-    roleClaim: get('ROLE_CLAIM') || 'groups',
+    roleMapStyle: profile.roleMapStyle,
+    ...(roleClaim ? { roleClaim } : {}),
   })
   if (!clientId) return { mode: 'provider', bearer, signIn: null, stub: null }
 
