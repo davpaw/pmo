@@ -1782,13 +1782,16 @@
           "steps": [
             {
               "id": "7.3.1", "title": "Decide how an approved proposal takes effect in the beta", "summary": "Replacing the college's system of record is out of reach for the beta, so decide what 'executes' means: a recorded, audited decision plus an outbox that delivers an action package to the owning office or the SIS, with status. Write-back to the SIS is decided separately for GA.",
-              "status": "roadmap", "kind": "decision", "modules": ["platform-server"],
+              "status": "complete", "kind": "decision", "modules": ["platform-server"],
               "effort": { "size": "S" },
               "risk": { "level": "high", "notes": "This is the product's central promise ('AI proposes, a person approves, the system executes'); the wrong answer either overpromises or leaves approvals inert." },
               "value": { "score": 5, "why": "Without it approvals end in a record nobody acts on." },
               "tags": ["beta"],
               "questions": [{ "id": "execution-model", "ask": "What does approval do in the beta?", "why": "It sets what the executors and the outbox must build.", "blocking": false, "default": "A recorded, audited decision and an outbox delivering an action package to the owning office or SIS queue; no write-back before GA." }],
               "acceptance": ["The decision is recorded for each of the 31 beta propose units: outbox only, or later write-back", "The wording shown to approvers matches what actually happens"],
+              "evidence": ["packages/platform-server/src/proposal-effects.js", "packages/platform-server/src/proposal-effects.test.js", "packages/platform-server/src/api.js", "packages/platform-server/src/index.js"],
+              "completedAt": "2026-10-24",
+              "notes": "Decided on 2026-10-24, per unit rather than as one blanket rule. Of the 31 beta propose units, 10 are 'record': the decision is the outcome and HigherEd holds it (academic plan, rule simulation, catalog source review, consent, evidence export, release consent, schedule plan, report build, report export, report subscription); it takes effect here and nothing is sent anywhere. 21 are 'outbox': HigherEd records the decision and delivers an action package to the owning office (registrar, student accounts, financial aid office, ID office, advising office, IT access administrator, academic support, compliance officer) to carry out in their own system; approval does not change that system by itself. Of the 21, 16 are write-back candidates to decide for GA and 5 stay outbox for good (learning support, compliance incident, credential access issue, ID replacement, record request). The default said outbox for everything; units whose decision is itself the outcome do not need a package. The table is in packages/platform-server/src/proposal-effects.js, and the sentence an approver reads is built from it alone, so it cannot say more than what happens (a test forbids wording that claims a completed change). The platform now returns the effects with every proposal, in the detail and in the list. A test fails if a beta propose unit is missing from the table. Steps 7.3.2 to 7.3.6 should create action packages for the 21 outbox units only. One wording gap is outside this step's scope: the SMS and voice approval prompt in intent-experience says 'before this takes effect', which is not true of an outbox unit; fix it in 7.3.7 (notifications).",
               "onboarding": "none"
             },
             {

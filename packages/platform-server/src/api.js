@@ -16,6 +16,7 @@ import { PolicyWorkflowError, createPolicyRegistry } from './policy-lifecycle.js
 import { retentionReport } from './retention.js'
 import { ImportError, createImportStore } from './data-import.js'
 import { StateError, createStateStore } from './state-store.js'
+import { proposalEffect } from './proposal-effects.js'
 
 /**
  * The platform API as a pure function of a request: no sockets, so it is tested
@@ -225,11 +226,13 @@ export const createPlatformApi = ({
   // In a protected workspace the administrator does not decide; with no role named on the task, the workspace's own roles do.
   const canDecideProposal = (actor, record) => !isSubjectOf(actor, record) && requesterOf(record) !== actor.id
     && hasRole(actor, ...taskRoles(record), ...(touchesRestricted(record) ? (taskRoles(record).length ? [] : restrictedRolesFor(record)) : [PLATFORM_ROLES.ADMIN]))
+  // What approving does, for each step, so no screen has to guess or promise more than happens (step 7.3.1).
+  const effectsOf = (record) => record.steps.map((step) => proposalEffect(step.workUnitId)).filter(Boolean)
   const summarize = (record) => ({
-    id: record.id, status: record.status, agentId: record.agentId, workUnitIds: record.steps.map((step) => step.workUnitId),
+    id: record.id, status: record.status, agentId: record.agentId, workUnitIds: record.steps.map((step) => step.workUnitId), effects: effectsOf(record),
     subjectId: record.intent.subject.id, createdAt: record.createdAt, expiresAt: record.expiresAt, decision: decisionSummary(record),
   })
-  const projectProposal = (actor, record) => (canReadDetail(actor, record) ? record : {
+  const projectProposal = (actor, record) => (canReadDetail(actor, record) ? { ...record, effects: effectsOf(record) } : {
     ...summarize(record), approvals: record.approvals.map((item) => ({ actorId: item.actorId, role: item.role, at: item.at })),
   })
 
