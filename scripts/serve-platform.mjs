@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // Starts the HigherEd platform API for development and pilots.
 //
-//   PLATFORM_DATA_DIR  where the ledger, records and policy stores live (default .data/platform)
+//   PLATFORM_DATA_DIR  where the ledger, records and policy stores live when there is no database (default .data/platform)
+//   HIGHERED_DATABASE_URL  a postgres:// connection string: with it the stores live in Postgres instead of files. Keep the value in a
+//                          secret store and .env.local, never in a committed file. Run `npm run platform:migrate` first; the server
+//                          refuses to start on a database that has not been migrated. Unset, the file store is used as before.
 //   PLATFORM_PORT      default 8787
 //   PLATFORM_HOST      default 127.0.0.1 (loopback). Put TLS in front before exposing it.
 //   PLATFORM_ORIGINS   comma-separated browser origins allowed by CORS (default none)
@@ -36,7 +39,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createModelGateway, resolveModelConfig, describeModelConfig } from '../packages/model-gateway/src/index.js'
 import {
-  combineAuthenticators, createAuditSigner, createPlatformApi, createPlatformServer, createPlatformStorage,
+  combineAuthenticators, createAuditSigner, createPlatformApi, createPlatformServer, openPlatformStorage, watchStorage,
   createServerFactsProvider, createTokenAuthenticator,
   issueToken, liveReadHandlers, signInFromEnvironment,
 } from '../packages/platform-server/src/index.js'
@@ -136,7 +139,17 @@ if (oidc) {
   setInterval(() => oidc.refresh().catch(() => console.error('Could not refresh the sign-in keys; the keys already held stay in use.')), 60 * 60 * 1000).unref()
 }
 
-const storage = createPlatformStorage({ root: dataDir })
+let store
+try {
+  store = openPlatformStorage({ env: process.env, root: dataDir })
+} catch (error) {
+  console.error(`${error.message}${error.name === 'StorageStartError' ? '' : ' (the store could not be opened)'}`)
+  process.exit(1)
+}
+const storage = store.storage
+// While the store is failing the API refuses changes; if it stays failed the server stops so it is restarted onto a working connection.
+const watcher = watchStorage({ storage, log: (line) => console.error(line), onGiveUp: () => process.exit(1) })
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { watcher.stop(); store.close(); process.exit(0) })
 // Registration, catalog, student aid, records, finance and aid eligibility reads come from what a customer has published (demonstration data until
 // something is); the rest still read the demonstration data.
 let api
@@ -209,7 +222,7 @@ const bodyLimit = Math.max(64 * 1024, Math.ceil(modelConfig.maxAudioBytes * 4 / 
 const server = createPlatformServer({ api, allowedOrigins: origins, bodyLimit })
 
 server.listen(port, host, () => {
-  console.log(`HigherEd platform API on http://${host}:${port}  (data: ${dataDir})`)
+  console.log(`HigherEd platform API on http://${host}:${port}  (${store.kind === 'postgres' ? 'store: Postgres' : `store: files in ${dataDir}`})`)
   const ai = describeModelConfig(modelConfig)
   console.log(`AI models: ${ai.connections.length ? ai.connections.map((item) => `${item.role} (${item.host})`).join(', ') : 'none configured; requests are read by built-in rules'}`)
   for (const line of [...ai.issues, ...ai.warnings]) console.log(`  note: ${line}`)

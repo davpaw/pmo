@@ -113,12 +113,16 @@ export const buildOnboardingPlan = (input = {}) => {
     step('deploy.verify', 'deploy', 'Run the validators', 'automated', [1, 2, 4], { dependsOn: ['deploy.install'], tool: 'npm', how: 'npm run validate:module-designs, validate:agent-registry, validate:gw-mcp-work-units, validate:workspace-studios' }),
     step('deploy.tests', 'deploy', 'Run package tests', 'automated', [2, 4, 8], { dependsOn: ['deploy.install'], tool: 'npm', how: 'npm run test:packages' }),
     step('deploy.build', 'deploy', 'Build all packages', 'automated', [2, 4, 10], { dependsOn: ['deploy.verify'], tool: 'npm', how: 'npm run build:all' }),
+    step('deploy.database', 'deploy', 'Connect the platform database and apply its migrations', 'human', [15, 30, 90], {
+      attention: 20, dependsOn: ['deploy.env'], tool: 'platform-server', support: 'ready',
+      how: 'create an empty Postgres database and a user for the platform; setup records a vault reference for HIGHERED_DATABASE_URL (the connection string), never the value; run npm run platform:migrate once and after each upgrade; the server refuses to start on a database that has not been migrated. Without HIGHERED_DATABASE_URL the platform keeps its data in files under PLATFORM_DATA_DIR, which is for a demo only. Rotation: create a new database user, record the new reference, redeploy, then drop the old user.',
+    }),
     step('deploy.certificates', 'deploy', 'Set the certificate issuer and signing key', 'human', [10, 20, 40], {
       attention: 15, dependsOn: ['deploy.env'], tool: 'setup-orchestrator', support: 'ready',
       how: 'Setup records HIGHERED_CERTIFICATE_ISSUER and a vault reference for HIGHERED_CERTIFICATE_SIGNING_KEY (32 bytes or more, apart from the audit key); never the key itself. Rotation: record the new reference, redeploy, then revoke the old key; documents signed with it stop verifying until Records re-signs them. A document is issued only for a conferred record, and revoking one is a Records event.',
     }),
     step('deploy.platform', 'deploy', 'Start the platform API and the portal', 'automated', [1, 2, 5], {
-      dependsOn: ['deploy.build', 'deploy.env'], tool: 'platform-server', how: 'npm run platform:serve (8787), ./scripts/start.sh (4170); GET /v1/platform/health',
+      dependsOn: ['deploy.build', 'deploy.env', 'deploy.database'], tool: 'platform-server', how: 'npm run platform:serve (8787), ./scripts/start.sh (4170); GET /v1/platform/health',
     }),
     step('deploy.gwmcp', 'deploy', 'Deploy the GW MCP gateway', 'automated', [8, 15, 30], {
       dependsOn: ['deploy.clone'], tool: 'GW MCP', how: 'pnpm install && pnpm build && pnpm db:init && pnpm start:gateway (3000); AI_CLIENT_AUTH_REQUIRED=true with AI_CLIENT_BEARER_TOKENS; GET /health',
