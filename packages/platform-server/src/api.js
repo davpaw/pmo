@@ -489,7 +489,7 @@ export const createPlatformApi = ({
   // data imports: a new customer's records go in staged, and a second person publishes them
   const IMPORTERS = [PLATFORM_ROLES.ADMIN, PLATFORM_ROLES.DATA_STEWARD]
   route('GET', '/v1/platform/imports/entities', requireRole(...IMPORTERS), () => respond(200, { entities: imports.entities() }))
-  route('GET', '/v1/platform/imports/reconciliation', requireRole(PLATFORM_ROLES.AUDITOR, ...IMPORTERS), () => respond(200, { entities: imports.reconciliation() }))
+  route('GET', '/v1/platform/imports/reconciliation', requireRole(PLATFORM_ROLES.AUDITOR, ...IMPORTERS), () => respond(200, { asOf: now(), entities: imports.reconciliation() }))
   route('GET', '/v1/platform/imports', requireRole(PLATFORM_ROLES.AUDITOR, ...IMPORTERS), ({ query }) => respond(200, {
     imports: imports.list({ status: text(query.status, 40) || undefined, entity: text(query.entity, 40) || undefined }).slice(-intParam(query.limit, 100, MAX_PAGE)),
   }))
