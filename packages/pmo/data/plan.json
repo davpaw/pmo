@@ -1794,7 +1794,7 @@
             {
               "id": "7.2.5", "title": "A beta server never answers from the demonstration dataset", "summary": "Today a module with nothing published falls back to demonstration data. Make the demonstration dataset an explicit mode (off by default and refused in production); in the beta a module with no published data says it is not loaded.",
               "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.2.3", "7.2.7"],
-              "scope": { "extra": ["scripts/serve-platform.mjs"] },
+              "scope": { "extra": ["scripts/serve-platform.mjs", "packages/reports/src/served.test.js", "packages/student-id/src/served.test.js"], "crossModuleReason": "Two tests in other packages start the real server and read demonstration data first; demonstration mode becomes opt-in in this step, so they set it explicitly." },
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "Answering a real college from fabricated data is a data-integrity and privacy failure." },
               "value": { "score": 5, "why": "Prevents the worst class of beta incident: demonstration facts shown as a college's own." },
