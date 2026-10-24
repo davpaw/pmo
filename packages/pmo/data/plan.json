@@ -342,7 +342,7 @@
             },
             {
               "id": "3.2.3", "title": "Domain read handlers for every read work unit", "summary": "Reads with no handler return 501. Implement handlers per domain, wired in scripts/serve-platform.mjs, from the 3.2.1 report.",
-              "status": "incomplete", "modules": ["platform-server"], "dependsOn": ["3.2.1"],
+              "status": "complete", "modules": ["platform-server"], "dependsOn": ["3.2.1"],
               "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "" },
               "effort": { "size": "XL", "notes": "52 read units across 24 domains; run as several branches by domain wave." },
               "risk": { "level": "medium", "notes": "Handlers read live facts policy depends on; keep reads side-effect free." },
@@ -350,6 +350,9 @@
               "tags": ["gw-mcp", "backend"],
               "questions": [{ "id": "handler-order", "ask": "Which domain wave first?", "why": "Value differs per domain.", "default": "Wave 1 from module-designs (admissions, registration, aid) first.", "blocking": false }],
               "acceptance": ["No read work unit returns 501 in the platform API test", "Each handler has a test against seeded data", "Reads never mutate state"],
+              "evidence": ["scripts/serve-platform.mjs", "packages/platform-server/src/serve-wiring.test.js"],
+              "completedAt": "2026-10-23",
+              "notes": "All 126 work units are served: the 52 reads each have a handler wired in scripts/serve-platform.mjs, and serve-wiring.test.js starts the real server script and asserts that no read unit returns 501. The last two, compliance policy and obligation, were wired in this step; the other eleven were built in steps 3.2.7 to 3.2.14, one per owning package. Where the demonstration data has no table the handler answers found:false and says so, and answers from a table when a college provides one; the module design gaps about missing data still stand.",
               "onboarding": "none"
             },
             {
