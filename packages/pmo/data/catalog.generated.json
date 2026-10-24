@@ -35,7 +35,8 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
-        "lifecycle"
+        "lifecycle",
+        "post-beta"
       ],
       "path": "packages/admissions",
       "hasTests": true,
@@ -92,7 +93,8 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
-        "agents"
+        "agents",
+        "beta"
       ],
       "path": "packages/agent-runtime",
       "hasTests": true,
@@ -134,7 +136,9 @@
       "scope": "institution",
       "version": "0.0.0",
       "maturity": "pilot-grade",
-      "tags": [],
+      "tags": [
+        "beta"
+      ],
       "path": "packages/aid-eligibility",
       "hasTests": true,
       "dev": null,
@@ -199,7 +203,9 @@
       "scope": "institution",
       "version": "0.0.0",
       "maturity": "pilot-grade",
-      "tags": [],
+      "tags": [
+        "post-beta"
+      ],
       "path": "packages/business-operations",
       "hasTests": true,
       "dev": null,
@@ -249,6 +255,7 @@
       "maturity": "delivered",
       "tags": [
         "messaging",
+        "post-beta",
         "ui"
       ],
       "path": "packages/campus-life",
@@ -317,7 +324,9 @@
       "scope": "institution",
       "version": "0.1.0",
       "maturity": "delivered",
-      "tags": [],
+      "tags": [
+        "beta"
+      ],
       "path": "packages/catalog",
       "hasTests": true,
       "dev": {
@@ -403,6 +412,7 @@
       "version": "0.0.0",
       "maturity": "scaffold",
       "tags": [
+        "beta",
         "privacy"
       ],
       "path": "packages/compliance",
@@ -447,7 +457,9 @@
       "scope": "shared",
       "version": "0.0.0",
       "maturity": "prototype",
-      "tags": [],
+      "tags": [
+        "beta"
+      ],
       "path": "packages/customer-onboarding",
       "hasTests": true,
       "dev": null,
@@ -472,7 +484,8 @@
       "version": "0.1.0",
       "maturity": "delivered",
       "tags": [
-        "backend"
+        "backend",
+        "beta"
       ],
       "path": "packages/demo-state",
       "hasTests": true,
@@ -513,7 +526,9 @@
       "scope": "institution",
       "version": "0.1.0",
       "maturity": "pilot-grade",
-      "tags": [],
+      "tags": [
+        "post-beta"
+      ],
       "path": "packages/dorms",
       "hasTests": true,
       "dev": null,
@@ -578,7 +593,8 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
-        "lifecycle"
+        "lifecycle",
+        "post-beta"
       ],
       "path": "packages/enrollment",
       "hasTests": true,
@@ -637,6 +653,7 @@
       "tags": [
         "jira",
         "pmo",
+        "post-beta",
         "privacy"
       ],
       "path": "packages/feedback",
@@ -667,6 +684,7 @@
       "version": "0.1.0",
       "maturity": "prototype",
       "tags": [
+        "beta",
         "dining",
         "ui"
       ],
@@ -704,7 +722,9 @@
       "scope": "institution",
       "version": "0.0.0",
       "maturity": "pilot-grade",
-      "tags": [],
+      "tags": [
+        "beta"
+      ],
       "path": "packages/finance-operations",
       "hasTests": true,
       "dev": null,
@@ -766,6 +786,7 @@
       "version": "0.1.0",
       "maturity": "prototype",
       "tags": [
+        "beta",
         "ui"
       ],
       "path": "packages/flow-designer",
@@ -798,7 +819,8 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
-        "dining"
+        "dining",
+        "post-beta"
       ],
       "path": "packages/food-plans",
       "hasTests": true,
@@ -860,6 +882,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "events"
       ],
       "path": "packages/institution-twin",
@@ -898,6 +921,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "agents",
+        "beta",
         "privacy",
         "ui"
       ],
@@ -938,6 +962,7 @@
       "version": "0.1.0",
       "maturity": "prototype",
       "tags": [
+        "beta",
         "ui"
       ],
       "path": "packages/map-views",
@@ -970,6 +995,7 @@
       "tags": [
         "agents",
         "airouter",
+        "beta",
         "privacy"
       ],
       "path": "packages/model-gateway",
@@ -998,7 +1024,9 @@
       "scope": "institution",
       "version": "0.0.0",
       "maturity": "pilot-grade",
-      "tags": [],
+      "tags": [
+        "post-beta"
+      ],
       "path": "packages/parking",
       "hasTests": true,
       "dev": null,
@@ -1058,6 +1086,7 @@
       "version": "0.0.0",
       "maturity": "scaffold",
       "tags": [
+        "beta",
         "privacy"
       ],
       "path": "packages/people",
@@ -1121,6 +1150,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-admissions",
@@ -1162,6 +1192,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "lifecycle",
         "ui"
       ],
@@ -1204,6 +1235,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-aid",
@@ -1245,6 +1277,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-applicant",
@@ -1283,6 +1316,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-auditor",
@@ -1320,6 +1354,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-campus",
@@ -1369,6 +1404,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "lifecycle",
         "ui"
       ],
@@ -1413,6 +1449,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-executive",
@@ -1450,6 +1487,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "lifecycle",
         "ui"
       ],
@@ -1484,6 +1522,7 @@
       "version": "0.0.0",
       "maturity": "delivered",
       "tags": [
+        "beta",
         "ui"
       ],
       "path": "packages/pilot-kernel",
@@ -1536,6 +1575,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "lifecycle",
         "ui"
       ],
@@ -1572,6 +1612,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-money",
@@ -1616,6 +1657,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-operations",
@@ -1657,6 +1699,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-policy",
@@ -1695,6 +1738,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-programs",
@@ -1737,6 +1781,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-recruiting",
@@ -1778,6 +1823,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "lifecycle",
         "ui"
       ],
@@ -1825,6 +1871,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-reports",
@@ -1866,6 +1913,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "lifecycle",
         "ui"
       ],
@@ -1909,6 +1957,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "lifecycle",
         "ui"
       ],
@@ -1953,6 +2002,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-services",
@@ -1998,6 +2048,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "lifecycle",
         "ui"
       ],
@@ -2036,6 +2087,7 @@
       "version": "0.0.0",
       "maturity": "delivered",
       "tags": [
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-suite",
@@ -2088,6 +2140,7 @@
       "version": "0.0.0",
       "maturity": "prototype",
       "tags": [
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-ui",
@@ -2124,6 +2177,7 @@
       "tags": [
         "agents",
         "backend",
+        "beta",
         "events",
         "policy"
       ],
@@ -2195,6 +2249,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "policy"
       ],
       "path": "packages/policy-engine",
@@ -2224,7 +2279,9 @@
       "scope": "institution",
       "version": "0.0.0",
       "maturity": "pilot-grade",
-      "tags": [],
+      "tags": [
+        "post-beta"
+      ],
       "path": "packages/programs",
       "hasTests": true,
       "dev": null,
@@ -2284,6 +2341,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "agents",
+        "beta",
         "proposals"
       ],
       "path": "packages/proposals",
@@ -2317,7 +2375,8 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
-        "marketcircle"
+        "marketcircle",
+        "post-beta"
       ],
       "path": "packages/recruiting",
       "hasTests": true,
@@ -2375,7 +2434,9 @@
       "scope": "institution",
       "version": "0.0.0",
       "maturity": "pilot-grade",
-      "tags": [],
+      "tags": [
+        "beta"
+      ],
       "path": "packages/reports",
       "hasTests": true,
       "dev": null,
@@ -2483,6 +2544,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "post-beta",
         "privacy"
       ],
       "path": "packages/safety",
@@ -2545,6 +2607,7 @@
       "version": "0.1.0",
       "maturity": "delivered",
       "tags": [
+        "post-beta",
         "scheduling"
       ],
       "path": "packages/schedule-optimizer",
@@ -2608,7 +2671,9 @@
       "scope": "institution",
       "version": "0.1.0",
       "maturity": "prototype",
-      "tags": [],
+      "tags": [
+        "beta"
+      ],
       "path": "packages/setup-orchestrator",
       "hasTests": true,
       "dev": {
@@ -2646,6 +2711,7 @@
       "version": "0.0.0",
       "maturity": "delivered",
       "tags": [
+        "beta",
         "ui"
       ],
       "path": "packages/shared-personalization",
@@ -2683,6 +2749,7 @@
       "version": "0.1.0",
       "maturity": "delivered",
       "tags": [
+        "beta",
         "ui"
       ],
       "path": "packages/shared-ui",
@@ -2739,6 +2806,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "policy"
       ],
       "path": "packages/simulation",
@@ -2771,7 +2839,9 @@
       "scope": "student",
       "version": "0.0.0",
       "maturity": "pilot-grade",
-      "tags": [],
+      "tags": [
+        "beta"
+      ],
       "path": "packages/student-academics",
       "hasTests": true,
       "dev": null,
@@ -2825,7 +2895,9 @@
       "scope": "student",
       "version": "0.0.0",
       "maturity": "pilot-grade",
-      "tags": [],
+      "tags": [
+        "beta"
+      ],
       "path": "packages/student-aid",
       "hasTests": true,
       "dev": null,
@@ -2882,6 +2954,7 @@
       "version": "0.0.0",
       "maturity": "scaffold",
       "tags": [
+        "post-beta",
         "privacy"
       ],
       "path": "packages/student-health",
@@ -2932,7 +3005,9 @@
       "scope": "institution",
       "version": "0.0.0",
       "maturity": "scaffold",
-      "tags": [],
+      "tags": [
+        "beta"
+      ],
       "path": "packages/student-id",
       "hasTests": true,
       "dev": null,
@@ -2994,6 +3069,7 @@
       "tags": [
         "lifecycle",
         "messaging",
+        "post-beta",
         "ui"
       ],
       "path": "packages/student-portal",
@@ -3030,6 +3106,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "privacy"
       ],
       "path": "packages/student-records",
@@ -3090,6 +3167,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "lifecycle"
       ],
       "path": "packages/student-registration",
@@ -3151,6 +3229,7 @@
       "version": "0.0.0",
       "maturity": "prototype",
       "tags": [
+        "post-beta",
         "ui"
       ],
       "path": "packages/student-shell",
@@ -3180,7 +3259,9 @@
       "scope": "student",
       "version": "0.0.0",
       "maturity": "scaffold",
-      "tags": [],
+      "tags": [
+        "post-beta"
+      ],
       "path": "packages/student-support",
       "hasTests": true,
       "dev": null,
@@ -3240,6 +3321,7 @@
       "version": "0.1.0",
       "maturity": "prototype",
       "tags": [
+        "post-beta",
         "ui"
       ],
       "path": "packages/suite-showcase",
@@ -3284,7 +3366,9 @@
       "scope": "shared",
       "version": "0.1.0",
       "maturity": "delivered",
-      "tags": [],
+      "tags": [
+        "beta"
+      ],
       "path": "packages/synthetic-data",
       "hasTests": true,
       "dev": null,

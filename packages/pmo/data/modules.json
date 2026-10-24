@@ -8,57 +8,421 @@
     "scaffold": "Package and contract exist; little behaviour behind them."
   },
   "modules": {
-    "admissions": { "maturity": "pilot-grade", "tags": ["lifecycle"] },
-    "recruiting": { "maturity": "pilot-grade", "tags": ["lifecycle", "marketcircle"] },
-    "enrollment": { "maturity": "pilot-grade", "tags": ["lifecycle"] },
-    "student-registration": { "maturity": "pilot-grade", "tags": ["lifecycle"] },
-    "student-academics": { "maturity": "pilot-grade", "tags": [] },
-    "people": { "maturity": "scaffold", "tags": ["privacy"] },
-    "programs": { "maturity": "pilot-grade", "tags": [] },
-    "student-records": { "maturity": "pilot-grade", "tags": ["privacy"] },
-    "finance-operations": { "maturity": "pilot-grade", "tags": [] },
-    "student-aid": { "maturity": "pilot-grade", "tags": [] },
-    "aid-eligibility": { "maturity": "pilot-grade", "tags": [] },
-    "student-support": { "maturity": "scaffold", "tags": [] },
-    "student-health": { "maturity": "scaffold", "tags": ["privacy"] },
-    "dorms": { "maturity": "pilot-grade", "tags": [] },
-    "food-plans": { "maturity": "pilot-grade", "tags": ["dining"] },
-    "student-id": { "maturity": "scaffold", "tags": [] },
-    "parking": { "maturity": "pilot-grade", "tags": [] },
-    "safety": { "maturity": "pilot-grade", "tags": ["privacy"] },
-    "business-operations": { "maturity": "pilot-grade", "tags": [] },
-    "catalog": { "maturity": "delivered", "tags": [] },
-    "schedule-optimizer": { "maturity": "delivered", "tags": ["scheduling"] },
-    "campus-life": { "maturity": "delivered", "tags": ["messaging", "ui"] },
-    "compliance": { "maturity": "scaffold", "tags": ["privacy"] },
-    "reports": { "maturity": "pilot-grade", "tags": [] },
-    "agent-runtime": { "maturity": "pilot-grade", "tags": ["agents"] },
-    "policy-engine": { "maturity": "pilot-grade", "tags": ["policy"] },
-    "proposals": { "maturity": "pilot-grade", "tags": ["proposals", "agents"] },
-    "institution-twin": { "maturity": "pilot-grade", "tags": ["events"] },
-    "intent-experience": { "maturity": "pilot-grade", "tags": ["agents", "privacy", "ui"] },
-    "model-gateway": { "maturity": "pilot-grade", "tags": ["agents", "airouter", "privacy"] },
-    "feedback": { "maturity": "prototype", "tags": ["privacy", "jira", "pmo"] },
-    "platform-server": { "maturity": "pilot-grade", "tags": ["backend", "events", "policy", "agents"] },
-    "simulation": { "maturity": "pilot-grade", "tags": ["policy"] },
-    "customer-onboarding": { "maturity": "prototype", "tags": [] },
-    "setup-orchestrator": { "maturity": "prototype", "tags": [] },
-    "demo-state": { "maturity": "delivered", "tags": ["backend"] },
-    "file-ingestion-manager": { "maturity": "prototype", "tags": ["dining", "ui"] },
-    "flow-designer": { "maturity": "prototype", "tags": ["ui"] },
-    "map-views": { "maturity": "prototype", "tags": ["ui"] },
-    "synthetic-data": { "maturity": "delivered", "tags": [] },
-    "student-portal": { "maturity": "delivered", "tags": ["lifecycle", "messaging", "ui"] },
-    "student-shell": { "maturity": "prototype", "tags": ["ui"] },
-    "suite-showcase": { "maturity": "prototype", "tags": ["ui"] },
-    "shared-ui": { "maturity": "delivered", "tags": ["ui"] },
-    "shared-personalization": { "maturity": "delivered", "tags": ["ui"] },
-    "pilot-ui": { "maturity": "prototype", "tags": ["ui"] },
-    "pilot-kernel": { "maturity": "delivered", "tags": ["ui"] },
-    "pilot-suite": { "maturity": "delivered", "tags": ["ui"] },
-    "pmo": { "maturity": "delivered", "tags": ["ui"] }
+    "admissions": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta"
+      ]
+    },
+    "recruiting": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "marketcircle",
+        "post-beta"
+      ]
+    },
+    "enrollment": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta"
+      ]
+    },
+    "student-registration": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "lifecycle"
+      ]
+    },
+    "student-academics": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta"
+      ]
+    },
+    "people": {
+      "maturity": "scaffold",
+      "tags": [
+        "beta",
+        "privacy"
+      ]
+    },
+    "programs": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "post-beta"
+      ]
+    },
+    "student-records": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "privacy"
+      ]
+    },
+    "finance-operations": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta"
+      ]
+    },
+    "student-aid": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta"
+      ]
+    },
+    "aid-eligibility": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta"
+      ]
+    },
+    "student-support": {
+      "maturity": "scaffold",
+      "tags": [
+        "post-beta"
+      ]
+    },
+    "student-health": {
+      "maturity": "scaffold",
+      "tags": [
+        "post-beta",
+        "privacy"
+      ]
+    },
+    "dorms": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "post-beta"
+      ]
+    },
+    "food-plans": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "dining",
+        "post-beta"
+      ]
+    },
+    "student-id": {
+      "maturity": "scaffold",
+      "tags": [
+        "beta"
+      ]
+    },
+    "parking": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "post-beta"
+      ]
+    },
+    "safety": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "post-beta",
+        "privacy"
+      ]
+    },
+    "business-operations": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "post-beta"
+      ]
+    },
+    "catalog": {
+      "maturity": "delivered",
+      "tags": [
+        "beta"
+      ]
+    },
+    "schedule-optimizer": {
+      "maturity": "delivered",
+      "tags": [
+        "post-beta",
+        "scheduling"
+      ]
+    },
+    "campus-life": {
+      "maturity": "delivered",
+      "tags": [
+        "messaging",
+        "post-beta",
+        "ui"
+      ]
+    },
+    "compliance": {
+      "maturity": "scaffold",
+      "tags": [
+        "beta",
+        "privacy"
+      ]
+    },
+    "reports": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta"
+      ]
+    },
+    "agent-runtime": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "agents",
+        "beta"
+      ]
+    },
+    "policy-engine": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "policy"
+      ]
+    },
+    "proposals": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "agents",
+        "beta",
+        "proposals"
+      ]
+    },
+    "institution-twin": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "events"
+      ]
+    },
+    "intent-experience": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "agents",
+        "beta",
+        "privacy",
+        "ui"
+      ]
+    },
+    "model-gateway": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "agents",
+        "airouter",
+        "beta",
+        "privacy"
+      ]
+    },
+    "feedback": {
+      "maturity": "prototype",
+      "tags": [
+        "jira",
+        "pmo",
+        "post-beta",
+        "privacy"
+      ]
+    },
+    "platform-server": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "agents",
+        "backend",
+        "beta",
+        "events",
+        "policy"
+      ]
+    },
+    "simulation": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "policy"
+      ]
+    },
+    "customer-onboarding": {
+      "maturity": "prototype",
+      "tags": [
+        "beta"
+      ]
+    },
+    "setup-orchestrator": {
+      "maturity": "prototype",
+      "tags": [
+        "beta"
+      ]
+    },
+    "demo-state": {
+      "maturity": "delivered",
+      "tags": [
+        "backend",
+        "beta"
+      ]
+    },
+    "file-ingestion-manager": {
+      "maturity": "prototype",
+      "tags": [
+        "beta",
+        "dining",
+        "ui"
+      ]
+    },
+    "flow-designer": {
+      "maturity": "prototype",
+      "tags": [
+        "beta",
+        "ui"
+      ]
+    },
+    "map-views": {
+      "maturity": "prototype",
+      "tags": [
+        "beta",
+        "ui"
+      ]
+    },
+    "synthetic-data": {
+      "maturity": "delivered",
+      "tags": [
+        "beta"
+      ]
+    },
+    "student-portal": {
+      "maturity": "delivered",
+      "tags": [
+        "lifecycle",
+        "messaging",
+        "post-beta",
+        "ui"
+      ]
+    },
+    "student-shell": {
+      "maturity": "prototype",
+      "tags": [
+        "post-beta",
+        "ui"
+      ]
+    },
+    "suite-showcase": {
+      "maturity": "prototype",
+      "tags": [
+        "post-beta",
+        "ui"
+      ]
+    },
+    "shared-ui": {
+      "maturity": "delivered",
+      "tags": [
+        "beta",
+        "ui"
+      ]
+    },
+    "shared-personalization": {
+      "maturity": "delivered",
+      "tags": [
+        "beta",
+        "ui"
+      ]
+    },
+    "pilot-ui": {
+      "maturity": "prototype",
+      "tags": [
+        "post-beta",
+        "ui"
+      ]
+    },
+    "pilot-kernel": {
+      "maturity": "delivered",
+      "tags": [
+        "beta",
+        "ui"
+      ]
+    },
+    "pilot-suite": {
+      "maturity": "delivered",
+      "tags": [
+        "post-beta",
+        "ui"
+      ]
+    },
+    "pmo": {
+      "maturity": "delivered",
+      "tags": [
+        "ui"
+      ]
+    },
+    "pilot-advisor": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "lifecycle",
+        "ui"
+      ]
+    },
+    "pilot-catalog": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "lifecycle",
+        "ui"
+      ]
+    },
+    "pilot-governance": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "lifecycle",
+        "ui"
+      ]
+    },
+    "pilot-lifecycle": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "lifecycle",
+        "ui"
+      ]
+    },
+    "pilot-registrar": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "lifecycle",
+        "ui"
+      ]
+    },
+    "pilot-requests": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "lifecycle",
+        "ui"
+      ]
+    },
+    "pilot-scheduler": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "lifecycle",
+        "ui"
+      ]
+    },
+    "pilot-student": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "lifecycle",
+        "ui"
+      ]
+    }
   },
-  "pilotDefaults": { "maturity": "pilot-grade", "tags": ["ui", "lifecycle"] },
+  "pilotDefaults": {
+    "maturity": "pilot-grade",
+    "tags": [
+      "lifecycle",
+      "post-beta",
+      "ui"
+    ]
+  },
   "virtualModules": {
     "root-app": {
       "name": "highered (root)",
@@ -66,10 +430,28 @@
       "summary": "The role-aware root shell: src/main.js, studios, integrations and services that are not yet extracted into packages.",
       "kind": "app",
       "maturity": "prototype",
-      "tags": ["ui", "messaging", "lifecycle"],
+      "tags": [
+        "ui",
+        "messaging",
+        "lifecycle"
+      ],
       "path": ".",
-      "owns": ["src/*.js", "src/*.css", "src/integrations/**", "src/services/**", "src/assets/**", "index.html", "vite.config.js", "public/**"],
-      "dev": { "command": "npm run dev", "port": 5170, "previewPort": 4170, "base": "/" },
+      "owns": [
+        "src/*.js",
+        "src/*.css",
+        "src/integrations/**",
+        "src/services/**",
+        "src/assets/**",
+        "index.html",
+        "vite.config.js",
+        "public/**"
+      ],
+      "dev": {
+        "command": "npm run dev",
+        "port": 5170,
+        "previewPort": 4170,
+        "base": "/"
+      },
       "hasTests": true,
       "testCommand": "npm run test:root"
     }
