@@ -24,6 +24,7 @@ export { STUB_CLIENT_ID, STUB_ISSUER, STUB_PATH, STUB_ROLE_MAP, STUB_USERS, sign
 export { DEFAULT_AIROUTER_PATH, NOTICES as STEP_UP_NOTICES, StepUpConfigError, stepUpProviderFromEnvironment } from './step-up-provider.js'
 export { createStubIdentityProvider } from './stub-idp.js'
 export { liveReadHandlers } from './live-handlers.js'
+export { demonstrationMode, notLoadedHandlers } from './demonstration-mode.js'
 export { unitServedStatus, workUnitCoverage } from './coverage.js'
 export { MIN_AUDIT_KEY_LENGTH, createAuditSigner } from './audit-signer.js'
 export { DEFAULT_FACT_SOURCES, createServerFactsProvider } from './server-facts.js'

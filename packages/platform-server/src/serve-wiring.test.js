@@ -32,11 +32,15 @@ const startServer = async (extraEnv = {}) => {
   }
   const token = /institution-admin\s+(\S+)/.exec(output)[1]
   const get = (pathname, query = {}) => fetch(`http://127.0.0.1:${port}${pathname}?${new URLSearchParams(query)}`, { headers: { authorization: `Bearer ${token}` } })
-  return { get, port, token, stop: () => { child.kill('SIGTERM'); fs.rmSync(dataDir, { recursive: true, force: true }) } }
+  const tokens = Object.fromEntries([...output.matchAll(/^\s+(\S+-(?:demo|full))\s+\S+\s+(\S+)\s*$/gm)].map((match) => [match[1], match[2]]))
+  const call = (actorId, method, pathname, { query = {}, body } = {}) => fetch(`http://127.0.0.1:${port}${pathname}?${new URLSearchParams(query)}`, {
+    method, headers: { authorization: `Bearer ${tokens[actorId]}`, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined,
+  }).then(async (response) => ({ status: response.status, body: await response.json() }))
+  return { get, call, port, token, stop: () => { child.kill('SIGTERM'); fs.rmSync(dataDir, { recursive: true, force: true }) } }
 }
 
 test('the operations reads are wired in the server script and answer from the demonstration timetable', async (t) => {
-  const server = await startServer()
+  const server = await startServer({ PLATFORM_DEMONSTRATION_DATA: 'true' })
   t.after(server.stop)
   const free = await server.get('/v1/operations/space-availability', { day: 'Tu', start: '10:00', end: '11:30', minCapacity: '30' })
   assert.equal(free.status, 200)
@@ -64,7 +68,7 @@ test('the club directory is wired in the server script and answers instead of 50
 })
 
 test('the compliance reads are wired in the server script and answer instead of 501', async (t) => {
-  const server = await startServer()
+  const server = await startServer({ PLATFORM_DEMONSTRATION_DATA: 'true' })
   t.after(server.stop)
   const policy = await server.get('/v1/compliance/policy', { q: 'certificate' })
   assert.equal(policy.status, 200)
@@ -139,4 +143,63 @@ test('over real HTTP the simulated Google sign-in shows the chooser, signs a per
     assert.deepEqual(refused.session, [], `${login} gets no session`)
     assert.equal(refused.me, null)
   }
+})
+
+/** Starts the server script with an environment it must refuse, and returns what it printed and how it ended. */
+const startRefused = async (extraEnv) => {
+  const port = await freePort()
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'highered-refused-'))
+  const env = { ...process.env, ...Object.fromEntries(BLANK.map((name) => [name, ''])), PLATFORM_PORT: String(port), PLATFORM_HOST: '127.0.0.1', PLATFORM_DATA_DIR: dataDir, PLATFORM_DEV_TOKENS: 'true', ...extraEnv }
+  const child = spawn(process.execPath, [path.join(root, 'scripts', 'serve-platform.mjs')], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] })
+  let output = ''
+  child.stdout.on('data', (chunk) => { output += chunk })
+  child.stderr.on('data', (chunk) => { output += chunk })
+  const code = await new Promise((resolve) => { child.on('exit', resolve); setTimeout(() => { child.kill(); resolve('still running') }, 20_000) })
+  fs.rmSync(dataDir, { recursive: true, force: true })
+  return { code, output }
+}
+
+test('demonstration data is off unless asked for: a module with nothing published says it is not loaded, and the work-unit report says which', async (t) => {
+  const server = await startServer()
+  t.after(server.stop)
+  const space = await server.call('admin-demo', 'GET', '/v1/operations/space-availability')
+  assert.equal(space.status, 200)
+  assert.deepEqual(space.body.data, { found: false, notLoaded: true, message: 'This is not loaded yet: the college has not published the data it needs.' })
+  const directory = await server.call('admin-demo', 'GET', '/v1/people/directory')
+  assert.equal(directory.body.data.notLoaded, true)
+  assert.equal((await server.call('student-full', 'GET', '/v1/registration/schedule')).body.data.notLoaded, true)
+  assert.equal((await server.call('student-full', 'GET', '/v1/academics/degree-progress')).body.data.notLoaded, true)
+  const completion = await server.call('admin-demo', 'GET', '/v1/compliance/obligation', { query: { view: 'completion' } })
+  assert.equal(completion.body.data.notLoaded, true)
+  const policy = await server.call('admin-demo', 'GET', '/v1/compliance/policy', { query: { q: 'certificate' } })
+  assert.equal(policy.body.data.notLoaded, undefined, 'a policy is the product\u2019s own, not the college\u2019s data')
+  assert.doesNotMatch(JSON.stringify([space.body, directory.body, completion.body]), /S1\d{6}|E0\d{4}/, 'no demonstration person or staff id anywhere')
+
+  const status = async (id) => (await server.call('admin-demo', 'GET', '/v1/platform/work-units')).body.workUnits.find((unit) => unit.id === id)
+  assert.deepEqual([(await status('highered.identity.credential-status')).status, (await status('highered.identity.credential-status')).implemented], ['not-loaded', false])
+  assert.equal((await status('highered.operations.space-availability')).status, 'not-loaded')
+
+  const load = async (entity, rows) => {
+    const staged = await server.call('admin-demo', 'POST', '/v1/platform/imports', { body: { entity, rows } })
+    assert.equal(staged.status, 201, JSON.stringify(staged.body))
+    const done = await server.call('steward-demo', 'POST', `/v1/platform/imports/${staged.body.import.id}/publish`, { body: { rationale: 'Counts match the file.' } })
+    assert.equal(done.status, 200, JSON.stringify(done.body))
+  }
+  await load('terms', [{ term_code: 'F26', name: 'Fall 2026', start_date: '2026-08-24', end_date: '2026-12-18' }])
+  await load('programs', [{ program_code: 'CS', title: 'Computer Science' }])
+  await load('students', [{ student_id: 'student-full', first_name: 'Ana', last_name: 'Ng', email: 'ana@college.edu', program_code: 'CS', term_code: 'F26', status: 'active' }])
+  await load('id_credentials', [{ student_id: 'student-full', card_status: 'active' }])
+  assert.equal((await status('highered.identity.credential-status')).status, 'served')
+  assert.equal((await server.call('student-full', 'GET', '/v1/identity/credential-status')).body.data.status, 'active')
+  assert.equal((await status('highered.operations.space-availability')).status, 'not-loaded', 'one module loading does not load another')
+})
+
+test('demonstration data is refused in production and with a database, and the server does not start', async () => {
+  const production = await startRefused({ PLATFORM_DEMONSTRATION_DATA: 'true', NODE_ENV: 'production' })
+  assert.equal(production.code, 1)
+  assert.match(production.output, /refused when NODE_ENV is production/)
+  const database = await startRefused({ PLATFORM_DEMONSTRATION_DATA: 'true', HIGHERED_DATABASE_URL: 'postgres://nobody@127.0.0.1:1/none' })
+  assert.equal(database.code, 1)
+  assert.match(database.output, /refused when HIGHERED_DATABASE_URL is set/)
+  assert.doesNotMatch(database.output + production.output, /nobody@|postgres:\/\//, 'the connection string is not printed')
 })

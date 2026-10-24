@@ -1793,13 +1793,16 @@
             },
             {
               "id": "7.2.5", "title": "A beta server never answers from the demonstration dataset", "summary": "Today a module with nothing published falls back to demonstration data. Make the demonstration dataset an explicit mode (off by default and refused in production); in the beta a module with no published data says it is not loaded.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.2.3", "7.2.7"],
+              "status": "complete", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.2.3", "7.2.7"],
               "scope": { "extra": ["scripts/serve-platform.mjs", "packages/reports/src/served.test.js", "packages/student-id/src/served.test.js"], "crossModuleReason": "Two tests in other packages start the real server and read demonstration data first; demonstration mode becomes opt-in in this step, so they set it explicitly." },
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "Answering a real college from fabricated data is a data-integrity and privacy failure." },
               "value": { "score": 5, "why": "Prevents the worst class of beta incident: demonstration facts shown as a college's own." },
               "tags": ["beta"],
               "acceptance": ["With demonstration mode off, no read unit returns demonstration data", "Demonstration mode is refused when NODE_ENV is production or a database is set", "An unloaded module answers 'not loaded' and the work-unit report says which"],
+              "evidence": ["packages/platform-server/src/demonstration-mode.js", "packages/platform-server/src/demonstration-mode.test.js", "packages/platform-server/src/live-handlers.js", "packages/platform-server/src/coverage.js", "packages/platform-server/src/coverage.test.js", "packages/platform-server/src/serve-wiring.test.js", "packages/reports/src/served.test.js", "packages/student-id/src/served.test.js", "scripts/serve-platform.mjs"],
+              "completedAt": "2026-10-24",
+              "notes": "Demonstration data now answers only with PLATFORM_DEMONSTRATION_DATA=true, and the server refuses to start with it when NODE_ENV is production or HIGHERED_DATABASE_URL is set. With it off, every module with nothing published answers found:false, notLoaded:true, including modules with no published-data reader yet (admissions, recruiting, enrollment, programs, schedule, support, health, housing, dining, parking, safety, campus life, operations). liveReadHandlers takes demonstration, loadedWhen (the entities whose publication loads the module) and always (the product-owned units, i.e. the compliance policy search). GET /v1/platform/work-units reports status not-loaded (implemented false) for those units, per request, so it turns to served the moment the data is published. Assumptions: the switch is an environment variable, not a setup-orchestrator item, because it is a refusal switch and not a college setting; the pilots and any script that relied on demonstration data from platform:serve must now set it (follow-up).",
               "onboarding": "none"
             },
             {
