@@ -26,6 +26,13 @@ export const applyHousingRuleChange = (current, patch = {}) => {
 export const createHousingService = (dataset = defaultDataset()) => {
   const base = createServiceFacade(HOUSING_WORKSPACE_ID, dataset)
   const { housingBuildings, housingRooms, housingAssignments } = base.tables
+  const asOf = Date.parse(dataset.meta?.asOf ?? new Date().toISOString())
+  const placeOf = (studentId) => {
+    const row = housingAssignments.find((item) => item.studentId === studentId)
+    const room = row && housingRooms.find((item) => item.id === row.roomId)
+    const building = room && housingBuildings.find((item) => item.id === room.buildingId)
+    return room && building ? { building, floor: room.floor } : null
+  }
   const openBeds = (room) => Math.max(0, room.beds - room.occupied)
 
   return Object.freeze({
@@ -41,6 +48,41 @@ export const createHousingService = (dataset = defaultDataset()) => {
         moveInAt: row.moveInAt, moveInException: row.moveInException,
         roommates: housingAssignments.filter((item) => item.roomId === row.roomId && item.studentId !== studentId).length,
       }
+    },
+    /**
+     * The resident assistant for one student's floor, from a `residentAssistants` table of { buildingId, floor, name,
+     * reach } rows (`reach` is how to find them, such as the hall desk or office hours). The demonstration data has no
+     * such table, so this is null until a college publishes one. A name and how to reach them: no personal email or phone
+     * is returned, however a row was loaded.
+     */
+    residentAssistantsFor: (studentId) => {
+      const rows = base.tables.residentAssistants
+      if (!Array.isArray(rows)) return null
+      const place = placeOf(studentId)
+      if (!place) return []
+      return rows.filter((row) => row.buildingId === place.building.id && (row.floor === undefined || row.floor === null || row.floor === place.floor))
+        .map((row) => ({ name: String(row.name ?? '').slice(0, 80), building: place.building.name, floor: place.floor, reach: typeof row.reach === 'string' ? row.reach.slice(0, 160) : null }))
+        .filter((row) => row.name)
+    },
+    /**
+     * Packages waiting for one student, from a `packages` table of { id, studentId, buildingId, arrivedAt, pickedUpAt }
+     * rows. Null until a college publishes one. Where to collect it and how long it has waited: never the sender, the
+     * carrier, a tracking number or what is inside.
+     */
+    packagesFor: (studentId) => {
+      const rows = base.tables.packages
+      if (!Array.isArray(rows)) return null
+      return rows.filter((row) => row.studentId === studentId && Number.isFinite(Date.parse(row.arrivedAt)))
+        .sort((a, b) => Date.parse(b.arrivedAt) - Date.parse(a.arrivedAt))
+        .map((row) => {
+          const building = housingBuildings.find((item) => item.id === row.buildingId)
+          const waiting = !row.pickedUpAt
+          return {
+            id: row.id, status: waiting ? 'waiting' : 'picked-up', arrivedAt: row.arrivedAt, pickedUpAt: row.pickedUpAt ?? null,
+            collectAt: building ? `Front desk, ${building.name}` : null,
+            daysWaiting: waiting ? Math.max(0, Math.floor((asOf - Date.parse(row.arrivedAt)) / 86400000)) : null,
+          }
+        })
     },
     /** Open beds, with the accessible reserve held back from the general count. */
     availability: (rule = DEFAULT_HOUSING_RULE) => {
@@ -81,5 +123,20 @@ export const createHousingReadHandlers = (service = createHousingService()) => O
   'highered.housing.available-rooms': () => {
     const { open, generalOpen, byBuilding } = service.availability()
     return { open, generalOpen, byBuilding }
+  },
+  /** A student reads about their own floor and their own packages; the platform limits staff to a stated reason. Reads only. */
+  'highered.housing.resident-assistant': ({ subject }) => {
+    if (!service.assignmentFor(subject)) return { found: false, message: 'No housing assignment is on file for this person.' }
+    const assistants = service.residentAssistantsFor(subject)
+    if (!assistants) return { found: false, message: 'Resident assistants are not recorded in the data yet, so there is nothing to show.' }
+    if (!assistants.length) return { found: false, message: 'No resident assistant is listed for your floor.' }
+    return { found: true, assistants }
+  },
+  'highered.housing.package-status': ({ subject }) => {
+    if (!service.assignmentFor(subject)) return { found: false, message: 'No housing assignment is on file for this person.' }
+    const packages = service.packagesFor(subject)
+    if (!packages) return { found: false, message: 'Packages are not recorded in the data yet, so there is nothing to show.' }
+    if (!packages.length) return { found: false, message: 'No package has arrived for this person.' }
+    return { found: true, waiting: packages.filter((item) => item.status === 'waiting').length, packages: packages.slice(0, 20) }
   },
 })

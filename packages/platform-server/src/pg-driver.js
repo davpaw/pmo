@@ -3,10 +3,8 @@
  * connection worker; it uses the `pg` wire-protocol client and standard SQL
  * only, so the provider can change.
  *
- * `pg` is not yet a declared dependency of this package: adding it changes
- * package.json and package-lock.json, which a step may not do unless it
- * declares them. Until a step does, opening a Postgres connection fails with
- * the message below instead of failing later.
+ * `pg` is a dependency of this package. If it is somehow missing, opening a connection fails with the message below
+ * instead of failing later.
  */
 export default async function connect({ url } = {}) {
   let pg

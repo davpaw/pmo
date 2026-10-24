@@ -11,12 +11,14 @@
   "license": "UNLICENSED",
   "sideEffects": false,
   "scripts": {
-    "test": "node --test src/*.test.js"
+    "test": "node --test src/*.test.js",
+    "migrate": "node scripts/migrate.mjs"
   },
   "dependencies": {
     "@highered/demo-state": "file:../demo-state",
     "@highered/model-gateway": "file:../model-gateway",
     "@highered/policy-engine": "file:../policy-engine",
-    "@highered/proposals": "file:../proposals"
+    "@highered/proposals": "file:../proposals",
+    "pg": "^8.23.1"
   }
 }

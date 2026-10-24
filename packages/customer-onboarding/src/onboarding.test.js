@@ -273,3 +273,21 @@ test('the provider list is the one setup records and the platform reads', () => 
     [['entra-id', 'groups', 'group-id'], ['adfs', 'group', 'group-name'], ['okta', 'groups', 'group-name'], ['google-workspace', null, 'email-or-domain'], ['keycloak', 'groups', 'group-path'], ['oidc', 'groups', 'group-name']],
   )
 })
+
+test('the certificate step names both settings and how the key is replaced, and carries no key', () => {
+  const how = buildOnboardingPlan({}).steps.find((item) => item.id === 'deploy.certificates').how
+  for (const name of ['HIGHERED_CERTIFICATE_ISSUER', 'HIGHERED_CERTIFICATE_SIGNING_KEY']) assert.ok(how.includes(name), name)
+  assert.match(how, /Rotation/)
+  assert.doesNotMatch(how, KEY_LIKE)
+})
+
+test('the database step names the setting and the migration command, says how a credential is replaced, and carries no connection string', () => {
+  const plan = buildOnboardingPlan({})
+  const how = plan.steps.find((item) => item.id === 'deploy.database').how
+  for (const name of ['HIGHERED_DATABASE_URL', 'npm run platform:migrate', 'PLATFORM_DATA_DIR']) assert.ok(how.includes(name), name)
+  assert.match(how, /Rotation/)
+  assert.match(how, /refuses to start/)
+  assert.doesNotMatch(how, KEY_LIKE)
+  assert.doesNotMatch(how, /postgres(ql)?:\/\//i)
+  assert.ok(plan.steps.find((item) => item.id === 'deploy.platform').dependsOn.includes('deploy.database'), 'the platform starts after the database is ready')
+})

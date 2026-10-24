@@ -59,6 +59,31 @@ export const createFinanceService = (dataset = defaultDataset()) => {
   return Object.freeze({
     ...base,
     balanceCents,
+    /**
+     * Refunds for one student, from a `refunds` table of { id, studentId, amountCents, status, method, requestedAt,
+     * expectedBy, sentAt } rows (status requested, approved or sent; method original-payment, bank-transfer or check).
+     * The demonstration data has no such table, so this is null until a college publishes one. Only these fields are
+     * ever returned: never an account or routing number, however a row was loaded.
+     */
+    refundsFor: (studentId) => {
+      const rows = base.tables.refunds
+      if (!Array.isArray(rows)) return null
+      return rows.filter((row) => row.studentId === studentId)
+        .sort((a, b) => String(b.requestedAt).localeCompare(String(a.requestedAt)))
+        .map((row) => ({ id: row.id, amountCents: row.amountCents, status: row.status, method: row.method ?? null, requestedAt: row.requestedAt ?? null, expectedBy: row.expectedBy ?? null, sentAt: row.sentAt ?? null }))
+    },
+    /**
+     * Tax forms for one student, from a `taxDocuments` table of { id, studentId, taxYear, form, status, availableAt,
+     * reason } rows (status available, pending or unavailable). Null until a college publishes one. This is the status
+     * of each form, never its content: no tax identifier, address or download address is ever returned.
+     */
+    taxDocumentsFor: (studentId) => {
+      const rows = base.tables.taxDocuments
+      if (!Array.isArray(rows)) return null
+      return rows.filter((row) => row.studentId === studentId)
+        .sort((a, b) => Number(b.taxYear) - Number(a.taxYear))
+        .map((row) => ({ id: row.id, taxYear: row.taxYear, form: row.form ?? '1098-T', status: row.status, availableAt: row.availableAt ?? null, reason: row.reason ?? null }))
+    },
     /** One student's account: charges, credits, balance and any plan. */
     account: (studentId) => {
       if (!known(studentId)) return null
@@ -110,5 +135,22 @@ export const createFinanceReadHandlers = (service = createFinanceService()) => O
     const account = service.account(subject)
     if (!account) return { found: false, message: 'No student account is on file for this person.' }
     return { found: true, ...account, offer: service.offerFor(subject) }
+  },
+  /** A student sees their own; the platform resolves `subject` and decides who else may ask. Reads only. */
+  'highered.finances.refund': ({ subject }) => {
+    if (!service.account(subject)) return { found: false, message: 'No student account is on file for this person.' }
+    const refunds = service.refundsFor(subject)
+    if (!refunds) return { found: false, message: 'Refunds are not recorded in the data yet, so there is nothing to show.' }
+    if (!refunds.length) return { found: false, message: 'No refund has been requested for this account.' }
+    return { found: true, refunds, pending: refunds.filter((item) => item.status !== 'sent').length }
+  },
+  'highered.finances.tax-document': ({ subject, query }) => {
+    if (!service.account(subject)) return { found: false, message: 'No student account is on file for this person.' }
+    const all = service.taxDocumentsFor(subject)
+    if (!all) return { found: false, message: 'Tax forms are not recorded in the data yet, so there is nothing to show.' }
+    const year = /^\d{4}$/.test(String(query?.taxYear ?? '')) ? Number(query.taxYear) : null
+    const documents = year === null ? all : all.filter((item) => Number(item.taxYear) === year)
+    if (!documents.length) return { found: false, message: year === null ? 'No tax form is on file for this account.' : `No tax form is on file for ${year}.` }
+    return { found: true, documents }
   },
 })

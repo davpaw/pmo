@@ -1,0 +1,17 @@
+{
+  "name": "@highered/module-launcher",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Localhost only: a local page with one icon per module that starts, stops and opens each module's dev script. Never built, served or deployed; it has no build script.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test src/*.test.js"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false
+}
