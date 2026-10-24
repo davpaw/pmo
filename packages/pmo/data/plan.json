@@ -1792,6 +1792,18 @@
               "tags": ["beta"],
               "acceptance": ["With demonstration mode off, no read unit returns demonstration data", "Demonstration mode is refused when NODE_ENV is production or a database is set", "An unloaded module answers 'not loaded' and the work-unit report says which"],
               "onboarding": "none"
+            },
+            {
+              "id": "7.2.6", "title": "Match a signed-in person to their record by verified email", "summary": "Today the platform takes the sign-in's subject (the `sub` claim) as the person's id, which only works because the simulated sign-in uses the demonstration ids. A real provider's `sub` is opaque, so a student signing in would match no record and see nothing. Match each signed-in person to exactly one student or staff record by their verified email, and use that person id for 'my' reads, while the audit ledger keeps the provider's subject. No match, or more than one, is a signed-in person with no record, never a guess.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"],
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "A wrong match shows one person another person's record. An unverified or shared email must never match, two records with one email must refuse rather than pick, and a change of email at the college must not leave an old match behind." },
+              "value": { "score": 5, "why": "Without it no real student or staff member can see their own record: the beta works for the seeded demo and for nobody else." },
+              "tags": ["beta"],
+              "questions": [{ "id": "match-key", "ask": "What links a sign-in to a person?", "why": "The provider's subject is opaque and the college's ids are not in the sign-in.", "blocking": false, "default": "The provider's verified email address, compared case-insensitively against the email on the published student and staff records; a person with no match is signed in with no record." }, { "id": "match-conflict", "ask": "What happens when an email matches two records, or a record's email changes?", "why": "Picking one would show a person someone else's record.", "blocking": false, "default": "Two records for one email match nobody and are listed for the data steward by id; the match is re-made at every sign-in, so a changed email stops matching at once." }],
+              "tasks": ["Build the match from verified email to the published students and staff, with a clear result: one person, no person, or ambiguous", "Carry the matched person id on the signed-in actor and use it as the subject of 'my' reads and proposals; keep the provider's subject as the audit actor", "Record each match, and each refusal to match, in the audit ledger by ids and reasons only, never the email", "List ambiguous emails for the data steward in the reconciliation report", "Align the simulated Google seed students and staff so they resolve to their records by email and not by a shared id"],
+              "acceptance": ["A signed-in person is matched to exactly one student or staff record by their verified email, and an unverified email never matches", "Two records with the same email, or none, match nobody: the person is signed in with no record and sees only 'no record on file'", "'My' reads and proposals use the matched person id, and the audit ledger records the match by ids and reasons only, never the email", "A record whose email changes stops matching the old address at the next sign-in", "The simulated Google students and staff resolve to their records by email, with opaque subjects that match no id", "A test shows one person cannot see another's record through any email trick (case, whitespace, plus-addressing, a look-alike domain)"],
+              "onboarding": "none"
             }
           ]
         },
@@ -2046,7 +2058,7 @@
             },
             {
               "id": "7.6.2", "title": "End-to-end tests of the three journeys on the real server and Postgres", "summary": "Drive the student, advisor and registrar journeys in a browser against the real server and a real Postgres loaded with a seeded college, and run them in CI.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server", "pilot-kernel"], "dependsOn": ["7.6.1", "7.3.3", "7.5.4", "3.4.5"],
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "pilot-kernel"], "dependsOn": ["7.6.1", "7.3.3", "7.5.4", "3.4.5", "7.2.6"],
               "scope": { "crossModuleReason": "The tests drive the pilots against the platform server." },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Unit tests pass while a real journey is broken." },
@@ -2097,7 +2109,7 @@
             },
             {
               "id": "7.7.3", "title": "Beta readiness review: go or no-go for the first design partner", "summary": "Run each exit criterion (B1 to B9), list what is not met, and decide whether the first design partner can start.",
-              "status": "roadmap", "kind": "decision", "modules": ["pmo"], "dependsOn": ["7.1.2", "7.4.4", "7.4.5", "7.6.2", "7.5.7", "7.7.1", "7.7.2", "7.5.2", "7.5.5", "7.5.6", "7.3.7", "7.3.5", "7.3.4", "7.3.6", "7.2.4"],
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"], "dependsOn": ["7.1.2", "7.4.4", "7.4.5", "7.6.2", "7.5.7", "7.7.1", "7.7.2", "7.5.2", "7.5.5", "7.5.6", "7.3.7", "7.3.5", "7.3.4", "7.3.6", "7.2.4", "7.2.6"],
               "effort": { "size": "S" },
               "risk": { "level": "high", "notes": "Starting before the criteria hold puts a real college's data at risk." },
               "value": { "score": 5, "why": "The gate between building the beta and running it with a customer." },
