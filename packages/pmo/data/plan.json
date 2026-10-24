@@ -1808,6 +1808,7 @@
             {
               "id": "7.2.6", "title": "Match a signed-in person to their record by verified email", "summary": "Today the platform takes the sign-in's subject (the `sub` claim) as the person's id, which only works because the simulated sign-in uses the demonstration ids. A real provider's `sub` is opaque, so a student signing in would match no record and see nothing. Match each signed-in person to exactly one student or staff record by their verified email, and use that person id for 'my' reads, while the audit ledger keeps the provider's subject. No match, or more than one, is a signed-in person with no record, never a guess.",
               "status": "roadmap", "kind": "build", "modules": ["platform-server"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "The server script passes the simulated Google people to the platform so demonstration mode can match them to their records." },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "A wrong match shows one person another person's record. An unverified or shared email must never match, two records with one email must refuse rather than pick, and a change of email at the college must not leave an old match behind." },
               "value": { "score": 5, "why": "Without it no real student or staff member can see their own record: the beta works for the seeded demo and for nobody else." },
