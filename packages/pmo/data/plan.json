@@ -147,8 +147,8 @@
               "scope": { "crossModuleReason": "The recorder lives in demo-state and is read by intent-experience; the surfaces that open module workspaces only call it." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "One call per workspace open; a failed write must not stop the screen opening." },
-              "value": { "score": 3, "why": "Without callers the recorded baseline never appears and the headline number stays an estimate." },
-              "tags": ["metrics"],
+              "value": { "score": 1, "why": "Without callers the recorded baseline never appears and the headline number stays an estimate. Frozen until after the GA beta." },
+              "tags": ["metrics", "post-beta"],
               "tasks": ["Find where each surface opens a module workspace and name the task it serves", "Call recordModuleWorkspaceOpened there, swallowing a failed write", "Test that opening a workspace writes the event"],
               "acceptance": ["Opening a module workspace from each surface writes an experience.module_workspace_opened event", "The screens-avoided summary reports recorded or mixed once a workspace has been opened", "A failed event write does not stop the workspace opening"],
               "onboarding": "none"
@@ -160,7 +160,7 @@
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Concurrent approvers need conflict handling; reuse the baseVersion pattern from state sync." },
               "value": { "score": 4, "why": "Required for any real approver; today the inbox cannot be shared." },
-              "tags": ["backend"],
+              "tags": ["backend", "beta"],
               "acceptance": ["Two sessions see the same queue", "A concurrent decision returns a conflict, not a silent overwrite", "Local-only mode still works when no platform URL is set"],
               "onboarding": "none"
             },
@@ -255,7 +255,8 @@
               "scope": { "docs": ["docs/MVP-DEMO-PLAN.md"] },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "No code." },
-              "value": { "score": 4, "why": "Scopes 2.5.2 and 2.5.3." },
+              "value": { "score": 1, "why": "Scopes 2.5.2 and 2.5.3. Frozen until after the GA beta." },
+              "tags": ["post-beta"],
               "questions": [{ "id": "demo-format", "ask": "Will the demo be live-driven, self-guided or recorded?", "why": "Self-guided needs a stepper and fail-safe resets.", "blocking": true }],
               "acceptance": ["The decision and date are recorded in docs/MVP-DEMO-PLAN.md section 6"],
               "onboarding": "none"
@@ -265,8 +266,8 @@
               "status": "roadmap", "modules": ["root-app"], "dependsOn": ["2.5.1", "2.3.3"],
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Presentation layer only." },
-              "value": { "score": 4, "why": "Makes the narrative repeatable by anyone." },
-              "tags": ["ui"],
+              "value": { "score": 1, "why": "Makes the narrative repeatable by anyone. Frozen until after the GA beta." },
+              "tags": ["post-beta", "ui"],
               "acceptance": ["Stepper lists every beat of narrative B", "Each beat jumps to the right surface and persona", "Smoke test covers the stepper"],
               "onboarding": "none"
             },
@@ -284,8 +285,8 @@
               "status": "roadmap", "modules": ["root-app"], "dependsOn": ["2.5.2"],
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Must never alter real state outside resetDemo." },
-              "value": { "score": 3, "why": "Cuts rehearsal time and recovers from a wrong click." },
-              "tags": ["ui"],
+              "value": { "score": 1, "why": "Cuts rehearsal time and recovers from a wrong click. Frozen until after the GA beta." },
+              "tags": ["post-beta", "ui"],
               "acceptance": ["Scenario and persona jumps work from any surface", "Speaker notes are hidden from the audience view", "Reset uses resetDemo and clears nothing else"],
               "onboarding": "none"
             }
@@ -342,7 +343,7 @@
             },
             {
               "id": "3.2.3", "title": "Domain read handlers for every read work unit", "summary": "Reads with no handler return 501. Implement handlers per domain, wired in scripts/serve-platform.mjs, from the 3.2.1 report.",
-              "status": "incomplete", "modules": ["platform-server"], "dependsOn": ["3.2.1"],
+              "status": "complete", "modules": ["platform-server"], "dependsOn": ["3.2.1"],
               "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "" },
               "effort": { "size": "XL", "notes": "52 read units across 24 domains; run as several branches by domain wave." },
               "risk": { "level": "medium", "notes": "Handlers read live facts policy depends on; keep reads side-effect free." },
@@ -350,6 +351,9 @@
               "tags": ["gw-mcp", "backend"],
               "questions": [{ "id": "handler-order", "ask": "Which domain wave first?", "why": "Value differs per domain.", "default": "Wave 1 from module-designs (admissions, registration, aid) first.", "blocking": false }],
               "acceptance": ["No read work unit returns 501 in the platform API test", "Each handler has a test against seeded data", "Reads never mutate state"],
+              "evidence": ["scripts/serve-platform.mjs", "packages/platform-server/src/serve-wiring.test.js"],
+              "completedAt": "2026-10-23",
+              "notes": "All 126 work units are served: the 52 reads each have a handler wired in scripts/serve-platform.mjs, and serve-wiring.test.js starts the real server script and asserts that no read unit returns 501. The last two, compliance policy and obligation, were wired in this step; the other eleven were built in steps 3.2.7 to 3.2.14, one per owning package. Where the demonstration data has no table the handler answers found:false and says so, and answers from a table when a college provides one; the module design gaps about missing data still stand.",
               "onboarding": "none"
             },
             {
@@ -378,117 +382,145 @@
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Rehearse on a copy; migration is not reversible in place." },
               "value": { "score": 3, "why": "Lets existing pilot data move rather than be re-entered." },
+              "tags": ["beta"],
               "acceptance": ["Migration is idempotent and dry-run capable", "Hash chain verifies before and after", "Row counts match per store"],
               "onboarding": "none"
             },
             {
               "id": "3.2.6", "title": "Wire the Postgres store into the server, setup and dependencies", "summary": "Step 3.2.4 built the Postgres store and the selector but nothing uses it yet. Add pg, choose the store from HIGHERED_DATABASE_URL at server start, apply migrations from a script, and cover the new configuration in the setup orchestrator.",
-              "status": "roadmap", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["3.2.4"],
+              "status": "complete", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["3.2.4"],
               "scope": { "extra": ["scripts/serve-platform.mjs", ".env.example", "package.json", "package-lock.json"], "crossModuleReason": "The setup orchestrator must record the database connection (a secret reference, never the value, with how it is rotated) in the same change that makes the server read it (G-031)." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Adds the first runtime database dependency; the local file store must stay the default without the URL." },
               "value": { "score": 5, "why": "Without it the Postgres store exists but no deployment can use it; also lets the store be exercised against a real Postgres." },
-              "tags": ["backend", "setup"],
+              "tags": ["backend", "beta", "setup"],
               "questions": [{ "id": "real-postgres", "ask": "Which Postgres will the same tests run against?", "why": "3.2.4 was verified on a stand-in that runs the same SQL, not on Postgres.", "default": "A local or disposable Postgres supplied by the developer.", "blocking": false }],
               "tasks": ["Add pg as a dependency of platform-server", "Use createPlatformStorageFromEnvironment in scripts/serve-platform.mjs and stop the server when the store reports a failure", "Add a migration script that calls migratePostgres", "Add HIGHERED_DATABASE_URL to .env.example and to the setup orchestrator with how the credential is rotated", "Run the storage suite against a real Postgres when a URL is supplied"],
               "env": { "keys": ["HIGHERED_DATABASE_URL"], "required": ["HIGHERED_DATABASE_URL"], "services": ["platform-server"] },
               "acceptance": ["With HIGHERED_DATABASE_URL unset the server starts on the file store as before", "With it set the server uses Postgres and refuses to start on an unmigrated database", "The setup orchestrator lists the connection and records a reference, not the value", "The storage tests pass against a real Postgres"],
+              "evidence": ["packages/platform-server/package.json", "packages/platform-server/src/storage-select.js", "packages/platform-server/src/storage-watch.js", "packages/platform-server/src/storage-start.test.js", "packages/platform-server/src/postgres-real.test.js", "packages/platform-server/scripts/migrate.mjs", "scripts/serve-platform.mjs", "packages/setup-orchestrator/src/database-adapter.js", "packages/setup-orchestrator/src/database-adapter.test.js", "packages/customer-onboarding/src/plan.js", ".env.example"],
+              "completedAt": "2026-10-23",
+              "notes": "Run against a real Postgres (Neon, pooled address) on 2026-10-23: the 5 postgres-real tests passed in a throwaway schema that was dropped, leaving nothing behind, and the server refused to start on that unmigrated database. Not run: npm run platform:migrate against that database and a full server start on it (the migration creates tables in it); that start is covered with the stand-in driver. pg 8 prints a warning that sslmode=require is treated as verify-full; it works and is harmless today.",
               "onboarding": "config"
             },
             {
               "id": "3.2.7", "title": "Read handler for people.profile", "summary": "Review an authorized profile: add the read handler for highered.people.profile in packages/people and wire it in scripts/serve-platform.mjs. Split from 3.2.3, which may not edit domain packages.",
-              "status": "roadmap", "kind": "build", "modules": ["people"], "dependsOn": ["3.2.1"],
-              "scope": { "extra": ["scripts/serve-platform.mjs"] },
+              "status": "complete", "kind": "build", "modules": ["people", "platform-server"], "dependsOn": ["3.2.1"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "packages/platform-server/src/services.test.js hard-codes which units have no handler (it names people.profile); it has to become data-driven in the same change that serves the unit, or the platform suite fails." },
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "Only the caller or a person they are authorized for; roles and assignments, no restricted fields. Reads only; no state changes." },
               "value": { "score": 3, "why": "Removes a 501 so the pilots and agents can call this unit; part of 3.2.3's goal that no read unit is unimplemented." },
               "tags": ["gw-mcp", "backend"],
               "questions": [{ "id": "data-source", "ask": "Where does the handler read from if the demonstration dataset has no table for it?", "why": "Inventing rows would make the unit look served with made-up facts.", "blocking": false, "default": "Read the existing demonstration dataset; where it has no table, answer found:false with a clear message and record the data gap in the module design rather than inventing rows." }],
               "acceptance": ["highered.people.profile no longer returns 501 in the platform API", "Each handler has a test against seeded data, including a caller who must be refused or see less", "The handler reads only and never changes state", "The unit is listed as served by the platform's work-unit report"],
+              "evidence": ["packages/people/src/service.js", "packages/people/src/service.test.js", "packages/platform-server/src/services.test.js"],
+              "completedAt": "2026-10-23",
+              "notes": "The handler is added to createPeopleReadHandlers, which scripts/serve-platform.mjs already spreads, so the unit is served without a change to the script. The email is returned only to the person themselves; an authorized reader gets the profile without it. A person with no employee record gets found:false. services.test.js now derives which units have no handler from the handlers it builds, so serving a unit no longer needs a test edit.",
               "onboarding": "none"
             },
             {
               "id": "3.2.8", "title": "Read handler for records.attendance", "summary": "View authorized attendance history: add the read handler for highered.records.attendance in packages/student-records and wire it in scripts/serve-platform.mjs. Split from 3.2.3, which may not edit domain packages.",
-              "status": "roadmap", "kind": "build", "modules": ["student-records"], "dependsOn": ["3.2.1"],
-              "scope": { "extra": ["scripts/serve-platform.mjs"] },
+              "status": "complete", "kind": "build", "modules": ["student-records", "platform-server"], "dependsOn": ["3.2.1"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "academic.test.js and api.test.js assert that records.attendance has no handler; the test is updated in the same change that serves the unit, or the platform suite fails." },
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "A student sees their own history; staff need an educational interest. Attendance has no data today (module-design gap), so this may answer found:false. Reads only; no state changes." },
               "value": { "score": 3, "why": "Removes a 501 so the pilots and agents can call this unit; part of 3.2.3's goal that no read unit is unimplemented." },
               "tags": ["gw-mcp", "backend"],
               "questions": [{ "id": "data-source", "ask": "Where does the handler read from if the demonstration dataset has no table for it?", "why": "Inventing rows would make the unit look served with made-up facts.", "blocking": false, "default": "Read the existing demonstration dataset; where it has no table, answer found:false with a clear message and record the data gap in the module design rather than inventing rows." }],
               "acceptance": ["highered.records.attendance no longer returns 501 in the platform API", "Each handler has a test against seeded data, including a caller who must be refused or see less", "The handler reads only and never changes state", "The unit is listed as served by the platform's work-unit report"],
+              "evidence": ["packages/student-records/src/service.js", "packages/student-records/src/service.test.js", "packages/platform-server/src/academic.test.js"],
+              "completedAt": "2026-10-23",
+              "notes": "The demonstration data has no attendance table, so the handler answers found:false with a plain message and invents nothing. When an attendance table of { studentId, sectionId, date, status } rows is present it answers by section for the subject only. The module design gap 'Attendance has no data' still stands. The handler is in createRecordsReadHandlers, so the live (published-data) handlers serve it too, and serve-platform.mjs is unchanged.",
               "onboarding": "none"
             },
             {
               "id": "3.2.9", "title": "Read handler for finances.refund and finances.tax-document", "summary": "Check refund status and retrieve a tax document: add the read handlers for highered.finances.refund, highered.finances.tax-document in packages/finance-operations and wire them in scripts/serve-platform.mjs. Split from 3.2.3, which may not edit domain packages.",
-              "status": "roadmap", "kind": "build", "modules": ["finance-operations"], "dependsOn": ["3.2.1"],
-              "scope": { "extra": ["scripts/serve-platform.mjs"] },
+              "status": "complete", "kind": "build", "modules": ["finance-operations", "platform-server"], "dependsOn": ["3.2.1"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "money.test.js asserts that finances.refund and finances.tax-document have no handler; the test is updated in the same change that serves the unit, or the platform suite fails." },
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "Money facts: a student sees only their own, and a tax document is not returned in the clear to another role. Reads only; no state changes." },
               "value": { "score": 3, "why": "Removes a 501 so the pilots and agents can call this unit; part of 3.2.3's goal that no read unit is unimplemented." },
               "tags": ["gw-mcp", "backend"],
               "questions": [{ "id": "data-source", "ask": "Where does the handler read from if the demonstration dataset has no table for it?", "why": "Inventing rows would make the unit look served with made-up facts.", "blocking": false, "default": "Read the existing demonstration dataset; where it has no table, answer found:false with a clear message and record the data gap in the module design rather than inventing rows." }],
               "acceptance": ["highered.finances.refund and highered.finances.tax-document no longer return 501 in the platform API", "Each handler has a test against seeded data, including a caller who must be refused or see less", "The handler reads only and never changes state", "The unit is listed as served by the platform's work-unit report"],
+              "evidence": ["packages/finance-operations/src/service.js", "packages/finance-operations/src/service.test.js", "packages/platform-server/src/money.test.js"],
+              "completedAt": "2026-10-23",
+              "notes": "The demonstration data has no refund or tax-form table, so both handlers answer found:false with a plain message and invent nothing. When a refunds table or a taxDocuments table is present they answer for the subject only. A refund answer carries status, method label and dates; a tax-form answer carries the status and reason of each form, never its content. Account and routing numbers, tax identifiers, addresses and download addresses are not returned however a row was loaded (tested with a poisoned row). The module design gap 'no data' still stands. The handlers are in createFinanceReadHandlers, so the live (published-data) handlers serve them too; serve-platform.mjs is unchanged.",
               "onboarding": "none"
             },
             {
               "id": "3.2.10", "title": "Read handler for student-health.appointment", "summary": "Review health appointments: add the read handler for highered.student-health.appointment in packages/student-health and wire it in scripts/serve-platform.mjs. Split from 3.2.3, which may not edit domain packages.",
-              "status": "roadmap", "kind": "build", "modules": ["student-health"], "dependsOn": ["3.2.1"],
-              "scope": { "extra": ["scripts/serve-platform.mjs"] },
+              "status": "complete", "kind": "build", "modules": ["student-health", "platform-server"], "dependsOn": ["3.2.1"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "services.test.js asserts that student-health.appointment has no handler; the test is updated in the same change that serves the unit, or the platform suite fails." },
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "Health data: health staff or the student only; no appointment reason in the response. Reads only; no state changes." },
               "value": { "score": 3, "why": "Removes a 501 so the pilots and agents can call this unit; part of 3.2.3's goal that no read unit is unimplemented." },
               "tags": ["gw-mcp", "backend"],
               "questions": [{ "id": "data-source", "ask": "Where does the handler read from if the demonstration dataset has no table for it?", "why": "Inventing rows would make the unit look served with made-up facts.", "blocking": false, "default": "Read the existing demonstration dataset; where it has no table, answer found:false with a clear message and record the data gap in the module design rather than inventing rows." }],
               "acceptance": ["highered.student-health.appointment no longer returns 501 in the platform API", "Each handler has a test against seeded data, including a caller who must be refused or see less", "The handler reads only and never changes state", "The unit is listed as served by the platform's work-unit report"],
+              "evidence": ["packages/student-health/src/index.js", "packages/student-health/src/handlers.js", "packages/student-health/src/handlers.test.js", "packages/platform-server/src/services.test.js"],
+              "completedAt": "2026-10-23",
+              "notes": "The demonstration data has no appointment table, so the handler answers found:false with a plain message and invents nothing. When a healthAppointments table of { id, studentId, startsAt, place, kind, status } rows is present it answers for the subject only: next and upcoming appointments soonest first, and the last five past ones. Only time, place, kind and state are returned; a reason, clinician, note or diagnosis is never returned however a row was loaded (tested with a poisoned row). The platform still limits this workspace to the person and health staff, who need a stated reason; the administrator does not reach it. The module design gap about appointments having no data still stands. The handler is in createStudentHealthReadHandlers, so serve-platform.mjs is unchanged.",
               "onboarding": "none"
             },
             {
               "id": "3.2.11", "title": "Read handler for housing.resident-assistant and housing.package-status", "summary": "Resident assistant and package status: add the read handlers for highered.housing.resident-assistant, highered.housing.package-status in packages/dorms and wire them in scripts/serve-platform.mjs. Split from 3.2.3, which may not edit domain packages.",
-              "status": "roadmap", "kind": "build", "modules": ["dorms"], "dependsOn": ["3.2.1"],
-              "scope": { "extra": ["scripts/serve-platform.mjs"] },
+              "status": "complete", "kind": "build", "modules": ["dorms", "platform-server"], "dependsOn": ["3.2.1"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "platform-server tests that list units without a handler may name the housing units; the test is updated in the same change that serves the unit, or the platform suite fails." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "A resident sees their own package status; an assistant sees only their own floor or building. Reads only; no state changes." },
               "value": { "score": 3, "why": "Removes a 501 so the pilots and agents can call this unit; part of 3.2.3's goal that no read unit is unimplemented." },
               "tags": ["gw-mcp", "backend"],
               "questions": [{ "id": "data-source", "ask": "Where does the handler read from if the demonstration dataset has no table for it?", "why": "Inventing rows would make the unit look served with made-up facts.", "blocking": false, "default": "Read the existing demonstration dataset; where it has no table, answer found:false with a clear message and record the data gap in the module design rather than inventing rows." }],
               "acceptance": ["highered.housing.resident-assistant and highered.housing.package-status no longer return 501 in the platform API", "Each handler has a test against seeded data, including a caller who must be refused or see less", "The handler reads only and never changes state", "The unit is listed as served by the platform's work-unit report"],
+              "evidence": ["packages/dorms/src/service.js", "packages/dorms/src/service.test.js", "packages/platform-server/src/campus.test.js"],
+              "completedAt": "2026-10-23",
+              "notes": "The demonstration data has no resident-assistant or package table, so both handlers answer found:false with a plain message and invent nothing. With a residentAssistants table the answer is the assistant for the student's own building and floor, a name and how to reach them; with a packages table it is where to collect each package, how long it has waited and its state. A personal email or phone, and a package's sender, carrier, tracking number or contents, are never returned however a row was loaded (tested with a poisoned row). The platform limits staff to a stated reason and a dining manager does not reach housing. The module design gap that package status has no data still stands. The handlers are in createHousingReadHandlers, so serve-platform.mjs is unchanged.",
               "onboarding": "none"
             },
             {
               "id": "3.2.12", "title": "Read handler for dining.menu", "summary": "Dining menu: add the read handler for highered.dining.menu in packages/food-plans and wire it in scripts/serve-platform.mjs. Split from 3.2.3, which may not edit domain packages.",
-              "status": "roadmap", "kind": "build", "modules": ["food-plans"], "dependsOn": ["3.2.1"],
-              "scope": { "extra": ["scripts/serve-platform.mjs"] },
+              "status": "complete", "kind": "build", "modules": ["food-plans", "platform-server"], "dependsOn": ["3.2.1"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "campus.test.js asserts that dining.menu has no handler; the test is updated in the same change that serves the unit, or the platform suite fails." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Public facts; no person data. Reads only; no state changes." },
               "value": { "score": 3, "why": "Removes a 501 so the pilots and agents can call this unit; part of 3.2.3's goal that no read unit is unimplemented." },
               "tags": ["gw-mcp", "backend"],
               "questions": [{ "id": "data-source", "ask": "Where does the handler read from if the demonstration dataset has no table for it?", "why": "Inventing rows would make the unit look served with made-up facts.", "blocking": false, "default": "Read the existing demonstration dataset; where it has no table, answer found:false with a clear message and record the data gap in the module design rather than inventing rows." }],
               "acceptance": ["highered.dining.menu no longer returns 501 in the platform API", "Each handler has a test against seeded data, including a caller who must be refused or see less", "The handler reads only and never changes state", "The unit is listed as served by the platform's work-unit report"],
+              "evidence": ["packages/food-plans/src/service.js", "packages/food-plans/src/service.test.js", "packages/platform-server/src/campus.test.js"],
+              "completedAt": "2026-10-23",
+              "notes": "The demonstration data has no menu table, so the handler answers found:false with a plain message and invents nothing. With a diningMenus table of import-contract records (src/contracts/dining-imports.js, highered.dining.menu.v1) and optional diningLocations for names, it answers with the day's menus by start time, narrowed by date, meal or place (a malformed filter is ignored). A record the contract rejects is left out. Each answer says allergen and dietary labels are the provider's and informational only; the source record and the link to ingredients are not returned. The menu holds no person data and is open to any signed-in person. The module design gap that menus carry no allergen data still stands. The handler is in createDiningReadHandlers, so serve-platform.mjs is unchanged.",
               "onboarding": "none"
             },
             {
               "id": "3.2.13", "title": "Read handler for operations.space-availability and operations.facility-status", "summary": "Space availability and facility status: add the read handlers for highered.operations.space-availability, highered.operations.facility-status in packages/business-operations and wire them in scripts/serve-platform.mjs. Split from 3.2.3, which may not edit domain packages.",
-              "status": "roadmap", "kind": "build", "modules": ["business-operations"], "dependsOn": ["3.2.1"],
-              "scope": { "extra": ["scripts/serve-platform.mjs"] },
+              "status": "complete", "kind": "build", "modules": ["business-operations", "platform-server"], "dependsOn": ["3.2.1"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "platform-server tests that list units without a handler may name the operations units; the test is updated in the same change that serves the unit, or the platform suite fails." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Operational facts; no person data. Reads only; no state changes." },
               "value": { "score": 3, "why": "Removes a 501 so the pilots and agents can call this unit; part of 3.2.3's goal that no read unit is unimplemented." },
               "tags": ["gw-mcp", "backend"],
               "questions": [{ "id": "data-source", "ask": "Where does the handler read from if the demonstration dataset has no table for it?", "why": "Inventing rows would make the unit look served with made-up facts.", "blocking": false, "default": "Read the existing demonstration dataset; where it has no table, answer found:false with a clear message and record the data gap in the module design rather than inventing rows." }],
               "acceptance": ["highered.operations.space-availability and highered.operations.facility-status no longer return 501 in the platform API", "Each handler has a test against seeded data, including a caller who must be refused or see less", "The handler reads only and never changes state", "The unit is listed as served by the platform's work-unit report"],
+              "evidence": ["packages/business-operations/src/service.js", "packages/business-operations/src/service.test.js", "packages/business-operations/package.json", "packages/platform-server/src/serve-wiring.test.js", "scripts/serve-platform.mjs"],
+              "completedAt": "2026-10-23",
+              "notes": "space-availability is derived from the real class timetable: rooms with no in-person, non-cancelled class meeting in the current term at the asked day and time (back-to-back is free), narrowed by building and size, smallest first, with the true free count; events and one-off bookings are not included and the answer says so. facility-status reads optional facilityStatus and maintenanceWork tables, which the demonstration data lacks, so it answers found:false; with them it returns each building's state, hours, note and active or scheduled work, never who is doing it. The package stays dependency-free: createOperationsService takes the dataset, and scripts/serve-platform.mjs hands it defaultDataset(). Added the missing test script to the package. serve-wiring.test.js starts the real server script and checks the operations units through the API and that only the three still-planned read units return 501.",
               "onboarding": "none"
             },
             {
               "id": "3.2.14", "title": "Read handler for campus-life.club-directory", "summary": "Club directory: add the read handler for highered.campus-life.club-directory in packages/campus-life and wire it in scripts/serve-platform.mjs. Split from 3.2.3, which may not edit domain packages.",
-              "status": "roadmap", "kind": "build", "modules": ["campus-life"], "dependsOn": ["3.2.1"],
-              "scope": { "extra": ["scripts/serve-platform.mjs"] },
+              "status": "complete", "kind": "build", "modules": ["campus-life", "platform-server"], "dependsOn": ["3.2.1"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "platform-server tests that list units without a handler may name campus-life.club-directory; the test is updated in the same change that serves the unit, or the platform suite fails." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Public facts; officers’ contact details only where the club published them. Reads only; no state changes." },
               "value": { "score": 3, "why": "Removes a 501 so the pilots and agents can call this unit; part of 3.2.3's goal that no read unit is unimplemented." },
               "tags": ["gw-mcp", "backend"],
               "questions": [{ "id": "data-source", "ask": "Where does the handler read from if the demonstration dataset has no table for it?", "why": "Inventing rows would make the unit look served with made-up facts.", "blocking": false, "default": "Read the existing demonstration dataset; where it has no table, answer found:false with a clear message and record the data gap in the module design rather than inventing rows." }],
               "acceptance": ["highered.campus-life.club-directory no longer returns 501 in the platform API", "Each handler has a test against seeded data, including a caller who must be refused or see less", "The handler reads only and never changes state", "The unit is listed as served by the platform's work-unit report"],
+              "evidence": ["packages/campus-life/src/service.js", "packages/campus-life/src/service.test.js", "packages/platform-server/src/campus.test.js", "packages/platform-server/src/serve-wiring.test.js"],
+              "completedAt": "2026-10-23",
+              "notes": "The demonstration data has no club directory, so the handler answers found:false with a plain message and invents nothing. With a clubs table of { id, name, category, description, status, meets, publicContact } rows it lists active clubs by name, narrowed by a search or a category, with only what a club chose to publish; an officer's email or phone, an advisor's contact and the member list are never returned however a row was loaded (tested with a poisoned row). Text and the list are bounded. It is open to any signed-in person. The module design gaps about clubs not being connected to a student-organization system still stand. The handler is in createCampusLifeReadHandlers, so serve-platform.mjs is unchanged. serve-wiring.test.js no longer lists the unit as still planned.",
               "onboarding": "none"
             }
           ]
@@ -515,7 +547,7 @@
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "A filter bug leaks protected records; needs the compliance review." },
               "value": { "score": 4, "why": "Makes the event log a security boundary instead of a convenience." },
-              "tags": ["events", "privacy"],
+              "tags": ["beta", "events", "privacy"],
               "acceptance": ["A role without access receives no events about that student", "Twin projections pass the actor and are unchanged for authorised roles", "Tests cover each role grant"],
               "onboarding": "none"
             }
@@ -534,12 +566,12 @@
               "risk": { "level": "medium", "notes": "Role mapping mistakes grant access; test each group." },
               "value": { "score": 5, "why": "No real approver can sign in until this exists." },
               "externalDeps": ["Institution OIDC tenant"],
-              "tags": ["backend", "privacy"],
+              "tags": ["backend", "beta", "privacy"],
               "questions": [{ "id": "oidc-tenant", "ask": "Which identity provider and tenant will be used?", "why": "Issuer, audience and group claim names depend on it.", "blocking": true }],
               "env": { "keys": ["PLATFORM_OIDC_ISSUER", "PLATFORM_OIDC_AUDIENCE", "PLATFORM_OIDC_JWKS_URI", "PLATFORM_OIDC_ROLE_MAP_FILE"], "required": ["PLATFORM_OIDC_ISSUER", "PLATFORM_OIDC_AUDIENCE", "PLATFORM_OIDC_JWKS_URI", "PLATFORM_OIDC_ROLE_MAP_FILE"], "services": ["platform-server"] },
               "acceptance": ["check:oidc passes against the tenant", "Each provider group maps to exactly the intended platform role", "Tokens from another issuer are rejected"],
-              "verify": ["npm run check:oidc"],
-              "onboarding": "config"
+              "onboarding": "config",
+              "verify": ["npm run check:oidc"]
             },
             {
               "id": "3.4.2", "title": "Disable dev bearer tokens outside local mode", "summary": "Dev tokens must not authenticate when the server runs in a non-local configuration.",
@@ -547,7 +579,7 @@
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Fail closed; document the local flag." },
               "value": { "score": 4, "why": "Removes the easiest way to impersonate any user." },
-              "tags": ["backend", "privacy"],
+              "tags": ["backend", "beta", "privacy"],
               "acceptance": ["With the production flag set, dev tokens return 401", "Local mode still allows them", "Test covers both"],
               "onboarding": "none"
             },
@@ -578,7 +610,7 @@
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "A wrong role claim or role-map style grants or withholds access; each profile needs tests against a realistic token, and an unrecognised profile must refuse sign-in, not fall back to open access." },
               "value": { "score": 5, "why": "Without it every customer's identity provider needs bespoke work, so onboarding stalls at the identity step." },
-              "tags": ["onboarding", "identity", "backend"],
+              "tags": ["backend", "beta", "identity", "onboarding"],
               "questions": [{ "id": "idp-profiles", "ask": "Which identity providers must be supported at launch?", "why": "Each profile needs its own claim mapping and tests.", "blocking": false, "default": "Microsoft Entra ID, ADFS (2016 or later, OpenID Connect), Okta, Google Workspace, Keycloak, and a generic OIDC profile that also covers Shibboleth or CAS deployments exposing OIDC. SAML-only providers are out of scope; the answer for them is an OIDC broker." }, { "id": "google-roles", "ask": "How are roles assigned for Google Workspace, whose tokens carry no group claim?", "why": "The role map cannot read groups from the token.", "blocking": false, "default": "A role map keyed by verified email address or the hosted-domain (hd) claim, kept in the same role-map file; reading Workspace groups through the Directory API is left to a later step." }],
               "tasks": ["Define the provider profiles as data (Entra ID, ADFS, Okta, Google Workspace, Keycloak, generic OIDC) with issuer pattern, role claim, role-map style and console steps", "Extend the setup orchestrator sign-in adapter: profile prompt, per-profile validation, installation record, rotation guide, env keys", "Show the profile's registration steps in onboarding (identity.idp)", "Read the profile and role claim in the platform's sign-in setup and authenticator; tests with a realistic token per profile"],
               "env": { "keys": ["PLATFORM_OIDC_PROVIDER_PROFILE", "PLATFORM_OIDC_ROLE_CLAIM"], "required": [], "services": ["platform-server"] },
@@ -637,7 +669,7 @@
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Changes the audit entry shape; the chain must still verify and old entries must still read." },
               "value": { "score": 5, "why": "Allows a record to be corrected or removed without breaking the ledger, and stops health detail reaching audit readers." },
-              "tags": ["privacy", "backend"],
+              "tags": ["backend", "beta", "privacy"],
               "acceptance": ["Audit and event payloads carry identifiers, hashes and codes, not free text", "Redacting a free-text entry leaves the audit chain verifying", "An auditor reading the feeds sees no content from a restricted workspace", "A posted event payload with disallowed fields is refused"],
               "onboarding": "none"
             },
@@ -648,7 +680,7 @@
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Disposal is destructive and subject to legal hold; periods are institutional and legal decisions." },
               "value": { "score": 4, "why": "Real data cannot be loaded responsibly while most record classes have no retention rule." },
-              "tags": ["privacy", "backend"],
+              "tags": ["backend", "beta", "privacy"],
               "questions": [{ "id": "retention-approver", "ask": "Who approves the retention schedule, and is there a state schedule to follow?", "why": "The periods are an institutional and legal decision, not a technical one.", "default": "The registrar approves it; the proposed periods in the 3.5.1 review are used until then and the report keeps saying the schedule is not approved.", "blocking": false }],
               "env": { "keys": ["PLATFORM_RETENTION_SCHEDULE_FILE"], "required": [], "services": ["platform-server"] },
               "acceptance": ["Every stored record class has a retention rule or an explicit keep rule", "The report computes every rule, and a legal hold suspends disposal", "Disposal runs only from an approved list and writes an audit event", "Setup records the schedule file location and says who approves a change"],
@@ -661,7 +693,7 @@
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "The designated fields are an institutional decision published in the annual notice." },
               "value": { "score": 3, "why": "Directory disclosure is the one disclosure FERPA allows without consent, and only under a published designation." },
-              "tags": ["privacy"],
+              "tags": ["beta", "privacy"],
               "questions": [{ "id": "directory-fields", "ask": "Which fields does the college designate as directory information?", "why": "Only designated fields may be shown without consent.", "default": "Name, enrollment status and program only; everything else needs consent.", "blocking": false }],
               "acceptance": ["The directory returns only designated fields", "A student who has opted out is omitted, and the opt-out takes effect on the next read", "A test with canary values shows no other field leaves the directory unit"],
               "onboarding": "config"
@@ -685,7 +717,7 @@
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Student text leaving the platform; the legal basis is a school-official arrangement or a business associate agreement." },
               "value": { "score": 5, "why": "The named privacy risk in the alignment plan is not proven for free text." },
-              "tags": ["privacy", "airouter"],
+              "tags": ["airouter", "beta", "privacy"],
               "questions": [{ "id": "provider-agreements", "ask": "Does each model provider have a signed school-official arrangement, and a business associate agreement where HIPAA applies?", "why": "Without one, student text must not be sent to that provider.", "default": "No provider receives student free text until setup records an agreement reference for it.", "blocking": false }],
               "acceptance": ["Free text from a student or a staff member is sent only when the student has consented and the provider has a recorded agreement", "Canary names and diagnoses typed into free text do not reach an outbound request", "Setup records an agreement reference per provider and says when it must be reviewed"],
               "onboarding": "config"
@@ -696,7 +728,7 @@
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Clearing too eagerly loses unsaved work." },
               "value": { "score": 3, "why": "On a shared computer the next person can read the previous student's data." },
-              "tags": ["privacy", "frontend"],
+              "tags": ["beta", "frontend", "privacy"],
               "acceptance": ["Every registered key has a sensitivity class, and a test fails for a key without one", "Protected keys are cleared at sign-out and after the idle period", "The file ingestion store applies its retention without a click"],
               "onboarding": "none"
             },
@@ -707,7 +739,7 @@
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Changes start-up behaviour in production." },
               "value": { "score": 4, "why": "An unsigned audit log and non-expiring sessions are not acceptable with real student data." },
-              "tags": ["privacy", "backend"],
+              "tags": ["backend", "beta", "privacy"],
               "env": { "keys": ["PLATFORM_AUDIT_HMAC_KEY", "PLATFORM_SESSION_IDLE_MINUTES"], "required": [], "services": ["platform-server"] },
               "acceptance": ["The server refuses to start in production without the audit signing key", "A session idle for the configured time is ended", "No token is printed outside local mode", "Setup records the idle timeout and the audit key reference with a rotation note"],
               "onboarding": "config"
@@ -762,8 +794,9 @@
               "scope": { "crossModuleReason": "Contracts live in catalog; storage and routes live in platform-server." },
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "Money and inventory: idempotency and refunds must be exact." },
-              "value": { "score": 4, "why": "Turns the continuing-ed seam into a revenue workflow." },
+              "value": { "score": 1, "why": "Turns the continuing-ed seam into a revenue workflow. Frozen until after the GA beta." },
               "externalDeps": ["Payment processor"],
+              "tags": ["post-beta"],
               "questions": [{ "id": "payment-provider", "ask": "Which payment processor and refund policy apply?", "why": "Determines the adapter and refund rules.", "default": "Use a stub processor; record real integration as a follow-up.", "blocking": false }],
               "acceptance": ["Two concurrent registrations cannot oversell a seat", "A repeated request with the same idempotency key has no second effect", "A refund reverses exactly the original charge"],
               "onboarding": "config"
@@ -796,8 +829,9 @@
               "scope": { "crossModuleReason": "Connectors are defined by food-plans schemas and run in the ingestion manager." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Provider formats drift; keep schema validation strict." },
-              "value": { "score": 3, "why": "Replaces fixtures with a real feed for one campus service." },
+              "value": { "score": 1, "why": "Replaces fixtures with a real feed for one campus service. Frozen until after the GA beta." },
               "externalDeps": ["Dining provider export or API"],
+              "tags": ["post-beta"],
               "questions": [{ "id": "dining-provider", "ask": "Which dining provider and delivery format (file drop or API)?", "why": "Selects the connector.", "blocking": true }],
               "acceptance": ["A provider file validates against the import schema", "Errors report structure only, never student data", "Archive and retention rules apply"],
               "onboarding": "data"
@@ -879,9 +913,9 @@
               "scope": { "extra": ["services/cpsat-solver/**"], "crossModuleReason": "The service is the other side of the adapter's transport and lives outside the Node packages.", "onboardingReason": "Setup and onboarding coverage for the solver service is step 4.4.8." },
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "Solve time and memory at institution scale are unproven; the 4.4.3 host re-checks every returned assignment, so a wrong answer is refused, not trusted." },
-              "value": { "score": 4, "why": "Replaces the reference solver with a global optimizer; until then the CP-SAT path is verified only against a stand-in." },
+              "value": { "score": 1, "why": "Replaces the reference solver with a global optimizer; until then the CP-SAT path is verified only against a stand-in. Frozen until after the GA beta." },
               "externalDeps": ["OR-Tools CP-SAT runtime", "Python 3.11 or later"],
-              "tags": ["scheduling"],
+              "tags": ["post-beta", "scheduling"],
               "acceptance": ["The service passes the engine contract suite through the adapter", "On benchmark data the objective equals or beats the heuristic", "A solve over its time budget returns the best incumbent with its status, or a structured infeasibility result", "The same snapshot, seed and budget return the same schedule", "The service requires a bearer token and holds no student-level data"],
               "onboarding": "config"
             },
@@ -891,7 +925,8 @@
               "scope": { "crossModuleReason": "Setup owns configuration and the optimizer names the settings it reads, and the onboarding plan names every setting setup records (G-031)." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Records a secret reference, never the value." },
-              "value": { "score": 3, "why": "The solver cannot be turned on in an installation without a documented, checked setting." },
+              "value": { "score": 1, "why": "The solver cannot be turned on in an installation without a documented, checked setting. Frozen until after the GA beta." },
+              "tags": ["post-beta"],
               "acceptance": ["Setup lists the solver URL and the solver token reference and records the reference, never the value", "A connection check reports reachable, unauthorised or unreachable", "The rotation procedure for the token is stated", "The optimizer reads the same setting names that setup records", "The onboarding plan lists the solver URL and the token reference as a setup item, with the rotation note"],
               "onboarding": "config"
             },
@@ -900,8 +935,8 @@
               "status": "roadmap", "kind": "build", "modules": ["schedule-optimizer"], "dependsOn": ["4.4.6"],
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "A weight that is too high hides real improvements; the report must show moves with and without the term." },
-              "value": { "score": 4, "why": "Without it, a schedule the registrar can adopt is indistinguishable from a rearrangement of the whole term." },
-              "tags": ["scheduling"],
+              "value": { "score": 1, "why": "Without it, a schedule the registrar can adopt is indistinguishable from a rearrangement of the whole term. Frozen until after the GA beta." },
+              "tags": ["post-beta", "scheduling"],
               "questions": [{ "id": "move-cost-weights", "ask": "Should moving a section's room, time and instructor count as separate costs, and at what relative weights?", "why": "Sets how strongly the optimizer prefers the existing plan.", "default": "Time 3, instructor 2, room 1.", "blocking": false }],
               "acceptance": ["Input may carry a prior assignment per section; the engine contract and both adapters accept it", "A change-cost weight of zero reproduces today's results exactly", "Sections can be pinned and are never moved; a pin that violates a hard constraint is reported, not dropped", "The shadow report lists the sections moved with and without the term", "On the synthetic Fall 2027 data the access scenario moves far fewer sections than the 4.4.6 baseline at no loss of demand served"],
               "onboarding": "none"
@@ -912,8 +947,8 @@
               "scope": { "crossModuleReason": "The screen lives in pilot-scheduler and reads the optimizer's shadow report, and the registrar extract is a new onboarding entity (G-031)." },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Needs a real registrar extract and a storage decision; the extract must carry no student-level data (G-006)." },
-              "value": { "score": 4, "why": "The only step that tests the optimizer against what the registrar actually ran." },
-              "tags": ["scheduling"],
+              "value": { "score": 1, "why": "The only step that tests the optimizer against what the registrar actually ran. Frozen until after the GA beta." },
+              "tags": ["post-beta", "scheduling"],
               "questions": [{ "id": "registrar-extract", "ask": "Which term and extract format will the registrar supply?", "why": "Needs real data and a registrar partner.", "blocking": true }, { "id": "draft-storage", "ask": "Where are drafts, the decision log and the forecast registry stored?", "why": "Sets the persistence adapter and the storage registry entries.", "blocking": true }],
               "acceptance": ["A registrar extract maps to the optimizer input; rows that cannot be mapped are listed, not dropped", "The Scheduler screen shows the shadow report, the comparison and the hand-off control, with the same gates as the module", "Drafts, the decision log and the forecast registry survive a restart", "The report states that outcomes are compared with the registrar's actual term, with the figures used", "The registrar extract is an onboarding entity with a template, a key and a wave, and the onboarding plan lists it", "Any storage key or setting is declared in the storage registry and the setup orchestrator (G-015, G-031)"],
               "onboarding": "data"
@@ -959,7 +994,7 @@
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Credentials are involved; a test must prove no value is stored and that rotation is recorded." },
               "value": { "score": 4, "why": "Without it the SIS connector can only be configured by editing .env.local." },
-              "tags": ["privacy"],
+              "tags": ["beta", "privacy"],
               "tasks": ["Write an Ed-Fi setup adapter beside the feedback and PMO Agent adapters with detect, getPrompts, buildConfig, install and validate", "Require vault:// references for the key and secret and reject anything that looks like a raw value", "Validate the base URL (https, or loopback for a test server) and the read-only access the connector needs", "Record the rotation procedure from EDFI_SETUP and lastRotatedAt when a reference changes", "Register the adapter and add tests"],
               "env": { "keys": ["EDFI_BASE_URL", "EDFI_CLIENT_ID", "EDFI_CLIENT_SECRET"], "services": ["setup-orchestrator"] },
               "acceptance": ["A setup run can configure the Ed-Fi connection with references only", "A raw key or secret in an answer is rejected and never appears in the run state or its audit events", "Replacing a credential reference records a rotation with a date", "Each key in the step's env list maps to an adapter prompt"],
@@ -972,7 +1007,7 @@
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Publishing writes student records; a wave published out of order or twice would corrupt the system of record." },
               "value": { "score": 4, "why": "Closes the gap between a SIS pull and records the platform can use." },
-              "tags": ["privacy"],
+              "tags": ["beta", "privacy"],
               "tasks": ["Add a server entry that runs a sync with credentials read from the references and returns the reports only", "Publish accepted rows through the import store in wave order, one wave at a time, with step-up approval as for other imports", "Persist the change-version cursor and refuse a publish whose cursor is stale", "Add an ingestion console view for the mapping report, rejected counts and archive entries"],
               "acceptance": ["A sync publishes terms, students, sections and enrollments in wave order and nothing twice", "The response and the console show counts, row numbers, columns and codes, never record contents", "A failed or aborted sync publishes nothing from the failed wave onward"],
               "onboarding": "none"
@@ -984,7 +1019,7 @@
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "The first run will find existing gaps; each is fixed or listed as a named exception with a reason, never silently skipped." },
               "value": { "score": 4, "why": "Turns G-031 from a convention into a failing test." },
-              "tags": ["onboarding"],
+              "tags": ["beta", "onboarding"],
               "acceptance": ["Every setup setting and secret reference appears as an onboarding plan item", "Every entity and feed the import API accepts has an onboarding entity or feed with a template, a key and a wave", "Adding a setting or an entity without updating the onboarding plan makes the test fail, and a test shows it", "Any exception is named in the test with a reason", "Nothing in the plan changes for an installation that uses none of the new settings"],
               "onboarding": "none"
             }
@@ -1000,8 +1035,8 @@
               "status": "roadmap", "modules": ["student-health"], "dependsOn": ["1.5.3", "3.5.1"],
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Protected health information." },
-              "value": { "score": 3, "why": "Closes the only domain with no pilot." },
-              "tags": ["privacy"],
+              "value": { "score": 1, "why": "Closes the only domain with no pilot. Frozen until after the GA beta." },
+              "tags": ["post-beta", "privacy"],
               "acceptance": ["Each student-health work unit has a handler and tests", "No record content is returned without consent", "A pilot link exists in the module catalog"],
               "onboarding": "none"
             },
@@ -1011,8 +1046,260 @@
               "scope": { "crossModuleReason": "Same handler pattern and one design wave; split if the diff grows beyond review size." },
               "effort": { "size": "L" },
               "risk": { "level": "low", "notes": "Follows the established handler pattern." },
-              "value": { "score": 3, "why": "Raises coverage across three domains the services pilot already shows." },
+              "value": { "score": 1, "why": "Raises coverage across three domains the services pilot already shows. Frozen until after the GA beta." },
+              "tags": ["post-beta"],
               "acceptance": ["Each module's read units have handlers and tests", "Module designs list no remaining gap that these handlers close"],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "4.7",
+          "title": "Close recorded module gaps",
+          "summary": "Each gap recorded in a module design record is a roadmap item here (or is removed with a decision). Steps group the gaps that one piece of work closes.",
+          "steps": [
+            {
+              "id": "4.7.1", "title": "Agent read tools for the domain modules", "summary": "Give each module's agent the read tools its design card says are missing. Closes 18 recorded module gaps.",
+              "status": "roadmap", "kind": "build", "modules": ["agent-runtime"],
+              "effort": { "size": "L" },
+              "risk": { "level": "low", "notes": "Tools only read; each respects the module's privacy tier and the caller's role." },
+              "value": { "score": 1, "why": "Agents can answer from the same facts the pilots show, without a human re-keying them. Frozen until after the GA beta." },
+              "tags": ["module-gaps", "post-beta"],
+              "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
+              "tasks": ["Close or restate: registration: The agent has no new read tools for seat pressure or holds.", "Close or restate: academics: The agent has no new read tools for degree progress.", "Close or restate: catalog: The agent has no new read tools for the catalog.", "Close or restate: schedule-optimizer: The agent has no new read tools for scenarios.", "Close or restate: records: The agent has no new read tools for records.", "Close or restate: finances: The agent has no new read tools for the account.", "Close or restate: student-aid: The agent has no new read tools for aid.", "Close or restate: aid-eligibility: The agent has no new read tools for eligibility.", "Close or restate: support: The agent has no new read tools for cases.", "Close or restate: student-health: The agent has no new read tools for health.", "Close or restate: student-id: The agent has no new read tools for credentials.", "Close or restate: people: The agent has no new read tools for people.", "Close or restate: dorms: The agent has no new read tools for housing.", "Close or restate: food-plans: The agent has no new read tools for dining.", "Close or restate: parking: The agent has no new read tools for parking.", "Close or restate: safety: The agent has no new read tools for safety.", "Close or restate: campus-life: The agent has no new read tools for campus life.", "Close or restate: reports: The operations-agent is declared; it has not run a report, and no agent has a read tool for the library yet."],
+              "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.7.2", "title": "Platform policy engine expresses thresholds and several approvers", "summary": "The platform policy engine names one approver and cannot express a number; thresholds are applied in the pilots and agents. Make the platform the single decision point for them. Closes 13 recorded module gaps.",
+              "status": "roadmap", "kind": "build", "modules": ["policy-engine", "platform-server"],
+              "scope": { "crossModuleReason": "The decision point lives in policy-engine and is served by platform-server; the policies are contracts under src/contracts.", "contracts": ["src/contracts/front-door-policies.js", "src/contracts/academic-policies.js", "src/contracts/money-policies.js", "src/contracts/services-policies.js", "src/contracts/campus-policies.js", "src/contracts/reports-policies.js"] },
+              "effort": { "size": "XL" },
+              "risk": { "level": "high", "notes": "Approval rules decide who may act; a wrong threshold grants or withholds authority (G-004)." },
+              "value": { "score": 4, "why": "Brings approval rules back to one decision point instead of three copies in pilot, agent and platform." },
+              "tags": ["beta", "module-gaps"],
+              "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
+              "tasks": ["Close or restate: recruiting: The platform policy still asks for approval on every campaign. The per-kind limit applies in the pilot and the agent, not yet in the platform policy engine.", "Close or restate: programs: The dean’s escalation point is applied in the pilot and the agent; the platform policy engine always names the committee.", "Close or restate: catalog: The publication gate is applied in the pilot; the platform policy engine names one approver and cannot express the thresholds.", "Close or restate: schedule-optimizer: The gate and the handoff approver are applied in the pilot; the platform policy engine names one approver and cannot express the thresholds.", "Close or restate: finances: The plan terms are applied in the pilot; the platform policy engine names one approver and cannot express them.", "Close or restate: aid-eligibility: The impact gate is applied in the pilot; the platform policy engine names one approver and cannot express it.", "Close or restate: support: The wait rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express a threshold.", "Close or restate: student-id: The issue rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express it.", "Close or restate: dorms: The accessible reserve is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.", "Close or restate: food-plans: The pace tolerance is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.", "Close or restate: parking: The crowded threshold is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.", "Close or restate: safety: The escalation window is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.", "Close or restate: reports: The platform policy engine names one approver, so author-cannot-approve is enforced in the library and the pilot, not in the platform."],
+              "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.7.3", "title": "Platform handlers for self-service changes the cards promise", "summary": "Add-drop, record requests, payments, documents, service requests, messages, lost-card suspension, reservations, feedback and RSVPs are self-service on the cards with no platform handler that records them. Closes 10 recorded module gaps. The beta subset of these executors is planned in workstream 7 (7.3.3 to 7.3.6).",
+              "status": "roadmap", "kind": "build", "modules": ["student-registration", "student-records", "finance-operations", "student-aid", "student-support", "student-health", "student-id", "dorms", "food-plans", "campus-life"],
+              "scope": { "crossModuleReason": "Each domain package owns its handler (G-005); run as one branch per package.", "extra": ["scripts/serve-platform.mjs"] },
+              "effort": { "size": "XL" },
+              "risk": { "level": "high", "notes": "These change records or move money; each runs only as the executor of an approved proposal and is audited (G-003)." },
+              "value": { "score": 1, "why": "Turns the cards' self-service promises into handlers the platform actually runs. Frozen until after the GA beta." },
+              "tags": ["module-gaps", "post-beta"],
+              "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
+              "tasks": ["Close or restate: registration: Add, drop and waitlist are read-only handlers and self-service on the card; the platform has no handler that changes a schedule.", "Close or restate: records: Record requests and disclosures are self-service on the card; the platform has no handler that records them.", "Close or restate: finances: Payments are self-service on the card; the platform has no handler that moves money or records a payment.", "Close or restate: student-aid: Document upload and loan decisions are self-service on the card; the platform has no handler that records them.", "Close or restate: support: Service requests, appointments and case messages are self-service with no handler that records them.", "Close or restate: student-health: Appointment requests and secure messages are self-service with no handler that records them.", "Close or restate: student-id: Lost-card suspension is self-service with no handler that records it.", "Close or restate: dorms: The RA message and the laundry reservation are self-service with no handler that records them.", "Close or restate: food-plans: The feedback unit is self-service with no handler that records it.", "Close or restate: campus-life: RSVPs are self-service with no handler that records them."],
+              "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.7.4", "title": "Align pilot roles with platform roles", "summary": "Several pilot roles stand for a platform role of the same or a different name, and decisions made in the platform API are not in the pilot inbox. Decide the mapping once, in one place. Closes 9 recorded module gaps.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-kernel", "platform-server"],
+              "scope": { "crossModuleReason": "The pilot role names live in pilot-kernel and the platform roles in platform-server; the mapping must change on both sides together." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A wrong mapping shows a person decisions they may not make, or hides ones they must." },
+              "value": { "score": 3, "why": "Removes nine one-off role explanations and the \"decided in the API, not the inbox\" gap." },
+              "tags": ["beta", "module-gaps"],
+              "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
+              "tasks": ["Close or restate: aid-eligibility: The pilot role aid-reviewer stands for the platform role financial_aid_reviewer; exception review is on the card but not in the pilot.", "Close or restate: support: The pilot role support-coach stands for the platform role of the same name; referral decisions are in the platform API, not in the pilot inbox.", "Close or restate: student-id: The pilot role id-office stands for the platform role of the same name; replacement and access-fix decisions are in the platform API, not in the pilot inbox.", "Close or restate: people: The pilot role access-admin stands for the platform role institution-admin; the pilot role admin is already claimed by operations.", "Close or restate: dorms: The pilot role housing-coordinator stands for the platform role of the same name; service and visitor decisions are in the platform API, not in the pilot inbox.", "Close or restate: food-plans: The pilot role dining-manager stands for the platform role of the same name; plan decisions are in the platform API, not in the pilot inbox.", "Close or restate: parking: The pilot role parking-manager stands for the platform role of the same name; permit and citation decisions are in the platform API, not in the pilot inbox.", "Close or restate: safety: The pilot role safety-responder stands for the platform role of the same name; triage decisions are in the platform API, not in the pilot inbox.", "Close or restate: campus-life: The pilot roles events-moderator and student-affairs stand for the platform roles of the same names; club and message decisions are in the platform API, not in the pilot inbox."],
+              "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.7.5", "title": "Pilot screens for features that exist only on the cards", "summary": "Program reviews, appointments and learning support, catalog source review, record correction, aid appeals, dietary accommodation review and executive report subscriptions are designed but have no pilot screen. Closes 7 recorded module gaps.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-programs", "pilot-student", "pilot-catalog", "pilot-registrar", "pilot-aid", "pilot-executive", "root-app"],
+              "scope": { "crossModuleReason": "Each screen belongs to a different pilot package; the dietary review is a studio in the root app." },
+              "effort": { "size": "XL" },
+              "risk": { "level": "low", "notes": "Screens only; they call handlers that already exist or are planned." },
+              "value": { "score": 1, "why": "Lets the people the cards name actually do the work the cards describe. Frozen until after the GA beta." },
+              "tags": ["module-gaps", "post-beta"],
+              "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
+              "tasks": ["Close or restate: programs: Program reviews are designed on the card but not yet in the pilot.", "Close or restate: academics: Appointments and learning support are self-service on the card and have no pilot screen.", "Close or restate: catalog: Source review is on the card but not in the pilot.", "Close or restate: records: Record correction is on the card but not in a pilot.", "Close or restate: student-aid: Aid appeals are on the card but not in a pilot; pilot-aid is the applicant-stage package.", "Close or restate: food-plans: Dietary accommodation review is a proposal with no studio view.", "Close or restate: reports: Executives can subscribe in the platform and by intent, but the pilot has no executive screen for it."],
+              "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.7.6", "title": "Connect outbound delivery and campus data feeds", "summary": "Approved messages and report deliveries send nothing because outbound delivery through the GW MCP is not connected; card-reader, gate or sensor, calendar and MarketCircle feeds are not connected. Closes 6 recorded module gaps. The beta subset (notifications and the outbox) is planned in workstream 7 (7.3.2 and 7.3.7).",
+              "status": "roadmap", "kind": "build", "modules": ["food-plans", "parking", "campus-life", "reports", "recruiting", "setup-orchestrator", "customer-onboarding"],
+              "scope": { "crossModuleReason": "Each feed belongs to its domain package; endpoints and credentials are recorded by setup (G-031).", "onboardingReason": "Feeds and delivery need endpoints and credentials recorded by setup." },
+              "effort": { "size": "XL" },
+              "risk": { "level": "high", "notes": "Sends messages and takes in external data; each connection needs consent, a failure mode that sends nothing, and a rotation guide." },
+              "value": { "score": 1, "why": "Moves the modules from modeled data to real data and real delivery. Frozen until after the GA beta." },
+              "tags": ["module-gaps", "post-beta"],
+              "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
+              "tasks": ["Close or restate: recruiting: The MarketCircle contract exists but audience approval is not connected to it.", "Close or restate: food-plans: Balances are modeled; no card-reader or point-of-sale feed is connected.", "Close or restate: parking: Lot counts are modeled; no sensor or gate feed is connected.", "Close or restate: campus-life: Approval records the decision; nothing is actually sent to a channel, because outbound delivery goes through the GW MCP and no channel is connected.", "Close or restate: campus-life: Events and clubs are modeled; no calendar or student-organization system is connected.", "Close or restate: reports: Delivery is a queued intent; nothing is sent, because outbound delivery goes through the GW MCP and it is not connected."],
+              "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
+              "onboarding": "config"
+            },
+            {
+              "id": "4.7.7", "title": "Prerequisites, transfer credit and degree-load rules in the data", "summary": "Prerequisites, transfer credit, waivers, a change of major, differing credit loads and dropped or re-credited requirements are not modeled, so overrides and projections lean on stated reasons and one flat rule. Closes 7 recorded module gaps.",
+              "status": "roadmap", "kind": "build", "modules": ["catalog", "student-academics", "student-registration", "programs"],
+              "scope": { "crossModuleReason": "The rules live in the catalog and are read by registration, academics and programs." },
+              "effort": { "size": "XL" },
+              "risk": { "level": "medium", "notes": "Degree progress feeds advising and aid; a wrong rule misstates a student's progress." },
+              "value": { "score": 4, "why": "Replaces guessing with modeled rules where students make real decisions." },
+              "tags": ["beta", "module-gaps"],
+              "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
+              "tasks": ["Close or restate: registration: Prerequisites are not modeled in the data, so an override is judged on the reason given.", "Close or restate: academics: Prerequisites are not modeled; a course-fit answer says so rather than guessing.", "Close or restate: academics: The projection uses one flat rule (120 credits, 15 a term); majors with different loads are not modeled.", "Close or restate: academics: Transfer credit, waivers and a change of major are not in the projection.", "Close or restate: catalog: The prerequisite explorer is missing.", "Close or restate: programs: Impact ignores transfer credit, waivers and students who may change major.", "Close or restate: programs: Only requirement additions are modeled; dropped courses and re-credited requirements are not."],
+              "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.7.8", "title": "Transcript export and verification API", "summary": "Transcript export and the verification API are not designed. Closes 2 recorded module gaps. Needed for GA rather than the beta.",
+              "status": "roadmap", "kind": "build", "modules": ["student-records", "student-academics"],
+              "scope": { "crossModuleReason": "Export is a records function; the academics card links to it." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "A transcript leaves the institution; export needs consent, signing and an audit event." },
+              "value": { "score": 1, "why": "Needed to send an official transcript to a receiving institution or employer. Frozen until after the GA beta." },
+              "tags": ["module-gaps", "post-beta"],
+              "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
+              "tasks": ["Close or restate: academics: Transcript export is not designed.", "Close or restate: records: Transcript export and the verification API are not designed."],
+              "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.7.9", "title": "Confirm whether two recorded gaps are already closed", "summary": "Check \"Certificate records are not on the proposal state machine\" (conferral now needs an approved proposal) and \"FERPA and HIPAA rules are not yet policy data\" against what is built, then close or restate them. Closes 2 recorded module gaps.",
+              "status": "roadmap", "kind": "decision", "modules": ["student-records", "compliance"],
+              "scope": { "crossModuleReason": "The two gaps belong to different modules." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "A stale gap hides finished work or hides a real shortfall." },
+              "value": { "score": 2, "why": "Keeps the recorded gaps honest." },
+              "tags": ["beta", "module-gaps"],
+              "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
+              "tasks": ["Close or restate: records: Certificate records are not on the proposal state machine.", "Close or restate: compliance: FERPA and HIPAA rules are not yet policy data."],
+              "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.7.10", "title": "Move remaining rule constants into policy data", "summary": "Admissions decision criteria (the minimum GPA), the SAP thresholds and unseeded SAP policies, the separation-of-duties matrix and the screening terms live in pilot code or fixed lists, not in policy data. Closes 5 recorded module gaps.",
+              "status": "roadmap", "kind": "build", "modules": ["admissions", "aid-eligibility", "people", "campus-life"],
+              "scope": { "crossModuleReason": "The policy contracts are shared; each rule is owned by a different module.", "contracts": ["src/contracts/front-door-policies.js", "src/contracts/academic-policies.js", "src/contracts/money-policies.js", "src/contracts/services-policies.js", "src/contracts/campus-policies.js", "src/contracts/reports-policies.js"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Policy is data (G-004); moving a rule must not change who is approved." },
+              "value": { "score": 4, "why": "Lets an institution set its own rules without a code change." },
+              "tags": ["beta", "module-gaps"],
+              "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
+              "tasks": ["Close or restate: admissions: Decision criteria (the minimum GPA) live in pilot code, not in policy data.", "Close or restate: aid-eligibility: The thresholds are illustrative; the institution’s SAP policy governs real decisions.", "Close or restate: aid-eligibility: SAP shared policies can be produced from the rule, but the platform does not seed them.", "Close or restate: people: Only three separation pairs are protected by default; the institution’s own duty matrix is not modeled.", "Close or restate: campus-life: The screening terms are a short fixed list; the institution’s own conduct standard is not modeled."],
+              "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.7.11", "title": "Reports: platform-held library, scheduler host and AI designer", "summary": "The saved library does not survive a server restart, there is no scheduler host so nothing wakes on its own, schedules are not tested across daylight-saving changes, and no route lets the model gateway design a report. Closes 4 recorded module gaps.",
+              "status": "roadmap", "kind": "build", "modules": ["reports", "platform-server", "model-gateway"],
+              "scope": { "crossModuleReason": "The library is stored by platform-server, the schedule is run by the server, the designer calls the model gateway." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Stored definitions and scheduled runs reach other people; a skipped or repeated hour must not double-send or drop a report." },
+              "value": { "score": 3, "why": "Makes reports durable, scheduled and designable." },
+              "tags": ["beta", "module-gaps"],
+              "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
+              "tasks": ["Close or restate: reports: The saved library is a snapshot held by the pilot and the service; the platform does not store it, so definitions do not survive a restart of the server.", "Close or restate: reports: There is no scheduler host: the pilot advances a simulated clock and the runner is called by hand, so nothing wakes on its own.", "Close or restate: reports: Schedules run in the stated time zone with basic daylight-saving handling; a skipped or repeated hour is not tested against a calendar.", "Close or restate: reports: The AI designer is not connected yet: the model gateway can send a report question to a keyed model, but no route does that, so the pilot still drafts from a rules reader; the model hint (fast, balanced or careful) only reaches AIRouter, and a direct connection ignores it."],
+              "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.7.12", "title": "Reports: metric governance and privacy", "summary": "The metric list is fixed in code with no way to propose one, a change condition only compares with the last run, hiding one small cell does not stop a total being subtracted, and the definition fingerprint is not a cryptographic seal. Closes 4 recorded module gaps.",
+              "status": "roadmap", "kind": "build", "modules": ["reports"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Small-cell and subtraction attacks can reveal a person; a weak seal lets a definition change unseen." },
+              "value": { "score": 3, "why": "Closes the ways an aggregate report can disclose a person." },
+              "tags": ["beta", "module-gaps"],
+              "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
+              "tasks": ["Close or restate: reports: The fingerprint of a definition is a fast hash for spotting change, not a cryptographic seal.", "Close or restate: reports: The metric list is fixed in code; a new metric needs a governed entry, and there is no screen to propose one.", "Close or restate: reports: A change condition compares with the last run only, not with a named baseline or a season.", "Close or restate: reports: Small-group hiding covers each cell alone; hiding a second cell so a total cannot be subtracted is not done."],
+              "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.7.13", "title": "Separate read from propose in workspace scopes", "summary": "Workspace scopes grant read and propose together, so students cannot reach the staff directory and no one can view a report without being able to propose one. Closes 2 recorded module gaps.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"],
+              "scope": { "crossModuleReason": "The scopes are defined in the work-unit registry contract and enforced by platform-server.", "contracts": ["src/contracts/gw-mcp-work-units.js", "src/contracts/gw-mcp-work-units.test.js"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Scopes decide access to every unit; splitting them must not widen anyone's access." },
+              "value": { "score": 4, "why": "Allows read-only access to directories and reports." },
+              "tags": ["beta", "module-gaps"],
+              "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
+              "tasks": ["Close or restate: reports: Workspace scopes grant read and propose together; there is no scope that lets someone view a report without being able to propose one.", "Close or restate: people: The staff directory is not reachable by students, because workspace scopes grant read and propose together."],
+              "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.7.14", "title": "Front door: planning depth", "summary": "Canvas and credential-evaluation hand-offs, yield by territory, multi-term scenarios and observed yield by cohort are not designed or fed back. Closes 4 recorded module gaps.",
+              "status": "roadmap", "kind": "build", "modules": ["admissions", "recruiting", "enrollment"],
+              "scope": { "crossModuleReason": "The three front-door modules share the funnel and the yield data." },
+              "effort": { "size": "L" },
+              "risk": { "level": "low", "notes": "Planning aids; they propose and never decide." },
+              "value": { "score": 1, "why": "Gives enrollment planning real yield data over more than one term. Frozen until after the GA beta." },
+              "tags": ["module-gaps", "post-beta"],
+              "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
+              "tasks": ["Close or restate: admissions: Canvas and credential-evaluation hand-offs are not designed.", "Close or restate: recruiting: Yield by territory needs applications joined to prospects; the funnel does not show it yet.", "Close or restate: enrollment: Multi-term scenarios are not designed.", "Close or restate: enrollment: Scenario assumptions are estimates; observed yield by cohort is not yet fed back."],
+              "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.7.15", "title": "Finance and aid: reconciliation, disbursement dates and SAP completeness", "summary": "No reconciliation view or finance projection for the twin; plan requests are decided in the platform but terms sit in the pilot; disbursement dates and multi-year planning are missing; the maximum-timeframe counters and scholarship renewal terms are not wired to SAP. Closes 7 recorded module gaps.",
+              "status": "roadmap", "kind": "build", "modules": ["finance-operations", "student-aid", "aid-eligibility"],
+              "scope": { "crossModuleReason": "Aid and finance share the account and the SAP result." },
+              "effort": { "size": "XL" },
+              "risk": { "level": "high", "notes": "Money and aid eligibility; a wrong figure misstates what a student owes or receives." },
+              "value": { "score": 4, "why": "Makes the money answers say when, not only whether." },
+              "tags": ["beta", "module-gaps"],
+              "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
+              "tasks": ["Close or restate: finances: Plans requested by students are decided through the platform; the pilot holds the terms, not the decision.", "Close or restate: finances: No reconciliation view.", "Close or restate: finances: The finance projection for the twin is open.", "Close or restate: student-aid: Disbursement dates are not in the data; the answer says whether an award is paid, ready, delayed or waiting, not when.", "Close or restate: student-aid: Multi-year planning is not designed.", "Close or restate: aid-eligibility: The service evaluates GPA and pace from transcripts; the maximum timeframe and degree-audit counters are in the SAP engine but not wired to it.", "Close or restate: aid-eligibility: Renewal uses the same thresholds for every award; scholarship-specific renewal terms are not modeled."],
+              "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.7.16", "title": "Student services: routing, card lifecycle and access reviews", "summary": "Support cases are not routed to the owning module and have no per-case consent record; card production and credential timestamps are missing; role grants are not written back to the platform and reviews are opened by hand. Closes 6 recorded module gaps.",
+              "status": "roadmap", "kind": "build", "modules": ["student-support", "student-id", "people"],
+              "scope": { "crossModuleReason": "Routing hands cases to other modules by event; role grants live in people." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Cases carry personal detail and role grants decide access; hand-offs must pass only what the receiver may see." },
+              "value": { "score": 1, "why": "Closes the loop from a request to the module that owns it. Frozen until after the GA beta." },
+              "tags": ["module-gaps", "post-beta"],
+              "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
+              "tasks": ["Close or restate: support: Routing a request to the module that owns it is not designed; the service lists cases but does not hand them on.", "Close or restate: support: The platform holds a support-referral consent scope but no per-case consent record; the caseload counts cases that need a consent check.", "Close or restate: student-id: Card production (printing, pickup, activation) is not designed.", "Close or restate: student-id: Credentials carry no timestamps, so photo and sync wait times cannot be measured.", "Close or restate: people: Role grants and access reviews are decided in the pilot inbox, but the pilot does not write them back to the platform’s role tables.", "Close or restate: people: Reviews are opened by hand; no schedule or expiry is modeled."],
+              "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.7.17", "title": "Campus: designs still missing", "summary": "Roommate matching, maintenance status after a decision, allergen data on menus, gate permit validation, fines and payment, disclosure beyond the responder, reporter-linked incident status, building-tied emergency guidance and review of reported messages and events are not designed. Closes 9 recorded module gaps.",
+              "status": "roadmap", "kind": "build", "modules": ["dorms", "food-plans", "parking", "safety", "campus-life"],
+              "scope": { "crossModuleReason": "Each is a separate campus module." },
+              "effort": { "size": "XL" },
+              "risk": { "level": "medium", "notes": "Safety and discipline content; some of these need a named approver before they exist." },
+              "value": { "score": 1, "why": "Finishes the campus cards so they match what students and staff expect. Frozen until after the GA beta." },
+              "tags": ["module-gaps", "post-beta"],
+              "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
+              "tasks": ["Close or restate: dorms: Roommate matching is not designed; the match studio shows what exists, not a rule.", "Close or restate: dorms: Maintenance has no crew, no schedule and no status after the decision.", "Close or restate: food-plans: Menus carry no allergen data, so the menu cannot be filtered by an accommodation.", "Close or restate: parking: Permit validation at the gate is not designed.", "Close or restate: parking: Fines and payment are not designed; the citation proposal decides a waiver only.", "Close or restate: safety: Disclosure beyond the responder needs a named approver and is not designed.", "Close or restate: safety: Reports are not linked to the reporter, so incident-status cannot tell a student what became of their own report.", "Close or restate: safety: Emergency guidance is fixed text, not tied to a building or a campus alert feed.", "Close or restate: campus-life: Moderation is in the inbox only for announcements; reported messages and events have no review path."],
+              "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.7.18", "title": "Schedule optimizer: hard constraints beyond double-booking and capacity", "summary": "Hard violations are room and instructor double-booking and over-capacity only. Closes 1 recorded module gap.",
+              "status": "roadmap", "kind": "build", "modules": ["schedule-optimizer"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "A schedule that passes the check but breaks a real rule would be shown as valid." },
+              "value": { "score": 1, "why": "Makes a schedule reported valid actually valid. Frozen until after the GA beta." },
+              "tags": ["module-gaps", "post-beta"],
+              "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
+              "tasks": ["Close or restate: schedule-optimizer: Hard violations are room and instructor double-booking and over-capacity only."],
+              "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.7.19", "title": "Operations dashboard and compliance role shell", "summary": "There is no KPI and exception dashboard for operations and no role shell for compliance. Closes 2 recorded module gaps.",
+              "status": "roadmap", "kind": "build", "modules": ["business-operations", "compliance"],
+              "scope": { "crossModuleReason": "Two separate modules, one dashboard pattern." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Read-only views." },
+              "value": { "score": 1, "why": "Gives the two outline modules a screen. Frozen until after the GA beta." },
+              "tags": ["module-gaps", "post-beta"],
+              "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
+              "tasks": ["Close or restate: operations: No KPI and exception dashboard.", "Close or restate: compliance: No role shell."],
+              "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
               "onboarding": "none"
             }
           ]
@@ -1048,18 +1335,19 @@
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "The kernel is shared by every pilot; the adapter must be opt-in and not change defaults." },
               "value": { "score": 5, "why": "First pilots running on real server data instead of seeds." },
-              "tags": ["ui", "backend"],
+              "tags": ["backend", "beta", "ui"],
               "env": { "keys": ["VITE_PLATFORM_API_URL", "VITE_PLATFORM_DEV_TOKEN"], "services": ["platform-server"] },
               "acceptance": ["With no platform URL both pilots behave exactly as today", "With the URL set both read through the API and propose through the desk", "Boundary tests still pass: roles never import each other"],
               "onboarding": "config"
             },
             {
-              "id": "5.2.2", "title": "Remaining pilots on the platform API", "summary": "Roll the adapter across the other role and domain pilots.",
-              "status": "roadmap", "modules": ["pilot-registrar", "pilot-policy", "pilot-auditor", "pilot-operations", "pilot-executive", "pilot-applicant", "pilot-admissions", "pilot-aid"], "dependsOn": ["5.2.1"],
+              "id": "5.2.2", "title": "Remaining pilots on the platform API", "summary": "Roll the adapter across the other role and domain pilots. The registrar screen moved to step 7.6.1 so the three beta roles ship together.",
+              "status": "roadmap", "modules": ["pilot-policy", "pilot-auditor", "pilot-operations", "pilot-executive", "pilot-applicant", "pilot-admissions", "pilot-aid"], "dependsOn": ["5.2.1"],
               "scope": { "crossModuleReason": "One mechanical change per pilot using the 5.2.1 adapter; split by role if the review grows." },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Mechanical but wide." },
-              "value": { "score": 4, "why": "Every role sees the same facts as the server." },
+              "value": { "score": 1, "why": "Every role sees the same facts as the server. Frozen until after the GA beta." },
+              "tags": ["post-beta"],
               "acceptance": ["Each listed pilot works with and without a platform URL", "Boundary tests pass"],
               "onboarding": "none"
             },
@@ -1069,7 +1357,8 @@
               "scope": { "docs": ["docs/AI-NATIVE-ALIGNMENT-PLAN.md"] },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "No code." },
-              "value": { "score": 2, "why": "Removes ambiguity about which pilot is current." },
+              "value": { "score": 1, "why": "Removes ambiguity about which pilot is current. Frozen until after the GA beta." },
+              "tags": ["post-beta"],
               "questions": [{ "id": "retire-bar", "ask": "What parity with pilot-suite is required before pilot-ui is archived?", "why": "pilot-ui is frozen until then.", "blocking": true }],
               "acceptance": ["The parity bar and date are recorded in the alignment plan"],
               "onboarding": "none"
@@ -1119,6 +1408,7 @@
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Tags are additive; release branches already limit scope to versions and the integrity lock." },
               "value": { "score": 3, "why": "Gives each module a real, linkable version in git." },
+              "tags": ["beta"],
               "acceptance": ["pmo release <package> bumps the version and tags the commit on a release branch", "The module detail view shows the latest tag and commits since", "check refuses a release branch that changes more than versions and the integrity lock"],
               "onboarding": "none"
             },
@@ -1127,7 +1417,8 @@
               "status": "roadmap", "modules": ["pmo"], "dependsOn": ["6.1.6"],
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Writes to the repo from a browser needs a local helper and explicit confirmation." },
-              "value": { "score": 2, "why": "Convenience; the JSON can be edited directly today." },
+              "value": { "score": 1, "why": "Convenience; the JSON can be edited directly today. Frozen until after the GA beta." },
+              "tags": ["post-beta"],
               "acceptance": ["An edit produces a diff on a plan/<slug> branch", "Validation errors block saving", "No write happens without confirmation"],
               "onboarding": "none"
             },
@@ -1220,7 +1511,7 @@
             },
             {
               "id": "6.1.16", "title": "Module gaps point at plan steps", "summary": "Each gap in a module design record becomes a planned gap (names a roadmap step), an out-of-scope gap (reason and owner) or is refused. The validator fails on an unplanned gap, and on a planned gap whose step is complete, so the list cannot go stale.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete", "kind": "build", "modules": ["pmo"],
               "scope": { "contracts": ["src/contracts/module-designs.js", "src/contracts/module-designs.test.js"], "extra": ["scripts/validate-module-designs.mjs"] },
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Changes the shape of the gaps field that module design records and anything reading them depend on; existing gaps need a one-time classification." },
@@ -1229,6 +1520,9 @@
               "questions": [{ "id": "gap-existing", "ask": "Who classifies the existing gaps as planned or out of scope, and which steps do the planned ones point at?", "why": "A gap with no step has to be added as a plan step or declared out of scope; that is a product call.", "blocking": false, "default": "Classify each existing gap as planned when a roadmap step covers it, otherwise out of scope with owner 'product owner'; list the reclassifications in the pull request." }],
               "tasks": ["Define the gap shape in src/contracts/module-designs.js: { text, step } for planned, { text, outOfScope: { reason, owner } } for out of scope", "Extend scripts/validate-module-designs.mjs: refuse a gap with neither, refuse a planned gap whose step does not exist or is complete, and print the open gaps per module", "Classify the existing gaps and keep the module-design tests green", "Show open gaps per module in pmo brief for the steps that name that module"],
               "acceptance": ["Every gap in a module design record names a roadmap step or states why it is out of scope and who owns that decision", "npm run validate:module-designs fails on a gap with neither, on a planned gap whose step does not exist, and on one whose step is complete", "The open gaps for each module are listed by the validator", "Existing gaps are classified and the module-design tests pass"],
+              "evidence": ["src/contracts/module-designs.js", "src/contracts/module-designs.test.js", "scripts/validate-module-designs.mjs", "packages/pmo/src/briefing.js", "packages/pmo/src/briefing.test.js", "packages/pmo/src/cli.js"],
+              "completedAt": "2026-10-23",
+              "notes": "All recorded gaps are now planned or decided: 128 point at an open roadmap step (the module-gap epic 4.7, plus 4.2.3, 4.4.7, 4.6.1 and 7.2.1) and 3 are out of scope with a stated reason (a clinical record and an emergency system by design; package status frozen until after the GA beta). One gap was removed as resolved (the people profile now has a handler). Five gaps whose steps were completed (3.2.7 to 3.2.11) were reworded: their handlers exist, and what is missing is data. The validator refuses a gap with neither a step nor a real reason, refuses the old placeholder reason, and fails once a planned gap's step is complete. card.gaps stays the list of sentences (the design panel reads it); card.gapRecords holds the structure.",
               "onboarding": "none"
             },
             {
@@ -1286,7 +1580,8 @@
               "scope": { "crossModuleReason": "The pilot shell and the root demo are separate surfaces that must both load the installer; the change in each is a few lines." },
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "pilot-ui is frozen without a step that names it; tokens in a page are visible to everyone who can open it, so they only allow filing a note." },
-              "value": { "score": 4, "why": "Puts the capture where reviewers already are." },
+              "value": { "score": 1, "why": "Puts the capture where reviewers already are. Frozen until after the GA beta." },
+              "tags": ["post-beta"],
               "questions": [{ "id": "feedback-surfaces", "ask": "Which surfaces show the Feedback button?", "why": "Sets which pages load the installer.", "default": "Pilot and demo only; production waits for 6.2.6.", "blocking": false }],
               "acceptance": ["The Feedback button and Alt+Shift+F open the overlay on a pilot page and the demo", "Elements marked data-private are never read", "No token appears in a committed file"],
               "onboarding": "none"
@@ -1297,7 +1592,8 @@
               "scope": { "crossModuleReason": "The handler lives in feedback and is mounted and authenticated by the platform server." },
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "Production screens can show student records and Jira is an external service; consent and retention must be agreed first." },
-              "value": { "score": 4, "why": "Shared tokens are not acceptable for production reviewers." },
+              "value": { "score": 1, "why": "Shared tokens are not acceptable for production reviewers. Frozen until after the GA beta." },
+              "tags": ["post-beta"],
               "questions": [{ "id": "prod-text", "ask": "May production notes include any landmark text, or only the circled area and element names?", "why": "Sets captureText for production.", "default": "Element names and the circled area only; no text.", "blocking": false }],
               "acceptance": ["A signed-in person files a note without a shared token", "The reporter in Jira is the signed-in person's id", "Each note produces an audit event", "FERPA and retention review is recorded"],
               "onboarding": "none"
@@ -1307,7 +1603,8 @@
               "status": "roadmap", "modules": ["feedback"], "dependsOn": ["6.2.4"],
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "An image is the most likely place for student data to leak; redaction must be proven on pages with private regions." },
-              "value": { "score": 3, "why": "Faster triage; the area and landmarks already identify most screens." },
+              "value": { "score": 1, "why": "Faster triage; the area and landmarks already identify most screens. Frozen until after the GA beta." },
+              "tags": ["post-beta"],
               "acceptance": ["The issue has a screenshot attachment of the area", "Regions marked data-private are blurred in the file", "A page with no marked regions asks the reviewer before attaching"],
               "onboarding": "none"
             },
@@ -1317,7 +1614,8 @@
               "scope": { "crossModuleReason": "The PMO owns the plan status and the feedback package owns the Jira client both jobs use." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Writes to Jira from CI needs a scoped service account and must never create approvals." },
-              "value": { "score": 3, "why": "Reviewers see their note answered without anyone updating Jira by hand." },
+              "value": { "score": 1, "why": "Reviewers see their note answered without anyone updating Jira by hand. Frozen until after the GA beta." },
+              "tags": ["post-beta"],
               "acceptance": ["Merging a step moves its HED story and linked HEDFB issue to Done", "The comment links the pull request", "The CI account cannot approve an issue"],
               "onboarding": "none"
             },
@@ -1359,6 +1657,438 @@
               "tags": ["jira", "setup"],
               "tasks": ["Define the HEDFB initial status, statuses and transitions in the feedback adapter", "Add a prompt asking the Jira admin to confirm the workflow was built to match, and make validate fail until it is", "Report the workflow and the confirmation in the install resources", "Test that the adapter's workflow equals the one in packages/pmo/data/jira.json", "Add a short Jira feedback workflow section to AGENTS.md that points at the adapter and jira.json"],
               "acceptance": ["Setup lists every HEDFB transition and says new issues start in New", "The feedback connection is not configured until the admin confirms the workflow", "A test fails if the adapter and jira.json disagree", "No secret value is stored"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "title": "GA beta: the core product",
+      "summary": "Everything a design-partner college needs to sign in, load its own data, make decisions that take effect, and run the platform with confidence. Demo and pilot work is frozen until the beta ships: steps and modules carry a beta or post-beta tag, and post-beta steps rank last.",
+      "epics": [
+        {
+          "id": "7.1",
+          "title": "Beta definition and readiness",
+          "summary": "What the GA beta is, how we know it is ready, and what is deliberately out. Beta = a design-partner release to 1 to 3 colleges, covering the academic and money core (registration, catalog, academics, records, finances, student aid, aid eligibility) plus people, identity, compliance and reports, with student, advisor and registrar screens on the platform API. Exit criteria: (B1) a college signs in with its own identity provider and development tokens are off; (B2) its real data loads, reconciles and stays in sync with its SIS; (B3) every beta answer comes from that data, never the demonstration dataset; (B4) approved proposals take effect, audited, through an outbox; (B5) data is on Postgres, backed up, restorable, and the audit ledger is signed and verifiable; (B6) the FERPA controls, a security review and an accessibility check are done; (B7) it deploys from an image, with logs, metrics, upgrades and a runbook; (B8) the three screens work end to end on the real API; (B9) a load test and an end-to-end suite run in CI. Everything else (campus services, recruiting, certificates, the advanced scheduler, health, support, other pilots, the demo) is frozen until the beta ships.",
+          "steps": [
+            {
+              "id": "7.1.1", "title": "Agree the GA beta scope, exit criteria and what is out", "summary": "Confirm the beta scope and exit criteria in the 7.1 epic summary, and that every module and open step carries a beta or post-beta tag. The tags drive ranking: post-beta work is frozen until the beta ships.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "A wrong scope decision moves months of work." },
+              "value": { "score": 5, "why": "Everything else in the workstream follows from this decision." },
+              "tags": ["beta"],
+              "questions": [{ "id": "beta-scope-confirm", "ask": "Is the scope in the epic summary the scope you want for the first design partners?", "why": "It decides what is built and what is frozen.", "blocking": false, "default": "Yes: the academic and money core, with people, identity, compliance and reports, and three role screens." }],
+              "acceptance": ["The product owner confirms the beta scope, the exit criteria and the post-beta list", "Every module and every open step is tagged beta or post-beta", "Post-beta steps rank below beta steps in pmo next"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.1.2", "title": "PMO shows beta scope and beta readiness", "summary": "Show the beta and post-beta tags on modules, capabilities and steps, and a Beta page that reports progress against the nine exit criteria by epic. Capabilities inherit their module's tag.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.1.1"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Read-only views over data that already exists." },
+              "value": { "score": 3, "why": "One place to see how close the beta is and what is frozen." },
+              "tags": ["beta"],
+              "tasks": ["Add a phase to each capability from its module's tag in the catalog build", "Add the Beta view and filters", "Tests beside the code"],
+              "acceptance": ["The module and capability lists can be filtered by beta scope", "A Beta page shows complete and open steps for each exit criterion", "Tests cover the tag inheritance and the readiness totals"],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "7.2",
+          "title": "Real data plane",
+          "summary": "The college's own data, loaded, reconciled and the only thing the beta answers from.",
+          "steps": [
+            {
+              "id": "7.2.1", "title": "Decide the entities the beta needs beyond the ten, and who supplies each", "summary": "The import templates carry ten entities (terms, programs, courses, sections, staff, students, enrollments, aid awards, grades, charges). Decide which more the beta needs (holds, advising relationships, role assignments, payments and refunds, transcript requests, release consents, degree requirements and prerequisites) and which system supplies each.",
+              "status": "roadmap", "kind": "decision", "modules": ["customer-onboarding"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "A missing entity surfaces late as an empty answer on a real college's data." },
+              "value": { "score": 5, "why": "The data plane is the largest gap between the control plane and a college using it." },
+              "tags": ["beta"],
+              "questions": [{ "id": "entities-list", "ask": "Which entities does the beta add to the ten?", "why": "Each one needs a template, a loader and a reader.", "blocking": false, "default": "Holds, advising relationships, role assignments, payments and refunds, transcript requests and release consents; degree requirements and prerequisites through step 4.7.7." }],
+              "acceptance": ["Each beta read and propose unit names the entities it needs", "Each entity names its source system and who owns correcting it", "The list is recorded as import templates in the onboarding plan"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.2.2", "title": "Import and publish the remaining beta entities", "summary": "Add the agreed entities to the import templates, the staged-validated-published flow and the readers that need them, with references checked against what is already published.",
+              "status": "roadmap", "kind": "build", "modules": ["customer-onboarding", "platform-server", "people", "student-records", "finance-operations", "student-registration"], "dependsOn": ["7.2.1"],
+              "scope": { "crossModuleReason": "Entities belong to different modules but share one import flow, so templates, loader and readers change together.", "onboardingReason": "Entity templates are the onboarding data flow itself; setup has nothing new to record." },
+              "effort": { "size": "XL" },
+              "risk": { "level": "medium", "notes": "Loads personal and financial records; each entity needs consent, reference and rejected-row handling like the existing ten." },
+              "value": { "score": 5, "why": "Without them records, finance and people answers have nothing real to read." },
+              "tags": ["beta"],
+              "tasks": ["Templates and references in customer-onboarding", "Staging and publish in platform-server", "Readers in the owning package, run as one branch per package"],
+              "acceptance": ["Each agreed entity has a template, staging, validation, publish and a reference check", "Rejected rows are reported by number, column and code, never by content", "Each entity is covered by tests against seeded data and by the onboarding plan"],
+              "onboarding": "data"
+            },
+            {
+              "id": "7.2.3", "title": "Published-data readers for academics, people, compliance and reports", "summary": "Registration, catalog, records, finance, aid and eligibility already read what a college publishes. Do the same for academics, people, compliance and reports, so every beta read answers from the college's data.",
+              "status": "roadmap", "kind": "build", "modules": ["student-academics", "people", "compliance", "reports"], "dependsOn": ["7.2.2"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "The readers are in four packages and wired together in the server script." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Reads feed policy decisions; an answer from stale or demonstration data is wrong in a way no one sees." },
+              "value": { "score": 5, "why": "Completes the real-data reads for every beta module." },
+              "tags": ["beta"],
+              "acceptance": ["Each of the four modules builds its read handlers from published data and says 'not loaded' when there is none", "Handlers are rebuilt when the published data changes", "Each reader has tests against published seeded data"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.2.4", "title": "Reconciliation and data-quality report for a loaded college", "summary": "A report per entity: rows received, staged, rejected by cause, published, orphaned references, duplicates and how fresh the data is, readable by the data steward and the product owner.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "customer-onboarding"], "dependsOn": ["7.2.2"],
+              "scope": { "crossModuleReason": "The report is served by platform-server and the onboarding plan's reconcile step calls it." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Counts only; no personal data in the report." },
+              "value": { "score": 4, "why": "A college must be able to trust and verify what was loaded before relying on any answer." },
+              "tags": ["beta"],
+              "acceptance": ["The report shows each count and the oldest publish time per entity", "An orphaned reference or a duplicate key is listed by id, not content", "The onboarding plan's reconcile step uses it"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.2.5", "title": "A beta server never answers from the demonstration dataset", "summary": "Today a module with nothing published falls back to demonstration data. Make the demonstration dataset an explicit mode (off by default and refused in production); in the beta a module with no published data says it is not loaded.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.2.3"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Answering a real college from fabricated data is a data-integrity and privacy failure." },
+              "value": { "score": 5, "why": "Prevents the worst class of beta incident: demonstration facts shown as a college's own." },
+              "tags": ["beta"],
+              "acceptance": ["With demonstration mode off, no read unit returns demonstration data", "Demonstration mode is refused when NODE_ENV is production or a database is set", "An unloaded module answers 'not loaded' and the work-unit report says which"],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "7.3",
+          "title": "Decisions that take effect",
+          "summary": "Approved proposals change something the college relies on: a recorded decision and an audited outbox delivered to the owning office or SIS, with status.",
+          "steps": [
+            {
+              "id": "7.3.1", "title": "Decide how an approved proposal takes effect in the beta", "summary": "Replacing the college's system of record is out of reach for the beta, so decide what 'executes' means: a recorded, audited decision plus an outbox that delivers an action package to the owning office or the SIS, with status. Write-back to the SIS is decided separately for GA.",
+              "status": "roadmap", "kind": "decision", "modules": ["platform-server"],
+              "effort": { "size": "S" },
+              "risk": { "level": "high", "notes": "This is the product's central promise ('AI proposes, a person approves, the system executes'); the wrong answer either overpromises or leaves approvals inert." },
+              "value": { "score": 5, "why": "Without it approvals end in a record nobody acts on." },
+              "tags": ["beta"],
+              "questions": [{ "id": "execution-model", "ask": "What does approval do in the beta?", "why": "It sets what the executors and the outbox must build.", "blocking": false, "default": "A recorded, audited decision and an outbox delivering an action package to the owning office or SIS queue; no write-back before GA." }],
+              "acceptance": ["The decision is recorded for each of the 31 beta propose units: outbox only, or later write-back", "The wording shown to approvers matches what actually happens"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.3.2", "title": "Outbox: an approved proposal becomes an audited action package", "summary": "When a proposal is approved the owning service records the decision and creates an action package (what, for whom by id, who approved, under which policy version) that is delivered to the configured destination, acknowledged, retried and reported when it fails.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "proposals", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["7.3.1", "7.2.5"],
+              "scope": { "crossModuleReason": "The outbox sits between the proposal service and the platform server, and setup records the destination (G-031)." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "A lost or duplicated package means a decision that was approved but never acted on, or acted on twice." },
+              "value": { "score": 5, "why": "Makes approval mean something to the college." },
+              "tags": ["beta"],
+              "tasks": ["Idempotent package creation tied to the approval event", "Delivery with retry, acknowledgement and failure state", "Setup entry for the destination and its credential"],
+              "acceptance": ["An approved proposal always produces exactly one package, even across a restart or a retry", "A package shows delivered, acknowledged or failed, and a failure raises an alert", "The package carries ids and the fields the destination needs, never restricted data", "Setup records the destination and how its credential is rotated"],
+              "onboarding": "config"
+            },
+            {
+              "id": "7.3.3", "title": "Executors for registration, academics and catalog proposals", "summary": "For the beta propose units of these modules (10 propose units), the owning service applies the approved decision to its record and hands the action package to the outbox. Each refuses a proposal that was not approved and a second execution of the same one.",
+              "status": "roadmap", "kind": "build", "modules": ["student-registration", "student-academics", "catalog", "platform-server"], "dependsOn": ["7.3.2"],
+              "scope": { "crossModuleReason": "Each package owns its own executors (G-005); run as one branch per package, with the platform server wiring them." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Executors change records or money; each is the only code allowed to, and must be idempotent and audited (G-003)." },
+              "value": { "score": 5, "why": "Turns approved proposals into recorded decisions on the owning module's data." },
+              "tags": ["beta"],
+              "acceptance": ["Every beta propose unit of these modules has an executor with tests", "An unapproved, expired or already-executed proposal is refused", "Each execution writes an audit event with the policy version and approvers", "Only the owning module's executor changes its records (no cross-module writes)"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.3.4", "title": "Executors for records and student ID proposals", "summary": "For the beta propose units of these modules (7 propose units), the owning service applies the approved decision to its record and hands the action package to the outbox. Each refuses a proposal that was not approved and a second execution of the same one.",
+              "status": "roadmap", "kind": "build", "modules": ["student-records", "student-id", "platform-server"], "dependsOn": ["7.3.2"],
+              "scope": { "crossModuleReason": "Each package owns its own executors (G-005); run as one branch per package, with the platform server wiring them." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Executors change records or money; each is the only code allowed to, and must be idempotent and audited (G-003)." },
+              "value": { "score": 5, "why": "Turns approved proposals into recorded decisions on the owning module's data." },
+              "tags": ["beta"],
+              "acceptance": ["Every beta propose unit of these modules has an executor with tests", "An unapproved, expired or already-executed proposal is refused", "Each execution writes an audit event with the policy version and approvers", "Only the owning module's executor changes its records (no cross-module writes)"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.3.5", "title": "Executors for finance, aid and eligibility proposals", "summary": "For the beta propose units of these modules (7 propose units), the owning service applies the approved decision to its record and hands the action package to the outbox. Each refuses a proposal that was not approved and a second execution of the same one.",
+              "status": "roadmap", "kind": "build", "modules": ["finance-operations", "student-aid", "aid-eligibility", "platform-server"], "dependsOn": ["7.3.2"],
+              "scope": { "crossModuleReason": "Each package owns its own executors (G-005); run as one branch per package, with the platform server wiring them." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Executors change records or money; each is the only code allowed to, and must be idempotent and audited (G-003)." },
+              "value": { "score": 5, "why": "Turns approved proposals into recorded decisions on the owning module's data." },
+              "tags": ["beta"],
+              "acceptance": ["Every beta propose unit of these modules has an executor with tests", "An unapproved, expired or already-executed proposal is refused", "Each execution writes an audit event with the policy version and approvers", "Only the owning module's executor changes its records (no cross-module writes)"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.3.6", "title": "Executors for people, compliance and reports proposals", "summary": "For the beta propose units of these modules (7 propose units), the owning service applies the approved decision to its record and hands the action package to the outbox. Each refuses a proposal that was not approved and a second execution of the same one.",
+              "status": "roadmap", "kind": "build", "modules": ["people", "compliance", "reports", "platform-server"], "dependsOn": ["7.3.2"],
+              "scope": { "crossModuleReason": "Each package owns its own executors (G-005); run as one branch per package, with the platform server wiring them." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Executors change records or money; each is the only code allowed to, and must be idempotent and audited (G-003)." },
+              "value": { "score": 5, "why": "Turns approved proposals into recorded decisions on the owning module's data." },
+              "tags": ["beta"],
+              "acceptance": ["Every beta propose unit of these modules has an executor with tests", "An unapproved, expired or already-executed proposal is refused", "Each execution writes an audit event with the policy version and approvers", "Only the owning module's executor changes its records (no cross-module writes)"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.3.7", "title": "Tell people when a decision is made or fails", "summary": "Deliver approval requests and outcomes by email and SMS through the GW MCP, honouring consent, quiet hours and the channel the person chose, and tell the owner when an outbox package fails.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["7.3.2"],
+              "scope": { "crossModuleReason": "Delivery is a platform-server capability configured through setup (G-031)." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Messages reach real people; a wrong recipient or a repeated send is visible and hard to take back." },
+              "value": { "score": 4, "why": "Approvers and owners find out without watching a screen." },
+              "tags": ["beta"],
+              "acceptance": ["An approver is told of a request and an outcome by their chosen channel", "No message is sent without consent, and none outside quiet hours", "Setup records the delivery provider and how its credential is rotated"],
+              "onboarding": "config"
+            }
+          ]
+        },
+        {
+          "id": "7.4",
+          "title": "Trust: security and access",
+          "summary": "Security review, authorization tests, independent testing and accessibility, on top of the identity and compliance steps already planned.",
+          "steps": [
+            {
+              "id": "7.4.1", "title": "Decide the tenancy model: one deployment per college", "summary": "Decide whether a deployment serves one college or many. One per college keeps data isolation simple for the beta; multi-tenant is a GA question.",
+              "status": "roadmap", "kind": "decision", "modules": ["platform-server"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "medium", "notes": "Retrofitting tenant isolation later touches every store and route." },
+              "value": { "score": 4, "why": "Settles isolation, backup and upgrade design before they are built." },
+              "tags": ["beta"],
+              "questions": [{ "id": "tenancy", "ask": "One deployment per college or many colleges in one?", "why": "It sets isolation, backup and upgrade design.", "blocking": false, "default": "One deployment per college for the beta; multi-tenant is decided for GA." }],
+              "acceptance": ["The decision is recorded with its consequences for storage, identity and upgrades", "Nothing in the beta assumes more than one college per deployment, and the code says so where it matters"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.4.2", "title": "Security review and fixes of the platform API", "summary": "Threat-model the API and fix what it finds: authorization on every route (cross-subject, role, step-up), injection and parsing limits, headers and cookies, dependency and secret scans, rate limits and error leakage.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.2.5"],
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "The platform holds student records and money; a missed authorization check is a breach." },
+              "value": { "score": 5, "why": "A beta college's data is only as safe as the weakest route." },
+              "tags": ["beta"],
+              "acceptance": ["A written threat model lists each trust boundary and how it is defended", "Every finding rated high or critical is fixed with a test that fails without the fix", "Dependency, secret and licence scans run and are clean or explained"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.4.3", "title": "Authorization test matrix generated from the work-unit registry", "summary": "Generate tests for every work unit across every role and subject case (own, other student, proxy, assigned staff, unassigned staff, unauthenticated), and run them in CI so a new unit cannot ship without them.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.4.2"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Hand-written role tests miss the case nobody thought of." },
+              "value": { "score": 5, "why": "Makes 'who can see what' provable and keeps it provable." },
+              "tags": ["beta"],
+              "acceptance": ["Every unit in the registry is exercised for each case with the expected 200, 401, 403 or 404", "Adding a unit without an expectation fails the test", "The matrix runs in the platform suite"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.4.4", "title": "Independent penetration test and fix window", "summary": "Have the platform and the three beta screens tested by someone outside the team, and fix what is found before the first design partner starts.",
+              "status": "roadmap", "kind": "external", "modules": ["platform-server"], "dependsOn": ["7.4.2", "7.4.3"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Findings land late and can move the beta date." },
+              "value": { "score": 4, "why": "An outside view finds what the team cannot." },
+              "tags": ["beta"],
+              "acceptance": ["A report with findings by severity", "No finding rated high or critical remains open", "The fixes carry tests"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.4.5", "title": "Accessibility audit and fixes for the three beta screens", "summary": "Audit the student, advisor and registrar screens against WCAG 2.1 AA (keyboard, focus, contrast, labels, errors, motion, zoom) and fix what fails.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-student", "pilot-advisor", "pilot-registrar", "shared-ui"], "dependsOn": ["7.6.1"],
+              "scope": { "crossModuleReason": "The screens are three pilot packages plus the shared UI they use." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A college may not deploy screens that fail accessibility rules." },
+              "value": { "score": 4, "why": "Required by most colleges' procurement." },
+              "tags": ["beta"],
+              "acceptance": ["No WCAG 2.1 AA failure remains on the three screens' main journeys", "Automated checks run in CI and a manual keyboard and screen-reader pass is recorded"],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "7.5",
+          "title": "Run it in production",
+          "summary": "Deploy, back up, observe, upgrade, load-test and operate the platform.",
+          "steps": [
+            {
+              "id": "7.5.1", "title": "Package and deploy: container image and a documented install", "summary": "Build a container image of the platform server (non-root, health checks, configuration from the environment and a secret store, TLS in front), with an example compose file and an install section in the administrator guide.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["7.4.1"],
+              "scope": { "extra": ["Dockerfile", ".dockerignore", "deploy/**"], "crossModuleReason": "The image is of the platform server and its settings are recorded by setup (G-031)." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "A deployment that silently runs with the wrong settings is a security and data risk." },
+              "value": { "score": 5, "why": "A college cannot run the beta without a repeatable way to install it." },
+              "tags": ["beta"],
+              "acceptance": ["The image builds in CI and starts with only environment configuration", "It refuses to start with the development settings in production", "Setup lists each setting and says how each credential is rotated"],
+              "onboarding": "config"
+            },
+            {
+              "id": "7.5.2", "title": "Backups, restore and a disaster-recovery drill", "summary": "Back up Postgres and the audit ledger on a schedule, restore into a clean environment, and prove the audit chain still verifies afterwards. Record the recovery time and data-loss window.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.2.6"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "An untested backup is not a backup." },
+              "value": { "score": 5, "why": "A college will not trust records to a system it cannot restore." },
+              "tags": ["beta"],
+              "acceptance": ["A scheduled backup and a restore script exist", "A drill restores a loaded database and the audit chain verifies", "The achieved recovery time and data-loss window are recorded"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.5.3", "title": "Observability: logs without personal data, metrics, readiness and alerts", "summary": "Structured logs with request ids and no personal data or secrets, metrics, liveness and readiness checks, and alerts when the audit chain breaks, the store fails or the outbox backs up.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.5.1"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Logs are a common place for personal data to leak." },
+              "value": { "score": 4, "why": "Operators can see problems before colleges report them." },
+              "tags": ["beta"],
+              "acceptance": ["Logs carry ids and codes, never names, free text or credentials, checked by a test", "Metrics and readiness are exposed", "Each alert condition is exercised in a test"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.5.4", "title": "CI for the beta: real Postgres, scans, SBOM and release artifacts", "summary": "Run the build and tests on a real Postgres service in CI, add security and licence scans and an SBOM, publish versioned release artifacts and release notes.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.5.1"],
+              "scope": { "extra": [".github/workflows/**"], "crossModuleReason": "CI configuration sits outside the packages and belongs to the PMO guard." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "A release process with gaps ships unreviewed changes." },
+              "value": { "score": 4, "why": "Every beta release is built, tested and traceable the same way." },
+              "tags": ["beta"],
+              "acceptance": ["CI runs the whole suite, including the real-Postgres tests, on every pull request", "Scans and an SBOM are produced for each release", "A tagged release publishes the image and notes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.5.5", "title": "Upgrade path: tested migrations and rollback", "summary": "Test each release's migrations forward from the previous release on a loaded database, with a rollback, so a design partner can upgrade without data loss.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.5.2"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "A bad migration on real records is the hardest failure to recover from." },
+              "value": { "score": 4, "why": "Weekly beta releases need safe upgrades." },
+              "tags": ["beta"],
+              "acceptance": ["A test upgrades a loaded database from the last release and the data and audit chain are intact", "A rollback is documented and exercised"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.5.6", "title": "Performance and load: a realistic college and a budget", "summary": "Build a dataset of a realistic college (20,000 students) and set response-time budgets. Load-test and remove the slow paths found (published-data readers rebuilt on every publish, file-store locks, large lists).",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.2.3", "3.2.6"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Slow paths appear only at real size." },
+              "value": { "score": 4, "why": "Shows the beta holds at a college's real scale." },
+              "tags": ["beta"],
+              "acceptance": ["Budgets for the main reads and writes are recorded and met at 20,000 students", "The load test runs in CI against a real Postgres", "Each slow path found is fixed or recorded with a plan"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.5.7", "title": "Runbook, support tiers and service levels for the beta", "summary": "Write the runbook for incidents (store failure, audit break, outbox backlog, identity outage), define who is on call and the service levels offered to design partners.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"], "dependsOn": ["7.5.3"],
+              "scope": { "docs": ["docs/beta/**"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Without it the first incident is improvised in front of a customer." },
+              "value": { "score": 4, "why": "Design partners need to know what support to expect." },
+              "tags": ["beta"],
+              "questions": [{ "id": "support-levels", "ask": "What support do design partners get?", "why": "It sets staffing and what is promised.", "blocking": false, "default": "Business hours with a four-hour first response for outages and next business day otherwise." }],
+              "acceptance": ["The runbook covers each alert from the observability step", "Support tiers, hours and response targets are agreed and published to partners"],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "7.6",
+          "title": "Beta experience on the real API",
+          "summary": "The student, advisor and registrar screens working end to end on the platform API.",
+          "steps": [
+            {
+              "id": "7.6.1", "title": "Registrar pilot on the platform API", "summary": "Move the registrar screen to the platform API with sign-in, roles, step-up and the proposals it needs, split from 5.2.2 so the three beta roles ship together.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-registrar", "pilot-kernel"], "dependsOn": ["5.2.1"],
+              "scope": { "crossModuleReason": "The registrar screen and the shared kernel adapter change together." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "The registrar approves changes to records; the screen must show exactly what the API allows." },
+              "value": { "score": 5, "why": "One of the three screens the beta ships." },
+              "tags": ["beta"],
+              "acceptance": ["The registrar screen reads and proposes only through the platform API", "Sign-in, role and step-up behave as in the student and advisor screens", "The screen has tests against the real server"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.6.2", "title": "End-to-end tests of the three journeys on the real server and Postgres", "summary": "Drive the student, advisor and registrar journeys in a browser against the real server and a real Postgres loaded with a seeded college, and run them in CI.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "pilot-kernel"], "dependsOn": ["7.6.1", "7.3.3", "7.5.4"],
+              "scope": { "crossModuleReason": "The tests drive the pilots against the platform server." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Unit tests pass while a real journey is broken." },
+              "value": { "score": 5, "why": "The only proof that the beta works as a user sees it." },
+              "tags": ["beta"],
+              "acceptance": ["Each of the three journeys runs end to end, including a proposal approved and executed", "The suite runs in CI on a real Postgres", "A failure shows which journey and step"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.6.3", "title": "Honest states for real data", "summary": "Show not loaded, no result, partial data, expired session and step-up prompts clearly on the three screens, so a college never mistakes missing data for a wrong answer.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-kernel", "pilot-student", "pilot-advisor", "pilot-registrar"], "dependsOn": ["7.2.5"],
+              "scope": { "crossModuleReason": "The states are shared by three screens and the kernel they use." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "A blank screen reads as 'you have no holds' when it means 'holds are not loaded'." },
+              "value": { "score": 4, "why": "Real data is incomplete in ways demonstration data never is." },
+              "tags": ["beta"],
+              "acceptance": ["Each read unit's 'not loaded' and 'no result' answers have distinct wording", "An expired session and a step-up prompt are handled without losing the user's place", "Tests cover each state"],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "7.7",
+          "title": "Design-partner beta",
+          "summary": "Run the onboarding playbook, document it, and decide when the first college can start.",
+          "steps": [
+            {
+              "id": "7.7.1", "title": "Dry run of the onboarding playbook on a staging deployment", "summary": "Run the whole onboarding plan on a staging deployment with a synthetic college extract, timing each step against the plan's estimates, and fix what is wrong or missing.",
+              "status": "roadmap", "kind": "build", "modules": ["customer-onboarding", "platform-server"], "dependsOn": ["7.5.1", "7.2.2", "4.5.6"],
+              "scope": { "crossModuleReason": "The playbook is in the onboarding package and runs against the platform server." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "The playbook has never been run end to end by someone who did not write it." },
+              "value": { "score": 5, "why": "The first design partner should not be the first to try the playbook." },
+              "tags": ["beta"],
+              "acceptance": ["Every onboarding step is run and timed", "Estimates in the plan are corrected to what was measured", "Each gap found is fixed or recorded as a step"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.7.2", "title": "Beta documentation", "summary": "Write the administrator guide, data-load guide, role guides (student, advisor, registrar, data steward, auditor) and the API reference for the beta modules.",
+              "status": "roadmap", "kind": "build", "modules": ["customer-onboarding"], "dependsOn": ["7.5.1"],
+              "scope": { "docs": ["docs/beta/**"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Documents that drift from the product mislead customers." },
+              "value": { "score": 4, "why": "A design partner cannot adopt what is not explained." },
+              "tags": ["beta"],
+              "acceptance": ["Each guide exists and was followed by someone new to it", "The API reference is generated from the work-unit registry so it cannot drift"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.7.3", "title": "Beta readiness review: go or no-go for the first design partner", "summary": "Run each exit criterion (B1 to B9), list what is not met, and decide whether the first design partner can start.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"], "dependsOn": ["7.1.2", "7.4.4", "7.4.5", "7.6.2", "7.5.7", "7.7.1", "7.7.2", "7.5.2", "7.5.5", "7.5.6", "7.3.7", "7.3.5", "7.3.4", "7.3.6", "7.2.4"],
+              "effort": { "size": "S" },
+              "risk": { "level": "high", "notes": "Starting before the criteria hold puts a real college's data at risk." },
+              "value": { "score": 5, "why": "The gate between building the beta and running it with a customer." },
+              "tags": ["beta"],
+              "questions": [{ "id": "go-no-go", "ask": "Is the beta ready for a design partner?", "why": "It starts the first real use.", "blocking": false, "default": "Go only when every exit criterion has evidence; otherwise name the exception and its owner." }],
+              "acceptance": ["Each exit criterion has evidence or an accepted exception", "The decision and the exceptions are recorded in the plan"],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "7.8",
+          "title": "From beta to GA",
+          "summary": "Measure the beta against the exit criteria for a full term and decide GA.",
+          "steps": [
+            {
+              "id": "7.8.1", "title": "GA readiness review after a full term", "summary": "After a full term with a design partner, check service levels met, no data loss, security findings closed, support load acceptable and the open beta feedback triaged, then decide GA.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"], "dependsOn": ["7.7.3"],
+              "effort": { "size": "S" },
+              "risk": { "level": "high", "notes": "Declaring GA early exposes every later customer to what beta found." },
+              "value": { "score": 5, "why": "The gate between beta and general availability." },
+              "tags": ["beta"],
+              "questions": [{ "id": "ga-gate", "ask": "What must hold for a full term before GA?", "why": "It is the bar for every later customer.", "blocking": false, "default": "Service levels met, no data loss, no open Sev 1, security findings closed." }],
+              "acceptance": ["Service levels over the term are reported against the targets", "No Sev 1 incident is unresolved and no data was lost", "The feedback backlog is triaged into GA and post-GA"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.8.2", "title": "Commercial and compliance readiness for GA", "summary": "Scope SOC 2, prepare the data processing agreement and subprocessor list, and set pricing and packaging, with the people who own each.",
+              "status": "roadmap", "kind": "external", "modules": ["pmo"], "dependsOn": ["7.7.3"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Procurement questions can block colleges long after the product is ready." },
+              "value": { "score": 3, "why": "What a college's procurement office asks for before signing." },
+              "tags": ["beta"],
+              "acceptance": ["SOC 2 scope and timeline are agreed", "A data processing agreement and subprocessor list exist", "Pricing and packaging are decided"],
+              "onboarding": "none"
             }
           ]
         }

@@ -1,0 +1,87 @@
+/**
+ * The platform's database: where the connection string is kept and whether the schema has been applied. Setup records a
+ * vault reference, never the connection string; a deployment reads the value from its secret store into
+ * HIGHERED_DATABASE_URL. With the key unset the platform uses its file store, which is the choice for local demos.
+ *
+ * The server never migrates on its own and refuses to start on a database that has not been migrated, so setup asks
+ * for confirmation that `npm run platform:migrate` has been run before the connection is ready.
+ */
+import { checkCredentialReference, revocationFindings, revocationPrompts, rotationSummary } from './credential-references.js'
+
+export const DATABASE_ENV_PROMPTS = Object.freeze({
+  HIGHERED_DATABASE_URL: 'database_credential_reference',
+})
+export const DATABASE_MIGRATED_PROMPT = 'database_migrated'
+export const DATABASE_MIGRATE_COMMAND = 'npm run platform:migrate'
+
+const CREDENTIALS = [{ id: DATABASE_ENV_PROMPTS.HIGHERED_DATABASE_URL, envKey: 'HIGHERED_DATABASE_URL', label: 'database connection string' }]
+
+/** How the credential is replaced; stated with the installation so whoever runs it later knows. */
+export const DATABASE_ROTATION = Object.freeze({
+  HIGHERED_DATABASE_URL: 'Create a new database user with its own password, record the new connection reference here, redeploy, then drop the old user. The server holds one connection, so it takes the new credentials on restart; if the connection fails in between, changes are paused and none is lost.',
+})
+
+export const databaseSetupAdapter = {
+  id: 'database',
+  title: 'Platform database (Postgres)',
+  /** Reports whether the key is set, by name only; no value is read into the run. */
+  detect({ env = {} } = {}) {
+    const set = Boolean(String(env.HIGHERED_DATABASE_URL ?? '').trim())
+    return {
+      detections: { databaseEnvKeyPresent: set },
+      suggestions: set ? [] : ['HIGHERED_DATABASE_URL is not set here, so the platform keeps its data in files. That is fine for a demo; a college needs Postgres.'],
+    }
+  },
+  getPrompts(run) {
+    const answers = run.answers || {}
+    return [
+      ...(answers[DATABASE_ENV_PROMPTS.HIGHERED_DATABASE_URL] ? [] : [{
+        id: DATABASE_ENV_PROMPTS.HIGHERED_DATABASE_URL,
+        label: 'What vault reference holds the database connection string?',
+        kind: 'text',
+        required: true,
+        placeholder: 'vault://institution/platform/database-url',
+      }]),
+      ...(answers[DATABASE_MIGRATED_PROMPT] ? [] : [{
+        id: DATABASE_MIGRATED_PROMPT,
+        label: `Has ${DATABASE_MIGRATE_COMMAND} been run against this database?`,
+        kind: 'choice',
+        required: true,
+        options: [{ value: 'yes', label: 'Yes, the migrations are applied' }, { value: 'no', label: 'Not yet' }],
+      }]),
+      ...revocationPrompts(run, CREDENTIALS),
+    ]
+  },
+  buildConfig(run) {
+    const answers = run.answers || {}
+    return {
+      connectionReference: answers[DATABASE_ENV_PROMPTS.HIGHERED_DATABASE_URL] || '',
+      migrated: answers[DATABASE_MIGRATED_PROMPT] === 'yes',
+    }
+  },
+  install(run) {
+    const findings = this.validate(run)
+    if (findings.length) return { errors: findings }
+    const config = run.moduleConfig?.database || this.buildConfig(run)
+    return {
+      resources: {
+        connectionState: 'configured_not_activated',
+        store: 'postgres',
+        whenUnset: 'The platform uses its file store.',
+        startBehaviour: 'The server refuses to start on a database that has not been migrated, and never migrates by itself.',
+        migrationCommand: DATABASE_MIGRATE_COMMAND,
+        credentialReferences: { HIGHERED_DATABASE_URL: config.connectionReference },
+        rotation: rotationSummary(run, CREDENTIALS),
+        rotationGuide: { ...DATABASE_ROTATION },
+        envKeys: Object.keys(DATABASE_ENV_PROMPTS),
+      },
+    }
+  },
+  validate(run) {
+    const config = run.moduleConfig?.database || this.buildConfig(run)
+    const findings = []
+    if (checkCredentialReference(config.connectionReference)) findings.push('Database connection string must be a vault reference')
+    if (!config.migrated) findings.push(`Run ${DATABASE_MIGRATE_COMMAND} against the database before the platform is started on it`)
+    return [...findings, ...revocationFindings(run, CREDENTIALS)]
+  },
+}

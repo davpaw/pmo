@@ -1,4 +1,5 @@
 import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
+import { DINING_MEAL_PERIODS, validateDiningMenuImport } from '../../../src/contracts/dining-imports.js'
 
 export const DINING_WORKSPACE_ID = 'food-plans'
 
@@ -21,6 +22,22 @@ export const applyDiningRuleChange = (current, patch = {}) => {
   const errors = validateDiningRule(next)
   return errors.length ? { ok: false, errors } : { ok: true, rule: Object.freeze(next) }
 }
+
+/** A menu as the import contract describes it, reduced to what a student needs: no source record, no link out. */
+const menuView = (record, locations) => ({
+  menuId: record.menu_id,
+  location: locations.get(record.location_id) ?? record.location_id,
+  date: record.service_date,
+  meal: record.meal_period,
+  serviceStart: record.service_start,
+  serviceEnd: record.service_end,
+  updatedAt: record.last_updated_at,
+  items: record.items.map((item) => ({
+    id: item.item_id, name: item.name, description: item.description ?? null, status: item.status,
+    price: Number.isFinite(item.price) ? item.price : null, currency: item.currency ?? null,
+    dietaryTags: [...(item.dietary_tags ?? [])], allergens: [...(item.allergens ?? [])],
+  })),
+})
 
 export const createDiningService = (dataset = defaultDataset()) => {
   const base = createServiceFacade(DINING_WORKSPACE_ID, dataset)
@@ -59,12 +76,39 @@ export const createDiningService = (dataset = defaultDataset()) => {
         runningLow: maskSmallDining(count('running-low')), underused: maskSmallDining(count('underused')), onPace: count('on-pace'),
       }
     },
+    /**
+     * Published menus from a `diningMenus` table of import-contract records (highered.dining.menu.v1) and, for place
+     * names, a `diningLocations` table of { location_id, name }. A record the contract rejects is left out. `date`
+     * defaults to the data's as-of day; `meal` and `location` narrow. Null until a college publishes menus.
+     */
+    menus: ({ date, meal, location } = {}) => {
+      const records = base.tables.diningMenus
+      if (!Array.isArray(records)) return null
+      const locations = new Map((base.tables.diningLocations ?? []).map((row) => [row.location_id, row.name]))
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(String(date ?? '')) ? String(date) : String(dataset.meta?.asOf ?? '').slice(0, 10)
+      const period = DINING_MEAL_PERIODS.includes(meal) ? meal : null
+      const place = typeof location === 'string' && location ? location.slice(0, 80) : null
+      return records.filter((record) => validateDiningMenuImport(record).valid)
+        .filter((record) => record.service_date === day && (!period || record.meal_period === period) && (!place || record.location_id === place))
+        .sort((a, b) => Date.parse(a.service_start) - Date.parse(b.service_start))
+        .map((record) => menuView(record, locations))
+    },
     /** Exact count, for the pilot's own tests. */
     runningLowCount: (rule = DEFAULT_DINING_RULE) => diningAccounts.filter((account) => stateOf(account, rule) === 'running-low').length,
   })
 }
 
 export const createDiningReadHandlers = (service = createDiningService()) => Object.freeze({
+  /**
+   * What is being served: public facts with no person in them. Allergen labels are the provider's and informational only;
+   * the answer says so each time.
+   */
+  'highered.dining.menu': ({ query }) => {
+    const menus = service.menus({ date: query?.date, meal: query?.meal, location: query?.location })
+    if (menus === null) return { found: false, message: 'Menus are not recorded in the data yet, so there is nothing to show.' }
+    if (!menus.length) return { found: false, message: 'No menu is published for that day, meal or place.' }
+    return { found: true, menus: menus.slice(0, 20), notice: 'Allergen and dietary labels come from the dining provider and are for information only; ask the dining location about a food allergy.' }
+  },
   'highered.dining.meal-plan-balance': ({ subject }) => {
     const balance = service.balanceFor(subject)
     return balance ? { found: true, ...balance } : { found: false, message: 'No dining plan is on file for this person.' }

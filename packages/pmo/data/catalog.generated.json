@@ -35,7 +35,8 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
-        "lifecycle"
+        "lifecycle",
+        "post-beta"
       ],
       "path": "packages/admissions",
       "hasTests": true,
@@ -92,7 +93,8 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
-        "agents"
+        "agents",
+        "beta"
       ],
       "path": "packages/agent-runtime",
       "hasTests": true,
@@ -134,7 +136,9 @@
       "scope": "institution",
       "version": "0.0.0",
       "maturity": "pilot-grade",
-      "tags": [],
+      "tags": [
+        "beta"
+      ],
       "path": "packages/aid-eligibility",
       "hasTests": true,
       "dev": null,
@@ -199,9 +203,11 @@
       "scope": "institution",
       "version": "0.0.0",
       "maturity": "pilot-grade",
-      "tags": [],
+      "tags": [
+        "post-beta"
+      ],
       "path": "packages/business-operations",
-      "hasTests": false,
+      "hasTests": true,
       "dev": null,
       "dependsOn": [],
       "dependents": [],
@@ -249,6 +255,7 @@
       "maturity": "delivered",
       "tags": [
         "messaging",
+        "post-beta",
         "ui"
       ],
       "path": "packages/campus-life",
@@ -317,7 +324,9 @@
       "scope": "institution",
       "version": "0.1.0",
       "maturity": "delivered",
-      "tags": [],
+      "tags": [
+        "beta"
+      ],
       "path": "packages/catalog",
       "hasTests": true,
       "dev": {
@@ -403,6 +412,7 @@
       "version": "0.0.0",
       "maturity": "scaffold",
       "tags": [
+        "beta",
         "privacy"
       ],
       "path": "packages/compliance",
@@ -447,7 +457,9 @@
       "scope": "shared",
       "version": "0.0.0",
       "maturity": "prototype",
-      "tags": [],
+      "tags": [
+        "beta"
+      ],
       "path": "packages/customer-onboarding",
       "hasTests": true,
       "dev": null,
@@ -472,7 +484,8 @@
       "version": "0.1.0",
       "maturity": "delivered",
       "tags": [
-        "backend"
+        "backend",
+        "beta"
       ],
       "path": "packages/demo-state",
       "hasTests": true,
@@ -513,7 +526,9 @@
       "scope": "institution",
       "version": "0.1.0",
       "maturity": "pilot-grade",
-      "tags": [],
+      "tags": [
+        "post-beta"
+      ],
       "path": "packages/dorms",
       "hasTests": true,
       "dev": null,
@@ -553,7 +568,7 @@
           "The pilot role housing-coordinator stands for the platform role of the same name; service and visitor decisions are in the platform API, not in the pilot inbox.",
           "Maintenance has no crew, no schedule and no status after the decision.",
           "The RA message and the laundry reservation are self-service with no handler that records them.",
-          "Package status has no data and no handler; highered.housing.package-status answers from nothing.",
+          "Package status has no data, so highered.housing.package-status answers that nothing is recorded.",
           "The agent has no new read tools for housing."
         ]
       },
@@ -578,7 +593,8 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
-        "lifecycle"
+        "lifecycle",
+        "post-beta"
       ],
       "path": "packages/enrollment",
       "hasTests": true,
@@ -637,6 +653,7 @@
       "tags": [
         "jira",
         "pmo",
+        "post-beta",
         "privacy"
       ],
       "path": "packages/feedback",
@@ -667,6 +684,7 @@
       "version": "0.1.0",
       "maturity": "prototype",
       "tags": [
+        "beta",
         "dining",
         "ui"
       ],
@@ -704,7 +722,9 @@
       "scope": "institution",
       "version": "0.0.0",
       "maturity": "pilot-grade",
-      "tags": [],
+      "tags": [
+        "beta"
+      ],
       "path": "packages/finance-operations",
       "hasTests": true,
       "dev": null,
@@ -736,7 +756,7 @@
           "runtime": "defined"
         },
         "gaps": [
-          "Refunds and the 1098-T have no data, so the refund and tax-document units have no handler.",
+          "Refunds and the 1098-T have no data, so the refund and tax-document units answer that nothing is recorded.",
           "Payments are self-service on the card; the platform has no handler that moves money or records a payment.",
           "The plan terms are applied in the pilot; the platform policy engine names one approver and cannot express them.",
           "Plans requested by students are decided through the platform; the pilot holds the terms, not the decision.",
@@ -766,6 +786,7 @@
       "version": "0.1.0",
       "maturity": "prototype",
       "tags": [
+        "beta",
         "ui"
       ],
       "path": "packages/flow-designer",
@@ -798,7 +819,8 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
-        "dining"
+        "dining",
+        "post-beta"
       ],
       "path": "packages/food-plans",
       "hasTests": true,
@@ -860,6 +882,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "events"
       ],
       "path": "packages/institution-twin",
@@ -898,6 +921,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "agents",
+        "beta",
         "privacy",
         "ui"
       ],
@@ -938,6 +962,7 @@
       "version": "0.1.0",
       "maturity": "prototype",
       "tags": [
+        "beta",
         "ui"
       ],
       "path": "packages/map-views",
@@ -970,6 +995,7 @@
       "tags": [
         "agents",
         "airouter",
+        "beta",
         "privacy"
       ],
       "path": "packages/model-gateway",
@@ -1019,7 +1045,9 @@
       "scope": "institution",
       "version": "0.0.0",
       "maturity": "pilot-grade",
-      "tags": [],
+      "tags": [
+        "post-beta"
+      ],
       "path": "packages/parking",
       "hasTests": true,
       "dev": null,
@@ -1079,6 +1107,7 @@
       "version": "0.0.0",
       "maturity": "scaffold",
       "tags": [
+        "beta",
         "privacy"
       ],
       "path": "packages/people",
@@ -1113,7 +1142,6 @@
         "gaps": [
           "Only three separation pairs are protected by default; the institution’s own duty matrix is not modeled.",
           "The staff directory is not reachable by students, because workspace scopes grant read and propose together.",
-          "The profile unit has no handler; highered.people.profile answers from nothing.",
           "The pilot role access-admin stands for the platform role institution-admin; the pilot role admin is already claimed by operations.",
           "Role grants and access reviews are decided in the pilot inbox, but the pilot does not write them back to the platform’s role tables.",
           "Reviews are opened by hand; no schedule or expiry is modeled.",
@@ -1142,6 +1170,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-admissions",
@@ -1183,6 +1212,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "lifecycle",
         "ui"
       ],
@@ -1225,6 +1255,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-aid",
@@ -1266,6 +1297,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-applicant",
@@ -1304,6 +1336,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-auditor",
@@ -1341,6 +1374,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-campus",
@@ -1390,6 +1424,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "lifecycle",
         "ui"
       ],
@@ -1434,6 +1469,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-executive",
@@ -1471,6 +1507,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "lifecycle",
         "ui"
       ],
@@ -1505,6 +1542,7 @@
       "version": "0.0.0",
       "maturity": "delivered",
       "tags": [
+        "beta",
         "ui"
       ],
       "path": "packages/pilot-kernel",
@@ -1557,6 +1595,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "lifecycle",
         "ui"
       ],
@@ -1593,6 +1632,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-money",
@@ -1637,6 +1677,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-operations",
@@ -1678,6 +1719,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-policy",
@@ -1716,6 +1758,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-programs",
@@ -1758,6 +1801,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-recruiting",
@@ -1799,6 +1843,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "lifecycle",
         "ui"
       ],
@@ -1846,6 +1891,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-reports",
@@ -1887,6 +1933,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "lifecycle",
         "ui"
       ],
@@ -1930,6 +1977,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "lifecycle",
         "ui"
       ],
@@ -1974,6 +2022,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-services",
@@ -2019,6 +2068,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "lifecycle",
         "ui"
       ],
@@ -2057,6 +2107,7 @@
       "version": "0.0.0",
       "maturity": "delivered",
       "tags": [
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-suite",
@@ -2109,6 +2160,7 @@
       "version": "0.0.0",
       "maturity": "prototype",
       "tags": [
+        "post-beta",
         "ui"
       ],
       "path": "packages/pilot-ui",
@@ -2145,6 +2197,7 @@
       "tags": [
         "agents",
         "backend",
+        "beta",
         "events",
         "policy"
       ],
@@ -2216,6 +2269,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "policy"
       ],
       "path": "packages/policy-engine",
@@ -2245,7 +2299,9 @@
       "scope": "institution",
       "version": "0.0.0",
       "maturity": "pilot-grade",
-      "tags": [],
+      "tags": [
+        "post-beta"
+      ],
       "path": "packages/programs",
       "hasTests": true,
       "dev": null,
@@ -2305,6 +2361,7 @@
       "maturity": "pilot-grade",
       "tags": [
         "agents",
+        "beta",
         "proposals"
       ],
       "path": "packages/proposals",
@@ -2338,7 +2395,8 @@
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
-        "marketcircle"
+        "marketcircle",
+        "post-beta"
       ],
       "path": "packages/recruiting",
       "hasTests": true,
@@ -2396,7 +2454,9 @@
       "scope": "institution",
       "version": "0.0.0",
       "maturity": "pilot-grade",
-      "tags": [],
+      "tags": [
+        "beta"
+      ],
       "path": "packages/reports",
       "hasTests": true,
       "dev": null,
@@ -2504,6 +2564,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "post-beta",
         "privacy"
       ],
       "path": "packages/safety",
@@ -2566,6 +2627,7 @@
       "version": "0.1.0",
       "maturity": "delivered",
       "tags": [
+        "post-beta",
         "scheduling"
       ],
       "path": "packages/schedule-optimizer",
@@ -2629,7 +2691,9 @@
       "scope": "institution",
       "version": "0.1.0",
       "maturity": "prototype",
-      "tags": [],
+      "tags": [
+        "beta"
+      ],
       "path": "packages/setup-orchestrator",
       "hasTests": true,
       "dev": {
@@ -2667,6 +2731,7 @@
       "version": "0.0.0",
       "maturity": "delivered",
       "tags": [
+        "beta",
         "ui"
       ],
       "path": "packages/shared-personalization",
@@ -2704,6 +2769,7 @@
       "version": "0.1.0",
       "maturity": "delivered",
       "tags": [
+        "beta",
         "ui"
       ],
       "path": "packages/shared-ui",
@@ -2760,6 +2826,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "policy"
       ],
       "path": "packages/simulation",
@@ -2792,7 +2859,9 @@
       "scope": "student",
       "version": "0.0.0",
       "maturity": "pilot-grade",
-      "tags": [],
+      "tags": [
+        "beta"
+      ],
       "path": "packages/student-academics",
       "hasTests": true,
       "dev": null,
@@ -2846,7 +2915,9 @@
       "scope": "student",
       "version": "0.0.0",
       "maturity": "pilot-grade",
-      "tags": [],
+      "tags": [
+        "beta"
+      ],
       "path": "packages/student-aid",
       "hasTests": true,
       "dev": null,
@@ -2903,6 +2974,7 @@
       "version": "0.0.0",
       "maturity": "scaffold",
       "tags": [
+        "post-beta",
         "privacy"
       ],
       "path": "packages/student-health",
@@ -2935,7 +3007,7 @@
         },
         "gaps": [
           "There is no pilot: health data is restricted to health staff, so no role surface is built for it.",
-          "Appointments have no data and no handler; highered.student-health.appointment answers from nothing.",
+          "Appointments have no data, so highered.student-health.appointment answers that nothing is recorded.",
           "Appointment requests and secure messages are self-service with no handler that records them.",
           "Accommodation decisions are in the platform API only.",
           "Only immunization status is shown; no clinical record is, by design.",
@@ -2953,7 +3025,9 @@
       "scope": "institution",
       "version": "0.0.0",
       "maturity": "scaffold",
-      "tags": [],
+      "tags": [
+        "beta"
+      ],
       "path": "packages/student-id",
       "hasTests": true,
       "dev": null,
@@ -3015,6 +3089,7 @@
       "tags": [
         "lifecycle",
         "messaging",
+        "post-beta",
         "ui"
       ],
       "path": "packages/student-portal",
@@ -3051,6 +3126,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "privacy"
       ],
       "path": "packages/student-records",
@@ -3082,7 +3158,7 @@
           "runtime": "defined"
         },
         "gaps": [
-          "Attendance has no data, so the attendance unit has no handler.",
+          "Attendance has no data, so the attendance unit answers that nothing is recorded.",
           "Record requests and disclosures are self-service on the card; the platform has no handler that records them.",
           "Record correction is on the card but not in a pilot.",
           "Certificate records are not on the proposal state machine.",
@@ -3111,6 +3187,7 @@
       "version": "0.0.0",
       "maturity": "pilot-grade",
       "tags": [
+        "beta",
         "lifecycle"
       ],
       "path": "packages/student-registration",
@@ -3172,6 +3249,7 @@
       "version": "0.0.0",
       "maturity": "prototype",
       "tags": [
+        "post-beta",
         "ui"
       ],
       "path": "packages/student-shell",
@@ -3201,7 +3279,9 @@
       "scope": "student",
       "version": "0.0.0",
       "maturity": "scaffold",
-      "tags": [],
+      "tags": [
+        "post-beta"
+      ],
       "path": "packages/student-support",
       "hasTests": true,
       "dev": null,
@@ -3261,6 +3341,7 @@
       "version": "0.1.0",
       "maturity": "prototype",
       "tags": [
+        "post-beta",
         "ui"
       ],
       "path": "packages/suite-showcase",
@@ -3305,7 +3386,9 @@
       "scope": "shared",
       "version": "0.1.0",
       "maturity": "delivered",
-      "tags": [],
+      "tags": [
+        "beta"
+      ],
       "path": "packages/synthetic-data",
       "hasTests": true,
       "dev": null,

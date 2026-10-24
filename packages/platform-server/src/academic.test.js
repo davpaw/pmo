@@ -96,8 +96,12 @@ test('academic read units are listed as implemented', async () => {
   const listing = (await h.call('admin-1', 'GET', '/v1/platform/work-units')).body.workUnits
   for (const id of ['highered.registration.schedule', 'highered.registration.course-search', 'highered.academics.degree-progress', 'highered.academics.course-fit',
     'highered.catalog.course-search', 'highered.catalog.course-detail', 'highered.catalog.program-catalog', 'highered.schedule-optimizer.scenario',
-    'highered.schedule-optimizer.simulation', 'highered.records.transcript']) {
+    'highered.schedule-optimizer.simulation', 'highered.records.transcript', 'highered.records.attendance']) {
     assert.equal(listing.find((unit) => unit.id === id).implemented, true, id)
   }
-  assert.equal(listing.find((unit) => unit.id === 'highered.records.attendance').implemented, false)
+  const attendance = await h.call('student-1', 'GET', '/v1/records/attendance')
+  assert.equal(attendance.status, 200, JSON.stringify(attendance.body))
+  assert.equal(attendance.body.workUnitId, 'highered.records.attendance')
+  assert.equal(attendance.body.data.found, false, 'the demonstration data has no attendance, and the answer says so')
+  assert.equal((await h.call('student-2', 'GET', '/v1/records/attendance', { query: { subject: 'student-1' } })).status, 403)
 })

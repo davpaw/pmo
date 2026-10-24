@@ -105,9 +105,11 @@ export const preflightChecks = ({ step, ready, project, facts, claims = [], port
 }
 
 /**
- * @param {{ index: object, id: string, catalog: object, project: object, guardrails: object, facts?: object }} input
+ * `moduleGaps` is `[{ packageDir, moduleId, gaps: [{ text, step? , outOfScope?: { reason, owner } }] }]`: the recorded gaps of each
+ * module design, so a brief shows what is still open in the packages the step touches.
+ * @param {{ index: object, id: string, catalog: object, project: object, guardrails: object, facts?: object, moduleGaps?: object[] }} input
  */
-export const buildBrief = ({ index, id, catalog, project, guardrails, facts }) => {
+export const buildBrief = ({ index, id, catalog, project, guardrails, facts, moduleGaps = [] }) => {
   const entry = index.steps.get(id)
   if (!entry) return { ok: false, error: `Unknown step "${id}".` }
   const { step } = entry
@@ -211,6 +213,7 @@ export const buildBrief = ({ index, id, catalog, project, guardrails, facts }) =
       ],
     },
     guardrails: guardrailsFor(guardrails, modules, tags).map(({ id: ruleId, title, rule, severity, source, enforcement }) => ({ id: ruleId, title, rule, severity, source, enforcement })),
+    openGaps: moduleGaps.filter((item) => touched.has(item.packageDir)).map(({ moduleId, packageDir, gaps }) => ({ moduleId, packageDir, gaps })),
     tasks: step.tasks ?? [],
     acceptance: step.acceptance ?? [],
     verification,
@@ -305,6 +308,8 @@ export const renderBriefMarkdown = (brief) => {
   if (brief.scope.crossModuleReason) add(`Cross-module reason: ${brief.scope.crossModuleReason}`)
   add('You may not change:', bullet(brief.scope.frozen.map((f) => `\`${f.glob}\` - ${f.reason}`)), '', bullet(brief.scope.imports), '')
 
+  const gapLine = (gap) => `${gap.text} -> ${gap.step ? `step ${gap.step}` : `out of scope (${gap.outOfScope.owner}: ${gap.outOfScope.reason})`}`
+  if (brief.openGaps?.some((item) => item.gaps.length)) add('## Open gaps in these modules', ...brief.openGaps.filter((item) => item.gaps.length).flatMap((item) => [`${item.moduleId} (${item.packageDir})`, bullet(item.gaps.map(gapLine))]), '')
   if (brief.tasks.length) add('## Tasks', brief.tasks.map((t, i) => `${i + 1}. ${t}`).join('\n'), '')
   add('## Acceptance', bullet(brief.acceptance.map((a) => `[ ] ${a}`)), '')
   add('## Guardrails', bullet(brief.guardrails.map((g) => `${g.id} (${g.severity}) ${g.title}: ${g.rule} [${g.enforcement.kind}]`)), '')

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { MODULE_DESIGNS, validateModuleDesigns, approverRolesFor } from './module-designs.js'
+import { MODULE_DESIGNS, REFUSED_REASONS, gapPlanErrors, validateModuleDesigns, approverRolesFor } from './module-designs.js'
 import { MONEY_POLICIES, MONEY_SUPERSEDED_DEMO_POLICY_IDS, validateMoneyPolicies } from './money-policies.js'
 import { CAMPUS_POLICIES, validateCampusPolicies } from './campus-policies.js'
 import { REPORTS_POLICIES, validateReportsPolicies } from './reports-policies.js'
@@ -102,4 +102,49 @@ test('the reports policy sends publishing and export to a data steward and leave
   assert.deepEqual(approverRolesFor('highered.reports.report-build'), ['data-steward'])
   assert.deepEqual(approverRolesFor('highered.reports.report-export'), ['data-steward'])
   assert.deepEqual(approverRolesFor('highered.reports.report-subscription'), [])
+})
+
+test('every gap is planned (names a step) or out of scope (a reason and an owner), and the sentences stay as they were', () => {
+  for (const card of MODULE_DESIGNS) {
+    assert.equal(card.gapRecords.length, card.gaps.length, card.moduleId)
+    card.gapRecords.forEach((gap, index) => assert.equal(gap.text, card.gaps[index]))
+    for (const gap of card.gapRecords) assert.ok((gap.step !== undefined) !== (gap.outOfScope !== undefined), gap.text)
+  }
+  assert.ok(MODULE_DESIGNS.flatMap((card) => card.gapRecords).some((gap) => gap.step), 'some gaps point at a step')
+})
+
+test('a gap with neither a step nor a reason and owner, or with both, is rejected', () => {
+  const designs = structuredClone(MODULE_DESIGNS)
+  const records = designs.find((card) => card.moduleId === 'admissions').gapRecords
+  records[0] = { text: records[0].text }
+  records[1] = { text: records[1].text, step: '3.2.1', outOfScope: { reason: 'x', owner: 'y' } }
+  const messages = validateModuleDesigns({ designs })
+  assert.equal(messages.filter((message) => /not both or neither/.test(message)).length, 2)
+  designs.find((card) => card.moduleId === 'admissions').gapRecords[0] = { text: 'x', outOfScope: { reason: '', owner: 'a' } }
+  assert.ok(validateModuleDesigns({ designs }).some((message) => /needs a reason and an owner/.test(message)))
+  designs.find((card) => card.moduleId === 'admissions').gapRecords[0] = { text: 'x', step: 'soon' }
+  assert.ok(validateModuleDesigns({ designs }).some((message) => /not a step id/.test(message)))
+})
+
+test('a planned gap fails when its step is missing or complete, and passes while the step is open', () => {
+  const planned = MODULE_DESIGNS.flatMap((card) => card.gapRecords).find((gap) => gap.step)
+  const run = (status) => gapPlanErrors({ steps: new Map(status === undefined ? [] : [[planned.step, status]]) })
+  assert.ok(run(undefined).some((message) => message.includes('not in the plan')))
+  assert.ok(run('complete').some((message) => message.includes('is complete')))
+  assert.equal(run('roadmap').filter((message) => message.includes(`step ${planned.step},`)).length, 0)
+})
+
+test('an out-of-scope gap needs a real reason: the old placeholder and a one-word reason are refused', () => {
+  for (const reason of [...REFUSED_REASONS, 'later', 'no', '   ']) {
+    const designs = structuredClone(MODULE_DESIGNS)
+    designs.find((card) => card.moduleId === 'admissions').gapRecords[0] = { text: designs.find((card) => card.moduleId === 'admissions').gaps[0], outOfScope: { reason, owner: 'product owner' } }
+    assert.ok(validateModuleDesigns({ designs }).some((message) => /reason/.test(message)), reason)
+  }
+  for (const card of MODULE_DESIGNS) for (const gap of card.gapRecords.filter((item) => item.outOfScope)) assert.ok(!REFUSED_REASONS.includes(gap.outOfScope.reason), gap.text)
+})
+
+test('almost every gap points at a step, and the few out of scope say why', () => {
+  const records = MODULE_DESIGNS.flatMap((card) => card.gapRecords)
+  assert.ok(records.filter((gap) => gap.step).length > records.length * 0.9)
+  for (const gap of records.filter((item) => item.outOfScope)) assert.ok(gap.outOfScope.reason.length >= 12, gap.text)
 })

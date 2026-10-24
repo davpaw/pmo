@@ -135,3 +135,18 @@ test('every open step can be briefed without error', () => {
     assert.ok(renderBriefMarkdown(b).includes(`# Step ${id}:`), id)
   }
 })
+
+test('a brief lists the recorded gaps of the modules the step touches, with the step or the reason for each', () => {
+  const moduleGaps = [
+    { moduleId: 'alpha', packageDir: 'root-app', gaps: [{ text: 'Planned thing.', step: '9.9.9' }, { text: 'Left alone.', outOfScope: { reason: 'Not wanted.', owner: 'product owner' } }] },
+    { moduleId: 'beta', packageDir: 'elsewhere', gaps: [{ text: 'Not shown.', step: '1.1.1' }] },
+  ]
+  const b = buildBrief({ index: fixtureIndex, id: '9.1.2', catalog, project, guardrails, moduleGaps })
+  assert.deepEqual(b.openGaps.map((item) => item.moduleId), ['alpha'])
+  const text = renderBriefMarkdown(b)
+  assert.match(text, /## Open gaps in these modules/)
+  assert.match(text, /Planned thing\. -> step 9\.9\.9/)
+  assert.match(text, /Left alone\. -> out of scope \(product owner: Not wanted\.\)/)
+  assert.doesNotMatch(text, /Not shown/)
+  assert.doesNotMatch(renderBriefMarkdown(brief('9.1.2')), /Open gaps/)
+})

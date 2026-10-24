@@ -35,6 +35,23 @@ export const createCampusLifeService = (dataset = defaultDataset()) => {
     publicEvents: (query = '') => events
       .filter((event) => event.status !== 'draft' && event.name.toLowerCase().includes(String(query).toLowerCase()))
       .map((event) => ({ id: event.id, name: event.name, startsAt: event.startsAt, capacity: event.capacity, full: event.status === 'full' })),
+    /**
+     * The club and organization directory, from a `clubs` table of { id, name, category, description, status, meets,
+     * publicContact } rows. Only active clubs are listed. `publicContact` is whatever the club chose to publish (a
+     * shared address or a desk); an officer's own email or phone, an advisor's contact and the member list are never
+     * returned, however a row was loaded. Null until a college publishes a directory.
+     */
+    clubs: ({ q, category } = {}) => {
+      const rows = base.tables.clubs
+      if (!Array.isArray(rows)) return null
+      const text = String(q ?? '').trim().toLowerCase().slice(0, 80)
+      const kind = String(category ?? '').trim().toLowerCase().slice(0, 40)
+      const clip = (value, length) => (typeof value === 'string' ? value.slice(0, length) : null)
+      return rows.filter((row) => row.status === 'active' && row.name)
+        .filter((row) => (!kind || String(row.category ?? '').toLowerCase() === kind) && (!text || `${row.name} ${row.description ?? ''} ${row.category ?? ''}`.toLowerCase().includes(text)))
+        .sort((a, b) => String(a.name).localeCompare(String(b.name)))
+        .map((row) => ({ id: row.id, name: String(row.name).slice(0, 120), category: clip(row.category, 40), description: clip(row.description, 400), meets: clip(row.meets, 160), contact: clip(row.publicContact, 160) }))
+    },
     eventSummary: () => ({
       open: events.filter((event) => event.status === 'open').length,
       full: events.filter((event) => event.status === 'full').length,
@@ -49,5 +66,12 @@ export const createCampusLifeReadHandlers = (service = createCampusLifeService()
   'highered.campus-life.event-search': ({ query }) => {
     const found = service.publicEvents(query?.q)
     return { found: found.length > 0, events: found }
+  },
+  /** Public facts about active clubs, open to any signed-in person. Reads only. */
+  'highered.campus-life.club-directory': ({ query }) => {
+    const clubs = service.clubs({ q: query?.q, category: query?.category })
+    if (clubs === null) return { found: false, message: 'The club directory is not recorded in the data yet, so there is nothing to show.' }
+    if (!clubs.length) return { found: false, message: 'No club matches that.' }
+    return { found: true, clubs: clubs.slice(0, 50), total: clubs.length, categories: [...new Set(clubs.map((club) => club.category).filter(Boolean))].sort() }
   },
 })

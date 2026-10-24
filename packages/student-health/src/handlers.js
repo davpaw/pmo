@@ -17,4 +17,12 @@ export const createStudentHealthReadHandlers = (service = createStudentHealthSer
     const wording = WORDING[row.intakeStatus] || WORDING.pending
     return { found: true, intakeStatus: row.intakeStatus, cleared: wording.cleared, message: wording.message, routedTo: row.routedTo }
   },
+  /** Booked times and places only: no reason, clinician or note. The platform limits this workspace to the person and health staff. */
+  'highered.student-health.appointment': ({ subject }) => {
+    if (!service.status(subject)) return { found: false, message: 'No health intake is on file for this person.' }
+    const appointments = service.appointmentsFor(subject)
+    if (!appointments) return { found: false, message: 'Appointments are not recorded in the data yet, so there is nothing to show.' }
+    if (!appointments.upcoming.length && !appointments.past.length) return { found: false, message: 'No health appointment is on file for this person.' }
+    return { found: true, next: appointments.upcoming[0] ?? null, upcoming: appointments.upcoming, past: appointments.past }
+  },
 })
