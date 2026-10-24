@@ -1832,6 +1832,17 @@
               "completedAt": "2026-10-24",
               "notes": "Aid verifications (student aid), SAP reviews (aid eligibility, and the reports sap_reviews metric) and ID credentials (student ID, now wired in the server) are read from what a college published; each reader takes demonstration:false for an explicit not-loaded answer, and the server default stays demonstration until 7.2.5. Student ID stores and returns no card number (cardEnding null); a published credential has issue and last-sync dates and access systems marked not loaded, so a card is never called held by sync without sync data. Assumption: statuses are lowercased and spaces become hyphens. Student aid now keeps a verification mapper of its own, same as finance, to avoid a cross-package import.",
               "onboarding": "none"
+            },
+            {
+              "id": "7.2.8", "title": "Scripts and setup for the opt-in demonstration data switch", "summary": "Step 7.2.5 made demonstration data opt-in (PLATFORM_DEMONSTRATION_DATA=true, refused in production or with a database), so npm run platform:serve now answers not loaded for anything unpublished. Add a platform:serve:demo script that sets it for local demos and pilots, list the key in .env.example as local-only, and have the setup orchestrator treat it like PLATFORM_OIDC_STUB: a local-only key it records, flags if it is set where a database or production is configured, and tells the person how to turn it off at delivery.",
+              "status": "roadmap", "kind": "build", "modules": ["setup-orchestrator"], "dependsOn": ["7.2.5"],
+              "scope": { "extra": ["package.json", ".env.example"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Local-only convenience; the refusal itself is already enforced by the server." },
+              "value": { "score": 3, "why": "Demos and pilots keep working without anyone remembering an environment variable, and setup never leaves the switch on for a real college." },
+              "tags": ["beta"],
+              "acceptance": ["npm run platform:serve:demo starts the server with demonstration data on and npm run platform:serve does not", "The key is in .env.example marked local-only, with no value that turns it on", "Setup lists the key as local-only, reports it as a problem when it is set alongside a database URL or production, and records how to unset it at delivery", "Setup stores no secret and no value for the key beyond on or off"],
+              "onboarding": "none"
             }
           ]
         },
