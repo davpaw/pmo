@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { toHtml } from '@highered/shared-ui'
 import { indexPlan } from './plan.js'
-import { DEFAULT_UI, NAV, parseRoute, renderRoute } from './views.js'
+import { DEFAULT_UI, NAV, launcherLink, parseRoute, renderRoute } from './views.js'
 
 // Plan and guardrail prose quotes the leak it guards against; neutralise it so the leak check stays meaningful.
 const load = (name) => JSON.parse(readFileSync(fileURLToPath(new URL(`../data/${name}`, import.meta.url)), 'utf8').replaceAll('[object Object]', 'an object placeholder'))
@@ -60,4 +60,20 @@ test('live git data appears when provided', () => {
   assert.match(out, /abc1234/)
   assert.match(out, /step\/2\.3\.1-x/)
   assert.match(render('#/git'), /No live data/)
+})
+
+test('the launcher link and its port appear only when the PMO is open on this machine', () => {
+  for (const hostname of ['localhost', '127.0.0.1', '::1', '[::1]', 'LOCALHOST']) {
+    assert.deepEqual(launcherLink({ hostname, project: ctx.project }), { href: 'http://localhost:5198/', port: 5198 }, hostname)
+    const out = render('#/modules', { ...ctx, hostname })
+    assert.match(out, /module launcher/)
+    assert.match(out, /localhost:5198/)
+  }
+  for (const hostname of ['pmo.vercel.app', 'highered.example.edu', '192.168.1.5', '127.0.0.1.evil.com', 'localhost.evil.com', '', undefined, null]) {
+    assert.equal(launcherLink({ hostname, project: ctx.project }), null, String(hostname))
+    const out = render('#/modules', { ...ctx, hostname })
+    assert.doesNotMatch(out, /module launcher|5198/)
+  }
+  assert.equal(launcherLink({ hostname: 'localhost', project: { ports: {} } }), null)
+  assert.doesNotMatch(render('#/modules'), /module launcher|5198/, 'no hostname, no link')
 })

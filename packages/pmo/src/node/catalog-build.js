@@ -19,10 +19,11 @@ const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const importFile = (path) => import(pathToFileURL(path).href)
 
 const PILOT_DOMAINS = new Set(['pilot-requests', 'pilot-governance', 'pilot-lifecycle'])
+const TOOLING_PACKAGES = new Set(['pmo', 'module-launcher'])
 const APP_PACKAGES = new Set(['student-portal', 'campus-life', 'file-ingestion-manager', 'suite-showcase', 'flow-designer', 'student-shell'])
 
 const classify = ({ id, scope }, domainPackages) => {
-  if (id === 'pmo') return 'tooling'
+  if (TOOLING_PACKAGES.has(id)) return 'tooling'
   if (domainPackages.has(id)) return 'domain'
   if (id === 'pilot-kernel') return 'pilot-kernel'
   if (id === 'pilot-suite') return 'pilot-suite'

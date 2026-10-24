@@ -4,7 +4,7 @@
     "workUnitRegistry": "2026-10-21.work-units.v2"
   },
   "counts": {
-    "modules": 71,
+    "modules": 72,
     "byKind": {
       "app": 5,
       "domain": 24,
@@ -15,7 +15,7 @@
       "pilot-suite": 1,
       "platform": 1,
       "shared": 16,
-      "tooling": 1
+      "tooling": 2
     },
     "capabilities": 126,
     "read": 52,
@@ -1011,6 +1011,27 @@
         "classification": "utility",
         "reason": "Reaches the configured AI models for speech and text, with a keyed primary, a keyed backup and AIRouter as an option; it chooses a service from a list and owns no work unit."
       },
+      "gateway": null,
+      "design": null,
+      "pilot": null
+    },
+    {
+      "id": "module-launcher",
+      "name": "@highered/module-launcher",
+      "title": "Module launcher",
+      "summary": "Localhost only: a local page that starts, stops and opens each module from the commands recorded in the catalog.",
+      "kind": "tooling",
+      "scope": "shared",
+      "version": "0.1.0",
+      "maturity": "prototype",
+      "tags": [],
+      "path": "packages/module-launcher",
+      "hasTests": true,
+      "dev": null,
+      "dependsOn": [],
+      "dependents": [],
+      "policies": [],
+      "excluded": null,
       "gateway": null,
       "design": null,
       "pilot": null
