@@ -580,13 +580,16 @@
             },
             {
               "id": "3.4.2", "title": "Disable dev bearer tokens outside local mode", "summary": "Dev tokens must not authenticate when the server runs in a non-local configuration.",
-              "status": "roadmap", "modules": ["platform-server"], "dependsOn": [],
+              "status": "complete", "modules": ["platform-server"], "dependsOn": [],
               "scope": { "extra": ["scripts/serve-platform.mjs"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Fail closed; document the local flag." },
               "value": { "score": 4, "why": "Removes the easiest way to impersonate any user." },
               "tags": ["backend", "beta", "privacy"],
               "acceptance": ["With the production flag set, dev tokens return 401", "Local mode still allows them", "Test covers both"],
+              "evidence": ["packages/platform-server/src/dev-tokens.js", "packages/platform-server/src/dev-tokens.test.js", "packages/platform-server/src/index.js", "scripts/serve-platform.mjs"],
+              "completedAt": "2026-10-24",
+              "notes": "Development tokens are accepted only in local mode: NODE_ENV is not production and PLATFORM_HOST is a loopback address (the default). Anywhere else they are off and cannot be switched on: PLATFORM_DEV_TOKENS=true in production, or on a non-loopback host, stops the server from starting with a clear message, and so does having no sign-in provider outside local mode, since nobody could sign in. In local mode behaviour is unchanged: on when no provider is set, and with a provider only if PLATFORM_DEV_TOKENS=true. The rule is the pure function devTokenPolicy in packages/platform-server/src/dev-tokens.js, used by scripts/serve-platform.mjs, and the authenticator knows the tokens only when the policy lets them in, so otherwise a valid token is a 401. Tested as a policy matrix, through the real request path (a valid token is 401 in production and on a non-loopback host, 200 locally), and by starting the real server script in each unsafe configuration. This changes behaviour for anyone who served the platform on a non-loopback host without a sign-in provider (for example a demo on a local network): they now need a provider, or to keep the server on loopback. Step 3.4.1 (a live tenant) is still open and unaffected; 3.4.2 no longer depends on it.",
               "onboarding": "none"
             },
             {

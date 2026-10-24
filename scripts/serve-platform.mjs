@@ -25,7 +25,9 @@
 //   PLATFORM_OIDC_CLIENT_SECRET  only if the provider issued one (give a reference from your secret store, never the value in a file)
 // Working offline: PLATFORM_OIDC_STUB=true starts a stand-in provider on this machine. It is refused in production, off
 // loopback, and beside real provider settings.
-// With sign-in on, the development tokens below are neither accepted nor printed unless PLATFORM_DEV_TOKENS=true.
+// With sign-in on, the development tokens below are neither accepted nor printed unless PLATFORM_DEV_TOKENS=true. They are for local
+// mode only (NODE_ENV not production, PLATFORM_HOST loopback): anywhere else they are off, PLATFORM_DEV_TOKENS=true stops the start,
+// and so does having no sign-in provider.
 //
 // AI models (server side only; put keys in .env.local, which is not committed):
 //   HIGHERED_AI_PRIMARY_*   a direct, keyed, OpenAI-compatible connection (BASE_URL, API_KEY, MODEL, SPEECH_MODEL, VOICE_MODEL)
@@ -40,7 +42,7 @@ import { fileURLToPath } from 'node:url'
 import { createModelGateway, resolveModelConfig, describeModelConfig } from '../packages/model-gateway/src/index.js'
 import {
   combineAuthenticators, createAuditSigner, createPlatformApi, createPlatformServer, openPlatformStorage, watchStorage,
-  createServerFactsProvider, createTokenAuthenticator,
+  createServerFactsProvider, devTokenAuthenticator, devTokenPolicy,
   issueToken, liveReadHandlers, signInFromEnvironment,
 } from '../packages/platform-server/src/index.js'
 import { PROGRAM_CHANGE_POLICIES } from '../packages/agent-runtime/src/index.js'
@@ -132,8 +134,14 @@ try {
 }
 const { bearer: oidc, signIn, stub: stubIdentityProvider } = signInSetup
 if (signInSetup.mode === 'stub') console.warn(`Local stand-in sign-in is on: open http://${host}:${port}/v1/platform/auth/login?login_hint=registrar (also student, advisor, auditor, admin). It signs in whoever asks, so it runs on this machine only.`)
-const devTokensOn = !oidc || process.env.PLATFORM_DEV_TOKENS === 'true'
-const devAuthenticator = createTokenAuthenticator({ entries: devTokensOn ? issued.map((item) => item.entry) : [] })
+// Development tokens work only in local mode; anywhere else they are off, and asking for them, or having no provider, stops the start.
+const devTokens = devTokenPolicy({ env: process.env, host, bearerProviderOn: Boolean(oidc), anyProviderOn: Boolean(oidc || signIn) })
+if (devTokens.problems.length) {
+  for (const problem of devTokens.problems) console.error(problem)
+  process.exit(1)
+}
+const devTokensOn = devTokens.on
+const devAuthenticator = devTokenAuthenticator({ policy: devTokens, entries: issued.map((item) => item.entry) })
 if (oidc) {
   await oidc.refresh()
   setInterval(() => oidc.refresh().catch(() => console.error('Could not refresh the sign-in keys; the keys already held stay in use.')), 60 * 60 * 1000).unref()
