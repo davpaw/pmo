@@ -17,6 +17,7 @@ import { retentionReport } from './retention.js'
 import { ImportError, createImportStore } from './data-import.js'
 import { StateError, createStateStore } from './state-store.js'
 import { proposalEffect } from './proposal-effects.js'
+import { createPersonMatcher } from './person-match.js'
 
 /**
  * The platform API as a pure function of a request: no sockets, so it is tested
@@ -103,6 +104,8 @@ export const createPlatformApi = ({
   stubIdentityProvider = null,
   /** Server-side source of facts for policy checks (may be async). Request bodies are never a source of facts. */
   factsProvider = () => ({}),
+  /** People the demonstration data knows, as { kind, id, email }, matched alongside the published records (never with a database). */
+  demonstrationPeople = [],
   /** Signs each audit entry (see audit-signer.js). Without one the chain is tamper-evident only against accidents. */
   auditSigner = null,
   now = () => new Date().toISOString(),
@@ -148,9 +151,34 @@ export const createPlatformApi = ({
   const ledgerIntact = ledgerCheck.valid
   const persistProposals = () => storage.records.setItem(PROPOSALS_KEY, JSON.stringify(proposals.snapshot()))
 
+  // The ledger names the person the provider named (the subject); the platform names them by their record's id.
   const auditEvent = (type, actor, entityRefs, payload) => audit.append({
-    event: createEvent({ type, entityRefs, actor: { kind: 'person', id: actor.id }, at: now(), payload }),
+    event: createEvent({ type, entityRefs, actor: { kind: 'person', id: actor.subject ?? actor.id }, at: now(), payload }),
   })
+
+  // ---- who a signed-in person is -------------------------------------------------
+  const people = createPersonMatcher({ getImports: () => imports, extraRecords: () => demonstrationPeople })
+  const lastOutcome = new Map()
+  /**
+   * A provider's actor becomes a person: matched to one record by verified email, their id is that record's id; otherwise they
+   * are signed in with no record under an id that cannot be any record's. Each change of outcome is written to the ledger by ids
+   * and reasons, never the email. Actors that did not come from a provider (development tokens) already carry a person id.
+   */
+  const resolvePerson = (actor) => {
+    const provider = actor.provider
+    if (!provider) return actor
+    const verdict = people.match(provider.email)
+    const person = verdict.status === 'matched' ? { status: 'matched', kind: verdict.kind } : { status: verdict.status === 'ambiguous' ? 'ambiguous' : 'no-record' }
+    const resolved = { id: verdict.status === 'matched' ? verdict.id : `unmatched:${provider.subject}`, subject: provider.subject, kind: actor.kind, roles: actor.roles, person }
+    const signature = verdict.status === 'matched' ? `m:${verdict.id}` : `u:${verdict.status}:${verdict.reason ?? verdict.count}`
+    if (lastOutcome.get(provider.subject) !== signature) {
+      if (verdict.status === 'matched') auditEvent('platform.person_matched', resolved, [{ type: 'person', id: verdict.id }], { kind: verdict.kind, via: 'verified-email' })
+      else auditEvent('platform.person_unmatched', resolved, [{ type: 'person', id: provider.subject }], { reason: verdict.status === 'ambiguous' ? 'ambiguous' : verdict.reason, records: verdict.count ?? 0 })
+      if (lastOutcome.size > 10000) lastOutcome.clear()
+      lastOutcome.set(provider.subject, signature)
+    }
+    return resolved
+  }
 
   // ---- authorization helpers -------------------------------------------------
 
@@ -166,7 +194,7 @@ export const createPlatformApi = ({
       const verdict = authorizations.check({ proxyId: actor.id, studentId: subject, workUnitId: unit.id })
       if (verdict.ok) {
         // Logged before the record is touched, in the student's own access log; the read stops if it cannot be written.
-        auditEvent('access.proxy', actor, [{ type: 'person', id: subject }], { workUnitId: unit.id, mode: unit.effect, authorizationId: verdict.authorization.id })
+        auditEvent('access.proxy', actor, [{ type: 'person', id: subject }], { byPersonId: actor.id, workUnitId: unit.id, mode: unit.effect, authorizationId: verdict.authorization.id })
         if (storage.failed()) return { response: failure(503, 'STORAGE_UNAVAILABLE', 'Access is paused because the access could not be recorded.') }
         return { subject }
       }
@@ -193,7 +221,7 @@ export const createPlatformApi = ({
     if (why.length < ACCESS_REASON_MIN) return { response: failure(400, 'ACCESS_REASON_REQUIRED', `State why you need this person's record (at least ${ACCESS_REASON_MIN} characters) in accessReason.`) }
     // The record being touched is logged before it is touched, and the touch stops if the log cannot be written.
     auditEvent('access.cross_subject', actor, [{ type: 'person', id: subject }], {
-      workUnitId: unit.id, mode: unit.effect, reason: why, basis: access.basis, ...(access.basis === 'assignment' ? { assignmentId: assigned.assignmentId } : {}),
+      byPersonId: actor.id, workUnitId: unit.id, mode: unit.effect, reason: why, basis: access.basis, ...(access.basis === 'assignment' ? { assignmentId: assigned.assignmentId } : {}),
     })
     if (storage.failed()) return { response: failure(503, 'STORAGE_UNAVAILABLE', 'Access is paused because the access could not be recorded.') }
     return { subject }
@@ -279,7 +307,7 @@ export const createPlatformApi = ({
       auditEvent('platform.sign_in', result.actor, [{ type: 'person', id: result.actor.id }], { roles: result.actor.roles })
       return redirect(result.returnTo, result.cookies)
     }, { public: true })
-    route('GET', '/v1/platform/auth/session', anyone, ({ actor }) => respond(200, { actor: { id: actor.id, roles: actor.roles }, scopes: scopesForRoles(actor.roles) }))
+    route('GET', '/v1/platform/auth/session', anyone, ({ actor }) => respond(200, { actor: { id: actor.id, roles: actor.roles, ...(actor.person ? { person: actor.person } : {}) }, scopes: scopesForRoles(actor.roles) }))
     route('POST', '/v1/platform/auth/logout', anyone, ({ actor, headers }) => {
       const { cookies } = signIn.end(headers)
       auditEvent('platform.sign_out', actor, [{ type: 'person', id: actor.id }], {})
@@ -314,7 +342,7 @@ export const createPlatformApi = ({
       .filter((entry) => ['access.cross_subject', 'access.proxy'].includes(entry.event?.type) && entry.event.entityRefs?.some((ref) => ref.type === 'person' && ref.id === actor.id))
       .map((entry) => {
         const { payload = {} } = entry.event
-        const shown = { at: entry.event.at, byActorId: entry.event.actor.id, workUnitId: payload.workUnitId, mode: payload.mode, reason: payload.reason }
+        const shown = { at: entry.event.at, byActorId: payload.byPersonId ?? entry.event.actor.id, workUnitId: payload.workUnitId, mode: payload.mode, reason: payload.reason }
         return entry.event.type === 'access.proxy'
           ? { ...shown, reason: authorizations.purposeOf(payload.authorizationId), via: 'proxy', authorizationId: payload.authorizationId }
           : shown
@@ -489,7 +517,7 @@ export const createPlatformApi = ({
   // data imports: a new customer's records go in staged, and a second person publishes them
   const IMPORTERS = [PLATFORM_ROLES.ADMIN, PLATFORM_ROLES.DATA_STEWARD]
   route('GET', '/v1/platform/imports/entities', requireRole(...IMPORTERS), () => respond(200, { entities: imports.entities() }))
-  route('GET', '/v1/platform/imports/reconciliation', requireRole(PLATFORM_ROLES.AUDITOR, ...IMPORTERS), () => respond(200, { asOf: now(), entities: imports.reconciliation() }))
+  route('GET', '/v1/platform/imports/reconciliation', requireRole(PLATFORM_ROLES.AUDITOR, ...IMPORTERS), () => respond(200, { asOf: now(), entities: imports.reconciliation(), identity: { ambiguousEmails: people.ambiguous() } }))
   route('GET', '/v1/platform/imports', requireRole(PLATFORM_ROLES.AUDITOR, ...IMPORTERS), ({ query }) => respond(200, {
     imports: imports.list({ status: text(query.status, 40) || undefined, entity: text(query.entity, 40) || undefined }).slice(-intParam(query.limit, 100, MAX_PAGE)),
   }))
@@ -647,7 +675,8 @@ export const createPlatformApi = ({
         if (overLimit(buckets, ip, limits.limit, limits.windowMs)) return out(failure(429, 'RATE_LIMITED', 'Too many requests.', undefined, { 'retry-after': '60' }))
         if (candidate.public) return out(await candidate.handler({ query: isPlain(query) ? query : {}, headers, ip }))
 
-        const actor = authenticator.authenticate(headers)
+        const signedIn = authenticator.authenticate(headers)
+        const actor = signedIn ? resolvePerson(signedIn) : null
         if (!actor) {
           if (overLimit(failedAuth, ip, limits.failedAuthLimit, limits.windowMs)) return out(failure(429, 'RATE_LIMITED', 'Too many failed attempts.', undefined, { 'retry-after': '60' }))
           return out(failure(401, 'AUTHENTICATION_REQUIRED', 'Sign in to continue.', undefined, { 'www-authenticate': 'Bearer' }))

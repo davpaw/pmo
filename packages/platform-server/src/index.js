@@ -52,3 +52,5 @@ export const platformServerPackage = {
 }
 
 export default platformServerPackage
+export { GOOGLE_SEED_RECORDS } from './simulated-google.js'
+export { comparableEmail, createPersonMatcher } from './person-match.js'

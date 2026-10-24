@@ -107,7 +107,7 @@ test('a proxy reads what is covered, as the student, and each read is audited an
   assert.equal(logged.length, 2)
   assert.equal(logged[0].event.actor.id, 'proxy-1')
   assert.deepEqual(logged[0].event.entityRefs, [{ type: 'person', id: 'student-1' }])
-  assert.deepEqual(logged[0].event.payload, { workUnitId: TRANSCRIPT.id, mode: 'read', authorizationId: authorization.id })
+  assert.deepEqual(logged[0].event.payload, { byPersonId: 'proxy-1', workUnitId: TRANSCRIPT.id, mode: 'read', authorizationId: authorization.id })
 
   const log = (await h.call('student-1', 'GET', '/v1/platform/access-log')).body.accesses
   assert.deepEqual(log.map((item) => [item.byActorId, item.workUnitId, item.via, item.authorizationId, item.reason]), [

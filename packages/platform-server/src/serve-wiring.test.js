@@ -121,7 +121,7 @@ const signInOverHttp = async (server, login) => {
 }
 
 test('over real HTTP the simulated Google sign-in shows the chooser, signs a person in with their roles, and refuses the people who must be refused', async (t) => {
-  const server = await startServer({ PLATFORM_OIDC_STUB: 'true' })
+  const server = await startServer({ PLATFORM_OIDC_STUB: 'true', PLATFORM_DEMONSTRATION_DATA: 'true' })
   t.after(server.stop)
   const origin = `http://127.0.0.1:${server.port}`
   const discovery = await (await fetch(`${origin}/v1/platform/stub-idp/.well-known/openid-configuration`)).json()
@@ -132,11 +132,11 @@ test('over real HTTP the simulated Google sign-in shows the chooser, signs a per
   assert.equal(registrar.session.length, 1, 'a session cookie is set')
   assert.equal(registrar.me.status, 200, 'the session is accepted by the API')
   const who = await (await fetch(`${origin}/v1/platform/auth/session`, { headers: { cookie: registrar.session.join('; ') } })).json()
-  assert.deepEqual(who.actor, { id: 'E90002', roles: ['registrar'] })
+  assert.deepEqual(who.actor, { id: 'E90002', roles: ['registrar'], person: { status: 'matched', kind: 'staff' } }, 'the opaque Google subject was matched to the staff record by verified email')
 
   const student = await signInOverHttp(server, 'student')
   const asStudent = await (await fetch(`${origin}/v1/platform/auth/session`, { headers: { cookie: student.session.join('; ') } })).json()
-  assert.deepEqual(asStudent.actor, { id: 'S1000001', roles: ['student'] })
+  assert.deepEqual(asStudent.actor, { id: 'S1000001', roles: ['student'], person: { status: 'matched', kind: 'student' } })
 
   for (const login of ['unverified', 'visitor', 'spoofed', 'norole']) {
     const refused = await signInOverHttp(server, login)

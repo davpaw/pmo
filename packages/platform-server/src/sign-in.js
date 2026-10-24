@@ -210,7 +210,7 @@ export const createSignIn = ({
       const session = key ? sessions.get(key) : undefined
       if (!session) return null
       if (session.expiresAt <= at()) { sessions.delete(key); return null }
-      return { id: session.actor.id, kind: 'person', roles: [...session.actor.roles] }
+      return { id: session.actor.id, kind: 'person', roles: [...session.actor.roles], ...(session.actor.provider ? { provider: { ...session.actor.provider } } : {}) }
     },
 
     /** Ends the session the request carries, if any. */

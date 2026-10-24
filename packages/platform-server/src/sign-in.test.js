@@ -59,14 +59,14 @@ test('a completed sign-in gives a session whose roles come from the role map', a
   const trip = visit(world)
   const done = await world.signIn.complete({ query: trip.query, headers: { cookie: trip.cookie } })
   assert.equal(done.ok, true)
-  assert.deepEqual(done.actor, { id: 'stub-registrar', kind: 'person', roles: ['registrar'] })
+  assert.deepEqual(done.actor, { id: 'stub-registrar', kind: 'person', roles: ['registrar'], provider: { subject: 'stub-registrar', email: null } })
   assert.equal(done.returnTo, '/workspace')
   assert.equal(done.cookies.length, 2)
   const session = done.cookies.find((line) => line.startsWith(`${SESSION_COOKIE}=`))
   for (const flag of ['HttpOnly', 'Secure', 'SameSite=Lax']) assert.ok(session.includes(flag), flag)
   assert.ok(!/eyJ|\./.test(session.split(';')[0].split('=')[1].split('.')[0]), 'the cookie holds an opaque id, not a token')
   assert.ok(!session.includes(trip.query.code), 'nor the code')
-  assert.deepEqual(world.signIn.authenticate({ cookie: cookieOf(done.cookies) }), { id: 'stub-registrar', kind: 'person', roles: ['registrar'] })
+  assert.deepEqual(world.signIn.authenticate({ cookie: cookieOf(done.cookies) }), { id: 'stub-registrar', kind: 'person', roles: ['registrar'], provider: { subject: 'stub-registrar', email: null } })
   assert.ok(done.cookies.some((line) => line.startsWith(`${LOGIN_COOKIE}=;`) && line.includes('Max-Age=0')), 'the login cookie is cleared')
 })
 
@@ -251,7 +251,7 @@ test('through the API: sign in, read the session, sign out', async () => {
 
   const session = await world.get('/v1/platform/auth/session', { cookie })
   assert.equal(session.status, 200)
-  assert.deepEqual(session.body.actor, { id: 'stub-registrar', roles: ['registrar'] })
+  assert.deepEqual(session.body.actor, { id: 'unmatched:stub-registrar', roles: ['registrar'], person: { status: 'no-record' } }, 'a provider that sends no verified email links to no record')
   assert.equal((await world.get('/v1/platform/auth/session')).status, 401)
 
   const out = await world.h.api.handle({ method: 'POST', path: '/v1/platform/auth/logout', headers: { cookie }, body: {}, ip: 'browser' })

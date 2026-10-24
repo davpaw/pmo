@@ -134,6 +134,8 @@ export const createOidcAuthenticator = ({
     const hd = typeof claims.hd === 'string' ? claims.hd.toLowerCase() : ''
     return [email, ...(hd && email.endsWith(`@${hd}`) ? [`domain:${hd}`] : [])]
   }
+  /** The address a person signed in with, only when the provider verified it; this is what links them to their record. */
+  const verifiedEmail = (claims) => (claims.email_verified === true && typeof claims.email === 'string' && EMAIL.test(claims.email) ? claims.email : null)
   const groupsOf = (claims) => {
     if (byEmail) return identitiesOf(claims)
     const raw = claims[roleClaim]
@@ -203,7 +205,7 @@ export const createOidcAuthenticator = ({
       const groups = groupsOf(claims)
       const roles = [...new Set(groups.flatMap((group) => table.get(group) || []))]
       if (!roles.length) return refused('no_mapped_group')
-      return { ok: true, actor: { id: claims.sub, kind: 'person', roles }, groups: groups.length }
+      return { ok: true, actor: { id: claims.sub, kind: 'person', roles, provider: { subject: claims.sub, email: verifiedEmail(claims) } }, groups: groups.length }
     },
   }
   /** @returns {{ id: string, kind: 'person', roles: string[] } | null} */

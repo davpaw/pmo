@@ -43,7 +43,7 @@ import { fileURLToPath } from 'node:url'
 import { createModelGateway, resolveModelConfig, describeModelConfig } from '../packages/model-gateway/src/index.js'
 import {
   combineAuthenticators, createAuditSigner, createPlatformApi, createPlatformServer, openPlatformStorage, watchStorage,
-  createServerFactsProvider, devTokenAuthenticator, devTokenPolicy,
+  createServerFactsProvider, devTokenAuthenticator, devTokenPolicy, GOOGLE_SEED_RECORDS,
   issueToken, liveReadHandlers, signInFromEnvironment, demonstrationMode, notLoadedHandlers,
 } from '../packages/platform-server/src/index.js'
 import { PROGRAM_CHANGE_POLICIES } from '../packages/agent-runtime/src/index.js'
@@ -232,6 +232,8 @@ api = createPlatformApi({
   authenticator: combineAuthenticators(...[oidc, signIn, devAuthenticator].filter(Boolean)),
   signIn,
   stubIdentityProvider,
+  // Demonstration mode knows the simulated Google people's records; otherwise only published students and staff are matched.
+  demonstrationPeople: demonstration.on ? GOOGLE_SEED_RECORDS : [],
   seedPolicies: [
     ...PROGRAM_CHANGE_POLICIES.filter((item) => ![...SUPERSEDED_DEMO_POLICY_IDS, ...MONEY_SUPERSEDED_DEMO_POLICY_IDS].includes(item.id)),
     ...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES, ...SERVICES_POLICIES, ...CAMPUS_POLICIES, ...REPORTS_POLICIES,
