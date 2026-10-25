@@ -644,6 +644,28 @@
               "completedAt": "2026-10-24",
               "notes": "PLATFORM_OIDC_STUB=true now starts a simulated Google OAuth provider instead of the older group-based stand-in: Google's issuer and discovery shape, RS256 ID tokens with sub, email, email_verified, hd, name, given_name, family_name, picture, locale, azp and nonce and no groups, authorization code with PKCE, and a Google-style account chooser (escaped, with a content-security policy) when the request names no one; login_hint takes a short login or an email address. 24 seed people on reserved example domains (northstar.example.edu): 20 who sign in, covering every role the beta screens and policies use (two students, a student who is also an advisor, one student given the role by hosted domain only, advisor, registrar, student accounts, aid reviewer, aid director, department admin, institution admin, auditor, data steward, policy author, two policy reviewers, institutional research, executive, catalog manager, proxy), and 4 who must be refused (an unverified address that is mapped on purpose, an address outside the domain, a spoofed hosted domain, a valid account with no role). Roles come from the google-workspace role map (verified email or hosted domain), so the same path serves real Google. Tested through the real routes for every person, and over real HTTP against the real server script: the chooser, sign-in, the session and its roles, and no session for the four refusals. The existing guards hold for every flavor (refused in production, off loopback and beside real provider settings). Setup records how to start the simulator and how to replace it at delivery by configuration only, and the onboarding step says the same. PLATFORM_OIDC_STUB=generic keeps the older flavor. Behaviour change: with the flag set, tokens now carry an email instead of groups, and the demo students sign in as S1000001 and S1000002 so they see their own records. Known limit, planned separately: the platform uses the sign-in's sub as the person's id, so a real Google or other provider's opaque sub will not match a student record; matching a signed-in person to their record by verified email is a new step.",
               "onboarding": "config"
+            },
+            {
+              "id": "3.4.6", "title": "Revoke sign-ins and bound session life on the server", "summary": "A signed-in session or token cannot be cancelled today, and sessions have no absolute lifetime or idle timeout enforced by the server. Add revocation of a person's sessions and tokens (offboarding, a lost device, a compromised account), an idle timeout and an absolute maximum lifetime enforced server-side, an audit event for each expiry and revocation, and a documented rotation routine in setup.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "setup-orchestrator"], "dependsOn": ["3.4.5"],
+              "scope": { "crossModuleReason": "The server enforces revocation and lifetimes; setup records the limits and the rotation routine (G-031).", "onboardingReason": "The limits are set in the setup orchestrator, which the onboarding plan already lists as a settings step." },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "A bug here either locks everyone out or leaves a revoked person signed in." },
+              "value": { "score": 4, "why": "Needed to remove a person's access on the day they leave, and to answer a compromised account." },
+              "tags": ["beta"],
+              "acceptance": ["Revoking a person's sessions makes their next request fail with an audit event", "A session idle past the timeout, or older than the maximum lifetime, is refused with an audit event", "Both limits are enforced on the server and the limits are set in setup", "Revocation is recorded by id and reason, never by email"],
+              "onboarding": "config"
+            },
+            {
+              "id": "3.4.7", "title": "Decide how a proxy is identified", "summary": "Person matching (7.2.6) links a signed-in person to a student or staff record by verified email. A parent, guardian or sponsor a student authorizes has neither record, so they sign in with no record and a student cannot name them by id. Decide how a proxy is identified (a published proxy record with its own verified email, an invitation the student sends, or a provider-verified address the student types) and what the platform must hold, so the proxy flow works for a real person.",
+              "status": "roadmap", "kind": "decision", "modules": ["platform-server"], "dependsOn": ["7.2.6"],
+              "effort": { "size": "S" },
+              "risk": { "level": "high", "notes": "A proxy sees a student's records; a wrong link shows them to the wrong person." },
+              "value": { "score": 3, "why": "Without it the proxy flow works only for the simulated people." },
+              "tags": ["beta"],
+              "questions": [{ "id": "proxy-identity", "ask": "How should a proxy be identified?", "why": "It decides whether the college publishes proxy records, the student invites them, or the platform links them another way.", "blocking": false, "default": "The student invites the proxy by email; the platform links the proxy's verified email to the authorization at their first sign-in, and nothing is published by the college." }],
+              "acceptance": ["The decision names how a proxy is identified, what is stored and who can see it", "A follow-up build step exists with its own acceptance criteria"],
+              "onboarding": "none"
             }
           ]
         },
@@ -771,6 +793,27 @@
               "env": { "keys": ["PLATFORM_AUDIT_HMAC_KEY", "PLATFORM_SESSION_IDLE_MINUTES"], "required": [], "services": ["platform-server"] },
               "acceptance": ["The server refuses to start in production without the audit signing key", "A session idle for the configured time is ended", "No token is printed outside local mode", "Setup records the idle timeout and the audit key reference with a rotation note"],
               "onboarding": "config"
+            },
+            {
+              "id": "3.5.11", "title": "Encrypt records at rest and document key rotation", "summary": "The record store holds people's data unencrypted at the application level. Encrypt personal records before they are written (with a key from the college's secret store, referenced and never stored by setup), support rotating the key without downtime, and record how a lost or rotated key is handled. File and Postgres stores both go through it.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "setup-orchestrator"], "dependsOn": ["3.2.6"],
+              "scope": { "crossModuleReason": "The stores encrypt; setup records the key reference and how it is rotated (G-031).", "onboardingReason": "The key reference is set in the setup orchestrator, which the onboarding plan already lists as a settings step." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "A mistake can make records unreadable; rotation must be tested with a restore." },
+              "value": { "score": 4, "why": "A stolen disk or backup should not expose students' records." },
+              "tags": ["beta"],
+              "acceptance": ["Personal records are unreadable in the file and Postgres stores without the key", "The key is a reference in setup, never a value, and setup says how it is rotated", "Rotating the key leaves every record readable, proven by a test and a restore", "Starting without a key outside local mode is refused"],
+              "onboarding": "config"
+            },
+            {
+              "id": "3.5.12", "title": "Detect rollback or truncation of the audit ledger", "summary": "Entries are hash-chained and can be signed, but removing the newest entries, or restoring an old copy, is not detected, and entries written before a signing key was set stay unsigned. Anchor the ledger head outside the data directory (a signed checkpoint written somewhere the server cannot rewrite) and verify the head against it at start and on request; report unsigned earlier entries explicitly.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.5.10"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A wrong checkpoint could refuse a healthy start; the refusal must say how to recover." },
+              "value": { "score": 4, "why": "An audit trail that can be quietly shortened is not evidence." },
+              "tags": ["beta"],
+              "acceptance": ["Removing the newest entries or restoring an older copy fails verification", "The verification report lists entries that were never signed", "A start with a ledger shorter than its last checkpoint is refused with a recovery instruction"],
+              "onboarding": "none"
             }
           ]
         },
@@ -789,6 +832,17 @@
               "value": { "score": 5, "why": "The named privacy risk in the alignment plan has no regression test." },
               "tags": ["airouter", "beta", "privacy"],
               "acceptance": ["Canary values in every restricted field never appear in an outbound request body", "A request without consent sends no student fields", "Test fails if a new context path skips the filter"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.6.3", "title": "Browser model calls go through the platform", "summary": "The browser AI client reads a token from the page build (VITE_AIROUTER_API_TOKEN), so the browser path is not a boundary the server enforces: the egress allowlist and the person's consent are applied only where the client chooses to. Route every browser model call through the platform's AI route, which applies the egress allowlist and consent, and remove the browser token.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "model-gateway"], "dependsOn": ["3.6.2"],
+              "scope": { "crossModuleReason": "The platform AI route and the model gateway change together so the browser token can be removed." },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Breaking the path breaks every AI feature in the browser; the allowlist must still hold." },
+              "value": { "score": 5, "why": "Restricted fields and consent are enforced by the server for every model call, not by good behaviour in the browser." },
+              "tags": ["beta"],
+              "acceptance": ["No model token is in any browser build or bundle", "Every browser model call reaches the platform AI route and is subject to the egress allowlist and consent", "A call that includes a restricted field is refused by the server"],
               "onboarding": "none"
             }
           ]
@@ -1568,6 +1622,17 @@
               "evidence": ["packages/module-launcher/package.json", "packages/module-launcher/src/allowlist.js", "packages/module-launcher/src/allowlist.test.js", "packages/module-launcher/src/guard.js", "packages/module-launcher/src/guard.test.js", "packages/module-launcher/src/processes.js", "packages/module-launcher/src/processes.test.js", "packages/module-launcher/src/server.js", "packages/module-launcher/src/server.test.js", "packages/module-launcher/src/page.js", "packages/module-launcher/src/local-only.test.js", "packages/module-launcher/scripts/serve.mjs", "packages/pmo/src/views.js", "packages/pmo/src/views.test.js", "packages/pmo/data/project.json"],
               "completedAt": "2026-10-23",
               "notes": "Run it with: npm --workspace @highered/module-launcher run start, then open the address it prints (it carries a per-run token). Checked by hand against real modules: campus-life started, answered on its port, stopped and freed it, and stopping the launcher stopped the module it had started; a PMO dev server that was already running was reported as running elsewhere and left alone. The page was not opened in a browser in this run; its requests are covered by the server tests.",
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.18", "title": "CI runs the tests on every pull request, with code owners and a secret scan", "summary": "The only workflow today is pmo-guard, which checks the plan, scope and commits but never runs npm test, so a green guard does not mean green tests. Add a workflow that runs npm ci, the root and package tests, the builds and the validator scripts on every pull request, on the Node versions the repository supports; add a CODEOWNERS file for the security-sensitive paths (platform-server auth, OIDC, consent and audit, policy-engine, compliance, model-gateway, src/contracts/ai-context.js); and add a secret scan on pull requests and pushes to main (G-023 is manual today). Then require the new checks next to pmo-guard.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.5"],
+              "scope": { "extra": [".github/workflows/ci.yml", ".github/workflows/secret-scan.yml", ".github/CODEOWNERS"], "crossModuleReason": "The workflows and the code-owners file live outside packages and name paths in several packages." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "CI configuration only; a failing job blocks a merge, never changes data." },
+              "value": { "score": 5, "why": "Today nothing in CI proves the tests pass; merges rely on someone running them locally." },
+              "tags": ["beta"],
+              "acceptance": ["A pull request that breaks a test, a build or a validator fails CI", "The workflow runs on every Node version the repository supports", "CODEOWNERS names an owner for each security-sensitive path listed", "A committed secret in a pull request fails the scan", "The test and scan jobs are listed as required checks next to pmo-guard, and AGENTS.md says so"],
               "onboarding": "none"
             }
           ]
