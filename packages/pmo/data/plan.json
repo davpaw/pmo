@@ -1143,6 +1143,7 @@
             {
               "id": "4.7.1", "title": "Agent read tools for the domain modules", "summary": "Give each module's agent the read tools its design card says are missing. Closes 18 recorded module gaps.",
               "status": "roadmap", "kind": "build", "modules": ["agent-runtime"],
+              "scope": { "contracts": ["src/contracts/module-designs.js"] },
               "effort": { "size": "L" },
               "risk": { "level": "low", "notes": "Tools only read; each respects the module's privacy tier and the caller's role." },
               "value": { "score": 1, "why": "Agents can answer from the same facts the pilots show, without a human re-keying them. Frozen until after the GA beta." },
