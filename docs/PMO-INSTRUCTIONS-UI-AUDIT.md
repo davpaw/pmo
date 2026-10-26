@@ -141,3 +141,7 @@ Action: recheck current approval and target branch, track partial operations, re
 5. Implement 6.1.21: effective instructions, honest UI readiness, freshness, agent context and route recovery. Complete existing 7.1.2 for beta visibility.
 
 This evaluation adds these corrective roadmap steps and this evidence report on a plan branch. It does not claim the defects are fixed, change application code, enable a service, alter GitHub settings or touch the user's pending plan edit.
+
+## Live URL follow-up
+
+After the user supplied `http://localhost:5199/`, connection attempts from this workspace failed for localhost, 127.0.0.1 and ::1, including outside the sandbox. No TCP listener on 5199 was visible to the inspection command. Independently, browser runtime initialization again failed before navigation with `Importing module "node:process" is not allowed in node_repl`. These results describe this agent session's access; they do not establish whether a server is running in another host/session. The interactive UI, visual and accessibility checks remain unverified. No server was stopped or replaced, and no application files were changed.
