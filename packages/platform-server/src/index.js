@@ -56,3 +56,6 @@ export { GOOGLE_SEED_RECORDS } from './simulated-google.js'
 export { comparableEmail, createPersonMatcher } from './person-match.js'
 
 export { loadInstitutionPolicyData } from './institution-policy-data.js'
+
+export { ACCESS_SESSIONS_KEY, SESSION_DEFAULTS, REVOCATION_REASONS, createAccessSessions, sessionLimitsFromEnvironment } from './access-sessions.js'
+export { credentialHash, withAuthContext } from './auth-context.js'

@@ -148,3 +148,22 @@ test('combined authenticators let the first match decide', () => {
   assert.equal(combined.authenticate(bearer(dev.token)).id, 'dev-1')
   assert.equal(combined.authenticate(bearer('x'.repeat(40))), null)
 })
+
+
+test('the platform revokes signed provider tokens, including an unseen token issued before the cutoff', async () => {
+  const { createHarness } = await import('./test-harness.js')
+  let time = Date.parse(NOW)
+  const now = () => new Date(time).toISOString()
+  const admin = issueToken({ id: 'admin-1', roles: ['institution-admin'], issuedAt: now(), expiresAt: null })
+  const h = createHarness({ apiOptions: { now, authenticator: combineAuthenticators(make({ now }), createTokenAuthenticator({ entries: [admin.entry], now })) } })
+  const first = makeToken()
+  assert.equal((await h.call(first, 'GET', '/v1/platform/consent')).status, 200)
+  assert.equal((await h.call(admin.token, 'POST', '/v1/platform/auth/revoke', { body: { personId: 'unmatched:u-1001', reason: 'offboarding' } })).status, 200)
+  assert.equal((await h.call(first, 'GET', '/v1/platform/consent')).status, 401)
+  const unseen = makeToken({ claims: claimsFor({ jti: 'previously-unseen' }) })
+  h.restart()
+  assert.equal((await h.call(unseen, 'GET', '/v1/platform/consent')).status, 401)
+  time += 2000
+  const fresh = makeToken({ claims: claimsFor({ iat: time / 1000, exp: time / 1000 + 3600 }) })
+  assert.equal((await h.call(fresh, 'GET', '/v1/platform/consent')).status, 200)
+})

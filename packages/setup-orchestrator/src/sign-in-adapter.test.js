@@ -17,6 +17,8 @@ const ANSWERS = {
   sign_in_client_secret_issued: 'yes',
   sign_in_client_secret_reference: 'vault://northstar/sign-in/client-secret',
   sign_in_session_secret_reference: 'vault://northstar/sign-in/session-secret',
+  sign_in_idle_seconds: '1800',
+  sign_in_max_seconds: '28800',
 }
 const fresh = () => selectSetupModule(createSetupRun({ selectedModules: ['sign-in'], createdAt: AT }), { moduleId: 'sign-in' }).run
 const answer = (run, promptId, value) => {
@@ -33,20 +35,20 @@ test('setup asks for the provider, its issuer and role claim, the client, the re
     asked.push(prompt.id)
     run = answer(run, prompt.id, ANSWERS[prompt.id])
   }
-  assert.deepEqual(asked, ['sign_in_provider_profile', 'sign_in_issuer', 'sign_in_role_claim', 'sign_in_client_id', 'sign_in_redirect_uri', 'sign_in_client_secret_issued', 'sign_in_client_secret_reference', 'sign_in_session_secret_reference'])
+  assert.deepEqual(asked, ['sign_in_provider_profile', 'sign_in_issuer', 'sign_in_role_claim', 'sign_in_client_id', 'sign_in_redirect_uri', 'sign_in_client_secret_issued', 'sign_in_client_secret_reference', 'sign_in_session_secret_reference', 'sign_in_idle_seconds', 'sign_in_max_seconds'])
 })
 
 test('a public client is never asked for a client secret', () => {
   let run = fresh()
   for (const id of ['sign_in_provider_profile', 'sign_in_issuer', 'sign_in_role_claim', 'sign_in_client_id', 'sign_in_redirect_uri']) run = answer(run, id, ANSWERS[id])
   run = answer(run, 'sign_in_client_secret_issued', 'no')
-  assert.deepEqual(signInSetupAdapter.getPrompts(run).map((prompt) => prompt.id), ['sign_in_session_secret_reference'])
+  assert.deepEqual(signInSetupAdapter.getPrompts(run).map((prompt) => prompt.id), ['sign_in_session_secret_reference', 'sign_in_idle_seconds', 'sign_in_max_seconds'])
   run = answer(run, 'sign_in_session_secret_reference', ANSWERS.sign_in_session_secret_reference)
   run = setModuleConfiguration(run, { moduleId: 'sign-in', config: signInSetupAdapter.buildConfig(run), at: AT }).run
   assert.deepEqual(signInSetupAdapter.validate(run), [])
   const { resources } = signInSetupAdapter.install(run)
   assert.deepEqual(Object.keys(resources.credentialReferences), ['PLATFORM_SESSION_SECRET'])
-  assert.deepEqual(resources.envKeys, ['PLATFORM_OIDC_PROVIDER_PROFILE', 'PLATFORM_OIDC_ISSUER', 'PLATFORM_OIDC_ROLE_CLAIM', 'PLATFORM_OIDC_CLIENT_ID', 'PLATFORM_OIDC_REDIRECT_URI', 'PLATFORM_SESSION_SECRET'])
+  assert.deepEqual(resources.envKeys, ['PLATFORM_OIDC_PROVIDER_PROFILE', 'PLATFORM_OIDC_ISSUER', 'PLATFORM_OIDC_ROLE_CLAIM', 'PLATFORM_OIDC_CLIENT_ID', 'PLATFORM_OIDC_REDIRECT_URI', 'PLATFORM_SESSION_SECRET', 'PLATFORM_SESSION_IDLE_SECONDS', 'PLATFORM_SESSION_MAX_SECONDS'])
 })
 
 test('installing records references and a rotation note for each credential, and names every setting', () => {
@@ -68,7 +70,7 @@ test('installing records references and a rotation note for each credential, and
 
 test('a raw secret is refused and never echoed', () => {
   const raw = 'f3a9c1d5e7b24680a1b2c3d4e5f60718293a4b5c6d7e8f90'
-  for (const promptId of ['sign_in_client_secret_reference', 'sign_in_session_secret_reference']) {
+  for (const promptId of ['sign_in_client_secret_reference', 'sign_in_session_secret_reference', 'sign_in_idle_seconds', 'sign_in_max_seconds']) {
     const result = answerSetupPrompt(fresh(), { promptId, value: raw, at: AT })
     assert.equal(result.run, null, promptId)
     assert.equal(JSON.stringify(result).includes(raw), false, 'the refusal does not repeat the value')
@@ -181,4 +183,12 @@ test('detecting the simulator says it is the simulated Google sign-in and is to 
   assert.equal(found.detections.signInStubOn, true)
   assert.match(found.suggestions.join(' '), /simulated Google sign-in/)
   assert.match(found.suggestions.join(' '), /replace it with the college/)
+})
+
+test('setup records the enforced idle and absolute limits plus offboarding and rotation instructions', () => {
+  const run = configured({ ...ANSWERS, sign_in_idle_seconds: '900', sign_in_max_seconds: '14400' })
+  const { resources } = signInSetupAdapter.install(run)
+  assert.deepEqual(resources.sessionLimits, { idleSeconds: 900, maxSeconds: 14400 })
+  for (const term of ['auth/revoke', 'personId', 'refresh tokens', 'new vault reference', 'after the cutoff', 'never use an email']) assert.ok(resources.sessionSecurityRoutine.toLowerCase().includes(term.toLowerCase()), term)
+  for (const values of [{ sign_in_idle_seconds: '0' }, { sign_in_max_seconds: '600' }, { sign_in_max_seconds: '999999999' }, { sign_in_idle_seconds: 'NaN' }]) assert.ok(signInSetupAdapter.validate({ answers: { ...ANSWERS, ...values } }).length)
 })

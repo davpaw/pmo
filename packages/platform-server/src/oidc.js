@@ -1,3 +1,4 @@
+import { credentialHash, withAuthContext } from './auth-context.js'
 import { createPublicKey, verify } from 'node:crypto'
 import { ROLE_MAP_STYLES } from './idp-profiles.js'
 import { PLATFORM_ROLES, WORKSPACE_ACCESS_BY_ROLE } from './auth.js'
@@ -205,7 +206,7 @@ export const createOidcAuthenticator = ({
       const groups = groupsOf(claims)
       const roles = [...new Set(groups.flatMap((group) => table.get(group) || []))]
       if (!roles.length) return refused('no_mapped_group')
-      return { ok: true, actor: { id: claims.sub, kind: 'person', roles, provider: { subject: claims.sub, email: verifiedEmail(claims) } }, groups: groups.length }
+      return { ok: true, actor: withAuthContext({ id: claims.sub, kind: 'person', roles, provider: { subject: claims.sub, email: verifiedEmail(claims) } }, { key: credentialHash('bearer', match[1]), kind: 'oidc', issuedAt: Number.isFinite(claims.iat) ? new Date(claims.iat * 1000).toISOString() : null, expiresAt: new Date(claims.exp * 1000).toISOString() }), groups: groups.length }
     },
   }
   /** @returns {{ id: string, kind: 'person', roles: string[] } | null} */
