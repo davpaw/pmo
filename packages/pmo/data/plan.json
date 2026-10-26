@@ -1206,8 +1206,8 @@
             },
             {
               "id": "4.7.6", "title": "Connect outbound delivery and campus data feeds", "summary": "Approved messages and report deliveries send nothing because outbound delivery through the GW MCP is not connected; card-reader, gate or sensor, calendar and MarketCircle feeds are not connected. Closes 6 recorded module gaps. The beta subset (notifications and the outbox) is planned in workstream 7 (7.3.2 and 7.3.7).",
-              "status": "roadmap", "kind": "build", "modules": ["food-plans", "parking", "campus-life", "reports", "recruiting", "setup-orchestrator", "customer-onboarding"],
-              "scope": { "crossModuleReason": "Each feed belongs to its domain package; endpoints and credentials are recorded by setup (G-031).", "onboardingReason": "Feeds and delivery need endpoints and credentials recorded by setup." },
+              "status": "roadmap", "kind": "build", "modules": ["food-plans", "parking", "campus-life", "reports", "recruiting", "setup-orchestrator", "customer-onboarding", "platform-server"],
+              "scope": { "crossModuleReason": "Each feed belongs to its domain package; platform-server connects approved GW MCP actions and published feed reads to those adapters, and setup records endpoints and credential references (G-031).", "onboardingReason": "Feeds and delivery need endpoints and credentials recorded by setup.", "contracts": ["src/contracts/module-designs.js", "src/contracts/campus-connections.js", "src/contracts/campus-connections.test.js"], "extra": ["scripts/serve-platform.mjs", "scripts/validate-campus-connections.mjs", "package.json", ".env.example"] },
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "Sends messages and takes in external data; each connection needs consent, a failure mode that sends nothing, and a rotation guide." },
               "value": { "score": 1, "why": "Moves the modules from modeled data to real data and real delivery. Frozen until after the GA beta." },
