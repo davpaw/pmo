@@ -43,7 +43,7 @@ const demonstrationDataset = () => (baseDataset ||= defaultDataset())
 const NOT_LOADED = Object.freeze({ found: false, notLoaded: true, message: 'Staff records are not loaded yet.' })
 
 /** Read handlers over what was published, over the demonstration data, or "not loaded" when demonstration is off. */
-export const createPeopleReadHandlersFromPublished = (source, { demonstration = true } = {}) => {
+export const createPeopleReadHandlersFromPublished = (source, { demonstration = true, dutyMatrix } = {}) => {
   const tables = source ? peopleTablesFromPublished(source) : null
   if (!tables && !demonstration) {
     const shape = createPeopleReadHandlers()
@@ -53,5 +53,5 @@ export const createPeopleReadHandlersFromPublished = (source, { demonstration = 
     })
   }
   const base = demonstrationDataset()
-  return createPeopleReadHandlers(createPeopleDirectory(createPeopleService(tables ? { ...base, tables: { ...base.tables, ...tables } } : base)))
+  return createPeopleReadHandlers(createPeopleDirectory(createPeopleService(tables ? { ...base, tables: { ...base.tables, ...tables } } : base, { dutyMatrix }), { dutyMatrix }))
 }

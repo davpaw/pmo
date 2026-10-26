@@ -1,16 +1,20 @@
 import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
 
+import { resolveAdmissionsCriteria } from '../../../src/contracts/front-door-policies.js'
+
 export const WORKSPACE_ID = 'admissions'
 const OPEN_STAGES = ['in-review', 'decision-ready', 'missing-documents']
 
 // Applicant names are left out of queue rows; a reader opens one file at a time.
 const summary = (app) => ({ id: app.id, stage: app.stage, term: app.term, intendedMajor: app.intendedMajor, submittedAt: app.submittedAt, missing: [...app.missing], readerId: app.readerId })
 
-export const createAdmissionsService = (dataset = defaultDataset()) => {
+export const createAdmissionsService = (dataset = defaultDataset(), { criteria = {} } = {}) => {
+  const decisionCriteria = resolveAdmissionsCriteria(criteria)
   const base = createServiceFacade(WORKSPACE_ID, dataset)
   const { applications, decisions, offers } = base.tables
   return Object.freeze({
     ...base,
+    decisionCriteria,
     queue: ({ stage, readerId } = {}) => applications.filter((app) => (!stage || app.stage === stage) && (!readerId || app.readerId === readerId)).map(summary),
     application: (id) => {
       const app = applications.find((item) => item.id === id)
@@ -51,7 +55,7 @@ export const createAdmissionsReadHandlers = (service = createAdmissionsService()
     'highered.admissions.requirements': ({ subject }) => {
       const app = findFor(applications, subject)
       const requiredDocuments = Object.keys((app || applications[0])?.documents || {})
-      return { term: (app || applications[0])?.term || null, requiredDocuments, received: app ? requiredDocuments.filter((doc) => app.documents[doc]) : [], missing: app ? [...app.missing] : [] }
+      return { decisionCriteria: service.decisionCriteria, term: (app || applications[0])?.term || null, requiredDocuments, received: app ? requiredDocuments.filter((doc) => app.documents[doc]) : [], missing: app ? [...app.missing] : [] }
     },
     'highered.admissions.queue': {
       roles: QUEUE_ROLES,

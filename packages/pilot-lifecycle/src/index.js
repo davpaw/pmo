@@ -1,3 +1,4 @@
+import { resolveAdmissionsCriteria } from '../../../src/contracts/front-door-policies.js'
 import { definePart } from '@highered/pilot-kernel'
 import { createLifecycleActions } from './actions.js'
 import { DEFAULT_PREFS, SEATS, seedApplications } from './lifecycle.js'
@@ -22,17 +23,23 @@ export const LIFECYCLE_ERRORS = Object.freeze({
  *   aid.release          release or hold an aid package
  *   enrollment.clear-hold clear a registration hold
  */
-export const lifecyclePart = definePart({
-  id: 'lifecycle',
-  errors: LIFECYCLE_ERRORS,
-  state: (ctx) => ({
-    applications: seedApplications(ctx.clock),
-    notices: [],
-    noticePrefs: { ...DEFAULT_PREFS },
-    seatsLeft: SEATS,
-    selectedApplicationId: null,
-  }),
-  onRoleChange: () => ({ selectedApplicationId: null }),
-  actions: (ctx) => createLifecycleActions(ctx),
-  bindings: { click: { 'select-application': (store, el) => store.selectApplication(el.dataset.id) } },
-})
+export const createLifecyclePart = ({ admissionsCriteria } = {}) => {
+  const criteria = resolveAdmissionsCriteria(admissionsCriteria)
+  return definePart({
+    id: 'lifecycle',
+    errors: LIFECYCLE_ERRORS,
+    state: (ctx) => ({
+      admissionsCriteria: criteria,
+      applications: seedApplications(ctx.clock),
+      notices: [],
+      noticePrefs: { ...DEFAULT_PREFS },
+      seatsLeft: SEATS,
+      selectedApplicationId: null,
+    }),
+    onRoleChange: () => ({ selectedApplicationId: null }),
+    actions: (ctx) => createLifecycleActions(ctx),
+    bindings: { click: { 'select-application': (store, el) => store.selectApplication(el.dataset.id) } },
+  })
+}
+
+export const lifecyclePart = createLifecyclePart()

@@ -1,12 +1,15 @@
 import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
+import { resolveDutyMatrix } from '../../../src/contracts/services-policies.js'
 
 export const WORKSPACE_ID = 'people'
 
-export const createPeopleService = (dataset = defaultDataset()) => {
+export const createPeopleService = (dataset = defaultDataset(), { dutyMatrix } = {}) => {
+  const rules = resolveDutyMatrix(dutyMatrix)
   const base = createServiceFacade(WORKSPACE_ID, dataset)
   const { roleAssignments, advisorRelationships } = base.tables
   return Object.freeze({
     ...base,
+    dutyMatrix: rules,
     assignments: ({ role, status, staffId } = {}) => roleAssignments
       .filter((item) => (!role || item.role === role) && (!status || item.status === status) && (!staffId || item.staffId === staffId))
       .map((item) => ({ ...item })),
@@ -14,7 +17,7 @@ export const createPeopleService = (dataset = defaultDataset()) => {
     /** Interim advisor relationships that lapse on or before `before` (an ISO date). */
     expiringAdvisorRelationships: (before) => advisorRelationships.filter((item) => item.status === 'active' && item.expiresAt <= before).map((item) => ({ ...item })),
     /** Role combinations that should not sit with one person; empty means no conflicts. */
-    separationConflicts: () => base.answer().data.conflicts,
+    separationConflicts: () => base.tables.staff.filter((member) => rules.some((pair) => pair.every((role) => roleAssignments.some((item) => item.staffId === member.id && item.role === role)))).map((member) => member.id),
   })
 }
 

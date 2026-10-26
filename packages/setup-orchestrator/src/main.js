@@ -9,6 +9,8 @@ import { signInSetupAdapter } from './sign-in-adapter.js'
 import { stepUpSetupAdapter } from './step-up-adapter.js'
 import { databaseSetupAdapter } from './database-adapter.js'
 import { certificateSetupAdapter } from './certificate-adapter.js'
+import { resolveInstitutionPolicyData } from '../../../src/contracts/front-door-policies.js'
+import { policyDataSetupAdapter } from './policy-data-adapter.js'
 import { createBrowserInstallationRegistry } from './installation-registry.js'
 import { readPlanInputs, renderPlanView } from './plan-view.js'
 import { createImportScreen } from './import-screen.js'
@@ -54,7 +56,7 @@ const renderPlan = () => {
 const render = () => {
   if (location.hash === '#plan') return renderPlan()
   if (location.hash === '#import') return importScreen.render()
-  const adapters = [catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter]
+  const adapters = [catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter]
   const prompt = getNextSetupPrompt(run, adapters)
   const catalogReadiness = run.moduleReadiness.catalog
   const selectedModuleLabels = run.selectedModules.map((moduleId) => adapters.find((adapter) => adapter.id === moduleId)?.title || moduleId).join(' + ')
@@ -67,6 +69,7 @@ const render = () => {
         <p class="muted">Your progress is saved automatically. We will ask only for the next decision needed to configure Catalog.</p>
       </header>
 
+      <button type="button" data-action="policy-setup">Configure institution policy rules</button>
       <div class="status-row"><span>${selectedModuleLabels}</span><strong>${readinessLabel()}</strong></div>
       ${notice ? html`<p class="notice" role="status">${notice}</p>` : ''}
 
@@ -96,9 +99,20 @@ const render = () => {
 }
 
 const bindEvents = (prompt, adapters) => {
+  document.querySelector('[data-action="policy-setup"]')?.addEventListener('click', () => {
+    const result = selectSetupModule(run, { moduleId: policyDataSetupAdapter.id })
+    if (!result.run) { notice = result.errors.join(' · '); render(); return }
+    run = result.run
+    persist()
+    render()
+  })
   document.querySelector('[data-action="answer-prompt"]')?.addEventListener('submit', (event) => {
     event.preventDefault()
     const answer = new FormData(event.currentTarget).get('answer')
+    if (prompt.id === 'institution_policy_json') {
+      try { resolveInstitutionPolicyData(JSON.parse(answer)) }
+      catch (error) { notice = error.message; render(); return }
+    }
     const result = answerSetupPrompt(run, { promptId: prompt.id, value: answer })
     if (!result.run) {
       notice = result.errors.join(' · ')
@@ -116,8 +130,11 @@ const bindEvents = (prompt, adapters) => {
         const schedulerConfig = schedulerSetupAdapter.buildConfig(run)
         run = setModuleConfiguration(run, { moduleId: 'scheduler', config: schedulerConfig }).run
       }
-      for (const adapter of [feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter]) {
-        if (run.selectedModules.includes(adapter.id)) run = setModuleConfiguration(run, { moduleId: adapter.id, config: adapter.buildConfig(run) }).run
+      for (const adapter of [feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter]) {
+        if (run.selectedModules.includes(adapter.id)) {
+          try { run = setModuleConfiguration(run, { moduleId: adapter.id, config: adapter.buildConfig(run) }).run }
+          catch (error) { notice = error.message; persist(); render(); return }
+        }
       }
     }
     persist()

@@ -79,8 +79,14 @@ import { createOperationsReadHandlers, createOperationsService } from '../packag
 import { defaultDataset } from '../packages/synthetic-data/src/index.js'
 import { COMPLIANCE_PUBLISHED_ENTITIES, complianceTablesFromPublished, createComplianceReadHandlersFromPublished } from '../packages/compliance/src/index.js'
 
+import { loadInstitutionPolicyData } from '../packages/platform-server/src/institution-policy-data.js'
+import { createInstitutionSapPolicies } from '../src/contracts/money-policies.js'
+import { createAdmissionsService } from '../packages/admissions/src/index.js'
+import { createCampusLifeService } from '../packages/campus-life/src/index.js'
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 if (fs.existsSync(path.join(root, '.env.local'))) process.loadEnvFile(path.join(root, '.env.local'))
+const institutionPolicyData = loadInstitutionPolicyData({ root })
 const modelConfig = resolveModelConfig(process.env)
 const modelGateway = createModelGateway({ config: modelConfig })
 const dataDir = path.resolve(process.env.PLATFORM_DATA_DIR || path.join(root, '.data', 'platform'))
@@ -177,9 +183,14 @@ const liveRegistration = live(REGISTRATION_PUBLISHED_ENTITIES, createRegistratio
 const liveCatalog = live(CATALOG_PUBLISHED_ENTITIES, createCatalogReadHandlersFromPublished, ['courses'])
 const liveRecords = live(RECORDS_PUBLISHED_ENTITIES, createRecordsReadHandlersFromPublished, ['grades'])
 const liveFinance = live(FINANCE_PUBLISHED_ENTITIES, createFinanceReadHandlersFromPublished, ['charges'])
-const liveEligibility = live(ELIGIBILITY_PUBLISHED_ENTITIES, createEligibilityReadHandlersFromPublished, ['grades', 'aid_awards', 'sap_reviews'])
+const currentSapRule = () => {
+  const active = api?.policies.active() || []
+  const threshold = (id, fallback) => active.find((item) => item.id === `institution.sap.${id}`)?.conditions[0]?.value ?? fallback
+  return { minGpa: threshold('gpa', institutionPolicyData.sap.minGpa), minPace: threshold('pace', institutionPolicyData.sap.minPace) }
+}
+const liveEligibility = live(ELIGIBILITY_PUBLISHED_ENTITIES, (source, options) => createEligibilityReadHandlersFromPublished(source, { ...options, rule: currentSapRule }), ['grades', 'aid_awards', 'sap_reviews'])
 const liveAcademics = live(ACADEMICS_PUBLISHED_ENTITIES, createAcademicsReadHandlersFromPublished, ['students', 'grades'])
-const livePeople = live(PEOPLE_PUBLISHED_ENTITIES, createPeopleReadHandlersFromPublished, ['staff', 'role_assignments', 'advising_relationships'])
+const livePeople = live(PEOPLE_PUBLISHED_ENTITIES, (source, options) => createPeopleReadHandlersFromPublished(source, { ...options, dutyMatrix: institutionPolicyData.dutyMatrix }), ['staff', 'role_assignments', 'advising_relationships'])
 const liveCompliance = live(COMPLIANCE_PUBLISHED_ENTITIES, createComplianceReadHandlersFromPublished, ['compliance_obligations', 'compliance_attestations'], ['highered.compliance.policy'])
 // Reports reads tables owned by other packages; each owner builds its own from the published rows and reports only composes them.
 const liveReports = live(
@@ -201,7 +212,7 @@ if (auditKey) {
 }
 
 const readHandlers = {
-  ...demonstrationOnly(createAdmissionsReadHandlers()),
+  ...demonstrationOnly(createAdmissionsReadHandlers(createAdmissionsService(defaultDataset(), { criteria: institutionPolicyData.admissions }))),
   ...demonstrationOnly(createRecruitingReadHandlers()),
   ...demonstrationOnly(createEnrollmentReadHandlers()),
   ...demonstrationOnly(createProgramsReadHandlers()),
@@ -221,7 +232,7 @@ const readHandlers = {
   ...demonstrationOnly(createDiningReadHandlers()),
   ...demonstrationOnly(createParkingReadHandlers()),
   ...demonstrationOnly(createSafetyReadHandlers()),
-  ...demonstrationOnly(createCampusLifeReadHandlers()),
+  ...demonstrationOnly(createCampusLifeReadHandlers(createCampusLifeService(defaultDataset(), { conductStandard: institutionPolicyData.conduct }))),
   ...liveReports,
   // Space answers come from the class timetable in the demonstration data; a college has no way to publish its own yet.
   ...demonstrationOnly(createOperationsReadHandlers(createOperationsService(defaultDataset()))),
@@ -234,6 +245,7 @@ api = createPlatformApi({
   stubIdentityProvider,
   // Demonstration mode knows the simulated Google people's records; otherwise only published students and staff are matched.
   demonstrationPeople: demonstration.on ? GOOGLE_SEED_RECORDS : [],
+  additionalSeedPolicies: createInstitutionSapPolicies(institutionPolicyData.sap),
   seedPolicies: [
     ...PROGRAM_CHANGE_POLICIES.filter((item) => ![...SUPERSEDED_DEMO_POLICY_IDS, ...MONEY_SUPERSEDED_DEMO_POLICY_IDS].includes(item.id)),
     ...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES, ...SERVICES_POLICIES, ...CAMPUS_POLICIES, ...REPORTS_POLICIES,

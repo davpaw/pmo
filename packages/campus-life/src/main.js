@@ -5,7 +5,7 @@ import { resolveScreeningConfig } from './index.js'
 import { publishCampusMessages } from '@highered/demo-state'
 
 // The review bar is configuration, not a literal buried in the scan function.
-const SCREENING = resolveScreeningConfig()
+const SCREENING = resolveScreeningConfig(import.meta.env.HIGHERED_CONDUCT_STANDARD)
 const STORAGE_KEY = 'campus-life-messages-v1'
 
 /** ISO date `days` after `isoDate`, used to default an open-ended message. */

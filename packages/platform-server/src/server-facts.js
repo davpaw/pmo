@@ -20,6 +20,12 @@ const unitsById = new Map(GW_MCP_WORK_UNIT_REGISTRY.map((unit) => [unit.id, unit
 /** A source is: the propose work units it informs, the read handler it uses, and which parts of the answer become facts. */
 export const DEFAULT_FACT_SOURCES = Object.freeze([
   Object.freeze({
+    name: 'sap',
+    appliesTo: ['highered.student-aid.aid-appeal', 'highered.aid-eligibility.exception-review'],
+    read: 'highered.aid-eligibility.eligibility',
+    pick: (data) => ({ gpa: data.standing?.gpa, pace: data.standing?.pace }),
+  }),
+  Object.freeze({
     name: 'account',
     appliesTo: ['highered.finances.payment-plan'],
     read: 'highered.finances.account-balance',

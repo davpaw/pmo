@@ -33,9 +33,9 @@ const demonstrationDataset = () => (baseDataset ||= defaultDataset())
 const NOT_LOADED = Object.freeze({ found: false, notLoaded: true, message: 'Aid eligibility records are not loaded yet.' })
 
 /** Read handlers over what was published, over the demonstration data, or "not loaded" when demonstration is off. */
-export const createEligibilityReadHandlersFromPublished = (source, { demonstration = true } = {}) => {
+export const createEligibilityReadHandlersFromPublished = (source, { demonstration = true, rule } = {}) => {
   const tables = source ? eligibilityTablesFromPublished(source) : null
   if (!tables && !demonstration) return Object.freeze(Object.fromEntries(Object.keys(createEligibilityReadHandlers()).map((id) => [id, () => ({ ...NOT_LOADED })])))
   const base = demonstrationDataset()
-  return createEligibilityReadHandlers(createEligibilityService(tables ? { ...base, tables: { ...base.tables, ...tables } } : base))
+  return createEligibilityReadHandlers(createEligibilityService(tables ? { ...base, tables: { ...base.tables, ...tables } } : base, { rule }))
 }

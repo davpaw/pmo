@@ -116,8 +116,9 @@ test('every gap is planned (names a step) or out of scope (a reason and an owner
 test('a gap with neither a step nor a reason and owner, or with both, is rejected', () => {
   const designs = structuredClone(MODULE_DESIGNS)
   const records = designs.find((card) => card.moduleId === 'admissions').gapRecords
-  records[0] = { text: records[0].text }
-  records[1] = { text: records[1].text, step: '3.2.1', outOfScope: { reason: 'x', owner: 'y' } }
+  records[0] = { text: 'A gap without either tracking mechanism' }
+  records.push({ text: 'A gap with both tracking mechanisms', step: '3.2.1', outOfScope: { reason: 'x', owner: 'y' } })
+  designs.find((card) => card.moduleId === 'admissions').gaps = records.map((record) => record.text)
   const messages = validateModuleDesigns({ designs })
   assert.equal(messages.filter((message) => /not both or neither/.test(message)).length, 2)
   designs.find((card) => card.moduleId === 'admissions').gapRecords[0] = { text: 'x', outOfScope: { reason: '', owner: 'a' } }

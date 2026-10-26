@@ -88,3 +88,16 @@ export const validateCampusPolicies = (policies = CAMPUS_POLICIES) => {
   }
   return errors
 }
+
+/** Institution conduct standard. Matching raises attention; it never authorizes publication. */
+export const DEFAULT_CONDUCT_STANDARD = Object.freeze({
+  riskTerms: Object.freeze(['hate', 'harass', 'threat', 'attack', 'violent', 'discriminatory', 'illegal', 'sexual', 'explicit', 'bribe', 'blackmail', 'pressure', 'unsafe']),
+  highRiskTermCount: 1,
+})
+export const resolveConductStandard = (input = {}) => {
+  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some((key) => !['riskTerms', 'highRiskTermCount'].includes(key))) throw new TypeError('Conduct standard must contain only riskTerms and highRiskTermCount.')
+  const rule = { ...DEFAULT_CONDUCT_STANDARD, ...input }
+  if (!Array.isArray(rule.riskTerms) || rule.riskTerms.length > 200 || rule.riskTerms.some((term) => typeof term !== 'string' || !term.trim() || term.length > 100)) throw new TypeError('Conduct terms must be nonempty text of at most 100 characters, with at most 200 terms.')
+  if (!Number.isInteger(rule.highRiskTermCount) || rule.highRiskTermCount < 0 || rule.highRiskTermCount > 200) throw new TypeError('The high-risk term count must be an integer from 0 to 200.')
+  return Object.freeze({ riskTerms: Object.freeze([...new Set(rule.riskTerms.map((term) => term.trim().toLowerCase()))]), highRiskTermCount: rule.highRiskTermCount })
+}

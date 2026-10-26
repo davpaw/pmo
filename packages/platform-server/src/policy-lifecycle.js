@@ -194,6 +194,21 @@ export const createPolicyRegistry = ({
       return true
     },
 
+    /** Trusted startup migration: new policy ids only; published history is never replaced. */
+    seedMissing(policies) {
+      const missing = policies.filter((item) => !state.published.some((prior) => prior.id === item.id))
+      if (!missing.length) return false
+      if (new Set(missing.map((item) => item.id)).size !== missing.length) fail('POLICY_INVALID', 'Duplicate seed policy ids.')
+      for (const item of missing) {
+        const errors = validatePolicy(item)
+        if (errors.length) fail('POLICY_INVALID', errors.join('; '))
+        if (!validDate(item.effectiveFrom) || (item.effectiveUntil && !validDate(item.effectiveUntil))) fail('POLICY_DATE_INVALID', 'Seed policy has an unreadable date.')
+      }
+      transact((s) => { s.published.push(...clone(missing)) })
+      for (const item of missing) emit('policy.published', { kind: 'system', id: 'policy-registry' }, item, { seeded: true, migration: true })
+      return true
+    },
+
     draft({ actor, policy, changeNote } = {}) {
       requireRole(actor, POLICY_AUTHOR_ROLE, 'author a policy change')
       const record = build(actor, policy, changeNote)

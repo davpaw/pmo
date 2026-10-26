@@ -1,5 +1,5 @@
 import { defineModule, roleOf, routeAssistant } from '@highered/pilot-kernel'
-import { lifecyclePart } from '@highered/pilot-lifecycle'
+import { lifecyclePart, createLifecyclePart } from '@highered/pilot-lifecycle'
 import { renderApplications } from './views.js'
 
 export const ADMISSIONS_ROUTE = Object.freeze({ id: 'applications', label: 'Applications', icon: '☰' })
@@ -9,9 +9,9 @@ export const ADMISSIONS_ROUTE = Object.freeze({ id: 'applications', label: 'Appl
  * needs a reason, is recorded in the ledger, and tells the applicant through
  * their account rather than email or text.
  */
-export const admissionsModule = defineModule({
+export const createAdmissionsModule = ({ criteria } = {}) => defineModule({
   id: 'admissions',
-  requires: [lifecyclePart],
+  requires: [criteria === undefined ? lifecyclePart : createLifecyclePart({ admissionsCriteria: criteria })],
   role: roleOf('admissions', 'applications'),
   routes: [ADMISSIONS_ROUTE],
   views: { applications: renderApplications },
@@ -30,3 +30,5 @@ export const admissionsModule = defineModule({
     'The applicant is told through their account. Nothing sensitive goes to email or text.',
   ],
 })
+
+export const admissionsModule = createAdmissionsModule()

@@ -1,3 +1,6 @@
+import { resolveSapThresholds } from './money-policies.js'
+import { resolveDutyMatrix } from './services-policies.js'
+import { resolveConductStandard } from './campus-policies.js'
 import { createPolicy, validatePolicy } from './policy.js'
 
 /**
@@ -80,4 +83,26 @@ export const validateFrontDoorPolicies = (policies = FRONT_DOOR_POLICIES) => {
     ids.add(item.id)
   }
   return errors
+}
+
+/** Institution-owned recommendation criteria; a person still records every decision. */
+export const DEFAULT_ADMISSIONS_CRITERIA = Object.freeze({ minGpa: 3.0 })
+export const resolveAdmissionsCriteria = (input = {}) => {
+  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some((key) => key !== 'minGpa')) throw new TypeError('Admissions criteria must contain only minGpa.')
+  const criteria = { ...DEFAULT_ADMISSIONS_CRITERIA, ...input }
+  if (!Number.isFinite(criteria.minGpa) || criteria.minGpa < 0 || criteria.minGpa > 4) throw new TypeError('Admissions minGpa must be from 0 to 4.')
+  return Object.freeze(criteria)
+}
+
+/** Non-secret institution bootstrap data. Updates to published SAP policies use the policy lifecycle. */
+export const resolveInstitutionPolicyData = (input = {}) => {
+  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some((key) => !['version', 'admissions', 'sap', 'dutyMatrix', 'conduct'].includes(key))) throw new TypeError('Unknown institution policy data field.')
+  if (input.version !== undefined && input.version !== 1) throw new TypeError('Institution policy data version must be 1.')
+  return Object.freeze({
+    version: 1,
+    admissions: resolveAdmissionsCriteria(input.admissions),
+    sap: resolveSapThresholds(input.sap),
+    dutyMatrix: resolveDutyMatrix(input.dutyMatrix),
+    conduct: resolveConductStandard(input.conduct),
+  })
 }

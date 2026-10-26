@@ -9,8 +9,8 @@ const QUEUE_GROUPS = Object.freeze([
   ['Decided', (app) => ['admitted', 'denied', 'enrolled', 'registered'].includes(app.stage)],
 ])
 export const renderApplicationDetail = (state, app) => {
-  const trace = reviewTrace(app, state.seatsLeft)
-  const suggestion = suggestDecision(app, state.seatsLeft)
+  const trace = reviewTrace(app, state.seatsLeft, state.admissionsCriteria)
+  const suggestion = suggestDecision(app, state.seatsLeft, state.admissionsCriteria)
   const SUGGEST = { admit: 'Admit', waitlist: 'Waitlist', 'request-info': 'Ask for more information', deny: 'Review for not admitting' }
   const open = ['applicant', 'waitlisted'].includes(app.stage)
   return html`<article class="card" aria-labelledby="app-title">
