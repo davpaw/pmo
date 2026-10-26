@@ -1645,7 +1645,9 @@
                   ".github/CODEOWNERS",
                   "AGENTS.md"
                 ],
-                "crossModuleReason": "CI, ownership and required-check documentation span repository configuration; activation of GitHub protection remains external step 6.1.5."
+                "contracts": [
+                  "src/contracts/gw-mcp-work-units.js"
+                ]
               },
               "effort": {
                 "size": "S"
