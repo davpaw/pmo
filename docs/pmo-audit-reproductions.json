@@ -1,0 +1,238 @@
+{
+  "snapshot": {
+    "head": "ref: refs/heads/step/4.5.6-publish-sis-sync-results-to-the-platform",
+    "steps": 200,
+    "modules": 72,
+    "planUpdated": "2026-10-20"
+  },
+  "readiness": {
+    "id": "2.2.6",
+    "uiBriefCanStart": true,
+    "cliEquivalentCanStart": false,
+    "cliReasons": [
+      "already claimed by branch step/2.2.6-claimed",
+      "working tree has uncommitted changes; commit or stash first"
+    ],
+    "uiSaysYesWithDirtyClaimedLive": true
+  },
+  "imports": {
+    "singleBad": [
+      {
+        "file": "packages/pmo/src/a.js",
+        "rule": "undeclared-dependency",
+        "reason": "imports @highered/not-declared but pmo does not declare @highered/not-declared. Add it to packages/pmo/package.json in this step.",
+        "line": "import bad from '@highered/not-declared'"
+      }
+    ],
+    "secondBad": []
+  },
+  "dates": {
+    "missingDate": [
+      "Step 1.1.1 needs completedAt (YYYY-MM-DD)."
+    ],
+    "invalidDate": []
+  },
+  "completedPlanEdits": [],
+  "releaseManifestScope": [],
+  "onboardingException": {
+    "id": "3.4.1",
+    "brief": {
+      "impact": "config",
+      "modules": [
+        "setup-orchestrator",
+        "customer-onboarding"
+      ],
+      "missing": [
+        "setup-orchestrator",
+        "customer-onboarding"
+      ],
+      "reason": "The sign-in setup adapter (3.4.3) and the onboarding step identity.idp already record the provider settings; 3.4.4 extends them."
+    }
+  },
+  "frozenScopeConflict": {
+    "id": "5.2.3",
+    "module": [
+      "pilot-ui"
+    ],
+    "markdownContainsProhibition": true
+  },
+  "next": [
+    {
+      "id": "6.1.5",
+      "title": "Protect main on GitHub",
+      "score": 50,
+      "tags": [
+        "beta"
+      ]
+    },
+    {
+      "id": "6.2.4",
+      "title": "Connect to the real Jira site and run the loop once",
+      "score": 20,
+      "tags": [
+        "beta"
+      ]
+    },
+    {
+      "id": "7.2.8",
+      "title": "Scripts and setup for the opt-in demonstration data switch",
+      "score": 15,
+      "tags": [
+        "beta"
+      ]
+    },
+    {
+      "id": "3.6.2",
+      "title": "Prove restricted fields never reach AIRouter",
+      "score": 13.3,
+      "tags": [
+        "airouter",
+        "beta",
+        "privacy"
+      ]
+    },
+    {
+      "id": "3.4.1",
+      "title": "Connect a production OIDC provider with a role map",
+      "score": 13.3,
+      "tags": [
+        "backend",
+        "beta",
+        "privacy"
+      ]
+    },
+    {
+      "id": "7.6.3",
+      "title": "Honest states for real data",
+      "score": 13.3,
+      "tags": [
+        "beta"
+      ]
+    },
+    {
+      "id": "3.5.10",
+      "title": "Require the audit signing key and idle timeout outside local mode",
+      "score": 10.7,
+      "tags": [
+        "backend",
+        "beta",
+        "privacy"
+      ]
+    },
+    {
+      "id": "2.2.4",
+      "title": "Approver inbox state on the server",
+      "score": 10.7,
+      "tags": [
+        "backend",
+        "beta"
+      ]
+    },
+    {
+      "id": "4.5.5",
+      "title": "Setup orchestrator covers the Ed-Fi SIS connection",
+      "score": 10.7,
+      "tags": [
+        "beta",
+        "privacy"
+      ]
+    },
+    {
+      "id": "4.5.7",
+      "title": "Onboarding plan drift test",
+      "score": 10.7,
+      "tags": [
+        "beta",
+        "onboarding"
+      ]
+    },
+    {
+      "id": "7.5.2",
+      "title": "Backups, restore and a disaster-recovery drill",
+      "score": 10,
+      "tags": [
+        "beta"
+      ]
+    },
+    {
+      "id": "7.1.2",
+      "title": "PMO shows beta scope and beta readiness",
+      "score": 10,
+      "tags": [
+        "beta"
+      ]
+    }
+  ],
+  "agentHasStepAcceptance": false,
+  "invalidRoute": {
+    "error": "URIError"
+  },
+  "validationErrors": 0,
+  "routes": {
+    "overview": {
+      "rendered": true
+    },
+    "modules": {
+      "rendered": true
+    },
+    "capabilities": {
+      "rendered": true
+    },
+    "roadmap": {
+      "rendered": true
+    },
+    "decisions": {
+      "rendered": true
+    },
+    "guardrails": {
+      "rendered": true
+    },
+    "git": {
+      "rendered": true
+    }
+  },
+  "canonicalMainStart": {
+    "exit": 0,
+    "branch": "step/1.1.2-audit-fixture",
+    "prerequisiteStatusOnStartedBranch": "roadmap",
+    "output": [
+      "$ git switch main",
+      "$ git switch -c step/1.1.2-audit-fixture",
+      "\nOn step/1.1.2-audit-fixture. Next: npm run pmo -- brief 1.1.2"
+    ]
+  },
+  "remoteMain": {
+    "protected": false,
+    "rulesetsRead": "HTTP 403: Upgrade to GitHub Pro or make this repository public to enable this feature."
+  },
+  "additionalProbes": {
+    "stepBranchReorderAndRootMetadataProblems": [],
+    "malformedEnvironment": {
+      "input": {
+        "keys": 123
+      },
+      "validationProblems": [],
+      "briefError": "number 123 is not iterable"
+    },
+    "malformedRoute": {
+      "input": "#/steps/%ZZ",
+      "error": "URIError"
+    },
+    "completedStepsStillClaimed": 60,
+    "completedWithoutDate": 40,
+    "devModulesWithoutPort": [
+      "catalog",
+      "setup-orchestrator"
+    ]
+  },
+  "renderCoverageOnAuditBranch": {
+    "topLevelRoutes": 7,
+    "stepDetailPages": 204,
+    "moduleDetailPages": 72,
+    "errors": []
+  },
+  "validCompletedHistoryRewrite": {
+    "validationProblems": [],
+    "integrityProblems": []
+  }
+}

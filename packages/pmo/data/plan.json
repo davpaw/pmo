@@ -1637,6 +1637,42 @@
               "tags": ["beta"],
               "acceptance": ["A pull request that breaks a test, a build or a validator fails CI", "The workflow runs on every Node version the repository supports", "CODEOWNERS names an owner for each security-sensitive path listed", "A committed secret in a pull request fails the scan", "The test and scan jobs are listed as required checks next to pmo-guard, and AGENTS.md says so"],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.19", "title": "Make PMO preflight and claims reflect authoritative git state", "summary": "Correct the audit-confirmed start/main prerequisite mismatch, tolerated fetch/pull failures, and stale or self claims; distinguish starting a new step from resuming one.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "docs": ["docs/PMO-INSTRUCTIONS-UI-AUDIT.md", "docs/pmo-audit-reproductions.json"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "An incorrect change can admit out-of-scope work or give a false delivery/readiness result." },
+              "value": { "score": 5, "why": "Closes independently reproduced PMO audit gaps and makes instructions and enforcement agree." },
+              "tags": ["beta", "pmo-audit"],
+              "tasks": ["Retain the evaluation and reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md and docs/pmo-audit-reproductions.json; implement the corrective acceptance criteria."],
+              "acceptance": ["Fresh canonical-main plan and remote claims are loaded before the final start decision; a failed refresh or fast-forward prevents a successful start", "A fixture with a dependency complete only on the current branch cannot start its dependent step from main", "The current owner can resume its step without creating another branch; completed or merged branches are not shown as active claims", "The PMO audit scenarios have regression coverage"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.20", "title": "Close PMO guard and schema enforcement gaps", "summary": "Enforce the promises the audit found were only partly checked: every import, version-only releases, lockfile dependency coupling, protected plan history, hierarchy order and metadata, valid completion dates and typed environment fields.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "docs": ["docs/PMO-INSTRUCTIONS-UI-AUDIT.md", "docs/pmo-audit-reproductions.json"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "An incorrect change can admit out-of-scope work or give a false delivery/readiness result." },
+              "value": { "score": 5, "why": "Closes independently reproduced PMO audit gaps and makes instructions and enforcement agree." },
+              "tags": ["beta", "pmo-audit"],
+              "tasks": ["Retain the evaluation and reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md and docs/pmo-audit-reproductions.json; implement the corrective acceptance criteria."],
+              "acceptance": ["All import declarations and literal dynamic imports are checked even when multiple statements share a line", "Release branches cannot alter manifest scripts or dependencies, and package-lock changes require the declared dependency change", "Plan-branch history rules and step-branch ordering/metadata restrictions match the documented policy", "Completion dates and environment field types are validated and malformed input never crashes a brief", "Reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md are covered by tests"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.21", "title": "Align PMO UI, briefs and agent guidance with enforced rules", "summary": "Resolve false-ready UI states, stale snapshot handling, contradictory onboarding/frozen-scope instructions and incomplete agent context; document supported resume, scope-correction and review lifecycle routes.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.19", "6.1.20"],
+              "scope": { "extra": ["AGENTS.md"], "docs": ["docs/PMO-INSTRUCTIONS-UI-AUDIT.md", "docs/pmo-audit-reproductions.json"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "An incorrect change can admit out-of-scope work or give a false delivery/readiness result." },
+              "value": { "score": 4, "why": "Closes independently reproduced PMO audit gaps and makes instructions and enforcement agree." },
+              "tags": ["beta", "pmo-audit"],
+              "tasks": ["Retain the evaluation and reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md and docs/pmo-audit-reproductions.json; implement the corrective acceptance criteria."],
+              "acceptance": ["UI distinguishes dependency readiness from verified start eligibility and visibly labels stale or unavailable facts", "Equivalent UI and CLI briefs include module gaps and apply onboarding exceptions and conditional frozen paths consistently", "Agent context contains the referenced step scope, acceptance, questions and environment, with explicit unavailable git facts", "AGENTS.md, charter and generated briefs agree about scope extras, absolute versus conditional freezes, read-only audits, resume and whether a plan change must merge before implementation", "Malformed hashes render a recoverable route error and have regression coverage"],
+              "onboarding": "none"
             }
           ]
         },
@@ -1755,6 +1791,18 @@
               "tags": ["jira", "setup"],
               "tasks": ["Define the HEDFB initial status, statuses and transitions in the feedback adapter", "Add a prompt asking the Jira admin to confirm the workflow was built to match, and make validate fail until it is", "Report the workflow and the confirmation in the install resources", "Test that the adapter's workflow equals the one in packages/pmo/data/jira.json", "Add a short Jira feedback workflow section to AGENTS.md that points at the adapter and jira.json"],
               "acceptance": ["Setup lists every HEDFB transition and says new issues start in New", "The feedback connection is not configured until the admin confirms the workflow", "A test fails if the adapter and jira.json disagree", "No secret value is stored"]
+            },
+            {
+              "id": "6.2.12", "title": "Make Jira handoff verify current approval and recover partial failures", "summary": "The audit found that handoff trusts cached approval, does not verify a branch exists, and returns success/removes the inbox item after a transition failure. Make the handoff truthful and retryable.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo", "feedback"], "dependsOn": ["6.1.19"],
+              "scope": { "crossModuleReason": "PMO owns orchestration and the feedback package owns the Jira client used to check current state and perform transitions.", "docs": ["docs/PMO-INSTRUCTIONS-UI-AUDIT.md", "docs/pmo-audit-reproductions.json"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "An incorrect change can admit out-of-scope work or give a false delivery/readiness result." },
+              "value": { "score": 4, "why": "Closes independently reproduced PMO audit gaps and makes instructions and enforcement agree." },
+              "tags": ["beta", "pmo-audit"],
+              "tasks": ["Retain the evaluation and reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md and docs/pmo-audit-reproductions.json; implement the corrective acceptance criteria."],
+              "acceptance": ["Handoff checks the current Jira approval state and verifies the named step or plan branch exists before changing Jira", "A failed transition does not report a completed handoff or silently discard the local inbox item", "Retries safely complete partially applied comments, labels and transitions without duplicating the handoff", "Tests cover withdrawn approval, missing branch, provider errors and failure at each side-effect boundary"],
+              "onboarding": "none"
             }
           ]
         }
