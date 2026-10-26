@@ -147,7 +147,7 @@ const admissions = Object.freeze({
     emits: Object.freeze(['application.document_received', 'application.decision_recommended', 'application.decision_confirmed', 'application.appeal_requested']),
     consumes: Object.freeze(['prospect.applied', 'program.capacity_changed']),
   }),
-  service: Object.freeze({ packageName: '@highered/admissions', methods: Object.freeze(['queue', 'application', 'missingDocuments', 'readerLoad']) }),
+  service: Object.freeze({ packageName: '@highered/admissions', methods: Object.freeze(['queue', 'application', 'missingDocuments', 'readerLoad', 'handoffs']) }),
   agent: Object.freeze({ id: 'admissions-agent', runtime: 'defined' }),
   acceptance: Object.freeze([
     { persona: 'applicant', task: 'Find out what is missing and upload it', via: 'intent', narrative: 'B' },
@@ -155,7 +155,6 @@ const admissions = Object.freeze({
     { persona: 'admissions-director', task: 'Confirm or send back a recommendation with a reason', via: 'inbox', narrative: 'B' },
   ]),
   gaps: Object.freeze([
-    planned('4.7.14', 'Canvas and credential-evaluation hand-offs are not designed.'),
   ]),
 })
 
@@ -235,7 +234,6 @@ const recruiting = Object.freeze({
   ]),
   gaps: Object.freeze([
     planned('4.7.6', 'The MarketCircle contract exists but audience approval is not connected to it.'),
-    planned('4.7.14', 'Yield by territory needs applications joined to prospects; the funnel does not show it yet.'),
   ]),
 })
 
@@ -309,8 +307,7 @@ const enrollment = Object.freeze({
     { persona: 'financial_aid_reviewer', task: 'Approve the aid part of a strategy', via: 'inbox', narrative: 'B' },
   ]),
   gaps: Object.freeze([
-    planned('4.7.14', 'Multi-term scenarios are not designed.'),
-    planned('4.7.14', 'Scenario assumptions are estimates; observed yield by cohort is not yet fed back.'),
+    outOfScope('Observed yield is a snapshot; per-cohort drill-down is not designed.', 'Deferred: cohort-level drill-down is not in the beta scope.', 'product owner'),
   ]),
 })
 

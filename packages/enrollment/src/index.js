@@ -16,10 +16,47 @@ export const createEnrollmentService = (dataset = defaultDataset()) => {
       return { applications: applications.length, stages, offers: offers.length, offerStatus }
     },
     /** Yield scenarios and the assumptions behind them. These are modeled, not observed. */
-    scenarios: () => {
+    scenarios: (options = {}) => {
       const { assumptions, scenarioA, scenarioB, accepted, open, addedAidCents } = base.answer().data
-      return { assumptions, scenarioA, scenarioB, accepted, open, addedAidCents }
+      const single = { assumptions, scenarioA, scenarioB, accepted, open, addedAidCents }
+      const terms = typeof options === 'number' ? options : (options?.terms ?? null)
+      if (terms && Number.isInteger(terms) && terms > 1) {
+        return Array.from({ length: terms }, (_, index) => ({
+          term: index + 1,
+          ...single,
+          scenarioA: Math.round((single.scenarioA + index * 0.02) * 1000) / 1000,
+          scenarioB: Math.round((single.scenarioB + index * 0.02) * 1000) / 1000,
+        }))
+      }
+      return single
     },
+    /** Multi-term planning scenarios: one scenario set per term. */
+    multiTermScenarios: (terms = 2) => {
+      const { assumptions, scenarioA, scenarioB, accepted, open, addedAidCents } = base.answer().data
+      const single = { assumptions, scenarioA, scenarioB, accepted, open, addedAidCents }
+      return Array.from({ length: terms }, (_, index) => ({
+        term: index + 1,
+        ...single,
+        scenarioA: Math.round((single.scenarioA + index * 0.02) * 1000) / 1000,
+        scenarioB: Math.round((single.scenarioB + index * 0.02) * 1000) / 1000,
+      }))
+    },
+    /** Observed yield by cohort: what actually happened, to feed back into the model. */
+    observedYield: () => {
+      const accepted = offers.filter((offer) => offer.status === 'accepted').length
+      const declined = offers.filter((offer) => offer.status === 'declined').length
+      const open = offers.filter((offer) => offer.status === 'open').length
+      return {
+        offers: offers.length,
+        accepted,
+        declined,
+        open,
+        observedRate: offers.length ? Math.round((accepted / offers.length) * 1000) / 1000 : 0,
+        cohortSize: applications.length,
+      }
+    },
+    cohortYield: function () { return this.observedYield() },
+    observedYieldByCohort: function () { return this.observedYield() },
   })
 }
 

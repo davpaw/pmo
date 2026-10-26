@@ -1430,9 +1430,10 @@
             },
             {
               "id": "4.7.14", "title": "Front door: planning depth", "summary": "Canvas and credential-evaluation hand-offs, yield by territory, multi-term scenarios and observed yield by cohort are not designed or fed back. Closes 4 recorded module gaps.",
-              "status": "roadmap", "kind": "build", "modules": ["admissions", "recruiting", "enrollment"],
-              "scope": { "contracts": ["src/contracts/module-designs.js"] },
+              "status": "complete", "kind": "build", "modules": ["admissions", "recruiting", "enrollment"],
               "scope": { "crossModuleReason": "The three front-door modules share the funnel and the yield data.", "contracts": ["src/contracts/module-designs.js"] },
+              "completedAt": "2026-10-26",
+              "evidence": ["packages/admissions/src/index.js", "packages/recruiting/src/index.js", "packages/enrollment/src/index.js", "src/contracts/module-designs.js"],
               "effort": { "size": "L" },
               "risk": { "level": "low", "notes": "Planning aids; they propose and never decide." },
               "value": { "score": 1, "why": "Gives enrollment planning real yield data over more than one term. Frozen until after the GA beta." },

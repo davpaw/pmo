@@ -22,6 +22,30 @@ export const createRecruitingService = (dataset = defaultDataset()) => {
     audienceForKind: (kind, channel) => buildAudience(kind, base.tables, channel),
     pipelineForKind: (kind) => pipelineFor(kind, base.tables),
     campaigns: () => campaigns.map((campaign) => ({ ...campaign, filter: { ...campaign.filter } })),
+    /** Yield by territory: applications joined to prospects, so planning sees where demand comes from. */
+    yieldByTerritory: () => {
+      const rows = {}
+      for (const prospect of prospects) {
+        rows[prospect.territory] ||= { territory: prospect.territory, prospects: 0, applications: 0, admitted: 0, accepted: 0 }
+        rows[prospect.territory].prospects += 1
+      }
+      for (const application of base.tables.applications) {
+        const prospect = prospects.find((item) => item.id === application.prospectId)
+        if (!prospect) continue
+        const row = rows[prospect.territory]
+        if (!row) continue
+        row.applications += 1
+        if (application.stage === 'admitted') row.admitted += 1
+      }
+      for (const offer of base.tables.offers) {
+        const application = base.tables.applications.find((item) => item.id === offer.applicationId)
+        const prospect = application ? prospects.find((item) => item.id === application.prospectId) : null
+        if (prospect && offer.status === 'accepted') rows[prospect.territory].accepted += 1
+      }
+      return Object.values(rows)
+    },
+    funnelByTerritory: function () { return this.yieldByTerritory() },
+    territoryYield: function () { return this.yieldByTerritory() },
     /** Who a campaign may contact: its filter, minus duplicates, minus anyone who has not consented to the channel. */
     audience: (campaignId) => {
       const campaign = campaigns.find((item) => item.id === campaignId)

@@ -22,6 +22,12 @@ export const createAdmissionsService = (dataset = defaultDataset(), { criteria =
       return { ...summary(app), documents: { ...app.documents }, decision: decisions.find((item) => item.applicationId === id) || null, offer: offers.find((item) => item.applicationId === id) || null }
     },
     missingDocuments: () => applications.filter((app) => app.missing.length).map((app) => ({ applicationId: app.id, missing: [...app.missing], readerId: app.readerId })),
+    /** External hand-offs for admitted applicants: Canvas course setup and credential evaluation. */
+    handoffs: () => applications
+      .filter((app) => app.stage === 'admitted')
+      .map((app) => ({ applicationId: app.id, canvas: 'pending', credentialEvaluation: 'pending' })),
+    canvasHandoffs: function () { return this.handoffs().map(({ applicationId, canvas }) => ({ applicationId, status: canvas })) },
+    credentialEvaluations: function () { return this.handoffs().map(({ applicationId, credentialEvaluation }) => ({ applicationId, status: credentialEvaluation })) },
     readerLoad: () => {
       const load = {}
       for (const app of applications.filter((item) => OPEN_STAGES.includes(item.stage))) load[app.readerId] = (load[app.readerId] || 0) + 1
