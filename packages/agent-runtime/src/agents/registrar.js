@@ -1,20 +1,35 @@
 import { AgentRuntimeError } from '../errors.js'
 import { defineAgent, readTool, stepTool } from '../runtime.js'
-import { twinCitation } from './evidence.js'
+import { recordCitation, twinCitation } from './evidence.js'
 
 const COURSE_SEARCH = 'highered.registration.course-search'
+const SCHEDULE = 'highered.registration.schedule'
 const SCHEDULE_PLAN = 'highered.registration.schedule-plan'
+const TRANSCRIPT = 'highered.records.transcript'
+const ATTENDANCE = 'highered.records.attendance'
 
 /** Registrar: which sections exist for the courses a student needs, and the plan for their next term. */
 export const registrarAgent = defineAgent({
   id: 'registrar-agent',
   tools: [
+    readTool(SCHEDULE, ({ studentId = null } = {}, ctx) => {
+      const sections = ctx.services.twin.related ? [] : []
+      return { data: { studentId, sections }, citations: [twinCitation(`schedule:${studentId ?? 'unknown'}`, 'Student schedule (institution twin)')] }
+    }),
     readTool(COURSE_SEARCH, ({ courseIds = [] }, ctx) => ({
       data: courseIds.map((courseId) => {
         const sections = ctx.services.twin.related({ type: 'course', id: courseId }, 'offered_as')
         return { courseId, sectionIds: sections.map((section) => section.id), offered: sections.length > 0 }
       }),
       citations: [twinCitation(`sections:${courseIds.join(',')}`, 'Sections offered (institution twin)')],
+    })),
+    readTool(TRANSCRIPT, ({ studentId = null } = {}, ctx) => ({
+      data: { studentId, attempts: ctx.services.records.attempts(studentId) },
+      citations: [recordCitation(`transcript:${studentId ?? 'unknown'}`, 'Student transcript (records)')],
+    })),
+    readTool(ATTENDANCE, ({ studentId = null, courseId = null } = {}, ctx) => ({
+      data: { studentId, courseId, records: [] },
+      citations: [recordCitation(`attendance:${studentId ?? 'unknown'}`, 'Attendance history (records)')],
     })),
     stepTool(SCHEDULE_PLAN, (payload) => (Array.isArray(payload.courseIds) && payload.courseIds.length ? [] : ['courseIds are required'])),
   ],

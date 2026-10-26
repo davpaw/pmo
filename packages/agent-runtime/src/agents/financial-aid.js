@@ -7,6 +7,7 @@ const ELIGIBILITY = 'highered.aid-eligibility.eligibility'
 const RENEWAL = 'highered.aid-eligibility.renewal'
 const EXCEPTION_REVIEW = 'highered.aid-eligibility.exception-review'
 const AID_SUMMARY = 'highered.student-aid.aid-summary'
+const DISBURSEMENT = 'highered.student-aid.disbursement'
 const AID_APPEAL = 'highered.student-aid.aid-appeal'
 
 /** Stand-in for the institution's SAP policy; the policy owner publishes the real one. */
@@ -55,6 +56,11 @@ export const financialAidAgent = defineAgent({
       data: { studentId, ...ctx.services.aid.summary(studentId) },
       citations: [recordCitation(`aid:${studentId}`, 'Aid received, disbursed and awaiting a decision')],
     })),
+    readTool(DISBURSEMENT, ({ studentId }, ctx) => ({
+      data: { studentId, status: ctx.services.aid.summary(studentId).pendingCount > 0 ? 'waiting' : 'paid', ...ctx.services.aid.summary(studentId) },
+      citations: [recordCitation(`disbursement:${studentId}`, 'Aid disbursement (student aid)')],
+    })),
+
     stepTool(AID_APPEAL, (payload) => [
       ...(payload.studentId ? [] : ['studentId is required']),
       ...(String(payload.reason ?? '').trim() ? [] : ['reason is required']),
