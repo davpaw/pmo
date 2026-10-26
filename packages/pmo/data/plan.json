@@ -1629,13 +1629,13 @@
             },
             {
               "id": "6.1.18", "title": "CI runs the tests on every pull request, with code owners and a secret scan", "summary": "The only workflow today is pmo-guard, which checks the plan, scope and commits but never runs npm test, so a green guard does not mean green tests. Add a workflow that runs npm ci, the root and package tests, the builds and the validator scripts on every pull request, on the Node versions the repository supports; add a CODEOWNERS file for the security-sensitive paths (platform-server auth, OIDC, consent and audit, policy-engine, compliance, model-gateway, src/contracts/ai-context.js); and add a secret scan on pull requests and pushes to main (G-023 is manual today). Then require the new checks next to pmo-guard.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.5"],
-              "scope": { "extra": [".github/workflows/ci.yml", ".github/workflows/secret-scan.yml", ".github/CODEOWNERS"], "crossModuleReason": "The workflows and the code-owners file live outside packages and name paths in several packages." },
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": [],
+              "scope": { "extra": [".github/workflows/ci.yml", ".github/workflows/secret-scan.yml", ".github/workflows/pmo-guard.yml", ".github/CODEOWNERS", "AGENTS.md"], "crossModuleReason": "CI, ownership and required-check documentation span repository configuration; activation of GitHub protection remains external step 6.1.5." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "CI configuration only; a failing job blocks a merge, never changes data." },
               "value": { "score": 5, "why": "Today nothing in CI proves the tests pass; merges rely on someone running them locally." },
               "tags": ["beta"],
-              "acceptance": ["A pull request that breaks a test, a build or a validator fails CI", "The workflow runs on every Node version the repository supports", "CODEOWNERS names an owner for each security-sensitive path listed", "A committed secret in a pull request fails the scan", "The test and scan jobs are listed as required checks next to pmo-guard, and AGENTS.md says so"],
+              "acceptance": ["A pull request that breaks a test, a build or a validator fails CI", "The workflow tests the declared supported Node release lines", "CODEOWNERS names an owner for each security-sensitive path listed", "A committed secret in a pull request fails the scan", "Stable test and scan check names and the required-protection configuration are documented in AGENTS.md; activation is verified by 6.1.5"],
               "onboarding": "none"
             },
             {
@@ -1652,7 +1652,7 @@
             },
             {
               "id": "6.1.20", "title": "Close PMO guard and schema enforcement gaps", "summary": "Enforce the promises the audit found were only partly checked: every import, version-only releases, lockfile dependency coupling, protected plan history, hierarchy order and metadata, valid completion dates and typed environment fields.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.19"],
               "scope": { "docs": ["docs/PMO-INSTRUCTIONS-UI-AUDIT.md", "docs/pmo-audit-reproductions.json"] },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "An incorrect change can admit out-of-scope work or give a false delivery/readiness result." },
