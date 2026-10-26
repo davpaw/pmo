@@ -1,3 +1,4 @@
+import { DEFAULT_CONDUCT_STANDARD, resolveConductStandard } from '../../../src/contracts/campus-policies.js'
 import { STUDENT_LIFECYCLE_STATE_MODEL } from '../../../src/contracts/student-lifecycle.js'
 
 /**
@@ -15,12 +16,7 @@ export const DEFAULT_SCREENING_CONFIG = {
    * review bar was invisible to anyone reading the package and could not be
    * tuned per institution.
    */
-  riskTerms: [
-    'hate', 'harass', 'threat', 'attack', 'violent', 'discriminatory',
-    'illegal', 'sexual', 'explicit', 'bribe', 'blackmail', 'pressure', 'unsafe',
-  ],
-  /** More than this many term hits escalates the risk label to 'high'. */
-  highRiskTermCount: 1,
+  ...DEFAULT_CONDUCT_STANDARD,
   /** These source/type pairs always need review, whatever the text says. */
   alwaysReview: [{ source: 'external', type: 'safety' }],
   /** Days a published message stays visible when the author sets no end date. */
@@ -38,13 +34,14 @@ export const resolveScreeningConfig = (overrides = {}) => {
   const resolved = { ...DEFAULT_SCREENING_CONFIG }
   for (const [key, value] of Object.entries(overrides || {})) {
     if (!(key in resolved)) continue
+    if (['riskTerms', 'highRiskTermCount'].includes(key)) { resolved[key] = value; continue }
     if (Array.isArray(resolved[key])) {
       if (Array.isArray(value)) resolved[key] = value
     } else if (Number.isFinite(value) && value > 0) {
       resolved[key] = value
     }
   }
-  return resolved
+  return { ...resolved, ...resolveConductStandard({ riskTerms: resolved.riskTerms, highRiskTermCount: resolved.highRiskTermCount }) }
 }
 
 export const campusLifeModule = {

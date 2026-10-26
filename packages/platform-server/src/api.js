@@ -90,6 +90,8 @@ export const createPlatformApi = ({
   storage,
   authenticator,
   seedPolicies = [],
+  /** Trusted startup migration for newly introduced institution policies. Never replaces an existing id. */
+  additionalSeedPolicies = [],
   workUnits = GW_MCP_WORK_UNIT_REGISTRY,
   /** Whether a person may delete their own hand-off records (a demo reset does; production leaves this off). */
   allowHandoffDelete = false,
@@ -143,6 +145,7 @@ export const createPlatformApi = ({
   const state = createStateStore({ storage: storage.records, audit, now, allowHandoffDelete })
   const policies = createPolicyRegistry({ storage: storage.policy, audit, now, workUnits })
   policies.seed(seedPolicies)
+  policies.seedMissing(additionalSeedPolicies)
   const proposals = createProposalService({ policies: () => policies.active(), audit, now })
   proposals.restore(restoredProposals)
   // A ledger whose chain does not verify is evidence of tampering or corruption: keep it readable for the

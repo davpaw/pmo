@@ -1,4 +1,5 @@
 import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
+import { resolveConductStandard } from '../../../src/contracts/campus-policies.js'
 import { DEFAULT_SCREENING_CONFIG } from './index.js'
 
 export const CAMPUS_LIFE_WORKSPACE_ID = 'campus-life'
@@ -19,11 +20,13 @@ export const validateAnnouncement = ({ title, body, audience } = {}) => {
 /** Which review terms a message trips. A hit raises the reviewer's attention; it never publishes or blocks on its own. */
 export const screenAnnouncement = ({ title = '', body = '' } = {}, config = DEFAULT_SCREENING_CONFIG) => {
   const text = `${title} ${body}`.toLowerCase()
-  const hits = config.riskTerms.filter((term) => text.includes(term))
-  return { hits, risk: hits.length > config.highRiskTermCount ? 'high' : hits.length ? 'low' : 'none' }
+  const standard = resolveConductStandard({ riskTerms: config.riskTerms, highRiskTermCount: config.highRiskTermCount })
+  const hits = standard.riskTerms.filter((term) => text.includes(term))
+  return { hits, risk: hits.length > standard.highRiskTermCount ? 'high' : hits.length ? 'low' : 'none' }
 }
 
-export const createCampusLifeService = (dataset = defaultDataset()) => {
+export const createCampusLifeService = (dataset = defaultDataset(), { conductStandard = {} } = {}) => {
+  const standard = resolveConductStandard(conductStandard)
   const base = createServiceFacade(CAMPUS_LIFE_WORKSPACE_ID, dataset)
   const { events, students, housingAssignments, parkingPermits, parkingLots } = base.tables
   const residents = new Set(housingAssignments.map((row) => row.studentId))
@@ -31,6 +34,7 @@ export const createCampusLifeService = (dataset = defaultDataset()) => {
   const commuters = new Set(parkingPermits.filter((row) => row.status === 'active' && commuterLots.has(row.lotId)).map((row) => row.studentId))
   return Object.freeze({
     ...base,
+    screenAnnouncement: (message) => screenAnnouncement(message, standard),
     /** Events a student may see: drafts are internal and never listed. */
     publicEvents: (query = '') => events
       .filter((event) => event.status !== 'draft' && event.name.toLowerCase().includes(String(query).toLowerCase()))

@@ -67,3 +67,28 @@ export const validateMoneyPolicies = (policies = MONEY_POLICIES) => {
   }
   return errors
 }
+
+/** GPA and pace are policy data, shared by the SAP service and platform seeding. */
+export const DEFAULT_SAP_THRESHOLDS = Object.freeze({ minGpa: 2.0, minPace: 67 })
+export const resolveSapThresholds = (input = {}) => {
+  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some((key) => !['minGpa', 'minPace'].includes(key))) throw new TypeError('SAP thresholds must contain only minGpa and minPace.')
+  const rule = { ...DEFAULT_SAP_THRESHOLDS, ...input }
+  if (!Number.isFinite(rule.minGpa) || rule.minGpa < 0 || rule.minGpa > 4 || !Number.isFinite(rule.minPace) || rule.minPace < 0 || rule.minPace > 100) throw new TypeError('SAP GPA must be from 0 to 4 and pace from 0 to 100.')
+  return Object.freeze(rule)
+}
+
+/** Use server-held standing, never a GPA or pace supplied by a proposal's author. */
+export const createInstitutionSapPolicies = (input = {}) => {
+  const rule = resolveSapThresholds(input)
+  return [
+    ['gpa', 'gpa', rule.minGpa], ['pace', 'pace', rule.minPace],
+  ].map(([id, metric, value]) => policy({
+    id: `institution.sap.${id}`, title: `Institution SAP ${id} requirement`,
+    kind: 'eligibility', effect: 'require_approval', approverRole: 'financial_aid_reviewer',
+    appliesTo: { workUnitIds: ['highered.student-aid.aid-appeal', 'highered.aid-eligibility.exception-review'] },
+    appliesWhen: 'conditions_unmet',
+    conditions: [{ source: { path: `server.sap.${metric}` }, operator: 'gte', value }],
+    objective: 'Standing below institution SAP thresholds or missing standing requires financial aid review.',
+    explanation: 'The institution SAP requirement is not met or standing is unavailable; a financial-aid reviewer must decide.',
+  }))
+}

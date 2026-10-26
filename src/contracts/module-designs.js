@@ -155,7 +155,6 @@ const admissions = Object.freeze({
     { persona: 'admissions-director', task: 'Confirm or send back a recommendation with a reason', via: 'inbox', narrative: 'B' },
   ]),
   gaps: Object.freeze([
-    planned('4.7.10', 'Decision criteria (the minimum GPA) live in pilot code, not in policy data.'),
     planned('4.7.14', 'Canvas and credential-evaluation hand-offs are not designed.'),
   ]),
 })
@@ -839,7 +838,7 @@ const records = freezeDeep({
     { persona: 'registrar', task: 'See how many requests are stale and how many releases are active, without names', via: 'studio' },
   ],
   gaps: [
-    planned('7.2.1', 'Attendance has no data, so the attendance unit answers that nothing is recorded.'),
+    outOfScope('Attendance has no data, so the attendance unit answers that nothing is recorded.', 'Step 7.2.1 explicitly excludes attendance from the beta import entities; records answers not loaded until a later scope decision.', 'Registrar'),
     planned('4.7.3', 'Record requests and disclosures are self-service on the card; the platform has no handler that records them.'),
     planned('4.7.5', 'Record correction is on the card but not in a pilot.'),
     planned('4.7.9', 'Certificate records are not on the proposal state machine.'),
@@ -915,7 +914,7 @@ const finances = freezeDeep({
     { persona: 'student-accounts', task: 'Change how many installments a plan may have and see how many accounts it opens to', via: 'studio' },
   ],
   gaps: [
-    planned('7.2.1', 'Refunds and the 1098-T have no data, so the refund and tax-document units answer that nothing is recorded.'),
+    outOfScope('The 1098-T has no data, so the tax-document unit answers that nothing is recorded.', 'Step 7.2.1 explicitly excludes tax documents from the beta import entities. Refunds were loaded by step 7.2.2 and are no longer part of this gap.', 'Student accounts'),
     planned('4.7.3', 'Payments are self-service on the card; the platform has no handler that moves money or records a payment.'),
     planned('4.7.2', 'The plan terms are applied in the pilot; the platform policy engine names one approver and cannot express them.'),
     planned('4.7.15', 'Plans requested by students are decided through the platform; the pilot holds the terms, not the decision.'),
@@ -1077,12 +1076,10 @@ const aidEligibility = freezeDeep({
     { persona: 'aid-director', task: 'Set how many students a change may newly put at risk, and decide a proposal', via: 'inbox' },
   ],
   gaps: [
-    planned('4.7.10', 'The thresholds are illustrative; the institution’s SAP policy governs real decisions.'),
     planned('4.7.15', 'The service evaluates GPA and pace from transcripts; the maximum timeframe and degree-audit counters are in the SAP engine but not wired to it.'),
     planned('4.7.15', 'Renewal uses the same thresholds for every award; scholarship-specific renewal terms are not modeled.'),
     planned('4.7.2', 'The impact gate is applied in the pilot; the platform policy engine names one approver and cannot express it.'),
     planned('4.7.4', 'The pilot role aid-reviewer stands for the platform role financial_aid_reviewer; exception review is on the card but not in the pilot.'),
-    planned('4.7.10', 'SAP shared policies can be produced from the rule, but the platform does not seed them.'),
     planned('4.7.1', 'The agent has no new read tools for eligibility.'),
   ],
 })
@@ -1367,7 +1364,6 @@ const people = freezeDeep({
     { persona: 'department-admin', task: 'Certify the access a review asks about', via: 'inbox' },
   ],
   gaps: [
-    planned('4.7.10', 'Only three separation pairs are protected by default; the institution’s own duty matrix is not modeled.'),
     planned('4.7.13', 'The staff directory is not reachable by students, because workspace scopes grant read and propose together.'),
     planned('4.7.4', 'The pilot role access-admin stands for the platform role institution-admin; the pilot role admin is already claimed by operations.'),
     planned('4.7.16', 'Role grants and access reviews are decided in the pilot inbox, but the pilot does not write them back to the platform’s role tables.'),
@@ -1767,7 +1763,6 @@ const campusLife = freezeDeep({
   ],
   gaps: [
     planned('4.7.17', 'Moderation is in the inbox only for announcements; reported messages and events have no review path.'),
-    planned('4.7.10', 'The screening terms are a short fixed list; the institution’s own conduct standard is not modeled.'),
     planned('4.7.4', 'The pilot roles events-moderator and student-affairs stand for the platform roles of the same names; club and message decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.6', 'Approval records the decision; nothing is actually sent to a channel, because outbound delivery goes through the GW MCP and no channel is connected.'),
     planned('4.7.6', 'Events and clubs are modeled; no calendar or student-organization system is connected.'),

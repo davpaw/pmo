@@ -79,3 +79,23 @@ export const validateServicesPolicies = (policies = SERVICES_POLICIES) => {
   }
   return errors
 }
+
+/** A protected floor plus the institution's additional separation-of-duties pairs. */
+export const PROTECTED_DUTY_PAIRS = Object.freeze([
+  Object.freeze(['aid-officer', 'bursar']),
+  Object.freeze(['registrar', 'admissions-reader']),
+  Object.freeze(['compliance-officer', 'it-administrator']),
+])
+export const resolveDutyMatrix = (pairs = PROTECTED_DUTY_PAIRS) => {
+  if (!Array.isArray(pairs)) throw new TypeError('The duty matrix must be an array of role pairs.')
+  const result = PROTECTED_DUTY_PAIRS.map((pair) => [...pair])
+  const seen = new Set()
+  for (const pair of pairs) {
+    if (!Array.isArray(pair) || pair.length !== 2 || pair.some((role) => typeof role !== 'string' || !/^[a-z][a-z0-9_-]{0,79}$/.test(role)) || pair[0] === pair[1]) throw new TypeError('Each duty pair must name two different role identifiers.')
+    const key = [...pair].sort().join('|')
+    if (seen.has(key)) throw new TypeError('Duplicate duty pair.')
+    seen.add(key)
+    if (!result.some((item) => item.every((role) => pair.includes(role)))) result.push([...pair])
+  }
+  return Object.freeze(result.map((pair) => Object.freeze(pair)))
+}

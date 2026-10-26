@@ -1,10 +1,12 @@
 import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
 import { calculateSatisfactoryAcademicProgress, createSapPolicy } from './sap.js'
 
+import { DEFAULT_SAP_THRESHOLDS, resolveSapThresholds } from '../../../src/contracts/money-policies.js'
+
 export const ELIGIBILITY_WORKSPACE_ID = 'aid-eligibility'
 
-/** Illustrative starting thresholds. The institution's own policy governs real decisions. */
-export const DEFAULT_ELIGIBILITY_RULE = Object.freeze({ minGpa: 2.0, minPace: 67 })
+/** Default policy data; an institution can supply validated thresholds at construction. */
+export const DEFAULT_ELIGIBILITY_RULE = DEFAULT_SAP_THRESHOLDS
 
 /** The widest the rule may be set. A value outside these limits is refused. */
 export const ELIGIBILITY_RULE_LIMITS = Object.freeze({
@@ -32,7 +34,7 @@ export const applyEligibilityRuleChange = (rule, patch = {}) => {
 /** The rule as a SAP policy, so the existing SAP engine does the evaluating. */
 export const ruleAsSapPolicy = (rule = DEFAULT_ELIGIBILITY_RULE) => createSapPolicy({
   id: 'eligibility-rule',
-  title: 'Aid eligibility thresholds (illustrative)',
+  title: 'Institution aid eligibility thresholds',
   effectiveFrom: '2026-08-01',
   requirements: [
     { id: 'gpa', label: 'Cumulative GPA', source: { kind: 'progress', metric: 'cumulativeGpa' }, operator: 'gte', value: rule.minGpa },
@@ -68,7 +70,10 @@ export const maskSmall = (count) => (count > 0 && count < SMALL_COUNT ? `fewer t
 
 const RENEWABLE = ['Scholarship', 'Grant']
 
-export const createEligibilityService = (dataset = defaultDataset()) => {
+export const createEligibilityService = (dataset = defaultDataset(), { rule = DEFAULT_ELIGIBILITY_RULE } = {}) => {
+  const source = typeof rule === 'function' ? rule : resolveSapThresholds(rule)
+  const institutionRule = () => typeof source === 'function' ? resolveSapThresholds(source()) : source
+  institutionRule() // Validate once at construction, and again when an active policy changes.
   const base = createServiceFacade(ELIGIBILITY_WORKSPACE_ID, dataset)
   const { transcripts, students, sapReviews, aidAwards } = base.tables
   const rowsBy = new Map()
@@ -79,7 +84,7 @@ export const createEligibilityService = (dataset = defaultDataset()) => {
   const known = (id) => students.some((student) => student.id === id)
 
   /** Evaluate one student against a rule. A missing measure (no coursework yet) does not count against them. */
-  const evaluate = (studentId, rule = DEFAULT_ELIGIBILITY_RULE) => {
+  const evaluate = (studentId, rule = institutionRule()) => {
     const standing = standingOf(rowsBy.get(studentId) || [])
     const progress = {}
     if (standing.gpa !== null) progress.cumulativeGpa = standing.gpa
@@ -95,7 +100,7 @@ export const createEligibilityService = (dataset = defaultDataset()) => {
     ...base,
     evaluate,
     /** Why the student is, or is not, within the rule, measure by measure. */
-    eligibilityFor: (studentId, rule = DEFAULT_ELIGIBILITY_RULE) => {
+    eligibilityFor: (studentId, rule = institutionRule()) => {
       if (!known(studentId)) return null
       const result = evaluate(studentId, rule)
       const review = sapReviews.find((item) => item.studentId === studentId) || null
@@ -106,7 +111,7 @@ export const createEligibilityService = (dataset = defaultDataset()) => {
       }
     },
     /** What the student needs to keep each renewable award: the margin on every measure. */
-    renewalFor: (studentId, rule = DEFAULT_ELIGIBILITY_RULE) => {
+    renewalFor: (studentId, rule = institutionRule()) => {
       if (!known(studentId)) return null
       const { standing, status } = evaluate(studentId, rule)
       const margin = (actual, floor) => (actual === null ? null : Math.round((actual - floor) * 100) / 100)

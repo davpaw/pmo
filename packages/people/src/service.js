@@ -1,15 +1,12 @@
 import { createPeopleService } from './index.js'
+import { PROTECTED_DUTY_PAIRS, resolveDutyMatrix } from '../../../src/contracts/services-policies.js'
 
 /**
  * Role pairs one person should not hold together. They were prose in the portal
  * data; here they are data an access owner can read and extend. The first three
  * are the floor: a change may add pairs but not remove these.
  */
-export const DEFAULT_SEPARATION_RULES = Object.freeze([
-  Object.freeze(['aid-officer', 'bursar']),
-  Object.freeze(['registrar', 'admissions-reader']),
-  Object.freeze(['compliance-officer', 'it-administrator']),
-])
+export const DEFAULT_SEPARATION_RULES = PROTECTED_DUTY_PAIRS
 export const PROTECTED_SEPARATIONS = DEFAULT_SEPARATION_RULES
 
 const sameSet = (first, second) => first.length === second.length && first.every((role) => second.includes(role))
@@ -34,22 +31,24 @@ export const applySeparationChange = (current, { add = [], remove = [] } = {}, k
   return errors.length ? { ok: false, errors } : { ok: true, rules: Object.freeze(next.map((pair) => Object.freeze(pair))) }
 }
 
-export const createPeopleDirectory = (service = createPeopleService()) => {
+export const createPeopleDirectory = (service = createPeopleService(), { dutyMatrix = service.dutyMatrix || DEFAULT_SEPARATION_RULES } = {}) => {
+  const institutionRules = resolveDutyMatrix(dutyMatrix)
   const { roleAssignments, staff } = service.tables
   const nameOf = (member) => `${member.name.first} ${member.name.last}`
   const rolesOf = (staffId) => roleAssignments.filter((item) => item.staffId === staffId).map((item) => item.role)
   return Object.freeze({
+    dutyMatrix: institutionRules,
     knownRoles: () => [...new Set(roleAssignments.map((item) => item.role))].sort(),
     rolesOf,
     isStaff: (staffId) => staff.some((member) => member.id === staffId),
     /** The role a grant would collide with, or null. */
-    collision: (staffId, role, rules = DEFAULT_SEPARATION_RULES) => {
+    collision: (staffId, role, rules = institutionRules) => {
       const held = rolesOf(staffId)
       const other = rules.map((pair) => (pair[0] === role ? pair[1] : pair[1] === role ? pair[0] : null)).find((partner) => partner && held.includes(partner))
       return other || null
     },
     /** Staff who hold two roles the rules keep apart; ids go to the access owner only. */
-    conflicts: (rules = DEFAULT_SEPARATION_RULES) => staff
+    conflicts: (rules = institutionRules) => staff
       .filter((member) => rules.some((pair) => pair.every((role) => rolesOf(member.id).includes(role))))
       .map((member) => member.id),
     /** Who holds a role, for the staff directory. No email or contact detail beyond name and scope. */
@@ -72,7 +71,7 @@ export const createPeopleDirectory = (service = createPeopleService()) => {
       }
     },
     /** Counts for the access owner. */
-    reviewSummary: (rules = DEFAULT_SEPARATION_RULES) => ({
+    reviewSummary: (rules = institutionRules) => ({
       assignments: roleAssignments.length,
       pendingApproval: roleAssignments.filter((item) => item.status === 'pending-approval').length,
       separationConflicts: staff.filter((member) => rules.some((pair) => pair.every((role) => rolesOf(member.id).includes(role)))).length,

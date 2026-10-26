@@ -6,9 +6,11 @@
  * Everything here is pure: the store decides who may act and when.
  */
 
+import { DEFAULT_ADMISSIONS_CRITERIA, resolveAdmissionsCriteria } from '../../../src/contracts/front-door-policies.js'
+
 export const TERM = 'Spring 2027'
 export const PROGRAM = 'Biology B.S.'
-export const MIN_GPA = 3.0
+export const MIN_GPA = DEFAULT_ADMISSIONS_CRITERIA.minGpa
 export const DEPOSIT = 300
 export const OFFER_DEADLINE = 'Nov 15'
 export const COST_OF_ATTENDANCE = 28400
@@ -85,20 +87,22 @@ export const seedApplications = (clock = () => new Date()) => {
 
 /* ---------- Review ---------- */
 
-export const reviewTrace = (app, seatsLeft) => {
+export const reviewTrace = (app, seatsLeft, criteria = DEFAULT_ADMISSIONS_CRITERIA) => {
+  const { minGpa } = resolveAdmissionsCriteria(criteria)
   const missing = missingItems(app)
   return [
     { rule: 'The file is complete', outcome: missing.length ? 'needs-review' : 'pass', note: missing.map((item) => item.label).join(', ') },
-    { rule: `Grade average is at least ${MIN_GPA.toFixed(1)}`, outcome: app.gpa >= MIN_GPA ? 'pass' : 'needs-review', note: `${app.gpa.toFixed(1)}` },
+    { rule: `Grade average is at least ${minGpa.toFixed(1)}`, outcome: app.gpa >= minGpa ? 'pass' : 'needs-review', note: `${app.gpa.toFixed(1)}` },
     { rule: `A seat is open in ${PROGRAM}, ${TERM}`, outcome: seatsLeft > 0 ? 'pass' : 'needs-review', note: `${seatsLeft} left` },
     { rule: 'A reviewer cannot decide their own application', outcome: 'pass', note: '' },
   ]
 }
 
 /** What the assistant would suggest. It only suggests: a person records the decision. */
-export const suggestDecision = (app, seatsLeft) => {
+export const suggestDecision = (app, seatsLeft, criteria = DEFAULT_ADMISSIONS_CRITERIA) => {
+  const { minGpa } = resolveAdmissionsCriteria(criteria)
   if (missingItems(app).length) return { decision: 'request-info', why: 'The file is incomplete.' }
-  if (app.gpa < MIN_GPA) return { decision: 'deny', why: `The grade average is below ${MIN_GPA.toFixed(1)}. A reviewer may still weigh the whole file.` }
+  if (app.gpa < minGpa) return { decision: 'deny', why: `The grade average is below ${minGpa.toFixed(1)}. A reviewer may still weigh the whole file.` }
   if (seatsLeft <= 0) return { decision: 'waitlist', why: 'Every seat is already offered, and the applicant meets the rules.' }
   return { decision: 'admit', why: 'The file is complete, the grade average meets the minimum, and a seat is open.' }
 }
