@@ -56,3 +56,5 @@ export { GOOGLE_SEED_RECORDS } from './simulated-google.js'
 export { comparableEmail, createPersonMatcher } from './person-match.js'
 
 export { loadInstitutionPolicyData } from './institution-policy-data.js'
+
+export { FileStoreMigrationError, migratePilotFileStores } from './file-store-migration.js'
