@@ -1258,8 +1258,8 @@
             },
             {
               "id": "4.7.10", "title": "Move remaining rule constants into policy data", "summary": "Admissions decision criteria (the minimum GPA), the SAP thresholds and unseeded SAP policies, the separation-of-duties matrix and the screening terms live in pilot code or fixed lists, not in policy data. Closes 5 recorded module gaps.",
-              "status": "roadmap", "kind": "build", "modules": ["admissions", "aid-eligibility", "people", "campus-life"],
-              "scope": { "crossModuleReason": "The policy contracts are shared; each rule is owned by a different module.", "contracts": ["src/contracts/front-door-policies.js", "src/contracts/academic-policies.js", "src/contracts/money-policies.js", "src/contracts/services-policies.js", "src/contracts/campus-policies.js", "src/contracts/reports-policies.js"] },
+              "status": "roadmap", "kind": "build", "modules": ["admissions", "aid-eligibility", "people", "campus-life", "pilot-lifecycle", "platform-server", "setup-orchestrator"],
+              "scope": { "crossModuleReason": "Domain rules are consumed by pilot-lifecycle and platform-server; setup validates institution policy configuration.", "onboardingReason": "Covered by setup-orchestrator policy-data adapter in this step; these are institution policy settings rather than imported student records.", "contracts": ["src/contracts/front-door-policies.js", "src/contracts/academic-policies.js", "src/contracts/money-policies.js", "src/contracts/services-policies.js", "src/contracts/campus-policies.js", "src/contracts/reports-policies.js", "src/contracts/module-designs.js"], "extra": ["scripts/serve-platform.mjs", "test/institution-policy-data.test.js"] },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Policy is data (G-004); moving a rule must not change who is approved." },
               "value": { "score": 4, "why": "Lets an institution set its own rules without a code change." },
@@ -1267,7 +1267,7 @@
               "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
               "tasks": ["Close or restate: admissions: Decision criteria (the minimum GPA) live in pilot code, not in policy data.", "Close or restate: aid-eligibility: The thresholds are illustrative; the institution’s SAP policy governs real decisions.", "Close or restate: aid-eligibility: SAP shared policies can be produced from the rule, but the platform does not seed them.", "Close or restate: people: Only three separation pairs are protected by default; the institution’s own duty matrix is not modeled.", "Close or restate: campus-life: The screening terms are a short fixed list; the institution’s own conduct standard is not modeled."],
               "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
-              "onboarding": "none"
+              "onboarding": "config"
             },
             {
               "id": "4.7.11", "title": "Reports: platform-held library, scheduler host and AI designer", "summary": "The saved library does not survive a server restart, there is no scheduler host so nothing wakes on its own, schedules are not tested across daylight-saving changes, and no route lets the model gateway design a report. Closes 4 recorded module gaps.",
