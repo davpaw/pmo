@@ -1,9 +1,10 @@
+import { importSpecifiers } from './import-specifiers.js'
 /**
  * Branching, commit and code-isolation rules. Pure and browser-safe: the CLI
  * feeds it facts from git, the UI feeds it the plan, tests feed it literals.
  */
 
-import { COMPLETION_FIELDS, STEP_ID } from './schema.js'
+import { COMPLETION_FIELDS, STEP_ID, validDate } from './schema.js'
 
 const escapeRegExp = (text) => text.replace(/[.+^${}()|[\]\\]/g, '\\$&')
 
@@ -142,7 +143,7 @@ export const checkChangedFiles = (files, branch, step, project, modules = {}) =>
 
 /* ------------------------------------------------------------------- imports */
 
-const IMPORT_SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)(['"])([^'"\n]+)\1/
+
 
 /**
  * Import isolation over *added* lines only, so existing code is not re-litigated.
@@ -166,9 +167,8 @@ export const checkImports = (added, modulesById, project) => {
   for (const { file, text } of added) {
     const owner = /^packages\/([^/]+)\/(?!package\.json$)/.exec(file)?.[1]
     if (!owner || !/\.(?:js|mjs|cjs|jsx|ts|tsx)$/.test(file) || matchesAny(file, exempt)) continue
-    const spec = IMPORT_SPEC.exec(text)?.[2]
-    if (!spec) continue
-
+    for (const spec of importSpecifiers(text)) {
+    if (spec === null) { violations.push({ file, rule: 'computed-import', reason: 'Computed module imports require a reviewed literal module mapping.', line: text.trim() }); continue }
     if (spec.startsWith('@highered/')) {
       const target = spec.slice('@highered/'.length).split('/')[0]
       const declared = new Set([...(modulesById[owner]?.dependsOn ?? []), ...(declaredNow.get(owner) ?? [])])
@@ -187,6 +187,7 @@ export const checkImports = (added, modulesById, project) => {
         }
       }
     }
+  }
   }
   return violations
 }
@@ -215,10 +216,21 @@ const flatten = (plan) => {
  * @returns {string[]} problems
  */
 export const checkPlanIntegrity = (basePlan, headPlan, branch) => {
-  if (branch.kind !== 'step') return []
+  if (!['step', 'plan'].includes(branch.kind)) return []
+  if (branch.kind === 'plan') {
+    const before = flatten(basePlan); const after = flatten(headPlan); const problems = []
+    for (const [id, node] of before) {
+      if (node.level === 'step' && node.value.status !== 'roadmap' && stable(node) !== stable(after.get(id))) problems.push(`${id}: only roadmap steps may be changed or removed on a plan branch.`)
+    }
+    for (const [id, node] of after) {
+      if (node.level === 'step' && (!before.has(id) || before.get(id).value.status === 'roadmap') && node.value.status !== 'roadmap') problems.push(`${id}: plan branches cannot set completion or status; use its step branch.`)
+    }
+    return problems
+  }
   const base = flatten(basePlan)
   const head = flatten(headPlan)
   const problems = []
+  const structure = (plan) => ({ ...plan, workstreams: plan.workstreams.map((w) => ({ ...w, epics: w.epics.map((e) => ({ ...e, steps: e.steps.map((s) => s.id) })) })) })
   for (const id of new Set([...base.keys(), ...head.keys()])) {
     const before = base.get(id)
     const after = head.get(id)
@@ -235,6 +247,7 @@ export const checkPlanIntegrity = (basePlan, headPlan, branch) => {
       }
     }
   }
+  if (stable(structure(basePlan)) !== stable(structure(headPlan))) problems.push('Plan hierarchy order or metadata changed; use a plan branch.')
   return problems
 }
 
@@ -249,8 +262,27 @@ export const checkReadyForPr = (step, context) => {
   if (step.status !== 'complete') problems.push(`Step ${step.id} is "${step.status}" in plan.json. Mark it complete with evidence before opening the pull request.`)
   if (!Array.isArray(step.evidence) || step.evidence.length === 0) problems.push(`Step ${step.id} needs evidence paths.`)
   else for (const path of step.evidence) if (!context.pathExists(path)) problems.push(`Evidence path not found: ${path}`)
-  if (!step.completedAt) problems.push(`Step ${step.id} needs completedAt (YYYY-MM-DD).`)
+  if (!validDate(step.completedAt)) problems.push(`Step ${step.id} needs completedAt (YYYY-MM-DD).`)
   return problems
 }
 
 export const isStepId = (value) => STEP_ID.test(String(value))
+
+/** Semantic manifest rules supplement path scopes. */
+export const checkManifestChanges = (changes, branch) => {
+  const problems = []
+  const manifests = changes.filter((c) => /(^|\/)package\.json$/.test(c.file))
+  const parse = (value) => value ? JSON.parse(value) : {}
+  const deps = (m) => Object.fromEntries(['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'].map((key) => [key, m[key] ?? {}]))
+  try {
+    for (const change of changes.filter((c) => /(^|\/)package(?:-lock)?\.json$/.test(c.file))) {
+      const before = parse(change.before); const after = parse(change.after)
+      if (branch.kind === 'release') {
+        const withoutVersions = (v) => JSON.parse(JSON.stringify(v, (key, value) => key === 'version' ? undefined : value))
+        if (stable(withoutVersions(before)) !== stable(withoutVersions(after))) problems.push(`${change.file}: release branches may change versions only.`)
+      }
+    }
+    if (branch.kind === 'step' && changes.some((c) => c.file === 'package-lock.json') && !manifests.some((c) => stable(deps(parse(c.before))) !== stable(deps(parse(c.after))))) problems.push('package-lock.json requires an accompanying package.json dependency change.')
+  } catch { problems.push('Changed package manifests must be valid JSON.') }
+  return problems
+}

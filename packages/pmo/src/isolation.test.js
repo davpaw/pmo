@@ -98,7 +98,7 @@ test('plan integrity: only the active step completes on a step branch', () => {
   assert.match(checkPlanIntegrity(base, planOf([{ ...s1, acceptance: ['weaker'] }, s2]), own)[0], /Re-scoping needs a plan/)
   assert.match(checkPlanIntegrity(base, planOf([s1]), own)[0], /removed/)
   assert.match(checkPlanIntegrity(base, planOf([s1, s2, { ...s2, id: '1.1.3' }]), own)[0], /added/)
-  assert.deepEqual(checkPlanIntegrity(base, planOf([s1]), { kind: 'plan' }), [])
+  assert.ok(checkPlanIntegrity(base, planOf([s1]), { kind: 'plan' }).length)
 })
 
 test('ready for pull request: complete, evidenced and dated', () => {
@@ -106,4 +106,30 @@ test('ready for pull request: complete, evidenced and dated', () => {
   assert.equal(checkReadyForPr({ id: '1.1.1', status: 'incomplete' }, ctx).length, 3)
   assert.deepEqual(checkReadyForPr({ id: '1.1.1', status: 'complete', evidence: ['real.js'], completedAt: '2026-10-20' }, ctx), [])
   assert.match(checkReadyForPr({ id: '1.1.1', status: 'complete', evidence: ['gone.js'], completedAt: '2026-10-20' }, ctx)[0], /not found/)
+})
+
+test('all same-line imports are checked and quoted fixture code is not an import', () => {
+  const file = 'packages/alpha/src/a.js'
+  assert.equal(checkImports([{ file, text: "import fs from 'node:fs'; import bad from '@highered/beta'" }], { alpha: { dependsOn: [] } }, project).length, 1)
+  assert.deepEqual(checkImports([{ file, text: 'const fixture = "import bad from \'@highered/beta\'"' }], {}, project), [])
+  assert.equal(checkImports([{ file, text: 'const x = import(`@highered/beta`)' }], {}, project).length, 1)
+})
+
+test('step branches cannot reorder hierarchy or change root metadata', () => {
+  const base = planOf([s1, s2])
+  assert.ok(checkPlanIntegrity(base, planOf([s2, s1]), { kind: 'step', stepId: s1.id }).length)
+  assert.ok(checkPlanIntegrity(base, { ...base, updated: '2099-01-01' }, { kind: 'step', stepId: s1.id }).length)
+})
+
+test('plan branches cannot rewrite completed history or set completion fields', () => {
+  const done = { ...s1, status: 'complete', evidence: ['x'] }
+  assert.ok(checkPlanIntegrity(planOf([done]), planOf([{ ...done, title: 'rewritten' }]), { kind: 'plan' }).length)
+  assert.ok(checkPlanIntegrity(planOf([{ ...s1, status: 'roadmap' }]), planOf([done]), { kind: 'plan' }).length)
+})
+
+test('manifest semantics enforce version-only releases and paired lockfile dependency edits', async () => {
+  const { checkManifestChanges } = await import('./isolation.js')
+  assert.ok(checkManifestChanges([{ file: 'packages/a/package.json', before: '{"version":"1"}', after: '{"version":"2","scripts":{"bad":"x"}}' }], { kind: 'release' }).length)
+  assert.deepEqual(checkManifestChanges([{ file: 'packages/a/package.json', before: '{"version":"1"}', after: '{"version":"2"}' }], { kind: 'release' }), [])
+  assert.ok(checkManifestChanges([{ file: 'package-lock.json', before: '{}', after: '{}' }], { kind: 'step' }).length)
 })

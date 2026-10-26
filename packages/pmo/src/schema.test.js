@@ -91,3 +91,8 @@ test('ids are numeric, nested and unique', () => {
   assert.match(validatePlan(planWith(openStep(), openStep())).join('\n'), /duplicate id 1\.1\.1/)
   assert.deepEqual(['2.10.1', '2.2.1', '1.9.9'].sort(compareIds), ['1.9.9', '2.2.1', '2.10.1'])
 })
+
+test('dates and nested environment fields are validated before briefing', () => {
+  for (const env of [{ keys: 123 }, { required: ['TOKEN'], keys: [] }, { services: 'database' }, { ports: [99999] }]) assert.ok(validatePlan(planWith(openStep({ env }))).length)
+  for (const date of ['not-a-date', '2026-02-30', '2026-2-3']) assert.ok(validatePlan(planWith(openStep({ completedAt: date }))).length)
+})
