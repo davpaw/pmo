@@ -393,12 +393,15 @@
             },
             {
               "id": "3.2.5", "title": "Migrate pilot file stores to the durable store", "summary": "A one-shot migration with verification that the audit chain and proposal history survive.",
-              "status": "roadmap", "modules": ["platform-server"], "dependsOn": ["3.2.4"],
+              "status": "complete", "modules": ["platform-server"], "dependsOn": ["3.2.4"],
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Rehearse on a copy; migration is not reversible in place." },
               "value": { "score": 3, "why": "Lets existing pilot data move rather than be re-entered." },
               "tags": ["beta"],
               "acceptance": ["Migration is idempotent and dry-run capable", "Hash chain verifies before and after", "Row counts match per store"],
+              "evidence": ["packages/platform-server/src/file-store-migration.js", "packages/platform-server/src/file-store-migration-cli.js", "packages/platform-server/scripts/migrate-files.mjs", "packages/platform-server/src/file-store-migration.test.js", "packages/platform-server/src/file-store-migration-cli.test.js", "packages/platform-server/src/postgres-storage.js", "packages/platform-server/src/postgres-real.test.js", "packages/platform-server/package.json"],
+              "completedAt": "2026-10-25",
+              "notes": "Added the migrate:files command (dry run by default, --apply to import). Reads a stopped pilot-store copy without creating, chmodding or rewriting source files; verifies the audit hash chain and original HMAC signatures; copies ledger, records and policy in one Postgres transaction with a table lock that blocks ordinary writers; verifies exact values, per-store key-value row counts, aggregate logical record counts, event/proposal counts and unchanged source before commit. An identical rerun performs no writes; occupied or partially copied targets are refused rather than overwritten. Failures roll all stores back. Reports omit record contents, key/field names and credentials. Reuses existing database and audit-signing configuration; no new deployment settings. Validation: platform-server tests passed (409 passed, one expected skip because pg is installed); the full final npm test passed 2043 tests with the same expected skip, including browser smoke, all workspaces and all eight real-Postgres tests on a disposable local cluster with isolated schemas. The nineteen new unit/CLI tests cover dry run, preservation, restart, idempotence, rollback, unsafe/changing sources, signed and damaged history and safe output. No live college data was migrated. No pre-start questions or defaults were specified.",
               "onboarding": "none"
             },
             {
