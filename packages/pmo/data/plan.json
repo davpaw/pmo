@@ -1125,6 +1125,18 @@
               "tags": ["beta", "onboarding"],
               "acceptance": ["Every setup setting and secret reference appears as an onboarding plan item", "Every entity and feed the import API accepts has an onboarding entity or feed with a template, a key and a wave", "Adding a setting or an entity without updating the onboarding plan makes the test fail, and a test shows it", "Any exception is named in the test with a reason", "Nothing in the plan changes for an installation that uses none of the new settings"],
               "onboarding": "none"
+            },
+            {
+              "id": "4.5.8", "title": "Per-customer deliverables checklist template", "summary": "A reusable template that lists what each new customer receives (configured environment, imported data, trained roles, runbook, sign-off) and a per-institution instance that records status and evidence for each item. Lives with the onboarding plan, not in the plan of record, so a new customer adds an instance and never a plan step.",
+              "status": "roadmap", "kind": "build", "modules": ["customer-onboarding", "setup-orchestrator"],
+              "scope": { "onboardingReason": "The checklist is itself an onboarding template; setup-orchestrator lists and validates it (G-031).", "crossModuleReason": "The template lives in customer-onboarding and setup-orchestrator lists and validates it." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Additive template and validator; no change to existing onboarding plans." },
+              "value": { "score": 3, "why": "Gives every future customer a consistent, checkable delivery record without editing the plan for each one." },
+              "tags": ["onboarding"],
+              "questions": [{ "id": "Q1", "ask": "Which deliverables belong in the default checklist?", "why": "The list is the contract with each customer.", "blocking": false, "default": "Configured environment, identity provider, imported data, role assignments, trained users, runbook, acceptance sign-off." }],
+              "acceptance": ["A template file defines the deliverables with an owner role and an evidence requirement per item", "A new institution instance is created from the template with one command", "A validator reports missing or unevidenced items per institution", "Tests cover the template, instantiation and the validator"],
+              "onboarding": "config"
             }
           ]
         },
@@ -1470,6 +1482,28 @@
               "questions": [{ "id": "retire-bar", "ask": "What parity with pilot-suite is required before pilot-ui is archived?", "why": "pilot-ui is frozen until then.", "blocking": true }],
               "acceptance": ["The parity bar and date are recorded in the alignment plan"],
               "onboarding": "none"
+            },
+            {
+              "id": "5.2.4", "title": "Decide the name that replaces \"pilot\" in package names", "summary": "\"Pilot\" now means three things: a customer pilot, pilot-grade maturity and the 24 pilot-* role and domain packages. Pick the replacement name for the packages and the term for maturity so a customer pilot is the only pilot.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 2, "why": "Removes a term that causes confusion in plans, guardrails and customer conversations." },
+              "tags": ["naming"],
+              "questions": [{ "id": "Q1", "ask": "What should the pilot-* packages be called (for example experience-*, app-* or role-*)?", "why": "The name is used in every package, import, guardrail selector and the catalog.", "blocking": true, "default": "experience" }, { "id": "Q2", "ask": "What replaces \"pilot-grade\" for maturity (for example prototype-grade or beta-grade)?", "why": "Plan text and docs use it for the server and stores.", "blocking": false, "default": "prototype-grade" }],
+              "acceptance": ["The package prefix and the maturity term are recorded in docs", "The migration list of renamed packages is written down"],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.5", "title": "Rename the pilot-* packages and update every reference", "summary": "Rename the 24 pilot-* packages to the name chosen in the decision step, with imports, guardrail selectors (kind:pilot-*, module:pilot-*), the catalog, module attachment, boundary tests and docs. Done in one step so the tree is never half renamed.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-admissions", "pilot-advisor", "pilot-aid", "pilot-applicant", "pilot-auditor", "pilot-campus", "pilot-catalog", "pilot-executive", "pilot-governance", "pilot-kernel", "pilot-lifecycle", "pilot-money", "pilot-operations", "pilot-policy", "pilot-programs", "pilot-recruiting", "pilot-registrar", "pilot-reports", "pilot-requests", "pilot-scheduler", "pilot-services", "pilot-student", "pilot-suite", "pilot-ui"], "dependsOn": ["5.2.4"],
+              "scope": { "crossModuleReason": "A rename changes every package that carries the prefix and everything that imports them.", "extra": ["package-lock.json", "integrity.lock.json"] },
+              "effort": { "size": "XL" },
+              "risk": { "level": "high", "notes": "Touches every package path, frozen paths (pilot-ui, package-lock.json, integrity.lock.json) and guardrail selectors. Needs the owner to name the frozen paths and a release step for integrity.lock.json." },
+              "value": { "score": 2, "why": "Separates the customer pilot from the code name." },
+              "tags": ["naming"],
+              "acceptance": ["No package, import or guardrail selector uses the old prefix", "npm test and npm run pmo:validate pass", "Catalog is rebuilt and committed", "Boundary tests (G-012) still enforce role isolation"],
+              "onboarding": "none"
             }
           ]
         },
@@ -1741,6 +1775,16 @@
               "tags": ["beta", "pmo-audit"],
               "tasks": ["Retain the evaluation and reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md and docs/pmo-audit-reproductions.json; implement the corrective acceptance criteria."],
               "acceptance": ["UI distinguishes dependency readiness from verified start eligibility and visibly labels stale or unavailable facts", "Equivalent UI and CLI briefs include module gaps and apply onboarding exceptions and conditional frozen paths consistently", "Agent context contains the referenced step scope, acceptance, questions and environment, with explicit unavailable git facts", "AGENTS.md, charter and generated briefs agree about scope extras, absolute versus conditional freezes, read-only audits, resume and whether a plan change must merge before implementation", "Malformed hashes render a recoverable route error and have regression coverage"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.22", "title": "Decisions tab lists answers still needed", "summary": "Questions marked blocking sit inside step detail pages, so a decision that stops work (for example 5.2.4, the new name for the pilot-* packages) is not visible where decisions are made. Add an Answers needed section at the top of the Decisions tab: one entry per open step with a blocking question, showing the question, why it matters, the default, and a link to the step. Steps with only non-blocking questions are not listed.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Read-only view change in the PMO app." },
+              "value": { "score": 3, "why": "Puts what the owner must answer next to the ranked list of what to work on." },
+              "tags": ["pmo", "ui"],
+              "acceptance": ["The Decisions tab shows an Answers needed section listing each open step's blocking questions with why, default and a link to the step", "A step with no blocking question, and a completed step, is not listed", "The section shows a clear empty state when nothing is waiting", "views.test.js covers listing, exclusion and the empty state"],
               "onboarding": "none"
             }
           ]
@@ -2349,6 +2393,16 @@
               "tags": ["beta"],
               "questions": [{ "id": "go-no-go", "ask": "Is the beta ready for a design partner?", "why": "It starts the first real use.", "blocking": false, "default": "Go only when every exit criterion has evidence; otherwise name the exception and its owner." }],
               "acceptance": ["Each exit criterion has evidence or an accepted exception", "The decision and the exceptions are recorded in the plan"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.7.4", "title": "Run the deliverables checklist for the first design partner", "summary": "Instantiate the per-customer deliverables checklist for the first design-partner college and use it as the delivery record for the beta. Generalize the template from what the first run shows.",
+              "status": "roadmap", "kind": "build", "modules": ["customer-onboarding"], "dependsOn": ["4.5.8"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Documentation and records only." },
+              "value": { "score": 3, "why": "Makes the first customer the proof of the template before a second one needs it." },
+              "tags": ["onboarding", "beta"],
+              "acceptance": ["An instance exists for the first design partner", "Each item has an owner and status", "Template changes found during the run are applied and tested"],
               "onboarding": "none"
             }
           ]
