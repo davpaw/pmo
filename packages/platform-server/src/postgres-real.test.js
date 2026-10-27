@@ -85,3 +85,64 @@ test('real postgres: the three stores share a table and stay separate', { skip }
     assert.equal(stores.failed(), null)
   } finally { db.drop() }
 })
+
+// File-store cutover is exercised on a private schema, never on the deployment's tables.
+test('real postgres: pilot history migrates once, verifies counts and hash chain, and restores approved proposals', { skip }, async (t) => {
+  const { fileMigrationFixture } = await import('./file-store-migration-fixture.js')
+  const { migratePilotFileStores } = await import('./file-store-migration.js')
+  const { createPlatformApi } = await import('./api.js')
+  const { sourceRoot, proposal, signer } = await fileMigrationFixture(t, { signed: true })
+  const db = openSchema()
+  try {
+    const destination = createPlatformPostgresStorage({ connection: db.connection, migrate: true })
+    const dry = migratePilotFileStores({ sourceRoot, destination, signer })
+    assert.equal(dry.audit.before.valid, true)
+    assert.deepEqual(destination.ledger.keys(), [])
+    const report = migratePilotFileStores({ sourceRoot, destination, signer, dryRun: false })
+    assert.deepEqual(report.audit.before, report.audit.after)
+    assert.deepEqual(report.proposals, { before: 1, after: 1 })
+    for (const store of ['ledger', 'records', 'policy']) assert.equal(report.stores[store].sourceRows, report.stores[store].destinationRows)
+    const versions = () => db.connection.query('SELECT store, key, version FROM platform_kv ORDER BY store, key').rows
+    const before = versions()
+    assert.equal(migratePilotFileStores({ sourceRoot, destination, signer, dryRun: false }).alreadyMigrated, true)
+    assert.deepEqual(versions(), before)
+    const api = createPlatformApi({ storage: destination, authenticator: { authenticate: () => null }, auditSigner: signer, now: () => '2026-10-18T12:00:00.000Z' })
+    assert.deepEqual(api.proposals.get(proposal.id), proposal)
+    assert.equal(api.audit.verify().head, report.audit.before.head)
+  } finally { db.drop() }
+})
+
+test('real postgres: a failed file-store import rolls all stores back and releases its table lock', { skip }, async (t) => {
+  const { fileMigrationFixture } = await import('./file-store-migration-fixture.js')
+  const { migratePilotFileStores } = await import('./file-store-migration.js')
+  const { sourceRoot } = await fileMigrationFixture(t)
+  const db = openSchema()
+  try {
+    const connection = { query: (sql, params) => {
+      if (/INSERT INTO platform_kv/.test(sql) && params[0] === 'policy') throw new Error('test write failure')
+      return db.connection.query(sql, params)
+    } }
+    const destination = createPlatformPostgresStorage({ connection, migrate: true })
+    assert.throws(() => migratePilotFileStores({ sourceRoot, destination, dryRun: false }), /test write failure/)
+    for (const store of ['ledger', 'records', 'policy']) assert.deepEqual(destination[store].keys(), [])
+    const working = createPlatformPostgresStorage({ connection: db.connection })
+    assert.equal(migratePilotFileStores({ sourceRoot, destination: working, dryRun: false }).audit.after.valid, true)
+  } finally { db.drop() }
+})
+
+test('real postgres: the import table lock also blocks ordinary writes from another connection', { skip }, () => {
+  const db = openSchema()
+  const other = createSyncConnection({ driver: DRIVER, config: { url: URL_VALUE }, timeoutMs: 20_000 })
+  try {
+    const destination = createPlatformPostgresStorage({ connection: db.connection, migrate: true })
+    other.query(`SET search_path TO ${db.schema}`)
+    other.query("SET lock_timeout = '100ms'")
+    const competing = createPlatformPostgresStorage({ connection: other })
+    destination.withMigrationTransaction(() => {
+      assert.throws(() => competing.records.setItem('concurrent-write', 'blocked'), (error) => error.code === '55P03')
+      assert.equal(destination.records.getItem('concurrent-write'), null)
+    })
+    competing.records.setItem('concurrent-write', 'after the import transaction')
+    assert.equal(destination.records.getItem('concurrent-write'), 'after the import transaction')
+  } finally { other.close(); db.drop() }
+})

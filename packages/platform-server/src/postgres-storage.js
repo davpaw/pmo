@@ -190,6 +190,13 @@ export const createPlatformPostgresStorage = ({ connection, migrate = false, loc
   return {
     kind: 'postgres',
     ...stores,
+    /** Offline import: one transaction across all stores, blocking even writers that do not take advisory locks. */
+    withMigrationTransaction(fn) {
+      return session.exclusive('platform-file-store-import', () => {
+        session.query('LOCK TABLE platform_kv IN SHARE ROW EXCLUSIVE MODE')
+        return fn()
+      })
+    },
     failed() { return this.ledger.failed || this.records.failed || this.policy.failed },
     /** Clears the failure only when every store accepts a write again. */
     recover() {

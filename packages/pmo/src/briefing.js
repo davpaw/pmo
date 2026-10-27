@@ -89,7 +89,7 @@ export const preflightChecks = ({ step, ready, project, facts, claims = [], port
   )
   if (facts?.git) {
     push('not-claimed', claims.length === 0, 'block', claims.length === 0 ? 'no branch exists for this step' : `already claimed by branch ${claims.join(', ')}`)
-    push('tree-clean', facts.git.clean, 'block', facts.git.clean ? 'working tree is clean' : 'working tree has uncommitted changes; commit or stash first')
+    push('tree-clean', facts.git.clean || facts.git.resuming, 'block', facts.git.resuming ? 'resuming the owner branch; existing work is retained' : facts.git.clean ? 'working tree is clean' : 'working tree has uncommitted changes; commit or stash first')
     if (facts.git.behind !== undefined) {
       push('base-current', facts.git.behind === 0, 'warn', facts.git.behind === 0 ? `${project.mainBranch} is up to date with ${project.remote}` : `${project.mainBranch} is ${facts.git.behind} commit(s) behind ${project.remote}`)
     }

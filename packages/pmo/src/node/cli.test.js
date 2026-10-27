@@ -190,3 +190,37 @@ test('status, list, next and brief run against a minimal repository', async (t) 
   assert.match(s.text(), /# Step 1\.1\.2: Step 1\.1\.2/)
   assert.equal(await s.pmo('brief', '9.9.9'), 1)
 })
+
+test('start reads prerequisites from its actual base, never the current branch plan', async (t) => {
+  const s = sandbox(); t.after(s.cleanup)
+  s.sh('switch', '-c', 'plan/only-here')
+  const plan = fixturePlan()
+  Object.assign(plan.workstreams[0].epics[0].steps[1], { status: 'complete', evidence: ['packages/alpha/src/a.js'] })
+  s.write('packages/pmo/data/plan.json', JSON.stringify(plan)); s.commit('plan: local completion')
+  assert.equal(await s.pmo('start', '1.1.3'), 1)
+  assert.equal(currentBranch(s.root), 'plan/only-here')
+  assert.match(s.text(), /waiting on 1.1.2/)
+})
+
+test('start resumes the owner with dirty work without checking out or discarding it', async (t) => {
+  const s = sandbox(); t.after(s.cleanup)
+  assert.equal(await s.pmo('start', '1.1.2'), 0)
+  s.write('packages/alpha/src/a.js', 'export const a = 9')
+  assert.equal(await s.pmo('start', '1.1.2'), 0)
+  assert.match(s.text(), /Resuming/)
+  assert.equal(readFileSync(join(s.root, 'packages/alpha/src/a.js'), 'utf8'), 'export const a = 9')
+})
+
+test('start fails closed when the remote refresh fails', async (t) => {
+  const s = sandbox(); t.after(s.cleanup)
+  s.sh('remote', 'add', 'origin', join(s.root, 'missing-remote'))
+  assert.equal(await s.pmo('start', '1.1.2'), 1)
+  assert.equal(currentBranch(s.root), 'main')
+})
+
+test('completed step branches are historical rather than active claims', async (t) => {
+  const s = sandbox(); t.after(s.cleanup)
+  const { claimsFor } = await import('./git.js')
+  s.sh('branch', 'step/1.1.1-historical')
+  assert.deepEqual(claimsFor(s.root, 'origin', '1.1.1'), [])
+})

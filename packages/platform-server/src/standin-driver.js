@@ -26,7 +26,7 @@ export default async function connect({ file, busyMs = 5_000 } = {}) {
       const text = String(sql).trim()
       try {
         if (/^begin\b/i.test(text)) { db.exec('BEGIN IMMEDIATE'); return { rows: [] } }
-        if (/pg_advisory_xact_lock/i.test(text) || /^set\s+local\b/i.test(text)) return { rows: [] }
+        if (/pg_advisory_xact_lock/i.test(text) || /^set\s+local\b/i.test(text) || /^LOCK TABLE platform_kv IN SHARE ROW EXCLUSIVE MODE$/i.test(text)) return { rows: [] }
         const bound = text.replace(/\$(\d+)/g, '?$1')
         if (/^(select|with)\b/i.test(text)) return { rows: db.prepare(bound).all(...params) }
         if (params.length === 0) { db.exec(bound); return { rows: [] } }
