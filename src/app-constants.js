@@ -314,3 +314,20 @@ export const getLocalizedCommonQuestionAction = (question, language) => {
 export const getStudentPortalLanguageCopy = (language) => {
   return STUDENT_PORTAL_LANGUAGE_COPY[language] || STUDENT_PORTAL_LANGUAGE_COPY.en
 }
+
+export const formatIntentLabel = (value = '') => {
+  return value
+    .split('_')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ')
+}
+
+export const escapeHtml = (value = '') => {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}

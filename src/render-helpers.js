@@ -1,20 +1,8 @@
 import { html } from '@highered/shared-ui'
 import { landingViewFor } from '@highered/intent-experience'
-import {
-  aiInteractionModel,
-  coreObjectModels,
-  financeModel,
-  friendCourseSharingChannelModel,
-  organizationTopology,
-  pointOfViewCatalog,
-  platformModuleCatalog,
-  portalThemes,
-  sampleUsers,
-  schedulingModel,
-  serviceModel,
-  getVisibleProjectTree,
-} from './portal-data.js'
-import { root, STORAGE_KEYS, TIME_WINDOW_OPTIONS } from './app-constants.js'
+import { coreObjectModels, financeModel, friendCourseSharingChannelModel, organizationTopology, pointOfViewCatalog, platformModuleCatalog, schedulingModel, serviceModel, getVisibleProjectTree } from './portal-data-platform.js'
+import { portalThemes, sampleUsers } from './portal-data-core.js'
+import { root, STORAGE_KEYS, TIME_WINDOW_OPTIONS, escapeHtml } from './app-constants.js'
 import {
   getFriendShareState,
   getFriendAiState,
@@ -22,7 +10,6 @@ import {
   buildFriendShareChannelPayload,
 } from './student-portal-model.js'
 import { getBaseSchedulePreferences, getActiveUser } from './schedule-catalog-state.js'
-import { escapeHtml } from './recruiting-editors.js'
 
 export const readToken = (name) => getComputedStyle(root).getPropertyValue(name).trim()
 
@@ -269,19 +256,6 @@ export const renderPointOfViewCards = (keys = []) => {
           <ul class="pov-list">
             ${pointOfView.prompts.map((prompt) => `<li>${prompt}</li>`).join('')}
           </ul>
-        </article>
-      `,
-    )
-    .join('')
-}
-
-export const renderAiCapabilityCards = () => {
-  return aiInteractionModel.capabilities
-    .map(
-      (capability) => `
-        <article class="ai-card">
-          <h4>${capability}</h4>
-          <p>${aiInteractionModel.studentExperience.summary}</p>
         </article>
       `,
     )

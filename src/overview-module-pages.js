@@ -37,7 +37,6 @@ import {
   renderFundingCards,
   renderClassTypeCards,
   renderPointOfViewCards,
-  renderAiCapabilityCards,
   renderSimpleCards,
   renderModuleCatalog,
   renderCatalogCards,
@@ -48,6 +47,19 @@ import { renderLifecycleChainDashboard } from './lifecycle-render.js'
 import { renderModuleProjectSection, renderStudentDomain } from './student-domain.js'
 import { renderInstitutionDomain } from './institution-domain.js'
 import { WORKSPACE_RENDERERS } from './campus-life-workspaces.js'
+
+export const renderAiCapabilityCards = () => {
+  return aiInteractionModel.capabilities
+    .map(
+      (capability) => `
+        <article class="ai-card">
+          <h4>${capability}</h4>
+          <p>${aiInteractionModel.studentExperience.summary}</p>
+        </article>
+      `,
+    )
+    .join('')
+}
 
 export const renderOverview = () => {
   const user = getActiveUser()
@@ -1058,53 +1070,4 @@ export const renderSubproject = (route) => {
       </div>
     </section>
   `
-}
-
-export const renderNavigation = (currentRoute) => {
-  const user = getActiveUser()
-  const visibleSections = getVisibleProjectTree(user)
-
-  return visibleSections
-    .map(
-      (section) => `
-        <section class="nav-group">
-          <div class="group-header">
-            <span class="group-label">${section.label}</span>
-            <small>${section.summary}</small>
-          </div>
-          <ul class="menu-list">
-            <li class="menu-item">
-              <button type="button" class="menu-button ${currentRoute === section.id ? 'active' : ''}" data-route="${section.id}">
-                <span>${section.label} overview</span>
-                <span class="menu-arrow">→</span>
-              </button>
-            </li>
-            ${section.items
-              .map(
-                (item) => `
-                  <li class="menu-item">
-                    <button type="button" class="menu-button ${currentRoute === `${section.id}/${item.id}` ? 'active' : ''}" data-route="${section.id}/${item.id}">
-                      <span>${item.label}</span>
-                      <span class="menu-arrow">→</span>
-                    </button>
-                    <ul class="nested-menu">
-                      ${item.children
-                        .map(
-                          (child, index) => `
-                            <li>
-                              <button type="button" class="nested-link ${currentRoute === `${section.id}/${item.id}/${index}` ? 'active' : ''}" data-route="${section.id}/${item.id}/${index}">${child}</button>
-                            </li>
-                          `,
-                        )
-                        .join('')}
-                    </ul>
-                  </li>
-                `,
-              )
-              .join('')}
-          </ul>
-        </section>
-      `,
-    )
-    .join('')
 }

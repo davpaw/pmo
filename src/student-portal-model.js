@@ -1,4 +1,5 @@
-import { friendCourseSharingModel, friendCourseSharingChannelModel, studentDomainModel } from './portal-data.js'
+import { friendCourseSharingModel, friendCourseSharingChannelModel } from './portal-data-platform.js'
+import { studentDomainModel } from './portal-data-core.js'
 import {
   STORAGE_KEYS,
   STUDENT_PORTAL_CALENDAR_PHASE_OPTIONS,

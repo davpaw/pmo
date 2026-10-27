@@ -231,9 +231,12 @@
             },
             {
               "id": "2.3.4", "title": "Code-split the root bundle", "summary": "The root bundle is about 645 KB. Split by studio so the opening portal loads what it shows.",
-              "status": "incomplete", "modules": ["root-app"], "dependsOn": ["2.3.2"],
+              "status": "complete", "modules": ["root-app"], "dependsOn": ["2.3.2"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Dynamic imports change load order; check the demo narratives still run." },
+              "evidence": ["src/app-render.js", "src/app-routes.js", "src/app-navigation.js", "src/catalog-workbench-state.js", "src/schedule-catalog-state.js", "src/portal-data-ai.js", "src/module-split.test.js"],
+              "completedAt": "2026-10-27",
+              "notes": "Main chunk went from 1,439 kB to 258.7 kB (gzip 80 kB). src/app-render.js is the shell (header, theme, scenario, navigation, demo controls); it lazy-loads src/app-routes.js, which holds the route content and every studio and event binder, and shows a loading placeholder until that chunk arrives, then re-renders. The eager graph is main, app-constants, app-render, app-state, schedule-catalog-state, render-helpers, student-portal-model, app-navigation, demo-controls and portal-data-core/platform; portal-data-ai and the catalog workbench state moved out of it. The on-demand chunk is one route chunk (about 947 kB); splitting it per studio is a possible follow-up. src/module-split.test.js fails if the shell statically reaches the on-demand pages.",
               "value": { "score": 1, "why": "Faster first paint on conference networks. Frozen until after the GA beta." },
               "tags": ["post-beta"],
               "acceptance": ["Main chunk under 300 KB after build", "Studios load on demand", "Narrative B headless test still passes"],

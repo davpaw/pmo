@@ -1,3 +1,6 @@
+import { escapeHtml, formatIntentLabel } from './app-constants.js'
+
+export { escapeHtml, formatIntentLabel }
 import {
   buildMockCalendarIcsDownload,
   buildMockCalendarSyncOutcome,
@@ -8,7 +11,10 @@ import {
 } from './integrations/ai-router-client.js'
 import { aiInteractionModel, recruitingWorkspaceModel } from './portal-data.js'
 import { NUMBER_FORMAT } from './campus-map-model.js'
-import { getRecruitingWorkbenchState, buildRecruitingWorkflowExportModel } from './recruiting-workbench.js'
+import {
+  getRecruitingWorkbenchState,
+  buildRecruitingWorkflowExportModel,
+} from './recruiting-workbench.js'
 import { renderMetricCards, renderPillRow } from './render-helpers.js'
 
 export const renderRecruitingControlSelect = (selectedValue, options) => {
@@ -431,23 +437,6 @@ export const buildAIRouterExampleViewModel = (user) => {
       context: summaryContext,
     },
   }
-}
-
-export const formatIntentLabel = (value = '') => {
-  return value
-    .split('_')
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ')
-}
-
-export const escapeHtml = (value = '') => {
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
 }
 
 export const renderListItems = (items = []) => {

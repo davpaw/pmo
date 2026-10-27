@@ -14,7 +14,7 @@ import {
   getCatalogQueryState,
   buildCatalogRagAnswer,
   buildCatalogSchedulePlanner,
-} from './schedule-catalog-state.js'
+} from './catalog-workbench-state.js'
 import {
   renderObjectBadges,
   renderClassTypeCards,
