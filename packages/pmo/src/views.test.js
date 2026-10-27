@@ -27,9 +27,12 @@ test('every step and every module has a detail page', () => {
 })
 
 test('an open step shows its brief; unknown routes degrade gracefully', () => {
-  const out = render('#/steps/2.3.1')
+  // The first step still open, so the test does not go stale as steps complete.
+  const open = [...ctx.index.steps.values()].find(({ step }) => step.status !== 'complete')
+  assert.ok(open, 'the plan has an open step')
+  const out = render(`#/steps/${open.id}`)
   assert.match(out, /Agent brief/)
-  assert.match(out, /implement step 2\.3\.1/)
+  assert.match(out, new RegExp(`implement step ${open.id.replaceAll('.', '\\.')}`))
   assert.match(render('#/steps/9.9.9'), /Unknown step/)
   assert.match(render('#/modules/nope'), /Unknown module/)
   assert.ok(render('#/nonsense').includes('Steps complete'), 'falls back to the overview')

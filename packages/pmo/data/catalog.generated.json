@@ -1030,7 +1030,10 @@
       "dependsOn": [],
       "dependents": [],
       "policies": [],
-      "excluded": null,
+      "excluded": {
+        "classification": "utility",
+        "reason": "Local developer launcher; starts module surfaces and owns no institutional work unit."
+      },
       "gateway": null,
       "design": null,
       "pilot": null

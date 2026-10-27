@@ -1,0 +1,14 @@
+# Required code-owner reviews must also be enabled in main protection (step 6.1.5).
+/.github/ @davpaw
+/AGENTS.md @davpaw
+/packages/pmo/ @davpaw
+/packages/platform-server/src/auth* @davpaw
+/packages/platform-server/src/oidc* @davpaw
+/packages/platform-server/src/sign-in* @davpaw
+/packages/platform-server/src/*consent* @davpaw
+/packages/platform-server/src/*audit* @davpaw
+/packages/platform-server/src/access-* @davpaw
+/packages/policy-engine/ @davpaw
+/packages/compliance/ @davpaw
+/packages/model-gateway/ @davpaw
+/src/contracts/ai-context.js @davpaw

@@ -1,0 +1,6 @@
+{
+  "purpose": "Offline public-catalog integration fixture for the existing Pitt catalog tests; never a college data source.",
+  "source": "University of Pittsburgh 2026-2027 undergraduate catalog, preprocessed model used by the existing query project",
+  "sha256": "b2c7def297f4bbaa81ba8dda9f2261c1e01847c6b688a26f56b1ff0582643c0a",
+  "courses": 5490
+}
