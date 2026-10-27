@@ -143,7 +143,7 @@
             },
             {
               "id": "2.2.6", "title": "Record a visit whenever a module workspace is opened", "summary": "Step 2.2.3 added recordModuleWorkspaceOpened and the metric that reads it, but no surface calls it, so screens-avoided still runs on estimates. Call it where the student shell and the suite showcase open a module workspace.",
-              "status": "roadmap", "modules": ["student-shell", "suite-showcase", "root-app"], "dependsOn": ["2.2.3"],
+              "status": "complete", "modules": ["student-shell", "suite-showcase", "root-app"], "dependsOn": ["2.2.3"],
               "scope": { "extra": ["package.json", "package-lock.json"], "crossModuleReason": "student-shell owns the visit observer used at the actual root route-opening boundary; suite-showcase owns role workspace openings. Declare recorder and metric-test dependencies and update the workspace lock together." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "One call per workspace open; a failed write must not stop the screen opening." },
@@ -151,7 +151,10 @@
               "tags": ["metrics", "post-beta"],
               "tasks": ["Find where each surface opens a module workspace and name the task it serves", "Call recordModuleWorkspaceOpened there, swallowing a failed write", "Test that opening a workspace writes the event"],
               "acceptance": ["Opening a module workspace from each surface writes an experience.module_workspace_opened event", "The screens-avoided summary reports recorded or mixed once a workspace has been opened", "A failed event write does not stop the workspace opening"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-10-27",
+              "evidence": ["packages/student-shell/src/workspace-visits.js", "packages/student-shell/src/workspace-visits.test.js", "src/app-render.js", "packages/suite-showcase/src/main.js", "packages/suite-showcase/src/workspace-visits.js", "packages/suite-showcase/src/workspace-visits.test.js"],
+              "notes": "Records accessible student workspaces after rendering and ready showcase service workspaces after loading. Repaints and child tabs do not duplicate visits; leaving and returning or changing student actor starts another visit. Failed event writes never block a workspace. Tests verify real event envelopes, recorded/mixed metric baselines, failed or inaccessible workspaces, and safe write failures. Dependencies and lockfile are declared together under the scope correction in PR #126. Full repository and root Chrome smoke tests pass on isolated DEMO_PORT values, along with affected package tests, module attachment validation, both builds and PMO checks."
             },
             {
               "id": "2.2.4", "title": "Approver inbox state on the server", "summary": "Inbox and desk state live in one browser's localStorage. Persist approver queue state through the platform server so two people see the same inbox.",

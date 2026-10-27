@@ -491,7 +491,9 @@
         "institution-twin",
         "intent-experience",
         "platform-server",
-        "proposals"
+        "proposals",
+        "student-shell",
+        "suite-showcase"
       ],
       "policies": [
         "The lifecycle stage is derived from status flags by the lifecycle contract, never stored here; actions set the flags the contract already reads.",
@@ -3256,9 +3258,11 @@
         "ui"
       ],
       "path": "packages/student-shell",
-      "hasTests": false,
+      "hasTests": true,
       "dev": null,
-      "dependsOn": [],
+      "dependsOn": [
+        "demo-state"
+      ],
       "dependents": [],
       "policies": [
         "Keep the UI informational and low-friction while operational work happens in domain modules.",
@@ -3358,6 +3362,7 @@
       "dependsOn": [
         "admissions",
         "compliance",
+        "demo-state",
         "enrollment",
         "food-plans",
         "parking",
