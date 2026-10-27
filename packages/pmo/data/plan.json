@@ -1651,7 +1651,8 @@
               "modules": [
                 "pmo",
                 "module-launcher",
-                "platform-server"
+                "platform-server",
+                "schedule-optimizer"
               ],
               "dependsOn": [],
               "scope": {
@@ -1665,7 +1666,7 @@
                 "contracts": [
                   "src/contracts/gw-mcp-work-units.js"
                 ],
-                "crossModuleReason": "Turning CI on exposed two existing defects that fail on every run: the work-unit registry must name the launcher (module-launcher isolation test) and the SQLite stand-in driver in platform-server breaks on Node 22.13. The fixes are one test allowance and one driver change."
+                "crossModuleReason": "Turning CI on exposed existing defects that fail on every run: the work-unit registry must name the launcher (module-launcher isolation test), the SQLite stand-in driver in platform-server breaks on Node 22.13, and the CP-SAT HTTP transport in schedule-optimizer unrefs its timeout timer so a pending request lets Node 22 exit. Each fix is one small change."
               },
               "effort": {
                 "size": "S"
