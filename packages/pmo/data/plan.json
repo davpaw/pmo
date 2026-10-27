@@ -1722,6 +1722,16 @@
               "tasks": ["Retain the evaluation and reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md and docs/pmo-audit-reproductions.json; implement the corrective acceptance criteria."],
               "acceptance": ["UI distinguishes dependency readiness from verified start eligibility and visibly labels stale or unavailable facts", "Equivalent UI and CLI briefs include module gaps and apply onboarding exceptions and conditional frozen paths consistently", "Agent context contains the referenced step scope, acceptance, questions and environment, with explicit unavailable git facts", "AGENTS.md, charter and generated briefs agree about scope extras, absolute versus conditional freezes, read-only audits, resume and whether a plan change must merge before implementation", "Malformed hashes render a recoverable route error and have regression coverage"],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.22", "title": "Decisions tab lists answers still needed", "summary": "Questions marked blocking sit inside step detail pages, so a decision that stops work (for example 5.2.4, the new name for the pilot-* packages) is not visible where decisions are made. Add an Answers needed section at the top of the Decisions tab: one entry per open step with a blocking question, showing the question, why it matters, the default, and a link to the step. Steps with only non-blocking questions are not listed.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Read-only view change in the PMO app." },
+              "value": { "score": 3, "why": "Puts what the owner must answer next to the ranked list of what to work on." },
+              "tags": ["pmo", "ui"],
+              "acceptance": ["The Decisions tab shows an Answers needed section listing each open step's blocking questions with why, default and a link to the step", "A step with no blocking question, and a completed step, is not listed", "The section shows a clear empty state when nothing is waiting", "views.test.js covers listing, exclusion and the empty state"],
+              "onboarding": "none"
             }
           ]
         },
