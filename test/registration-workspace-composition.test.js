@@ -23,7 +23,7 @@ test('registration composition keeps planning, class context, and seat actions t
 })
 
 test('the shell lazy-loads registration decision studios instead of importing them at startup', async () => {
-  const source = await readFile(new URL('../src/main.js', import.meta.url), 'utf8')
+  const source = await readFile(new URL('../src/registration-workspace.js', import.meta.url), 'utf8')
   assert.match(source, /import\('\.\/registration-workspace-composition\.js'\)/)
   assert.doesNotMatch(source, /^import \{ renderRegistrationDecisionStudios \} from '.\/registration-workspace-composition\.js'$/m)
 })
