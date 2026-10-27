@@ -1968,7 +1968,9 @@
             },
             {
               "id": "7.2.8", "title": "Scripts and setup for the opt-in demonstration data switch", "summary": "Step 7.2.5 made demonstration data opt-in (PLATFORM_DEMONSTRATION_DATA=true, refused in production or with a database), so npm run platform:serve now answers not loaded for anything unpublished. Add a platform:serve:demo script that sets it for local demos and pilots, list the key in .env.example as local-only, and have the setup orchestrator treat it like PLATFORM_OIDC_STUB: a local-only key it records, flags if it is set where a database or production is configured, and tells the person how to turn it off at delivery.",
-              "status": "roadmap", "kind": "build", "modules": ["setup-orchestrator"], "dependsOn": ["7.2.5"],
+              "status": "complete", "completedAt": "2026-10-26",
+              "evidence": ["package.json", ".env.example", "packages/setup-orchestrator/src/database-adapter.js", "packages/setup-orchestrator/src/database-adapter.test.js"],
+              "notes": "Added platform:serve:demo and the default-off local-only environment example. Database setup records demonstration on/off only, reports detected production/database conflicts and configured database references, blocks installation on conflicts, and retains delivery instructions. No non-blocking questions or assumptions.", "kind": "build", "modules": ["setup-orchestrator"], "dependsOn": ["7.2.5"],
               "scope": { "extra": ["package.json", ".env.example"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Local-only convenience; the refusal itself is already enforced by the server." },

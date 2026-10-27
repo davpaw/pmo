@@ -14,6 +14,20 @@ export const DATABASE_ENV_PROMPTS = Object.freeze({
 export const DATABASE_MIGRATED_PROMPT = 'database_migrated'
 export const DATABASE_MIGRATE_COMMAND = 'npm run platform:migrate'
 
+export const DEMONSTRATION_DATA = Object.freeze({
+  env: 'PLATFORM_DEMONSTRATION_DATA',
+  startCommand: 'npm run platform:serve:demo',
+  swapAtDelivery: 'Unset PLATFORM_DEMONSTRATION_DATA in the environment and .env.local, then use npm run platform:serve at delivery. Publish the college data before using the platform.',
+})
+
+const demonstrationFindings = (run) => {
+  if (run.detections?.demonstrationData !== 'on') return []
+  const findings = []
+  if (run.detections.databaseEnvKeyPresent || run.moduleConfig?.database?.connectionReference || run.answers?.database_credential_reference) findings.push('PLATFORM_DEMONSTRATION_DATA must be unset when a database is configured.')
+  if (run.detections.demonstrationProduction) findings.push('PLATFORM_DEMONSTRATION_DATA must be unset in production.')
+  return findings
+}
+
 const CREDENTIALS = [{ id: DATABASE_ENV_PROMPTS.HIGHERED_DATABASE_URL, envKey: 'HIGHERED_DATABASE_URL', label: 'database connection string' }]
 
 /** How the credential is replaced; stated with the installation so whoever runs it later knows. */
@@ -27,9 +41,15 @@ export const databaseSetupAdapter = {
   /** Reports whether the key is set, by name only; no value is read into the run. */
   detect({ env = {} } = {}) {
     const set = Boolean(String(env.HIGHERED_DATABASE_URL ?? '').trim())
+    const demo = String(env.PLATFORM_DEMONSTRATION_DATA ?? '').trim().toLowerCase() === 'true'
+    const production = env.NODE_ENV === 'production'
     return {
-      detections: { databaseEnvKeyPresent: set },
-      suggestions: set ? [] : ['HIGHERED_DATABASE_URL is not set here, so the platform keeps its data in files. That is fine for a demo; a college needs Postgres.'],
+      detections: { databaseEnvKeyPresent: set, demonstrationData: demo ? 'on' : 'off', demonstrationProduction: production },
+      suggestions: [
+        ...(set ? [] : ['HIGHERED_DATABASE_URL is not set here, so the platform keeps its data in files. That is fine for a demo; a college needs Postgres.']),
+        ...(demo ? [DEMONSTRATION_DATA.swapAtDelivery] : []),
+        ...demonstrationFindings({ detections: { databaseEnvKeyPresent: set, demonstrationData: demo ? 'on' : 'off', demonstrationProduction: production } }),
+      ],
     }
   },
   getPrompts(run) {
@@ -67,6 +87,9 @@ export const databaseSetupAdapter = {
       resources: {
         connectionState: 'configured_not_activated',
         store: 'postgres',
+        localOnlyEnvKeys: [DEMONSTRATION_DATA.env],
+        demonstrationData: run.detections?.demonstrationData === 'on' ? 'on' : 'off',
+        demonstration: { ...DEMONSTRATION_DATA },
         whenUnset: 'The platform uses its file store.',
         startBehaviour: 'The server refuses to start on a database that has not been migrated, and never migrates by itself.',
         migrationCommand: DATABASE_MIGRATE_COMMAND,
@@ -82,6 +105,6 @@ export const databaseSetupAdapter = {
     const findings = []
     if (checkCredentialReference(config.connectionReference)) findings.push('Database connection string must be a vault reference')
     if (!config.migrated) findings.push(`Run ${DATABASE_MIGRATE_COMMAND} against the database before the platform is started on it`)
-    return [...findings, ...revocationFindings(run, CREDENTIALS)]
+    return [...findings, ...demonstrationFindings(run), ...revocationFindings(run, CREDENTIALS)]
   },
 }
