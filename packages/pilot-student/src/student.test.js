@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHost, renderAppHtml, verifyLedger } from '@highered/pilot-kernel'
-import { studentModule } from './index.js'
+import { STUDENT_READS, studentModule } from './index.js'
 
 const clock = () => new Date('2026-10-18T14:00:00Z')
 const standalone = () => createHost({ modules: [studentModule], clock })
@@ -104,4 +104,100 @@ test('reset keeps the theme and restores fresh student state', () => {
   store.reset()
   assert.equal(store.getState().theme, 'midnight')
   assert.equal(store.getState().selectedOption, null)
+})
+
+const answer = (data) => ({ status: 200, body: { data } })
+const refusal = (status, code, message = 'Refused.') => ({ status, body: { error: { code, message } } })
+const stateOf = (store, unit, response, route) => {
+  store.navigate(route)
+  store.receiveRead(unit, response)
+  return page(store)
+}
+
+const SCREENS = [
+  { route: 'progress', units: [STUDENT_READS.progress], marker: /% complete/ },
+  { route: 'money', units: [STUDENT_READS.balance, STUDENT_READS.aid], marker: /What you owe/ },
+  { route: 'requests', units: [STUDENT_READS.requests], marker: /<h1>Your requests<\/h1>/ },
+]
+
+test('every read unit the student screens show is declared, with its own label', () => {
+  const declared = Object.keys(standalone().meta.reads.student)
+  for (const screen of SCREENS) for (const unit of screen.units) assert.ok(declared.includes(unit), unit)
+  for (const unit of declared) assert.ok(standalone().meta.reads.student[unit].label.length > 3, unit)
+})
+
+test('on the student screens, not loaded and no result are different, worded for the screen, and never show seeded data', () => {
+  for (const screen of SCREENS) for (const unit of screen.units) {
+    const store = standalone()
+    assert.match((store.navigate(screen.route), page(store)), screen.marker, `${screen.route} shows its data when nothing was read`)
+    const notLoaded = stateOf(store, unit, answer({ found: false, notLoaded: true }), screen.route)
+    assert.match(notLoaded, /data-read-state="not-loaded"/, unit)
+    assert.match(notLoaded, new RegExp(`data-read-unit="${unit.replaceAll('.', '\\.')}"`), unit)
+    assert.doesNotMatch(notLoaded, screen.marker, `${unit} not loaded must not show seeded data`)
+    const noResult = stateOf(store, unit, answer({ found: false }), screen.route)
+    assert.match(noResult, /data-read-state="no-result"/, unit)
+    assert.doesNotMatch(noResult, /not loaded yet/, unit)
+    assert.doesNotMatch(noResult, screen.marker, unit)
+    assert.notEqual(notLoaded, noResult, unit)
+  }
+})
+
+test('on the student screens, partial data keeps the screen and warns above it', () => {
+  for (const screen of SCREENS) {
+    const store = standalone()
+    const html = stateOf(store, screen.units[0], answer({ found: true, missing: ['one source'] }), screen.route)
+    assert.match(html, /data-read-state="partial"/)
+    assert.match(html, /one source/)
+    assert.match(html, screen.marker)
+  }
+})
+
+test('on the student screens, loading, denied, not available and failed each say so and hide seeded data', () => {
+  for (const screen of SCREENS) {
+    const unit = screen.units[0]
+    const store = standalone()
+    store.navigate(screen.route)
+    store.requestRead(unit)
+    assert.match(page(store), /data-read-state="loading"/)
+    for (const [response, state] of [[refusal(403, 'ROLE_REQUIRED'), 'denied'], [refusal(501, 'NOT_IMPLEMENTED'), 'not-available'], [refusal(500, 'BOOM'), 'failed']]) {
+      const html = stateOf(store, unit, response, screen.route)
+      assert.match(html, new RegExp(`data-read-state="${state}"`))
+      assert.doesNotMatch(html, screen.marker)
+    }
+  }
+})
+
+test('on the student screens, an ended session or step-up keeps the person where they are', () => {
+  for (const screen of SCREENS) {
+    const unit = screen.units[0]
+    for (const [response, kind, status] of [[refusal(401, 'AUTHENTICATION_REQUIRED'), 'expired', 'session-expired'], [refusal(403, 'STEP_UP_REQUIRED'), 'step-up', 'step-up-required']]) {
+      const store = standalone()
+      store.navigate(screen.route)
+      store.receiveRead(unit, response)
+      const state = store.getState()
+      assert.equal(state.route, screen.route)
+      assert.equal(state.role, 'student')
+      assert.equal(state.session.kind, kind)
+      const html = page(store)
+      assert.match(html, new RegExp(`data-session="${kind}"`))
+      assert.match(html, new RegExp(`data-read-state="${status}"`))
+      assert.match(html, /aria-current="page"/)
+      const result = store.resumeSession()
+      assert.deepEqual(result.retry, [unit])
+      assert.equal(store.getState().route, screen.route)
+      assert.equal(store.getState().session, null)
+    }
+  }
+})
+
+test('the student money screen names the unit that is missing when two are read', () => {
+  const store = standalone()
+  store.navigate('money')
+  store.receiveRead(STUDENT_READS.balance, answer({ found: false, notLoaded: true }))
+  store.receiveRead(STUDENT_READS.aid, answer({ found: false }))
+  const html = page(store)
+  assert.match(html, /Your account balance is not loaded yet/)
+  assert.match(html, /It is not a zero balance/)
+  assert.match(html, /Your aid summary has nothing to show/)
+  assert.match(html, /No aid record is on file for you/)
 })

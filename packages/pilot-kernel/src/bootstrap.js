@@ -111,6 +111,7 @@ export const mountHost = ({ root, store }) => {
     'open-drawer': (s, el) => { drawerOpener = selectorFor(el); s.openDrawer(el.dataset.topic, el.dataset.ref || null) },
     'close-drawer': (s) => { focusAfter = drawerOpener; s.closeDrawer() },
     'verify-ledger': (s) => s.verifyLedger(),
+    'resume-session': (s) => s.resumeSession(),
     'inject-fault': (s) => { focusMainIfLost = true; s.injectFault() },
     reset: (s) => { lastView = ''; s.reset() },
   }
