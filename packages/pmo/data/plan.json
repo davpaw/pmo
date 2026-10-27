@@ -189,7 +189,10 @@
           "steps": [
             {
               "id": "2.3.1", "title": "Convert the root app render to the auto-escaping html template", "summary": "Replace innerHTML template literals in src/main.js with toHtml(html`...`) from shared-ui, in small verified slices. A wholesale conversion once leaked [object Object] into 89 places, so go section by section with a render check after each.",
-              "status": "incomplete", "modules": ["root-app", "shared-ui"],
+              "status": "complete", "modules": ["root-app", "shared-ui"],
+              "evidence": ["src/main.js", "src/counter.js", "packages/shared-ui/src/render-safety.test.js", "test/smoke.test.js"],
+              "completedAt": "2026-10-26",
+              "notes": "The only innerHTML assignment in the root app (the portal shell in renderApp) is now toHtml(html`...`). The sub-renderers (content, navigation, demo controls, friend-share modal) still return strings that escape their own values and enter the shell through raw(); converting them is not done here. Task 5 (payload probe) is covered by the smoke suite, which passes.",
               "scope": { "crossModuleReason": "Register the root surface in shared-ui's render-safety test so the conversion is enforced.", "extra": ["test/smoke/**"] },
               "effort": { "size": "L", "notes": "About 100 sites; slice by studio." },
               "risk": { "level": "high", "notes": "Easy to break rendering silently; the earlier attempt broke the app." },

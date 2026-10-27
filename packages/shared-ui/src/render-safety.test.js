@@ -56,6 +56,31 @@ test('every innerHTML assignment uses one of the two sanctioned strategies', () 
   assert.deepEqual(offenders, [], offenders.join('\n'))
 })
 
+test('the root app assigns innerHTML only from the auto-escaping template', () => {
+  // The root surface (src/*.js) lives outside packages/, so WEB_SURFACES cannot
+  // list it. The opening-portal shell is html``; the sub-renderers it embeds
+  // return strings that escape their own values and enter the shell via raw().
+  const dir = join(REPO, 'src')
+  const offenders = []
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.js') && !f.endsWith('.test.js'))) {
+    const src = stripComments(readFileSync(join(dir, file), 'utf8'))
+    for (const match of src.matchAll(/\.(?:innerHTML|outerHTML)\s*\+?=\s*([^\n]*)/g)) {
+      const rhs = match[1].trim()
+      if (rhs.startsWith('toHtml(') || rhs.startsWith("''") || rhs.startsWith('""')) continue
+      offenders.push(`src/${file}: ${match[0].trim().slice(0, 60)} — use toHtml(html\`…\`)`)
+    }
+    if (/insertAdjacentHTML|document\.write\(/.test(src)) {
+      offenders.push(`src/${file}: raw HTML sink other than innerHTML`)
+    }
+  }
+  assert.deepEqual(offenders, [], offenders.join('\n'))
+
+  const main = readFileSync(join(dir, 'main.js'), 'utf8')
+  assert.match(main, /import \{[^}]*\bhtml\b[^}]*\btoHtml\b[^}]*\} from '@highered\/shared-ui'/,
+    'src/main.js should import html and toHtml from @highered/shared-ui')
+  assert.match(main, /app\.innerHTML = toHtml\(html`/, 'the portal shell render must be an html`` template')
+})
+
 test('student-portal escapes every user-writable field it puts into markup', () => {
   // student-portal renders with per-value escapeHtml rather than html``. That is
   // sound only while it stays exhaustive, so enumerate the fields a user (or a
