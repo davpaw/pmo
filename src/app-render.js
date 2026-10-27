@@ -1,3 +1,4 @@
+import { createStudentWorkspaceVisitObserver } from '@highered/student-shell'
 import { GLOBAL_THEME_IDS, GLOBAL_THEME_STORAGE_KEY } from '@highered/shared-personalization'
 import { html, raw, toHtml } from '@highered/shared-ui'
 import { bindDemoControls, renderDemoControls } from './demo-controls.js'
@@ -24,6 +25,8 @@ import {
   defaultCustomTheme,
 } from './render-helpers.js'
 import { renderNavigation } from './app-navigation.js'
+
+const observeWorkspace = createStudentWorkspaceVisitObserver()
 
 let routeModule = null
 let routeLoad = null
@@ -347,4 +350,8 @@ export const renderApp = () => {
 
   bindDemoControls(renderApp)
   routeModule?.bindRoute(user)
+  if (routeModule) observeWorkspace({
+    route: currentRoute, actorId: user.id,
+    accessible: Boolean(getItemByRoute(user, currentRoute)) && (childIndex === null || Boolean(getChildByRoute(user, currentRoute))),
+  })
 }
