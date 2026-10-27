@@ -1644,8 +1644,8 @@
             },
             {
               "id": "6.1.18", "title": "CI runs the tests on every pull request, with code owners and a secret scan", "summary": "The only workflow today is pmo-guard, which checks the plan, scope and commits but never runs npm test, so a green guard does not mean green tests. Add a workflow that runs npm ci, the root and package tests, the builds and the validator scripts on every pull request, on the Node versions the repository supports; add a CODEOWNERS file for the security-sensitive paths (platform-server auth, OIDC, consent and audit, policy-engine, compliance, model-gateway, src/contracts/ai-context.js); and add a secret scan on pull requests and pushes to main (G-023 is manual today). Then require the new checks next to pmo-guard.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": [],
-              "scope": { "extra": [".github/workflows/ci.yml", ".github/workflows/secret-scan.yml", ".github/workflows/pmo-guard.yml", ".github/CODEOWNERS", "AGENTS.md"], "contracts": ["src/contracts/gw-mcp-work-units.js"] },
+              "status": "roadmap", "kind": "build", "modules": ["pmo", "module-launcher", "platform-server"], "dependsOn": [],
+              "scope": { "extra": [".github/workflows/ci.yml", ".github/workflows/secret-scan.yml", ".github/workflows/pmo-guard.yml", ".github/CODEOWNERS", "AGENTS.md"], "contracts": ["src/contracts/gw-mcp-work-units.js"], "crossModuleReason": "Turning CI on exposed two existing defects that fail on every run: the work-unit registry must name the launcher (module-launcher isolation test) and the SQLite stand-in driver in platform-server breaks on Node 22.13. The fixes are one test allowance and one driver change." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "CI configuration only; a failing job blocks a merge, never changes data." },
               "value": { "score": 5, "why": "Today nothing in CI proves the tests pass; merges rely on someone running them locally." },
