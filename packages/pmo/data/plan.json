@@ -206,7 +206,8 @@
             },
             {
               "id": "2.3.2", "title": "Split src/main.js along its existing seams", "summary": "Break the 14k-line file into recruiting, campus map, campaigns, gradebook and lifecycle modules enough to be navigable and testable. Not a rewrite.",
-              "status": "incomplete", "modules": ["root-app"], "dependsOn": ["2.3.1"],
+              "status": "incomplete", "modules": ["root-app", "shared-ui"], "dependsOn": ["2.3.1"],
+              "scope": { "crossModuleReason": "Source-reading tests (render-safety in shared-ui, and root tests under test/) read src/main.js; they must follow the code into the extracted modules so the checks keep guarding the same markup.", "extra": ["test/*.test.js"] },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Shared mutable state between sections; move by seam, not by line count." },
               "value": { "score": 1, "why": "Makes the root app testable and reviewable; unblocks per-area ownership. Frozen until after the GA beta." },
