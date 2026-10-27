@@ -1,5 +1,6 @@
 import { html, raw, toHtml } from '@highered/shared-ui'
 import { THEME_OPTIONS } from './themes.js'
+import { renderSessionBanner } from './reads.js'
 
 const roleOf = (state, meta) => meta.roles.find((role) => role.id === state.role) || meta.roles[0]
 
@@ -101,6 +102,7 @@ export const renderApp = (state, meta) => {
   return html`<a class="skip" href="#main">Skip to content</a>
 ${renderTopbar(state, meta)}
 ${renderBanner(state, meta)}
+${renderSessionBanner(state, meta)}
 <div class="layout ${state.drawer ? 'has-drawer' : ''}">
   ${renderRail(state, meta)}
   <main id="main" tabindex="-1">${renderAnswer(state, meta)}${view(state, meta)}${renderFooter(state, meta)}</main>

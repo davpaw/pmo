@@ -1,10 +1,13 @@
-import { defineModule, roleOf, routeAssistant } from '@highered/pilot-kernel'
+import { defineModule, readGate, roleOf, routeAssistant } from '@highered/pilot-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/pilot-requests'
 import { governancePart, renderStudio, studioIntent, studioRoute } from '@highered/pilot-governance'
 import { lifecyclePart } from '@highered/pilot-lifecycle'
 import { CATALOG_ROUTES, catalogPart, renderPublicationRules } from '@highered/pilot-catalog'
 import { SCHEDULER_ROUTES, renderScheduleGate, schedulerPart } from '@highered/pilot-scheduler'
 import { renderEnrollment } from './views-enrollment.js'
+
+/** The platform reads the registrar screens show. */
+export const REGISTRAR_READS = Object.freeze({ queue: 'platform.proposals', pipeline: 'highered.enrollment.matriculation' })
 
 export const ENROLLMENT_ROUTE = Object.freeze({ id: 'enrollment', label: 'Enrollment', icon: '☷' })
 
@@ -18,7 +21,21 @@ export const registrarModule = defineModule({
   requires: [requestsPart, governancePart, lifecyclePart, catalogPart, schedulerPart],
   role: roleOf('registrar', 'inbox'),
   routes: [decisionInboxRoute, studioRoute, ENROLLMENT_ROUTE, CATALOG_ROUTES.rules, SCHEDULER_ROUTES.gate],
-  views: { inbox: renderDecisionInbox, studio: renderStudio, enrollment: renderEnrollment, 'publication-gate': renderPublicationRules, 'scenario-gate': renderScheduleGate },
+  views: { inbox: readGate(REGISTRAR_READS.queue, renderDecisionInbox), studio: renderStudio, enrollment: readGate(REGISTRAR_READS.pipeline, renderEnrollment), 'publication-gate': renderPublicationRules, 'scenario-gate': renderScheduleGate },
+  reads: {
+    [REGISTRAR_READS.queue]: {
+      label: 'the decision inbox',
+      notLoaded: 'The requests waiting on the registrar have not been read, so an empty inbox here would mean nothing. It does not mean no decision is due.',
+      noResult: 'Nothing is waiting on the registrar. Every request assigned to this office has been decided.',
+      partial: 'Some requests assigned to the registrar could not be read. Check again before you treat the inbox as complete.',
+    },
+    [REGISTRAR_READS.pipeline]: {
+      label: 'the enrollment pipeline',
+      notLoaded: 'The college has not published the enrollment data, so holds and seats have not been read. Do not clear or assume a hold from this screen until they are.',
+      noResult: 'No student is in the enrollment pipeline for this term.',
+      partial: 'Some enrollment data is not loaded, so seat counts and holds may be short. Do not read a short count as the real one.',
+    },
+  },
   grants: ['policy.review', 'enrollment.clear-hold', 'rules.catalog', 'rules.schedule', 'handoff.prepare'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What needs my decision?” or “Show policy drafts”',
