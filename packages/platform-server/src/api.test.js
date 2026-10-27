@@ -195,6 +195,7 @@ test('audit and retention are readable by auditors only, and the chain verifies'
   assert.equal(report.status, 'proposed-schedule-not-approved')
   assert.equal(report.totals.proposals, 1)
   h.advance(4 * 365 * 24 * 60 * 60 * 1000)
+  h.renewTokens()
   assert.equal((await h.call('auditor-1', 'GET', '/v1/platform/retention')).body.overdue[0].count, 0) // still awaiting approval: not terminal
 })
 

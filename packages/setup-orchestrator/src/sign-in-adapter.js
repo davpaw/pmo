@@ -19,6 +19,8 @@ export const SIGN_IN_ENV_PROMPTS = Object.freeze({
   PLATFORM_OIDC_REDIRECT_URI: 'sign_in_redirect_uri',
   PLATFORM_OIDC_CLIENT_SECRET: 'sign_in_client_secret_reference',
   PLATFORM_SESSION_SECRET: 'sign_in_session_secret_reference',
+  PLATFORM_SESSION_IDLE_SECONDS: 'sign_in_idle_seconds',
+  PLATFORM_SESSION_MAX_SECONDS: 'sign_in_max_seconds',
 })
 
 /** Set only on a developer's machine; never recorded for a deployment, and the platform refuses it in production. */
@@ -47,6 +49,8 @@ export const SIGN_IN_ROTATION = Object.freeze({
   PLATFORM_OIDC_CLIENT_SECRET: 'Create the new secret at the identity provider, record its reference here, redeploy, then revoke the old secret at the provider.',
   PLATFORM_SESSION_SECRET: 'Record a new reference and redeploy. Everyone is signed out once, and the old secret stops being used at once.',
 })
+
+export const SIGN_IN_SESSION_ROUTINE = 'Set PLATFORM_SESSION_IDLE_SECONDS (default 1800) and PLATFORM_SESSION_MAX_SECONDS (default 28800) on the server; limits apply to browser sessions and bearer tokens, survive restarts, and are independent of cookie age. For offboarding disable the provider account and revoke its refresh tokens first. As an institution-admin POST /v1/platform/auth/revoke with { personId: <record id>, reason: <offboarding|lost-device|compromised-account|credential-rotation> }; never use an email or free-text reason. Existing sessions and tokens fail on their next request, including on other devices and after restart. For a lost device or compromise revoke provider sessions/refresh tokens too, rotate the affected provider credentials, verify the person through the college recovery procedure and require fresh sign-in. Only credentials verifiably issued after the cutoff can return; legacy tokens without an issuance time must be replaced. To rotate the platform signing secret, record a new vault reference, redeploy, then retire the old secret; everyone signs in again. Preserve and back up the access-session store with the other platform records; never delete it to clear a revocation. Do not put tokens, cookies or emails in the audit log.'
 
 const ROLE_CLAIM = /^[A-Za-z0-9][A-Za-z0-9_:./-]{0,99}$/
 const hasRoleClaim = (profile) => Boolean(profile?.roleClaim)
@@ -99,6 +103,8 @@ export const signInSetupAdapter = {
         ? ask('PLATFORM_OIDC_CLIENT_SECRET', 'What vault reference holds the client secret?', 'vault://institution/sign-in/client-secret')
         : []),
       ...ask('PLATFORM_SESSION_SECRET', 'What vault reference holds the session signing secret? (at least 32 random characters)', 'vault://institution/sign-in/session-secret'),
+      ...ask('PLATFORM_SESSION_IDLE_SECONDS', 'After how many idle seconds must a person sign in again? (60–86400; default 1800)', '1800'),
+      ...ask('PLATFORM_SESSION_MAX_SECONDS', 'What is the absolute lifetime in seconds? (at least idle, at most 604800; default 28800)', '28800'),
       ...revocationPrompts(run, CREDENTIALS.filter(({ id }) => id !== SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_CLIENT_SECRET || answers[SIGN_IN_CLIENT_SECRET_ISSUED_PROMPT] === 'yes')),
     ]
   },
@@ -107,6 +113,8 @@ export const signInSetupAdapter = {
     const hasClientSecret = answers[SIGN_IN_CLIENT_SECRET_ISSUED_PROMPT] === 'yes'
     const profile = idpProfile(answers[SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_PROVIDER_PROFILE])
     return {
+      idleSeconds: Number(answers.sign_in_idle_seconds ?? 1800),
+      maxSeconds: Number(answers.sign_in_max_seconds ?? 28800),
       providerProfile: answers[SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_PROVIDER_PROFILE] || '',
       issuer: String(answers[SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_ISSUER] || '').trim(),
       roleClaim: hasRoleClaim(profile) ? String(answers[SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_ROLE_CLAIM] || '').trim() : '',
@@ -125,6 +133,8 @@ export const signInSetupAdapter = {
     const used = CREDENTIALS.filter(({ envKey }) => envKey !== 'PLATFORM_OIDC_CLIENT_SECRET' || config.hasClientSecret)
     return {
       resources: {
+        sessionLimits: { idleSeconds: config.idleSeconds, maxSeconds: config.maxSeconds },
+        sessionSecurityRoutine: SIGN_IN_SESSION_ROUTINE,
         connectionState: 'configured_not_activated',
         providerProfile: config.providerProfile,
         issuer: config.issuer,
@@ -147,6 +157,8 @@ export const signInSetupAdapter = {
   validate(run) {
     const config = run.moduleConfig?.['sign-in'] || this.buildConfig(run)
     const findings = []
+    if (!Number.isInteger(config.idleSeconds) || config.idleSeconds < 60 || config.idleSeconds > 86400) findings.push('Idle timeout must be 60–86400 whole seconds')
+    if (!Number.isInteger(config.maxSeconds) || config.maxSeconds < config.idleSeconds || config.maxSeconds > 604800) findings.push('Maximum lifetime must be at least idle and at most 604800 whole seconds')
     const profile = idpProfile(config.providerProfile)
     if (!profile) findings.push('Choose one of the supported identity providers')
     else {

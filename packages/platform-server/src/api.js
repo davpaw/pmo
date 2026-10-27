@@ -1,3 +1,4 @@
+import { createAccessSessions, sessionLimitsFromEnvironment, REVOCATION_REASONS } from './access-sessions.js'
 import { createAuditLog, createEventLog } from '@highered/demo-state'
 import { ProposalError, createProposalService } from '@highered/proposals'
 import { createModelGateway, resolveModelConfig } from '@highered/model-gateway'
@@ -88,6 +89,7 @@ const compile = (path) => new RegExp(`^${path.replace(/:([a-z]+)/g, '(?<$1>[A-Za
 
 export const createPlatformApi = ({
   storage,
+  /** Built-in authenticators attach credential metadata; custom adapters must use withAuthContext. */
   authenticator,
   seedPolicies = [],
   /** Trusted startup migration for newly introduced institution policies. Never replaces an existing id. */
@@ -111,6 +113,7 @@ export const createPlatformApi = ({
   /** Signs each audit entry (see audit-signer.js). Without one the chain is tamper-evident only against accidents. */
   auditSigner = null,
   now = () => new Date().toISOString(),
+  sessionLimits = sessionLimitsFromEnvironment(),
   rateLimit = {},
   onError = () => {},
 } = {}) => {
@@ -130,6 +133,7 @@ export const createPlatformApi = ({
 
   // Durable, segregated stores. Ledger: audit and events. Records: people's data. Policy: rules.
   const audit = createAuditLog({ storage: storage.ledger, key: AUDIT_KEY, signer: auditSigner })
+  const accessSessions = createAccessSessions({ storage: storage.records, audit, now, limits: sessionLimits })
   const events = createEventLog({ storage: storage.ledger, key: EVENTS_KEY })
   const consent = createConsentStore({ storage: storage.records, audit, now })
   const authorizations = createAuthorizationStore({ storage: storage.records, audit, now, workUnits })
@@ -307,6 +311,13 @@ export const createPlatformApi = ({
         audit.append({ event: createEvent({ type: 'platform.sign_in_refused', entityRefs: [{ type: 'platform', id: 'sign-in' }], actor: system, at: now(), payload: { reason: result.reason } }) })
         return failure(401, 'SIGN_IN_REFUSED', 'Sign-in could not be completed. Start again from the sign-in page.', undefined, { 'set-cookie': result.cookies })
       }
+      const cookie = result.cookies.map((value) => value.split(';')[0]).join('; ')
+      const browserIdentity = signIn.authenticate({ cookie })
+      const browserActor = browserIdentity ? resolvePerson(browserIdentity) : null
+      if (!browserActor || !accessSessions.check(browserActor, browserIdentity).allowed || storage.failed()) {
+        signIn.end({ cookie })
+        return failure(401, 'SIGN_IN_REFUSED', 'Sign-in could not be completed. Start again from the sign-in page.')
+      }
       auditEvent('platform.sign_in', result.actor, [{ type: 'person', id: result.actor.id }], { roles: result.actor.roles })
       return redirect(result.returnTo, result.cookies)
     }, { public: true })
@@ -327,6 +338,11 @@ export const createPlatformApi = ({
     route('GET', `${prefix}/.well-known/openid-configuration`, null, () => respond(200, stubIdentityProvider.discovery()), { public: true })
     route('GET', `${prefix}/jwks`, null, () => respond(200, stubIdentityProvider.jwks()), { public: true })
   }
+
+  route('POST', '/v1/platform/auth/revoke', requireRole(PLATFORM_ROLES.ADMIN), ({ actor, body }) => {
+    if (typeof body.personId !== 'string' || !/^[A-Za-z0-9_.:|+-]{1,200}$/.test(body.personId) || !REVOCATION_REASONS.includes(body.reason)) return failure(400, 'REVOCATION_INVALID', 'Use a person id and offboarding, lost-device, compromised-account or credential-rotation as the reason.')
+    return respond(200, { revocation: accessSessions.revoke(body.personId, { actorId: actor.id, reason: body.reason }) })
+  }, { writes: true })
 
   // After a transient write failure: confirm every directory is writable, save what memory holds, and resume.
   // A ledger that fails verification is not cleared by this.
@@ -678,12 +694,16 @@ export const createPlatformApi = ({
         if (overLimit(buckets, ip, limits.limit, limits.windowMs)) return out(failure(429, 'RATE_LIMITED', 'Too many requests.', undefined, { 'retry-after': '60' }))
         if (candidate.public) return out(await candidate.handler({ query: isPlain(query) ? query : {}, headers, ip }))
 
+        // Expiries are observable even after a native cookie/token authenticator starts returning null.
+        accessSessions.observe(headers)
         const signedIn = authenticator.authenticate(headers)
         const actor = signedIn ? resolvePerson(signedIn) : null
         if (!actor) {
           if (overLimit(failedAuth, ip, limits.failedAuthLimit, limits.windowMs)) return out(failure(429, 'RATE_LIMITED', 'Too many failed attempts.', undefined, { 'retry-after': '60' }))
           return out(failure(401, 'AUTHENTICATION_REQUIRED', 'Sign in to continue.', undefined, { 'www-authenticate': 'Bearer' }))
         }
+        const access = accessSessions.check(actor, signedIn, { touch: path !== '/v1/platform/recover' && !storage.failed() })
+        if (!access.allowed) return out(failure(401, 'AUTHENTICATION_REQUIRED', 'Sign in again to continue.', undefined, { 'www-authenticate': 'Bearer' }))
         // Per person as well as per address: one account cannot flood the ledger from many addresses.
         if (overLimit(actorBuckets, actor.id, limits.actorLimit, limits.windowMs)) return out(failure(429, 'RATE_LIMITED', 'Too many requests.', undefined, { 'retry-after': '60' }))
         if (candidate.writes && overLimit(writeBuckets, actor.id, limits.writeLimit, limits.windowMs)) return out(failure(429, 'RATE_LIMITED', 'Too many changes; slow down.', undefined, { 'retry-after': '60' }))

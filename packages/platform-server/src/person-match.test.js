@@ -1,3 +1,4 @@
+import { credentialHash, withAuthContext } from './auth-context.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { comparableEmail, createPersonMatcher } from './person-match.js'
@@ -16,10 +17,10 @@ const provider = {
     // Development tokens still work beside the provider, as in the server.
     const bearer = /^Bearer (\S+)$/.exec(String(headers.authorization || ''))?.[1]
     const dev = ACTORS.find((actor) => current?.tokens[actor.id] === bearer)
-    if (dev) return { id: dev.id, kind: 'person', roles: [...dev.roles] }
+    if (dev) return withAuthContext({ id: dev.id, kind: 'person', roles: [...dev.roles] }, { key: credentialHash('bearer', bearer), kind: 'test-token', issuedAt: null, expiresAt: null })
     const match = /^Bearer idp:(\S+)$/.exec(String(headers.authorization || ''))
     const person = match && PEOPLE[match[1]]
-    return person ? { id: person.sub, kind: 'person', roles: person.roles ?? ['student'], provider: { subject: person.sub, email: person.email ?? null } } : null
+    return person ? withAuthContext({ id: person.sub, kind: 'person', roles: person.roles ?? ['student'], provider: { subject: person.sub, email: person.email ?? null } }, { key: credentialHash('bearer', bearer), kind: 'test-oidc', issuedAt: null, expiresAt: null }) : null
   },
 }
 const world = () => {
