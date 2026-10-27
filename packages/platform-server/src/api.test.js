@@ -79,7 +79,9 @@ test('acting for another person is refused for students and logged for staff', a
   const logged = h.api.audit.query({ type: 'access.cross_subject' })
   assert.equal(logged.length, 1)
   assert.equal(logged[0].event.actor.id, 'advisor-1')
-  assert.equal(logged[0].event.payload.reason, 'Plan review requested by student')
+  assert.equal(logged[0].event.payload.reason, undefined, 'the ledger holds no reason text')
+  assert.equal(h.api.freeText.read(logged[0].event.payload.reasonRef), 'Plan review requested by student')
+  assert.equal(h.api.freeText.verify(logged[0].event.payload.reasonRef, logged[0].event.payload.reasonHash).status, 'verified')
   assert.deepEqual(logged[0].event.entityRefs, [{ type: 'person', id: 'student-2' }])
 
   // The person can see who looked, and why.

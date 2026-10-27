@@ -6,6 +6,7 @@ import { validateIntent } from '../../../src/contracts/intent.js'
 import { authorizeGatewayMcpRequest } from '../../../src/contracts/gw-mcp.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { canTransitionProposal, createProposal, validateProposal } from '../../../src/contracts/proposal.js'
+import { REDACTED } from './free-text.js'
 
 /**
  * Proposal lifecycle and execution gate.
@@ -74,6 +75,10 @@ const summarizeDecision = (decision) => ({
  * @param {number} [options.approvalDueMs] how long an approver has before the task is overdue
  * @param {Record<string, string>} [options.escalationRoles] role to escalate to, by approver role
  * @param {string} [options.escalationFallbackRole]
+ * @param {ReturnType<import('./free-text.js').createFreeTextStore>} [options.freeText] where rationales, error messages and
+ *   outcomes are kept. With a store, the ledger holds only a reference and a hash for each (step 3.5.4) and the text can be
+ *   redacted without breaking the chain. Without one the text stays in the ledger entry, as in the local-only demo, whose
+ *   ledger lives in the person's own browser and is never served to anyone else.
  */
 export const createProposalService = ({
   policies = [],
@@ -85,9 +90,20 @@ export const createProposalService = ({
   approvalDueMs = 48 * HOUR,
   escalationRoles = {},
   escalationFallbackRole = 'institution-admin',
+  freeText = null,
 } = {}) => {
   const log = audit || getAuditLog()
   const records = new Map()
+
+  /**
+   * The ledger fields for a piece of free text, and its reference. With a store the text is kept there and the fields are
+   * `<name>Ref` and `<name>Hash`; without one they are the text itself under `<name>`.
+   */
+  const keepText = (name, value, kind, record, inline = value) => {
+    if (!freeText) return { fields: { [name]: inline }, ref: null }
+    const kept = freeText.keep(value, { kind, owner: { type: 'proposal', id: record.id } })
+    return { fields: freeText.fields(name, kept), ref: kept.ref }
+  }
   const activePolicies = () => (typeof policies === 'function' ? policies() : policies)
 
   const entityRefs = (record) => [
@@ -109,13 +125,14 @@ export const createProposalService = ({
     decision: decision ? summarizeDecision(decision) : null,
   })
 
-  const move = (record, status, actor, { detail = '', decision = null, payload = {} } = {}) => {
+  const move = (record, status, actor, { detail = '', decision = null, payload = {}, rationale = null } = {}) => {
     if (!canTransitionProposal(record.status, status)) {
       fail('INVALID_TRANSITION', `A proposal cannot move from ${record.status} to ${status}.`, { from: record.status, to: status })
     }
+    const note = rationale === null ? null : keepText('rationale', rationale, 'rationale', record)
     record.status = status
-    record.history.push({ status, at: now(), actor, ...(detail ? { detail } : {}) })
-    emit(record, `proposal.${status}`, actor, { decision, payload })
+    record.history.push({ status, at: now(), actor, ...(detail ? { detail } : {}), ...(note?.ref ? { textRef: note.ref } : {}) })
+    emit(record, `proposal.${status}`, actor, { decision, payload: { ...payload, ...(note?.fields || {}) } })
   }
 
   const sweep = (record) => {
@@ -317,10 +334,12 @@ export const createProposalService = ({
         emit(record, 'proposal.approval_rejected', { kind: 'person', id: actor.id }, { decision, payload: { policyId: refused.policyId } })
         fail('SEPARATION_OF_DUTIES', `${actor.id} cannot approve this (${refused.policyId}).`, { policyId: refused.policyId })
       }
+      const note = keepText('rationale', approval.rationale, 'rationale', record)
+      if (note.ref) approval.rationaleRef = note.ref
       record.approvals.push(approval)
       record.decision = decision
       syncTasks(record)
-      emit(record, 'proposal.approval_recorded', { kind: 'person', id: actor.id }, { decision, payload: { rationale: approval.rationale } })
+      emit(record, 'proposal.approval_recorded', { kind: 'person', id: actor.id }, { decision, payload: note.fields })
       if (decision.executable) {
         record.expiresAt = plus(now(), executeWindowMs)
         move(record, 'approved', { kind: 'person', id: actor.id }, { decision })
@@ -333,7 +352,7 @@ export const createProposalService = ({
       requirePerson(actor, 'reject a proposal')
       requireRationale(rationale, 'reject')
       const record = lookup(id)
-      move(record, 'rejected', { kind: 'person', id: actor.id }, { detail: text(rationale), payload: { rationale: text(rationale) } })
+      move(record, 'rejected', { kind: 'person', id: actor.id }, { detail: text(rationale), rationale: text(rationale) })
       return view(record)
     },
 
@@ -376,11 +395,13 @@ export const createProposalService = ({
       }
 
       const person = { kind: 'person', id: actor.id }
+      const note = keepText('rationale', text(rationale), 'rationale', record)
       const previous = record.version || 1
       const discarded = record.approvals.map(({ actorId, role, at }) => ({ actorId, role, at }))
       record.version = previous + 1
       record.versions = [...(record.versions || []), {
         version: record.version, at: now(), actor: person, rationale: text(rationale), steps: clone(revisedSteps),
+        ...(note.ref ? { rationaleRef: note.ref } : {}),
         ...(discarded.length ? { approvalsDiscarded: discarded } : {}),
       }]
       record.steps = revisedSteps
@@ -388,10 +409,10 @@ export const createProposalService = ({
       record.simulation = simulation
       record.approvals = []
       record.approvalTasks = decision.outcome === 'require_approval' ? openTasks(record, decision) : []
-      record.history.push({ status: record.status, at: now(), actor: person, detail: `${label} to version ${record.version}: ${text(rationale)}` })
+      record.history.push({ status: record.status, at: now(), actor: person, detail: `${label} to version ${record.version}: ${text(rationale)}`, ...(note.ref ? { textRef: note.ref } : {}) })
       emit(record, 'proposal.revised', person, {
         decision,
-        payload: { version: record.version, previousVersion: previous, rationale: text(rationale), approvalsDiscarded: discarded.length },
+        payload: { version: record.version, previousVersion: previous, ...note.fields, approvalsDiscarded: discarded.length },
       })
       if (decision.outcome === 'deny') {
         move(record, 'rejected', { kind: 'system', id: 'policy-engine' }, { detail: decision.denials[0]?.reason || 'Denied by policy.', decision })
@@ -449,7 +470,9 @@ export const createProposalService = ({
       try {
         result = await executor({ proposal: view(record), grant })
       } catch (error) {
-        emit(record, 'proposal.execution_failed', { kind: 'person', id: actor.id }, { payload: { message: String(error?.message || error) } })
+        const note = keepText('message', String(error?.message || error), 'message', record)
+        const code = typeof error?.code === 'string' && /^[A-Za-z][A-Za-z0-9_.-]{0,59}$/.test(error.code) ? error.code : null
+        emit(record, 'proposal.execution_failed', { kind: 'person', id: actor.id }, { payload: { ...(code ? { errorCode: code } : {}), ...note.fields } })
         throw error
       }
       record.execution = { at: now(), actor: { kind: 'person', id: actor.id }, grantDigest: grant.digest, result: result === undefined ? null : clone(result) }
@@ -459,8 +482,9 @@ export const createProposalService = ({
 
     observe(id, { outcome = {}, actor = { kind: 'system', id: 'observer' } } = {}) {
       const record = lookup(id)
-      record.observation = { at: now(), outcome: clone(outcome) }
-      move(record, 'observed', actor, { payload: { outcome: clone(outcome) } })
+      const note = keepText('outcome', canonicalJson(outcome), 'outcome', record, clone(outcome))
+      record.observation = { at: now(), outcome: clone(outcome), ...(note.ref ? { outcomeRef: note.ref } : {}) }
+      move(record, 'observed', actor, { payload: note.fields })
       return view(record)
     },
 
@@ -472,7 +496,7 @@ export const createProposalService = ({
       const irreversible = record.steps.filter((step) => step.reversible === false)
       if (irreversible.length) fail('NOT_REVERSIBLE', `${irreversible[0].workUnitId} cannot be undone.`)
       await rollbackExecutor?.({ proposal: view(record) })
-      move(record, 'rolled_back', { kind: 'person', id: actor.id }, { detail: text(rationale), payload: { rationale: text(rationale) } })
+      move(record, 'rolled_back', { kind: 'person', id: actor.id }, { detail: text(rationale), rationale: text(rationale) })
       return view(record)
     },
 
@@ -512,6 +536,29 @@ export const createProposalService = ({
           violations: record.simulation?.violations || [],
           expiresAt: record.expiresAt,
         })))
+    },
+
+    /**
+     * Redact kept free text (an amendment, an erasure, a retention or legal removal). The text and its salt are deleted from
+     * the store, and the copies the proposal record holds under the same reference are blanked. The ledger entry is not
+     * touched, so the chain still verifies; it keeps only the reference and a hash that can no longer be matched to anything.
+     * Returns what the store now holds for the reference (a tombstone). Throws `ProposalError` when no store is configured.
+     */
+    redactText(ref, { actor, reason } = {}) {
+      if (!freeText) fail('FREE_TEXT_UNAVAILABLE', 'This service keeps free text in the ledger and has no store to redact from.')
+      let tombstone
+      try {
+        tombstone = freeText.redact(ref, { actor, reason })
+      } catch (error) {
+        throw new ProposalError(error.code || 'REDACTION_FAILED', error.message)
+      }
+      for (const record of records.values()) {
+        for (const approval of record.approvals) if (approval.rationaleRef === ref) approval.rationale = REDACTED
+        for (const version of record.versions || []) if (version.rationaleRef === ref) version.rationale = REDACTED
+        for (const entry of record.history) if (entry.textRef === ref) entry.detail = REDACTED
+        if (record.observation?.outcomeRef === ref) record.observation.outcome = {}
+      }
+      return tombstone
     },
 
     get: (id) => view(lookup(id)),
