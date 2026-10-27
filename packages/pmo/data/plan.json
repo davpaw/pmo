@@ -143,8 +143,8 @@
             },
             {
               "id": "2.2.6", "title": "Record a visit whenever a module workspace is opened", "summary": "Step 2.2.3 added recordModuleWorkspaceOpened and the metric that reads it, but no surface calls it, so screens-avoided still runs on estimates. Call it where the student shell and the suite showcase open a module workspace.",
-              "status": "roadmap", "modules": ["student-shell", "suite-showcase"], "dependsOn": ["2.2.3"],
-              "scope": { "crossModuleReason": "The recorder lives in demo-state and is read by intent-experience; the surfaces that open module workspaces only call it." },
+              "status": "roadmap", "modules": ["student-shell", "suite-showcase", "root-app"], "dependsOn": ["2.2.3"],
+              "scope": { "extra": ["package.json", "package-lock.json"], "crossModuleReason": "student-shell owns the visit observer used at the actual root route-opening boundary; suite-showcase owns role workspace openings. Declare recorder and metric-test dependencies and update the workspace lock together." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "One call per workspace open; a failed write must not stop the screen opening." },
               "value": { "score": 1, "why": "Without callers the recorded baseline never appears and the headline number stays an estimate. Frozen until after the GA beta." },
