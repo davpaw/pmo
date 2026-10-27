@@ -293,7 +293,9 @@
             },
             {
               "id": "2.5.3", "title": "Fix stale Planned labels on the root app", "summary": "The root app still labels Student Portal and Institution Portal as Planned though both exist.",
-              "status": "incomplete", "modules": ["root-app"],
+              "status": "complete", "modules": ["root-app"],
+              "completedAt": "2026-10-26",
+              "evidence": ["src/portal-data.js"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Copy only." },
               "value": { "score": 1, "why": "Removes an obviously wrong first impression. Frozen until after the GA beta." },
