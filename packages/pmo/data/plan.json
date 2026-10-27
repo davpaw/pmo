@@ -1872,6 +1872,19 @@
               "tasks": ["Retain the evaluation and reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md and docs/pmo-audit-reproductions.json; implement the corrective acceptance criteria."],
               "acceptance": ["Handoff checks the current Jira approval state and verifies the named step or plan branch exists before changing Jira", "A failed transition does not report a completed handoff or silently discard the local inbox item", "Retries safely complete partially applied comments, labels and transitions without duplicating the handoff", "Tests cover withdrawn approval, missing branch, provider errors and failure at each side-effect boundary"],
               "onboarding": "none"
+            },
+            {
+              "id": "6.2.13", "title": "Refuse hand-off of a note approved by its own reporter", "summary": "Step 6.2.4 ran the loop on the real site but could not prove that a reporter cannot approve their own note: one account filed, triaged and approved KAN-10 and Jira allowed it. Read who made the Approved for Build transition from the issue history and refuse sync listing and hand-off when that person is the Jira reporter or the reviewer named in the description. Then prove it on the real site with a second Jira user and restrict Approve to the product owner role.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo", "feedback"], "dependsOn": ["6.2.4", "6.2.12"],
+              "scope": { "crossModuleReason": "feedback owns the Jira client that reads the issue history; pmo owns the inbox and hand-off that must refuse the change." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Approver identity comes from Jira account ids; a service account that files on behalf of reviewers must not be mistaken for the reviewer." },
+              "value": { "score": 4, "why": "The separation of reporter and approver is a stated rule in jira.json and is currently unenforced on the real site." },
+              "externalDeps": ["A second Jira user in the product owner role"],
+              "tags": ["beta"],
+              "questions": [{ "id": "second-approver", "ask": "Which Jira user is the second account that approves notes filed by the first?", "why": "The real-site proof needs a different person from the reporter.", "blocking": false, "default": "Skip the real-site proof and cover the rule with tests against the Jira stub." }],
+              "acceptance": ["pmo changes sync marks a note whose Approved for Build transition was made by its reporter or the named reviewer as not approved by a different person", "pmo changes handoff refuses such a note and changes nothing in Jira", "A note approved by a different Jira user is handed off as before", "Tests cover approval by the reporter, by the named reviewer and by a different user, with the history read from the stub"],
+              "onboarding": "none"
             }
           ]
         }
