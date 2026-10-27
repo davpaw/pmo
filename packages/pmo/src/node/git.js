@@ -32,8 +32,24 @@ export const allBranches = (cwd, remote) => {
 }
 
 /** Branches that claim a step: step/<id>-*. */
-export const claimsFor = (cwd, remote, stepId) =>
-  allBranches(cwd, remote).filter((name) => name.startsWith(`step/${stepId}-`))
+export const claimsFor = (cwd, remote, stepId, { base, plan, excludeBranch } = {}) => {
+  const canonical = base ?? (hasRef(cwd, `${remote}/main`) ? `${remote}/main` : 'main')
+  let source = plan
+  if (!source) {
+    try { source = JSON.parse(showAt(cwd, canonical, 'packages/pmo/data/plan.json')) } catch { /* no canonical plan in a minimal repository */ }
+  }
+  const step = source?.workstreams?.flatMap((w) => w.epics).flatMap((e) => e.steps).find((s) => s.id === stepId)
+  if (step?.status === 'complete') return []
+  return allBranches(cwd, remote).filter((name) => {
+    if (name === excludeBranch || !name.startsWith(`step/${stepId}-`)) return false
+    const refs = [name, `${remote}/${name}`].filter((ref) => hasRef(cwd, ref))
+    return refs.some((ref) => {
+      const merged = hasRef(cwd, canonical) && git(cwd, ['merge-base', '--is-ancestor', ref, canonical], { allowFail: true }) !== null
+      const subject = git(cwd, ['log', '-1', '--format=%s', ref], { allowFail: true }) ?? ''
+      return !(merged && subject.startsWith(`[${stepId}] `))
+    })
+  })
+}
 
 /** The ref to compare against: origin/main when it exists, else main. */
 export const baseRef = (cwd, project) => {

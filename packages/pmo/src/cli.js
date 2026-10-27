@@ -171,46 +171,43 @@ const fail = (out, message) => {
 
 const commandStart = async ({ root, data, args, out }) => {
   const id = args.positional[1]
-  if (!id) return fail(out, 'Usage: pmo start <step id> [--worktree] [--dry-run]')
-  const index = indexPlan(data.plan)
-  const entry = index.steps.get(id)
-  if (!entry) return fail(out, `Unknown step "${id}".`)
-  const preview = buildBrief({ index, id, catalog: data.catalog, project: data.project, guardrails: data.guardrails })
-  const facts = await gatherFacts({ root, project: data.project, stepId: id, keys: preview.env.keys, ports: preview.env.ports })
-  const brief = buildBrief({ index, id, catalog: data.catalog, project: data.project, guardrails: data.guardrails, facts })
-
-  if (!brief.canStart.ok) {
-    out.error(`Cannot start step ${id}:`)
-    for (const reason of brief.canStart.reasons) out.error(`  - ${reason}`)
-    return 1
-  }
+  if (!id) return fail(out, 'Usage: pmo start <step id> [--base <ref>] [--worktree] [--dry-run]')
   const { project } = data
-  const branchName = branchNameFor(id, entry.step)
-  const remoteBase = `${project.remote}/${project.mainBranch}`
+  const remote = git(root, ['remote'], { allowFail: true })?.split('\n').includes(project.remote)
   const dry = Boolean(args.flags['dry-run'])
-  const run = (argv, { allowFail = false } = {}) => {
-    out.log(`$ git ${argv.join(' ')}`)
-    if (!dry) git(root, argv, { allowFail })
+  // Refresh before reading either the canonical plan or remote claims. A failed refresh is not success.
+  if (remote && !dry) {
+    out.log(`$ git fetch --prune ${project.remote}`)
+    try { git(root, ['fetch', '--prune', project.remote]) } catch (error) { return fail(out, error.message) }
   }
-
-  const hasRemote = git(root, ['remote'], { allowFail: true })?.split('\n').includes(project.remote)
-  if (hasRemote) run(['fetch', project.remote], { allowFail: true })
+  const base = args.flags.base ?? (remote ? `${project.remote}/${project.mainBranch}` : project.mainBranch)
+  const baseBranch = String(base).replace(`${project.remote}/`, '')
+  if (baseBranch !== project.mainBranch && classifyBranch(baseBranch, project).kind !== 'step') return fail(out, 'A review base must be main or an explicit step branch, never an unmerged plan branch.')
+  if (!hasRef(root, base)) return fail(out, `Canonical base ${base} is unavailable; fetch it first.`)
+  let canonical
+  try { canonical = JSON.parse(showAt(root, base, PLAN_PATH)) } catch { return fail(out, `No readable plan on canonical base ${base}.`) }
+  const index = indexPlan(canonical)
+  const entry = index.steps.get(id)
+  if (!entry) return fail(out, `Step ${id} is not on ${base}. Merge its plan change first.`)
+  const owner = classifyBranch(currentBranch(root), project)
+  const resume = owner.kind === 'step' && owner.stepId === id
+  const preview = buildBrief({ index, id, catalog: data.catalog, project, guardrails: data.guardrails })
+  const facts = await gatherFacts({ root, project, stepId: id, keys: preview.env.keys, ports: preview.env.ports, base, plan: canonical, excludeBranch: resume ? currentBranch(root) : undefined })
+  if (resume) facts.git.clean = true // Retain the owner's in-progress work; no checkout or mutation occurs.
+  const brief = buildBrief({ index, id, catalog: data.catalog, project, guardrails: data.guardrails, facts })
+  if (!brief.canStart.ok) return fail(out, `Cannot start step ${id}: ${brief.canStart.reasons.join('; ')}`)
+  if (resume) { out.log(`Resuming ${currentBranch(root)} against ${base}; existing work retained. Run pmo check before committing.`); return 0 }
+  const branch = branchNameFor(id, entry.step)
+  const run = (argv) => { out.log(`$ git ${argv.join(' ')}`); if (!dry) git(root, argv) }
   if (args.flags.worktree) {
     const target = resolve(root, '..', `${basename(root)}-step-${id.replace(/\./g, '-')}`)
-    const from = hasRef(root, remoteBase) ? remoteBase : project.mainBranch
-    run(['worktree', 'add', target, '-b', branchName, from])
-    out.log(`\nWorktree ready at ${target}\nRun there: npm install   then   npm run pmo -- brief ${id}`)
+    run(['worktree', 'add', target, '-b', branch, base])
+    out.log(`Worktree ready at ${target}. Base: ${base}. Install dependencies and run brief ${id} there.`)
   } else {
-    if (currentBranch(root) !== project.mainBranch) run(['switch', project.mainBranch])
-    if (hasRemote && hasRef(root, remoteBase)) run(['pull', '--ff-only', project.remote, project.mainBranch], { allowFail: true })
-    run(['switch', '-c', branchName])
-    out.log(`\nOn ${branchName}. Next: npm run pmo -- brief ${id}`)
+    run(['switch', '-c', branch, base])
+    out.log(`On ${branch}. Base: ${base}.`)
   }
-  const blocking = brief.questions.filter((q) => q.blocking)
-  if (blocking.length > 0) {
-    out.log('\nBlocking questions to settle before editing code:')
-    for (const q of blocking) out.log(`  - ${q.ask}`)
-  }
+  for (const question of brief.questions.filter((q) => q.blocking)) out.log(`Blocking before implementation: ${question.ask}`)
   return 0
 }
 
@@ -345,7 +342,7 @@ const commandHooks = ({ root, args, out }) => {
 const HELP = `pmo - HigherEd program management
 
   brief <id> [--json] [--no-facts]   Everything needed to implement a step
-  start <id> [--worktree] [--dry-run] Create the step branch after preflight
+  start <id> [--base <ref>] [--worktree] [--dry-run] Create the step branch after preflight
   check [--for-pr] [--base ref]      Scope, imports, plan integrity, commits
   status | list | next              Overview, step table, ranked next steps
   validate [--fresh]                 Plan, guardrails (and catalog freshness)

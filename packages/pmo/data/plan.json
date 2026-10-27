@@ -1653,7 +1653,7 @@
             },
             {
               "id": "6.1.19", "title": "Make PMO preflight and claims reflect authoritative git state", "summary": "Correct the audit-confirmed start/main prerequisite mismatch, tolerated fetch/pull failures, and stale or self claims; distinguish starting a new step from resuming one.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete", "completedAt": "2026-10-26", "evidence": ["packages/pmo/src/cli.js", "packages/pmo/src/node/git.js", "packages/pmo/src/node/preflight.js", "packages/pmo/src/node/cli.test.js"], "notes": "Start refreshes remote refs before reading the exact canonical base plan and fails on fetch failure. --base supports explicit step review bases; owner branches resume without checkout or discarding changes. Historical completed/merged claims are excluded and live snapshots mark active claims. Full npm test and PMO regression tests passed. No pre-start questions.", "kind": "build", "modules": ["pmo"],
               "scope": { "docs": ["docs/PMO-INSTRUCTIONS-UI-AUDIT.md", "docs/pmo-audit-reproductions.json"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "An incorrect change can admit out-of-scope work or give a false delivery/readiness result." },

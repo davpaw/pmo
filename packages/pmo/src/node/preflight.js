@@ -28,16 +28,19 @@ export const portInUse = (port) =>
 /**
  * @param {{ root: string, project: object, stepId?: string, keys?: string[], ports?: number[] }} input
  */
-export const gatherFacts = async ({ root, project, stepId, keys = [], ports = [] }) => {
+export const gatherFacts = async ({ root, project, stepId, keys = [], ports = [], base, plan, excludeBranch }) => {
+  const branch = currentBranch(root)
+  const resuming = Boolean(stepId && branch.startsWith(`step/${stepId}-`))
   const have = new Set([...envKeys(join(root, '.env')), ...envKeys(join(root, '.env.local')), ...Object.keys(process.env)])
   const busy = []
   for (const port of ports) if (await portInUse(port)) busy.push(port)
   return {
     git: {
-      branch: currentBranch(root),
+      branch,
+      resuming,
       clean: isClean(root),
       behind: behindRemote(root, project),
-      claims: stepId ? claimsFor(root, project.remote, stepId) : [],
+      claims: stepId ? claimsFor(root, project.remote, stepId, { base, plan, excludeBranch: excludeBranch ?? (resuming ? branch : undefined) }) : [],
     },
     env: {
       node: process.versions.node,
