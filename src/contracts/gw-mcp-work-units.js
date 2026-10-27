@@ -64,6 +64,7 @@ export const GW_MCP_EXCLUDED_PACKAGES = Object.freeze([
   { packageName: '@highered/pilot-requests', classification: 'utility', reason: 'Shared request model; domain modules own the work being requested.' },
   { packageName: '@highered/pilot-policy', classification: 'utility', reason: 'Shared pilot policy rules; domain modules own the policies and the work.' },
   { packageName: '@highered/pilot-governance', classification: 'utility', reason: 'Shared pilot governance mechanism; domain modules own the work.' },
+  { packageName: '@highered/module-launcher', classification: 'utility', reason: 'Local developer launcher; starts module surfaces and owns no institutional work unit.' },
   { packageName: '@highered/pmo', classification: 'utility', reason: 'Program management: the plan, module catalog, guardrails and agent briefing; it describes the work and owns none.' },
   { packageName: '@highered/feedback', classification: 'utility', reason: 'Screen feedback capture and the Jira gateway; approved changes return to the PMO as plan input, and it owns no institutional work unit.' },
   { packageName: '@highered/pilot-suite', classification: 'composition', reason: 'Pilot composition of the role modules; child modules own actions.' },

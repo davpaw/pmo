@@ -38,6 +38,8 @@ test('nothing that gets built or deployed imports or names the launcher', () => 
       const full = path.join(dir, entry.name)
       if (entry.isDirectory()) scan(full)
       else if (/\.(js|mjs|html|json|css)$/.test(entry.name) && !/(plan|catalog\.generated|live|package-lock)\.json$/.test(entry.name) && !/pmo[\\/]/.test(full)) {
+        // The work-unit registry must classify every workspace package; it names the launcher as an excluded utility and imports nothing from it.
+        if (path.relative(root, full) === path.join('src', 'contracts', 'gw-mcp-work-units.js')) continue
         if (fs.readFileSync(full, 'utf8').includes('module-launcher')) offenders.push(path.relative(root, full))
       }
     }

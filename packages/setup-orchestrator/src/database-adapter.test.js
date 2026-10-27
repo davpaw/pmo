@@ -62,3 +62,37 @@ test('a new reference is a rotation, and the old connection must be confirmed dr
   assert.ok(databaseSetupAdapter.getPrompts(run).some((prompt) => prompt.id.endsWith('_revoked')))
   assert.match(databaseSetupAdapter.validate(configure(run)).join(' '), /must be revoked/)
 })
+
+test('demonstration detection records only on/off and flags production and database conflicts', () => {
+  for (const value of [undefined, 'false', 'arbitrary-private-value', 'true', ' TRUE ']) {
+    const on = String(value).trim().toLowerCase() === 'true'
+    for (const env of [{}, { NODE_ENV: 'production' }, { HIGHERED_DATABASE_URL: 'postgres://private:password@host/db' }]) {
+      const result = databaseSetupAdapter.detect({ env: { ...env, PLATFORM_DEMONSTRATION_DATA: value } })
+      assert.equal(result.detections.demonstrationData, on ? 'on' : 'off')
+      assert.equal(JSON.stringify(result).includes('private'), false)
+      assert.equal(result.suggestions.some((s) => /must be unset/.test(s)), on && Object.keys(env).length > 0)
+      const run = { ...configure(answered()), detections: result.detections }
+      assert.equal(databaseSetupAdapter.validate(run).some((s) => /PLATFORM_DEMONSTRATION_DATA/.test(s)), on)
+      if (on) assert.ok(databaseSetupAdapter.install(run).errors.length)
+    }
+  }
+})
+
+test('installation lists the local-only switch and records how to unset it at delivery', () => {
+  const { resources } = databaseSetupAdapter.install(configure(answered()))
+  assert.deepEqual(resources.localOnlyEnvKeys, ['PLATFORM_DEMONSTRATION_DATA'])
+  assert.equal(resources.demonstrationData, 'off')
+  assert.equal(resources.envKeys.includes('PLATFORM_DEMONSTRATION_DATA'), false)
+  assert.match(resources.demonstration.swapAtDelivery, /Unset PLATFORM_DEMONSTRATION_DATA/)
+  assert.match(resources.demonstration.swapAtDelivery, /npm run platform:serve/)
+})
+
+test('local demonstration detection is allowed until production or a database is configured', () => {
+  const local = databaseSetupAdapter.detect({ env: { PLATFORM_DEMONSTRATION_DATA: 'true' } })
+  const run = { ...fresh(), detections: local.detections }
+  assert.equal(databaseSetupAdapter.validate(run).some((s) => /PLATFORM_DEMONSTRATION_DATA/.test(s)), false)
+  const production = databaseSetupAdapter.detect({ env: { PLATFORM_DEMONSTRATION_DATA: 'true', NODE_ENV: 'production' } })
+  assert.match(databaseSetupAdapter.validate({ ...run, detections: production.detections }).join(' '), /unset in production/)
+  const database = databaseSetupAdapter.detect({ env: { PLATFORM_DEMONSTRATION_DATA: 'true', HIGHERED_DATABASE_URL: 'private' } })
+  assert.match(databaseSetupAdapter.validate({ ...run, detections: database.detections }).join(' '), /unset when a database/)
+})
