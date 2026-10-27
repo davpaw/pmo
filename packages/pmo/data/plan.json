@@ -206,7 +206,10 @@
             },
             {
               "id": "2.3.2", "title": "Split src/main.js along its existing seams", "summary": "Break the 14k-line file into recruiting, campus map, campaigns, gradebook and lifecycle modules enough to be navigable and testable. Not a rewrite.",
-              "status": "incomplete", "modules": ["root-app", "shared-ui"], "dependsOn": ["2.3.1"],
+              "status": "complete", "modules": ["root-app", "shared-ui"], "dependsOn": ["2.3.1"],
+              "evidence": ["src/main.js", "src/app-render.js", "src/app-state.js", "src/render-helpers.js", "src/portal-data.js", "src/portal-data-core.js", "src/module-split.test.js", "packages/shared-ui/src/render-safety.test.js"],
+              "completedAt": "2026-10-27",
+              "notes": "src/main.js is now a thin entry point; its code lives in 23 flat modules in src/ (shell render in app-render.js, shared state in app-state.js). Module-level state that other modules reassign is exposed through exported setters, because ES module bindings are read-only for importers. src/portal-data.js (5,158 lines) was also split into portal-data-core/registration/platform and now re-exports them. Every module is under 2000 lines. The three source-reading tests now read the extracted modules; src/module-split.test.js covers each module's existence, size and exports.",
               "scope": { "crossModuleReason": "Source-reading tests (render-safety in shared-ui, and root tests under test/) read src/main.js; they must follow the code into the extracted modules so the checks keep guarding the same markup.", "extra": ["test/*.test.js"] },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Shared mutable state between sections; move by seam, not by line count." },
