@@ -8,6 +8,7 @@ import {
   startStateSyncIfConfigured,
   subscribe as subscribeDemoState,
 } from '@highered/demo-state'
+import { html, raw, toHtml } from '@highered/shared-ui'
 import { bindDemoControls, renderDemoControls } from './demo-controls.js'
 import { landingViewFor } from '@highered/intent-experience'
 import { bindIntentInbox, renderIntentInbox } from './intent-inbox-view.js'
@@ -3734,12 +3735,10 @@ const THEME_PREVIEW_SECTIONS = [
 ]
 
 const themeOptions = portalThemes
-  .map((theme) => `<option value="${theme.value}">${theme.label}</option>`)
-  .join('')
+  .map((theme) => html`<option value="${theme.value}">${theme.label}</option>`)
 
 const scenarioOptions = sampleUsers
-  .map((user) => `<option value="${user.id}">${user.persona}</option>`)
-  .join('')
+  .map((user) => html`<option value="${user.id}">${user.persona}</option>`)
 
 
 const getCurrentRoute = () => {
@@ -12548,12 +12547,14 @@ const renderApp = () => {
               ? renderModule(currentRoute)
               : renderDomain(sectionId)
   const roleList = user.roles
-    .map((role) => `<span class="role-pill role-${role}">${roleProfiles[role].label}</span>`)
-    .join('')
+    .map((role) => html`<span class="role-pill role-${role}">${roleProfiles[role].label}</span>`)
 
-  app.innerHTML = `
+  // The sub-renderers (content, navigation, demo controls, share modal) still
+  // return markup strings that escape their own values; raw() marks that
+  // boundary explicitly. Everything written inline in this shell is escaped.
+  app.innerHTML = toHtml(html`
     <div class="portal-shell">
-      ${renderDemoControls(escapeHtml)}
+      ${raw(renderDemoControls(escapeHtml))}
       <aside class="sidebar">
         <div class="brand-block">
 <div class="brand-mark">P</div>
@@ -12602,14 +12603,14 @@ const renderApp = () => {
             <select id="theme-select">${themeOptions}</select>
           </label>
           <div class="theme-preset-gallery">
-            ${THEME_PRESET_GALLERY.map((preset) => `
+            ${THEME_PRESET_GALLERY.map((preset) => html`
               <button type="button" class="theme-preset-button ${root.getAttribute('data-theme') === preset.id ? 'is-selected' : ''}" data-theme-preset="${preset.id}" title="Apply ${preset.label} theme">
                 <span class="theme-preset-label">${preset.label}</span>
                 <span class="theme-preset-swatches" data-theme-preview="${preset.value}" aria-hidden="true">
                   <span></span><span></span><span></span><span></span>
                 </span>
               </button>
-            `).join('')}
+            `)}
           </div>
           <div class="theme-editor-grid">
             <label class="theme-color-field">
@@ -12630,7 +12631,7 @@ const renderApp = () => {
             </label>
           </div>
           <div class="theme-preview-grid">
-            ${THEME_PREVIEW_SECTIONS.map((section) => `
+            ${THEME_PREVIEW_SECTIONS.map((section) => html`
               <article class="theme-preview-card" data-theme-preview-section="${section.id}">
                 <span class="theme-preview-card-label">${section.label}</span>
                 <strong>${section.subtitle}</strong>
@@ -12639,7 +12640,7 @@ const renderApp = () => {
                   <span class="preview-pill muted"></span>
                 </div>
               </article>
-            `).join('')}
+            `)}
           </div>
           <div class="workflow-template-row theme-editor-actions">
             <button type="button" class="secondary-button" data-theme-action="reset" aria-label="Reset portal theme">Reset</button>
@@ -12655,7 +12656,7 @@ const renderApp = () => {
               <span>Opening portal</span>
               <span class="menu-arrow">→</span>
             </button>
-            ${landingViewFor(user) === 'inbox' ? `
+            ${landingViewFor(user) === 'inbox' ? html`
               <button type="button" class="menu-button ${currentRoute === 'inbox' ? 'active' : ''}" data-route="inbox">
                 <span>Inbox</span>
                 <span class="menu-arrow">→</span>
@@ -12669,14 +12670,14 @@ const renderApp = () => {
               <span>Funding finder</span>
               <span class="menu-arrow">→</span>
             </button>
-            ${user.roles.includes('educator') || user.roles.includes('institution-admin') ? `
+            ${user.roles.includes('educator') || user.roles.includes('institution-admin') ? html`
               <button type="button" class="menu-button ${currentRoute === 'teacher-portal' ? 'active' : ''}" data-route="teacher-portal">
                 <span>Teacher portal</span>
                 <span class="menu-arrow">→</span>
               </button>
             ` : ''}
           </section>
-          ${renderNavigation(currentRoute)}
+          ${raw(renderNavigation(currentRoute))}
         </nav>
       </aside>
 
@@ -12688,11 +12689,11 @@ const renderApp = () => {
           </div>
         </header>
 
-        ${content}
-        ${friendShareModalHtml}
+        ${raw(content)}
+        ${raw(friendShareModalHtml)}
       </main>
     </div>
-  `
+  `)
 
   const themeSelect = document.querySelector('#theme-select')
   const customAccentInput = document.querySelector('#theme-editor-accent')
