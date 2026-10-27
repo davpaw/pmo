@@ -1,5 +1,5 @@
 import { applyAidDecisionToStudentRecord } from './integrations/system-email-client.js'
-import { sampleUsers, sampleUser, studentDomainModel } from './portal-data.js'
+import { sampleUsers, sampleUser, studentDomainModel } from './portal-data-core.js'
 import {
   STORAGE_KEYS,
   STUDENT_PORTAL_LANGUAGE_OPTIONS,
@@ -11,10 +11,10 @@ import {
   getLocalizedStudentActionCopy,
   getLocalizedCommonQuestionAction,
   getStudentPortalLanguageCopy,
+  formatIntentLabel,
 } from './app-constants.js'
 import { detectAcademicCalendarPhase, buildStudentSuccessRiskModel } from './student-portal-model.js'
 import { getUserById } from './schedule-catalog-state.js'
-import { formatIntentLabel } from './recruiting-editors.js'
 
 export const SCHEDULING_MODULE_IDS = new Set(['registration', 'academics', 'programs'])
 export const STUDENT_FACING_MODULE_IDS = new Set([
