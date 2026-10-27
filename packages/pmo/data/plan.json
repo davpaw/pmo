@@ -220,7 +220,10 @@
             },
             {
               "id": "2.3.3", "title": "Smoke test every surface with a payload probe", "summary": "One smoke test per surface: renders, no console error, no horizontal overflow, no script execution under the payload probe.",
-              "status": "incomplete", "modules": ["root-app"],
+              "status": "complete", "modules": ["root-app"],
+              "evidence": ["test/smoke.test.js", "test/smoke/runner.js", "test/smoke/probe.html"],
+              "completedAt": "2026-10-27",
+              "notes": "The harness already rendered, payload-probed and error-checked each of the four surfaces; this step adds the missing assertions. Every surface case now also fails on a console error, and a phone-width (390px) overflow case runs on all four surfaces instead of student-portal alone. The new check found real defects outside this step's scope: campus-life overflows by 13px (5 elements) and file-ingestion-manager is about 1250px wide (216 elements). They are pinned in PHONE_OVERFLOW_BASELINE, which may shrink but not grow and fails once a surface fits, so the fix belongs in a follow-up step for each package. The probe attaches its console and error hooks at the iframe load event, so an error thrown while the module first executes is caught only through the render-node floor.",
               "scope": { "extra": ["test/smoke/**", "test/smoke.test.js"] },
               "effort": { "size": "M", "notes": "The harness already exists in test/smoke." },
               "risk": { "level": "low", "notes": "Test-only; may surface real defects to triage." },
