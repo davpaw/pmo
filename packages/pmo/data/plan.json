@@ -1649,7 +1649,9 @@
               "status": "complete",
               "kind": "build",
               "modules": [
-                "pmo"
+                "pmo",
+                "module-launcher",
+                "platform-server"
               ],
               "dependsOn": [],
               "scope": {
@@ -1662,7 +1664,8 @@
                 ],
                 "contracts": [
                   "src/contracts/gw-mcp-work-units.js"
-                ]
+                ],
+                "crossModuleReason": "Turning CI on exposed two existing defects that fail on every run: the work-unit registry must name the launcher (module-launcher isolation test) and the SQLite stand-in driver in platform-server breaks on Node 22.13. The fixes are one test allowance and one driver change."
               },
               "effort": {
                 "size": "S"
