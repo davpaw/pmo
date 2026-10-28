@@ -1138,7 +1138,6 @@
           "runtime": "declared"
         },
         "gaps": [
-          "The staff directory is not reachable by students, because workspace scopes grant read and propose together.",
           "Role grants and access reviews are decided in the pilot inbox, but the pilot does not write them back to the platform’s role tables.",
           "Reviews are opened by hand; no schedule or expiry is modeled."
         ]
@@ -2493,7 +2492,6 @@
           "Small-group hiding covers each cell alone; hiding a second cell so a total cannot be subtracted is not done.",
           "The platform policy engine names one approver, so author-cannot-approve is enforced in the library and the pilot, not in the platform.",
           "Executives can subscribe in the platform and by intent, but the pilot has no executive screen for it.",
-          "Workspace scopes grant read and propose together; there is no scope that lets someone view a report without being able to propose one.",
           "Schedules run in the stated time zone with basic daylight-saving handling; a skipped or repeated hour is not tested against a calendar."
         ]
       },
