@@ -83,6 +83,8 @@ export const buildProposalCard = (proposal, { actor = {}, now = new Date().toISO
     id: proposal.id,
     ref: refOf(proposal.id),
     status: proposal.status,
+    version: proposal.version ?? 1,
+    revision: proposal.revision ?? null,
     title: unitLabel.get(first?.workUnitId) || first?.workUnitId || 'Proposal',
     summary: first?.summary || proposal.rationale,
     subjectId: proposal.intent?.subject?.id ?? null,

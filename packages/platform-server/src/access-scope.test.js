@@ -155,6 +155,7 @@ test('an assignment with an end date lapses on its own', async () => {
   assert.equal((await h.call('registrar-1', 'POST', '/v1/platform/assignments', { body: { staffId: 'coach-1', studentIds: ['student-1'], endsAt } })).status, 201)
   assert.equal((await read(h, 'coach-1', unit)).status, 200)
   h.advance(11 * DAY)
+  h.renewTokens()
   assert.equal((await read(h, 'coach-1', unit)).status, 403)
   assert.equal((await h.call('coach-1', 'GET', '/v1/platform/assignments')).body.assignments[0].status, 'lapsed')
 })

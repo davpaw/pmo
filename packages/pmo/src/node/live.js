@@ -6,7 +6,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { classifyBranch } from '../isolation.js'
-import { allBranches, commitCountFor, currentBranch, git, isClean, lastCommitFor, tagsFor } from './git.js'
+import { allBranches, baseRef, claimsFor, commitCountFor, currentBranch, git, isClean, lastCommitFor, tagsFor } from './git.js'
 
 const walk = (dir, out = []) => {
   for (const name of readdirSync(dir)) {
@@ -42,7 +42,7 @@ export const buildLive = ({ root, catalog, project }) => {
     }
   }
 
-  const branches = allBranches(root, project.remote).map((name) => ({ name, ...classifyBranch(name, project) })).map(({ name, kind, stepId }) => ({ name, kind, stepId: stepId ?? null }))
+  const branches = allBranches(root, project.remote).map((name) => ({ name, ...classifyBranch(name, project) })).map(({ name, kind, stepId }) => ({ name, kind, stepId: stepId ?? null, active: kind === 'step' && claimsFor(root, project.remote, stepId, { base: baseRef(root, project) }).includes(name) }))
   return {
     generatedAt: new Date().toISOString(),
     branch: currentBranch(root),

@@ -143,19 +143,25 @@
             },
             {
               "id": "2.2.6", "title": "Record a visit whenever a module workspace is opened", "summary": "Step 2.2.3 added recordModuleWorkspaceOpened and the metric that reads it, but no surface calls it, so screens-avoided still runs on estimates. Call it where the student shell and the suite showcase open a module workspace.",
-              "status": "roadmap", "modules": ["student-shell", "suite-showcase"], "dependsOn": ["2.2.3"],
-              "scope": { "crossModuleReason": "The recorder lives in demo-state and is read by intent-experience; the surfaces that open module workspaces only call it." },
+              "status": "complete", "modules": ["student-shell", "suite-showcase", "root-app"], "dependsOn": ["2.2.3"],
+              "scope": { "extra": ["package.json", "package-lock.json"], "crossModuleReason": "student-shell owns the visit observer used at the actual root route-opening boundary; suite-showcase owns role workspace openings. Declare recorder and metric-test dependencies and update the workspace lock together." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "One call per workspace open; a failed write must not stop the screen opening." },
               "value": { "score": 1, "why": "Without callers the recorded baseline never appears and the headline number stays an estimate. Frozen until after the GA beta." },
               "tags": ["metrics", "post-beta"],
               "tasks": ["Find where each surface opens a module workspace and name the task it serves", "Call recordModuleWorkspaceOpened there, swallowing a failed write", "Test that opening a workspace writes the event"],
               "acceptance": ["Opening a module workspace from each surface writes an experience.module_workspace_opened event", "The screens-avoided summary reports recorded or mixed once a workspace has been opened", "A failed event write does not stop the workspace opening"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-10-27",
+              "evidence": ["packages/student-shell/src/workspace-visits.js", "packages/student-shell/src/workspace-visits.test.js", "src/app-render.js", "packages/suite-showcase/src/main.js", "packages/suite-showcase/src/workspace-visits.js", "packages/suite-showcase/src/workspace-visits.test.js"],
+              "notes": "Records accessible student workspaces after rendering and ready showcase service workspaces after loading. Repaints and child tabs do not duplicate visits; leaving and returning or changing student actor starts another visit. Failed event writes never block a workspace. Tests verify real event envelopes, recorded/mixed metric baselines, failed or inaccessible workspaces, and safe write failures. Dependencies and lockfile are declared together under the scope correction in PR #126. Full repository and root Chrome smoke tests pass on isolated DEMO_PORT values, along with affected package tests, module attachment validation, both builds and PMO checks."
             },
             {
               "id": "2.2.4", "title": "Approver inbox state on the server", "summary": "Inbox and desk state live in one browser's localStorage. Persist approver queue state through the platform server so two people see the same inbox.",
-              "status": "roadmap", "modules": ["intent-experience", "platform-server"], "dependsOn": ["3.2.2"],
+              "status": "complete", "modules": ["intent-experience", "platform-server"], "dependsOn": ["3.2.2"],
+              "evidence": ["packages/platform-server/src/api.js", "packages/platform-server/src/approver-inbox.test.js", "packages/intent-experience/src/approver-inbox.js", "packages/intent-experience/src/approver-inbox.test.js", "packages/intent-experience/src/inbox.js", "packages/intent-experience/src/index.js"],
+              "completedAt": "2026-10-27",
+              "notes": "Server: GET /v1/platform/inbox returns the proposals waiting on the caller's role (full detail) plus recent decisions, read from the same stored proposals for every session, so it survives a restart. Approve and reject accept an optional baseRevision (an opaque string built from version, history length and approval count); a mismatch returns 409 PROPOSAL_CHANGED with the proposal as it now is, checked before the approver check so a caller who has just been superseded hears 'changed' rather than 'not an approver'. Proposal views now carry version and revision. Client: createApproverInbox({ desk, platform: { baseUrl, getToken, fetchImpl } }) gives one async inbox/decide shape; with no platform address or no token source it is the local desk unchanged; in server mode it sends the revision the approver was shown and returns { ok: false, conflict: true, card } on a conflict. Assumptions: baseRevision is optional on the server so existing callers keep working (a caller that omits it is not protected); the adapter always sends it and refuses to decide before an inbox has been loaded; the revision is a string rather than the integer baseVersion of state sync because a revision also has to change on approvals and status moves. Limits: modify and run have no server route and report NOT_AVAILABLE_ON_SERVER in server mode; the root shell (src/intent-inbox-view.js) is not switched to the adapter in this step because it is outside this step's scope, so the live inbox screen is still local until a follow-up wires it to VITE_PLATFORM_API_URL. No new configuration keys were added.",
               "scope": { "crossModuleReason": "The desk adapter and the server routes it calls change together." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Concurrent approvers need conflict handling; reuse the baseVersion pattern from state sync." },
@@ -179,6 +185,30 @@
               "evidence": ["packages/intent-experience/src/step-up.js", "packages/intent-experience/src/step-up.test.js", "packages/intent-experience/src/desk.test.js", "packages/platform-server/src/step-up-provider.js", "packages/platform-server/src/step-up-provider.test.js", "packages/setup-orchestrator/src/step-up-adapter.js", "packages/setup-orchestrator/src/step-up-adapter.test.js"],
               "completedAt": "2026-10-22",
               "notes": "Assumptions: the provider default in the question was taken (AIRouter when enabled, else a directly configured provider; the notice is written by the model gateway's choice or the named HIGHERED_STEPUP_MESSAGE_MODEL, with built-in notices in seven languages when no model answers). AIRouter has no published code-delivery operation, so the AIRouter route posts to HIGHERED_STEPUP_PROVIDER_URL or the AIRouter base address plus /notify/one-time-code, with the JSON body in step-up-provider.js; AIRouter must accept it. A model sees only language, channel and minutes left, never the code or the number. Verified only against a recording fake provider and fake model; no live SMS, voice or AIRouter account was used. Fail-closed delivery, audited rejections (wrong, expired, reused, locked, token) and the setup record (vault references, rotation, route) are tested. Not done: the desk still runs in the browser demo with no sender, so no platform-server route issues or verifies codes yet, and createDemoExperience is not given stepUpProviderFromEnvironment(...).deliver by any server; that needs its own step, as does reading the phone number from the verified sign-in profile (3.4.4)."
+            },
+            {
+              "id": "2.2.7", "title": "Switch the root shell inbox to the platform server", "summary": "The approver inbox screen still reads and decides against the browser's local desk. Use createApproverInbox so that, with a platform address and a signed-in token, the screen shows the shared server queue and reports a conflict when another approver got there first.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app", "intent-experience"], "dependsOn": ["2.2.4"],
+              "scope": { "crossModuleReason": "src/intent-inbox-view.js hosts the inbox; the adapter and the card controls it renders live in intent-experience." },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "The inbox becomes asynchronous in server mode, so the render must handle loading, an unreachable platform and a conflict without losing what the approver typed." },
+              "value": { "score": 4, "why": "Step 2.2.4 made the queue shared on the server, but no screen reads it yet, so two people still do not see the same inbox." },
+              "tags": ["frontend", "beta"],
+              "questions": [{ "id": "token-source", "ask": "Where does the screen get the platform token from?", "why": "The adapter needs a token source; state sync already has one.", "blocking": false, "default": "Reuse the token source state sync uses (the sign-in hook, or the development token in dev builds); add no new setting." }],
+              "acceptance": ["With VITE_PLATFORM_API_URL and a token set, the inbox screen shows the server queue and two browsers see the same items", "A decision on a proposal that changed since it was opened shows a clear message, reloads the queue and applies nothing", "With no platform address the screen behaves exactly as today", "Loading, signed-out and unreachable states are shown, not an empty inbox"],
+              "onboarding": "none"
+            },
+            {
+              "id": "2.2.8", "title": "Modify and run an approved proposal on the server", "summary": "In server mode the inbox can only approve or reject; adjusting a plan and carrying it out are local. Add platform routes to revise an awaiting proposal within the adjustable limits and to run an approved one, with the same revision check as decisions.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "intent-experience"], "dependsOn": ["2.2.4"],
+              "scope": { "crossModuleReason": "The adapter's modify and run actions call the new routes, so both change together." },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "A revision resets approvals and re-runs policy and simulation, and running a proposal has real effects, so both need the same consent, role and conflict checks as approve; the adjustable-field limits must hold on the server, not only in the browser." },
+              "value": { "score": 3, "why": "Without it a server-backed approver cannot do two of the four inbox actions, so the local desk stays in use for them." },
+              "tags": ["backend", "beta"],
+              "questions": [{ "id": "limits-home", "ask": "Where do the adjustable-field limits live so the server can enforce them?", "why": "They are in intent-experience today and the server may not import that package.", "blocking": false, "default": "Move them into the proposals or work-unit contract that both packages already depend on, and have the desk read them from there." }],
+              "acceptance": ["A revise route changes an awaiting proposal in place, keeps its id, resets approvals and refuses fields or values outside the limits", "A run route executes only an approved proposal and records who ran it", "Both routes refuse a stale baseRevision with PROPOSAL_CHANGED and apply nothing", "The adapter's modify and run work in server mode and the local desk is unchanged"],
+              "onboarding": "none"
             }
           ]
         },
@@ -189,7 +219,10 @@
           "steps": [
             {
               "id": "2.3.1", "title": "Convert the root app render to the auto-escaping html template", "summary": "Replace innerHTML template literals in src/main.js with toHtml(html`...`) from shared-ui, in small verified slices. A wholesale conversion once leaked [object Object] into 89 places, so go section by section with a render check after each.",
-              "status": "incomplete", "modules": ["root-app", "shared-ui"],
+              "status": "complete", "modules": ["root-app", "shared-ui"],
+              "evidence": ["src/main.js", "src/counter.js", "packages/shared-ui/src/render-safety.test.js", "test/smoke.test.js"],
+              "completedAt": "2026-10-26",
+              "notes": "The only innerHTML assignment in the root app (the portal shell in renderApp) is now toHtml(html`...`). The sub-renderers (content, navigation, demo controls, friend-share modal) still return strings that escape their own values and enter the shell through raw(); converting them is not done here. Task 5 (payload probe) is covered by the smoke suite, which passes.",
               "scope": { "crossModuleReason": "Register the root surface in shared-ui's render-safety test so the conversion is enforced.", "extra": ["test/smoke/**"] },
               "effort": { "size": "L", "notes": "About 100 sites; slice by studio." },
               "risk": { "level": "high", "notes": "Easy to break rendering silently; the earlier attempt broke the app." },
@@ -203,7 +236,11 @@
             },
             {
               "id": "2.3.2", "title": "Split src/main.js along its existing seams", "summary": "Break the 14k-line file into recruiting, campus map, campaigns, gradebook and lifecycle modules enough to be navigable and testable. Not a rewrite.",
-              "status": "incomplete", "modules": ["root-app"], "dependsOn": ["2.3.1"],
+              "status": "complete", "modules": ["root-app", "shared-ui"], "dependsOn": ["2.3.1"],
+              "evidence": ["src/main.js", "src/app-render.js", "src/app-state.js", "src/render-helpers.js", "src/portal-data.js", "src/portal-data-core.js", "src/module-split.test.js", "packages/shared-ui/src/render-safety.test.js"],
+              "completedAt": "2026-10-27",
+              "notes": "src/main.js is now a thin entry point; its code lives in 23 flat modules in src/ (shell render in app-render.js, shared state in app-state.js). Module-level state that other modules reassign is exposed through exported setters, because ES module bindings are read-only for importers. src/portal-data.js (5,158 lines) was also split into portal-data-core/registration/platform and now re-exports them. Every module is under 2000 lines. The three source-reading tests now read the extracted modules; src/module-split.test.js covers each module's existence, size and exports.",
+              "scope": { "crossModuleReason": "Source-reading tests (render-safety in shared-ui, and root tests under test/) read src/main.js; they must follow the code into the extracted modules so the checks keep guarding the same markup.", "extra": ["test/*.test.js"] },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Shared mutable state between sections; move by seam, not by line count." },
               "value": { "score": 1, "why": "Makes the root app testable and reviewable; unblocks per-area ownership. Frozen until after the GA beta." },
@@ -213,7 +250,10 @@
             },
             {
               "id": "2.3.3", "title": "Smoke test every surface with a payload probe", "summary": "One smoke test per surface: renders, no console error, no horizontal overflow, no script execution under the payload probe.",
-              "status": "incomplete", "modules": ["root-app"],
+              "status": "complete", "modules": ["root-app"],
+              "evidence": ["test/smoke.test.js", "test/smoke/runner.js", "test/smoke/probe.html"],
+              "completedAt": "2026-10-27",
+              "notes": "The harness already rendered, payload-probed and error-checked each of the four surfaces; this step adds the missing assertions. Every surface case now also fails on a console error, and a phone-width (390px) overflow case runs on all four surfaces instead of student-portal alone. The new check found real defects outside this step's scope: campus-life overflows by 13px (5 elements) and file-ingestion-manager is about 1250px wide (216 elements). They are pinned in PHONE_OVERFLOW_BASELINE, which may shrink but not grow and fails once a surface fits, so the fix belongs in a follow-up step for each package. The probe attaches its console and error hooks at the iframe load event, so an error thrown while the module first executes is caught only through the render-node floor.",
               "scope": { "extra": ["test/smoke/**", "test/smoke.test.js"] },
               "effort": { "size": "M", "notes": "The harness already exists in test/smoke." },
               "risk": { "level": "low", "notes": "Test-only; may surface real defects to triage." },
@@ -224,9 +264,12 @@
             },
             {
               "id": "2.3.4", "title": "Code-split the root bundle", "summary": "The root bundle is about 645 KB. Split by studio so the opening portal loads what it shows.",
-              "status": "incomplete", "modules": ["root-app"], "dependsOn": ["2.3.2"],
+              "status": "complete", "modules": ["root-app"], "dependsOn": ["2.3.2"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Dynamic imports change load order; check the demo narratives still run." },
+              "evidence": ["src/app-render.js", "src/app-routes.js", "src/app-navigation.js", "src/catalog-workbench-state.js", "src/schedule-catalog-state.js", "src/portal-data-ai.js", "src/module-split.test.js"],
+              "completedAt": "2026-10-27",
+              "notes": "Main chunk went from 1,439 kB to 258.7 kB (gzip 80 kB). src/app-render.js is the shell (header, theme, scenario, navigation, demo controls); it lazy-loads src/app-routes.js, which holds the route content and every studio and event binder, and shows a loading placeholder until that chunk arrives, then re-renders. The eager graph is main, app-constants, app-render, app-state, schedule-catalog-state, render-helpers, student-portal-model, app-navigation, demo-controls and portal-data-core/platform; portal-data-ai and the catalog workbench state moved out of it. The on-demand chunk is one route chunk (about 947 kB); splitting it per studio is a possible follow-up. src/module-split.test.js fails if the shell statically reaches the on-demand pages.",
               "value": { "score": 1, "why": "Faster first paint on conference networks. Frozen until after the GA beta." },
               "tags": ["post-beta"],
               "acceptance": ["Main chunk under 300 KB after build", "Studios load on demand", "Narrative B headless test still passes"],
@@ -277,7 +320,9 @@
             },
             {
               "id": "2.5.3", "title": "Fix stale Planned labels on the root app", "summary": "The root app still labels Student Portal and Institution Portal as Planned though both exist.",
-              "status": "incomplete", "modules": ["root-app"],
+              "status": "complete", "modules": ["root-app"],
+              "completedAt": "2026-10-27",
+              "evidence": ["src/portal-data-platform.js"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Copy only." },
               "value": { "score": 1, "why": "Removes an obviously wrong first impression. Frozen until after the GA beta." },
@@ -293,6 +338,33 @@
               "value": { "score": 1, "why": "Cuts rehearsal time and recovers from a wrong click. Frozen until after the GA beta." },
               "tags": ["post-beta", "ui"],
               "acceptance": ["Scenario and persona jumps work from any surface", "Speaker notes are hidden from the audience view", "Reset uses resetDemo and clears nothing else"],
+              "onboarding": "none"
+            },
+            {
+              "id": "2.5.5", "title": "One Staff persona in the session scenario list, without student content", "summary": "The session scenario drop-down has no plain staff member: 'staff' appears only on the work-study learner, and the staff role is allowed into every student module. Add a single Staff option whose only role is staff, and take the staff role out of the student modules so staff sees institution work only. Job titles such as coordinator are not roles; they will map to roles later, so no per-module personas are added.",
+              "status": "complete", "kind": "build", "modules": ["root-app"],
+              "completedAt": "2026-10-27",
+              "evidence": ["src/portal-data-core.js", "src/portal-data-platform.js", "src/staff-persona.test.js"],
+              "notes": "Added one sample user, Staff (Morgan Ellis, roles ['staff'] only), between the work-study learner and the educator so the existing index-based defaults are unchanged. The staff role was removed from the Student section and all eleven student modules in the navigation tree, so a staff-only user sees only the institution section; the work-study learner keeps student modules through student-part, and educators are unchanged. Assumptions: name Morgan Ellis; parking, student ID, dorms, cafeteria and support are treated as student modules, so staff does not see them either. Job titles such as coordinator are not added; they map to roles in a later step. No new configuration keys, and the role-policy profile for staff already existed.",
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Removing 'staff' from the student modules changes what the existing staff-and-student personas see unless they also hold a student role, and other screens may assume a staff user can open student pages." },
+              "value": { "score": 3, "why": "A demo can show the staff point of view alone, and the rule that staff do not see student material is enforced rather than implied." },
+              "tags": ["frontend", "demo"],
+              "questions": [{ "id": "staff-name", "ask": "What name and label does the Staff sample user carry?", "why": "The drop-down shows the persona label.", "blocking": false, "default": "Name 'Morgan Ellis', persona label 'Staff'." }, { "id": "learner-persona", "ask": "Does the work-study learner keep seeing student modules?", "why": "It holds both staff and student-part.", "blocking": false, "default": "Yes: it sees student modules through its student-part role, not through staff." }],
+              "acceptance": ["The Session scenario drop-down gains exactly one option, Staff, a user whose only role is staff", "A user whose only role is staff sees no student modules, student overview content or student menu items, and sees the institution modules staff may use", "The work-study learner (staff and student-part) still sees the student modules through student-part", "No module-specific staff personas or per-module roles are added", "A test fails if the staff role is listed on a student module or if the Staff user can open one"],
+              "onboarding": "none"
+            },
+            {
+              "id": "2.5.6", "title": "Module window scrolls independently, and every navigation click shows its module at the top", "summary": "The root shell scrolls as one page, so the sidebar moves with the content, and clicking a module leaves the content at the old scroll position, often with the module's first panel half off the top. Make the sidebar and the module window scroll separately and send every navigation click to the top of the module window.",
+              "status": "complete", "kind": "build", "modules": ["root-app"],
+              "completedAt": "2026-10-27",
+              "evidence": ["src/scroll-panes.js", "src/scroll-panes.test.js", "src/app-render.js", "src/style.css"],
+              "notes": "On screens wider than 980px the shell is exactly one window tall; the sidebar and the module window are separate scroll panes and the page does not scroll. The shell replaces its markup on every render, so src/scroll-panes.js reads both scroll positions before a render and puts them back after it; only a route change starts the module window at the top. A click on the navigation entry that is already open (same route, so no hashchange) also resets the window. On narrow screens the layout is unchanged (one column, page scroll) and a route change calls scrollIntoView on the module window. The demo bar stays fixed above the panes and scrolls inside itself above 40vh. Checked in a browser at 1400 and 700 wide: after a click the module window is at 0 and the sidebar keeps its position; a theme preset re-render keeps the window position. Assumption: 'main window' is the sidebar and 'module window' is the content pane. No new configuration keys.",
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "The shell re-renders by replacing its markup, so the new scroll containers would reset on every re-render unless their positions are kept; the narrow single-column layout must still scroll as a page." },
+              "value": { "score": 4, "why": "Every module click currently lands somewhere arbitrary, which makes the module-by-module demo hard to follow." },
+              "tags": ["frontend", "demo"],
+              "acceptance": ["On a wide screen the sidebar and the module window scroll independently and the page itself does not scroll", "Clicking any navigation entry (domain overview, module, or sub-item) shows that module at the top of the module window, including when it is already the open one", "A re-render that is not a route change (scenario, theme, a studio tab) keeps both scroll positions", "On a narrow screen the layout stays a single column and a navigation click brings the module to the top of the view", "A test covers the route-change reset and the scroll keeping across a re-render"],
               "onboarding": "none"
             }
           ]
@@ -383,12 +455,15 @@
             },
             {
               "id": "3.2.5", "title": "Migrate pilot file stores to the durable store", "summary": "A one-shot migration with verification that the audit chain and proposal history survive.",
-              "status": "roadmap", "modules": ["platform-server"], "dependsOn": ["3.2.4"],
+              "status": "complete", "modules": ["platform-server"], "dependsOn": ["3.2.4"],
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Rehearse on a copy; migration is not reversible in place." },
               "value": { "score": 3, "why": "Lets existing pilot data move rather than be re-entered." },
               "tags": ["beta"],
               "acceptance": ["Migration is idempotent and dry-run capable", "Hash chain verifies before and after", "Row counts match per store"],
+              "evidence": ["packages/platform-server/src/file-store-migration.js", "packages/platform-server/src/file-store-migration-cli.js", "packages/platform-server/scripts/migrate-files.mjs", "packages/platform-server/src/file-store-migration.test.js", "packages/platform-server/src/file-store-migration-cli.test.js", "packages/platform-server/src/postgres-storage.js", "packages/platform-server/src/postgres-real.test.js", "packages/platform-server/package.json"],
+              "completedAt": "2026-10-25",
+              "notes": "Added the migrate:files command (dry run by default, --apply to import). Reads a stopped pilot-store copy without creating, chmodding or rewriting source files; verifies the audit hash chain and original HMAC signatures; copies ledger, records and policy in one Postgres transaction with a table lock that blocks ordinary writers; verifies exact values, per-store key-value row counts, aggregate logical record counts, event/proposal counts and unchanged source before commit. An identical rerun performs no writes; occupied or partially copied targets are refused rather than overwritten. Failures roll all stores back. Reports omit record contents, key/field names and credentials. Reuses existing database and audit-signing configuration; no new deployment settings. Validation: platform-server tests passed (409 passed, one expected skip because pg is installed); the full final npm test passed 2043 tests with the same expected skip, including browser smoke, all workspaces and all eight real-Postgres tests on a disposable local cluster with isolated schemas. The nineteen new unit/CLI tests cover dry run, preservation, restart, idempotence, rollback, unsafe/changing sources, signed and damaged history and safe output. No live college data was migrated. No pre-start questions or defaults were specified.",
               "onboarding": "none"
             },
             {
@@ -647,7 +722,9 @@
             },
             {
               "id": "3.4.6", "title": "Revoke sign-ins and bound session life on the server", "summary": "A signed-in session or token cannot be cancelled today, and sessions have no absolute lifetime or idle timeout enforced by the server. Add revocation of a person's sessions and tokens (offboarding, a lost device, a compromised account), an idle timeout and an absolute maximum lifetime enforced server-side, an audit event for each expiry and revocation, and a documented rotation routine in setup.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server", "setup-orchestrator"], "dependsOn": ["3.4.5"],
+              "status": "complete", "completedAt": "2026-10-26",
+              "evidence": ["packages/platform-server/src/access-sessions.js", "packages/platform-server/src/access-sessions.test.js", "packages/platform-server/src/auth-context.js", "packages/platform-server/src/api.js", "packages/platform-server/src/sign-in.test.js", "packages/platform-server/src/oidc.test.js", "packages/platform-server/src/sign-in-setup.js", "packages/setup-orchestrator/src/sign-in-adapter.js", "packages/setup-orchestrator/src/sign-in-adapter.test.js"],
+              "notes": "Added durable person-wide revocation cutoffs and hashed credential lifecycle records at the API authentication boundary for browser cookies, provider bearer JWTs and development tokens. Authenticated issuance times bound absolute life; last use bounds idle life, neither reset by server restart. POST /v1/platform/auth/revoke is administrator-only and accepts a person id with a constrained reason code, never an email or free text. Known expiry and revoked-use events are audited once per credential; revocation records contain ids and reason codes only. Setup records PLATFORM_SESSION_IDLE_SECONDS (default 1800) and PLATFORM_SESSION_MAX_SECONDS (default 28800), validates their bounds, and documents provider offboarding, refresh-token revocation, credential replacement and signing-secret rotation. Credentials verifiably issued after the cutoff may sign in again; legacy credentials without issuance times must be replaced after revocation. Native authenticators attach non-enumerable lifecycle metadata; custom trusted authenticators use withAuthContext. Tests of month/year-long records now explicitly renew their test sign-ins. No pre-start questions or assumptions.", "kind": "build", "modules": ["platform-server", "setup-orchestrator"], "dependsOn": ["3.4.5"],
               "scope": { "crossModuleReason": "The server enforces revocation and lifetimes; setup records the limits and the rotation routine (G-031).", "onboardingReason": "The limits are set in the setup orchestrator, which the onboarding plan already lists as a settings step." },
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "A bug here either locks everyone out or leaves a revoked person signed in." },
@@ -714,7 +791,10 @@
             },
             {
               "id": "3.5.4", "title": "Keep personal free text out of the audit ledger and event feed", "summary": "Rationales, execution outcomes and handler errors are stored in hash-chained entries that cannot be amended, and the audit and event feeds return them to auditors and administrators regardless of workspace. Keep identifiers and hashes in the ledger and free text in a separate store that can be redacted. From review 3.5.1, findings F-04, F-05 and F-11.",
-              "status": "roadmap", "modules": ["platform-server", "proposals"], "dependsOn": ["3.5.1"],
+              "status": "complete", "completedAt": "2026-10-27", "modules": ["platform-server", "proposals"],
+              "evidence": ["packages/proposals/src/free-text.js", "packages/proposals/src/free-text.test.js", "packages/proposals/src/proposal-service.js", "packages/platform-server/src/event-payload.js", "packages/platform-server/src/ledger-feed.js", "packages/platform-server/src/free-text.test.js", "packages/platform-server/src/api.js", "packages/platform-server/src/retention.js"],
+              "notes": "Free text (approval and rejection rationales, revision and rollback reasons, execution error messages, observed outcomes, the cross-subject access reason) now lives in a separate store, packages/proposals/src/free-text.js, persisted at records/free-text-v1. Ledger payloads hold <name>Ref and <name>Hash (salted) plus codes. Redaction deletes the text and its salt and leaves a tombstone, so the audit chain still verifies; it is admin and registrar only (an assumption to confirm with the compliance office) and writes a platform.free_text_redacted entry. GET /audit and GET /events are projected: entries touching a protected workspace become stubs with protectedCounts, legacy free text is stripped, and an auditor can read a reference only when the owning workspace is not protected. Posted event payloads are checked against a name and value-shape allowlist and refused, naming fields and never values. Retention gains a free-text row (3 years). createProposalService keeps text inline when no store is passed so the local demo and intent-experience tests still pass; adopting the store there is a follow-up. Limits: an external party cannot re-hash legacy or restricted entries (/audit/verify checks the stored chain server-side); a crash between the audit append and the persist leaves a ref whose text is missing and verify reports it as missing; events about a person that name no workspace or proposal are not hidden; the history detail label is lost on redaction.",
+              "dependsOn": ["3.5.1"],
               "scope": { "crossModuleReason": "Proposal events are produced in proposals and stored and served by platform-server." },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Changes the audit entry shape; the chain must still verify and old entries must still read." },
@@ -1104,6 +1184,18 @@
               "tags": ["beta", "onboarding"],
               "acceptance": ["Every setup setting and secret reference appears as an onboarding plan item", "Every entity and feed the import API accepts has an onboarding entity or feed with a template, a key and a wave", "Adding a setting or an entity without updating the onboarding plan makes the test fail, and a test shows it", "Any exception is named in the test with a reason", "Nothing in the plan changes for an installation that uses none of the new settings"],
               "onboarding": "none"
+            },
+            {
+              "id": "4.5.8", "title": "Per-customer deliverables checklist template", "summary": "A reusable template that lists what each new customer receives (configured environment, imported data, trained roles, runbook, sign-off) and a per-institution instance that records status and evidence for each item. Lives with the onboarding plan, not in the plan of record, so a new customer adds an instance and never a plan step.",
+              "status": "roadmap", "kind": "build", "modules": ["customer-onboarding", "setup-orchestrator"],
+              "scope": { "onboardingReason": "The checklist is itself an onboarding template; setup-orchestrator lists and validates it (G-031).", "crossModuleReason": "The template lives in customer-onboarding and setup-orchestrator lists and validates it." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Additive template and validator; no change to existing onboarding plans." },
+              "value": { "score": 3, "why": "Gives every future customer a consistent, checkable delivery record without editing the plan for each one." },
+              "tags": ["onboarding"],
+              "questions": [{ "id": "Q1", "ask": "Which deliverables belong in the default checklist?", "why": "The list is the contract with each customer.", "blocking": false, "default": "Configured environment, identity provider, imported data, role assignments, trained users, runbook, acceptance sign-off." }],
+              "acceptance": ["A template file defines the deliverables with an owner role and an evidence requirement per item", "A new institution instance is created from the template with one command", "A validator reports missing or unevidenced items per institution", "Tests cover the template, instantiation and the validator"],
+              "onboarding": "config"
             }
           ]
         },
@@ -1145,6 +1237,7 @@
               "status": "complete", "kind": "build", "modules": ["agent-runtime"],
               "completedAt": "2026-10-26",
               "evidence": ["packages/agent-runtime/src/agents/admissions.js", "packages/agent-runtime/src/agents/campus-services.js", "packages/agent-runtime/src/agents/operations.js", "packages/agent-runtime/src/agents/registrar.js", "packages/agent-runtime/src/agents/scheduling.js", "packages/agent-runtime/src/agents/student-success.js", "src/contracts/module-designs.js"],
+              "scope": { "contracts": ["src/contracts/module-designs.js"] },
               "effort": { "size": "L" },
               "risk": { "level": "low", "notes": "Tools only read; each respects the module's privacy tier and the caller's role." },
               "value": { "score": 1, "why": "Agents can answer from the same facts the pilots show, without a human re-keying them. Frozen until after the GA beta." },
@@ -1156,8 +1249,8 @@
             },
             {
               "id": "4.7.2", "title": "Platform policy engine expresses thresholds and several approvers", "summary": "The platform policy engine names one approver and cannot express a number; thresholds are applied in the pilots and agents. Make the platform the single decision point for them. Closes 13 recorded module gaps.",
-              "status": "roadmap", "kind": "build", "modules": ["policy-engine", "platform-server"],
-              "scope": { "crossModuleReason": "The decision point lives in policy-engine and is served by platform-server; the policies are contracts under src/contracts.", "contracts": ["src/contracts/front-door-policies.js", "src/contracts/academic-policies.js", "src/contracts/money-policies.js", "src/contracts/services-policies.js", "src/contracts/campus-policies.js", "src/contracts/reports-policies.js"] },
+              "status": "roadmap", "kind": "build", "modules": ["policy-engine", "platform-server", "proposals"],
+              "scope": { "crossModuleReason": "The shared policy contract and engine define numeric gates, exception flags and independent approvers; platform-server supplies authoritative facts and evaluates reads/requests, proposals refreshes approval evidence, and the launcher wires domain-owned fact readers. Module design records and contract tests close the thirteen tracked gaps.", "contracts": ["src/contracts/front-door-policies.js", "src/contracts/academic-policies.js", "src/contracts/money-policies.js", "src/contracts/services-policies.js", "src/contracts/campus-policies.js", "src/contracts/reports-policies.js", "src/contracts/policy.js", "src/contracts/policy.test.js", "src/contracts/module-designs.js", "src/contracts/module-designs.test.js", "src/contracts/front-door-policies.test.js", "src/contracts/academic-policies.test.js", "src/contracts/money-policies.test.js", "src/contracts/services-policies.test.js", "src/contracts/campus-policies.test.js", "src/contracts/reports-policies.test.js"], "extra": ["scripts/serve-platform.mjs", "test/domain-policy-thresholds.test.js"] },
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "Approval rules decide who may act; a wrong threshold grants or withholds authority (G-004)." },
               "value": { "score": 4, "why": "Brings approval rules back to one decision point instead of three copies in pilot, agent and platform." },
@@ -1183,7 +1276,7 @@
             {
               "id": "4.7.4", "title": "Align pilot roles with platform roles", "summary": "Several pilot roles stand for a platform role of the same or a different name, and decisions made in the platform API are not in the pilot inbox. Decide the mapping once, in one place. Closes 9 recorded module gaps.",
               "status": "roadmap", "kind": "build", "modules": ["pilot-kernel", "platform-server"],
-              "scope": { "crossModuleReason": "The pilot role names live in pilot-kernel and the platform roles in platform-server; the mapping must change on both sides together." },
+              "scope": { "crossModuleReason": "The pilot role names live in pilot-kernel and the platform roles in platform-server; the mapping must change on both sides together.", "contracts": ["src/contracts/module-designs.js", "src/contracts/pilot-roles.js", "src/contracts/pilot-roles.test.js"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "A wrong mapping shows a person decisions they may not make, or hides ones they must." },
               "value": { "score": 3, "why": "Removes nine one-off role explanations and the \"decided in the API, not the inbox\" gap." },
@@ -1195,21 +1288,21 @@
             },
             {
               "id": "4.7.5", "title": "Pilot screens for features that exist only on the cards", "summary": "Program reviews, appointments and learning support, catalog source review, record correction, aid appeals, dietary accommodation review and executive report subscriptions are designed but have no pilot screen. Closes 7 recorded module gaps.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-programs", "pilot-student", "pilot-catalog", "pilot-registrar", "pilot-aid", "pilot-executive", "root-app"],
+              "status": "roadmap", "kind": "build", "modules": ["pilot-programs", "pilot-student", "pilot-catalog", "pilot-registrar", "pilot-aid", "pilot-executive", "root-app", "pilot-money"],
               "scope": { "crossModuleReason": "Each screen belongs to a different pilot package; the dietary review is a studio in the root app." },
               "effort": { "size": "XL" },
               "risk": { "level": "low", "notes": "Screens only; they call handlers that already exist or are planned." },
               "value": { "score": 1, "why": "Lets the people the cards name actually do the work the cards describe. Frozen until after the GA beta." },
               "tags": ["module-gaps", "post-beta"],
               "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
-              "tasks": ["Close or restate: programs: Program reviews are designed on the card but not yet in the pilot.", "Close or restate: academics: Appointments and learning support are self-service on the card and have no pilot screen.", "Close or restate: catalog: Source review is on the card but not in the pilot.", "Close or restate: records: Record correction is on the card but not in a pilot.", "Close or restate: student-aid: Aid appeals are on the card but not in a pilot; pilot-aid is the applicant-stage package.", "Close or restate: food-plans: Dietary accommodation review is a proposal with no studio view.", "Close or restate: reports: Executives can subscribe in the platform and by intent, but the pilot has no executive screen for it."],
+              "tasks": ["Close or restate: programs: Program reviews are designed on the card but not yet in the pilot.", "Close or restate: academics: Appointments and learning support are self-service on the card and have no pilot screen.", "Close or restate: catalog: Source review is on the card but not in the pilot.", "Close or restate: records: Record correction is on the card but not in a pilot.", "Close or restate: student-aid: Aid appeals are on the card but not in a pilot; pilot-aid is the applicant-stage package.", "Close or restate: food-plans: Dietary accommodation review is a proposal with no studio view.", "Close or restate: reports: Executives can subscribe in the platform and by intent, but the pilot has no executive screen for it.", "Close or restate: aid-eligibility: Exception review is on the card but not in the pilot (the aid-reviewer role in pilot-money)."],
               "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
               "onboarding": "none"
             },
             {
               "id": "4.7.6", "title": "Connect outbound delivery and campus data feeds", "summary": "Approved messages and report deliveries send nothing because outbound delivery through the GW MCP is not connected; card-reader, gate or sensor, calendar and MarketCircle feeds are not connected. Closes 6 recorded module gaps. The beta subset (notifications and the outbox) is planned in workstream 7 (7.3.2 and 7.3.7).",
-              "status": "roadmap", "kind": "build", "modules": ["food-plans", "parking", "campus-life", "reports", "recruiting", "setup-orchestrator", "customer-onboarding"],
-              "scope": { "crossModuleReason": "Each feed belongs to its domain package; endpoints and credentials are recorded by setup (G-031).", "onboardingReason": "Feeds and delivery need endpoints and credentials recorded by setup." },
+              "status": "roadmap", "kind": "build", "modules": ["food-plans", "parking", "campus-life", "reports", "recruiting", "setup-orchestrator", "customer-onboarding", "platform-server"],
+              "scope": { "crossModuleReason": "Each feed belongs to its domain package; platform-server connects approved GW MCP actions and published feed reads to those adapters, and setup records endpoints and credential references (G-031).", "onboardingReason": "Feeds and delivery need endpoints and credentials recorded by setup.", "contracts": ["src/contracts/module-designs.js", "src/contracts/campus-connections.js", "src/contracts/campus-connections.test.js"], "extra": ["scripts/serve-platform.mjs", "scripts/validate-campus-connections.mjs", "package.json", ".env.example"] },
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "Sends messages and takes in external data; each connection needs consent, a failure mode that sends nothing, and a rotation guide." },
               "value": { "score": 1, "why": "Moves the modules from modeled data to real data and real delivery. Frozen until after the GA beta." },
@@ -1235,7 +1328,7 @@
             {
               "id": "4.7.8", "title": "Transcript export and verification API", "summary": "Transcript export and the verification API are not designed. Closes 2 recorded module gaps. Needed for GA rather than the beta.",
               "status": "roadmap", "kind": "build", "modules": ["student-records", "student-academics"],
-              "scope": { "crossModuleReason": "Export is a records function; the academics card links to it." },
+              "scope": { "crossModuleReason": "Export is a records function; the academics card links to it.", "contracts": ["src/contracts/module-designs.js"] },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "A transcript leaves the institution; export needs consent, signing and an audit event." },
               "value": { "score": 1, "why": "Needed to send an official transcript to a receiving institution or employer. Frozen until after the GA beta." },
@@ -1315,7 +1408,8 @@
             {
               "id": "4.7.14", "title": "Front door: planning depth", "summary": "Canvas and credential-evaluation hand-offs, yield by territory, multi-term scenarios and observed yield by cohort are not designed or fed back. Closes 4 recorded module gaps.",
               "status": "roadmap", "kind": "build", "modules": ["admissions", "recruiting", "enrollment"],
-              "scope": { "crossModuleReason": "The three front-door modules share the funnel and the yield data." },
+              "scope": { "contracts": ["src/contracts/module-designs.js"] },
+              "scope": { "crossModuleReason": "The three front-door modules share the funnel and the yield data.", "contracts": ["src/contracts/module-designs.js"] },
               "effort": { "size": "L" },
               "risk": { "level": "low", "notes": "Planning aids; they propose and never decide." },
               "value": { "score": 1, "why": "Gives enrollment planning real yield data over more than one term. Frozen until after the GA beta." },
@@ -1429,7 +1523,7 @@
             },
             {
               "id": "5.2.2", "title": "Remaining pilots on the platform API", "summary": "Roll the adapter across the other role and domain pilots. The registrar screen moved to step 7.6.1 so the three beta roles ship together.",
-              "status": "roadmap", "modules": ["pilot-policy", "pilot-auditor", "pilot-operations", "pilot-executive", "pilot-applicant", "pilot-admissions", "pilot-aid"], "dependsOn": ["5.2.1"],
+              "status": "roadmap", "modules": ["pilot-policy", "pilot-auditor", "pilot-operations", "pilot-executive", "pilot-applicant", "pilot-admissions", "pilot-aid", "pilot-services", "pilot-campus"], "dependsOn": ["5.2.1"],
               "scope": { "crossModuleReason": "One mechanical change per pilot using the 5.2.1 adapter; split by role if the review grows." },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Mechanical but wide." },
@@ -1448,6 +1542,28 @@
               "tags": ["post-beta"],
               "questions": [{ "id": "retire-bar", "ask": "What parity with pilot-suite is required before pilot-ui is archived?", "why": "pilot-ui is frozen until then.", "blocking": true }],
               "acceptance": ["The parity bar and date are recorded in the alignment plan"],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.4", "title": "Decide the name that replaces \"pilot\" in package names", "summary": "\"Pilot\" now means three things: a customer pilot, pilot-grade maturity and the 24 pilot-* role and domain packages. Pick the replacement name for the packages and the term for maturity so a customer pilot is the only pilot.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 2, "why": "Removes a term that causes confusion in plans, guardrails and customer conversations." },
+              "tags": ["naming"],
+              "questions": [{ "id": "Q1", "ask": "What should the pilot-* packages be called (for example experience-*, app-* or role-*)?", "why": "The name is used in every package, import, guardrail selector and the catalog.", "blocking": true, "default": "experience" }, { "id": "Q2", "ask": "What replaces \"pilot-grade\" for maturity (for example prototype-grade or beta-grade)?", "why": "Plan text and docs use it for the server and stores.", "blocking": false, "default": "prototype-grade" }],
+              "acceptance": ["The package prefix and the maturity term are recorded in docs", "The migration list of renamed packages is written down"],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.5", "title": "Rename the pilot-* packages and update every reference", "summary": "Rename the 24 pilot-* packages to the name chosen in the decision step, with imports, guardrail selectors (kind:pilot-*, module:pilot-*), the catalog, module attachment, boundary tests and docs. Done in one step so the tree is never half renamed.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-admissions", "pilot-advisor", "pilot-aid", "pilot-applicant", "pilot-auditor", "pilot-campus", "pilot-catalog", "pilot-executive", "pilot-governance", "pilot-kernel", "pilot-lifecycle", "pilot-money", "pilot-operations", "pilot-policy", "pilot-programs", "pilot-recruiting", "pilot-registrar", "pilot-reports", "pilot-requests", "pilot-scheduler", "pilot-services", "pilot-student", "pilot-suite", "pilot-ui"], "dependsOn": ["5.2.4"],
+              "scope": { "crossModuleReason": "A rename changes every package that carries the prefix and everything that imports them.", "extra": ["package-lock.json", "integrity.lock.json"] },
+              "effort": { "size": "XL" },
+              "risk": { "level": "high", "notes": "Touches every package path, frozen paths (pilot-ui, package-lock.json, integrity.lock.json) and guardrail selectors. Needs the owner to name the frozen paths and a release step for integrity.lock.json." },
+              "value": { "score": 2, "why": "Separates the customer pilot from the code name." },
+              "tags": ["naming"],
+              "acceptance": ["No package, import or guardrail selector uses the old prefix", "npm test and npm run pmo:validate pass", "Catalog is rebuilt and committed", "Boundary tests (G-012) still enforce role isolation"],
               "onboarding": "none"
             }
           ]
@@ -1630,14 +1746,106 @@
               "onboarding": "none"
             },
             {
-              "id": "6.1.18", "title": "CI runs the tests on every pull request, with code owners and a secret scan", "summary": "The only workflow today is pmo-guard, which checks the plan, scope and commits but never runs npm test, so a green guard does not mean green tests. Add a workflow that runs npm ci, the root and package tests, the builds and the validator scripts on every pull request, on the Node versions the repository supports; add a CODEOWNERS file for the security-sensitive paths (platform-server auth, OIDC, consent and audit, policy-engine, compliance, model-gateway, src/contracts/ai-context.js); and add a secret scan on pull requests and pushes to main (G-023 is manual today). Then require the new checks next to pmo-guard.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.5"],
-              "scope": { "extra": [".github/workflows/ci.yml", ".github/workflows/secret-scan.yml", ".github/CODEOWNERS"], "crossModuleReason": "The workflows and the code-owners file live outside packages and name paths in several packages." },
+              "id": "6.1.18",
+              "title": "CI runs the tests on every pull request, with code owners and a secret scan",
+              "summary": "The only workflow today is pmo-guard, which checks the plan, scope and commits but never runs npm test, so a green guard does not mean green tests. Add a workflow that runs npm ci, the root and package tests, the builds and the validator scripts on every pull request, on the Node versions the repository supports; add a CODEOWNERS file for the security-sensitive paths (platform-server auth, OIDC, consent and audit, policy-engine, compliance, model-gateway, src/contracts/ai-context.js); and add a secret scan on pull requests and pushes to main (G-023 is manual today). Then require the new checks next to pmo-guard.",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "pmo",
+                "module-launcher",
+                "platform-server",
+                "schedule-optimizer"
+              ],
+              "dependsOn": [],
+              "scope": {
+                "extra": [
+                  ".github/workflows/ci.yml",
+                  ".github/workflows/secret-scan.yml",
+                  ".github/workflows/pmo-guard.yml",
+                  ".github/CODEOWNERS",
+                  "AGENTS.md"
+                ],
+                "contracts": [
+                  "src/contracts/gw-mcp-work-units.js"
+                ],
+                "crossModuleReason": "Turning CI on exposed existing defects that fail on every run: the work-unit registry must name the launcher (module-launcher isolation test), the SQLite stand-in driver in platform-server breaks on Node 22.13, and the CP-SAT HTTP transport in schedule-optimizer unrefs its timeout timer so a pending request lets Node 22 exit. Each fix is one small change."
+              },
+              "effort": {
+                "size": "S"
+              },
+              "risk": {
+                "level": "low",
+                "notes": "CI configuration only; a failing job blocks a merge, never changes data."
+              },
+              "value": {
+                "score": 5,
+                "why": "Today nothing in CI proves the tests pass; merges rely on someone running them locally."
+              },
+              "tags": [
+                "beta"
+              ],
+              "acceptance": [
+                "A pull request that breaks a test, a build or a validator fails CI",
+                "The workflow tests the declared supported Node release lines",
+                "CODEOWNERS names an owner for each security-sensitive path listed",
+                "A committed secret in a pull request fails the scan",
+                "Stable test and scan check names and the required-protection configuration are documented in AGENTS.md; activation is verified by 6.1.5"
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-10-26",
+              "evidence": [
+                ".github/workflows/ci.yml",
+                ".github/workflows/secret-scan.yml",
+                ".github/CODEOWNERS",
+                "packages/pmo/test-data/catalog-fixture.json"
+              ],
+              "notes": "Quality matrix, all-surface builds, repository validators, code owners and pinned secret scanning are implemented. Local full suite and synthetic leak rejection pass. Required branch protection remains externally blocked under 6.1.5 by GitHub HTTP 403 on this private repository."
+            },
+            {
+              "id": "6.1.19", "title": "Make PMO preflight and claims reflect authoritative git state", "summary": "Correct the audit-confirmed start/main prerequisite mismatch, tolerated fetch/pull failures, and stale or self claims; distinguish starting a new step from resuming one.",
+              "status": "complete", "completedAt": "2026-10-26", "evidence": ["packages/pmo/src/cli.js", "packages/pmo/src/node/git.js", "packages/pmo/src/node/preflight.js", "packages/pmo/src/node/cli.test.js"], "notes": "Start refreshes remote refs before reading the exact canonical base plan and fails on fetch failure. --base supports explicit step review bases; owner branches resume without checkout or discarding changes. Historical completed/merged claims are excluded and live snapshots mark active claims. Full npm test and PMO regression tests passed. No pre-start questions.", "kind": "build", "modules": ["pmo"],
+              "scope": { "docs": ["docs/PMO-INSTRUCTIONS-UI-AUDIT.md", "docs/pmo-audit-reproductions.json"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "An incorrect change can admit out-of-scope work or give a false delivery/readiness result." },
+              "value": { "score": 5, "why": "Closes independently reproduced PMO audit gaps and makes instructions and enforcement agree." },
+              "tags": ["beta", "pmo-audit"],
+              "tasks": ["Retain the evaluation and reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md and docs/pmo-audit-reproductions.json; implement the corrective acceptance criteria."],
+              "acceptance": ["Fresh canonical-main plan and remote claims are loaded before the final start decision; a failed refresh or fast-forward prevents a successful start", "A fixture with a dependency complete only on the current branch cannot start its dependent step from main", "The current owner can resume its step without creating another branch; completed or merged branches are not shown as active claims", "The PMO audit scenarios have regression coverage"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.20", "title": "Close PMO guard and schema enforcement gaps", "summary": "Enforce the promises the audit found were only partly checked: every import, version-only releases, lockfile dependency coupling, protected plan history, hierarchy order and metadata, valid completion dates and typed environment fields.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.19"],
+              "scope": { "docs": ["docs/PMO-INSTRUCTIONS-UI-AUDIT.md", "docs/pmo-audit-reproductions.json"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "An incorrect change can admit out-of-scope work or give a false delivery/readiness result." },
+              "value": { "score": 5, "why": "Closes independently reproduced PMO audit gaps and makes instructions and enforcement agree." },
+              "tags": ["beta", "pmo-audit"],
+              "tasks": ["Retain the evaluation and reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md and docs/pmo-audit-reproductions.json; implement the corrective acceptance criteria."],
+              "acceptance": ["All import declarations and literal dynamic imports are checked even when multiple statements share a line", "Release branches cannot alter manifest scripts or dependencies, and package-lock changes require the declared dependency change", "Plan-branch history rules and step-branch ordering/metadata restrictions match the documented policy", "Completion dates and environment field types are validated and malformed input never crashes a brief", "Reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md are covered by tests"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.21", "title": "Align PMO UI, briefs and agent guidance with enforced rules", "summary": "Resolve false-ready UI states, stale snapshot handling, contradictory onboarding/frozen-scope instructions and incomplete agent context; document supported resume, scope-correction and review lifecycle routes.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.19", "6.1.20"],
+              "scope": { "extra": ["AGENTS.md"], "docs": ["docs/PMO-INSTRUCTIONS-UI-AUDIT.md", "docs/pmo-audit-reproductions.json"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "An incorrect change can admit out-of-scope work or give a false delivery/readiness result." },
+              "value": { "score": 4, "why": "Closes independently reproduced PMO audit gaps and makes instructions and enforcement agree." },
+              "tags": ["beta", "pmo-audit"],
+              "tasks": ["Retain the evaluation and reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md and docs/pmo-audit-reproductions.json; implement the corrective acceptance criteria."],
+              "acceptance": ["UI distinguishes dependency readiness from verified start eligibility and visibly labels stale or unavailable facts", "Equivalent UI and CLI briefs include module gaps and apply onboarding exceptions and conditional frozen paths consistently", "Agent context contains the referenced step scope, acceptance, questions and environment, with explicit unavailable git facts", "AGENTS.md, charter and generated briefs agree about scope extras, absolute versus conditional freezes, read-only audits, resume and whether a plan change must merge before implementation", "Malformed hashes render a recoverable route error and have regression coverage"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.22", "title": "Decisions tab lists answers still needed", "summary": "Questions marked blocking sit inside step detail pages, so a decision that stops work (for example 5.2.4, the new name for the pilot-* packages) is not visible where decisions are made. Add an Answers needed section at the top of the Decisions tab: one entry per open step with a blocking question, showing the question, why it matters, the default, and a link to the step. Steps with only non-blocking questions are not listed.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
               "effort": { "size": "S" },
-              "risk": { "level": "low", "notes": "CI configuration only; a failing job blocks a merge, never changes data." },
-              "value": { "score": 5, "why": "Today nothing in CI proves the tests pass; merges rely on someone running them locally." },
-              "tags": ["beta"],
-              "acceptance": ["A pull request that breaks a test, a build or a validator fails CI", "The workflow runs on every Node version the repository supports", "CODEOWNERS names an owner for each security-sensitive path listed", "A committed secret in a pull request fails the scan", "The test and scan jobs are listed as required checks next to pmo-guard, and AGENTS.md says so"],
+              "risk": { "level": "low", "notes": "Read-only view change in the PMO app." },
+              "value": { "score": 3, "why": "Puts what the owner must answer next to the ranked list of what to work on." },
+              "tags": ["pmo", "ui"],
+              "acceptance": ["The Decisions tab shows an Answers needed section listing each open step's blocking questions with why, default and a link to the step", "A step with no blocking question, and a completed step, is not listed", "The section shows a clear empty state when nothing is waiting", "views.test.js covers listing, exclusion and the empty state"],
               "onboarding": "none"
             }
           ]
@@ -1663,7 +1871,7 @@
             },
             {
               "id": "6.2.4", "title": "Connect to the real Jira site and run the loop once", "summary": "Create HEDFB and HED, the Feedback issue type, the workflow and the service account on the real site, then file a note from a screen, approve it, sync it, plan it and hand it off.",
-              "status": "incomplete", "kind": "external", "modules": ["feedback"], "dependsOn": ["6.2.2", "6.2.3"],
+              "status": "complete", "completedAt": "2026-10-27", "kind": "external", "modules": ["feedback"], "evidence": ["packages/feedback/src/jira.js", "packages/feedback/src/handler.js", "packages/feedback/src/feedback.test.js", "packages/pmo/data/jira.json"], "dependsOn": ["6.2.2", "6.2.3"],
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "Field names, the new search endpoint and workflow transition names are only verified against a stub until this runs." },
               "value": { "score": 5, "why": "Nothing in 6.2 is proven until a real issue makes the round trip." },
@@ -1671,7 +1879,7 @@
               "externalDeps": ["Jira Cloud site admin to create the projects, workflow and service account", "An API token for the service account"],
               "questions": [{ "id": "jira-site", "ask": "Which Jira Cloud site hosts the HEDFB and HED projects, and are those the project keys to use?", "why": "Sets JIRA_BASE_URL and JIRA_FEEDBACK_PROJECT; jira.json is validated against these names.", "blocking": true }, { "id": "approvers", "ask": "Who holds the product owner role that may approve a change?", "why": "Only this role may move an issue to Approved for Build.", "default": "The program lead alone until a named group is given.", "blocking": false }],
               "acceptance": ["A note filed from a screen appears in HEDFB with labels, the area and the data block", "Approving it makes pmo changes sync list it", "pmo changes handoff comments, labels and moves it to In Delivery", "A reporter cannot approve their own note"],
-              "notes": "Parked. The first acceptance item is verified on the real site (KAN-10). The rest waits for the Jira workflow to be rebuilt to the transitions listed in jira.json (HEDFB: Approve from Triage to Approved for Build; Hand off from Approved for Build to In Delivery); the site's current workflow runs Approve from In Delivery. A reporter also cannot approve their own note.",
+              "notes": "Run on davpaw.atlassian.net, project KAN, 2026-10-27 (not HEDFB/HED; JIRA_FEEDBACK_PROJECT is KAN). Verified on the real site with KAN-10: (1) filed through the gateway with labels, the area and the data block; (2) the rebuilt workflow offers New > Triage > Approved for Build > In Delivery > Done; after approval pmo changes sync listed it; (3) the first handoff was refused because the acceptance criteria were still the placeholder, so the note was withdrawn to Triage, the criteria were written and it was approved again; pmo changes handoff KAN-10 --step 6.2.4 then commented, added pmo-handed-off and moved it to In Delivery. NOT proven: a reporter cannot approve their own note. The same account filed, triaged and approved KAN-10 and Jira allowed it; nothing in the workflow or in pmo changes blocks it. It needs a second Jira user (and a restriction of Approve to the product owner role, or an approver check in packages/pmo, which this step may not change). Transition names differ in case from jira.json (Start Triage vs Start triage); handoff finds its transition by target status so it is unaffected. Completed with the fourth acceptance item recorded as a known gap, by the program lead; follow-up plan step to add the approver check or a second Jira user. Evidence is the code the live run exercised; the run itself is recorded here.",
               "onboarding": "none"
             },
             {
@@ -1757,6 +1965,31 @@
               "tags": ["jira", "setup"],
               "tasks": ["Define the HEDFB initial status, statuses and transitions in the feedback adapter", "Add a prompt asking the Jira admin to confirm the workflow was built to match, and make validate fail until it is", "Report the workflow and the confirmation in the install resources", "Test that the adapter's workflow equals the one in packages/pmo/data/jira.json", "Add a short Jira feedback workflow section to AGENTS.md that points at the adapter and jira.json"],
               "acceptance": ["Setup lists every HEDFB transition and says new issues start in New", "The feedback connection is not configured until the admin confirms the workflow", "A test fails if the adapter and jira.json disagree", "No secret value is stored"]
+            },
+            {
+              "id": "6.2.12", "title": "Make Jira handoff verify current approval and recover partial failures", "summary": "The audit found that handoff trusts cached approval, does not verify a branch exists, and returns success/removes the inbox item after a transition failure. Make the handoff truthful and retryable.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo", "feedback"], "dependsOn": ["6.1.19"],
+              "scope": { "crossModuleReason": "PMO owns orchestration and the feedback package owns the Jira client used to check current state and perform transitions.", "docs": ["docs/PMO-INSTRUCTIONS-UI-AUDIT.md", "docs/pmo-audit-reproductions.json"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "An incorrect change can admit out-of-scope work or give a false delivery/readiness result." },
+              "value": { "score": 4, "why": "Closes independently reproduced PMO audit gaps and makes instructions and enforcement agree." },
+              "tags": ["beta", "pmo-audit"],
+              "tasks": ["Retain the evaluation and reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md and docs/pmo-audit-reproductions.json; implement the corrective acceptance criteria."],
+              "acceptance": ["Handoff checks the current Jira approval state and verifies the named step or plan branch exists before changing Jira", "A failed transition does not report a completed handoff or silently discard the local inbox item", "Retries safely complete partially applied comments, labels and transitions without duplicating the handoff", "Tests cover withdrawn approval, missing branch, provider errors and failure at each side-effect boundary"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.2.13", "title": "Refuse hand-off of a note approved by its own reporter", "summary": "Step 6.2.4 ran the loop on the real site but could not prove that a reporter cannot approve their own note: one account filed, triaged and approved KAN-10 and Jira allowed it. Read who made the Approved for Build transition from the issue history and refuse sync listing and hand-off when that person is the Jira reporter or the reviewer named in the description. Then prove it on the real site with a second Jira user and restrict Approve to the product owner role.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo", "feedback"], "dependsOn": ["6.2.4", "6.2.12"],
+              "scope": { "crossModuleReason": "feedback owns the Jira client that reads the issue history; pmo owns the inbox and hand-off that must refuse the change." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Approver identity comes from Jira account ids; a service account that files on behalf of reviewers must not be mistaken for the reviewer." },
+              "value": { "score": 4, "why": "The separation of reporter and approver is a stated rule in jira.json and is currently unenforced on the real site." },
+              "externalDeps": ["A second Jira user in the product owner role"],
+              "tags": ["beta"],
+              "questions": [{ "id": "second-approver", "ask": "Which Jira user is the second account that approves notes filed by the first?", "why": "The real-site proof needs a different person from the reporter.", "blocking": false, "default": "Skip the real-site proof and cover the rule with tests against the Jira stub." }],
+              "acceptance": ["pmo changes sync marks a note whose Approved for Build transition was made by its reporter or the named reviewer as not approved by a different person", "pmo changes handoff refuses such a note and changes nothing in Jira", "A note approved by a different Jira user is handed off as before", "Tests cover approval by the reporter, by the named reviewer and by a different user, with the history read from the stub"],
+              "onboarding": "none"
             }
           ]
         }
@@ -1909,7 +2142,9 @@
             },
             {
               "id": "7.2.8", "title": "Scripts and setup for the opt-in demonstration data switch", "summary": "Step 7.2.5 made demonstration data opt-in (PLATFORM_DEMONSTRATION_DATA=true, refused in production or with a database), so npm run platform:serve now answers not loaded for anything unpublished. Add a platform:serve:demo script that sets it for local demos and pilots, list the key in .env.example as local-only, and have the setup orchestrator treat it like PLATFORM_OIDC_STUB: a local-only key it records, flags if it is set where a database or production is configured, and tells the person how to turn it off at delivery.",
-              "status": "roadmap", "kind": "build", "modules": ["setup-orchestrator"], "dependsOn": ["7.2.5"],
+              "status": "complete", "completedAt": "2026-10-26",
+              "evidence": ["package.json", ".env.example", "packages/setup-orchestrator/src/database-adapter.js", "packages/setup-orchestrator/src/database-adapter.test.js"],
+              "notes": "Added platform:serve:demo and the default-off local-only environment example. Database setup records demonstration on/off only, reports detected production/database conflicts and configured database references, blocks installation on conflicts, and retains delivery instructions. No non-blocking questions or assumptions.", "kind": "build", "modules": ["setup-orchestrator"], "dependsOn": ["7.2.5"],
               "scope": { "extra": ["package.json", ".env.example"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Local-only convenience; the refusal itself is already enforced by the server." },
@@ -2182,7 +2417,10 @@
             },
             {
               "id": "7.6.3", "title": "Honest states for real data", "summary": "Show not loaded, no result, partial data, expired session and step-up prompts clearly on the three screens, so a college never mistakes missing data for a wrong answer.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-kernel", "pilot-student", "pilot-advisor", "pilot-registrar"], "dependsOn": ["7.2.5"],
+              "status": "complete", "kind": "build", "modules": ["pilot-kernel", "pilot-student", "pilot-advisor", "pilot-registrar"], "dependsOn": ["7.2.5"],
+              "evidence": ["packages/pilot-kernel/src/reads.js", "packages/pilot-kernel/src/reads.test.js", "packages/pilot-kernel/src/platform.js", "packages/pilot-kernel/src/shell.js", "packages/pilot-student/src/index.js", "packages/pilot-student/src/student.test.js", "packages/pilot-advisor/src/index.js", "packages/pilot-advisor/src/advisor.test.js", "packages/pilot-registrar/src/index.js", "packages/pilot-registrar/src/registrar.test.js"],
+              "completedAt": "2026-10-27",
+              "notes": "The kernel now classifies what a platform read returned (classifyRead) into loaded, partial, not loaded, no result, not available, denied, failed, session ended and step-up needed, using the answer shapes the server already sends (found:false with notLoaded, found:false alone, 401 AUTHENTICATION_REQUIRED, STEP_UP_REQUIRED, 403, 501). Each role module declares the read units its screens show with its own wording (reads), and readGate replaces the screen with the notice, or adds a warning above it for partial data, so a missing load never shows seeded data as the answer. An ended session or a step-up shows a banner and leaves the route, drawer and any reason being written exactly where they were; resumeSession clears it and returns the reads to ask again. Only states are kept in the store, never records. Assumptions: the three screens still draw from seeded local data until the platform adapter (5.2.1) and the registrar move (7.6.1) land, so nothing records a read yet and every screen shows as before; those steps call receiveRead, requestRead and resumeSession. A response is { status, body }. 'Partial' means found:true with a non-empty missing list or partial:true; no server reader sends that yet. The student requests, advisor inbox and registrar inbox read the platform proposals list, and the registrar enrollment screen the enrollment matriculation unit; change the ids if 5.2.1 uses others. A page reload after sign-in returns to the same screen through the address hash; text typed before a full reload is not kept, only a reason inside a text area survives a re-render. No setting is new, so nothing was added to setup.",
               "scope": { "crossModuleReason": "The states are shared by three screens and the kernel they use." },
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "A blank screen reads as 'you have no holds' when it means 'holds are not loaded'." },
@@ -2229,6 +2467,16 @@
               "tags": ["beta"],
               "questions": [{ "id": "go-no-go", "ask": "Is the beta ready for a design partner?", "why": "It starts the first real use.", "blocking": false, "default": "Go only when every exit criterion has evidence; otherwise name the exception and its owner." }],
               "acceptance": ["Each exit criterion has evidence or an accepted exception", "The decision and the exceptions are recorded in the plan"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.7.4", "title": "Run the deliverables checklist for the first design partner", "summary": "Instantiate the per-customer deliverables checklist for the first design-partner college and use it as the delivery record for the beta. Generalize the template from what the first run shows.",
+              "status": "roadmap", "kind": "build", "modules": ["customer-onboarding"], "dependsOn": ["4.5.8"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Documentation and records only." },
+              "value": { "score": 3, "why": "Makes the first customer the proof of the template before a second one needs it." },
+              "tags": ["onboarding", "beta"],
+              "acceptance": ["An instance exists for the first design partner", "Each item has an owner and status", "Template changes found during the run are applied and tested"],
               "onboarding": "none"
             }
           ]

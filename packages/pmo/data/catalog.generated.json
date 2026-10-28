@@ -488,7 +488,9 @@
         "institution-twin",
         "intent-experience",
         "platform-server",
-        "proposals"
+        "proposals",
+        "student-shell",
+        "suite-showcase"
       ],
       "policies": [
         "The lifecycle stage is derived from status flags by the lifecycle contract, never stored here; actions set the flags the contract already reads.",
@@ -932,6 +934,7 @@
         "Every channel produces the same Intent and Proposal objects; the desk adds no rules of its own.",
         "An approver sees the plan, the reasons, the policy trace and the simulated impact before deciding, and must give a reason.",
         "Approving over SMS or voice needs a verified, single-use, proposal-bound step-up code.",
+        "Against the platform server, every session reads the same approver queue, and a decision made on a proposal that changed since it was opened is refused with the current state.",
         "Modify revises the proposal in place: the id stays, the version advances, approvals reset, and the new version goes back through policy and simulation."
       ],
       "excluded": {
@@ -1024,7 +1027,10 @@
       "dependsOn": [],
       "dependents": [],
       "policies": [],
-      "excluded": null,
+      "excluded": {
+        "classification": "utility",
+        "reason": "Local developer launcher; starts module surfaces and owns no institutional work unit."
+      },
       "gateway": null,
       "design": null,
       "pilot": null
@@ -3236,9 +3242,11 @@
         "ui"
       ],
       "path": "packages/student-shell",
-      "hasTests": false,
+      "hasTests": true,
       "dev": null,
-      "dependsOn": [],
+      "dependsOn": [
+        "demo-state"
+      ],
       "dependents": [],
       "policies": [
         "Keep the UI informational and low-friction while operational work happens in domain modules.",
@@ -3337,6 +3345,7 @@
       "dependsOn": [
         "admissions",
         "compliance",
+        "demo-state",
         "enrollment",
         "food-plans",
         "parking",

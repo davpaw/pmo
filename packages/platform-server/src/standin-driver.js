@@ -26,11 +26,13 @@ export default async function connect({ file, busyMs = 5_000 } = {}) {
       const text = String(sql).trim()
       try {
         if (/^begin\b/i.test(text)) { db.exec('BEGIN IMMEDIATE'); return { rows: [] } }
-        if (/pg_advisory_xact_lock/i.test(text) || /^set\s+local\b/i.test(text)) return { rows: [] }
-        const bound = text.replace(/\$(\d+)/g, '?$1')
-        if (/^(select|with)\b/i.test(text)) return { rows: db.prepare(bound).all(...params) }
+        if (/pg_advisory_xact_lock/i.test(text) || /^set\s+local\b/i.test(text) || /^LOCK TABLE platform_kv IN SHARE ROW EXCLUSIVE MODE$/i.test(text)) return { rows: [] }
+        // Anonymous `?` placeholders, bound in order of appearance: Node 22.13's node:sqlite rejects numbered `?N` with positional values.
+        const ordered = []
+        const bound = text.replace(/\$(\d+)/g, (_, n) => { ordered.push(params[Number(n) - 1]); return '?' })
+        if (/^(select|with)\b/i.test(text)) return { rows: db.prepare(bound).all(...ordered) }
         if (params.length === 0) { db.exec(bound); return { rows: [] } }
-        db.prepare(bound).run(...params)
+        db.prepare(bound).run(...ordered)
         return { rows: [] }
       } catch (error) {
         if (error?.errcode === 5 || /database is locked/i.test(String(error?.message))) {

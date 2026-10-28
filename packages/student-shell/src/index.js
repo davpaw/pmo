@@ -27,3 +27,5 @@ export const shellStages = studentShellModule.navigation.filter((entry) => entry
 export const studentShellModel = studentShellModule
 
 export default studentShellModule
+
+export { createStudentWorkspaceVisitObserver } from './workspace-visits.js'

@@ -53,6 +53,7 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
   }
 
   const parts = resolveParts(modules)
+  const isReadUnit = (id) => roleModules.some((module) => Object.hasOwn(module.reads || {}, id))
   const errors = mergeUnique('Error code', parts, (part) => part.errors)
   const ledgerSeed = parts.flatMap((part) => part.ledgerSeed || []).sort((a, b) => b.ago - a.ago)
   const initialRole = role && byRole.has(role) ? role : roleModules[0].role.id
@@ -75,7 +76,7 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
   const actorFor = (id) => `${ROLE_DIRECTORY[id]?.person || id} (${ROLE_DIRECTORY[id]?.label || id})`
 
   const ctx = {
-    clock, nowIso, newId, set, flash, fail, refuse, errors, ledgerSeed, services,
+    clock, nowIso, newId, set, flash, fail, refuse, errors, ledgerSeed, services, isReadUnit,
     get: () => state,
     role: () => state.role,
     routes: () => moduleFor().routes,
@@ -126,6 +127,7 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
     placeholders: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.assistant?.placeholder || 'Ask a question']))),
     grants: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.grants || []]))),
     answerExtras: Object.freeze(Object.fromEntries(roleModules.filter((module) => module.answerExtras).map((module) => [module.role.id, module.answerExtras]))),
+    reads: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.reads || {}]))),
     drawers: Object.freeze(drawers),
     errors: Object.freeze(errors),
     bindings,

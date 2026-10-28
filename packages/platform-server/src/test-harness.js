@@ -79,7 +79,7 @@ export const createHarness = ({
   }
   const clock = { time: Date.parse(START) }
   const now = () => new Date(clock.time).toISOString()
-  const issued = ACTORS.map((actor) => ({ actor, ...issueToken({ ...actor, expiresAt: null }) }))
+  const issued = ACTORS.map((actor) => ({ actor, ...issueToken({ ...actor, expiresAt: null, issuedAt: now() }) }))
   const tokens = Object.fromEntries(issued.map((item) => [item.actor.id, item.token]))
   const build = () => createPlatformApi({
     storage: createPlatformStorage({ root: dir, fsImpl }),
@@ -94,6 +94,15 @@ export const createHarness = ({
     tokens,
     api: build(),
     advance: (ms) => { clock.time += ms },
+    /** A fresh developer sign-in after advancing the clock in tests of unrelated long-lived records. */
+    renewTokens() {
+      for (let index = 0; index < issued.length; index++) {
+        const actor = issued[index].actor
+        issued[index] = { actor, ...issueToken({ ...actor, expiresAt: null, issuedAt: now() }) }
+        tokens[actor.id] = issued[index].token
+      }
+      harness.api = build()
+    },
     /** Simulate a process restart on the same data directory. */
     restart() { harness.api = build(); return harness.api },
     call(actorId, method, requestPath, { body, query, headers = {}, ip = 'test' } = {}) {

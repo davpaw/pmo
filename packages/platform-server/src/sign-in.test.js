@@ -222,9 +222,9 @@ test('the provider settings are read from discovery, and only for the issuer tha
 
 // ---- through the platform API -------------------------------------------------
 
-const apiWorld = () => {
+const apiWorld = (apiOptions = {}) => {
   const world = setup()
-  const h = createHarness({ apiOptions: { authenticator: world.signIn, signIn: world.signIn, stubIdentityProvider: world.stub, now: world.now } })
+  const h = createHarness({ apiOptions: { authenticator: world.signIn, signIn: world.signIn, stubIdentityProvider: world.stub, now: world.now, ...apiOptions } })
   const get = (path, { query, cookie } = {}) => h.api.handle({ method: 'GET', path, query, headers: cookie ? { cookie } : {}, body: null, ip: 'browser' })
   /** The whole trip through the HTTP routes, as a browser would make it. */
   const signInWith = async (login = 'registrar', returnTo = '/workspace') => {
@@ -300,4 +300,46 @@ test('through the API: without sign-in there are no sign-in routes, and the prov
   for (const path of ['/v1/platform/auth/login', '/v1/platform/auth/callback', '/v1/platform/stub-idp/authorize', '/v1/platform/stub-idp/jwks']) {
     assert.equal((await h.api.handle({ method: 'GET', path, headers: {}, body: null, ip: 'x' })).status, 404, path)
   }
+})
+
+
+test('through the API: browser idle and absolute lifetimes are enforced independently of cookie Max-Age', async () => {
+  for (const mode of ['idle', 'absolute']) {
+    const world = apiWorld({ sessionLimits: { idleSeconds: 60, maxSeconds: 180 } })
+    const { done } = await world.signInWith()
+    const cookie = cookieOf(done.headers['set-cookie'])
+    assert.equal((await world.get('/v1/platform/auth/session', { cookie })).status, 200)
+    if (mode === 'absolute') {
+      for (let i = 0; i < 3; i++) {
+        world.clock.time += 50000
+        assert.equal((await world.get('/v1/platform/auth/session', { cookie })).status, 200)
+      }
+      world.clock.time += 30000
+    } else world.clock.time += 60000
+    assert.equal((await world.get('/v1/platform/auth/session', { cookie })).status, 401)
+    assert.equal(world.h.api.audit.query({ type: 'platform.session_expired' }).at(-1).event.payload.reason, `${mode}-timeout`)
+  }
+})
+
+test('through the API: revoking a browser identity rejects its cookies and allows a genuinely fresh sign-in', async () => {
+  const { createTokenAuthenticator, issueToken } = await import('./auth.js')
+  const { combineAuthenticators } = await import('./oidc.js')
+  const world = setup()
+  const admin = issueToken({ id: 'admin-1', roles: ['institution-admin'], issuedAt: world.now(), expiresAt: null })
+  const adminAuth = createTokenAuthenticator({ entries: [admin.entry], now: world.now })
+  const h = createHarness({ apiOptions: { now: world.now, signIn: world.signIn, authenticator: combineAuthenticators(world.signIn, adminAuth) } })
+  const login = async () => {
+    const trip = visit(world)
+    const done = await world.signIn.complete({ query: trip.query, headers: { cookie: trip.cookie } })
+    return cookieOf(done.cookies)
+  }
+  const cookie = await login()
+  const read = (cookie) => h.api.handle({ method: 'GET', path: '/v1/platform/auth/session', headers: { cookie }, ip: 'test' })
+  assert.equal((await read(cookie)).status, 200)
+  assert.equal((await h.call(admin.token, 'POST', '/v1/platform/auth/revoke', { body: { personId: 'unmatched:stub-registrar', reason: 'compromised-account' } })).status, 200)
+  assert.equal((await read(cookie)).status, 401)
+  h.restart()
+  assert.equal((await read(cookie)).status, 401)
+  world.clock.time += 1000
+  assert.equal((await read(await login())).status, 200)
 })

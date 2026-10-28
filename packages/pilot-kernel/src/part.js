@@ -14,6 +14,8 @@
  *   drawers     { topic: (state, drawer) => ({ title, body }) }
  *   bindings    { click, change, submit, keyAttrs } event handlers for this part's views
  *   role, routes, views, grants, assistant, answerExtras, tour   module-only fields
+ *   reads       module-only: { unitId: { label, notLoaded?, noResult?, partial? } } the
+ *               platform reads this module's screens show, and how to word each
  */
 export const definePart = (part) => {
   if (!part || typeof part.id !== 'string' || !part.id) throw new Error('A part needs an id')
@@ -24,6 +26,9 @@ export const definePart = (part) => {
     if (!routes.some((route) => route.id === role.landing)) throw new Error(`Module ${frozen.id} lands on a route it does not have: ${role.landing}`)
     for (const route of routes) {
       if (typeof views[route.id] !== 'function') throw new Error(`Module ${frozen.id} has no view for route ${route.id}`)
+    }
+    for (const [unitId, unit] of Object.entries(frozen.reads || {})) {
+      if (typeof unit?.label !== 'string' || !unit.label) throw new Error(`Module ${frozen.id} reads ${unitId} but gives it no label`)
     }
   }
   return Object.freeze(frozen)

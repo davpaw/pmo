@@ -1,4 +1,5 @@
 export { ProposalError, createProposalService } from './proposal-service.js'
+export { FREE_TEXT_KINDS, FREE_TEXT_LIMIT, REDACTED, REDACTION_REASONS, createFreeTextStore } from './free-text.js'
 
 export const proposalsPackage = {
   name: '@highered/proposals',

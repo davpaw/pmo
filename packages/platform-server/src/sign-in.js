@@ -1,3 +1,4 @@
+import { credentialHash, withAuthContext } from './auth-context.js'
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 
 /**
@@ -200,7 +201,7 @@ export const createSignIn = ({
 
       bounded(sessions, MAX_SESSIONS)
       const id = randomBytes(32).toString('base64url')
-      sessions.set(sha256(id).toString('hex'), { actor: verdict.actor, expiresAt: at() + sessionTtlSeconds * 1000 })
+      sessions.set(sha256(id).toString('hex'), { actor: verdict.actor, createdAt: now(), expiresAt: at() + sessionTtlSeconds * 1000 })
       return { ok: true, actor: verdict.actor, returnTo: attempt.returnTo, cookies: [cookieHeader(SESSION_COOKIE, `${id}.${sign(id)}`, sessionTtlSeconds), clearLogin] }
     },
 
@@ -210,7 +211,7 @@ export const createSignIn = ({
       const session = key ? sessions.get(key) : undefined
       if (!session) return null
       if (session.expiresAt <= at()) { sessions.delete(key); return null }
-      return { id: session.actor.id, kind: 'person', roles: [...session.actor.roles], ...(session.actor.provider ? { provider: { ...session.actor.provider } } : {}) }
+      return withAuthContext({ id: session.actor.id, kind: 'person', roles: [...session.actor.roles], ...(session.actor.provider ? { provider: { ...session.actor.provider } } : {}) }, { key: credentialHash('cookie', readCookie(headers, SESSION_COOKIE)), kind: 'session', issuedAt: session.createdAt, expiresAt: new Date(session.expiresAt).toISOString() })
     },
 
     /** Ends the session the request carries, if any. */

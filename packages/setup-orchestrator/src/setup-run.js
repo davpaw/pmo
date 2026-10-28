@@ -95,6 +95,7 @@ export const rotateCredentialReference = (run, { promptId, reference, actor = 'I
 
 export const answerSetupPrompt = (run, { promptId, value, actor = 'Institution administrator', at = new Date().toISOString() } = {}) => {
   if (!promptId) return { run: null, errors: ['promptId is required'] }
+  if (['sign_in_idle_seconds', 'sign_in_max_seconds'].includes(promptId) && !/^\d{1,6}$/.test(String(value))) return { run: null, errors: ['Session limits must be whole seconds.'] }
   if (isCredentialPromptId(promptId)) return rotateCredentialReference(run, { promptId, reference: value, actor, at })
   if (looksLikeKnownSecret(value)) return { run: null, errors: [`${promptId}: this looks like a credential; setup records vault references only`] }
   return {

@@ -67,3 +67,9 @@ Add, re-scope or reorder steps on a `plan/<slug>` branch. The `pmo plan` command
 - Approve needs the approval checklist and an approver who is not the reporter. Decline needs a comment giving the reason. Withdraw approval is blocked once the issue has the `pmo-handed-off` label.
 - The PMO moves an issue only by Hand off (`pmo changes handoff`), which looks the transition up by its target status, so Approved for Build must lead to In Delivery. In Delivery must never lead back to Approved for Build.
 - Nothing in Jira changes the repository; an approved change reaches `main` only through a plan step and a reviewed pull request.
+
+## CI and required checks
+
+Every pull request runs pmo-guard (`guard`), the Node 20.19 / 22.12 / 24 quality matrix (`quality`), and the Gitleaks scan (`secret-scan`). Pushes to main also run quality and secret scanning. CI uses the compressed public catalog fixture in packages/pmo/test-data rather than requiring another local project.
+
+Main protection must require `guard`, `quality` and `secret-scan`, one approving review, stale-review dismissal, code-owner review and no force pushes/deletion. GitHub currently rejects protection for this private repository with HTTP 403 (account capability); step 6.1.5 remains incomplete until the setting is enabled and verified. Workflow success alone does not prevent direct pushes.

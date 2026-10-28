@@ -1,5 +1,6 @@
+import { createAccessSessions, sessionLimitsFromEnvironment, REVOCATION_REASONS } from './access-sessions.js'
 import { createAuditLog, createEventLog } from '@highered/demo-state'
-import { ProposalError, createProposalService } from '@highered/proposals'
+import { ProposalError, REDACTION_REASONS, createFreeTextStore, createProposalService } from '@highered/proposals'
 import { createModelGateway, resolveModelConfig } from '@highered/model-gateway'
 import { INTERFACE_CHANNELS, authorizeGatewayMcpRequest } from '../../../src/contracts/gw-mcp.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
@@ -14,6 +15,8 @@ import { ConsentError, createConsentStore } from './consent-store.js'
 import { unitServedStatus } from './coverage.js'
 import { PolicyWorkflowError, createPolicyRegistry } from './policy-lifecycle.js'
 import { retentionReport } from './retention.js'
+import { checkEventPayload, cleanEntityRefs } from './event-payload.js'
+import { countHidden, mayView, projectAuditEntry, projectFeedEvent, protectedWorkspacesOfEvent } from './ledger-feed.js'
 import { ImportError, createImportStore } from './data-import.js'
 import { StateError, createStateStore } from './state-store.js'
 import { proposalEffect } from './proposal-effects.js'
@@ -29,6 +32,7 @@ import { createPersonMatcher } from './person-match.js'
  * token and the consent store, never from the request body.
  */
 const PROPOSALS_KEY = 'proposals-v1'
+const FREE_TEXT_KEY = 'free-text-v1'
 const AUDIT_KEY = 'audit-v1'
 const EVENTS_KEY = 'events-v1'
 const MAX_PAGE = 500
@@ -88,6 +92,7 @@ const compile = (path) => new RegExp(`^${path.replace(/:([a-z]+)/g, '(?<$1>[A-Za
 
 export const createPlatformApi = ({
   storage,
+  /** Built-in authenticators attach credential metadata; custom adapters must use withAuthContext. */
   authenticator,
   seedPolicies = [],
   /** Trusted startup migration for newly introduced institution policies. Never replaces an existing id. */
@@ -111,6 +116,7 @@ export const createPlatformApi = ({
   /** Signs each audit entry (see audit-signer.js). Without one the chain is tamper-evident only against accidents. */
   auditSigner = null,
   now = () => new Date().toISOString(),
+  sessionLimits = sessionLimitsFromEnvironment(),
   rateLimit = {},
   onError = () => {},
 } = {}) => {
@@ -127,9 +133,11 @@ export const createPlatformApi = ({
   strictJson(storage.ledger, AUDIT_KEY, [])
   strictJson(storage.ledger, EVENTS_KEY, [])
   const restoredProposals = strictJson(storage.records, PROPOSALS_KEY, [])
+  const restoredFreeText = strictJson(storage.records, FREE_TEXT_KEY, [])
 
   // Durable, segregated stores. Ledger: audit and events. Records: people's data. Policy: rules.
   const audit = createAuditLog({ storage: storage.ledger, key: AUDIT_KEY, signer: auditSigner })
+  const accessSessions = createAccessSessions({ storage: storage.records, audit, now, limits: sessionLimits })
   const events = createEventLog({ storage: storage.ledger, key: EVENTS_KEY })
   const consent = createConsentStore({ storage: storage.records, audit, now })
   const authorizations = createAuthorizationStore({ storage: storage.records, audit, now, workUnits })
@@ -146,7 +154,11 @@ export const createPlatformApi = ({
   const policies = createPolicyRegistry({ storage: storage.policy, audit, now, workUnits })
   policies.seed(seedPolicies)
   policies.seedMissing(additionalSeedPolicies)
-  const proposals = createProposalService({ policies: () => policies.active(), audit, now })
+  // Personal free text (rationales, error messages, access reasons) lives here, in the records store, and the ledger holds
+  // only a reference and a hash for each, so the text can be corrected or erased without breaking the chain (step 3.5.4).
+  const freeText = createFreeTextStore({ now, onChange: () => storage.records.setItem(FREE_TEXT_KEY, JSON.stringify(freeText.snapshot())) })
+  freeText.restore(restoredFreeText)
+  const proposals = createProposalService({ policies: () => policies.active(), audit, now, freeText })
   proposals.restore(restoredProposals)
   // A ledger whose chain does not verify is evidence of tampering or corruption: keep it readable for the
   // auditor, but accept no further changes until a person has looked.
@@ -223,8 +235,10 @@ export const createPlatformApi = ({
     const why = text(reason, 500)
     if (why.length < ACCESS_REASON_MIN) return { response: failure(400, 'ACCESS_REASON_REQUIRED', `State why you need this person's record (at least ${ACCESS_REASON_MIN} characters) in accessReason.`) }
     // The record being touched is logged before it is touched, and the touch stops if the log cannot be written.
+    // The reason is kept in the free-text store, owned by the person whose record it is; the ledger holds its reference and hash.
+    const kept = freeText.keep(why, { kind: 'access-reason', owner: { type: 'person', id: subject } })
     auditEvent('access.cross_subject', actor, [{ type: 'person', id: subject }], {
-      byPersonId: actor.id, workUnitId: unit.id, mode: unit.effect, reason: why, basis: access.basis, ...(access.basis === 'assignment' ? { assignmentId: assigned.assignmentId } : {}),
+      byPersonId: actor.id, workUnitId: unit.id, mode: unit.effect, ...freeText.fields('reason', kept), basis: access.basis, ...(access.basis === 'assignment' ? { assignmentId: assigned.assignmentId } : {}),
     })
     if (storage.failed()) return { response: failure(503, 'STORAGE_UNAVAILABLE', 'Access is paused because the access could not be recorded.') }
     return { subject }
@@ -246,6 +260,16 @@ export const createPlatformApi = ({
   const restrictedRolesFor = (record) => record.steps.flatMap((step) => viewersOf(workspaceOfStep(step)) || [])
   const protectedWorkspacesOf = (record) => [...new Set(record.steps.map(workspaceOfStep).filter((workspaceId) => viewersOf(workspaceId)))]
   const touchesRestricted = (record) => protectedWorkspacesOf(record).length > 0
+  const workspaceOfUnit = (id) => workUnits.find((unit) => unit.id === id)?.workspaceId
+  /**
+   * Which protected workspaces a ledger or event entry concerns, so the feeds can show a stub instead. Built from the stored
+   * proposals directly: reading one through `proposals.get` would run the expiry sweep, which writes to the ledger.
+   */
+  const feedScope = () => {
+    const byId = new Map(proposals.snapshot().map((record) => [record.id, record]))
+    const lookups = { proposalWorkspaces: (id) => (byId.has(id) ? protectedWorkspacesOf(byId.get(id)) : []), workspaceOfUnit }
+    return (event) => protectedWorkspacesOfEvent(event, lookups)
+  }
   const canSeeProposal = (actor, record) => {
     if (isSubjectOf(actor, record) || requesterOf(record) === actor.id || isOnTask(actor, record)) return true
     // Requests in a protected workspace are not opened to the administrator or auditor by role alone.
@@ -259,11 +283,15 @@ export const createPlatformApi = ({
     && hasRole(actor, ...taskRoles(record), ...(touchesRestricted(record) ? (taskRoles(record).length ? [] : restrictedRolesFor(record)) : [PLATFORM_ROLES.ADMIN]))
   // What approving does, for each step, so no screen has to guess or promise more than happens (step 7.3.1).
   const effectsOf = (record) => record.steps.map((step) => proposalEffect(step.workUnitId)).filter(Boolean)
+  // An opaque token that changes whenever a proposal is revised, approved, moved or decided. A client names the one it saw
+  // (`baseRevision`) so a decision made on a screen that has gone out of date is refused instead of applied to something new.
+  const revisionOf = (record) => `${record.version || 1}.${record.history.length}.${record.approvals.length}`
   const summarize = (record) => ({
     id: record.id, status: record.status, agentId: record.agentId, workUnitIds: record.steps.map((step) => step.workUnitId), effects: effectsOf(record),
     subjectId: record.intent.subject.id, createdAt: record.createdAt, expiresAt: record.expiresAt, decision: decisionSummary(record),
+    version: record.version || 1, revision: revisionOf(record),
   })
-  const projectProposal = (actor, record) => (canReadDetail(actor, record) ? { ...record, effects: effectsOf(record) } : {
+  const projectProposal = (actor, record) => (canReadDetail(actor, record) ? { ...record, effects: effectsOf(record), revision: revisionOf(record) } : {
     ...summarize(record), approvals: record.approvals.map((item) => ({ actorId: item.actorId, role: item.role, at: item.at })),
   })
 
@@ -307,6 +335,13 @@ export const createPlatformApi = ({
         audit.append({ event: createEvent({ type: 'platform.sign_in_refused', entityRefs: [{ type: 'platform', id: 'sign-in' }], actor: system, at: now(), payload: { reason: result.reason } }) })
         return failure(401, 'SIGN_IN_REFUSED', 'Sign-in could not be completed. Start again from the sign-in page.', undefined, { 'set-cookie': result.cookies })
       }
+      const cookie = result.cookies.map((value) => value.split(';')[0]).join('; ')
+      const browserIdentity = signIn.authenticate({ cookie })
+      const browserActor = browserIdentity ? resolvePerson(browserIdentity) : null
+      if (!browserActor || !accessSessions.check(browserActor, browserIdentity).allowed || storage.failed()) {
+        signIn.end({ cookie })
+        return failure(401, 'SIGN_IN_REFUSED', 'Sign-in could not be completed. Start again from the sign-in page.')
+      }
       auditEvent('platform.sign_in', result.actor, [{ type: 'person', id: result.actor.id }], { roles: result.actor.roles })
       return redirect(result.returnTo, result.cookies)
     }, { public: true })
@@ -328,6 +363,11 @@ export const createPlatformApi = ({
     route('GET', `${prefix}/jwks`, null, () => respond(200, stubIdentityProvider.jwks()), { public: true })
   }
 
+  route('POST', '/v1/platform/auth/revoke', requireRole(PLATFORM_ROLES.ADMIN), ({ actor, body }) => {
+    if (typeof body.personId !== 'string' || !/^[A-Za-z0-9_.:|+-]{1,200}$/.test(body.personId) || !REVOCATION_REASONS.includes(body.reason)) return failure(400, 'REVOCATION_INVALID', 'Use a person id and offboarding, lost-device, compromised-account or credential-rotation as the reason.')
+    return respond(200, { revocation: accessSessions.revoke(body.personId, { actorId: actor.id, reason: body.reason }) })
+  }, { writes: true })
+
   // After a transient write failure: confirm every directory is writable, save what memory holds, and resume.
   // A ledger that fails verification is not cleared by this.
   route('POST', '/v1/platform/recover', requireRole(PLATFORM_ROLES.ADMIN), ({ actor }) => {
@@ -345,7 +385,9 @@ export const createPlatformApi = ({
       .filter((entry) => ['access.cross_subject', 'access.proxy'].includes(entry.event?.type) && entry.event.entityRefs?.some((ref) => ref.type === 'person' && ref.id === actor.id))
       .map((entry) => {
         const { payload = {} } = entry.event
-        const shown = { at: entry.event.at, byActorId: payload.byPersonId ?? entry.event.actor.id, workUnitId: payload.workUnitId, mode: payload.mode, reason: payload.reason }
+        // Newer entries hold a reference; entries written before the free-text store hold the reason itself.
+        const reason = payload.reasonRef ? freeText.read(payload.reasonRef) : payload.reason
+        const shown = { at: entry.event.at, byActorId: payload.byPersonId ?? entry.event.actor.id, workUnitId: payload.workUnitId, mode: payload.mode, reason }
         return entry.event.type === 'access.proxy'
           ? { ...shown, reason: authorizations.purposeOf(payload.authorizationId), via: 'proxy', authorizationId: payload.authorizationId }
           : shown
@@ -447,34 +489,96 @@ export const createPlatformApi = ({
     const type = typeof body.type === 'string' ? body.type.trim() : ''
     if (!type) return failure(400, 'EVENT_INVALID', 'type must be a non-empty string.')
     if (RESERVED_EVENT_PREFIXES.some((prefix) => type.toLowerCase().startsWith(prefix))) return failure(400, 'EVENT_TYPE_RESERVED', 'That event type is written by the platform only.')
+    // An event cannot be corrected once written and is read by auditors for years: identifiers, codes, counts and hashes
+    // only, never prose. The refusal names the fields, not their values (event-payload.js).
+    const checked = checkEventPayload(body.payload)
+    if (!checked.ok) return failure(400, 'EVENT_PAYLOAD_REJECTED', 'An event payload carries identifiers, codes, counts and hashes, not free text or nested data.', { fields: checked.fields })
+    const refs = cleanEntityRefs(body.entityRefs)
+    if (!refs.ok) return failure(400, 'EVENT_INVALID', 'entityRefs must be a short list of { type, id } with plain identifiers.')
     const event = createEvent({
       type,
-      entityRefs: Array.isArray(body.entityRefs) ? body.entityRefs : [],
+      entityRefs: refs.refs,
       actor: { kind: 'system', id: actor.id }, // the reporting service, from the token
       at: now(), // server time, not the sender's
-      payload: isPlain(body.payload) ? body.payload : {},
+      payload: body.payload ?? {},
     })
     const problems = validateEvent(event)
     if (problems.length) return failure(400, 'EVENT_INVALID', problems.join('; '))
     return respond(201, { seq: events.append(event).seq, id: event.id })
   }, { writes: true })
-  route('GET', '/v1/platform/events', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), ({ query }) => {
+  route('GET', '/v1/platform/events', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), ({ actor, query }) => {
     const entity = query.entityType && query.entityId ? { type: query.entityType, id: query.entityId } : undefined
     const list = events.all({ type: query.type || undefined, entity, until: query.until || undefined })
-    return respond(200, { events: list.slice(-intParam(query.limit, 100, MAX_PAGE)), total: list.length })
+    // Events about a protected workspace are stubs unless the reader holds one of that workspace's roles.
+    const scopeOf = feedScope()
+    const shown = list.slice(-intParam(query.limit, 100, MAX_PAGE)).map((event) => {
+      const workspaces = scopeOf(event)
+      const projected = projectFeedEvent(event, { actor, workspaces })
+      return { projected, workspaces, hidden: projected.restricted === true }
+    })
+    const protectedCounts = countHidden(shown)
+    return respond(200, { events: shown.map((item) => item.projected), total: list.length, ...(Object.keys(protectedCounts).length ? { protectedCounts } : {}) })
   })
 
   // audit ledger
-  route('GET', '/v1/platform/audit', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), ({ query }) => {
+  route('GET', '/v1/platform/audit', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), ({ actor, query }) => {
     const after = intParam(query.after, 0, Number.MAX_SAFE_INTEGER)
-    const entries = audit.entries().filter((entry) => entry.seq > after).slice(0, intParam(query.limit, 100, MAX_PAGE))
-    return respond(200, { entries, head: audit.head() })
+    const scopeOf = feedScope()
+    const shown = audit.entries().filter((entry) => entry.seq > after).slice(0, intParam(query.limit, 100, MAX_PAGE)).map((entry) => {
+      const workspaces = scopeOf(entry.event)
+      const projected = projectAuditEntry(entry, { actor, workspaces })
+      return { projected, workspaces, hidden: projected.restricted === true }
+    })
+    const protectedCounts = countHidden(shown)
+    return respond(200, { entries: shown.map((item) => item.projected), head: audit.head(), ...(Object.keys(protectedCounts).length ? { protectedCounts } : {}) })
   })
   route('GET', '/v1/platform/audit/verify', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), () => respond(200, audit.verifyStored()))
 
+  // free text: kept outside the ledger by reference. A reader gets the text only if they could read what it belongs to;
+  // an auditor or administrator gets what the ledger needs (kind, time, hash, whether it was redacted) and whether it still matches.
+  const REDACTORS = [PLATFORM_ROLES.ADMIN, 'registrar']
+  const ownerAllows = (actor, owner) => {
+    if (owner?.type === 'person') return owner.id === actor.id
+    if (owner?.type === 'proposal') {
+      const record = proposals.snapshot().find((item) => item.id === owner.id)
+      return Boolean(record) && canReadDetail(actor, record)
+    }
+    return false
+  }
+  const ownerWorkspaces = (owner) => {
+    if (owner?.type !== 'proposal') return []
+    const record = proposals.snapshot().find((item) => item.id === owner.id)
+    return record ? protectedWorkspacesOf(record) : []
+  }
+  route('GET', '/v1/platform/free-text/:ref', anyone, ({ actor, params }) => {
+    const held = freeText.describe(params.ref)
+    if (!held) return failure(404, 'NOT_FOUND', 'No such entry.')
+    if (ownerAllows(actor, held.owner)) {
+      const { owner, ...rest } = held
+      return respond(200, { entry: { ...rest, text: freeText.read(params.ref) } })
+    }
+    // Not the owner's reader: the audit readers see the entry's standing (not its owner or text), unless it belongs to a protected workspace.
+    if (hasRole(actor, PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN) && mayView(actor, ownerWorkspaces(held.owner))) {
+      const { owner, ...rest } = held
+      return respond(200, { entry: { ...rest, integrity: freeText.verify(params.ref, held.hash).status } })
+    }
+    return failure(404, 'NOT_FOUND', 'No such entry.')
+  })
+  // Correcting or erasing what a record says. The text and its salt are deleted and the ledger gets a new entry saying who
+  // did it and under which reason code; the entry that carried the reference is not touched, so the chain still verifies.
+  route('POST', '/v1/platform/free-text/:ref/redact', requireRole(...REDACTORS), ({ actor, params, body }) => {
+    const held = freeText.describe(params.ref)
+    // Redaction destroys text and discloses none, so it does not depend on being allowed to read it.
+    if (!held) return failure(404, 'NOT_FOUND', 'No such entry.')
+    if (!REDACTION_REASONS.includes(body.reason)) return failure(400, 'REDACTION_REASON_INVALID', `Use ${REDACTION_REASONS.join(', ')} as the reason.`)
+    const tombstone = proposals.redactText(params.ref, { actor: { id: actor.id }, reason: body.reason })
+    if (held.status === 'kept') auditEvent('platform.free_text_redacted', actor, [{ type: 'free_text', id: params.ref }], { freeTextRef: params.ref, hash: held.hash, kind: held.kind, reasonCode: body.reason })
+    return respond(200, { entry: tombstone })
+  }, { writes: true, proposals: true })
+
   // retention
   route('GET', '/v1/platform/retention', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), () => respond(200, retentionReport({
-    now: now(), proposals: proposals.list(), events: events.all(), auditEntries: audit.entries(),
+    now: now(), proposals: proposals.list(), events: events.all(), auditEntries: audit.entries(), freeText: freeText.refs().map((ref) => freeText.describe(ref)),
   })), { proposals: true })
 
   // proposals
@@ -495,10 +599,31 @@ export const createPlatformApi = ({
     const found = proposalOr404(actor, params.id)
     return found.response || respond(200, { proposal: projectProposal(actor, found.record) })
   }, { proposals: true })
+  // The approver inbox: the decisions waiting on this person's role, and the ones they can see that were recently settled.
+  // It is read from the same stored proposals every session reads, so two people on the same role see the same queue.
+  const RECENT_DECIDED = new Set(['approved', 'executed', 'observed', 'rejected', 'expired', 'rolled_back'])
+  route('GET', '/v1/platform/inbox', anyone, ({ actor, query }) => {
+    const all = proposals.list()
+    const waiting = all.filter((record) => record.status === 'awaiting_approval' && canDecideProposal(actor, record) && hasRole(actor, ...taskRoles(record)))
+    const recent = all.filter((record) => RECENT_DECIDED.has(record.status) && canSeeProposal(actor, record)).slice(-intParam(query.recent, 5, 20)).reverse()
+    return respond(200, {
+      actorId: actor.id,
+      queue: waiting.map((record) => projectProposal(actor, record)),
+      recent: recent.map((record) => projectProposal(actor, record)),
+    })
+  }, { proposals: true })
   for (const action of ['approve', 'reject']) {
     route('POST', `/v1/platform/proposals/:id/${action}`, anyone, ({ actor, params, body }) => {
       const found = proposalOr404(actor, params.id)
       if (found.response) return found.response
+      // Optional so existing callers keep working; a client that names what it saw is told when that is no longer what is stored.
+      // Checked first: after someone else's decision the caller may no longer be an approver, and "it changed" is the useful answer.
+      if (body.baseRevision !== undefined) {
+        if (typeof body.baseRevision !== 'string' || body.baseRevision.length > 64) return failure(400, 'BASE_REVISION_INVALID', 'baseRevision must be the revision string the proposal was read with.')
+        if (body.baseRevision !== revisionOf(found.record)) {
+          return failure(409, 'PROPOSAL_CHANGED', 'This proposal changed after you opened it. Review the current version before deciding.', { current: projectProposal(actor, found.record) })
+        }
+      }
       const withdrawal = action === 'reject' && (isSubjectOf(actor, found.record) || requesterOf(found.record) === actor.id)
       if (!withdrawal && !canDecideProposal(actor, found.record)) return failure(403, 'NOT_AN_APPROVER', 'You are not an approver for this proposal.')
       if (action === 'approve') {
@@ -657,7 +782,7 @@ export const createPlatformApi = ({
   }
 
   const api = {
-    audit, events, consent, authorizations, assignments, policies, proposals, imports, state,
+    audit, events, consent, authorizations, assignments, policies, proposals, imports, state, freeText,
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */
     consentFor: (subjectId) => consent.scopesFor(subjectId),
 
@@ -678,12 +803,16 @@ export const createPlatformApi = ({
         if (overLimit(buckets, ip, limits.limit, limits.windowMs)) return out(failure(429, 'RATE_LIMITED', 'Too many requests.', undefined, { 'retry-after': '60' }))
         if (candidate.public) return out(await candidate.handler({ query: isPlain(query) ? query : {}, headers, ip }))
 
+        // Expiries are observable even after a native cookie/token authenticator starts returning null.
+        accessSessions.observe(headers)
         const signedIn = authenticator.authenticate(headers)
         const actor = signedIn ? resolvePerson(signedIn) : null
         if (!actor) {
           if (overLimit(failedAuth, ip, limits.failedAuthLimit, limits.windowMs)) return out(failure(429, 'RATE_LIMITED', 'Too many failed attempts.', undefined, { 'retry-after': '60' }))
           return out(failure(401, 'AUTHENTICATION_REQUIRED', 'Sign in to continue.', undefined, { 'www-authenticate': 'Bearer' }))
         }
+        const access = accessSessions.check(actor, signedIn, { touch: path !== '/v1/platform/recover' && !storage.failed() })
+        if (!access.allowed) return out(failure(401, 'AUTHENTICATION_REQUIRED', 'Sign in again to continue.', undefined, { 'www-authenticate': 'Bearer' }))
         // Per person as well as per address: one account cannot flood the ledger from many addresses.
         if (overLimit(actorBuckets, actor.id, limits.actorLimit, limits.windowMs)) return out(failure(429, 'RATE_LIMITED', 'Too many requests.', undefined, { 'retry-after': '60' }))
         if (candidate.writes && overLimit(writeBuckets, actor.id, limits.writeLimit, limits.windowMs)) return out(failure(429, 'RATE_LIMITED', 'Too many changes; slow down.', undefined, { 'retry-after': '60' }))

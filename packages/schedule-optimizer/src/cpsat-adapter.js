@@ -24,7 +24,6 @@ export const createHttpSolverTransport = ({ url, token = '', fetch: fetchImpl = 
     async solve(request) {
       const controller = new AbortController()
       const timer = setTimeout(() => controller.abort(), (Number(request.budget?.maxSeconds ?? DEFAULT_SOLVER_BUDGET.maxSeconds) + graceSeconds) * 1000)
-      timer.unref?.()
       try {
         const response = await fetchImpl(endpoint, {
           method: 'POST',

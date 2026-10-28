@@ -12,7 +12,8 @@
   "sideEffects": false,
   "scripts": {
     "test": "node --test src/*.test.js",
-    "migrate": "node scripts/migrate.mjs"
+    "migrate": "node scripts/migrate.mjs",
+    "migrate:files": "node scripts/migrate-files.mjs"
   },
   "dependencies": {
     "@highered/demo-state": "file:../demo-state",

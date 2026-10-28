@@ -12,7 +12,7 @@
     "protected": ["main"],
     "rules": [
       "One step per branch. The branch name is the claim: step/<id>-<slug>.",
-      "A step can start only when every dependsOn step is complete on main.",
+      "A step can start only when every dependsOn step is complete on its explicit canonical base (main by default). Dependent review-only PRs may use --base origin/step/<id>-<slug>; merge ancestors before retargeting to main.",
       "plan/<slug> branches may change only the plan, the PMO data and docs/. Nothing else.",
       "release/<slug> branches may change only integrity.lock.json and package versions.",
       "Never commit to main directly; every change arrives by pull request."

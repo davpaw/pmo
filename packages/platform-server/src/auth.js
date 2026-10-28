@@ -1,3 +1,4 @@
+import { credentialHash, withAuthContext } from './auth-context.js'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 
 /**
@@ -18,13 +19,13 @@ const MIN_TOKEN_LENGTH = 32
 export const DEFAULT_TOKEN_TTL_MS = 8 * 60 * 60 * 1000
 
 /** Tokens expire (8 hours by default); pass `expiresAt: null` explicitly for a token that must not. */
-export const issueToken = ({ id, roles = [], expiresAt, ttlMs = DEFAULT_TOKEN_TTL_MS, approvalLimit } = {}) => {
+export const issueToken = ({ id, roles = [], expiresAt, ttlMs = DEFAULT_TOKEN_TTL_MS, approvalLimit, issuedAt = new Date().toISOString() } = {}) => {
   if (!id || !roles.length) throw new TypeError('A token needs an actor id and at least one role.')
   const token = randomBytes(32).toString('base64url')
   const expiry = expiresAt === undefined ? new Date(Date.now() + ttlMs).toISOString() : expiresAt
   return {
     token,
-    entry: { tokenHash: hashToken(token), actor: { id, kind: 'person', roles: [...roles], ...(Number.isFinite(approvalLimit) ? { approvalLimit } : {}) }, expiresAt: expiry },
+    entry: { issuedAt, tokenHash: hashToken(token), actor: { id, kind: 'person', roles: [...roles], ...(Number.isFinite(approvalLimit) ? { approvalLimit } : {}) }, expiresAt: expiry },
   }
 }
 
@@ -44,7 +45,7 @@ export const createTokenAuthenticator = ({ entries = [], now = () => new Date().
       }
       if (!found) return null
       if (found.expiresAt && Date.parse(found.expiresAt) <= Date.parse(now())) return null
-      return { id: found.actor.id, kind: 'person', roles: [...found.actor.roles], ...(Number.isFinite(found.actor.approvalLimit) ? { approvalLimit: found.actor.approvalLimit } : {}) }
+      return withAuthContext({ id: found.actor.id, kind: 'person', roles: [...found.actor.roles], ...(Number.isFinite(found.actor.approvalLimit) ? { approvalLimit: found.actor.approvalLimit } : {}) }, { key: credentialHash('bearer', match[1]), kind: 'token', issuedAt: found.issuedAt ?? null, expiresAt: found.expiresAt ?? null })
     },
   }
 }

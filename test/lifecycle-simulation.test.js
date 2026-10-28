@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import test from 'node:test'
 
-const source = await readFile(new URL('../src/main.js', import.meta.url), 'utf8')
+// src/main.js was split into modules (step 2.3.2); read every root module.
+const srcDir = new URL('../src/', import.meta.url)
+const files = (await readdir(srcDir)).filter((f) => f.endsWith('.js') && !f.endsWith('.test.js'))
+const source = (await Promise.all(files.map((f) => readFile(new URL(f, srcDir), 'utf8')))).join('\n')
 
 test('student journey simulation turns blocking counts into accountable activation gates', () => {
   assert.match(source, /label: 'Activation blockers'/)

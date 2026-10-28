@@ -10,5 +10,13 @@
   },
   "license": "UNLICENSED",
   "sideEffects": false,
-  "scripts": {}
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/demo-state": "file:../demo-state"
+  },
+  "devDependencies": {
+    "@highered/intent-experience": "file:../intent-experience"
+  }
 }
