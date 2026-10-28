@@ -351,7 +351,10 @@
             },
             {
               "id": "2.5.6", "title": "Module window scrolls independently, and every navigation click shows its module at the top", "summary": "The root shell scrolls as one page, so the sidebar moves with the content, and clicking a module leaves the content at the old scroll position, often with the module's first panel half off the top. Make the sidebar and the module window scroll separately and send every navigation click to the top of the module window.",
-              "status": "roadmap", "kind": "build", "modules": ["root-app"],
+              "status": "complete", "kind": "build", "modules": ["root-app"],
+              "completedAt": "2026-10-27",
+              "evidence": ["src/scroll-panes.js", "src/scroll-panes.test.js", "src/app-render.js", "src/style.css"],
+              "notes": "On screens wider than 980px the shell is exactly one window tall; the sidebar and the module window are separate scroll panes and the page does not scroll. The shell replaces its markup on every render, so src/scroll-panes.js reads both scroll positions before a render and puts them back after it; only a route change starts the module window at the top. A click on the navigation entry that is already open (same route, so no hashchange) also resets the window. On narrow screens the layout is unchanged (one column, page scroll) and a route change calls scrollIntoView on the module window. The demo bar stays fixed above the panes and scrolls inside itself above 40vh. Checked in a browser at 1400 and 700 wide: after a click the module window is at 0 and the sidebar keeps its position; a theme preset re-render keeps the window position. Assumption: 'main window' is the sidebar and 'module window' is the content pane. No new configuration keys.",
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "The shell re-renders by replacing its markup, so the new scroll containers would reset on every re-render unless their positions are kept; the narrow single-column layout must still scroll as a page." },
               "value": { "score": 4, "why": "Every module click currently lands somewhere arbitrary, which makes the module-by-module demo hard to follow." },
