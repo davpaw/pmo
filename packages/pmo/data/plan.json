@@ -1266,7 +1266,7 @@
             {
               "id": "4.7.4", "title": "Align pilot roles with platform roles", "summary": "Several pilot roles stand for a platform role of the same or a different name, and decisions made in the platform API are not in the pilot inbox. Decide the mapping once, in one place. Closes 9 recorded module gaps.",
               "status": "roadmap", "kind": "build", "modules": ["pilot-kernel", "platform-server"],
-              "scope": { "crossModuleReason": "The pilot role names live in pilot-kernel and the platform roles in platform-server; the mapping must change on both sides together." },
+              "scope": { "crossModuleReason": "The pilot role names live in pilot-kernel and the platform roles in platform-server; the mapping must change on both sides together.", "contracts": ["src/contracts/module-designs.js"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "A wrong mapping shows a person decisions they may not make, or hides ones they must." },
               "value": { "score": 3, "why": "Removes nine one-off role explanations and the \"decided in the API, not the inbox\" gap." },
@@ -1318,7 +1318,7 @@
             {
               "id": "4.7.8", "title": "Transcript export and verification API", "summary": "Transcript export and the verification API are not designed. Closes 2 recorded module gaps. Needed for GA rather than the beta.",
               "status": "roadmap", "kind": "build", "modules": ["student-records", "student-academics"],
-              "scope": { "crossModuleReason": "Export is a records function; the academics card links to it." },
+              "scope": { "crossModuleReason": "Export is a records function; the academics card links to it.", "contracts": ["src/contracts/module-designs.js"] },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "A transcript leaves the institution; export needs consent, signing and an audit event." },
               "value": { "score": 1, "why": "Needed to send an official transcript to a receiving institution or employer. Frozen until after the GA beta." },
