@@ -340,7 +340,10 @@
             },
             {
               "id": "2.5.5", "title": "One Staff persona in the session scenario list, without student content", "summary": "The session scenario drop-down has no plain staff member: 'staff' appears only on the work-study learner, and the staff role is allowed into every student module. Add a single Staff option whose only role is staff, and take the staff role out of the student modules so staff sees institution work only. Job titles such as coordinator are not roles; they will map to roles later, so no per-module personas are added.",
-              "status": "roadmap", "kind": "build", "modules": ["root-app"],
+              "status": "complete", "kind": "build", "modules": ["root-app"],
+              "completedAt": "2026-10-27",
+              "evidence": ["src/portal-data-core.js", "src/portal-data-platform.js", "src/staff-persona.test.js"],
+              "notes": "Added one sample user, Staff (Morgan Ellis, roles ['staff'] only), between the work-study learner and the educator so the existing index-based defaults are unchanged. The staff role was removed from the Student section and all eleven student modules in the navigation tree, so a staff-only user sees only the institution section; the work-study learner keeps student modules through student-part, and educators are unchanged. Assumptions: name Morgan Ellis; parking, student ID, dorms, cafeteria and support are treated as student modules, so staff does not see them either. Job titles such as coordinator are not added; they map to roles in a later step. No new configuration keys, and the role-policy profile for staff already existed.",
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "Removing 'staff' from the student modules changes what the existing staff-and-student personas see unless they also hold a student role, and other screens may assume a staff user can open student pages." },
               "value": { "score": 3, "why": "A demo can show the staff point of view alone, and the rule that staff do not see student material is enforced rather than implied." },
