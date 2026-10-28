@@ -166,3 +166,10 @@ test('fresh machine facts cannot bypass unmerged canonical prerequisites', () =>
   assert.equal(b.canStart.state, 'blocked')
   assert.match(b.canStart.reasons.join(' '), /Canonical prerequisites/)
 })
+
+
+test('required credentials fail preflight when their references are missing', () => {
+  const checks = preflightChecks({ step: { status: 'roadmap', env: { required: ['TEST_CREDENTIAL'] } }, ready: { blockers: [], unknown: [] }, project, facts: { env: { node: '24.0.0', nodeModules: true, missingKeys: ['TEST_CREDENTIAL'], portsInUse: [] } } })
+  assert.equal(checks.find((check) => check.id === 'required-keys').ok, false)
+  assert.equal(checks.find((check) => check.id === 'required-keys').severity, 'block')
+})
