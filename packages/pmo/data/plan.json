@@ -1845,6 +1845,18 @@
               "tags": ["pmo", "ui"],
               "acceptance": ["The Decisions tab shows an Answers needed section listing each open step's blocking questions with why, default and a link to the step", "A step with no blocking question, and a completed step, is not listed", "The section shows a clear empty state when nothing is waiting", "views.test.js covers listing, exclusion and the empty state"],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.23", "title": "Port cleanup agent with a port prompt and ALL listener mode", "summary": "Create a user-invocable repository agent that asks for a TCP port or ALL, identifies listening processes, terminates verified listeners gracefully, and checks that the requested ports are free.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "extra": [".github/agents/port-cleanup.agent.md"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "medium", "notes": "ALL can stop unrelated local services, so selection must be explicit, listener PIDs must be rechecked, and termination must be graceful." },
+              "value": { "score": 3, "why": "Makes the verified port-5199 cleanup workflow reusable without broad process-name kills." },
+              "tags": ["beta", "developer-tooling"],
+              "tasks": ["Follow the existing .github/agents format", "Prompt for a TCP port or ALL only when the selection is missing", "Define listener discovery, exact PID termination and verification for both modes"],
+              "acceptance": ["The agent is user-invocable and offers a port-number or ALL prompt", "A port selection is validated as an integer from 1 through 65535", "ALL explicitly covers processes listening on any TCP port, with IPv4 and IPv6 listeners deduplicated by PID", "The agent rechecks listener identity, uses SIGTERM, verifies the result, and reports permission failures or remaining listeners", "The agent never substitutes a process-name-wide kill or automatic SIGKILL, and creation does not terminate any processes"],
+              "onboarding": "none"
             }
           ]
         },
