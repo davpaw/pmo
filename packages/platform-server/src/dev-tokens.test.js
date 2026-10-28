@@ -46,7 +46,7 @@ test('a server that listens beyond this machine is not local, even without the p
   }
 })
 
-const entry = issueToken({ id: 'someone', roles: ['institution-admin'], expiresAt: null })
+const entry = issueToken({ id: 'someone', roles: ['institution-admin'], expiresAt: null, issuedAt: '2026-10-18T12:00:00.000Z' })
 const attempt = async (devPolicy) => {
   const h = createHarness({ apiOptions: { authenticator: devTokenAuthenticator({ policy: devPolicy, entries: [entry.entry] }) } })
   return (await h.call(entry.token, 'GET', '/v1/platform/work-units')).status

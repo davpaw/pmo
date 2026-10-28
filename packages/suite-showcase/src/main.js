@@ -1,3 +1,4 @@
+import { createShowcaseWorkspaceVisitObserver } from './workspace-visits.js'
 import '@highered/shared-personalization/tokens.css'
 import './style.css'
 import { applyGlobalTheme, GLOBAL_THEME_STORAGE_KEY } from '@highered/shared-personalization'
@@ -7,6 +8,7 @@ import { buildRoleApplicationView, buildRoleAutoDemo, ROLE_APPLICATIONS } from '
 import { loadServiceCards, servicePackagesForRole } from './service-packages.js'
 
 const app = document.querySelector('#app')
+const observeWorkspaces = createShowcaseWorkspaceVisitObserver()
 
 const escapeHtml = (value) => String(value ?? '')
   .replace(/&/g, '&amp;')
@@ -100,6 +102,7 @@ const render = () => {
       <div class="showcase-toast" role="status" aria-live="polite"></div>
     </main>`
   bind()
+  observeWorkspaces(role.id, serviceCards.get(role.id))
   hydrateServicePackages(role.id)
 }
 

@@ -56,6 +56,32 @@ test('every innerHTML assignment uses one of the two sanctioned strategies', () 
   assert.deepEqual(offenders, [], offenders.join('\n'))
 })
 
+test('the root app assigns innerHTML only from the auto-escaping template', () => {
+  // The root surface (src/*.js) lives outside packages/, so WEB_SURFACES cannot
+  // list it. The opening-portal shell is html``; the sub-renderers it embeds
+  // return strings that escape their own values and enter the shell via raw().
+  const dir = join(REPO, 'src')
+  const offenders = []
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.js') && !f.endsWith('.test.js'))) {
+    const src = stripComments(readFileSync(join(dir, file), 'utf8'))
+    for (const match of src.matchAll(/\.(?:innerHTML|outerHTML)\s*\+?=\s*([^\n]*)/g)) {
+      const rhs = match[1].trim()
+      if (rhs.startsWith('toHtml(') || rhs.startsWith("''") || rhs.startsWith('""')) continue
+      offenders.push(`src/${file}: ${match[0].trim().slice(0, 60)} — use toHtml(html\`…\`)`)
+    }
+    if (/insertAdjacentHTML|document\.write\(/.test(src)) {
+      offenders.push(`src/${file}: raw HTML sink other than innerHTML`)
+    }
+  }
+  assert.deepEqual(offenders, [], offenders.join('\n'))
+
+  // The shell render lives in app-render.js since the main.js split (2.3.2).
+  const main = readFileSync(join(dir, 'app-render.js'), 'utf8')
+  assert.match(main, /import \{[^}]*\bhtml\b[^}]*\btoHtml\b[^}]*\} from '@highered\/shared-ui'/,
+    'src/app-render.js should import html and toHtml from @highered/shared-ui')
+  assert.match(main, /app\.innerHTML = toHtml\(html`/, 'the portal shell render must be an html`` template')
+})
+
 test('student-portal escapes every user-writable field it puts into markup', () => {
   // student-portal renders with per-value escapeHtml rather than html``. That is
   // sound only while it stays exhaustive, so enumerate the fields a user (or a
@@ -183,7 +209,8 @@ test('the opening portal escapes every untrusted field it puts into markup', () 
   // per-value escaping. Seven fields were proven to execute injected markup
   // from stored state before this was fixed; this keeps the escaping
   // exhaustive as the file grows.
-  const src = readFileSync(join(REPO, 'src', 'main.js'), 'utf8')
+  const rootDir = join(REPO, 'src')
+  const rootFiles = readdirSync(rootDir).filter((f) => f.endsWith('.js') && !f.endsWith('.test.js'))
 
   // Receivers whose values originate in user input and are persisted to
   // localStorage. Config objects loaded from portal-data.js are trusted.
@@ -208,14 +235,17 @@ test('the opening portal escapes every untrusted field it puts into markup', () 
   )
 
   const offenders = []
-  for (const match of src.matchAll(pattern)) {
-    if (/escapeHtml\(/.test(match[0])) continue
-    // `${state.field === x ? 'a' : 'b'}` outputs a literal, not the field, so
-    // the value never reaches markup and needs no escaping.
-    const tail = match[3] || ''
-    if (/^\s*(===|!==|==|!=)/.test(tail)) continue
-    const line = src.slice(0, match.index).split('\n').length
-    offenders.push(`src/main.js:${line}  ${match[0].replace(/\s+/g, ' ').slice(0, 90)}`)
+  for (const file of rootFiles) {
+    const src = readFileSync(join(rootDir, file), 'utf8')
+    for (const match of src.matchAll(pattern)) {
+      if (/escapeHtml\(/.test(match[0])) continue
+      // `${state.field === x ? 'a' : 'b'}` outputs a literal, not the field, so
+      // the value never reaches markup and needs no escaping.
+      const tail = match[3] || ''
+      if (/^\s*(===|!==|==|!=)/.test(tail)) continue
+      const line = src.slice(0, match.index).split('\n').length
+      offenders.push(`src/${file}:${line}  ${match[0].replace(/\s+/g, ' ').slice(0, 90)}`)
+    }
   }
   assert.deepEqual(offenders, [],
     'unescaped untrusted field in the opening portal:\n' + offenders.join('\n'))

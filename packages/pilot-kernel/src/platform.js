@@ -1,6 +1,7 @@
 import { BASE_ERRORS } from './errors.js'
 import { appendEntry, seedLedger, tamperLedger, verifyLedger } from './ledger.js'
 import { definePart } from './part.js'
+import { SESSION_STATUSES, READ_STATUS, classifyRead } from './reads.js'
 
 /**
  * Platform part: the audit ledger and its degraded mode. Every host includes
@@ -8,6 +9,8 @@ import { definePart } from './part.js'
  *   ledger.verify         run the integrity check
  *   platform.inject-fault break the ledger to rehearse an outage
  *   platform.recover      restore the ledger from backup
+ * It also records what each read from the platform returned (see reads.js) and
+ * whether the person's session ended or a step-up is needed.
  */
 export const platformPart = definePart({
   id: 'platform',
@@ -17,8 +20,49 @@ export const platformPart = definePart({
     ledgerBackup: null,
     platform: { mode: 'normal', brokenAt: null, recoveredAt: null },
     verification: null,
+    reads: {},
+    session: null,
   }),
   actions: (ctx) => ({
+    /** A screen has asked the platform for a read unit and is waiting. */
+    requestRead(unitId) {
+      if (!ctx.isReadUnit(unitId)) return { ok: false, code: 'UNKNOWN_READ' }
+      ctx.set({ reads: { ...ctx.get().reads, [unitId]: { status: READ_STATUS.LOADING, at: ctx.nowIso() } } })
+      return { ok: true }
+    },
+
+    /**
+     * Records what the platform answered, `{ status, body }`. The route and
+     * drawer are left as they are, so an ended session or a step-up never moves
+     * the person off the screen they were on.
+     */
+    receiveRead(unitId, response) {
+      if (!ctx.isReadUnit(unitId)) return { ok: false, code: 'UNKNOWN_READ' }
+      const state = ctx.get()
+      const read = { ...classifyRead(response), at: ctx.nowIso() }
+      const patch = { reads: { ...state.reads, [unitId]: read } }
+      const kind = SESSION_STATUSES[read.status]
+      // An ended session outranks a step-up: signing in again comes first.
+      if (kind && state.session?.kind !== 'expired') patch.session = { kind, place: { role: state.role, route: state.route }, at: read.at }
+      ctx.set(patch)
+      return { ok: true, status: read.status }
+    },
+
+    /**
+     * The person has signed in again or confirmed. The reads the interruption
+     * stopped go back to loading, and their ids are returned so the caller can
+     * ask again.
+     */
+    resumeSession() {
+      const state = ctx.get()
+      if (!state.session) return { ok: false, code: 'NOT_READY' }
+      const stopped = Object.keys(state.reads).filter((id) => SESSION_STATUSES[state.reads[id].status])
+      const reads = { ...state.reads }
+      for (const id of stopped) reads[id] = { status: READ_STATUS.LOADING, at: ctx.nowIso() }
+      ctx.set({ reads, session: null })
+      return { ok: true, retry: stopped }
+    },
+
     verifyLedger() {
       if (!ctx.can('ledger.verify')) return ctx.denied()
       const state = ctx.get()

@@ -1,5 +1,8 @@
-import { defineModule, roleOf, routeAssistant } from '@highered/pilot-kernel'
+import { defineModule, readGate, roleOf, routeAssistant } from '@highered/pilot-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/pilot-requests'
+
+/** The platform read the advisor's screen shows. */
+export const ADVISOR_READS = Object.freeze({ queue: 'platform.proposals' })
 
 /**
  * Advisor module: the decisions waiting on the advisor. Opening a request is
@@ -10,7 +13,15 @@ export const advisorModule = defineModule({
   requires: [requestsPart],
   role: roleOf('advisor', 'inbox'),
   routes: [decisionInboxRoute],
-  views: { inbox: renderDecisionInbox },
+  views: { inbox: readGate(ADVISOR_READS.queue, renderDecisionInbox) },
+  reads: {
+    [ADVISOR_READS.queue]: {
+      label: 'the decision inbox',
+      notLoaded: 'The requests waiting on you have not been read, so an empty inbox here would mean nothing. It does not mean no student is waiting on a decision.',
+      noResult: 'Nothing is waiting on you. Every request assigned to you has been decided.',
+      partial: 'Some requests assigned to you could not be read. Check again before you treat the inbox as complete.',
+    },
+  },
   grants: [],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What needs my decision?”',

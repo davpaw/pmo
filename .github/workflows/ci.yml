@@ -1,0 +1,67 @@
+name: quality
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    name: tests (${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.13.0', '24.x']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - name: Set the catalog fixture path
+        run: echo "PITT_CATALOG_SOURCE=$RUNNER_TEMP/pitt-catalog.json" >> "$GITHUB_ENV"
+      - run: gzip -dc packages/pmo/test-data/pitt-catalog-model.json.gz > "$PITT_CATALOG_SOURCE"
+      - run: npm ci
+      - name: Verify Chrome is available for browser smoke tests
+        run: command -v google-chrome
+      - name: Root and package tests, including browser smoke tests
+        run: npm test
+      - name: Build every surface
+        run: npm run build && npm run build:all
+      - name: Repository validators
+        run: |
+          npm run pmo:validate
+          npm run validate:agent-registry
+          npm run validate:gw-mcp-work-units
+          npm run validate:workspace-studios
+          npm run validate:module-designs
+          npm run validate:module-attachment
+  pmo-minimum:
+    name: PMO minimum (20.19.0)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.19.0'
+          cache: npm
+      - run: npm ci
+      - run: npm --workspace @highered/pmo test
+  quality:
+    name: quality
+    if: always()
+    needs: [test, pmo-minimum]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every Node matrix job to pass
+        env:
+          RESULT: ${{ needs.test.result }}
+          PMO_RESULT: ${{ needs.pmo-minimum.result }}
+        run: test "$RESULT" = success && test "$PMO_RESULT" = success

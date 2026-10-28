@@ -1,3 +1,4 @@
+import { sessionLimitsFromEnvironment } from './access-sessions.js'
 import fs from 'node:fs'
 import path from 'node:path'
 import { randomBytes } from 'node:crypto'
@@ -86,6 +87,7 @@ export const signInFromEnvironment = async ({
       ...(google ? { roleMap: { ...GOOGLE_ROLE_MAP }, roleMapStyle: 'email-or-domain' } : { roleMap: { ...STUB_ROLE_MAP } }),
     })
     const signIn = createSignIn({
+      sessionTtlSeconds: sessionLimitsFromEnvironment(env).maxSeconds,
       issuer: stubIssuer,
       clientId,
       clientSecret: get('CLIENT_SECRET'),
@@ -134,6 +136,7 @@ export const signInFromEnvironment = async ({
 
   const endpoints = await discoverEndpoints({ issuer, fetchImpl })
   const signIn = createSignIn({
+    sessionTtlSeconds: sessionLimitsFromEnvironment(env).maxSeconds,
     issuer,
     clientId,
     clientSecret: get('CLIENT_SECRET'),

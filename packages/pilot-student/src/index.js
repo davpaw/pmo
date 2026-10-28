@@ -1,5 +1,5 @@
 import { html } from '@highered/shared-ui'
-import { defineModule, roleOf } from '@highered/pilot-kernel'
+import { defineModule, readGate, roleOf } from '@highered/pilot-kernel'
 import { consentChip, fieldChips, minimizationFor, requestsPart, scopeLabel } from '@highered/pilot-requests'
 import { scheduleGroupFor } from './data.js'
 import { nextMoveFor, studentAssistant } from './logic.js'
@@ -55,12 +55,51 @@ const drawers = {
  * privacy. It asks the requests domain to route anything that needs approval,
  * and never imports another role.
  */
+/** The platform reads the student screens show. A unit is worded for the person it is about: you, your. */
+export const STUDENT_READS = Object.freeze({
+  progress: 'highered.academics.degree-progress',
+  balance: 'highered.finances.account-balance',
+  aid: 'highered.student-aid.aid-summary',
+  requests: 'platform.proposals',
+})
+
+const STUDENT_READ_UNITS = Object.freeze({
+  [STUDENT_READS.progress]: {
+    label: 'your degree progress',
+    notLoaded: 'The college has not published the academic records this is worked out from, so your progress has not been checked. It is not a sign that you have completed nothing.',
+    noResult: 'No academic record is on file for you. Your sign-in may not be matched to your student record yet.',
+    partial: 'Some of the records behind your progress are not loaded, so credits may be missing. Do not read a short total as your final standing.',
+  },
+  [STUDENT_READS.balance]: {
+    label: 'your account balance',
+    notLoaded: 'The college has not published billing data, so your balance has not been read. It is not a zero balance.',
+    noResult: 'No bill is on file for you. This is not the same as owing nothing until the college confirms it.',
+  },
+  [STUDENT_READS.aid]: {
+    label: 'your aid summary',
+    notLoaded: 'The college has not published aid data, so your aid has not been read. It is not a sign that you have no aid.',
+    noResult: 'No aid record is on file for you.',
+  },
+  [STUDENT_READS.requests]: {
+    label: 'your requests',
+    noResult: 'You have no requests. Anything that needs a person to approve will appear here.',
+  },
+})
+
 export const studentModule = defineModule({
   id: 'student',
   requires: [requestsPart],
   role: roleOf('student', 'home'),
   routes: STUDENT_ROUTES,
-  views: { home: renderHome, schedule: renderSchedule, requests: renderRequests, progress: renderProgress, money: renderMoney, trust: renderTrust },
+  views: {
+    home: renderHome,
+    schedule: renderSchedule,
+    requests: readGate(STUDENT_READS.requests, renderRequests),
+    progress: readGate(STUDENT_READS.progress, renderProgress),
+    money: readGate([STUDENT_READS.balance, STUDENT_READS.aid], renderMoney),
+    trust: renderTrust,
+  },
+  reads: STUDENT_READ_UNITS,
   grants: [],
   assistant: studentAssistant,
   answerExtras,

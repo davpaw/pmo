@@ -74,18 +74,40 @@ for (const surface of SURFACES) {
     // render completed without throwing
     assert.deepEqual(found.pageErrors, [],
       `${surface.name} raised uncaught errors: ${found.pageErrors.join(' | ')}`)
+    assert.deepEqual(found.consoleErrors, [],
+      `${label} logged console errors: ${found.consoleErrors.join(' | ')}`)
    })
   }
 }
 
-test('smoke: student-portal fits a phone viewport', { skip, timeout: 120000 }, async () => {
-  const surface = SURFACES.find((s) => s.name === 'student-portal')
-  const found = await probeSurface(surface, { width: 390 })
-  assert.equal(found.overflowing, 0,
-    `${found.overflowing} element(s) exceed a 390px viewport: ${(found.overflowingWhere || []).join('; ')}`)
-  assert.ok(found.scrollWidth <= found.viewport + 1,
-    `document scrolls horizontally: ${found.scrollWidth} > ${found.viewport}`)
-})
+// Known phone-width overflow, recorded when this check was extended to every
+// surface (step 2.3.3). Both packages are outside that step's scope, so the
+// defects are pinned instead of fixed: the count may fall but never rise, and
+// the entry must be deleted once the surface fits.
+const PHONE_OVERFLOW_BASELINE = {
+  'campus-life': 5,
+  'file-ingestion-manager': 216,
+}
+
+for (const surface of SURFACES) {
+  test(`smoke: ${surface.name} fits a phone viewport`, { skip, timeout: 120000, concurrency: 1 }, async () => {
+    const found = await probeSurface(surface, { width: 390 })
+    assert.ok(!found.probeError, `probe error: ${found.probeError}`)
+
+    const allowed = PHONE_OVERFLOW_BASELINE[surface.name] ?? 0
+    assert.ok(found.overflowing <= allowed,
+      `${found.overflowing} element(s) exceed a 390px viewport (allowed ${allowed}): ${(found.overflowingWhere || []).join('; ')}`)
+    if (allowed > 0 && found.overflowing === 0) {
+      assert.fail(`${surface.name} now fits a phone viewport — remove it from PHONE_OVERFLOW_BASELINE`)
+    }
+    if (allowed === 0) {
+      assert.ok(found.scrollWidth <= found.viewport + 1,
+        `document scrolls horizontally: ${found.scrollWidth} > ${found.viewport}`)
+    }
+    assert.deepEqual(found.xssHits, [],
+      `${surface.name} executed injected markup at phone width: ${found.xssHits.join(', ')}`)
+  })
+}
 
 
 test('smoke: every route the opening portal advertises renders', { skip, timeout: 240000 }, async () => {
