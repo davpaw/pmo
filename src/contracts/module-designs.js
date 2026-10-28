@@ -567,7 +567,7 @@ const academics = freezeDeep({
     emits: ['academics.plan_proposed', 'academics.plan_decided', 'academics.appointment_requested', 'academics.student_off_track'],
     consumes: ['registration.section_added', 'catalog.release_published', 'records.grade_posted'],
   },
-  service: { packageName: '@highered/student-academics', methods: ['student', 'advisor', 'degreeProgress', 'courseFit', 'offTrackCount'] },
+  service: { packageName: '@highered/student-academics', methods: ['student', 'advisor', 'degreeProgress', 'courseFit', 'offTrackCount', 'transcriptLink'] },
   agent: { id: 'advising-agent', runtime: 'defined' },
   acceptance: [
     { persona: 'student', task: 'Ask what is left to graduate and see the credits and the projected term', via: 'intent' },
@@ -579,7 +579,6 @@ const academics = freezeDeep({
     planned('4.7.7', 'Prerequisites are not modeled; a course-fit answer says so rather than guessing.'),
     planned('4.7.7', 'The projection uses one flat rule (120 credits, 15 a term); majors with different loads are not modeled.'),
     planned('4.7.7', 'Transfer credit, waivers and a change of major are not in the projection.'),
-    planned('4.7.8', 'Transcript export is not designed.'),
     planned('4.7.5', 'Appointments and learning support are self-service on the card and have no pilot screen.'),
     planned('4.7.1', 'The agent has no new read tools for degree progress.'),
   ],
@@ -823,13 +822,15 @@ const records = freezeDeep({
       'A release names the recipient, what is released and when it ends; revoking it takes effect at once.',
       'The registrar reads another student’s record only with a stated reason, and the read is recorded.',
       'Backlog and release summaries are counts, never names.',
+      'An official transcript is exported only from a student’s own request with a confirmed identity check, is signed by a key the platform holds, and leaves an audit record that names the recipient and purpose but carries no grades.',
+      'Verifying an exported document answers valid or not with reasons and never returns the transcript.',
     ],
   },
   events: {
     emits: ['records.correction_proposed', 'records.correction_decided', 'records.transcript_sent', 'records.release_changed'],
     consumes: ['registration.section_dropped', 'academics.plan_decided'],
   },
-  service: { packageName: '@highered/student-records', methods: ['transcript', 'requestsFor', 'releasesFor', 'requestBacklog', 'releaseSummary'] },
+  service: { packageName: '@highered/student-records', methods: ['transcript', 'requestsFor', 'releasesFor', 'requestBacklog', 'releaseSummary', 'requestRecord'] },
   agent: { id: 'registrar-agent', runtime: 'defined' },
   acceptance: [
     { persona: 'student', task: 'Ask for the unofficial transcript and see the grades on it', via: 'intent' },
@@ -839,10 +840,9 @@ const records = freezeDeep({
   ],
   gaps: [
     outOfScope('Attendance has no data, so the attendance unit answers that nothing is recorded.', 'Step 7.2.1 explicitly excludes attendance from the beta import entities; records answers not loaded until a later scope decision.', 'Registrar'),
-    planned('4.7.3', 'Record requests and disclosures are self-service on the card; the platform has no handler that records them.'),
+    planned('4.7.3', 'Record requests and disclosures are self-service on the card, and the signed transcript export and its verification check are built, but the platform has no handler that records requests, holds the signing key or mounts the verification check.'),
     planned('4.7.5', 'Record correction is on the card but not in a pilot.'),
     planned('4.7.9', 'Certificate records are not on the proposal state machine.'),
-    planned('4.7.8', 'Transcript export and the verification API are not designed.'),
     planned('4.7.1', 'The agent has no new read tools for records.'),
   ],
 })
