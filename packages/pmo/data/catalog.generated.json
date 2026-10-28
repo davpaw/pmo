@@ -176,12 +176,7 @@
           "The service evaluates GPA and pace from transcripts; the maximum timeframe and degree-audit counters are in the SAP engine but not wired to it.",
           "Renewal uses the same thresholds for every award; scholarship-specific renewal terms are not modeled.",
           "The impact gate is applied in the pilot; the platform policy engine names one approver and cannot express it.",
-<<<<<<< HEAD
-          "Exception review is on the card but not in the pilot; the aid-reviewer role in pilot-money has no screen for it.",
-          "The agent has no new read tools for eligibility."
-=======
-          "The pilot role aid-reviewer stands for the platform role financial_aid_reviewer; exception review is on the card but not in the pilot."
->>>>>>> origin/main
+          "Exception review is on the card but not in the pilot; the aid-reviewer role in pilot-money has no screen for it."
         ]
       },
       "pilot": {
@@ -3057,14 +3052,8 @@
           "Card production (printing, pickup, activation) is not designed.",
           "Credentials carry no timestamps, so photo and sync wait times cannot be measured.",
           "The issue rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express it.",
-<<<<<<< HEAD
           "Replacement and access-fix decisions are in the platform API, not in the pilot inbox.",
-          "Lost-card suspension is self-service with no handler that records it.",
-          "The agent has no new read tools for credentials."
-=======
-          "The pilot role id-office stands for the platform role of the same name; replacement and access-fix decisions are in the platform API, not in the pilot inbox.",
           "Lost-card suspension is self-service with no handler that records it."
->>>>>>> origin/main
         ]
       },
       "pilot": {
@@ -3316,14 +3305,8 @@
           "Routing a request to the module that owns it is not designed; the service lists cases but does not hand them on.",
           "The platform holds a support-referral consent scope but no per-case consent record; the caseload counts cases that need a consent check.",
           "The wait rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express a threshold.",
-<<<<<<< HEAD
           "Referral decisions are in the platform API, not in the pilot inbox.",
-          "Service requests, appointments and case messages are self-service with no handler that records them.",
-          "The agent has no new read tools for cases."
-=======
-          "The pilot role support-coach stands for the platform role of the same name; referral decisions are in the platform API, not in the pilot inbox.",
           "Service requests, appointments and case messages are self-service with no handler that records them."
->>>>>>> origin/main
         ]
       },
       "pilot": {
