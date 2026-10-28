@@ -3,6 +3,7 @@ import { AgentRuntimeError } from '../errors.js'
 import { defineAgent, readTool, stepTool } from '../runtime.js'
 import { policyCitation, recordCitation } from './evidence.js'
 
+const PROSPECT_PROFILE = 'highered.recruiting.prospect-profile'
 const COHORT = 'highered.recruiting.cohort'
 const CAMPAIGN = 'highered.recruiting.campaign'
 
@@ -16,6 +17,14 @@ const CAMPAIGN = 'highered.recruiting.campaign'
 export const recruitingAgent = defineAgent({
   id: 'recruiting-agent',
   tools: [
+    readTool(PROSPECT_PROFILE, ({ prospectId }, ctx) => {
+      const service = ctx.services.frontDoor.recruiting
+      const prospect = service.tables?.prospects?.find((item) => item.id === prospectId) || null
+      return {
+        data: prospect ? { id: prospect.id, territory: prospect.territory, source: prospect.source, intendedMajor: prospect.intendedMajor, stage: prospect.stage, duplicateOf: prospect.duplicateOf, consent: { ...prospect.consent } } : { found: false },
+        citations: [recordCitation(`prospect:${prospectId ?? 'unknown'}`, 'Prospect profile (recruiting records)')],
+      }
+    }),
     readTool(COHORT, ({ kind, channel }, ctx) => {
       const audience = ctx.services.frontDoor.recruiting.audienceForKind(kind, channel)
       if (!audience.ok) throw new AgentRuntimeError(audience.code, audience.message)

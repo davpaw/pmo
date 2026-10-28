@@ -1,4 +1,4 @@
-export { ROLE_DIRECTORY, roleOf, roleLabel, personOf } from './roles.js'
+export { PILOT_PLATFORM_ROLES, ROLE_DIRECTORY, personOf, pilotRolesOf, platformRolesOf, roleLabel, roleOf } from './roles.js'
 export { BASE_ERRORS } from './errors.js'
 export { THEME_IDS, THEME_OPTIONS } from './themes.js'
 export {

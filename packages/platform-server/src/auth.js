@@ -1,5 +1,6 @@
 import { credentialHash, withAuthContext } from './auth-context.js'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { platformRolesOf } from '../../../src/contracts/pilot-roles.js'
 
 /**
  * Who is calling, and what that role may touch.
@@ -121,3 +122,9 @@ export const READ_ONLY_ROLES = Object.freeze([PLATFORM_ROLES.PROXY])
 export const scopesForRoles = (roles = []) => [...new Set(roles.flatMap((role) => everything(WORKSPACE_ACCESS_BY_ROLE[role] || [], READ_ONLY_ROLES.includes(role) ? ['read'] : undefined)))]
 
 export const hasRole = (actor, ...roles) => roles.some((role) => (actor?.roles || []).includes(role))
+
+/** Every role the platform knows: those that reach workspaces and the platform's own administration roles. */
+export const KNOWN_PLATFORM_ROLES = Object.freeze([...new Set([...Object.keys(WORKSPACE_ACCESS_BY_ROLE), ...Object.values(PLATFORM_ROLES)])])
+
+/** The roles an actor carries when it acts as a pilot role, from the one pilot-to-platform map; none for a pilot role with no counterpart. */
+export const rolesForPilotRole = (pilotRole) => platformRolesOf(pilotRole)
