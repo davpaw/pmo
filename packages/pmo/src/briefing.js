@@ -89,6 +89,7 @@ export const preflightChecks = ({ step, ready, project, facts, claims = [], port
       : `waiting on ${[...ready.blockers.map((b) => `${b.id} (${b.status})`), ...ready.unknown.map((u) => `${u} (unknown)`)].join(', ')}`,
   )
   if (facts?.git) {
+    if (facts.git.canonical) push('canonical-plan', facts.git.canonical.ok, 'block', facts.git.canonical.detail)
     push('not-claimed', claims.length === 0, 'block', claims.length === 0 ? 'no branch exists for this step' : `already claimed by branch ${claims.join(', ')}`)
     push('tree-clean', facts.git.clean || facts.git.resuming, 'block', facts.git.resuming ? 'resuming the owner branch; existing work is retained' : facts.git.clean ? 'working tree is clean' : 'working tree has uncommitted changes; commit or stash first')
     if (facts.git.behind !== undefined) {
@@ -99,6 +100,9 @@ export const preflightChecks = ({ step, ready, project, facts, claims = [], port
     const nodeOk = semverAtLeast(facts.env.node, project.node.min)
     push('node', nodeOk, 'block', nodeOk ? `node ${facts.env.node}` : `node ${facts.env.node} is older than ${project.node.min}`)
     push('dependencies', facts.env.nodeModules, 'block', facts.env.nodeModules ? 'node_modules present' : `run ${project.install}`)
+    const required = step.env?.required ?? []
+    const missing = required.filter((key) => facts.env.missingKeys?.includes(key))
+    if (required.length) push('required-keys', missing.length === 0, 'block', missing.length ? `required keys are not configured: ${missing.join(', ')}` : 'required keys are configured; values are not exposed')
     const busy = ports.filter((p) => facts.env.portsInUse?.includes(p))
     push('ports', busy.length === 0, 'warn', busy.length === 0 ? 'dev ports are free' : `ports already in use: ${busy.join(', ')}`)
   }

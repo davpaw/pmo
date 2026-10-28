@@ -1,3 +1,5 @@
+import { indexPlan, readiness } from './plan.js'
+import { isOpen } from './schema.js'
 /** Worktree identity is compared with the exact bundled plan, never its editorial date. */
 export const planRevision = (plan) => {
   let hash = 2166136261
@@ -13,4 +15,13 @@ export const snapshotState = (snapshot, plan, now = Date.now(), catalog) => {
   return { state: 'current', detail: `Worktree snapshot ${snapshot.generatedAt}; branch ${snapshot.branch} at ${snapshot.head}. Service health is not checked.` }
 }
 export const validMachineFacts = (facts) => Boolean(facts && typeof facts.git?.clean === 'boolean' && Array.isArray(facts.git.claims) && facts.git.claims.every((claim) => typeof claim === 'string') && typeof facts.env?.node === 'string' && typeof facts.env.nodeModules === 'boolean' && Array.isArray(facts.env.missingKeys) && Array.isArray(facts.env.portsInUse))
-export const factsForStep = (ctx, id) => snapshotState(ctx.live, ctx.plan, Date.now(), ctx.catalog).state === 'current' && ctx.live?.stepId === id && validMachineFacts(ctx.live.facts) ? ctx.live.facts : undefined
+export const canonicalStartCheck = (plan, id) => {
+  if (!plan) return { ok: false, detail: 'Canonical plan unavailable; run start to refresh the base.' }
+  const index = indexPlan(plan)
+  const step = index.steps.get(id)?.step
+  if (!step) return { ok: false, detail: `Step ${id} is absent from the canonical plan.` }
+  if (!isOpen(step)) return { ok: false, detail: `Step ${id} is already ${step.status} on the canonical base.` }
+  const ready = readiness(index, id)
+  return { ok: ready.ready, detail: ready.ready ? 'Prerequisites are complete on the canonical base; start refreshes remote refs.' : `Canonical prerequisites are incomplete: ${[...ready.blockers.map((item) => item.id), ...ready.unknown].join(', ')}` }
+}
+export const factsForStep = (ctx, id) => snapshotState(ctx.live, ctx.plan, Date.now(), ctx.catalog).state === 'current' && ctx.live?.stepId === id && validMachineFacts(ctx.live.facts) && typeof ctx.live.facts.git.canonical?.ok === 'boolean' ? ctx.live.facts : undefined
