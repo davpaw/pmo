@@ -224,3 +224,14 @@ test('completed step branches are historical rather than active claims', async (
   s.sh('branch', 'step/1.1.1-historical')
   assert.deepEqual(claimsFor(s.root, 'origin', '1.1.1'), [])
 })
+
+
+test('a pre-existing computed import cannot hide another computed import in a changed source', async (t) => {
+  const s = sandbox(); t.after(s.cleanup)
+  s.write('packages/alpha/src/a.js', 'export const load = (path) => import(path)\n')
+  s.commit('legacy source')
+  assert.equal(await s.pmo('start', '1.1.2'), 0)
+  s.write('packages/alpha/src/a.js', 'export const load = (path) => import(path); export const other = (path) => import(path)\n')
+  assert.equal(await s.pmo('check'), 1)
+  assert.match(s.text(), /Computed module imports/)
+})
