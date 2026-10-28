@@ -122,7 +122,7 @@ export const createAgentService = ({ getConfig, loadKnowledge, fetchImpl, now = 
     const existing = typeof id === 'string' ? sessions.get(id) : null
     if (existing) return { session: existing, id }
     sweep()
-    const created = { system: buildSystemPrompt({ knowledge: loadKnowledge(), marker }), history: [], busy: false, touched: now() }
+    const created = { system: buildSystemPrompt({ knowledge: loadKnowledge(), marker }), history: [], stepIds: [], busy: false, touched: now() }
     const fresh = newId()
     sessions.set(fresh, created)
     return { session: created, id: fresh }
@@ -158,6 +158,10 @@ export const createAgentService = ({ getConfig, loadKnowledge, fetchImpl, now = 
       session.busy = true
       session.touched = now()
 
+      const mentioned = `${message} ${typeof route === 'string' ? route : ''}`.match(/\b\d+\.\d+\.\d+\b/g) ?? []
+      session.stepIds = [...new Set([...session.stepIds, ...mentioned])].slice(-5)
+      try { session.system = buildSystemPrompt({ knowledge: loadKnowledge({ stepIds: session.stepIds }), marker }) }
+      catch { session.busy = false; return { ok: false, status: 503, error: 'The repository snapshot is unavailable. Run pmo validate before retrying.' } }
       const text = neutralise(message).trim()
       const flagged = looksLikeOverride(text)
       const page = typeof route === 'string' && ROUTE.test(route) ? `[PMO page open: ${route}]\n` : ''

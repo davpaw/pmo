@@ -10,6 +10,7 @@ import plan from '../data/plan.json'
 import catalog from '../data/catalog.generated.json'
 import guardrails from '../data/guardrails.json'
 import project from '../data/project.json'
+import { snapshotState } from './snapshot.js'
 import { indexPlan } from './plan.js'
 import { DEFAULT_UI, NAV, pageTitle, parseRoute, renderRoute } from './views.js'
 import { mountAgentPanel } from './agent-panel.js'
@@ -20,7 +21,7 @@ const ctx = { plan, index: indexPlan(plan), catalog, guardrails, project, live: 
 
 const frame = (route) => html`<div class="shell">
   <header class="topbar"><h1>HigherEd program management</h1>
-    <span class="sub">Plan updated ${plan.updated}. ${ctx.live ? `Live git data from ${ctx.live.generatedAt}.` : 'No live git data.'}</span></header>
+    <span class="sub">Bundled plan dated ${plan.updated}. ${snapshotState(ctx.live, plan, Date.now(), catalog).detail} ${ctx.snapshotError ?? ''}</span><button type="button" class="button" data-refresh>Refresh facts</button></header>
   <nav class="nav" aria-label="Sections">${NAV.map(([key, label]) => html`<a href="#/${key}" ${route.name === key ? html`aria-current="page"` : ''}>${label}</a>`)}</nav>
   <main><h2 class="visually-hidden">${pageTitle(route)}</h2>${renderRoute(route, ctx, ui)}</main>
 </div>`
@@ -42,6 +43,7 @@ const render = () => {
 app.addEventListener('input', (event) => applyFilter(event.target))
 app.addEventListener('change', (event) => applyFilter(event.target))
 app.addEventListener('click', async (event) => {
+  if (event.target.closest?.('[data-refresh]')) { await refreshFacts(); return }
   const button = event.target.closest?.('[data-copy]')
   if (!button) return
   const text = document.getElementById(button.dataset.copy)?.textContent ?? ''
@@ -65,6 +67,7 @@ function applyFilter(target) {
 
 window.addEventListener('hashchange', () => {
   render()
+  refreshFacts()
   window.scrollTo(0, 0)
 })
 
@@ -74,13 +77,25 @@ render()
 const agentHost = document.querySelector('#agent')
 if (agentHost) mountAgentPanel(agentHost)
 
-// Live facts are optional; the app is fully usable without them.
-fetch('/data/live.json')
-  .then((response) => (response.ok ? response.json() : null))
-  .then((live) => {
-    if (live && typeof live === 'object') {
-      ctx.live = live
-      render()
-    }
-  })
-  .catch(() => {})
+// A failed or stale request never grants start eligibility. Static hosts remain read-only.
+let snapshotRequest = 0
+async function refreshFacts() {
+  const request = ++snapshotRequest
+  const route = parseRoute(window.location.hash)
+  const query = route.name === 'steps' && /^\d+\.\d+\.\d+$/.test(route.arg) ? `?step=${encodeURIComponent(route.arg)}` : ''
+  try {
+    const response = await fetch(`/api/pmo/snapshot${query}`, { cache: 'no-store', signal: AbortSignal.timeout(10000) })
+    if (!response.ok) throw new Error('unavailable')
+    const live = await response.json()
+    if (request !== snapshotRequest) return
+    ctx.live = live
+    ctx.snapshotError = ''
+  } catch {
+    if (request !== snapshotRequest) return
+    ctx.live = null
+    ctx.snapshotError = 'Refresh failed. Static plan only; reload after rebuilding to update it.'
+  }
+  render()
+}
+refreshFacts()
+setInterval(refreshFacts, 30000)

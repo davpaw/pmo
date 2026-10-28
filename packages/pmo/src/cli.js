@@ -13,8 +13,7 @@ import { isOpen, validateGuardrails, validateJira, validatePlan } from './schema
 import { buildCatalog } from './node/catalog-build.js'
 import { addedLines, baseRef, changedFiles, claimsFor, currentBranch, git, hasRef, mergeBase, showAt } from './node/git.js'
 import { buildLive } from './node/live.js'
-import { MODULE_DESIGNS } from '../../../src/contracts/module-designs.js'
-import { GW_MCP_DOMAIN_MODULES } from '../../../src/contracts/gw-mcp-work-units.js'
+import { moduleGaps } from './module-gaps.js'
 import { gatherFacts } from './node/preflight.js'
 import { commandAgent } from './node/agent-setup.js'
 import { commandChanges } from './node/changes.js'
@@ -153,13 +152,6 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
   return { problems, branch, notes }
 }
 
-/** The recorded gaps of each module design, keyed by the package directory the module lives in. */
-const moduleGaps = () => MODULE_DESIGNS.map((card) => ({
-  moduleId: card.moduleId,
-  packageDir: GW_MCP_DOMAIN_MODULES.find((item) => item.id === card.moduleId).packageName.replace('@highered/', ''),
-  gaps: card.gapRecords,
-}))
-
 /* ------------------------------------------------------------------ commands */
 
 const commandBrief = async ({ root, data, args, out }) => {
@@ -175,7 +167,7 @@ const commandBrief = async ({ root, data, args, out }) => {
     const preview = buildBrief({ index, id, catalog: data.catalog, project: data.project, guardrails: data.guardrails })
     facts = await gatherFacts({ root, project: data.project, stepId: id, keys: preview.env.keys, ports: preview.env.ports })
   }
-  const brief = buildBrief({ index, id, catalog: data.catalog, project: data.project, guardrails: data.guardrails, facts, moduleGaps: moduleGaps() })
+  const brief = buildBrief({ index, id, catalog: data.catalog, project: data.project, guardrails: data.guardrails, facts, moduleGaps: moduleGaps(data.catalog) })
   out.log(args.flags.json ? JSON.stringify(brief, null, 2) : renderBriefMarkdown(brief))
   return 0
 }

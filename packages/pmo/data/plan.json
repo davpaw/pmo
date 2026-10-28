@@ -1813,7 +1813,7 @@
             },
             {
               "id": "6.1.21", "title": "Align PMO UI, briefs and agent guidance with enforced rules", "summary": "Resolve false-ready UI states, stale snapshot handling, contradictory onboarding/frozen-scope instructions and incomplete agent context; document supported resume, scope-correction and review lifecycle routes.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.19", "6.1.20"],
+              "status": "complete", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.19", "6.1.20"],
               "scope": { "extra": ["AGENTS.md"], "docs": ["docs/PMO-INSTRUCTIONS-UI-AUDIT.md", "docs/pmo-audit-reproductions.json"] },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "An incorrect change can admit out-of-scope work or give a false delivery/readiness result." },
@@ -1821,7 +1821,10 @@
               "tags": ["beta", "pmo-audit"],
               "tasks": ["Retain the evaluation and reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md and docs/pmo-audit-reproductions.json; implement the corrective acceptance criteria."],
               "acceptance": ["UI distinguishes dependency readiness from verified start eligibility and visibly labels stale or unavailable facts", "Equivalent UI and CLI briefs include module gaps and apply onboarding exceptions and conditional frozen paths consistently", "Agent context contains the referenced step scope, acceptance, questions and environment, with explicit unavailable git facts", "AGENTS.md, charter and generated briefs agree about scope extras, absolute versus conditional freezes, read-only audits, resume and whether a plan change must merge before implementation", "Malformed hashes render a recoverable route error and have regression coverage"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-10-27",
+              "evidence": ["packages/pmo/src/snapshot.test.js", "packages/pmo/src/node/snapshot-http.test.js", "packages/pmo/src/views.test.js", "packages/pmo/src/agent/agent.test.js", "AGENTS.md", "docs/PMO-INSTRUCTIONS-UI-AUDIT.md"],
+              "notes": "Aligns effective scope, onboarding exceptions and agent guidance. Read-only snapshots distinguish plan prerequisites, machine facts, cached main/PR state and service health; stale, malformed or mismatched plan/catalog data cannot grant eligibility. Focused agent context includes full referenced-step details, copied briefs share CLI gap records, and malformed hashes recover. PMO tests, full repository tests and production build pass. Browser initialization still fails, so interactive visual review is unverified; branch protection remains externally blocked under 6.1.5."
             },
             {
               "id": "6.1.22", "title": "Decisions tab lists answers still needed", "summary": "Questions marked blocking sit inside step detail pages, so a decision that stops work (for example 5.2.4, the new name for the pilot-* packages) is not visible where decisions are made. Add an Answers needed section at the top of the Decisions tab: one entry per open step with a blocking question, showing the question, why it matters, the default, and a link to the step. Steps with only non-blocking questions are not listed.",

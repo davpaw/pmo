@@ -4,6 +4,8 @@
  * template, never concatenated.
  */
 
+import { factsForStep, snapshotState } from './snapshot.js'
+import { moduleGaps } from './module-gaps.js'
 import { html } from '@highered/shared-ui'
 import { buildBrief, renderBriefMarkdown } from './briefing.js'
 import { branchNameFor, decisionScore, nextSteps, rankOpenSteps, readiness, rollup, stepsForModule, transitiveDependents } from './plan.js'
@@ -84,7 +86,7 @@ const overview = (ctx) => {
     ${section('By workstream', html`<div class="ws-list">${roll.workstreams.map((ws) => html`
       <div class="ws-row"><div><strong>${ws.id}. ${ws.title}</strong><div class="muted">${countLine(ws.counts)}</div></div>${progress(ws.counts)}</div>
       <ul class="epic-list">${ws.epics.map((e) => html`<li><span class="epic-id">${e.id}</span> ${e.title}<span class="muted"> - ${countLine(e.counts)}</span></li>`)}</ul>`)}</div>`)}
-    ${section('Do next (highest decision score, ready to start)', table(['Step', 'Status', 'Effort', 'Risk', 'Value', 'Score'], next.map((r) => html`<tr>
+    ${section('Do next (plan prerequisites satisfied; verify machine preflight)', table(['Step', 'Status', 'Effort', 'Risk', 'Value', 'Score'], next.map((r) => html`<tr>
       <td>${stepLink(r.id, r.title)}</td><td>${statusChip(r.status)}</td><td>${r.effort?.size}</td><td>${riskChip(r.risk)}</td><td>${r.value?.score}/5</td><td>${r.score}</td></tr>`)),
       html`<p class="muted">Score = value x 10 / effort points, discounted by risk. See Decisions for the full ranked list including blocked work.</p>`)}
     ${section('Needs a human decision', blockingQuestions.length
@@ -134,8 +136,8 @@ const moduleDetail = (ctx, id) => {
         <dt>Version</dt><dd>${m.version ?? 'n/a'}${git?.tags?.length ? html`, tags: ${git.tags.join(', ')}` : html`<span class="muted"> (no release tag yet)</span>`}</dd>
         <dt>Maturity</dt><dd>${m.maturity ?? 'n/a'}</dd>
         <dt>Path</dt><dd><code>${m.path}</code> ${m.hasTests ? chip('ok', 'has tests') : chip('warn', 'no tests')}</dd>
-        <dt>Run</dt><dd>${m.dev ? html`<code>${m.dev.command}</code> on port ${m.dev.port}${m.dev.previewPort ? `, preview ${m.dev.previewPort}` : ''}` : html`<span class="muted">library, no dev server</span>`}</dd>
-        <dt>Pilot</dt><dd>${m.pilot ? html`<a href="#/modules/${m.pilot.package}">${m.pilot.package}</a> v${m.pilot.version ?? '?'}${m.pilot.dev ? html`: <code>${m.pilot.dev.command}</code> port ${m.pilot.dev.port}` : ''}` : m.pilotFor?.length ? html`pilot version of ${moduleLinks(m.pilotFor)}` : html`<span class="muted">no pilot version</span>`}</dd>
+        <dt>Run</dt><dd>${m.dev ? html`<code>${m.dev.command}</code> on port ${m.dev.port ?? 'unknown'}${m.dev.previewPort ? `, preview ${m.dev.previewPort}` : ''}` : html`<span class="muted">library, no dev server</span>`}</dd>
+        <dt>Pilot</dt><dd>${m.pilot ? html`<a href="#/modules/${m.pilot.package}">${m.pilot.package}</a> v${m.pilot.version ?? '?'}${m.pilot.dev ? html`: <code>${m.pilot.dev.command}</code> port ${m.pilot.dev.port ?? 'unknown'}` : ''}` : m.pilotFor?.length ? html`pilot version of ${moduleLinks(m.pilotFor)}` : html`<span class="muted">no pilot version</span>`}</dd>
         <dt>Depends on</dt><dd>${moduleLinks(m.dependsOn ?? [])}</dd>
         <dt>Used by</dt><dd>${moduleLinks(m.dependents ?? [])}</dd>
         ${git?.last ? html`<dt>Last commit</dt><dd><code>${git.last.hash}</code> ${git.last.date} ${git.last.subject} <span class="muted">(${git.commits} commits touching the package)</span></dd>` : ''}
@@ -196,12 +198,12 @@ const decisionsView = (ctx, ui) => {
     <div class="filters">
       ${select('decisions.status', f.status, [['all', 'all open'], ['incomplete', 'incomplete'], ['roadmap', 'roadmap'], ['in_progress', 'in progress']], 'Status')}
       ${select('decisions.workstream', f.workstream, [['all', 'all'], ...plan.workstreams.map((w) => [w.id, `${w.id}. ${w.title}`])], 'Workstream')}
-      ${select('decisions.blocked', f.blocked, [['hide', 'ready only'], ['show', 'include blocked']], 'Blocked work')}
+      ${select('decisions.blocked', f.blocked, [['hide', 'prerequisites satisfied only'], ['show', 'include blocked']], 'Blocked work')}
     </div>
     ${table(['Step', 'Status', 'Effort', 'Risk', 'Value', 'Score', 'Unblocks', 'Waiting on'], rows.map((r) => html`<tr>
       <td>${stepLink(r.id, r.title)}<div class="muted">${r.modules.join(', ')}</div></td><td>${statusChip(r.status)}</td><td>${r.effort?.size}</td>
       <td>${riskChip(r.risk)}</td><td>${r.value?.score}/5</td><td><strong>${r.score}</strong></td><td>${r.unblocks}</td>
-      <td>${r.blockedBy.length ? r.blockedBy.map((b, i) => html`${i > 0 ? ', ' : ''}<a href="#/steps/${b.id}">${b.id}</a>`) : html`<span class="muted">ready</span>`}</td></tr>`), 'No open step matches.')}`
+      <td>${r.blockedBy.length ? r.blockedBy.map((b, i) => html`${i > 0 ? ', ' : ''}<a href="#/steps/${b.id}">${b.id}</a>`) : html`<span class="muted">prerequisites satisfied; preflight unknown</span>`}</td></tr>`), 'No open step matches.')}`
 }
 
 // -------------------------------------------------------------- step detail
@@ -213,7 +215,7 @@ const stepDetail = (ctx, id) => {
   const open = isOpen(step)
   const ready = readiness(index, id)
   const unblocks = transitiveDependents(index, id)
-  const brief = open ? buildBrief({ index, id, catalog, project, guardrails }) : null
+  const brief = open ? buildBrief({ index, id, catalog, project, guardrails, facts: factsForStep(ctx, id), moduleGaps: moduleGaps(catalog) }) : null
   const markdown = brief ? renderBriefMarkdown(brief) : ''
   return html`
     <p><a href="#/roadmap">Roadmap</a> / ${entry.workstream.id}. ${entry.workstream.title} / ${entry.epic.id} ${entry.epic.title}</p>
@@ -230,13 +232,15 @@ const stepDetail = (ctx, id) => {
           <dt>Decision score</dt><dd>${decisionScore(step)}</dd>` : html`
           <dt>Completed</dt><dd>${step.completedAt ?? 'before the plan recorded dates'}</dd>
           <dt>Evidence</dt><dd><ul class="plain">${(step.evidence ?? []).map((e) => html`<li><code>${e}</code></li>`)}</ul></dd>`}
+        <dt>Delivery</dt><dd>${ctx.live?.mergedSteps?.includes(id) ? `complete on ${ctx.live.canonicalBase}; remote refs may be stale` : step.status === 'complete' ? 'author marked complete; merge status unknown or awaiting review' : 'planned or in progress'}</dd>
         <dt>Depends on</dt><dd>${(step.dependsOn ?? []).length ? step.dependsOn.map((d, i) => html`${i > 0 ? ', ' : ''}<a href="#/steps/${d}">${d}</a> (${STATUS_LABEL[index.steps.get(d)?.step.status] ?? 'unknown'})`) : html`<span class="muted">none</span>`}</dd>
         <dt>Unblocks</dt><dd>${unblocks.length ? unblocks.map((d, i) => html`${i > 0 ? ', ' : ''}<a href="#/steps/${d}">${d}</a>`) : html`<span class="muted">nothing</span>`}</dd>
-        ${open ? html`<dt>Can start</dt><dd>${ready.ready ? chip('ok', 'yes') : chip('danger', 'blocked')} ${ready.blockers.map((b) => `${b.id} (${b.status})`).join(', ')}</dd>` : ''}
+        ${open ? html`<dt>Plan prerequisites</dt><dd>${ready.ready ? chip('neutral', 'satisfied') : chip('danger', 'blocked')} ${ready.blockers.map((b) => `${b.id} (${b.status})`).join(', ')}</dd>` : ''}
+        ${open ? html`<dt>Machine preflight</dt><dd>${brief.canStart.state === 'unknown' ? chip('warn', 'unknown') : brief.canStart.state === 'blocked' ? chip('danger', 'blocked') : chip('info', brief.canStart.state)} ${brief.canStart.reasons.join('; ')}. Re-run start before changing branches.</dd>` : ''}
         ${step.externalDeps?.length ? html`<dt>External</dt><dd>${step.externalDeps.join(', ')}</dd>` : ''}
         ${step.notes ? html`<dt>Notes</dt><dd>${step.notes}</dd>` : ''}
       </dl>
-      ${step.acceptance?.length ? html`<h3>Acceptance</h3><ul>${step.acceptance.map((a) => html`<li>${a}</li>`)}</ul>` : ''}
+      ${step.acceptance?.length ? html`<h3>Acceptance and evidence</h3><p class="muted">Evidence paths are recorded by the author; each criterion still needs review.</p>${table(['Criterion', 'Review status', 'Recorded evidence'], step.acceptance.map((a) => html`<tr><td>${a}</td><td>${step.status === 'complete' ? 'author marked complete; review required' : 'open'}</td><td>${(step.evidence ?? []).join(', ') || 'none'}</td></tr>`))}` : ''}
       ${step.questions?.length ? html`<h3>Questions before starting</h3><ul>${step.questions.map((q) => html`<li>${q.blocking ? chip('danger', 'blocking') : chip('neutral', 'default')} ${q.ask}
         <div class="muted">${q.why}${q.default ? ` Default: ${q.default}` : ''}</div></li>`)}</ul>` : ''}
     </div>
@@ -267,7 +271,7 @@ const guardrailsView = (ctx, ui) => {
 // --------------------------------------------------------------------- git
 const gitView = (ctx) => {
   const { project, live } = ctx
-  const claims = (live?.branches ?? []).filter((b) => b.kind === 'step')
+  const claims = (live?.branches ?? []).filter((b) => b.kind === 'step' && b.active === true)
   return html`
     ${section('Branching', html`<ul>${project.branching.rules.map((r) => html`<li>${r}</li>`)}</ul>
       <dl class="facts"><dt>Main</dt><dd><code>${project.mainBranch}</code> on <code>${project.remote}</code> (${project.repository})</dd>
@@ -279,8 +283,9 @@ const gitView = (ctx) => {
     ${section('Enforcement', html`<ul><li>Local: <code>npm run pmo -- hooks install</code> sets up pre-commit and commit-msg hooks.</li>
       <li>CI: the pmo-guard workflow re-runs the same checks on every pull request. Hooks can be bypassed; CI is the check of record.</li>
       <li>GitHub branch protection for main is a repository setting (plan step 6.1.5).</li></ul>`)}
+    ${section('Delivery review', html`<p>${snapshotState(live, ctx.plan, Date.now(), ctx.catalog).detail}</p><p>Local branch: ${live?.branch ?? 'unknown'}. Main reference: ${live?.canonicalBase ?? 'unknown'} (${live?.remoteRefresh ?? 'not refreshed'}).</p><p>Current branch PR: ${live?.pullRequest ? `#${live.pullRequest.number}, ${live.pullRequest.state}, base ${live.pullRequest.baseRefName}, merge state ${live.pullRequest.mergeStateStatus}` : 'unknown or none; GitHub access may be unavailable'}.</p><p>Plan editing remains read-only until step 6.1.7. Jira completion automation is tracked by 6.2.8.</p>${live?.intake ? html`<p>Jira inbox synced ${live.intake.syncedAt}; approval is cached and must be rechecked on handoff.</p>${table(['Issue', 'Cached status', 'Handoff'], live.intake.items.map((item) => html`<tr><td>${item.key}</td><td>${item.status}</td><td>${item.stage}</td></tr>`))}` : html`<p>Jira inbox unavailable; run pmo changes sync.</p>`}`)}
     ${section('Repository state', live ? html`<dl class="facts"><dt>Generated</dt><dd>${live.generatedAt}</dd><dt>Branch</dt><dd><code>${live.branch}</code> at <code>${live.head}</code> ${live.clean ? chip('ok', 'clean') : chip('warn', 'uncommitted changes')}</dd>
-        <dt>Commits</dt><dd>${live.totalCommits}</dd><dt>Claimed steps</dt><dd>${claims.length ? claims.map((b) => html`<a href="#/steps/${b.stepId}">${b.name}</a> `) : html`<span class="muted">no step branches</span>`}</dd></dl>`
+        <dt>Commits</dt><dd>${live.totalCommits}</dd><dt>Claimed steps</dt><dd>${claims.length ? claims.map((b) => html`<a href="#/steps/${b.stepId}">${b.name}</a> `) : html`<span class="muted">no active claims in this snapshot; open a step for its preflight</span>`}</dd></dl>`
       : html`<p class="muted">No live data. Run <code>npm run pmo -- build --git</code> to generate it (git-ignored).</p>`)}`
 }
 
@@ -295,6 +300,7 @@ export const DEFAULT_UI = () => ({
 /** @param {{ name: string, arg?: string }} route */
 export const renderRoute = (route, ctx, ui) => {
   switch (route.name) {
+    case 'invalid': return html`<p role="alert">This link has invalid URL encoding. <a href="#/overview">Return to the overview</a>.</p>`
     case 'modules': return route.arg ? moduleDetail(ctx, route.arg) : modulesView(ctx, ui)
     case 'capabilities': return capabilitiesView(ctx, ui)
     case 'roadmap': return roadmapView(ctx, ui)
@@ -308,7 +314,8 @@ export const renderRoute = (route, ctx, ui) => {
 
 export const parseRoute = (hash) => {
   const [name = 'overview', arg] = String(hash).replace(/^#\/?/, '').split('/')
-  return { name: name || 'overview', arg: arg ? decodeURIComponent(arg) : undefined }
+  try { return { name: name || 'overview', arg: arg ? decodeURIComponent(arg) : undefined } }
+  catch { return { name: 'invalid' } }
 }
 
 export const pageTitle = (route) => (NAV.find(([key]) => key === route.name)?.[1] ?? (route.name === 'steps' ? `Step ${route.arg}` : 'Overview'))

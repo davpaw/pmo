@@ -73,7 +73,7 @@ export const createAgentMiddleware = ({ service }) => async (req, res, next) => 
 export const pmoAgentPlugin = ({ root }) => {
   const service = createAgentService({
     getConfig: () => resolveAgentConfig(loadAgentEnv(root)),
-    loadKnowledge: () => loadKnowledge(root),
+    loadKnowledge: (focus) => loadKnowledge(root, focus),
   })
   const middleware = createAgentMiddleware({ service })
   // Return nothing: Vite treats a returned function as a post-middleware hook.

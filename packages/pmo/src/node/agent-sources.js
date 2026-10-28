@@ -6,6 +6,7 @@
 import { chmodSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseEnv } from 'node:util'
+import { indexPlan, nextSteps } from '../plan.js'
 import { buildKnowledge } from '../agent/prompt.js'
 import { readInbox } from './inbox.js'
 
@@ -17,14 +18,16 @@ const readJson = (root, path) => JSON.parse(readFileSync(join(root, path), 'utf8
 const firstHeading = (text) => text.split('\n').find((row) => row.startsWith('# '))?.slice(2).trim() ?? ''
 
 /** The text a new conversation starts with, read fresh from the working tree. */
-export const loadKnowledge = (root) => {
+export const loadKnowledge = (root, { stepIds = [] } = {}) => {
+  const plan = readJson(root, `${DATA}/plan.json`)
   const catalogPath = join(root, DATA, 'catalog.generated.json')
   const docsDir = join(root, 'docs')
   const contractsDir = join(root, 'src/contracts')
   return buildKnowledge({
     project: readJson(root, `${DATA}/project.json`),
     guardrails: readJson(root, `${DATA}/guardrails.json`),
-    plan: readJson(root, `${DATA}/plan.json`),
+    plan,
+    stepIds: stepIds.length ? stepIds.slice(-5) : nextSteps(indexPlan(plan), 1).map((row) => row.id),
     catalog: existsSync(catalogPath) ? readJson(root, `${DATA}/catalog.generated.json`) : { modules: [], agents: [] },
     jira: existsSync(join(root, DATA, 'jira.json')) ? readJson(root, `${DATA}/jira.json`) : null,
     changes: readInbox(root),

@@ -58,7 +58,7 @@ test('filters narrow the lists', () => {
 })
 
 test('live git data appears when provided', () => {
-  const live = { generatedAt: 'now', branch: 'main', head: 'abc1234', clean: true, totalCommits: 1, branches: [{ name: 'step/2.3.1-x', kind: 'step', stepId: '2.3.1' }], modules: {}, referencedBy: {} }
+  const live = { generatedAt: 'now', branch: 'main', head: 'abc1234', clean: true, totalCommits: 1, branches: [{ name: 'step/2.3.1-x', kind: 'step', stepId: '2.3.1', active: true }], modules: {}, referencedBy: {} }
   const out = render('#/git', { ...ctx, live })
   assert.match(out, /abc1234/)
   assert.match(out, /step\/2\.3\.1-x/)
@@ -79,4 +79,16 @@ test('the launcher link and its port appear only when the PMO is open on this ma
   }
   assert.equal(launcherLink({ hostname: 'localhost', project: { ports: {} } }), null)
   assert.doesNotMatch(render('#/modules'), /module launcher|5198/, 'no hostname, no link')
+})
+
+test('UI briefs retain module gaps and show effective frozen paths', () => {
+  const owned = toHtml(renderRoute({ name: 'steps', arg: '5.2.3' }, ctx, DEFAULT_UI()))
+  const brief = owned.split('id="brief-text"')[1]
+  assert.ok(brief)
+  const forbidden = brief.split('You may not change:')[1]?.split('## Tasks')[0] ?? ''
+  assert.ok(!forbidden.includes('packages/pilot-ui/**'))
+  assert.match(render('#/steps/3.4.1'), /Reason:/)
+  assert.ok(!render('#/steps/3.4.1').includes('Not in this step&#39;s modules'))
+  assert.match(render('#/steps/4.7.3'), /Open gaps in these modules/i)
+  assert.match(render('#/steps/%ZZ'), /invalid URL encoding/)
 })
