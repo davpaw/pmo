@@ -1084,7 +1084,7 @@ export const projectTree = [
   {
     id: 'student',
     label: 'Student',
-    access: ['guest', 'recruit', 'enrollee', 'student-full', 'student-part', 'staff', 'educator'],
+    access: ['guest', 'recruit', 'enrollee', 'student-full', 'student-part', 'educator'],
     summary: 'Learner-focused services, scheduling, support, and academic records.',
     items: [
       {
@@ -1107,7 +1107,7 @@ export const projectTree = [
       {
         id: 'enrollment',
         label: 'Enrollment',
-        access: ['enrollee', 'student-full', 'student-part', 'staff'],
+        access: ['enrollee', 'student-full', 'student-part'],
         objects: ['person', 'organization'],
         pointOfViews: ['new-student', 'registrar'],
         experience: {
@@ -1124,7 +1124,7 @@ export const projectTree = [
       {
         id: 'registration',
         label: 'Registration',
-        access: ['student-full', 'student-part', 'staff'],
+        access: ['student-full', 'student-part'],
         objects: ['person', 'organization'],
         pointOfViews: ['new-student', 'returning-student', 'registrar'],
         experience: {
@@ -1141,7 +1141,7 @@ export const projectTree = [
       {
         id: 'academics',
         label: 'Academics',
-        access: ['student-full', 'student-part', 'educator', 'staff'],
+        access: ['student-full', 'student-part', 'educator'],
         objects: ['person', 'organization'],
         pointOfViews: ['new-student', 'returning-student', 'academic-advisor'],
         experience: {
@@ -1164,7 +1164,7 @@ export const projectTree = [
       {
         id: 'records',
         label: 'Student Records',
-        access: ['student-full', 'student-part', 'staff', 'educator'],
+        access: ['student-full', 'student-part', 'educator'],
         objects: ['person'],
         pointOfViews: ['returning-student', 'registrar'],
         experience: {
@@ -1178,7 +1178,7 @@ export const projectTree = [
       {
         id: 'finances',
         label: 'Finances',
-        access: ['student-full', 'student-part', 'staff'],
+        access: ['student-full', 'student-part'],
         objects: ['person', 'organization'],
         pointOfViews: ['applicant', 'returning-student', 'registrar'],
         experience: {
@@ -1199,7 +1199,7 @@ export const projectTree = [
       {
         id: 'support',
         label: 'Support',
-        access: ['guest', 'recruit', 'enrollee', 'student-full', 'student-part', 'staff', 'educator'],
+        access: ['guest', 'recruit', 'enrollee', 'student-full', 'student-part', 'educator'],
         objects: ['person', 'organization'],
         pointOfViews: ['returning-student', 'school-nurse', 'resident-advisor'],
         experience: {
@@ -1216,7 +1216,7 @@ export const projectTree = [
       {
         id: 'dorms',
         label: 'Dorm Management',
-        access: ['enrollee', 'student-full', 'student-part', 'staff'],
+        access: ['enrollee', 'student-full', 'student-part'],
         objects: ['person', 'organization'],
         pointOfViews: ['new-student', 'returning-student', 'resident-advisor'],
         experience: {
@@ -1236,7 +1236,7 @@ export const projectTree = [
       {
         id: 'food-plans',
         label: 'Cafeteria / Food Plans',
-        access: ['enrollee', 'student-full', 'student-part', 'staff'],
+        access: ['enrollee', 'student-full', 'student-part'],
         objects: ['person', 'organization'],
         pointOfViews: ['new-student', 'returning-student', 'resident-advisor'],
         experience: {
@@ -1256,7 +1256,7 @@ export const projectTree = [
       {
         id: 'student-id',
         label: 'Student ID',
-        access: ['enrollee', 'student-full', 'student-part', 'staff'],
+        access: ['enrollee', 'student-full', 'student-part'],
         objects: ['person', 'organization'],
         pointOfViews: ['new-student', 'returning-student', 'resident-advisor'],
         experience: {
@@ -1276,7 +1276,7 @@ export const projectTree = [
       {
         id: 'parking',
         label: 'Parking',
-        access: ['enrollee', 'student-full', 'student-part', 'staff'],
+        access: ['enrollee', 'student-full', 'student-part'],
         objects: ['person', 'organization'],
         pointOfViews: ['new-student', 'returning-student', 'resident-advisor'],
         experience: {
@@ -1296,7 +1296,7 @@ export const projectTree = [
       {
         id: 'student-health',
         label: 'Student Health',
-        access: ['student-full', 'student-part', 'staff'],
+        access: ['student-full', 'student-part'],
         objects: ['person', 'organization'],
         pointOfViews: ['returning-student', 'school-nurse'],
         experience: {
