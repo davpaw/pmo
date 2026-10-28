@@ -495,7 +495,6 @@ const registration = freezeDeep({
     planned('4.7.7', 'Prerequisites are not modeled in the data, so an override is judged on the reason given.'),
     planned('4.2.3', 'Atomic seat hold and waitlist for continuing-ed offerings follow the continuing-ed plan and are not built.'),
     planned('4.7.3', 'Add, drop and waitlist are read-only handlers and self-service on the card; the platform has no handler that changes a schedule.'),
-    planned('4.7.1', 'The agent has no new read tools for seat pressure or holds.'),
   ],
 })
 
@@ -581,7 +580,6 @@ const academics = freezeDeep({
     planned('4.7.7', 'Transfer credit, waivers and a change of major are not in the projection.'),
     planned('4.7.8', 'Transcript export is not designed.'),
     planned('4.7.5', 'Appointments and learning support are self-service on the card and have no pilot screen.'),
-    planned('4.7.1', 'The agent has no new read tools for degree progress.'),
   ],
 })
 
@@ -659,7 +657,6 @@ const catalog = freezeDeep({
     planned('4.7.5', 'Source review is on the card but not in the pilot.'),
     planned('4.7.7', 'The prerequisite explorer is missing.'),
     planned('4.2.3', 'Continuing-ed offerings and certificate definitions follow the continuing-ed plan.'),
-    planned('4.7.1', 'The agent has no new read tools for the catalog.'),
   ],
 })
 
@@ -748,7 +745,6 @@ const scheduleOptimizer = freezeDeep({
     planned('4.7.18', 'Hard violations are room and instructor double-booking and over-capacity only.'),
     planned('4.7.2', 'The gate and the handoff approver are applied in the pilot; the platform policy engine names one approver and cannot express the thresholds.'),
     planned('4.4.7', 'Engine phases one to four (global optimizer, demand forecast, scenario evaluation, shadow mode) have not started.'),
-    planned('4.7.1', 'The agent has no new read tools for scenarios.'),
   ],
 })
 
@@ -843,7 +839,6 @@ const records = freezeDeep({
     planned('4.7.5', 'Record correction is on the card but not in a pilot.'),
     planned('4.7.9', 'Certificate records are not on the proposal state machine.'),
     planned('4.7.8', 'Transcript export and the verification API are not designed.'),
-    planned('4.7.1', 'The agent has no new read tools for records.'),
   ],
 })
 
@@ -920,7 +915,6 @@ const finances = freezeDeep({
     planned('4.7.15', 'Plans requested by students are decided through the platform; the pilot holds the terms, not the decision.'),
     planned('4.7.15', 'No reconciliation view.'),
     planned('4.7.15', 'The finance projection for the twin is open.'),
-    planned('4.7.1', 'The agent has no new read tools for the account.'),
   ],
 })
 
@@ -1003,7 +997,6 @@ const studentAid = freezeDeep({
     planned('4.7.3', 'Document upload and loan decisions are self-service on the card; the platform has no handler that records them.'),
     planned('4.7.5', 'Aid appeals are on the card but not in a pilot; pilot-aid is the applicant-stage package.'),
     planned('4.7.15', 'Multi-year planning is not designed.'),
-    planned('4.7.1', 'The agent has no new read tools for aid.'),
   ],
 })
 
@@ -1080,7 +1073,6 @@ const aidEligibility = freezeDeep({
     planned('4.7.15', 'Renewal uses the same thresholds for every award; scholarship-specific renewal terms are not modeled.'),
     planned('4.7.2', 'The impact gate is applied in the pilot; the platform policy engine names one approver and cannot express it.'),
     planned('4.7.5', 'Exception review is on the card but not in the pilot; the aid-reviewer role in pilot-money has no screen for it.'),
-    planned('4.7.1', 'The agent has no new read tools for eligibility.'),
   ],
 })
 
@@ -1150,7 +1142,6 @@ const support = freezeDeep({
     planned('4.7.2', 'The wait rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express a threshold.'),
     planned('5.2.2', 'Referral decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.3', 'Service requests, appointments and case messages are self-service with no handler that records them.'),
-    planned('4.7.1', 'The agent has no new read tools for cases.'),
   ],
 })
 
@@ -1217,7 +1208,6 @@ const studentHealth = freezeDeep({
     planned('4.7.3', 'Appointment requests and secure messages are self-service with no handler that records them.'),
     planned('4.6.1', 'Accommodation decisions are in the platform API only.'),
     outOfScope('Only immunization status is shown; no clinical record is, by design.', 'By design: a clinical record is never held or shown here, and no step will add one.'),
-    planned('4.7.1', 'The agent has no new read tools for health.'),
   ],
 })
 
@@ -1293,7 +1283,6 @@ const studentId = freezeDeep({
     planned('4.7.2', 'The issue rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express it.'),
     planned('5.2.2', 'Replacement and access-fix decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.3', 'Lost-card suspension is self-service with no handler that records it.'),
-    planned('4.7.1', 'The agent has no new read tools for credentials.'),
   ],
 })
 
@@ -1367,7 +1356,6 @@ const people = freezeDeep({
     planned('4.7.13', 'The staff directory is not reachable by students, because workspace scopes grant read and propose together.'),
     planned('4.7.16', 'Role grants and access reviews are decided in the pilot inbox, but the pilot does not write them back to the platform’s role tables.'),
     planned('4.7.16', 'Reviews are opened by hand; no schedule or expiry is modeled.'),
-    planned('4.7.1', 'The agent has no new read tools for people.'),
   ],
 })
 
@@ -1447,7 +1435,6 @@ const dorms = freezeDeep({
     planned('4.7.17', 'Maintenance has no crew, no schedule and no status after the decision.'),
     planned('4.7.3', 'The RA message and the laundry reservation are self-service with no handler that records them.'),
     outOfScope('Package status has no data, so highered.housing.package-status answers that nothing is recorded.', 'Campus services are frozen until after the GA beta.'),
-    planned('4.7.1', 'The agent has no new read tools for housing.'),
   ],
 })
 
@@ -1523,7 +1510,6 @@ const foodPlans = freezeDeep({
     planned('4.7.6', 'Balances are modeled; no card-reader or point-of-sale feed is connected.'),
     planned('4.7.17', 'Menus carry no allergen data, so the menu cannot be filtered by an accommodation.'),
     planned('4.7.3', 'The feedback unit is self-service with no handler that records it.'),
-    planned('4.7.1', 'The agent has no new read tools for dining.'),
   ],
 })
 
@@ -1608,7 +1594,6 @@ const parking = freezeDeep({
     planned('5.2.2', 'Permit and citation decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.6', 'Lot counts are modeled; no sensor or gate feed is connected.'),
     planned('4.7.17', 'Fines and payment are not designed; the citation proposal decides a waiver only.'),
-    planned('4.7.1', 'The agent has no new read tools for parking.'),
   ],
 })
 
@@ -1692,7 +1677,6 @@ const safety = freezeDeep({
     planned('4.7.17', 'Reports are not linked to the reporter, so incident-status cannot tell a student what became of their own report.'),
     outOfScope('This card is not a dispatch or emergency system: it never replaces calling campus safety or emergency services.', 'By design: this is not a dispatch or emergency system and will not become one.'),
     planned('4.7.17', 'Emergency guidance is fixed text, not tied to a building or a campus alert feed.'),
-    planned('4.7.1', 'The agent has no new read tools for safety.'),
   ],
 })
 
@@ -1766,7 +1750,6 @@ const campusLife = freezeDeep({
     planned('4.7.6', 'Approval records the decision; nothing is actually sent to a channel, because outbound delivery goes through the GW MCP and no channel is connected.'),
     planned('4.7.6', 'Events and clubs are modeled; no calendar or student-organization system is connected.'),
     planned('4.7.3', 'RSVPs are self-service with no handler that records them.'),
-    planned('4.7.1', 'The agent has no new read tools for campus life.'),
   ],
 })
 
@@ -1849,7 +1832,6 @@ const reports = freezeDeep({
     planned('4.7.12', 'The fingerprint of a definition is a fast hash for spotting change, not a cryptographic seal.'),
     planned('4.7.6', 'Delivery is a queued intent; nothing is sent, because outbound delivery goes through the GW MCP and it is not connected.'),
     planned('4.7.11', 'There is no scheduler host: the pilot advances a simulated clock and the runner is called by hand, so nothing wakes on its own.'),
-    planned('4.7.1', 'The operations-agent is declared; it has not run a report, and no agent has a read tool for the library yet.'),
     planned('4.7.12', 'The metric list is fixed in code; a new metric needs a governed entry, and there is no screen to propose one.'),
     planned('4.7.12', 'A change condition compares with the last run only, not with a named baseline or a season.'),
     planned('4.7.12', 'Small-group hiding covers each cell alone; hiding a second cell so a total cannot be subtracted is not done.'),

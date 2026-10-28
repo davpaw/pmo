@@ -3,6 +3,8 @@ import { defineAgent, readTool, stepTool } from '../runtime.js'
 import { recordCitation } from './evidence.js'
 
 const QUEUE = 'highered.admissions.queue'
+const APPLICATION_STATUS = 'highered.admissions.application-status'
+const REQUIREMENTS = 'highered.admissions.requirements'
 const DECISION = 'highered.admissions.decision'
 const OUTCOMES = ['admit', 'waitlist', 'deny']
 
@@ -10,6 +12,23 @@ const OUTCOMES = ['admit', 'waitlist', 'deny']
 export const admissionsAgent = defineAgent({
   id: 'admissions-agent',
   tools: [
+    readTool(APPLICATION_STATUS, ({ applicationId = null } = {}, ctx) => {
+      const service = ctx.services.frontDoor.admissions
+      const app = applicationId ? service.application(applicationId) : null
+      return {
+        data: app ? { applicationId: app.id, term: app.term, intendedMajor: app.intendedMajor, stage: app.stage, submittedAt: app.submittedAt, missing: [...app.missing], decision: app.decision || null } : { found: false },
+        citations: [recordCitation(`application:${applicationId ?? 'unknown'}`, 'Application status (admissions records)')],
+      }
+    }),
+    readTool(REQUIREMENTS, ({ applicationId = null } = {}, ctx) => {
+      const service = ctx.services.frontDoor.admissions
+      const app = applicationId ? service.application(applicationId) : null
+      const requiredDocuments = Object.keys((app || service.queue()[0] || {}).documents || {})
+      return {
+        data: { decisionCriteria: service.decisionCriteria, term: app?.term ?? null, requiredDocuments, received: app ? requiredDocuments.filter((doc) => app.documents?.[doc]) : [], missing: app ? [...app.missing] : [] },
+        citations: [recordCitation('admissions:requirements', 'Admission requirements (admissions records)')],
+      }
+    }),
     readTool(QUEUE, (_input, ctx) => {
       const service = ctx.services.frontDoor.admissions
       const rows = service.queue()
