@@ -1,3 +1,4 @@
+import { HEALTH_READ_CONSENT } from '../../../src/contracts/services-policies.js'
 import { createAccessSessions, sessionLimitsFromEnvironment, REVOCATION_REASONS } from './access-sessions.js'
 import { createAuditLog, createEventLog } from '@highered/demo-state'
 import { ProposalError, REDACTION_REASONS, createFreeTextStore, createProposalService } from '@highered/proposals'
@@ -697,9 +698,11 @@ export const createPlatformApi = ({
         if (Array.isArray(entry?.roles) && !hasRole(context.actor, ...entry.roles)) return failure(403, 'ROLE_REQUIRED', 'Your role does not permit this.')
         const resolved = resolveSubject(context.actor, context.query.subject, unit, context.query.accessReason)
         if (resolved.response) return resolved.response
+        const requiredConsent = HEALTH_READ_CONSENT[unit.id]
+        if (requiredConsent && !consent.scopesFor(resolved.subject).includes(requiredConsent)) return failure(403, 'CONSENT_REQUIRED', 'The student’s consent is required before health status is read.', { requiredConsents:[requiredConsent] })
         const handler = typeof entry === 'function' ? entry : entry?.run
         if (typeof handler !== 'function') return failure(501, 'NOT_IMPLEMENTED', `${unit.label} is planned; no service provides this data yet.`, { workUnitId: unit.id })
-        return respond(200, { workUnitId: unit.id, data: await handler({ actor: context.actor, subject: resolved.subject, query: context.query, unit }) })
+        return respond(200, { workUnitId: unit.id, data: await handler({ actor: context.actor, subject: resolved.subject, query: context.query, unit, consentScopes:consent.scopesFor(resolved.subject) }) })
       })
     } else {
       route(method, path, anyone, async (context) => {

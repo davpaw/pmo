@@ -72,7 +72,7 @@ import { FINANCE_PUBLISHED_ENTITIES, createFinanceReadHandlersFromPublished, fin
 import { AID_PUBLISHED_ENTITIES, createStudentAidReadHandlersFromPublished } from '../packages/student-aid/src/index.js'
 import { ELIGIBILITY_PUBLISHED_ENTITIES, createEligibilityReadHandlersFromPublished, sapReviewsFromPublished } from '../packages/aid-eligibility/src/index.js'
 import { createSupportReadHandlers } from '../packages/student-support/src/index.js'
-import { createStudentHealthReadHandlers } from '../packages/student-health/src/index.js'
+import { createStudentHealthReadHandlers, createStudentHealthService, createHealthPilotDataset } from '../packages/student-health/src/index.js'
 import { ID_PUBLISHED_ENTITIES, createIdReadHandlersFromPublished } from '../packages/student-id/src/index.js'
 import { PEOPLE_PUBLISHED_ENTITIES, createPeopleReadHandlersFromPublished } from '../packages/people/src/index.js'
 import { createOperationsReadHandlers, createOperationsService } from '../packages/business-operations/src/index.js'
@@ -225,7 +225,7 @@ const readHandlers = {
   ...liveAid,
   ...liveEligibility,
   ...demonstrationOnly(createSupportReadHandlers()),
-  ...demonstrationOnly(createStudentHealthReadHandlers()),
+  ...demonstrationOnly(createStudentHealthReadHandlers(createStudentHealthService(demonstration.on ? createHealthPilotDataset() : undefined))),
   ...liveId,
   ...livePeople,
   ...demonstrationOnly(createHousingReadHandlers()),

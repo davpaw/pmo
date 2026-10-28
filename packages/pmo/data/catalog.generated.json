@@ -4,14 +4,14 @@
     "workUnitRegistry": "2026-10-21.work-units.v2"
   },
   "counts": {
-    "modules": 72,
+    "modules": 73,
     "byKind": {
       "app": 5,
       "domain": 24,
       "pilot-domain": 3,
       "pilot-kernel": 1,
       "pilot-prototype": 1,
-      "pilot-role": 18,
+      "pilot-role": 19,
       "pilot-suite": 1,
       "platform": 1,
       "shared": 16,
@@ -1527,6 +1527,47 @@
       "pilot": null
     },
     {
+      "id": "pilot-health",
+      "name": "@highered/pilot-health",
+      "title": "Status-only synthetic student health pilot with explicit consent and health-staff review",
+      "summary": "Status-only synthetic student health pilot with explicit consent and health-staff review.",
+      "kind": "pilot-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "path": "packages/pilot-health",
+      "hasTests": true,
+      "dev": {
+        "command": "npm --workspace @highered/pilot-health run dev",
+        "port": 5175,
+        "previewPort": 4175,
+        "base": "/"
+      },
+      "dependsOn": [
+        "pilot-kernel",
+        "shared-personalization",
+        "shared-ui",
+        "student-health"
+      ],
+      "dependents": [],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Synthetic health role pilot; student-health owns the status and request boundaries."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null,
+      "pilotFor": [
+        "student-health"
+      ]
+    },
+    {
       "id": "pilot-kernel",
       "name": "@highered/pilot-kernel",
       "title": "Pilot kernel: the shell, store composition, audit ledger and degraded mode shared by every pilot role module",
@@ -1556,6 +1597,7 @@
         "pilot-catalog",
         "pilot-executive",
         "pilot-governance",
+        "pilot-health",
         "pilot-lifecycle",
         "pilot-money",
         "pilot-operations",
@@ -2731,6 +2773,7 @@
       "dev": null,
       "dependsOn": [],
       "dependents": [
+        "pilot-health",
         "pilot-kernel",
         "pilot-ui",
         "pmo",
@@ -2778,6 +2821,7 @@
         "pilot-catalog",
         "pilot-executive",
         "pilot-governance",
+        "pilot-health",
         "pilot-kernel",
         "pilot-lifecycle",
         "pilot-money",
@@ -2961,7 +3005,7 @@
       "kind": "domain",
       "scope": "institution",
       "version": "0.0.0",
-      "maturity": "scaffold",
+      "maturity": "pilot-grade",
       "tags": [
         "post-beta",
         "privacy"
@@ -2973,6 +3017,7 @@
         "synthetic-data"
       ],
       "dependents": [
+        "pilot-health",
         "suite-showcase"
       ],
       "policies": [
@@ -2995,14 +3040,20 @@
           "runtime": "declared"
         },
         "gaps": [
-          "There is no pilot: health data is restricted to health staff, so no role surface is built for it.",
-          "Appointments have no data, so highered.student-health.appointment answers that nothing is recorded.",
           "Appointment requests and secure messages are self-service with no handler that records them.",
-          "Accommodation decisions are in the platform API only.",
           "Only immunization status is shown; no clinical record is, by design."
         ]
       },
-      "pilot": null
+      "pilot": {
+        "package": "pilot-health",
+        "dev": {
+          "command": "npm --workspace @highered/pilot-health run dev",
+          "port": 5175,
+          "previewPort": 4175,
+          "base": "/"
+        },
+        "version": "0.0.0"
+      }
     },
     {
       "id": "student-id",
@@ -5194,6 +5245,11 @@
       "module": "suite-showcase",
       "dev": 5174,
       "preview": 4174
+    },
+    {
+      "module": "pilot-health",
+      "dev": 5175,
+      "preview": 4175
     },
     {
       "module": "pilot-suite",

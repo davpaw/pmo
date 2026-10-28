@@ -4,7 +4,9 @@ import { defaultDataset } from '@highered/synthetic-data'
 import { createStudentHealthReadHandlers, createStudentHealthService } from './index.js'
 
 const service = createStudentHealthService()
-const handler = createStudentHealthReadHandlers(service)['highered.student-health.immunization']
+const consented = (input) => ({ ...input, actor:{ id:input.subject, roles:['student'] }, consentScopes:['student-health:agent'] })
+const rawHandler = createStudentHealthReadHandlers(service)['highered.student-health.immunization']
+const handler = (input) => rawHandler(consented(input))
 
 test('the immunization answer is status and wording only', () => {
   const [row] = service.overdue()
@@ -20,7 +22,7 @@ test('a student whose intake is complete is told they are cleared', () => {
   assert.equal(handler({ subject: done.studentId }).cleared, true)
 })
 
-const appointmentHandler = (rows) => createStudentHealthReadHandlers(createStudentHealthService({ ...dataset, tables: { ...dataset.tables, healthAppointments: rows } }))['highered.student-health.appointment']
+const appointmentHandler = (rows) => (input) => createStudentHealthReadHandlers(createStudentHealthService({ ...dataset, tables: { ...dataset.tables, healthAppointments: rows } }))['highered.student-health.appointment'](consented(input))
 const dataset = defaultDataset()
 const mine = dataset.tables.healthIntakes[0].studentId
 const noIntake = 'S-no-intake'
@@ -36,7 +38,7 @@ const ROWS = [
 ]
 
 test('with no appointment data the handler says so and invents nothing', () => {
-  const answer = createStudentHealthReadHandlers(service)['highered.student-health.appointment']({ subject: mine })
+  const answer = createStudentHealthReadHandlers(service)['highered.student-health.appointment'](consented({ subject: mine }))
   assert.equal(answer.found, false)
   assert.match(answer.message, /not recorded/)
   assert.deepEqual(Object.keys(answer).sort(), ['found', 'message'])
