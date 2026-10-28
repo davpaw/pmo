@@ -2,8 +2,13 @@
 export const importSpecifiers = (source) => {
   const tokens = []
   let at = 0
-  while (at < source.length) {
+  const tokenize = (expression = false) => {
+    let braces = 0
+    while (at < source.length) {
     const c = source[at]
+    if (expression && c === '}' && braces === 0) { at++; return }
+    if (c === '{') braces++
+    if (c === '}') braces--
     if (/\s/.test(c)) { at++; continue }
     if (source.startsWith('//', at)) { at = source.indexOf('\n', at); if (at < 0) break; continue }
     if (source.startsWith('/*', at)) { const end = source.indexOf('*/', at + 2); at = end < 0 ? source.length : end + 2; continue }
@@ -21,7 +26,7 @@ export const importSpecifiers = (source) => {
     if (['"', "'", '`'].includes(c)) {
       const quote = c; let value = ''; let dynamic = false; at++
       while (at < source.length && source[at] !== quote) {
-        if (quote === '`' && source.startsWith('${', at)) dynamic = true
+        if (quote === '`' && source.startsWith('${', at)) { dynamic = true; at += 2; tokenize(true); continue }
         if (source[at] !== '\\') { value += source[at++]; continue }
         at++; const escape = source[at++]
         if (escape === '\n') continue
@@ -38,6 +43,8 @@ export const importSpecifiers = (source) => {
     if (word) { tokens.push({ type: 'word', value: word[0] }); at += word[0].length; continue }
     tokens.push({ type: 'punctuation', value: c }); at++
   }
+  }
+  tokenize()
   const specs = []
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i]

@@ -133,3 +133,11 @@ test('manifest semantics enforce version-only releases and paired lockfile depen
   assert.deepEqual(checkManifestChanges([{ file: 'packages/a/package.json', before: '{"version":"1"}', after: '{"version":"2"}' }], { kind: 'release' }), [])
   assert.ok(checkManifestChanges([{ file: 'package-lock.json', before: '{}', after: '{}' }], { kind: 'step' }).length)
 })
+
+
+test('imports inside nested template expressions cannot bypass isolation', () => {
+  const file = 'packages/alpha/src/a.js'
+  const text = 'const label = `value ${({ nested: `next ${import("@highered/beta")}` }).nested}`'
+  assert.equal(checkImports([{ file, text }], { alpha: { dependsOn: [] } }, project).length, 1)
+  assert.deepEqual(checkImports([{ file, text: 'const data = `import("@highered/beta")`' }], {}, project), [])
+})
