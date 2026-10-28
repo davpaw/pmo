@@ -131,7 +131,7 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
   for (const file of files.filter((f) => /\.(js|mjs|cjs|jsx|ts|tsx)$/.test(f))) {
     const previous = new Set(importSpecifiers(showAt(root, staged ? 'HEAD' : since, file) ?? ''))
     for (const spec of importSpecifiers(currentText(file) ?? '')) {
-      if (!previous.has(spec)) importChanges.push({ file, text: spec === null ? 'import(variable)' : `import ${JSON.stringify(spec)}` })
+      if (spec === null || !previous.has(spec)) importChanges.push({ file, text: spec === null ? 'import(variable)' : `import ${JSON.stringify(spec)}` })
     }
   }
   for (const v of checkImports(importChanges, modules, project)) add(v.rule, `${v.file}: ${v.reason}\n    ${v.line}`)
