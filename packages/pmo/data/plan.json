@@ -1265,7 +1265,10 @@
             },
             {
               "id": "4.7.4", "title": "Align pilot roles with platform roles", "summary": "Several pilot roles stand for a platform role of the same or a different name, and decisions made in the platform API are not in the pilot inbox. Decide the mapping once, in one place. Closes 9 recorded module gaps.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-kernel", "platform-server"],
+              "status": "complete", "kind": "build", "modules": ["pilot-kernel", "platform-server"],
+              "completedAt": "2026-10-27",
+              "evidence": ["src/contracts/pilot-roles.js", "src/contracts/pilot-roles.test.js", "packages/pilot-kernel/src/roles.js", "packages/pilot-kernel/src/pilot-roles.test.js", "packages/platform-server/src/auth.js", "packages/platform-server/src/pilot-roles.test.js", "src/contracts/module-designs.js"],
+              "notes": "The role map is one contract read by both sides. Inbox gaps are restated against 5.2.2 (pilot-services and pilot-campus added there) and aid exception review against 4.7.5, because the pilot inbox reads the platform only once the adapter lands.",
               "scope": { "crossModuleReason": "The pilot role names live in pilot-kernel and the platform roles in platform-server; the mapping must change on both sides together." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "A wrong mapping shows a person decisions they may not make, or hides ones they must." },

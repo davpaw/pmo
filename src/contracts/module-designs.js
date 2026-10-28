@@ -1079,7 +1079,7 @@ const aidEligibility = freezeDeep({
     planned('4.7.15', 'The service evaluates GPA and pace from transcripts; the maximum timeframe and degree-audit counters are in the SAP engine but not wired to it.'),
     planned('4.7.15', 'Renewal uses the same thresholds for every award; scholarship-specific renewal terms are not modeled.'),
     planned('4.7.2', 'The impact gate is applied in the pilot; the platform policy engine names one approver and cannot express it.'),
-    planned('4.7.4', 'The pilot role aid-reviewer stands for the platform role financial_aid_reviewer; exception review is on the card but not in the pilot.'),
+    planned('4.7.5', 'Exception review is on the card but not in the pilot; the aid-reviewer role in pilot-money has no screen for it.'),
     planned('4.7.1', 'The agent has no new read tools for eligibility.'),
   ],
 })
@@ -1148,7 +1148,7 @@ const support = freezeDeep({
     planned('4.7.16', 'Routing a request to the module that owns it is not designed; the service lists cases but does not hand them on.'),
     planned('4.7.16', 'The platform holds a support-referral consent scope but no per-case consent record; the caseload counts cases that need a consent check.'),
     planned('4.7.2', 'The wait rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express a threshold.'),
-    planned('4.7.4', 'The pilot role support-coach stands for the platform role of the same name; referral decisions are in the platform API, not in the pilot inbox.'),
+    planned('5.2.2', 'Referral decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.3', 'Service requests, appointments and case messages are self-service with no handler that records them.'),
     planned('4.7.1', 'The agent has no new read tools for cases.'),
   ],
@@ -1291,7 +1291,7 @@ const studentId = freezeDeep({
     planned('4.7.16', 'Card production (printing, pickup, activation) is not designed.'),
     planned('4.7.16', 'Credentials carry no timestamps, so photo and sync wait times cannot be measured.'),
     planned('4.7.2', 'The issue rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express it.'),
-    planned('4.7.4', 'The pilot role id-office stands for the platform role of the same name; replacement and access-fix decisions are in the platform API, not in the pilot inbox.'),
+    planned('5.2.2', 'Replacement and access-fix decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.3', 'Lost-card suspension is self-service with no handler that records it.'),
     planned('4.7.1', 'The agent has no new read tools for credentials.'),
   ],
@@ -1365,7 +1365,6 @@ const people = freezeDeep({
   ],
   gaps: [
     planned('4.7.13', 'The staff directory is not reachable by students, because workspace scopes grant read and propose together.'),
-    planned('4.7.4', 'The pilot role access-admin stands for the platform role institution-admin; the pilot role admin is already claimed by operations.'),
     planned('4.7.16', 'Role grants and access reviews are decided in the pilot inbox, but the pilot does not write them back to the platform’s role tables.'),
     planned('4.7.16', 'Reviews are opened by hand; no schedule or expiry is modeled.'),
     planned('4.7.1', 'The agent has no new read tools for people.'),
@@ -1444,7 +1443,7 @@ const dorms = freezeDeep({
   gaps: [
     planned('4.7.17', 'Roommate matching is not designed; the match studio shows what exists, not a rule.'),
     planned('4.7.2', 'The accessible reserve is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.'),
-    planned('4.7.4', 'The pilot role housing-coordinator stands for the platform role of the same name; service and visitor decisions are in the platform API, not in the pilot inbox.'),
+    planned('5.2.2', 'Service and visitor decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.17', 'Maintenance has no crew, no schedule and no status after the decision.'),
     planned('4.7.3', 'The RA message and the laundry reservation are self-service with no handler that records them.'),
     outOfScope('Package status has no data, so highered.housing.package-status answers that nothing is recorded.', 'Campus services are frozen until after the GA beta.'),
@@ -1520,7 +1519,7 @@ const foodPlans = freezeDeep({
   gaps: [
     planned('4.7.5', 'Dietary accommodation review is a proposal with no studio view.'),
     planned('4.7.2', 'The pace tolerance is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.'),
-    planned('4.7.4', 'The pilot role dining-manager stands for the platform role of the same name; plan decisions are in the platform API, not in the pilot inbox.'),
+    planned('5.2.2', 'Plan decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.6', 'Balances are modeled; no card-reader or point-of-sale feed is connected.'),
     planned('4.7.17', 'Menus carry no allergen data, so the menu cannot be filtered by an accommodation.'),
     planned('4.7.3', 'The feedback unit is self-service with no handler that records it.'),
@@ -1606,7 +1605,7 @@ const parking = freezeDeep({
   gaps: [
     planned('4.7.17', 'Permit validation at the gate is not designed.'),
     planned('4.7.2', 'The crowded threshold is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.'),
-    planned('4.7.4', 'The pilot role parking-manager stands for the platform role of the same name; permit and citation decisions are in the platform API, not in the pilot inbox.'),
+    planned('5.2.2', 'Permit and citation decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.6', 'Lot counts are modeled; no sensor or gate feed is connected.'),
     planned('4.7.17', 'Fines and payment are not designed; the citation proposal decides a waiver only.'),
     planned('4.7.1', 'The agent has no new read tools for parking.'),
@@ -1689,7 +1688,7 @@ const safety = freezeDeep({
   gaps: [
     planned('4.7.17', 'Disclosure beyond the responder needs a named approver and is not designed.'),
     planned('4.7.2', 'The escalation window is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.'),
-    planned('4.7.4', 'The pilot role safety-responder stands for the platform role of the same name; triage decisions are in the platform API, not in the pilot inbox.'),
+    planned('5.2.2', 'Triage decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.17', 'Reports are not linked to the reporter, so incident-status cannot tell a student what became of their own report.'),
     outOfScope('This card is not a dispatch or emergency system: it never replaces calling campus safety or emergency services.', 'By design: this is not a dispatch or emergency system and will not become one.'),
     planned('4.7.17', 'Emergency guidance is fixed text, not tied to a building or a campus alert feed.'),
@@ -1763,7 +1762,7 @@ const campusLife = freezeDeep({
   ],
   gaps: [
     planned('4.7.17', 'Moderation is in the inbox only for announcements; reported messages and events have no review path.'),
-    planned('4.7.4', 'The pilot roles events-moderator and student-affairs stand for the platform roles of the same names; club and message decisions are in the platform API, not in the pilot inbox.'),
+    planned('5.2.2', 'Club and message decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.6', 'Approval records the decision; nothing is actually sent to a channel, because outbound delivery goes through the GW MCP and no channel is connected.'),
     planned('4.7.6', 'Events and clubs are modeled; no calendar or student-organization system is connected.'),
     planned('4.7.3', 'RSVPs are self-service with no handler that records them.'),
