@@ -92,3 +92,17 @@ test('UI briefs retain module gaps and show effective frozen paths', () => {
   assert.match(render('#/steps/4.7.3'), /Open gaps in these modules/i)
   assert.match(render('#/steps/%ZZ'), /invalid URL encoding/)
 })
+
+test('beta filters show only the selected scope and the readiness page keeps the nine criteria visible', () => {
+  const ui = DEFAULT_UI()
+  ui.capabilities.phase = 'beta'
+  const capabilities = render('#/capabilities', ctx, ui)
+  for (const module of ctx.catalog.modules.filter((module) => module.phase !== 'beta')) assert.ok(!capabilities.includes(`href="#/modules/${module.id}"`), module.id)
+  ui.modules.phase = 'beta'
+  const modules = render('#/modules', ctx, ui)
+  assert.ok(!modules.includes('href="#/modules/parking"'))
+  const beta = render('#/beta')
+  for (let n = 1; n <= 9; n++) assert.ok(beta.includes(`B${n}:`), `B${n}`)
+  assert.match(beta, /go\/no-go/)
+  assert.match(beta, /open/)
+})

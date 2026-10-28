@@ -6,6 +6,7 @@
 
 import { factsForStep, snapshotState } from './snapshot.js'
 import { moduleGaps } from './module-gaps.js'
+import { betaReadiness } from './beta.js'
 import { html } from '@highered/shared-ui'
 import { buildBrief, renderBriefMarkdown } from './briefing.js'
 import { branchNameFor, decisionScore, nextSteps, rankOpenSteps, readiness, rollup, stepsForModule, transitiveDependents } from './plan.js'
@@ -20,11 +21,13 @@ export const NAV = [
   ['modules', 'Modules'],
   ['capabilities', 'Capabilities'],
   ['roadmap', 'Roadmap'],
+  ['beta', 'Beta readiness'],
   ['decisions', 'Decisions'],
   ['guardrails', 'Guardrails'],
   ['git', 'Git and rules'],
 ]
 
+const PHASE_OPTIONS = [['all', 'All scopes'], ['beta', 'Beta'], ['post-beta', 'Post-beta'], ['unclassified', 'Unclassified']]
 const chip = (tone, text) => html`<span class="chip chip-${tone}">${text}</span>`
 const statusChip = (status) => chip(STATUS_TONE[status] ?? 'neutral', STATUS_LABEL[status] ?? status)
 const riskChip = (risk) => (risk ? chip(RISK_TONE[risk.level] ?? 'neutral', risk.level) : '')
@@ -104,18 +107,18 @@ const modulesView = (ctx, ui) => {
   const kinds = ['all', ...new Set(catalog.modules.map((m) => m.kind))]
   const f = ui.modules
   const rows = catalog.modules
-    .filter((m) => (f.kind === 'all' || m.kind === f.kind) && (includesText(`${m.id} ${m.title} ${m.summary}`, f.q)))
+    .filter((m) => (f.phase === 'all' || m.phase === f.phase) && (f.kind === 'all' || m.kind === f.kind) && (includesText(`${m.id} ${m.title} ${m.summary}`, f.q)))
     .map((m) => {
       const steps = stepsForModule(index, m.id)
       const open = steps.filter(({ step }) => isOpen(step)).length
       return html`<tr>
-        <td>${moduleLink(m.id)}<div class="muted">${m.title}</div></td><td>${m.kind}</td><td>${m.version ?? ''}</td><td>${m.maturity ? chip('neutral', m.maturity) : ''}</td>
+        <td>${moduleLink(m.id)} ${chip('neutral', m.phase ?? 'unclassified')}<div class="muted">${m.title}</div></td><td>${m.kind}</td><td>${m.version ?? ''}</td><td>${m.maturity ? chip('neutral', m.maturity) : ''}</td>
         <td>${m.pilot ? html`<a href="#/modules/${m.pilot.package}">${m.pilot.package}</a>` : m.pilotFor?.length ? html`pilot for ${moduleLinks(m.pilotFor)}` : html`<span class="muted">-</span>`}</td>
         <td>${steps.length - open} done, ${open} open</td></tr>`
     })
   const launcher = launcherLink({ hostname: ctx.hostname, project: ctx.project })
   return html`${launcher ? html`<p class="note">Start, stop and open modules from the <a href="${launcher.href}" target="_blank" rel="noopener noreferrer">module launcher</a> (localhost only; run <code>npm --workspace @highered/module-launcher run start</code> first and open the address it prints).</p>` : ''}
-    <div class="filters">${search('modules.q', f.q, 'Search modules')}${select('modules.kind', f.kind, kinds.map((k) => [k, k]), 'Kind')}</div>
+    <div class="filters">${search('modules.q', f.q, 'Search modules')}${select('modules.kind', f.kind, kinds.map((k) => [k, k]), 'Kind')}${select('modules.phase', f.phase, PHASE_OPTIONS, 'Beta scope')}</div>
     ${table(['Module', 'Kind', 'Version', 'Maturity', 'Pilot', 'Plan steps'], rows, 'No module matches.')}`
 }
 
@@ -159,12 +162,12 @@ const capabilitiesView = (ctx, ui) => {
   const owners = ['all', ...new Set(catalog.capabilities.map((c) => c.module))].sort()
   const refs = ctx.live?.referencedBy ?? {}
   const rows = catalog.capabilities
-    .filter((c) => (f.module === 'all' || c.module === f.module) && (f.effect === 'all' || c.effect === f.effect) && includesText(`${c.id} ${c.label}`, f.q))
-    .map((c) => html`<tr><td>${c.label}<div class="muted"><code>${c.id}</code></div></td><td>${moduleLink(c.module)}</td><td>${c.effect}</td>
+    .filter((c) => (f.phase === 'all' || c.phase === f.phase) && (f.module === 'all' || c.module === f.module) && (f.effect === 'all' || c.effect === f.effect) && includesText(`${c.id} ${c.label}`, f.q))
+    .map((c) => html`<tr><td>${c.label}<div class="muted"><code>${c.id}</code></div></td><td>${moduleLink(c.module)} ${chip('neutral', c.phase ?? 'unclassified')}</td><td>${c.effect}</td>
       <td><code>${c.method} ${c.path}</code></td><td>${c.agent}${c.agentDefined ? '' : html` ${chip('warn', 'undefined')}`}</td>
       <td>${refs[c.id] ? moduleLinks(refs[c.id]) : html`<span class="muted">-</span>`}</td></tr>`)
   return html`<p class="muted">Delivered capabilities are the 126 GW MCP work units the platform server mounts. "Referenced by" lists other packages whose source mentions the unit (heuristic, from the generated live data).</p>
-    <div class="filters">${search('capabilities.q', f.q, 'Search')}${select('capabilities.module', f.module, owners.map((o) => [o, o]), 'Module')}${select('capabilities.effect', f.effect, [['all', 'all'], ['read', 'read'], ['propose', 'propose']], 'Effect')}</div>
+    <div class="filters">${search('capabilities.q', f.q, 'Search')}${select('capabilities.module', f.module, owners.map((o) => [o, o]), 'Module')}${select('capabilities.phase', f.phase, PHASE_OPTIONS, 'Beta scope')}${select('capabilities.effect', f.effect, [['all', 'all'], ['read', 'read'], ['propose', 'propose']], 'Effect')}</div>
     <p>${rows.length} of ${catalog.capabilities.length} work units</p>
     ${table(['Work unit', 'Module', 'Effect', 'Route', 'Agent', 'Referenced by'], rows, 'No work unit matches.')}`
 }
@@ -185,23 +188,34 @@ const roadmapView = (ctx, ui) => {
       })}</section>`)}`
 }
 
+// Readiness is a plan/evidence index, not a production go/no-go decision.
+const betaView = ({ index }) => {
+  const report = betaReadiness(index)
+  return html`<p>${report.complete} beta steps marked complete; ${report.open} open. ${report.covered} of ${report.total} exit criteria have complete plan coverage.</p>
+    <p class="muted">Criterion text comes from epic 7.1; associated epics and steps are mapped in packages/pmo/data/beta.json. Completion and evidence paths are author claims. Review the evidence and run step 7.7.3 before a design-partner go/no-go. Post-beta scope follows the beta release.</p>
+    ${report.criteria.map((criterion) => section(`${criterion.id}: ${criterion.title}`, html`<p>${criterion.complete.length} complete, ${criterion.open.length} open. ${criterion.covered ? 'Plan coverage complete; evidence review required.' : 'Plan coverage incomplete.'}</p>
+      ${criterion.missing.length ? html`<p role="alert">Missing plan references: ${criterion.missing.join(', ')}</p>` : ''}
+      ${table(['Step', 'Plan status', 'Evidence'], criterion.rows.map(({ step }) => html`<tr><td>${stepLink(step.id, step.title)}</td><td>${statusChip(step.status)}</td><td>${(step.evidence ?? []).length ? (step.evidence ?? []).map((path) => html`<div><code>${path}</code></div>`) : 'No evidence recorded'}</td></tr>`))}`))}`
+}
+
 // --------------------------------------------------------------- decisions
 const decisionsView = (ctx, ui) => {
   const { index, plan } = ctx
   const f = ui.decisions
   const rows = rankOpenSteps(index, {
     includeBlocked: f.blocked === 'show',
+    phase: f.phase === 'all' ? undefined : f.phase,
     status: f.status === 'all' ? undefined : [f.status],
     workstream: f.workstream === 'all' ? undefined : f.workstream,
   })
-  return html`<p class="muted">Open steps ranked by decision score: value x 10 / effort points, discounted by risk (low x1, medium x0.8, high x0.6). Ties break on how much work the step unblocks.</p>
+  return html`<p class="muted">Open steps ranked by beta scope first, then decision score: value x 10 / effort points, discounted by risk (low x1, medium x0.8, high x0.6). Ties break on how much work the step unblocks.</p>
     <div class="filters">
       ${select('decisions.status', f.status, [['all', 'all open'], ['incomplete', 'incomplete'], ['roadmap', 'roadmap'], ['in_progress', 'in progress']], 'Status')}
       ${select('decisions.workstream', f.workstream, [['all', 'all'], ...plan.workstreams.map((w) => [w.id, `${w.id}. ${w.title}`])], 'Workstream')}
-      ${select('decisions.blocked', f.blocked, [['hide', 'prerequisites satisfied only'], ['show', 'include blocked']], 'Blocked work')}
+      ${select('decisions.phase', f.phase, PHASE_OPTIONS, 'Beta scope')}${select('decisions.blocked', f.blocked, [['hide', 'prerequisites satisfied only'], ['show', 'include blocked']], 'Blocked work')}
     </div>
     ${table(['Step', 'Status', 'Effort', 'Risk', 'Value', 'Score', 'Unblocks', 'Waiting on'], rows.map((r) => html`<tr>
-      <td>${stepLink(r.id, r.title)}<div class="muted">${r.modules.join(', ')}</div></td><td>${statusChip(r.status)}</td><td>${r.effort?.size}</td>
+      <td>${stepLink(r.id, r.title)} ${chip('neutral', r.phase)}<div class="muted">${r.modules.join(', ')}</div></td><td>${statusChip(r.status)}</td><td>${r.effort?.size}</td>
       <td>${riskChip(r.risk)}</td><td>${r.value?.score}/5</td><td><strong>${r.score}</strong></td><td>${r.unblocks}</td>
       <td>${r.blockedBy.length ? r.blockedBy.map((b, i) => html`${i > 0 ? ', ' : ''}<a href="#/steps/${b.id}">${b.id}</a>`) : html`<span class="muted">prerequisites satisfied; preflight unknown</span>`}</td></tr>`), 'No open step matches.')}`
 }
@@ -290,10 +304,10 @@ const gitView = (ctx) => {
 }
 
 export const DEFAULT_UI = () => ({
-  modules: { q: '', kind: 'all' },
-  capabilities: { q: '', module: 'all', effect: 'all' },
+  modules: { q: '', kind: 'all', phase: 'all' },
+  capabilities: { q: '', module: 'all', effect: 'all', phase: 'all' },
   roadmap: { status: 'all' },
-  decisions: { status: 'all', workstream: 'all', blocked: 'hide' },
+  decisions: { status: 'all', workstream: 'all', blocked: 'hide', phase: 'all' },
   guardrails: { q: '', source: 'all' },
 })
 
@@ -304,6 +318,7 @@ export const renderRoute = (route, ctx, ui) => {
     case 'modules': return route.arg ? moduleDetail(ctx, route.arg) : modulesView(ctx, ui)
     case 'capabilities': return capabilitiesView(ctx, ui)
     case 'roadmap': return roadmapView(ctx, ui)
+    case 'beta': return betaView(ctx)
     case 'decisions': return decisionsView(ctx, ui)
     case 'steps': return stepDetail(ctx, route.arg)
     case 'guardrails': return guardrailsView(ctx, ui)

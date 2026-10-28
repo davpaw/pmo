@@ -38,6 +38,7 @@
         "lifecycle",
         "post-beta"
       ],
+      "phase": "post-beta",
       "path": "packages/admissions",
       "hasTests": true,
       "dev": null,
@@ -101,6 +102,7 @@
         "agents",
         "beta"
       ],
+      "phase": "beta",
       "path": "packages/agent-runtime",
       "hasTests": true,
       "dev": null,
@@ -144,6 +146,7 @@
       "tags": [
         "beta"
       ],
+      "phase": "beta",
       "path": "packages/aid-eligibility",
       "hasTests": true,
       "dev": null,
@@ -231,6 +234,7 @@
       "tags": [
         "post-beta"
       ],
+      "phase": "post-beta",
       "path": "packages/business-operations",
       "hasTests": true,
       "dev": null,
@@ -289,6 +293,7 @@
         "post-beta",
         "ui"
       ],
+      "phase": "post-beta",
       "path": "packages/campus-life",
       "hasTests": true,
       "dev": {
@@ -383,6 +388,7 @@
       "tags": [
         "beta"
       ],
+      "phase": "beta",
       "path": "packages/catalog",
       "hasTests": true,
       "dev": {
@@ -493,6 +499,7 @@
         "beta",
         "privacy"
       ],
+      "phase": "beta",
       "path": "packages/compliance",
       "hasTests": true,
       "dev": null,
@@ -548,6 +555,7 @@
       "tags": [
         "beta"
       ],
+      "phase": "beta",
       "path": "packages/customer-onboarding",
       "hasTests": true,
       "dev": null,
@@ -575,6 +583,7 @@
         "backend",
         "beta"
       ],
+      "phase": "beta",
       "path": "packages/demo-state",
       "hasTests": true,
       "dev": null,
@@ -619,6 +628,7 @@
       "tags": [
         "post-beta"
       ],
+      "phase": "post-beta",
       "path": "packages/dorms",
       "hasTests": true,
       "dev": null,
@@ -719,6 +729,7 @@
         "lifecycle",
         "post-beta"
       ],
+      "phase": "post-beta",
       "path": "packages/enrollment",
       "hasTests": true,
       "dev": null,
@@ -789,6 +800,7 @@
         "post-beta",
         "privacy"
       ],
+      "phase": "post-beta",
       "path": "packages/feedback",
       "hasTests": true,
       "dev": null,
@@ -821,6 +833,7 @@
         "dining",
         "ui"
       ],
+      "phase": "beta",
       "path": "packages/file-ingestion-manager",
       "hasTests": true,
       "dev": {
@@ -858,6 +871,7 @@
       "tags": [
         "beta"
       ],
+      "phase": "beta",
       "path": "packages/finance-operations",
       "hasTests": true,
       "dev": null,
@@ -955,6 +969,7 @@
         "beta",
         "ui"
       ],
+      "phase": "beta",
       "path": "packages/flow-designer",
       "hasTests": true,
       "dev": null,
@@ -988,6 +1003,7 @@
         "dining",
         "post-beta"
       ],
+      "phase": "post-beta",
       "path": "packages/food-plans",
       "hasTests": true,
       "dev": null,
@@ -1081,6 +1097,7 @@
         "beta",
         "events"
       ],
+      "phase": "beta",
       "path": "packages/institution-twin",
       "hasTests": true,
       "dev": null,
@@ -1121,6 +1138,7 @@
         "privacy",
         "ui"
       ],
+      "phase": "beta",
       "path": "packages/intent-experience",
       "hasTests": true,
       "dev": null,
@@ -1162,6 +1180,7 @@
         "beta",
         "ui"
       ],
+      "phase": "beta",
       "path": "packages/map-views",
       "hasTests": true,
       "dev": null,
@@ -1195,6 +1214,7 @@
         "beta",
         "privacy"
       ],
+      "phase": "beta",
       "path": "packages/model-gateway",
       "hasTests": true,
       "dev": null,
@@ -1225,6 +1245,7 @@
         "pmo",
         "post-beta"
       ],
+      "phase": "post-beta",
       "path": "packages/module-launcher",
       "hasTests": true,
       "dev": null,
@@ -1251,6 +1272,7 @@
       "tags": [
         "post-beta"
       ],
+      "phase": "post-beta",
       "path": "packages/parking",
       "hasTests": true,
       "dev": null,
@@ -1339,6 +1361,7 @@
         "beta",
         "privacy"
       ],
+      "phase": "beta",
       "path": "packages/people",
       "hasTests": true,
       "dev": null,
@@ -1423,6 +1446,7 @@
         "post-beta",
         "ui"
       ],
+      "phase": "post-beta",
       "path": "packages/pilot-admissions",
       "hasTests": true,
       "dev": {
@@ -1466,6 +1490,7 @@
         "lifecycle",
         "ui"
       ],
+      "phase": "beta",
       "path": "packages/pilot-advisor",
       "hasTests": true,
       "dev": {
@@ -1508,6 +1533,7 @@
         "post-beta",
         "ui"
       ],
+      "phase": "post-beta",
       "path": "packages/pilot-aid",
       "hasTests": true,
       "dev": {
@@ -1550,6 +1576,7 @@
         "post-beta",
         "ui"
       ],
+      "phase": "post-beta",
       "path": "packages/pilot-applicant",
       "hasTests": true,
       "dev": {
@@ -1589,6 +1616,7 @@
         "post-beta",
         "ui"
       ],
+      "phase": "post-beta",
       "path": "packages/pilot-auditor",
       "hasTests": true,
       "dev": {
@@ -1627,6 +1655,7 @@
         "post-beta",
         "ui"
       ],
+      "phase": "post-beta",
       "path": "packages/pilot-campus",
       "hasTests": true,
       "dev": {
@@ -1678,6 +1707,7 @@
         "lifecycle",
         "ui"
       ],
+      "phase": "beta",
       "path": "packages/pilot-catalog",
       "hasTests": true,
       "dev": {
@@ -1722,6 +1752,7 @@
         "post-beta",
         "ui"
       ],
+      "phase": "post-beta",
       "path": "packages/pilot-executive",
       "hasTests": true,
       "dev": {
@@ -1761,6 +1792,7 @@
         "lifecycle",
         "ui"
       ],
+      "phase": "beta",
       "path": "packages/pilot-governance",
       "hasTests": true,
       "dev": null,
@@ -1795,6 +1827,7 @@
         "beta",
         "ui"
       ],
+      "phase": "beta",
       "path": "packages/pilot-kernel",
       "hasTests": true,
       "dev": null,
@@ -1849,6 +1882,7 @@
         "lifecycle",
         "ui"
       ],
+      "phase": "beta",
       "path": "packages/pilot-lifecycle",
       "hasTests": true,
       "dev": null,
@@ -1885,6 +1919,7 @@
         "post-beta",
         "ui"
       ],
+      "phase": "post-beta",
       "path": "packages/pilot-money",
       "hasTests": true,
       "dev": {
@@ -1930,6 +1965,7 @@
         "post-beta",
         "ui"
       ],
+      "phase": "post-beta",
       "path": "packages/pilot-operations",
       "hasTests": true,
       "dev": {
@@ -1972,6 +2008,7 @@
         "post-beta",
         "ui"
       ],
+      "phase": "post-beta",
       "path": "packages/pilot-policy",
       "hasTests": true,
       "dev": {
@@ -2011,6 +2048,7 @@
         "post-beta",
         "ui"
       ],
+      "phase": "post-beta",
       "path": "packages/pilot-programs",
       "hasTests": true,
       "dev": {
@@ -2054,6 +2092,7 @@
         "post-beta",
         "ui"
       ],
+      "phase": "post-beta",
       "path": "packages/pilot-recruiting",
       "hasTests": true,
       "dev": {
@@ -2097,6 +2136,7 @@
         "lifecycle",
         "ui"
       ],
+      "phase": "beta",
       "path": "packages/pilot-registrar",
       "hasTests": true,
       "dev": {
@@ -2144,6 +2184,7 @@
         "post-beta",
         "ui"
       ],
+      "phase": "post-beta",
       "path": "packages/pilot-reports",
       "hasTests": true,
       "dev": {
@@ -2187,6 +2228,7 @@
         "lifecycle",
         "ui"
       ],
+      "phase": "beta",
       "path": "packages/pilot-requests",
       "hasTests": true,
       "dev": null,
@@ -2231,6 +2273,7 @@
         "lifecycle",
         "ui"
       ],
+      "phase": "beta",
       "path": "packages/pilot-scheduler",
       "hasTests": true,
       "dev": {
@@ -2275,6 +2318,7 @@
         "post-beta",
         "ui"
       ],
+      "phase": "post-beta",
       "path": "packages/pilot-services",
       "hasTests": true,
       "dev": {
@@ -2322,6 +2366,7 @@
         "lifecycle",
         "ui"
       ],
+      "phase": "beta",
       "path": "packages/pilot-student",
       "hasTests": true,
       "dev": {
@@ -2360,6 +2405,7 @@
         "post-beta",
         "ui"
       ],
+      "phase": "post-beta",
       "path": "packages/pilot-suite",
       "hasTests": true,
       "dev": {
@@ -2413,6 +2459,7 @@
         "post-beta",
         "ui"
       ],
+      "phase": "post-beta",
       "path": "packages/pilot-ui",
       "hasTests": true,
       "dev": {
@@ -2451,6 +2498,7 @@
         "events",
         "policy"
       ],
+      "phase": "beta",
       "path": "packages/platform-server",
       "hasTests": true,
       "dev": null,
@@ -2483,6 +2531,7 @@
         "beta",
         "ui"
       ],
+      "phase": "beta",
       "path": "packages/pmo",
       "hasTests": true,
       "dev": {
@@ -2523,6 +2572,7 @@
         "beta",
         "policy"
       ],
+      "phase": "beta",
       "path": "packages/policy-engine",
       "hasTests": true,
       "dev": null,
@@ -2553,6 +2603,7 @@
       "tags": [
         "post-beta"
       ],
+      "phase": "post-beta",
       "path": "packages/programs",
       "hasTests": true,
       "dev": null,
@@ -2633,6 +2684,7 @@
         "beta",
         "proposals"
       ],
+      "phase": "beta",
       "path": "packages/proposals",
       "hasTests": true,
       "dev": null,
@@ -2667,6 +2719,7 @@
         "marketcircle",
         "post-beta"
       ],
+      "phase": "post-beta",
       "path": "packages/recruiting",
       "hasTests": true,
       "dev": null,
@@ -2740,6 +2793,7 @@
       "tags": [
         "beta"
       ],
+      "phase": "beta",
       "path": "packages/reports",
       "hasTests": true,
       "dev": null,
@@ -2859,6 +2913,7 @@
       "scope": null,
       "version": "0.0.0",
       "maturity": "prototype",
+      "phase": "post-beta",
       "tags": [
         "lifecycle",
         "messaging",
@@ -2905,6 +2960,7 @@
         "post-beta",
         "privacy"
       ],
+      "phase": "post-beta",
       "path": "packages/safety",
       "hasTests": true,
       "dev": null,
@@ -3001,6 +3057,7 @@
         "post-beta",
         "scheduling"
       ],
+      "phase": "post-beta",
       "path": "packages/schedule-optimizer",
       "hasTests": true,
       "dev": null,
@@ -3087,6 +3144,7 @@
       "tags": [
         "beta"
       ],
+      "phase": "beta",
       "path": "packages/setup-orchestrator",
       "hasTests": true,
       "dev": {
@@ -3127,6 +3185,7 @@
         "beta",
         "ui"
       ],
+      "phase": "beta",
       "path": "packages/shared-personalization",
       "hasTests": true,
       "dev": null,
@@ -3165,6 +3224,7 @@
         "beta",
         "ui"
       ],
+      "phase": "beta",
       "path": "packages/shared-ui",
       "hasTests": true,
       "dev": null,
@@ -3222,6 +3282,7 @@
         "beta",
         "policy"
       ],
+      "phase": "beta",
       "path": "packages/simulation",
       "hasTests": true,
       "dev": null,
@@ -3255,6 +3316,7 @@
       "tags": [
         "beta"
       ],
+      "phase": "beta",
       "path": "packages/student-academics",
       "hasTests": true,
       "dev": null,
@@ -3337,6 +3399,7 @@
       "tags": [
         "beta"
       ],
+      "phase": "beta",
       "path": "packages/student-aid",
       "hasTests": true,
       "dev": null,
@@ -3418,6 +3481,7 @@
         "post-beta",
         "privacy"
       ],
+      "phase": "post-beta",
       "path": "packages/student-health",
       "hasTests": true,
       "dev": null,
@@ -3498,6 +3562,7 @@
       "tags": [
         "beta"
       ],
+      "phase": "beta",
       "path": "packages/student-id",
       "hasTests": true,
       "dev": null,
@@ -3588,6 +3653,7 @@
         "post-beta",
         "ui"
       ],
+      "phase": "post-beta",
       "path": "packages/student-portal",
       "hasTests": true,
       "dev": {
@@ -3625,6 +3691,7 @@
         "beta",
         "privacy"
       ],
+      "phase": "beta",
       "path": "packages/student-records",
       "hasTests": true,
       "dev": null,
@@ -3715,6 +3782,7 @@
         "beta",
         "lifecycle"
       ],
+      "phase": "beta",
       "path": "packages/student-registration",
       "hasTests": true,
       "dev": null,
@@ -3799,6 +3867,7 @@
         "post-beta",
         "ui"
       ],
+      "phase": "post-beta",
       "path": "packages/student-shell",
       "hasTests": true,
       "dev": null,
@@ -3831,6 +3900,7 @@
       "tags": [
         "post-beta"
       ],
+      "phase": "post-beta",
       "path": "packages/student-support",
       "hasTests": true,
       "dev": null,
@@ -3919,6 +3989,7 @@
         "post-beta",
         "ui"
       ],
+      "phase": "post-beta",
       "path": "packages/suite-showcase",
       "hasTests": true,
       "dev": {
@@ -3965,6 +4036,7 @@
       "tags": [
         "beta"
       ],
+      "phase": "beta",
       "path": "packages/synthetic-data",
       "hasTests": true,
       "dev": null,
@@ -4010,6 +4082,7 @@
     {
       "id": "highered.academics.academic-plan",
       "module": "student-academics",
+      "phase": "beta",
       "label": "Create or revise an academic plan",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4022,6 +4095,7 @@
     {
       "id": "highered.academics.advisor-appointment",
       "module": "student-academics",
+      "phase": "beta",
       "label": "Schedule advising",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4034,6 +4108,7 @@
     {
       "id": "highered.academics.course-fit",
       "module": "student-academics",
+      "phase": "beta",
       "label": "Explain course fit",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4046,6 +4121,7 @@
     {
       "id": "highered.academics.degree-progress",
       "module": "student-academics",
+      "phase": "beta",
       "label": "Review degree progress",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4058,6 +4134,7 @@
     {
       "id": "highered.academics.learning-support",
       "module": "student-academics",
+      "phase": "beta",
       "label": "Request academic support",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4070,6 +4147,7 @@
     {
       "id": "highered.admissions.application-status",
       "module": "admissions",
+      "phase": "post-beta",
       "label": "Check application status",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4082,6 +4160,7 @@
     {
       "id": "highered.admissions.decision",
       "module": "admissions",
+      "phase": "post-beta",
       "label": "Recommend an admissions decision",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4094,6 +4173,7 @@
     {
       "id": "highered.admissions.decision-appeal",
       "module": "admissions",
+      "phase": "post-beta",
       "label": "Request decision review",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4106,6 +4186,7 @@
     {
       "id": "highered.admissions.document-submission",
       "module": "admissions",
+      "phase": "post-beta",
       "label": "Submit or replace application evidence",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4118,6 +4199,7 @@
     {
       "id": "highered.admissions.interview",
       "module": "admissions",
+      "phase": "post-beta",
       "label": "Schedule an admissions interview",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4130,6 +4212,7 @@
     {
       "id": "highered.admissions.queue",
       "module": "admissions",
+      "phase": "post-beta",
       "label": "Review the admissions decision queue",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4142,6 +4225,7 @@
     {
       "id": "highered.admissions.requirements",
       "module": "admissions",
+      "phase": "post-beta",
       "label": "Explain admission requirements",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4154,6 +4238,7 @@
     {
       "id": "highered.aid-eligibility.eligibility",
       "module": "aid-eligibility",
+      "phase": "beta",
       "label": "Explain aid eligibility",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4166,6 +4251,7 @@
     {
       "id": "highered.aid-eligibility.exception-review",
       "module": "aid-eligibility",
+      "phase": "beta",
       "label": "Request eligibility exception review",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4178,6 +4264,7 @@
     {
       "id": "highered.aid-eligibility.renewal",
       "module": "aid-eligibility",
+      "phase": "beta",
       "label": "Check renewal requirements",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4190,6 +4277,7 @@
     {
       "id": "highered.aid-eligibility.rule-simulation",
       "module": "aid-eligibility",
+      "phase": "beta",
       "label": "Simulate an eligibility rule change",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4202,6 +4290,7 @@
     {
       "id": "highered.campus-life.campus-message",
       "module": "campus-life",
+      "phase": "post-beta",
       "label": "Publish or report a campus message",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4214,6 +4303,7 @@
     {
       "id": "highered.campus-life.club-directory",
       "module": "campus-life",
+      "phase": "post-beta",
       "label": "Find clubs and organizations",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4226,6 +4316,7 @@
     {
       "id": "highered.campus-life.club-membership",
       "module": "campus-life",
+      "phase": "post-beta",
       "label": "Request organization membership",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4238,6 +4329,7 @@
     {
       "id": "highered.campus-life.event-rsvp",
       "module": "campus-life",
+      "phase": "post-beta",
       "label": "RSVP or cancel an event response",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4250,6 +4342,7 @@
     {
       "id": "highered.campus-life.event-search",
       "module": "campus-life",
+      "phase": "post-beta",
       "label": "Find campus-life events",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4262,6 +4355,7 @@
     {
       "id": "highered.catalog.course-detail",
       "module": "catalog",
+      "phase": "beta",
       "label": "Inspect a catalog course",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4274,6 +4368,7 @@
     {
       "id": "highered.catalog.course-search",
       "module": "catalog",
+      "phase": "beta",
       "label": "Browse catalog courses",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4286,6 +4381,7 @@
     {
       "id": "highered.catalog.program-catalog",
       "module": "catalog",
+      "phase": "beta",
       "label": "Explore catalog program fit",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4298,6 +4394,7 @@
     {
       "id": "highered.catalog.release-publication",
       "module": "catalog",
+      "phase": "beta",
       "label": "Create a catalog-release proposal",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4310,6 +4407,7 @@
     {
       "id": "highered.catalog.source-review",
       "module": "catalog",
+      "phase": "beta",
       "label": "Review catalog source import",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4322,6 +4420,7 @@
     {
       "id": "highered.compliance.consent",
       "module": "compliance",
+      "phase": "beta",
       "label": "Manage consent or disclosure",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4334,6 +4433,7 @@
     {
       "id": "highered.compliance.evidence-export",
       "module": "compliance",
+      "phase": "beta",
       "label": "Request audit evidence export",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4346,6 +4446,7 @@
     {
       "id": "highered.compliance.incident",
       "module": "compliance",
+      "phase": "beta",
       "label": "Report a compliance concern",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4358,6 +4459,7 @@
     {
       "id": "highered.compliance.obligation",
       "module": "compliance",
+      "phase": "beta",
       "label": "Review compliance obligation",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4370,6 +4472,7 @@
     {
       "id": "highered.compliance.policy",
       "module": "compliance",
+      "phase": "beta",
       "label": "Explain an institutional policy",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4382,6 +4485,7 @@
     {
       "id": "highered.dining.dietary-accommodation",
       "module": "food-plans",
+      "phase": "post-beta",
       "label": "Request dining accommodation review",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4394,6 +4498,7 @@
     {
       "id": "highered.dining.dining-feedback",
       "module": "food-plans",
+      "phase": "post-beta",
       "label": "Send dining feedback",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4406,6 +4511,7 @@
     {
       "id": "highered.dining.meal-plan-balance",
       "module": "food-plans",
+      "phase": "post-beta",
       "label": "Review meal-plan balance",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4418,6 +4524,7 @@
     {
       "id": "highered.dining.menu",
       "module": "food-plans",
+      "phase": "post-beta",
       "label": "Find dining menu and service",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4430,6 +4537,7 @@
     {
       "id": "highered.dining.plan-change",
       "module": "food-plans",
+      "phase": "post-beta",
       "label": "Change a meal plan",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4442,6 +4550,7 @@
     {
       "id": "highered.enrollment.acceptance",
       "module": "enrollment",
+      "phase": "post-beta",
       "label": "Accept or decline an offer",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4454,6 +4563,7 @@
     {
       "id": "highered.enrollment.deposit",
       "module": "enrollment",
+      "phase": "post-beta",
       "label": "Prepare an enrollment deposit",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4466,6 +4576,7 @@
     {
       "id": "highered.enrollment.matriculation",
       "module": "enrollment",
+      "phase": "post-beta",
       "label": "Check matriculation readiness",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4478,6 +4589,7 @@
     {
       "id": "highered.enrollment.offer",
       "module": "enrollment",
+      "phase": "post-beta",
       "label": "Review an enrollment offer",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4490,6 +4602,7 @@
     {
       "id": "highered.enrollment.offer-strategy",
       "module": "enrollment",
+      "phase": "post-beta",
       "label": "Propose an offer or aid-lift strategy",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4502,6 +4615,7 @@
     {
       "id": "highered.enrollment.onboarding-task",
       "module": "enrollment",
+      "phase": "post-beta",
       "label": "Complete an onboarding task",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4514,6 +4628,7 @@
     {
       "id": "highered.enrollment.yield-scenario",
       "module": "enrollment",
+      "phase": "post-beta",
       "label": "Compare enrollment yield scenarios",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4526,6 +4641,7 @@
     {
       "id": "highered.finances.account-balance",
       "module": "finance-operations",
+      "phase": "beta",
       "label": "Review account balance and charges",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4538,6 +4654,7 @@
     {
       "id": "highered.finances.payment",
       "module": "finance-operations",
+      "phase": "beta",
       "label": "Make a payment",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4550,6 +4667,7 @@
     {
       "id": "highered.finances.payment-plan",
       "module": "finance-operations",
+      "phase": "beta",
       "label": "Create or change a payment plan",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4562,6 +4680,7 @@
     {
       "id": "highered.finances.refund",
       "module": "finance-operations",
+      "phase": "beta",
       "label": "Check refund status",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4574,6 +4693,7 @@
     {
       "id": "highered.finances.tax-document",
       "module": "finance-operations",
+      "phase": "beta",
       "label": "Retrieve a tax document",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4586,6 +4706,7 @@
     {
       "id": "highered.housing.assignment",
       "module": "dorms",
+      "phase": "post-beta",
       "label": "Review housing assignment",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4598,6 +4719,7 @@
     {
       "id": "highered.housing.available-rooms",
       "module": "dorms",
+      "phase": "post-beta",
       "label": "Find available housing rooms",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4610,6 +4732,7 @@
     {
       "id": "highered.housing.laundry-reservation",
       "module": "dorms",
+      "phase": "post-beta",
       "label": "Reserve laundry equipment",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4622,6 +4745,7 @@
     {
       "id": "highered.housing.maintenance-request",
       "module": "dorms",
+      "phase": "post-beta",
       "label": "Create a housing service request",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4634,6 +4758,7 @@
     {
       "id": "highered.housing.package-status",
       "module": "dorms",
+      "phase": "post-beta",
       "label": "Check package storage",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4646,6 +4771,7 @@
     {
       "id": "highered.housing.ra-message",
       "module": "dorms",
+      "phase": "post-beta",
       "label": "Send a resident-assistant message",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4658,6 +4784,7 @@
     {
       "id": "highered.housing.resident-assistant",
       "module": "dorms",
+      "phase": "post-beta",
       "label": "Find a resident assistant",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4670,6 +4797,7 @@
     {
       "id": "highered.housing.visitor-registration",
       "module": "dorms",
+      "phase": "post-beta",
       "label": "Register a housing visitor",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4682,6 +4810,7 @@
     {
       "id": "highered.identity.access-issue",
       "module": "student-id",
+      "phase": "beta",
       "label": "Report credential access issue",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4694,6 +4823,7 @@
     {
       "id": "highered.identity.credential-status",
       "module": "student-id",
+      "phase": "beta",
       "label": "Check student credential status",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4706,6 +4836,7 @@
     {
       "id": "highered.identity.lost-card",
       "module": "student-id",
+      "phase": "beta",
       "label": "Report a lost ID",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4718,6 +4849,7 @@
     {
       "id": "highered.identity.replacement",
       "module": "student-id",
+      "phase": "beta",
       "label": "Request ID replacement",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4730,6 +4862,7 @@
     {
       "id": "highered.operations.event-service",
       "module": "business-operations",
+      "phase": "post-beta",
       "label": "Request operational event services",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4742,6 +4875,7 @@
     {
       "id": "highered.operations.facility-status",
       "module": "business-operations",
+      "phase": "post-beta",
       "label": "Review facility status",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4754,6 +4888,7 @@
     {
       "id": "highered.operations.space-availability",
       "module": "business-operations",
+      "phase": "post-beta",
       "label": "Find operational space availability",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4766,6 +4901,7 @@
     {
       "id": "highered.operations.vendor-request",
       "module": "business-operations",
+      "phase": "post-beta",
       "label": "Request vendor or procurement review",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4778,6 +4914,7 @@
     {
       "id": "highered.operations.work-order",
       "module": "business-operations",
+      "phase": "post-beta",
       "label": "Create or update a work order",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4790,6 +4927,7 @@
     {
       "id": "highered.parking.availability",
       "module": "parking",
+      "phase": "post-beta",
       "label": "Find parking availability",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4802,6 +4940,7 @@
     {
       "id": "highered.parking.citation",
       "module": "parking",
+      "phase": "post-beta",
       "label": "Pay or appeal a citation",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4814,6 +4953,7 @@
     {
       "id": "highered.parking.permit",
       "module": "parking",
+      "phase": "post-beta",
       "label": "Review parking permit",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4826,6 +4966,7 @@
     {
       "id": "highered.parking.permit-request",
       "module": "parking",
+      "phase": "post-beta",
       "label": "Request or change a permit",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4838,6 +4979,7 @@
     {
       "id": "highered.parking.visitor-parking",
       "module": "parking",
+      "phase": "post-beta",
       "label": "Register visitor parking",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4850,6 +4992,7 @@
     {
       "id": "highered.people.access-review",
       "module": "people",
+      "phase": "beta",
       "label": "Conduct an access review",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4862,6 +5005,7 @@
     {
       "id": "highered.people.directory",
       "module": "people",
+      "phase": "beta",
       "label": "Find an authorized person or office",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4874,6 +5018,7 @@
     {
       "id": "highered.people.profile",
       "module": "people",
+      "phase": "beta",
       "label": "Review an authorized profile",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4886,6 +5031,7 @@
     {
       "id": "highered.people.role-request",
       "module": "people",
+      "phase": "beta",
       "label": "Request a role or access change",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4898,6 +5044,7 @@
     {
       "id": "highered.programs.curriculum-map",
       "module": "programs",
+      "phase": "post-beta",
       "label": "View curriculum sequencing",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4910,6 +5057,7 @@
     {
       "id": "highered.programs.program-details",
       "module": "programs",
+      "phase": "post-beta",
       "label": "Inspect a program definition",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4922,6 +5070,7 @@
     {
       "id": "highered.programs.program-review",
       "module": "programs",
+      "phase": "post-beta",
       "label": "Open a program review",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4934,6 +5083,7 @@
     {
       "id": "highered.programs.requirement-change",
       "module": "programs",
+      "phase": "post-beta",
       "label": "Propose a program requirement change",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4946,6 +5096,7 @@
     {
       "id": "highered.records.attendance",
       "module": "student-records",
+      "phase": "beta",
       "label": "View authorized attendance history",
       "effect": "read",
       "registryStatus": "mounted",
@@ -4958,6 +5109,7 @@
     {
       "id": "highered.records.certificate-conferral",
       "module": "student-records",
+      "phase": "beta",
       "label": "Confer or revoke a legal certificate",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4970,6 +5122,7 @@
     {
       "id": "highered.records.disclosure",
       "module": "student-records",
+      "phase": "beta",
       "label": "Manage FERPA disclosure consent",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4982,6 +5135,7 @@
     {
       "id": "highered.records.record-correction",
       "module": "student-records",
+      "phase": "beta",
       "label": "Request a records correction",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -4994,6 +5148,7 @@
     {
       "id": "highered.records.record-request",
       "module": "student-records",
+      "phase": "beta",
       "label": "Request an official record",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5006,6 +5161,7 @@
     {
       "id": "highered.records.transcript",
       "module": "student-records",
+      "phase": "beta",
       "label": "View an authorized transcript",
       "effect": "read",
       "registryStatus": "mounted",
@@ -5018,6 +5174,7 @@
     {
       "id": "highered.recruiting.campaign",
       "module": "recruiting",
+      "phase": "post-beta",
       "label": "Create or revise a recruiting campaign",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5030,6 +5187,7 @@
     {
       "id": "highered.recruiting.cohort",
       "module": "recruiting",
+      "phase": "post-beta",
       "label": "Build or inspect a recruiting cohort",
       "effect": "read",
       "registryStatus": "mounted",
@@ -5042,6 +5200,7 @@
     {
       "id": "highered.recruiting.duplicate-resolution",
       "module": "recruiting",
+      "phase": "post-beta",
       "label": "Resolve duplicate prospect records",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5054,6 +5213,7 @@
     {
       "id": "highered.recruiting.event-registration",
       "module": "recruiting",
+      "phase": "post-beta",
       "label": "Register or cancel a recruiting event",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5066,6 +5226,7 @@
     {
       "id": "highered.recruiting.outreach",
       "module": "recruiting",
+      "phase": "post-beta",
       "label": "Draft governed prospect outreach",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5078,6 +5239,7 @@
     {
       "id": "highered.recruiting.prospect-profile",
       "module": "recruiting",
+      "phase": "post-beta",
       "label": "Review a prospect profile",
       "effect": "read",
       "registryStatus": "mounted",
@@ -5090,6 +5252,7 @@
     {
       "id": "highered.registration.course-search",
       "module": "student-registration",
+      "phase": "beta",
       "label": "Find eligible class sections",
       "effect": "read",
       "registryStatus": "mounted",
@@ -5102,6 +5265,7 @@
     {
       "id": "highered.registration.override-request",
       "module": "student-registration",
+      "phase": "beta",
       "label": "Request registration review or override",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5114,6 +5278,7 @@
     {
       "id": "highered.registration.registration-change",
       "module": "student-registration",
+      "phase": "beta",
       "label": "Add, drop, or swap a class",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5126,6 +5291,7 @@
     {
       "id": "highered.registration.schedule",
       "module": "student-registration",
+      "phase": "beta",
       "label": "View an eligible schedule",
       "effect": "read",
       "registryStatus": "mounted",
@@ -5138,6 +5304,7 @@
     {
       "id": "highered.registration.schedule-plan",
       "module": "student-registration",
+      "phase": "beta",
       "label": "Build or revise a schedule plan",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5150,6 +5317,7 @@
     {
       "id": "highered.registration.waitlist",
       "module": "student-registration",
+      "phase": "beta",
       "label": "Join or manage a waitlist",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5162,6 +5330,7 @@
     {
       "id": "highered.reports.dashboard",
       "module": "reports",
+      "phase": "beta",
       "label": "View an authorized dashboard",
       "effect": "read",
       "registryStatus": "mounted",
@@ -5174,6 +5343,7 @@
     {
       "id": "highered.reports.metric",
       "module": "reports",
+      "phase": "beta",
       "label": "Answer a governed metric question",
       "effect": "read",
       "registryStatus": "mounted",
@@ -5186,6 +5356,7 @@
     {
       "id": "highered.reports.report-build",
       "module": "reports",
+      "phase": "beta",
       "label": "Build a report request",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5198,6 +5369,7 @@
     {
       "id": "highered.reports.report-export",
       "module": "reports",
+      "phase": "beta",
       "label": "Request a report export",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5210,6 +5382,7 @@
     {
       "id": "highered.reports.report-subscription",
       "module": "reports",
+      "phase": "beta",
       "label": "Subscribe to a report change",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5222,6 +5395,7 @@
     {
       "id": "highered.safety.emergency-guidance",
       "module": "safety",
+      "phase": "post-beta",
       "label": "Retrieve safety guidance",
       "effect": "read",
       "registryStatus": "mounted",
@@ -5234,6 +5408,7 @@
     {
       "id": "highered.safety.escort-request",
       "module": "safety",
+      "phase": "post-beta",
       "label": "Request a safety escort",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5246,6 +5421,7 @@
     {
       "id": "highered.safety.incident-report",
       "module": "safety",
+      "phase": "post-beta",
       "label": "Report a safety incident",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5258,6 +5434,7 @@
     {
       "id": "highered.safety.incident-status",
       "module": "safety",
+      "phase": "post-beta",
       "label": "Review authorized incident status",
       "effect": "read",
       "registryStatus": "mounted",
@@ -5270,6 +5447,7 @@
     {
       "id": "highered.safety.lost-property",
       "module": "safety",
+      "phase": "post-beta",
       "label": "Report or claim lost property",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5282,6 +5460,7 @@
     {
       "id": "highered.schedule-optimizer.planning-input",
       "module": "schedule-optimizer",
+      "phase": "post-beta",
       "label": "Prepare optimization inputs",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5294,6 +5473,7 @@
     {
       "id": "highered.schedule-optimizer.scenario",
       "module": "schedule-optimizer",
+      "phase": "post-beta",
       "label": "Inspect schedule scenarios",
       "effect": "read",
       "registryStatus": "mounted",
@@ -5306,6 +5486,7 @@
     {
       "id": "highered.schedule-optimizer.scenario-approval",
       "module": "schedule-optimizer",
+      "phase": "post-beta",
       "label": "Request schedule scenario approval",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5318,6 +5499,7 @@
     {
       "id": "highered.schedule-optimizer.scheduler-handoff",
       "module": "schedule-optimizer",
+      "phase": "post-beta",
       "label": "Create a Scheduler review handoff",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5330,6 +5512,7 @@
     {
       "id": "highered.schedule-optimizer.simulation",
       "module": "schedule-optimizer",
+      "phase": "post-beta",
       "label": "Simulate schedule demand or disruption",
       "effect": "read",
       "registryStatus": "mounted",
@@ -5342,6 +5525,7 @@
     {
       "id": "highered.student-aid.aid-appeal",
       "module": "student-aid",
+      "phase": "beta",
       "label": "Request aid reconsideration",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5354,6 +5538,7 @@
     {
       "id": "highered.student-aid.aid-document",
       "module": "student-aid",
+      "phase": "beta",
       "label": "Submit aid documentation",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5366,6 +5551,7 @@
     {
       "id": "highered.student-aid.aid-summary",
       "module": "student-aid",
+      "phase": "beta",
       "label": "Review financial-aid summary",
       "effect": "read",
       "registryStatus": "mounted",
@@ -5378,6 +5564,7 @@
     {
       "id": "highered.student-aid.disbursement",
       "module": "student-aid",
+      "phase": "beta",
       "label": "Check aid disbursement",
       "effect": "read",
       "registryStatus": "mounted",
@@ -5390,6 +5577,7 @@
     {
       "id": "highered.student-aid.loan-decision",
       "module": "student-aid",
+      "phase": "beta",
       "label": "Accept, reduce, or decline a loan",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5402,6 +5590,7 @@
     {
       "id": "highered.student-health.accommodation-note",
       "module": "student-health",
+      "phase": "post-beta",
       "label": "Request a health-related accommodation review",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5414,6 +5603,7 @@
     {
       "id": "highered.student-health.appointment",
       "module": "student-health",
+      "phase": "post-beta",
       "label": "Review health appointments",
       "effect": "read",
       "registryStatus": "mounted",
@@ -5426,6 +5616,7 @@
     {
       "id": "highered.student-health.appointment-request",
       "module": "student-health",
+      "phase": "post-beta",
       "label": "Request or change a health appointment",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5438,6 +5629,7 @@
     {
       "id": "highered.student-health.immunization",
       "module": "student-health",
+      "phase": "post-beta",
       "label": "Check immunization compliance",
       "effect": "read",
       "registryStatus": "mounted",
@@ -5450,6 +5642,7 @@
     {
       "id": "highered.student-health.secure-message",
       "module": "student-health",
+      "phase": "post-beta",
       "label": "Send a protected message to health staff",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5462,6 +5655,7 @@
     {
       "id": "highered.support.appointment",
       "module": "student-support",
+      "phase": "post-beta",
       "label": "Schedule a support appointment",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5474,6 +5668,7 @@
     {
       "id": "highered.support.case-message",
       "module": "student-support",
+      "phase": "post-beta",
       "label": "Send a message on a support case",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5486,6 +5681,7 @@
     {
       "id": "highered.support.case-status",
       "module": "student-support",
+      "phase": "post-beta",
       "label": "Review support case status",
       "effect": "read",
       "registryStatus": "mounted",
@@ -5498,6 +5694,7 @@
     {
       "id": "highered.support.referral",
       "module": "student-support",
+      "phase": "post-beta",
       "label": "Request a support referral",
       "effect": "propose",
       "registryStatus": "mounted",
@@ -5510,6 +5707,7 @@
     {
       "id": "highered.support.service-request",
       "module": "student-support",
+      "phase": "post-beta",
       "label": "Create a support request",
       "effect": "propose",
       "registryStatus": "mounted",
