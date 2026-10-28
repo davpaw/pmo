@@ -2884,7 +2884,6 @@
           "Prerequisites are not modeled; a course-fit answer says so rather than guessing.",
           "The projection uses one flat rule (120 credits, 15 a term); majors with different loads are not modeled.",
           "Transfer credit, waivers and a change of major are not in the projection.",
-          "Transcript export is not designed.",
           "Appointments and learning support are self-service on the card and have no pilot screen."
         ]
       },
@@ -3149,10 +3148,9 @@
         },
         "gaps": [
           "Attendance has no data, so the attendance unit answers that nothing is recorded.",
-          "Record requests and disclosures are self-service on the card; the platform has no handler that records them.",
+          "Record requests and disclosures are self-service on the card, and the signed transcript export and its verification check are built, but the platform has no handler that records requests, holds the signing key or mounts the verification check.",
           "Record correction is on the card but not in a pilot.",
-          "Certificate records are not on the proposal state machine.",
-          "Transcript export and the verification API are not designed."
+          "Certificate records are not on the proposal state machine."
         ]
       },
       "pilot": {
