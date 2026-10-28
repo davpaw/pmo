@@ -283,11 +283,15 @@ export const createPlatformApi = ({
     && hasRole(actor, ...taskRoles(record), ...(touchesRestricted(record) ? (taskRoles(record).length ? [] : restrictedRolesFor(record)) : [PLATFORM_ROLES.ADMIN]))
   // What approving does, for each step, so no screen has to guess or promise more than happens (step 7.3.1).
   const effectsOf = (record) => record.steps.map((step) => proposalEffect(step.workUnitId)).filter(Boolean)
+  // An opaque token that changes whenever a proposal is revised, approved, moved or decided. A client names the one it saw
+  // (`baseRevision`) so a decision made on a screen that has gone out of date is refused instead of applied to something new.
+  const revisionOf = (record) => `${record.version || 1}.${record.history.length}.${record.approvals.length}`
   const summarize = (record) => ({
     id: record.id, status: record.status, agentId: record.agentId, workUnitIds: record.steps.map((step) => step.workUnitId), effects: effectsOf(record),
     subjectId: record.intent.subject.id, createdAt: record.createdAt, expiresAt: record.expiresAt, decision: decisionSummary(record),
+    version: record.version || 1, revision: revisionOf(record),
   })
-  const projectProposal = (actor, record) => (canReadDetail(actor, record) ? { ...record, effects: effectsOf(record) } : {
+  const projectProposal = (actor, record) => (canReadDetail(actor, record) ? { ...record, effects: effectsOf(record), revision: revisionOf(record) } : {
     ...summarize(record), approvals: record.approvals.map((item) => ({ actorId: item.actorId, role: item.role, at: item.at })),
   })
 
@@ -595,10 +599,31 @@ export const createPlatformApi = ({
     const found = proposalOr404(actor, params.id)
     return found.response || respond(200, { proposal: projectProposal(actor, found.record) })
   }, { proposals: true })
+  // The approver inbox: the decisions waiting on this person's role, and the ones they can see that were recently settled.
+  // It is read from the same stored proposals every session reads, so two people on the same role see the same queue.
+  const RECENT_DECIDED = new Set(['approved', 'executed', 'observed', 'rejected', 'expired', 'rolled_back'])
+  route('GET', '/v1/platform/inbox', anyone, ({ actor, query }) => {
+    const all = proposals.list()
+    const waiting = all.filter((record) => record.status === 'awaiting_approval' && canDecideProposal(actor, record) && hasRole(actor, ...taskRoles(record)))
+    const recent = all.filter((record) => RECENT_DECIDED.has(record.status) && canSeeProposal(actor, record)).slice(-intParam(query.recent, 5, 20)).reverse()
+    return respond(200, {
+      actorId: actor.id,
+      queue: waiting.map((record) => projectProposal(actor, record)),
+      recent: recent.map((record) => projectProposal(actor, record)),
+    })
+  }, { proposals: true })
   for (const action of ['approve', 'reject']) {
     route('POST', `/v1/platform/proposals/:id/${action}`, anyone, ({ actor, params, body }) => {
       const found = proposalOr404(actor, params.id)
       if (found.response) return found.response
+      // Optional so existing callers keep working; a client that names what it saw is told when that is no longer what is stored.
+      // Checked first: after someone else's decision the caller may no longer be an approver, and "it changed" is the useful answer.
+      if (body.baseRevision !== undefined) {
+        if (typeof body.baseRevision !== 'string' || body.baseRevision.length > 64) return failure(400, 'BASE_REVISION_INVALID', 'baseRevision must be the revision string the proposal was read with.')
+        if (body.baseRevision !== revisionOf(found.record)) {
+          return failure(409, 'PROPOSAL_CHANGED', 'This proposal changed after you opened it. Review the current version before deciding.', { current: projectProposal(actor, found.record) })
+        }
+      }
       const withdrawal = action === 'reject' && (isSubjectOf(actor, found.record) || requesterOf(found.record) === actor.id)
       if (!withdrawal && !canDecideProposal(actor, found.record)) return failure(403, 'NOT_AN_APPROVER', 'You are not an approver for this proposal.')
       if (action === 'approve') {

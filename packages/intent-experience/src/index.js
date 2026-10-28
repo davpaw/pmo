@@ -3,6 +3,7 @@ export { STEP_UP_CHANNELS, createStepUp } from './step-up.js'
 export { COMPLETION_ROUTES, SCREEN_BASELINES, createScreensMetric } from './metrics.js'
 export { ADJUSTABLE_FIELDS, buildInbox, buildProposalCard, controlsFor, describeImpact, refOf, urgencyOf } from './inbox.js'
 export { actorFromSubject, createIntentDesk } from './desk.js'
+export { createApproverInbox } from './approver-inbox.js'
 export { createChannelGateway } from './channels.js'
 export { APPROVER_ACTORS, PERSONA_TASKS, defaultApproverFor, landingViewFor } from './personas.js'
 export {
@@ -22,6 +23,7 @@ export const intentExperiencePackage = {
     'Every channel produces the same Intent and Proposal objects; the desk adds no rules of its own.',
     'An approver sees the plan, the reasons, the policy trace and the simulated impact before deciding, and must give a reason.',
     'Approving over SMS or voice needs a verified, single-use, proposal-bound step-up code.',
+    'Against the platform server, every session reads the same approver queue, and a decision made on a proposal that changed since it was opened is refused with the current state.',
     'Modify revises the proposal in place: the id stays, the version advances, approvals reset, and the new version goes back through policy and simulation.',
   ],
 }
