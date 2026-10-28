@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { buildBrief } from '../briefing.js'
 import { indexPlan } from '../plan.js'
-import { planRevision } from '../snapshot.js'
+import { canonicalStartCheck, planRevision } from '../snapshot.js'
 import { baseRef, currentBranch, git, isClean, showAt } from './git.js'
 import { gatherFacts } from './preflight.js'
 import { readInbox } from './inbox.js'
@@ -31,6 +31,7 @@ export const readSnapshot = async ({ root, stepId, getPullRequest = pullRequestF
   }
   const canonicalText = showAt(root, baseRef(root, project), 'packages/pmo/data/plan.json')
   const canonical = canonicalText ? JSON.parse(canonicalText) : null
+  if (facts) facts.git.canonical = canonicalStartCheck(canonical, stepId)
   const branch = currentBranch(root)
   const inbox = readInbox(root)
   return {

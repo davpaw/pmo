@@ -158,3 +158,11 @@ test('static briefs never assert machine eligibility and accepted onboarding cov
   assert.deepEqual(missing, [])
   assert.match(reason, /Existing setup/)
 })
+
+test('fresh machine facts cannot bypass unmerged canonical prerequisites', () => {
+  const facts = { git: { clean: true, claims: [], behind: 0, canonical: { ok: false, detail: 'Canonical prerequisites are incomplete: 6.1.20' } }, env: { node: '24.0.0', nodeModules: true, missingKeys: [], portsInUse: [] } }
+  const b = brief('9.1.2', facts)
+  assert.equal(b.canStart.ok, false)
+  assert.equal(b.canStart.state, 'blocked')
+  assert.match(b.canStart.reasons.join(' '), /Canonical prerequisites/)
+})
