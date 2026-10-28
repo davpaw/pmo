@@ -1760,56 +1760,19 @@
               "onboarding": "none"
             },
             {
-              "id": "6.1.20",
-              "title": "Close PMO guard and schema enforcement gaps",
-              "summary": "Enforce the promises the audit found were only partly checked: every import, version-only releases, lockfile dependency coupling, protected plan history, hierarchy order and metadata, valid completion dates and typed environment fields.",
-              "status": "complete",
-              "kind": "build",
-              "modules": [
-                "pmo"
-              ],
-              "dependsOn": [
-                "6.1.19"
-              ],
-              "scope": {
-                "docs": [
-                  "docs/PMO-INSTRUCTIONS-UI-AUDIT.md",
-                  "docs/pmo-audit-reproductions.json"
-                ]
-              },
-              "effort": {
-                "size": "L"
-              },
-              "risk": {
-                "level": "high",
-                "notes": "An incorrect change can admit out-of-scope work or give a false delivery/readiness result."
-              },
-              "value": {
-                "score": 5,
-                "why": "Closes independently reproduced PMO audit gaps and makes instructions and enforcement agree."
-              },
-              "tags": [
-                "beta",
-                "pmo-audit"
-              ],
-              "tasks": [
-                "Retain the evaluation and reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md and docs/pmo-audit-reproductions.json; implement the corrective acceptance criteria."
-              ],
-              "acceptance": [
-                "All import declarations and literal dynamic imports are checked even when multiple statements share a line",
-                "Release branches cannot alter manifest scripts or dependencies, and package-lock changes require the declared dependency change",
-                "Plan-branch history rules and step-branch ordering/metadata restrictions match the documented policy",
-                "Completion dates and environment field types are validated and malformed input never crashes a brief",
-                "Reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md are covered by tests"
-              ],
+              "id": "6.1.20", "title": "Close PMO guard and schema enforcement gaps", "summary": "Enforce the promises the audit found were only partly checked: every import, version-only releases, lockfile dependency coupling, protected plan history, hierarchy order and metadata, valid completion dates and typed environment fields.",
+              "status": "complete", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.19"],
+              "scope": { "docs": ["docs/PMO-INSTRUCTIONS-UI-AUDIT.md", "docs/pmo-audit-reproductions.json"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "An incorrect change can admit out-of-scope work or give a false delivery/readiness result." },
+              "value": { "score": 5, "why": "Closes independently reproduced PMO audit gaps and makes instructions and enforcement agree." },
+              "tags": ["beta", "pmo-audit"],
+              "tasks": ["Retain the evaluation and reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md and docs/pmo-audit-reproductions.json; implement the corrective acceptance criteria."],
+              "acceptance": ["All import declarations and literal dynamic imports are checked even when multiple statements share a line", "Release branches cannot alter manifest scripts or dependencies, and package-lock changes require the declared dependency change", "Plan-branch history rules and step-branch ordering/metadata restrictions match the documented policy", "Completion dates and environment field types are validated and malformed input never crashes a brief", "Reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md are covered by tests"],
               "onboarding": "none",
-              "completedAt": "2026-10-26",
-              "evidence": [
-                "packages/pmo/src/import-specifiers.js",
-                "packages/pmo/src/isolation.test.js",
-                "packages/pmo/src/schema.test.js"
-              ],
-              "notes": "Check every literal import, reject computed specifiers, restrict release manifest semantics and require dependency edits with lock changes. Protect plan history/order/metadata; validate real dates and typed environment data. Existing undated historical completions have an explicit migration allowlist. PMO regressions and repository suite pass."
+              "completedAt": "2026-10-27",
+              "evidence": ["packages/pmo/src/import-specifiers.js", "packages/pmo/src/isolation.test.js", "packages/pmo/src/schema.test.js"],
+              "notes": "Checks every literal import, including nested template expressions, and rejects new computed specifiers. Restricts release manifests to package version metadata, protects version lifecycle scripts and plan completion/history/order, and validates real dates and typed environment fields before briefing. Existing undated historical completions retain an explicit migration exception. Full repository and PMO regression suites pass; replacement PR #131 targets main after #111 merged into the old prerequisite branch."
             },
             {
               "id": "6.1.21", "title": "Align PMO UI, briefs and agent guidance with enforced rules", "summary": "Resolve false-ready UI states, stale snapshot handling, contradictory onboarding/frozen-scope instructions and incomplete agent context; document supported resume, scope-correction and review lifecycle routes.",

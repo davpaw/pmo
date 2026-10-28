@@ -141,3 +141,10 @@ test('imports inside nested template expressions cannot bypass isolation', () =>
   assert.equal(checkImports([{ file, text }], { alpha: { dependsOn: [] } }, project).length, 1)
   assert.deepEqual(checkImports([{ file, text: 'const data = `import("@highered/beta")`' }], {}, project), [])
 })
+
+
+test('release checks never mistake a version lifecycle script for package metadata', async () => {
+  const { checkManifestChanges } = await import('./isolation.js')
+  assert.ok(checkManifestChanges([{ file: 'packages/a/package.json', before: '{"version":"1","scripts":{"version":"safe"}}', after: '{"version":"2","scripts":{"version":"changed"}}' }], { kind: 'release' }).length)
+  assert.ok(checkPlanIntegrity(planOf([{ ...s1, status: 'roadmap' }]), planOf([{ ...s1, status: 'roadmap', completedAt: '2026-10-27' }]), { kind: 'plan' }).length)
+})

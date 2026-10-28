@@ -225,6 +225,12 @@ export const checkPlanIntegrity = (basePlan, headPlan, branch) => {
     for (const [id, node] of after) {
       if (node.level === 'step' && (!before.has(id) || before.get(id).value.status === 'roadmap') && node.value.status !== 'roadmap') problems.push(`${id}: plan branches cannot set completion or status; use its step branch.`)
     }
+    for (const [id, node] of after) {
+      if (node.level !== 'step' || node.value.status !== 'roadmap') continue
+      for (const field of COMPLETION_FIELDS.filter((name) => name !== 'status')) {
+        if (stable(node.value[field]) !== stable(before.get(id)?.value[field])) problems.push(`${id}: plan branches cannot set ${field}; use its step branch.`)
+      }
+    }
     return problems
   }
   const base = flatten(basePlan)
@@ -278,7 +284,14 @@ export const checkManifestChanges = (changes, branch) => {
     for (const change of changes.filter((c) => /(^|\/)package(?:-lock)?\.json$/.test(c.file))) {
       const before = parse(change.before); const after = parse(change.after)
       if (branch.kind === 'release') {
-        const withoutVersions = (v) => JSON.parse(JSON.stringify(v, (key, value) => key === 'version' ? undefined : value))
+        const withoutVersions = (value) => {
+          const copy = structuredClone(value)
+          delete copy.version
+          if (change.file.endsWith('package-lock.json') && copy.packages) {
+            for (const [path, entry] of Object.entries(copy.packages)) if (path === '' || path.startsWith('packages/')) delete entry.version
+          }
+          return copy
+        }
         if (stable(withoutVersions(before)) !== stable(withoutVersions(after))) problems.push(`${change.file}: release branches may change versions only.`)
       }
     }
