@@ -185,6 +185,30 @@
               "evidence": ["packages/intent-experience/src/step-up.js", "packages/intent-experience/src/step-up.test.js", "packages/intent-experience/src/desk.test.js", "packages/platform-server/src/step-up-provider.js", "packages/platform-server/src/step-up-provider.test.js", "packages/setup-orchestrator/src/step-up-adapter.js", "packages/setup-orchestrator/src/step-up-adapter.test.js"],
               "completedAt": "2026-10-22",
               "notes": "Assumptions: the provider default in the question was taken (AIRouter when enabled, else a directly configured provider; the notice is written by the model gateway's choice or the named HIGHERED_STEPUP_MESSAGE_MODEL, with built-in notices in seven languages when no model answers). AIRouter has no published code-delivery operation, so the AIRouter route posts to HIGHERED_STEPUP_PROVIDER_URL or the AIRouter base address plus /notify/one-time-code, with the JSON body in step-up-provider.js; AIRouter must accept it. A model sees only language, channel and minutes left, never the code or the number. Verified only against a recording fake provider and fake model; no live SMS, voice or AIRouter account was used. Fail-closed delivery, audited rejections (wrong, expired, reused, locked, token) and the setup record (vault references, rotation, route) are tested. Not done: the desk still runs in the browser demo with no sender, so no platform-server route issues or verifies codes yet, and createDemoExperience is not given stepUpProviderFromEnvironment(...).deliver by any server; that needs its own step, as does reading the phone number from the verified sign-in profile (3.4.4)."
+            },
+            {
+              "id": "2.2.7", "title": "Switch the root shell inbox to the platform server", "summary": "The approver inbox screen still reads and decides against the browser's local desk. Use createApproverInbox so that, with a platform address and a signed-in token, the screen shows the shared server queue and reports a conflict when another approver got there first.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app", "intent-experience"], "dependsOn": ["2.2.4"],
+              "scope": { "crossModuleReason": "src/intent-inbox-view.js hosts the inbox; the adapter and the card controls it renders live in intent-experience." },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "The inbox becomes asynchronous in server mode, so the render must handle loading, an unreachable platform and a conflict without losing what the approver typed." },
+              "value": { "score": 4, "why": "Step 2.2.4 made the queue shared on the server, but no screen reads it yet, so two people still do not see the same inbox." },
+              "tags": ["frontend", "beta"],
+              "questions": [{ "id": "token-source", "ask": "Where does the screen get the platform token from?", "why": "The adapter needs a token source; state sync already has one.", "blocking": false, "default": "Reuse the token source state sync uses (the sign-in hook, or the development token in dev builds); add no new setting." }],
+              "acceptance": ["With VITE_PLATFORM_API_URL and a token set, the inbox screen shows the server queue and two browsers see the same items", "A decision on a proposal that changed since it was opened shows a clear message, reloads the queue and applies nothing", "With no platform address the screen behaves exactly as today", "Loading, signed-out and unreachable states are shown, not an empty inbox"],
+              "onboarding": "none"
+            },
+            {
+              "id": "2.2.8", "title": "Modify and run an approved proposal on the server", "summary": "In server mode the inbox can only approve or reject; adjusting a plan and carrying it out are local. Add platform routes to revise an awaiting proposal within the adjustable limits and to run an approved one, with the same revision check as decisions.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "intent-experience"], "dependsOn": ["2.2.4"],
+              "scope": { "crossModuleReason": "The adapter's modify and run actions call the new routes, so both change together." },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "A revision resets approvals and re-runs policy and simulation, and running a proposal has real effects, so both need the same consent, role and conflict checks as approve; the adjustable-field limits must hold on the server, not only in the browser." },
+              "value": { "score": 3, "why": "Without it a server-backed approver cannot do two of the four inbox actions, so the local desk stays in use for them." },
+              "tags": ["backend", "beta"],
+              "questions": [{ "id": "limits-home", "ask": "Where do the adjustable-field limits live so the server can enforce them?", "why": "They are in intent-experience today and the server may not import that package.", "blocking": false, "default": "Move them into the proposals or work-unit contract that both packages already depend on, and have the desk read them from there." }],
+              "acceptance": ["A revise route changes an awaiting proposal in place, keeps its id, resets approvals and refuses fields or values outside the limits", "A run route executes only an approved proposal and records who ran it", "Both routes refuse a stale baseRevision with PROPOSAL_CHANGED and apply nothing", "The adapter's modify and run work in server mode and the local desk is unchanged"],
+              "onboarding": "none"
             }
           ]
         },
@@ -312,6 +336,18 @@
               "value": { "score": 1, "why": "Cuts rehearsal time and recovers from a wrong click. Frozen until after the GA beta." },
               "tags": ["post-beta", "ui"],
               "acceptance": ["Scenario and persona jumps work from any surface", "Speaker notes are hidden from the audience view", "Reset uses resetDemo and clears nothing else"],
+              "onboarding": "none"
+            },
+            {
+              "id": "2.5.5", "title": "A staff persona for every module in the session scenario list", "summary": "The session scenario drop-down offers seven personas and only one generic staff member. Add an institution-side staff role for each of the 24 modules, taken from the primary persona in that module's design, with a matching sample user in the drop-down so a demo can sign in as the person who runs each module.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app", "policy-engine"],
+              "scope": { "crossModuleReason": "Role profiles are policy data in policy-engine; the sample users and drop-down are in the root app, and the portal reads the profiles in force." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "The drop-down grows from 7 to about 31 entries. Menus, landing view and the high-trust separation rules must keep working for roles the portal has not seen before; several modules share a primary role (registrar, advisor, financial_aid_reviewer), and some module-design role names differ from the roles the platform server's handlers accept (for example housing-staff and housing-coordinator)." },
+              "value": { "score": 3, "why": "A demo can show each module from the point of view of the person who works in it, instead of one generic staff member." },
+              "tags": ["frontend", "demo"],
+              "questions": [{ "id": "one-per-module", "ask": "One sample user per module, or one per distinct role?", "why": "Several modules share a primary role, so per-role gives about 20 entries and per-module gives 24.", "blocking": false, "default": "One per module (24), each labelled with its module so the list reads 'Housing staff, Dorms'; modules that share a role share the role profile." }, { "id": "role-names", "ask": "Which role names are authoritative where the module design and the platform server differ?", "why": "A sample user whose role the server does not recognise cannot use that module's handlers once the shell talks to the server.", "blocking": false, "default": "Use the module design's primary persona as the profile role, and record each mismatch with the server's name in the step notes for a follow-up instead of renaming server roles here." }, { "id": "base-role", "ask": "Do the new staff users also carry the generic 'staff' role?", "why": "Existing menus and the inbox landing view are keyed on 'staff'.", "blocking": false, "default": "Yes: roles are ['staff', '<module role>'] so existing access keeps working, and the module role adds its identity." }],
+              "acceptance": ["Every module in the module designs has a role profile and a sample user whose role is that module's primary persona", "Each of those users appears in the Session scenario drop-down, labelled with the role and its module", "Choosing one lands on the approver inbox or overview as the existing rules decide, and shows only menus that role's access allows", "The separation-of-duties and high-trust policies apply to the new institution roles", "A test fails when a module design exists without a staff persona, or a persona names a role with no profile"],
               "onboarding": "none"
             }
           ]
