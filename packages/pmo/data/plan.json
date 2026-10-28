@@ -1913,7 +1913,7 @@
             },
             {
               "id": "6.2.12", "title": "Make Jira handoff verify current approval and recover partial failures", "summary": "The audit found that handoff trusts cached approval, does not verify a branch exists, and returns success/removes the inbox item after a transition failure. Make the handoff truthful and retryable.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo", "feedback"], "dependsOn": ["6.1.19"],
+              "status": "complete", "kind": "build", "modules": ["pmo", "feedback"], "dependsOn": ["6.1.19"],
               "scope": { "crossModuleReason": "PMO owns orchestration and the feedback package owns the Jira client used to check current state and perform transitions.", "docs": ["docs/PMO-INSTRUCTIONS-UI-AUDIT.md", "docs/pmo-audit-reproductions.json"] },
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "An incorrect change can admit out-of-scope work or give a false delivery/readiness result." },
@@ -1921,7 +1921,10 @@
               "tags": ["beta", "pmo-audit"],
               "tasks": ["Retain the evaluation and reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md and docs/pmo-audit-reproductions.json; implement the corrective acceptance criteria."],
               "acceptance": ["Handoff checks the current Jira approval state and verifies the named step or plan branch exists before changing Jira", "A failed transition does not report a completed handoff or silently discard the local inbox item", "Retries safely complete partially applied comments, labels and transitions without duplicating the handoff", "Tests cover withdrawn approval, missing branch, provider errors and failure at each side-effect boundary"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-10-27",
+              "evidence": ["packages/feedback/src/jira.js", "packages/feedback/src/feedback.test.js", "packages/pmo/src/node/changes.js", "packages/pmo/src/node/changes.test.js"],
+              "notes": "Rechecks live Jira approval, fresh triage fields and the destination branch before handoff. Preserves failed and partial handoffs through sync; reconciles comments, labels and transitions after lost responses; serialises local inbox changes. Completion receipts make repeated delivery safe. Fake-provider tests cover every write boundary and no live Jira issue was changed."
             },
             {
               "id": "6.2.13", "title": "Refuse hand-off of a note approved by its own reporter", "summary": "Step 6.2.4 ran the loop on the real site but could not prove that a reporter cannot approve their own note: one account filed, triaged and approved KAN-10 and Jira allowed it. Read who made the Approved for Build transition from the issue history and refuse sync listing and hand-off when that person is the Jira reporter or the reviewer named in the description. Then prove it on the real site with a second Jira user and restrict Approve to the product owner role.",
