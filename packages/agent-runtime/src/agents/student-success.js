@@ -1,8 +1,8 @@
 import { createFlowDesignerWorkspace } from '@highered/flow-designer'
 import { forecastCohort, recommendInterventions, twinSectionSeats, twinSupply } from '@highered/simulation'
 import { AgentRuntimeError } from '../errors.js'
-import { defineAgent } from '../runtime.js'
-import { twinCitation } from './evidence.js'
+import { defineAgent, readTool } from '../runtime.js'
+import { recordCitation, twinCitation } from './evidence.js'
 
 /**
  * The program-change flow: check degree fit first, then plan the next term and
@@ -29,8 +29,26 @@ export { PROGRAM_CHANGE_WORKFLOW }
  * work; it runs the flow, asks the owning agents, and summarizes what they
  * found for the person who will decide.
  */
+const CASE_STATUS = 'highered.support.case-status'
+const EVENT_SEARCH = 'highered.campus-life.event-search'
+const CLUB_DIRECTORY = 'highered.campus-life.club-directory'
+
 export const studentSuccessAgent = defineAgent({
   id: 'student-success-agent',
+  tools: [
+    readTool(CASE_STATUS, ({ caseId = null } = {}, ctx) => ({
+      data: { caseId, status: null },
+      citations: [recordCitation(`case:${caseId ?? 'unknown'}`, 'Support case status (student support)')],
+    })),
+    readTool(EVENT_SEARCH, ({ query = '' } = {}, ctx) => ({
+      data: { events: [] },
+      citations: [recordCitation('campus-life:event-search', 'Campus events (campus life)')],
+    })),
+    readTool(CLUB_DIRECTORY, ({ query = '' } = {}, ctx) => ({
+      data: { clubs: [] },
+      citations: [recordCitation('campus-life:club-directory', 'Campus clubs (campus life)')],
+    })),
+  ],
   capabilities: {
     /**
      * Is the cohort on track to graduate on time? Forecasts it against the seats

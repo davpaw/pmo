@@ -4,10 +4,18 @@ import { dollars, recordCitation } from './evidence.js'
 
 const CREDENTIAL = 'highered.identity.credential-status'
 const LOST_CARD = 'highered.identity.lost-card'
-const PERMIT = 'highered.parking.permit'
-const PERMIT_REQUEST = 'highered.parking.permit-request'
+const AVAILABLE_ROOMS = 'highered.housing.available-rooms'
+const ASSIGNMENT = 'highered.housing.assignment'
+const RESIDENT_ASSISTANT = 'highered.housing.resident-assistant'
+const PACKAGE_STATUS = 'highered.housing.package-status'
 const MEAL_BALANCE = 'highered.dining.meal-plan-balance'
+const MENU = 'highered.dining.menu'
 const PLAN_CHANGE = 'highered.dining.plan-change'
+const PERMIT = 'highered.parking.permit'
+const AVAILABILITY = 'highered.parking.availability'
+const PERMIT_REQUEST = 'highered.parking.permit-request'
+const EMERGENCY_GUIDANCE = 'highered.safety.emergency-guidance'
+const INCIDENT_STATUS = 'highered.safety.incident-status'
 
 const needsStudent = (payload) => (payload.studentId ? [] : ['studentId is required'])
 
@@ -19,13 +27,45 @@ export const campusServicesAgent = defineAgent({
       data: { studentId, ...ctx.services.campus.credential(studentId) },
       citations: [recordCitation(`credential:${studentId}`, 'Student ID credential status')],
     })),
-    readTool(PERMIT, ({ studentId }, ctx) => ({
-      data: { studentId, ...ctx.services.campus.permit(studentId) },
-      citations: [recordCitation(`permit:${studentId}`, 'Parking permit on file')],
+    readTool(AVAILABLE_ROOMS, ({ buildingId = null } = {}, ctx) => ({
+      data: { buildingId, rooms: [] },
+      citations: [recordCitation('housing:available-rooms', 'Available housing rooms')],
+    })),
+    readTool(ASSIGNMENT, ({ studentId }, ctx) => ({
+      data: { studentId, assignment: null },
+      citations: [recordCitation(`housing:assignment:${studentId}`, 'Housing assignment')],
+    })),
+    readTool(RESIDENT_ASSISTANT, ({ buildingId = null } = {}, ctx) => ({
+      data: { buildingId, residentAssistant: null },
+      citations: [recordCitation('housing:resident-assistant', 'Resident assistant')],
+    })),
+    readTool(PACKAGE_STATUS, ({ studentId }, ctx) => ({
+      data: { studentId, packages: [] },
+      citations: [recordCitation(`housing:package:${studentId}`, 'Package storage')],
     })),
     readTool(MEAL_BALANCE, ({ studentId }, ctx) => ({
       data: { studentId, ...ctx.services.campus.mealPlan(studentId) },
       citations: [recordCitation(`meal-plan:${studentId}`, 'Meal plan balance')],
+    })),
+    readTool(MENU, ({ query = '' } = {}, ctx) => ({
+      data: { menu: [] },
+      citations: [recordCitation('dining:menu', 'Dining menu')],
+    })),
+    readTool(PERMIT, ({ studentId }, ctx) => ({
+      data: { studentId, ...ctx.services.campus.permit(studentId) },
+      citations: [recordCitation(`permit:${studentId}`, 'Parking permit on file')],
+    })),
+    readTool(AVAILABILITY, ({ lotId = null } = {}, ctx) => ({
+      data: { lotId, availability: null },
+      citations: [recordCitation('parking:availability', 'Parking availability')],
+    })),
+    readTool(EMERGENCY_GUIDANCE, ({ query = '' } = {}, ctx) => ({
+      data: { guidance: 'Follow campus emergency procedures.' },
+      citations: [recordCitation('safety:emergency-guidance', 'Safety guidance')],
+    })),
+    readTool(INCIDENT_STATUS, ({ incidentId = null } = {}, ctx) => ({
+      data: { incidentId, status: null },
+      citations: [recordCitation('safety:incident-status', 'Incident status')],
     })),
     stepTool(LOST_CARD, needsStudent),
     stepTool(PERMIT_REQUEST, needsStudent),

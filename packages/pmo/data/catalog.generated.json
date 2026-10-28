@@ -176,8 +176,7 @@
           "The service evaluates GPA and pace from transcripts; the maximum timeframe and degree-audit counters are in the SAP engine but not wired to it.",
           "Renewal uses the same thresholds for every award; scholarship-specific renewal terms are not modeled.",
           "The impact gate is applied in the pilot; the platform policy engine names one approver and cannot express it.",
-          "The pilot role aid-reviewer stands for the platform role financial_aid_reviewer; exception review is on the card but not in the pilot.",
-          "The agent has no new read tools for eligibility."
+          "The pilot role aid-reviewer stands for the platform role financial_aid_reviewer; exception review is on the card but not in the pilot."
         ]
       },
       "pilot": {
@@ -296,8 +295,7 @@
           "The pilot roles events-moderator and student-affairs stand for the platform roles of the same names; club and message decisions are in the platform API, not in the pilot inbox.",
           "Approval records the decision; nothing is actually sent to a channel, because outbound delivery goes through the GW MCP and no channel is connected.",
           "Events and clubs are modeled; no calendar or student-organization system is connected.",
-          "RSVPs are self-service with no handler that records them.",
-          "The agent has no new read tools for campus life."
+          "RSVPs are self-service with no handler that records them."
         ]
       },
       "pilot": {
@@ -383,8 +381,7 @@
           "The publication gate is applied in the pilot; the platform policy engine names one approver and cannot express the thresholds.",
           "Source review is on the card but not in the pilot.",
           "The prerequisite explorer is missing.",
-          "Continuing-ed offerings and certificate definitions follow the continuing-ed plan.",
-          "The agent has no new read tools for the catalog."
+          "Continuing-ed offerings and certificate definitions follow the continuing-ed plan."
         ]
       },
       "pilot": {
@@ -566,8 +563,7 @@
           "The pilot role housing-coordinator stands for the platform role of the same name; service and visitor decisions are in the platform API, not in the pilot inbox.",
           "Maintenance has no crew, no schedule and no status after the decision.",
           "The RA message and the laundry reservation are self-service with no handler that records them.",
-          "Package status has no data, so highered.housing.package-status answers that nothing is recorded.",
-          "The agent has no new read tools for housing."
+          "Package status has no data, so highered.housing.package-status answers that nothing is recorded."
         ]
       },
       "pilot": {
@@ -759,8 +755,7 @@
           "The plan terms are applied in the pilot; the platform policy engine names one approver and cannot express them.",
           "Plans requested by students are decided through the platform; the pilot holds the terms, not the decision.",
           "No reconciliation view.",
-          "The finance projection for the twin is open.",
-          "The agent has no new read tools for the account."
+          "The finance projection for the twin is open."
         ]
       },
       "pilot": {
@@ -855,8 +850,7 @@
           "The pilot role dining-manager stands for the platform role of the same name; plan decisions are in the platform API, not in the pilot inbox.",
           "Balances are modeled; no card-reader or point-of-sale feed is connected.",
           "Menus carry no allergen data, so the menu cannot be filtered by an accommodation.",
-          "The feedback unit is self-service with no handler that records it.",
-          "The agent has no new read tools for dining."
+          "The feedback unit is self-service with no handler that records it."
         ]
       },
       "pilot": {
@@ -1087,8 +1081,7 @@
           "The crowded threshold is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.",
           "The pilot role parking-manager stands for the platform role of the same name; permit and citation decisions are in the platform API, not in the pilot inbox.",
           "Lot counts are modeled; no sensor or gate feed is connected.",
-          "Fines and payment are not designed; the citation proposal decides a waiver only.",
-          "The agent has no new read tools for parking."
+          "Fines and payment are not designed; the citation proposal decides a waiver only."
         ]
       },
       "pilot": {
@@ -1148,8 +1141,7 @@
           "The staff directory is not reachable by students, because workspace scopes grant read and propose together.",
           "The pilot role access-admin stands for the platform role institution-admin; the pilot role admin is already claimed by operations.",
           "Role grants and access reviews are decided in the pilot inbox, but the pilot does not write them back to the platform’s role tables.",
-          "Reviews are opened by hand; no schedule or expiry is modeled.",
-          "The agent has no new read tools for people."
+          "Reviews are opened by hand; no schedule or expiry is modeled."
         ]
       },
       "pilot": {
@@ -2497,7 +2489,6 @@
           "The fingerprint of a definition is a fast hash for spotting change, not a cryptographic seal.",
           "Delivery is a queued intent; nothing is sent, because outbound delivery goes through the GW MCP and it is not connected.",
           "There is no scheduler host: the pilot advances a simulated clock and the runner is called by hand, so nothing wakes on its own.",
-          "The operations-agent is declared; it has not run a report, and no agent has a read tool for the library yet.",
           "The metric list is fixed in code; a new metric needs a governed entry, and there is no screen to propose one.",
           "A change condition compares with the last run only, not with a named baseline or a season.",
           "Small-group hiding covers each cell alone; hiding a second cell so a total cannot be subtracted is not done.",
@@ -2608,8 +2599,7 @@
           "The pilot role safety-responder stands for the platform role of the same name; triage decisions are in the platform API, not in the pilot inbox.",
           "Reports are not linked to the reporter, so incident-status cannot tell a student what became of their own report.",
           "This card is not a dispatch or emergency system: it never replaces calling campus safety or emergency services.",
-          "Emergency guidance is fixed text, not tied to a building or a campus alert feed.",
-          "The agent has no new read tools for safety."
+          "Emergency guidance is fixed text, not tied to a building or a campus alert feed."
         ]
       },
       "pilot": {
@@ -2673,8 +2663,7 @@
           "The constraint solver is not wired to the schedule-optimizer contract; the scenario is the existing assignment, not a fresh optimization.",
           "Hard violations are room and instructor double-booking and over-capacity only.",
           "The gate and the handoff approver are applied in the pilot; the platform policy engine names one approver and cannot express the thresholds.",
-          "Engine phases one to four (global optimizer, demand forecast, scenario evaluation, shadow mode) have not started.",
-          "The agent has no new read tools for scenarios."
+          "Engine phases one to four (global optimizer, demand forecast, scenario evaluation, shadow mode) have not started."
         ]
       },
       "pilot": {
@@ -2897,8 +2886,7 @@
           "The projection uses one flat rule (120 credits, 15 a term); majors with different loads are not modeled.",
           "Transfer credit, waivers and a change of major are not in the projection.",
           "Transcript export is not designed.",
-          "Appointments and learning support are self-service on the card and have no pilot screen.",
-          "The agent has no new read tools for degree progress."
+          "Appointments and learning support are self-service on the card and have no pilot screen."
         ]
       },
       "pilot": {
@@ -2955,8 +2943,7 @@
           "Disbursement dates are not in the data; the answer says whether an award is paid, ready, delayed or waiting, not when.",
           "Document upload and loan decisions are self-service on the card; the platform has no handler that records them.",
           "Aid appeals are on the card but not in a pilot; pilot-aid is the applicant-stage package.",
-          "Multi-year planning is not designed.",
-          "The agent has no new read tools for aid."
+          "Multi-year planning is not designed."
         ]
       },
       "pilot": {
@@ -3016,8 +3003,7 @@
           "Appointments have no data, so highered.student-health.appointment answers that nothing is recorded.",
           "Appointment requests and secure messages are self-service with no handler that records them.",
           "Accommodation decisions are in the platform API only.",
-          "Only immunization status is shown; no clinical record is, by design.",
-          "The agent has no new read tools for health."
+          "Only immunization status is shown; no clinical record is, by design."
         ]
       },
       "pilot": null
@@ -3068,8 +3054,7 @@
           "Credentials carry no timestamps, so photo and sync wait times cannot be measured.",
           "The issue rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express it.",
           "The pilot role id-office stands for the platform role of the same name; replacement and access-fix decisions are in the platform API, not in the pilot inbox.",
-          "Lost-card suspension is self-service with no handler that records it.",
-          "The agent has no new read tools for credentials."
+          "Lost-card suspension is self-service with no handler that records it."
         ]
       },
       "pilot": {
@@ -3168,8 +3153,7 @@
           "Record requests and disclosures are self-service on the card; the platform has no handler that records them.",
           "Record correction is on the card but not in a pilot.",
           "Certificate records are not on the proposal state machine.",
-          "Transcript export and the verification API are not designed.",
-          "The agent has no new read tools for records."
+          "Transcript export and the verification API are not designed."
         ]
       },
       "pilot": {
@@ -3230,8 +3214,7 @@
           "The constraint solver is not wired to the schedule-optimizer contract.",
           "Prerequisites are not modeled in the data, so an override is judged on the reason given.",
           "Atomic seat hold and waitlist for continuing-ed offerings follow the continuing-ed plan and are not built.",
-          "Add, drop and waitlist are read-only handlers and self-service on the card; the platform has no handler that changes a schedule.",
-          "The agent has no new read tools for seat pressure or holds."
+          "Add, drop and waitlist are read-only handlers and self-service on the card; the platform has no handler that changes a schedule."
         ]
       },
       "pilot": {
@@ -3324,8 +3307,7 @@
           "The platform holds a support-referral consent scope but no per-case consent record; the caseload counts cases that need a consent check.",
           "The wait rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express a threshold.",
           "The pilot role support-coach stands for the platform role of the same name; referral decisions are in the platform API, not in the pilot inbox.",
-          "Service requests, appointments and case messages are self-service with no handler that records them.",
-          "The agent has no new read tools for cases."
+          "Service requests, appointments and case messages are self-service with no handler that records them."
         ]
       },
       "pilot": {
