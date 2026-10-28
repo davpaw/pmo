@@ -1334,7 +1334,7 @@ const people = freezeDeep({
   privacy: {
     tier: 'person-level',
     rules: [
-      'The directory shows name, role and department, and is for staff only.',
+      'The directory shows name, role and department. Students and staff may read it; nobody else reaches it, and reading it never lets a student propose a role change.',
       'Reviews and requests name a role and a staff id; the overview is counts only.',
       'The department that asks for a role cannot approve it, and the administrator who opens a review cannot certify it.',
       'The protected separation rules cannot be removed; others change only by the access administrator, and each change is recorded.',
@@ -1353,7 +1353,6 @@ const people = freezeDeep({
     { persona: 'department-admin', task: 'Certify the access a review asks about', via: 'inbox' },
   ],
   gaps: [
-    planned('4.7.13', 'The staff directory is not reachable by students, because workspace scopes grant read and propose together.'),
     planned('4.7.16', 'Role grants and access reviews are decided in the pilot inbox, but the pilot does not write them back to the platform’s role tables.'),
     planned('4.7.16', 'Reviews are opened by hand; no schedule or expiry is modeled.'),
   ],
@@ -1810,6 +1809,7 @@ const reports = freezeDeep({
       'The designer sees the metric list and nothing else: no records, no names, no numbers from the data.',
       'A group under five is hidden, and an alert condition never sees a hidden value.',
       'Every figure says whether it is observed, modeled or mixed.',
+      'The registrar, deans, the admissions director and the enrollment manager may view reports and dashboards; only the analyst, data steward, executive and administrator roles build, export or subscribe.',
       'An agent holds back a report whose data is older than the report allows, and says so.',
     ],
   },
@@ -1837,7 +1837,6 @@ const reports = freezeDeep({
     planned('4.7.12', 'Small-group hiding covers each cell alone; hiding a second cell so a total cannot be subtracted is not done.'),
     planned('4.7.2', 'The platform policy engine names one approver, so author-cannot-approve is enforced in the library and the pilot, not in the platform.'),
     planned('4.7.5', 'Executives can subscribe in the platform and by intent, but the pilot has no executive screen for it.'),
-    planned('4.7.13', 'Workspace scopes grant read and propose together; there is no scope that lets someone view a report without being able to propose one.'),
     planned('4.7.11', 'Schedules run in the stated time zone with basic daylight-saving handling; a skipped or repeated hour is not tested against a calendar.'),
   ],
 })

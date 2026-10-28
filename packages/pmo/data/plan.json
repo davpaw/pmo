@@ -1400,7 +1400,10 @@
             },
             {
               "id": "4.7.13", "title": "Separate read from propose in workspace scopes", "summary": "Workspace scopes grant read and propose together, so students cannot reach the staff directory and no one can view a report without being able to propose one. Closes 2 recorded module gaps.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server"],
+              "status": "complete", "kind": "build", "modules": ["platform-server"],
+              "completedAt": "2026-10-28",
+              "evidence": ["packages/platform-server/src/auth.js", "packages/platform-server/src/index.js", "packages/platform-server/src/scope-split.test.js", "src/contracts/module-designs.js"],
+              "notes": "Read and propose were already separate scopes; the role table granted them together. A second table gives a role a workspace read-only. Students read the people directory; the registrar, deans, admissions director and enrollment manager view reports without proposing. Nobody's scopes shrink, and every addition is a read, which a test proves for every role. Which roles get a read-only view is an assumption for the product owner to confirm.",
               "scope": { "crossModuleReason": "The scopes are defined in the work-unit registry contract and enforced by platform-server.", "contracts": ["src/contracts/gw-mcp-work-units.js", "src/contracts/gw-mcp-work-units.test.js", "src/contracts/module-designs.js"] },
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "Scopes decide access to every unit; splitting them must not widen anyone's access." },

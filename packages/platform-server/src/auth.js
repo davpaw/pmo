@@ -119,7 +119,26 @@ export const CROSS_SUBJECT_ROLES = Object.freeze(['advisor', 'registrar', 'finan
 /** Roles that can read but never propose a change. */
 export const READ_ONLY_ROLES = Object.freeze([PLATFORM_ROLES.PROXY])
 
-export const scopesForRoles = (roles = []) => [...new Set(roles.flatMap((role) => everything(WORKSPACE_ACCESS_BY_ROLE[role] || [], READ_ONLY_ROLES.includes(role) ? ['read'] : undefined)))]
+/**
+ * Workspaces a role may read and never propose in, apart from the workspaces it holds in full above. A role is listed here
+ * only for a workspace it does not already hold in full, so this table can add a read and never takes a proposal away.
+ * Students read the staff directory; the leaders of the units that run on the numbers view reports without being able to build,
+ * export or subscribe to one.
+ */
+export const READ_ONLY_WORKSPACE_ACCESS_BY_ROLE = Object.freeze({
+  student: ['people'],
+  registrar: ['reports'],
+  dean: ['reports'],
+  'admissions-director': ['reports'],
+  'enrollment-manager': ['reports'],
+})
+
+const scopesForRole = (role) => [
+  ...everything(WORKSPACE_ACCESS_BY_ROLE[role] || [], READ_ONLY_ROLES.includes(role) ? ['read'] : undefined),
+  ...everything(READ_ONLY_WORKSPACE_ACCESS_BY_ROLE[role] || [], ['read']),
+]
+
+export const scopesForRoles = (roles = []) => [...new Set(roles.flatMap(scopesForRole))]
 
 export const hasRole = (actor, ...roles) => roles.some((role) => (actor?.roles || []).includes(role))
 
