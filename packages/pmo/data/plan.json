@@ -1206,13 +1206,16 @@
           "steps": [
             {
               "id": "4.6.1", "title": "Student-health handlers and pilot surface", "summary": "Implement student-health work-unit handlers and a pilot surface after the agent exists. Appointment and availability first.",
-              "status": "roadmap", "modules": ["student-health"], "dependsOn": ["1.5.3", "3.5.1"],
+              "status": "roadmap", "modules": ["student-health", "platform-server"], "dependsOn": ["1.5.3", "3.5.1"],
+              "scope": { "extra": ["packages/pilot-health/**", "package-lock.json", "packages/pmo/data/modules.json", "packages/shared-ui/src/render-safety.test.js", "scripts/serve-platform.mjs"], "contracts": ["src/contracts/student-health.js", "src/contracts/student-health.test.js", "src/contracts/services-policies.js", "src/contracts/services-policies.test.js", "src/contracts/module-designs.js", "src/contracts/gw-mcp-work-units.js"], "crossModuleReason": "The new pilot-health package consumes student-health; platform-server supplies trusted consent to handlers and enforces read-consent policy. Register the new web surface, package and design link, update the dependency lock and catalog metadata, and wire explicit synthetic health appointment data only into existing demonstration mode." },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Protected health information." },
               "value": { "score": 1, "why": "Closes the only domain with no pilot. Frozen until after the GA beta." },
               "tags": ["post-beta", "privacy"],
+              "tasks": ["Define status-only health request contracts and consent requirements", "Complete and test all five student-health work-unit handlers without clinical content; booking and secure-message execution remain 4.7.3", "Supply appointment and availability fixtures only to the explicitly synthetic pilot and existing demonstration-mode server", "Build a standalone health pilot with consent gating, appointment/immunization views and health-staff accommodation decisions", "Register the pilot package, render-safety coverage and catalog/design links; verify the server uses stored subject consent and honors withdrawal"],
               "acceptance": ["Each student-health work unit has a handler and tests", "No record content is returned without consent", "A pilot link exists in the module catalog"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "verify": ["npm --workspace @highered/pilot-health test", "npm --workspace @highered/pilot-health run build", "npm run validate:module-designs", "npm run validate:gw-mcp-work-units"]
             },
             {
               "id": "4.6.2", "title": "People, student ID and student support handlers", "summary": "Bring three scaffold modules to the same handler-and-test depth as the pilot-grade domains.",
