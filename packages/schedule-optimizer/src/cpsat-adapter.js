@@ -56,13 +56,20 @@ export const createCpSatEngineAdapter = ({ id = CPSAT_ENGINE_ID, title = 'CP-SAT
     async generate(input = {}) {
       const errors = validateSchedulePlanningInput(input)
       if (errors.length) return { scenarios: [], errors }
-      const warm = warmStart ? buildOptimizedSchedules(input).scenarios : []
+      const preflight = buildOptimizedSchedules(input)
+      if (preflight.errors.length) return preflight
+      const warm = warmStart ? preflight.scenarios : []
       const scenarios = []
 
       for (const strategy of SCHEDULE_STRATEGIES) {
         const model = buildSolverModel(input, strategy)
         const hint = optionIdsForSections(model, warm.find((item) => item.strategy === strategy.id)?.sections ?? [])
-        const request = { ...model.wire, seed, budget: { ...limits }, hint }
+        const fixed = new Set(model.pinnedOptionIds)
+        // Reserve pins on the host. The service solves only the residual capacities.
+        const request = { ...model.wire, seed, budget: { ...limits }, hint: hint.filter((id) => !fixed.has(id)),
+          options: model.wire.options.filter((option) => !fixed.has(option.id)),
+          groups: model.wire.groups.map((group) => ({ ...group, limit: group.limit - group.optionIds.filter((id) => fixed.has(id)).length, optionIds: group.optionIds.filter((id) => !fixed.has(id)) })),
+        }
         const warnings = []
         let response = null
         try {
@@ -76,7 +83,7 @@ export const createCpSatEngineAdapter = ({ id = CPSAT_ENGINE_ID, title = 'CP-SAT
 
         // No answer, or no incumbent after the budget: show the warm-start incumbent, labelled as such.
         const usable = response && response.status !== 'unknown'
-        const chosen = usable ? response.chosenOptionIds : hint
+        const chosen = usable ? [...response.chosenOptionIds, ...fixed] : [...new Set([...hint, ...fixed])]
         const status = usable ? response.status : (response ? 'unknown' : 'unavailable')
         if (!usable && response) warnings.push('the solver found no incumbent within its budget')
         if (!usable) warnings.push(hint.length ? 'the warm-start incumbent is shown instead' : 'no incumbent is available')
@@ -84,6 +91,7 @@ export const createCpSatEngineAdapter = ({ id = CPSAT_ENGINE_ID, title = 'CP-SAT
         const problems = checkSolverSolution(model, chosen)
         if (problems.length) return { scenarios: [], errors: [`${strategy.id}: the solver returned an assignment that breaks hard constraints: ${problems.join('; ')}`] }
 
+        const fixedValue = [...fixed].reduce((sum, optionId) => sum + model.byId.get(optionId).value, 0)
         const chosenSet = new Set(chosen)
         const sections = input.offerings.flatMap((offering) => (model.byOffering.get(offering.id) ?? [])
           .filter((option) => chosenSet.has(option.id))
@@ -93,7 +101,7 @@ export const createCpSatEngineAdapter = ({ id = CPSAT_ENGINE_ID, title = 'CP-SAT
           input, strategy, weights: model.weights, sections, id: `scenario-${slug(input.id)}-${slug(id)}-${strategy.id}`,
           solver: {
             id, version: CPSAT_ADAPTER_VERSION, type: 'cp_sat', runtime: runtime ?? transport.runtime ?? 'unspecified', protocol: CPSAT_PROTOCOL,
-            status, seed, budget: { ...limits }, objective: response?.objective ?? null, bound: response?.bound ?? null,
+            status, seed, budget: { ...limits }, objective: Number.isFinite(response?.objective) ? response.objective + fixedValue : null, bound: Number.isFinite(response?.bound) ? response.bound + fixedValue : null,
           },
           unassigned: details.map(({ offeringId, courseId, reason }) => ({ offeringId, courseId, reason })),
           auditDetail: `${sections.length} section(s) generated with solver status ${status}.`,
