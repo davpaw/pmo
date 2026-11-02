@@ -96,3 +96,16 @@ test('bindIntentBar submits the form value and suggestion buttons', () => {
   assert.equal(prevented, true)
   assert.deepEqual(sent, ['Where is my request?', 'Switch me'])
 })
+
+test('rationale drafts are escaped, busy decisions are disabled, and server cards have no persona switch', async () => {
+  const { createDemoExperience } = await import('./demo.js')
+  const { APPROVER_ACTORS } = await import('./personas.js')
+  const { renderInbox } = await import('./render.js')
+  const experience = await createDemoExperience()
+  const inbox = experience.desk.inbox(APPROVER_ACTORS.registrar)
+  const markup = renderInbox({ inbox, drafts: { [inbox.items[0].id]: '\"><script>bad</script>' }, busy: true })
+  assert.ok(markup.includes('&quot;&gt;&lt;script&gt;bad&lt;/script&gt;'))
+  assert.ok(!markup.includes('<script>'))
+  assert.ok(!markup.includes('data-ix-approver'))
+  assert.match(markup, /data-ix-action="approve" disabled/)
+})
