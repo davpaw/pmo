@@ -1083,7 +1083,7 @@
             },
             {
               "id": "4.4.8", "title": "Setup orchestrator coverage for the solver service", "summary": "Setup asks for and records the solver service URL and token reference, checks the connection, and says how the token is rotated.",
-              "status": "roadmap", "kind": "build", "modules": ["setup-orchestrator", "schedule-optimizer", "customer-onboarding"], "dependsOn": ["4.4.3"],
+              "status": "complete", "completedAt": "2026-11-02", "evidence": ["packages/setup-orchestrator/src/solver-adapter.js", "packages/setup-orchestrator/src/solver-adapter.test.js", "packages/schedule-optimizer/src/solver-settings.test.js", "packages/customer-onboarding/src/solver-onboarding.test.js"], "kind": "build", "modules": ["setup-orchestrator", "schedule-optimizer", "customer-onboarding"], "dependsOn": ["4.4.3"],
               "scope": { "crossModuleReason": "Setup owns configuration and the optimizer names the settings it reads, and the onboarding plan names every setting setup records (G-031)." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Records a secret reference, never the value." },

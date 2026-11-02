@@ -27,6 +27,7 @@ export const createHttpSolverTransport = ({ url, token = '', fetch: fetchImpl = 
       try {
         const response = await fetchImpl(endpoint, {
           method: 'POST',
+          redirect: 'error',
           headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
           body: JSON.stringify(request),
           signal: controller.signal,
@@ -105,4 +106,17 @@ export const createCpSatEngineAdapter = ({ id = CPSAT_ENGINE_ID, title = 'CP-SAT
       return { scenarios, errors: [] }
     },
   })
+}
+
+/** Server-side factory. Settings contain references only; the resolved token stays in the transport closure. */
+export const createConfiguredSolverTransport = async ({ settings = {}, resolveSecret, ...options } = {}) => {
+  const url = settings.SCHEDULE_SOLVER_URL
+  const reference = settings.SCHEDULE_SOLVER_TOKEN_REFERENCE
+  if (!/^vault:\/\/[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)+$/i.test(reference || '')) throw new TypeError('a solver token vault reference is required')
+  const endpoint = new URL(url)
+  if (endpoint.username || endpoint.password || endpoint.search || endpoint.hash) throw new TypeError('solver URL must not contain credentials, query or fragment')
+  if (!(endpoint.protocol === 'https:' || (endpoint.protocol === 'http:' && isLoopback(endpoint.hostname)))) throw new TypeError('the solver service must use https, or http on the local machine')
+  const token = await resolveSecret(reference)
+  if (typeof token !== 'string' || !token) throw new TypeError('the solver token reference could not be resolved')
+  return createHttpSolverTransport({ ...options, url, token })
 }

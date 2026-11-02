@@ -1,3 +1,4 @@
+import { solverSetupAdapter, SOLVER_ROTATION } from './solver-adapter.js'
 import '@highered/shared-personalization/tokens.css'
 import './style.css'
 import { html, toHtml } from '@highered/shared-ui'
@@ -56,7 +57,7 @@ const renderPlan = () => {
 const render = () => {
   if (location.hash === '#plan') return renderPlan()
   if (location.hash === '#import') return importScreen.render()
-  const adapters = [catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter]
+  const adapters = [solverSetupAdapter, catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter]
   const prompt = getNextSetupPrompt(run, adapters)
   const catalogReadiness = run.moduleReadiness.catalog
   const selectedModuleLabels = run.selectedModules.map((moduleId) => adapters.find((adapter) => adapter.id === moduleId)?.title || moduleId).join(' + ')
@@ -69,6 +70,7 @@ const render = () => {
         <p class="muted">Your progress is saved automatically. We will ask only for the next decision needed to configure Catalog.</p>
       </header>
 
+      <button type="button" data-action="solver-setup">Configure optional schedule solver</button>
       <button type="button" data-action="policy-setup">Configure institution policy rules</button>
       <div class="status-row"><span>${selectedModuleLabels}</span><strong>${readinessLabel()}</strong></div>
       ${notice ? html`<p class="notice" role="status">${notice}</p>` : ''}
@@ -99,6 +101,14 @@ const render = () => {
 }
 
 const bindEvents = (prompt, adapters) => {
+  document.querySelector('[data-action="solver-setup"]')?.addEventListener('click', () => {
+    const result = selectSetupModule(run, { moduleId: solverSetupAdapter.id })
+    if (!result.run) { notice = result.errors.join(' · '); render(); return }
+    run = result.run
+    notice = 'Solver tokens are resolved only on the server. Check GET /health with checkSolverConnection before activation. ' + SOLVER_ROTATION
+    persist()
+    render()
+  })
   document.querySelector('[data-action="policy-setup"]')?.addEventListener('click', () => {
     const result = selectSetupModule(run, { moduleId: policyDataSetupAdapter.id })
     if (!result.run) { notice = result.errors.join(' · '); render(); return }
@@ -130,7 +140,7 @@ const bindEvents = (prompt, adapters) => {
         const schedulerConfig = schedulerSetupAdapter.buildConfig(run)
         run = setModuleConfiguration(run, { moduleId: 'scheduler', config: schedulerConfig }).run
       }
-      for (const adapter of [feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter]) {
+      for (const adapter of [solverSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter]) {
         if (run.selectedModules.includes(adapter.id)) {
           try { run = setModuleConfiguration(run, { moduleId: adapter.id, config: adapter.buildConfig(run) }).run }
           catch (error) { notice = error.message; persist(); render(); return }
