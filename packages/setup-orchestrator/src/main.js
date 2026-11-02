@@ -4,6 +4,7 @@ import { html, toHtml } from '@highered/shared-ui'
 import { catalogSetupAdapter, getNextSetupPrompt } from './catalog-adapter.js'
 import { schedulerSetupAdapter } from './scheduler-adapter.js'
 import { feedbackSetupAdapter } from './feedback-adapter.js'
+import { edfiSetupAdapter, EDFI_ROTATION } from './edfi-adapter.js'
 import { pmoAgentSetupAdapter } from './pmo-agent-adapter.js'
 import { signInSetupAdapter } from './sign-in-adapter.js'
 import { stepUpSetupAdapter } from './step-up-adapter.js'
@@ -56,7 +57,7 @@ const renderPlan = () => {
 const render = () => {
   if (location.hash === '#plan') return renderPlan()
   if (location.hash === '#import') return importScreen.render()
-  const adapters = [catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter]
+  const adapters = [catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter]
   const prompt = getNextSetupPrompt(run, adapters)
   const catalogReadiness = run.moduleReadiness.catalog
   const selectedModuleLabels = run.selectedModules.map((moduleId) => adapters.find((adapter) => adapter.id === moduleId)?.title || moduleId).join(' + ')
@@ -69,6 +70,7 @@ const render = () => {
         <p class="muted">Your progress is saved automatically. We will ask only for the next decision needed to configure Catalog.</p>
       </header>
 
+      <button type="button" data-action="edfi-setup">Configure Ed-Fi SIS connection</button>
       <button type="button" data-action="policy-setup">Configure institution policy rules</button>
       <div class="status-row"><span>${selectedModuleLabels}</span><strong>${readinessLabel()}</strong></div>
       ${notice ? html`<p class="notice" role="status">${notice}</p>` : ''}
@@ -99,6 +101,14 @@ const render = () => {
 }
 
 const bindEvents = (prompt, adapters) => {
+  document.querySelector('[data-action="edfi-setup"]')?.addEventListener('click', () => {
+    const result = selectSetupModule(run, { moduleId: edfiSetupAdapter.id })
+    if (!result.run) { notice = result.errors.join(' · '); render(); return }
+    run = result.run
+    notice = 'Use a server vault resolver with checkEdFiConnection to verify read access before activation. ' + EDFI_ROTATION
+    persist()
+    render()
+  })
   document.querySelector('[data-action="policy-setup"]')?.addEventListener('click', () => {
     const result = selectSetupModule(run, { moduleId: policyDataSetupAdapter.id })
     if (!result.run) { notice = result.errors.join(' · '); render(); return }
@@ -130,7 +140,7 @@ const bindEvents = (prompt, adapters) => {
         const schedulerConfig = schedulerSetupAdapter.buildConfig(run)
         run = setModuleConfiguration(run, { moduleId: 'scheduler', config: schedulerConfig }).run
       }
-      for (const adapter of [feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter]) {
+      for (const adapter of [feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter]) {
         if (run.selectedModules.includes(adapter.id)) {
           try { run = setModuleConfiguration(run, { moduleId: adapter.id, config: adapter.buildConfig(run) }).run }
           catch (error) { notice = error.message; persist(); render(); return }

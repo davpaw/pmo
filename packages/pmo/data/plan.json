@@ -1151,7 +1151,9 @@
             },
             {
               "id": "4.5.5", "title": "Setup orchestrator covers the Ed-Fi SIS connection", "summary": "Add an Ed-Fi adapter to the setup orchestrator (ODS/API base URL, key and secret references, and the connection check) so the connector built in 4.5.3 is configured, validated and rotated through setup instead of by hand. The references are EDFI_BASE_URL, EDFI_CLIENT_ID and EDFI_CLIENT_SECRET, as recorded by EDFI_SETUP in the ingestion manager.",
-              "status": "roadmap", "kind": "build", "modules": ["setup-orchestrator", "customer-onboarding"], "dependsOn": ["4.5.3", "4.5.4"],
+              "status": "complete", "kind": "build", "modules": ["setup-orchestrator", "customer-onboarding"],
+              "completedAt": "2026-11-02",
+              "evidence": ["packages/setup-orchestrator/src/edfi-adapter.js", "packages/setup-orchestrator/src/edfi-adapter.test.js", "packages/customer-onboarding/src/edfi-onboarding.test.js", "packages/customer-onboarding/src/plan.js"], "notes": "User confirmed setup starts with npm --workspace @highered/setup-orchestrator run dev. Offline/local mock verification only; live Ed-Fi verification was not run. GET probes check read access; the administrator confirms read-only permissions in the Ed-Fi Admin App.", "dependsOn": ["4.5.3", "4.5.4"],
               "scope": { "crossModuleReason": "The onboarding plan names the Ed-Fi connection, its credential references and how they are rotated." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Credentials are involved; a test must prove no value is stored and that rotation is recorded." },
