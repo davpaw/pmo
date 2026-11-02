@@ -79,3 +79,25 @@ test('what is sent over the network is the minimized copy, and the caller can se
   assert.deepEqual(result.requestBody, sentBody)
   assert.ok(result.withheld.length > 0)
 })
+
+test('restricted canaries inside schedule edits never reach the outbound body, even with all consent scopes', async () => {
+  const canary = 'RESTRICTED_CANARY_MEDICAL_SCHEDULE_362'
+  const user = { ...structuredClone(student), scheduleEdits: { scheduleA: { medicalDiagnosis: canary } } }
+  let outbound = null
+  const requestBody = buildSampleStudentAIRouterPayload(user)
+  const result = await invokeAIRouterTurn({ requestBody, user, consentScopes: Object.values(AI_CONTEXT_CLASSES).map((item) => item.consentScope).filter(Boolean), config: { enabled: true, apiBaseUrl: 'https://router.invalid', endpoint: 'https://router.invalid/ai/complete' }, fetchImpl: async (_url, init) => { outbound = init.body; return { ok: true, text: async () => '{"answer":"ok"}' } } })
+  assert.equal(result.mode, 'live')
+  assert.ok(outbound, 'the network boundary must be exercised')
+  assert.ok(!outbound.includes(canary), 'medical data nested under an allowed schedule path must be removed')
+})
+
+test('restricted interview answer fields never reach the outbound body', async () => {
+  const { buildIMInterviewAIRouterRequest } = await import('../integrations/im-interview-script.js')
+  const canary = 'RESTRICTED_CANARY_SSN_INTERVIEW_362'
+  const requestBody = buildIMInterviewAIRouterRequest({ student, answers: { ssn: canary } })
+  let outbound = null
+  const result = await invokeAIRouterTurn({ requestBody, user: student, consentScopes: ['ai-context:guidance'], config: { enabled: true, apiBaseUrl: 'https://router.invalid', endpoint: 'https://router.invalid/ai/complete' }, fetchImpl: async (_url, init) => { outbound = init.body; return { ok: true, text: async () => '{"answer":"ok"}' } } })
+  assert.equal(result.mode, 'live')
+  assert.ok(outbound, 'the network boundary must be exercised')
+  assert.ok(!outbound.includes(canary), 'restricted answer fields must not be copied into model history')
+})
