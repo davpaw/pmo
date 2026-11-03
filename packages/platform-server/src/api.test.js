@@ -92,6 +92,7 @@ test('acting for another person is refused for students and logged for staff', a
 
 test('workspace scope is enforced by role; health records are not reachable by the administrator', async () => {
   const h = createHarness()
+  h.api.consent.set('student-1', ['student-health:agent'])
   assert.equal((await h.call('admin-1', 'GET', '/v1/student-health/immunization')).status, 403)
   assert.equal((await h.call('advisor-1', 'GET', '/v1/student-health/immunization')).status, 403)
   assert.equal((await h.call('student-1', 'GET', '/v1/student-health/immunization')).status, 501)

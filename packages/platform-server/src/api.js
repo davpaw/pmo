@@ -1,5 +1,7 @@
+import { HEALTH_READ_CONSENT } from '../../../src/contracts/services-policies.js'
 import { createAccessSessions, sessionLimitsFromEnvironment, REVOCATION_REASONS } from './access-sessions.js'
 import { createAuditLog, createEventLog } from '@highered/demo-state'
+import { evaluateThresholdRead } from './threshold-facts.js'
 import { ProposalError, REDACTION_REASONS, createFreeTextStore, createProposalService } from '@highered/proposals'
 import { createModelGateway, resolveModelConfig } from '@highered/model-gateway'
 import { INTERFACE_CHANNELS, authorizeGatewayMcpRequest } from '../../../src/contracts/gw-mcp.js'
@@ -154,11 +156,20 @@ export const createPlatformApi = ({
   const policies = createPolicyRegistry({ storage: storage.policy, audit, now, workUnits })
   policies.seed(seedPolicies)
   policies.seedMissing(additionalSeedPolicies)
+  const resolveRecordFacts = async (record, actor) => {
+    const snapshots = []
+    for (const step of record.steps) {
+      const unit = workUnits.find((item) => item.id === step.workUnitId)
+      const facts = await factsProvider({ unit, subject: record.intent.subject.id, actor, requester: record.facts.requestedBy, payload: step.payload || {} })
+      snapshots.push(facts.server || {})
+    }
+    return snapshots.length === 1 ? { server: snapshots[0] } : { serverByStep: snapshots }
+  }
   // Personal free text (rationales, error messages, access reasons) lives here, in the records store, and the ledger holds
   // only a reference and a hash for each, so the text can be corrected or erased without breaking the chain (step 3.5.4).
   const freeText = createFreeTextStore({ now, onChange: () => storage.records.setItem(FREE_TEXT_KEY, JSON.stringify(freeText.snapshot())) })
   freeText.restore(restoredFreeText)
-  const proposals = createProposalService({ policies: () => policies.active(), audit, now, freeText })
+  const proposals = createProposalService({ policies: () => policies.active(), audit, now, freeText, factsProvider: resolveRecordFacts })
   proposals.restore(restoredProposals)
   // A ledger whose chain does not verify is evidence of tampering or corruption: keep it readable for the
   // auditor, but accept no further changes until a person has looked.
@@ -285,7 +296,7 @@ export const createPlatformApi = ({
   const effectsOf = (record) => record.steps.map((step) => proposalEffect(step.workUnitId)).filter(Boolean)
   // An opaque token that changes whenever a proposal is revised, approved, moved or decided. A client names the one it saw
   // (`baseRevision`) so a decision made on a screen that has gone out of date is refused instead of applied to something new.
-  const revisionOf = (record) => `${record.version || 1}.${record.history.length}.${record.approvals.length}`
+  const revisionOf = (record) => `${record.version || 1}.${record.history.length}.${record.approvals.length}.${record.evidenceVersion || 0}`
   const summarize = (record) => ({
     id: record.id, status: record.status, agentId: record.agentId, workUnitIds: record.steps.map((step) => step.workUnitId), effects: effectsOf(record),
     subjectId: record.intent.subject.id, createdAt: record.createdAt, expiresAt: record.expiresAt, decision: decisionSummary(record),
@@ -613,7 +624,7 @@ export const createPlatformApi = ({
     })
   }, { proposals: true })
   for (const action of ['approve', 'reject']) {
-    route('POST', `/v1/platform/proposals/:id/${action}`, anyone, ({ actor, params, body }) => {
+    route('POST', `/v1/platform/proposals/:id/${action}`, anyone, async ({ actor, params, body }) => {
       const found = proposalOr404(actor, params.id)
       if (found.response) return found.response
       // Optional so existing callers keep working; a client that names what it saw is told when that is no longer what is stored.
@@ -636,7 +647,18 @@ export const createPlatformApi = ({
         }
       }
       // the service matches approver roles by `actor.role`; use the role this proposal is waiting on
-      const role = actor.roles.find((item) => taskRoles(found.record).includes(item)) || actor.roles[0]
+      let current = found.record
+      if (action === 'approve') {
+        current = proposals.refreshFacts(params.id, await resolveRecordFacts(found.record, actor))
+        persistProposals()
+        // Refresh can change the evidence or another request can decide while the source is read.
+        // A revision-aware caller must review that new state before providing an approval.
+        if (body.baseRevision !== undefined && body.baseRevision !== revisionOf(current)) {
+          return failure(409, 'PROPOSAL_CHANGED', 'The proposal or its evidence changed after you opened it. Review the current version before deciding.', { current: projectProposal(actor, current) })
+        }
+        if (current.status === 'rejected') return failure(403, 'POLICY_DENIED', 'Current authoritative evidence does not permit approval; submit a new request.')
+      }
+      const role = actor.roles.find((item) => taskRoles(current).includes(item)) || actor.roles[0]
       const record = proposals[action](params.id, { actor: { ...actor, role }, rationale: text(body.rationale, 2000) })
       return respond(200, { proposal: projectProposal(actor, record) })
     }, { writes: true, proposals: true })
@@ -697,9 +719,20 @@ export const createPlatformApi = ({
         if (Array.isArray(entry?.roles) && !hasRole(context.actor, ...entry.roles)) return failure(403, 'ROLE_REQUIRED', 'Your role does not permit this.')
         const resolved = resolveSubject(context.actor, context.query.subject, unit, context.query.accessReason)
         if (resolved.response) return resolved.response
+        const requiredConsent = HEALTH_READ_CONSENT[unit.id]
+        if (requiredConsent && !consent.scopesFor(resolved.subject).includes(requiredConsent)) return failure(403, 'CONSENT_REQUIRED', 'The student’s consent is required before health status is read.', { requiredConsents:[requiredConsent] })
         const handler = typeof entry === 'function' ? entry : entry?.run
         if (typeof handler !== 'function') return failure(501, 'NOT_IMPLEMENTED', `${unit.label} is planned; no service provides this data yet.`, { workUnitId: unit.id })
-        return respond(200, { workUnitId: unit.id, data: await handler({ actor: context.actor, subject: resolved.subject, query: context.query, unit }) })
+        let data = await handler({ actor: context.actor, subject: resolved.subject, query: context.query, unit, consentScopes: consent.scopesFor(resolved.subject) })
+        const flags = policies.active().filter((policy) => policy.effect === 'flag' && policy.appliesTo?.workUnitIds?.includes(unit.id))
+        let policy
+        if (flags.length) {
+          const facts = await factsProvider({ unit, subject: resolved.subject, actor: context.actor, payload: {}, data })
+          const classified = evaluateThresholdRead({ unit, data, facts, policies: flags, actor: context.actor, subject: resolved.subject, now: now(), workUnits })
+          data = classified.data
+          policy = classified.policy
+        }
+        return respond(200, { workUnitId: unit.id, data, ...(policy ? { policy } : {}) })
       })
     } else {
       route(method, path, anyone, async (context) => {
@@ -723,7 +756,7 @@ export const createPlatformApi = ({
           consentScopes: consent.scopesFor(resolved.subject), // from the store, never from the request
           createdAt: now(),
         })
-        const serverFacts = await factsProvider({ unit, subject: resolved.subject, actor: context.actor })
+        const serverFacts = await factsProvider({ unit, subject: resolved.subject, actor: context.actor, requester: context.actor, payload: isPlain(context.body.payload) ? context.body.payload : {} })
         const drafted = proposals.draft({
           intent,
           agentId: agent.id,

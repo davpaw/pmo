@@ -799,6 +799,35 @@ select {
   padding: 28px;
 }
 
+/* Wide screens: the shell fills the window and the sidebar and the module
+   window scroll on their own. Narrow screens keep one column that scrolls as
+   a page (see the max-width block below). */
+@media (min-width: 981px) {
+  .portal-shell {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .portal-shell:has(> .demo-bar) {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .portal-shell > .demo-bar {
+    max-height: 40vh;
+    overflow-y: auto;
+  }
+
+  .sidebar,
+  .content-panel {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
 .topbar {
   display: flex;
   justify-content: space-between;

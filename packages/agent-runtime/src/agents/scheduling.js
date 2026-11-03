@@ -1,8 +1,12 @@
 import { AgentRuntimeError } from '../errors.js'
 import { defineAgent, readTool, stepTool } from '../runtime.js'
-import { twinCitation } from './evidence.js'
+import { catalogCitation, twinCitation } from './evidence.js'
 
 const COURSE_DETAIL = 'highered.catalog.course-detail'
+const CATALOG_COURSE_SEARCH = 'highered.catalog.course-search'
+const CATALOG_PROGRAM_CATALOG = 'highered.catalog.program-catalog'
+const SCENARIO = 'highered.schedule-optimizer.scenario'
+const SIMULATION = 'highered.schedule-optimizer.simulation'
 const PLANNING_INPUT = 'highered.schedule-optimizer.planning-input'
 
 const PRESSURED = ['tight', 'full', 'over']
@@ -12,6 +16,22 @@ const FULL = ['full', 'over']
 export const schedulingAgent = defineAgent({
   id: 'scheduling-agent',
   tools: [
+    readTool(CATALOG_COURSE_SEARCH, ({ query = '' } = {}, ctx) => ({
+      data: { courses: ctx.services.twin.entities('course').map((course) => ({ id: course.id, title: course.attributes?.title ?? null })) },
+      citations: [catalogCitation('catalog:course-search', 'Catalog courses (institution twin)')],
+    })),
+    readTool(CATALOG_PROGRAM_CATALOG, ({ query = '' } = {}, ctx) => ({
+      data: { programs: ctx.services.twin.entities('program').map((program) => ({ id: program.id, title: program.attributes?.title ?? null })) },
+      citations: [catalogCitation('catalog:program-catalog', 'Catalog programs (institution twin)')],
+    })),
+    readTool(SCENARIO, ({ scenarioId = null } = {}, ctx) => ({
+      data: { scenarioId, scenario: null },
+      citations: [twinCitation('schedule-optimizer:scenario', 'Schedule scenario (schedule optimizer)')],
+    })),
+    readTool(SIMULATION, ({ scenarioId = null } = {}, ctx) => ({
+      data: { scenarioId, result: null },
+      citations: [twinCitation('schedule-optimizer:simulation', 'Schedule simulation (schedule optimizer)')],
+    })),
     readTool(COURSE_DETAIL, ({ courseId }, ctx) => {
       const course = ctx.services.twin.getEntity({ type: 'course', id: courseId })
       const demand = course?.derived.sectionDemand

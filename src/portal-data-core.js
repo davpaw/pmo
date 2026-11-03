@@ -134,6 +134,17 @@ export const sampleUsers = [
     },
   },
   {
+    id: 'staff',
+    name: 'Morgan Ellis',
+    persona: 'Staff',
+    roles: ['staff'],
+    status: {
+      studyLoad: 'Staff',
+      workStudy: false,
+      financialAid: 'N/A',
+    },
+  },
+  {
     id: 'educator',
     name: 'Dr. Elena Park',
     persona: 'Educator',

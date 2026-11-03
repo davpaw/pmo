@@ -79,3 +79,111 @@ test('what is sent over the network is the minimized copy, and the caller can se
   assert.deepEqual(result.requestBody, sentBody)
   assert.ok(result.withheld.length > 0)
 })
+
+test('restricted canaries inside schedule edits never reach the outbound body, even with all consent scopes', async () => {
+  const canary = 'RESTRICTED_CANARY_MEDICAL_SCHEDULE_362'
+  const user = { ...structuredClone(student), scheduleEdits: { scheduleA: { medicalDiagnosis: canary } } }
+  let outbound = null
+  const requestBody = buildSampleStudentAIRouterPayload(user)
+  const result = await invokeAIRouterTurn({ requestBody, user, consentScopes: Object.values(AI_CONTEXT_CLASSES).map((item) => item.consentScope).filter(Boolean), config: { enabled: true, apiBaseUrl: 'https://router.invalid', endpoint: 'https://router.invalid/ai/complete' }, fetchImpl: async (_url, init) => { outbound = init.body; return { ok: true, text: async () => '{"answer":"ok"}' } } })
+  assert.equal(result.mode, 'live')
+  assert.ok(outbound, 'the network boundary must be exercised')
+  assert.ok(!outbound.includes(canary), 'medical data nested under an allowed schedule path must be removed')
+})
+
+test('restricted interview answer fields never reach the outbound body', async () => {
+  const { buildIMInterviewAIRouterRequest } = await import('../integrations/im-interview-script.js')
+  const canary = 'RESTRICTED_CANARY_SSN_INTERVIEW_362'
+  const requestBody = buildIMInterviewAIRouterRequest({ student, answers: { ssn: canary } })
+  let outbound = null
+  const result = await invokeAIRouterTurn({ requestBody, user: student, consentScopes: ['ai-context:guidance'], config: { enabled: true, apiBaseUrl: 'https://router.invalid', endpoint: 'https://router.invalid/ai/complete' }, fetchImpl: async (_url, init) => { outbound = init.body; return { ok: true, text: async () => '{"answer":"ok"}' } } })
+  assert.equal(result.mode, 'live')
+  assert.ok(outbound, 'the network boundary must be exercised')
+  assert.ok(!outbound.includes(canary), 'restricted answer fields must not be copied into model history')
+})
+
+test('every classified context path has a closed value shape and nested restricted records fail closed', async () => {
+  const { AI_CONTEXT_VALUE_RULES } = await import('./ai-context.js')
+  assert.deepEqual(Object.keys(AI_CONTEXT_VALUE_RULES).sort(), Object.keys(AI_CONTEXT_FIELD_RULES).sort())
+  const scopes = Object.values(AI_CONTEXT_CLASSES).map((item) => item.consentScope).filter(Boolean)
+  for (const path of Object.keys(AI_CONTEXT_FIELD_RULES)) {
+    const canary = `RESTRICTED_NESTED_${path}`
+    for (const value of [{ medicalDiagnosis: canary }, [{ ssn: canary }]]) {
+      const context = {}
+      const [parent, child] = path.split('.')
+      if (child) context[parent] = { [child]: value }
+      else context[parent] = value
+      const { request } = minimizeAIRouterRequest({ context }, { consentScopes: scopes })
+      assert.ok(!JSON.stringify(request).includes(canary), path)
+    }
+  }
+})
+
+test('legitimate schedule edits survive shape checks and still require schedule consent', () => {
+  const context = { draftScheduleEdits: { scheduleB: { bioTime: '2:00 PM', statsMode: 'online_async', addEveningLab: true, medicalDiagnosis: 'RESTRICTED_DIAGNOSIS' } } }
+  const result = minimizeAIRouterRequest({ context }, { consentScopes: ['ai-context:schedule'] })
+  assert.deepEqual(result.request.context.draftScheduleEdits.scheduleB, { bioTime: '2:00 PM', statsMode: 'online_async', addEveningLab: true })
+  assert.ok(result.withheld.some((item) => item.path.endsWith('medicalDiagnosis') && item.reason === 'protected_record'))
+  assert.deepEqual(minimizeAIRouterRequest({ context }).request.context, {})
+})
+
+test('interview answer values remain local, including recognized free-text fields and nested records', async () => {
+  const { buildIMInterviewAIRouterRequest } = await import('../integrations/im-interview-script.js')
+  const answers = { ssn: 'RESTRICTED_SSN', special_circumstances: 'RESTRICTED_MEDICAL', aid_tracking_notes: 'RESTRICTED_NOTES', household_income: { medicalDiagnosis: 'RESTRICTED_NESTED_INCOME' } }
+  const before = structuredClone(answers)
+  const request = buildIMInterviewAIRouterRequest({ student, answers })
+  assert.doesNotMatch(JSON.stringify(request), /RESTRICTED_/)
+  assert.deepEqual(answers, before)
+  assert.ok(request.history.some((entry) => entry.content.includes('household_income question has been answered locally')))
+  assert.ok(!request.history.some((entry) => entry.content.includes('ssn')))
+})
+
+test('nested profile, history-envelope and metadata fields cannot bypass minimization', () => {
+  const request = { clientProfile: { id: { ssn: 'RESTRICTED_ID' }, persona: { health: 'RESTRICTED_PERSONA' }, roles: [{ health: 'RESTRICTED_ROLE' }] }, history: [{ role: 'user', content: 'A safe question', ssn: 'RESTRICTED_HISTORY' }], route: { domain: 'student_experience', medicalDiagnosis: 'RESTRICTED_ROUTE' }, requestedArtifacts: [{ ssn: 'RESTRICTED_ARTIFACT' }] }
+  const filtered = minimizeAIRouterRequest(request, { consentScopes: ['ai-context:identity', 'ai-context:guidance'] }).request
+  assert.doesNotMatch(JSON.stringify(filtered), /RESTRICTED_/)
+  assert.deepEqual(filtered.history, [{ role: 'user', content: 'A safe question' }])
+})
+
+test('all context builders and student tasks drop restricted canaries at the actual network boundary', async () => {
+  const { AI_ROUTER_TASKS } = await import('./ai-router.js')
+  const { buildIMInterviewAIRouterRequest, IM_INTERVIEW_FIELDS } = await import('../integrations/im-interview-script.js')
+  const { ingestFederalAidApplication } = await import('../integrations/fa-provider-client.js')
+  const fields = ['ssn', 'socialSecurityNumber', 'dateOfBirth', 'medicalDiagnosis', 'healthRecords', 'disability', 'accommodations', 'counselingNotes', 'therapy', 'immigrationStatus', 'visa', 'passport', 'address', 'phone', 'email', 'biometric', 'race', 'ethnicity', 'religion']
+  const restricted = Object.fromEntries(fields.map((field) => [field, `RESTRICTED_CANARY_${field}_362`]))
+  const user = { ...structuredClone(student), ...restricted, status: { ...student.status, ...restricted }, schedulePreferences: { ...student.schedulePreferences, ...restricted }, scheduleEdits: { scheduleB: { bioTime: '2:00 PM', ...restricted } } }
+  const cases = AI_ROUTER_TASKS.map((task) => [`student:${task}`, buildSampleStudentAIRouterPayload(user, { task })])
+  cases.push(['aid-feed', ingestFederalAidApplication({ studentId: student.id, providerPayload: { ...restricted, needAnalysis: restricted, providerMetadata: restricted } }).aiRouterRequest])
+  for (const field of IM_INTERVIEW_FIELDS) cases.push([`interview:${field}`, buildIMInterviewAIRouterRequest({ student: user, field, answers: { ...restricted, special_circumstances: 'RESTRICTED_CANARY_SPECIAL_CIRCUMSTANCES' } })])
+  const allScopes = Object.values(AI_CONTEXT_CLASSES).map((value) => value.consentScope).filter(Boolean)
+  for (const [name, requestBody] of cases) for (const consentScopes of [[], allScopes]) {
+    let body
+    const result = await invokeAIRouterTurn({ requestBody, user, consentScopes, config: { enabled: true, apiBaseUrl: 'https://router.invalid', endpoint: 'https://router.invalid/ai/complete' }, fetchImpl: async (_url, init) => { body = JSON.parse(init.body); return { ok: true, text: async () => '{"answer":"ok"}' } } })
+    assert.equal(result.mode, 'live', name)
+    assert.ok(body, `${name}: must inspect a real serialized send`)
+    assert.doesNotMatch(JSON.stringify(body), /RESTRICTED_CANARY_/, name)
+    if (!consentScopes.length) {
+      assert.ok(Object.keys(body.context).every((field) => ['persona', 'roles', 'visibleModules'].includes(field)), name)
+      assert.equal(body.clientProfile.id, 'withheld', name)
+      assert.deepEqual(body.history, [{ role: 'user', content: 'What should I do next?' }], name)
+    }
+  }
+})
+
+test('new context builder call sites require an explicit outbound canary case', async () => {
+  const { readdir, readFile } = await import('node:fs/promises')
+  const directory = new URL('../', import.meta.url)
+  const builders = []
+  const inspect = async (base, prefix = '') => {
+    for (const entry of await readdir(base, { withFileTypes: true })) {
+      const path = `${prefix}${entry.name}`
+      if (entry.isDirectory()) await inspect(new URL(`${entry.name}/`, base), `${path}/`)
+      else if (entry.name.endsWith('.js') && !entry.name.endsWith('.test.js')) {
+        const source = await readFile(new URL(entry.name, base), 'utf8')
+        if (/\bbuildAIRouter(?:Context|Request)\s*\(/.test(source)) builders.push(path)
+      }
+    }
+  }
+  await inspect(directory)
+  assert.deepEqual(builders.sort(), ['integrations/ai-router-client.js', 'integrations/fa-provider-client.js', 'integrations/im-interview-script.js'], 'add a network canary case before introducing another context-building path')
+})

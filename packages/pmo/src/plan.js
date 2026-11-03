@@ -3,6 +3,7 @@
  */
 
 import { phaseOf, phasePriority } from './phase.js'
+import { normalizedPrState, pullRequestBlockers } from './pull-requests.js'
 import { EFFORT_POINTS, RISK_FACTOR, compareIds, isOpen } from './schema.js'
 
 /**
@@ -14,7 +15,7 @@ import { EFFORT_POINTS, RISK_FACTOR, compareIds, isOpen } from './schema.js'
  */
 
 /** Build lookup tables over a plan. */
-export const indexPlan = (plan) => {
+export const indexPlan = (plan, { pullRequests = null, now = Date.now() } = {}) => {
   const steps = new Map()
   const epics = new Map()
   const workstreams = new Map()
@@ -31,7 +32,7 @@ export const indexPlan = (plan) => {
   for (const { id, step } of steps.values()) {
     for (const dep of step.dependsOn ?? []) dependents.get(dep)?.push(id)
   }
-  return { plan, steps, epics, workstreams, dependents }
+  return { plan, steps, epics, workstreams, dependents, pullRequests: normalizedPrState(pullRequests), prNow: now }
 }
 
 export const getStep = (index, id) => index.steps.get(id)?.step ?? null
@@ -54,7 +55,7 @@ export const decisionScore = (step) => {
 export const readiness = (index, id) => {
   const entry = index.steps.get(id)
   if (!entry) return { exists: false, ready: false, blockers: [], unknown: [id] }
-  const blockers = []
+  const blockers = pullRequestBlockers(index, id)
   const unknown = []
   for (const dep of entry.step.dependsOn ?? []) {
     const target = index.steps.get(dep)

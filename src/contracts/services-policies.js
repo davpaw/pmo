@@ -1,16 +1,24 @@
+import { HEALTH_CONSENT_SCOPE, HEALTH_READ_CONSENT, HEALTH_WORK_UNITS } from './student-health.js'
+export { HEALTH_READ_CONSENT }
 import { createPolicy, validatePolicy } from './policy.js'
 
 /**
- * Approval and consent policies for the student-services family. They are data,
- * so an office can change who signs off without a code change. Booking a coaching
- * or clinic visit, messaging a case manager or nurse, and suspending a lost card
- * are the student's own acts and need no approver. Numeric limits and separation
- * rules are applied in the pilot and the services; the platform policy below
- * always names one approver.
+ * Versioned institutional policy data. Numeric gates and read-side exception
+ * flags are evaluated by the shared decision point against trusted server facts.
+ * A flag never authorizes a write; proposal approval remains a human decision.
  */
 const policy = (overrides) => createPolicy({ effectiveFrom: '2026-01-01', authority: 'unit', ...overrides })
 
 export const SERVICES_POLICIES = Object.freeze([
+  policy({
+    id: 'student-health.record-consent',
+    title: 'Health requests need the student’s consent',
+    kind: 'consent', effect: 'require_consent', consentScope: HEALTH_CONSENT_SCOPE,
+    appliesTo: { workUnitIds: HEALTH_WORK_UNITS.slice(2) },
+    objective: 'Health status is used only with the subject’s consent.',
+    explanation: 'The student must consent before a health request is prepared.',
+    dependsOn: [{ type: 'module', id: 'student-health' }],
+  }),
   policy({
     id: 'support.referral-consent',
     title: 'Sharing a case with another office needs the student’s consent',
@@ -65,6 +73,65 @@ export const SERVICES_POLICIES = Object.freeze([
     explanation: 'An access review needs the department administrator whose staff it covers.',
     dependsOn: [{ type: 'module', id: 'people' }, { type: 'role', id: 'department-admin' }],
   }),
+  policy({
+  "id": "support.wait-rule",
+  "title": "An open support case waiting more than seven days needs attention",
+  "kind": "eligibility",
+  "effect": "flag",
+  "appliesTo": {
+    "workUnitIds": [
+      "highered.support.case-status"
+    ],
+    "effects": [
+      "read"
+    ]
+  },
+  "conditions": [
+    {
+      "source": {
+        "path": "server.support.daysOpen"
+      },
+      "operator": "gt",
+      "value": 7
+    }
+  ],
+  "explanation": "An open support case waiting more than seven days needs attention.",
+  "objective": "An open support case waiting more than seven days needs attention."
+}),
+  policy({
+  "id": "student-id.issue-sync-rule",
+  "title": "A card needs housing and dining access synchronized before it is ready to issue",
+  "kind": "eligibility",
+  "effect": "flag",
+  "appliesTo": {
+    "workUnitIds": [
+      "highered.identity.credential-status"
+    ],
+    "effects": [
+      "read"
+    ]
+  },
+  "conditions": [
+    {
+      "source": {
+        "path": "server.identity.housingSynced"
+      },
+      "operator": "equals",
+      "value": true
+    },
+    {
+      "source": {
+        "path": "server.identity.diningSynced"
+      },
+      "operator": "equals",
+      "value": true
+    }
+  ],
+  "explanation": "A card needs housing and dining access synchronized before it is ready to issue.",
+  "objective": "A card needs housing and dining access synchronized before it is ready to issue.",
+  "appliesWhen": "conditions_unmet"
+}),
+
 ])
 
 export const SERVICES_POLICY_IDS = Object.freeze(SERVICES_POLICIES.map((item) => item.id))
