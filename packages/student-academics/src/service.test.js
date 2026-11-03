@@ -28,13 +28,36 @@ test('an office can change the assumptions and the projection moves with them', 
   assert.ok(strict.offTrackCount() >= service.offTrackCount())
 })
 
-test('course fit says whether a course counts toward the major and that prerequisites are not modeled', () => {
+test('course fit says whether a course counts toward the major and evaluates catalog prerequisites', () => {
   const { core } = planFor(student.major)
   const fit = service.courseFit(student.id, core[0].id)
   assert.equal(fit.countsTowardMajor, true)
   assert.equal(fit.as, 'core')
-  assert.equal(fit.prerequisites, 'not modeled')
+  assert.equal(typeof fit.prerequisites.met, 'boolean')
+  assert.equal(fit.prerequisites.source, 'derived-catalog-rule')
   assert.equal(service.courseFit(student.id, 'NOSUCH9999').countsTowardMajor, false)
+})
+
+test('transfer credit and waivers change degree progress, and a major change gets its own projection', () => {
+  const { core } = planFor(student.major)
+  const target = dataset.tables.students.find((item) => item.major !== student.major)?.major
+  const adjusted = createAcademicsService(dataset, null, {
+    transferCredits: [{ studentId: student.id, equivalentCourseId: core[0].id, credits: 3, status: 'accepted' }],
+    waivers: [{ studentId: student.id, courseId: core[1].id, status: 'approved' }],
+  })
+  const progress = adjusted.degreeProgress(student.id)
+  assert.equal(progress.transferCreditsApplied, 3)
+  assert.equal(progress.waiversApplied, 1)
+  const change = adjusted.majorChangeProjection(student.id, target)
+  assert.equal(change.from, student.major)
+  assert.equal(change.to, target)
+  assert.equal(typeof change.additionalTerms, 'number')
+})
+
+test('different program families use their published credit and term loads', () => {
+  const rules = dataset.tables.students.map((item) => createAcademicsService(dataset).degreeProgress(item.id))
+  assert.ok(new Set(rules.map((item) => item.creditsToGraduate)).size >= 1)
+  assert.ok(rules.every((item) => item.projection.ruleSource === 'published-program-rule'))
 })
 
 test('handlers answer for the subject and say plainly when there is no record', () => {

@@ -1,4 +1,5 @@
 import { createServiceFacade, defaultDataset, planFor } from '@highered/synthetic-data'
+import { prerequisiteExplorer, programLoadRule } from './academic-rules.js'
 
 export const CATALOG_WORKSPACE_ID = 'catalog'
 
@@ -70,10 +71,11 @@ export const createCatalogService = (dataset = defaultDataset()) => {
       const offered = sections.filter((item) => item.courseId === id)
       return { ...course, programs: course.programs.map((item) => ({ ...item })), sectionsThisTerm: offered.length, seatsOpen: offered.reduce((total, item) => total + Math.max(0, item.capacity - item.enrolled), 0) }
     },
+    prerequisiteExplorer: (id) => prerequisiteExplorer(id),
     programs: () => [...new Set(students.map((student) => student.major))].sort(),
     program: (major) => {
       const { core, electives } = planFor(major)
-      return { major, core: core.map((course) => ({ id: course.id, code: course.code, title: course.title, credits: course.credits })), electives: electives.length, coreCredits: core.reduce((total, course) => total + course.credits, 0) }
+      return { major, core: core.map((course) => ({ id: course.id, code: course.code, title: course.title, credits: course.credits })), electives: electives.length, coreCredits: core.reduce((total, course) => total + course.credits, 0), loadRule: programLoadRule(major) }
     },
     /** Whether a draft may be proposed for publication, and every reason it may not. */
     publicationGate: (releaseId, rules = DEFAULT_PUBLICATION_RULES) => {
@@ -104,7 +106,7 @@ export const createCatalogReadHandlers = (service = createCatalogService()) => O
   'highered.catalog.course-detail': ({ query = {} }) => {
     const id = typeof query.courseId === 'string' ? query.courseId.toUpperCase().replace(/[^A-Z0-9]/g, '') : ''
     const course = id ? service.course(id) : null
-    return course ? { found: true, ...course } : { found: false, message: 'No course matches that code.' }
+    return course ? { found: true, ...course, prerequisites: service.prerequisiteExplorer(id) } : { found: false, message: 'No course matches that code.' }
   },
   'highered.catalog.program-catalog': ({ query = {} }) => {
     const majors = typeof query.major === 'string' && query.major ? service.programs().filter((name) => normalise(name).includes(normalise(query.major))) : []

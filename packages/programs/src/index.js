@@ -6,9 +6,10 @@ export * from './review.js'
 export const WORKSPACE_ID = 'programs'
 const FAILED_OR_WITHDRAWN = new Set(['F', 'W'])
 
-export const createProgramsService = (dataset = defaultDataset()) => {
+export const createProgramsService = (dataset = defaultDataset(), { transferCredits = [], waivers = [], majorChanges = [], revisions = null } = {}) => {
   const base = createServiceFacade(WORKSPACE_ID, dataset)
-  const { curriculumRevisions, students, transcripts, catalogReleases } = base.tables
+  const { curriculumRevisions: seededRevisions, students, transcripts, catalogReleases } = base.tables
+  const curriculumRevisions = revisions || seededRevisions
   const revision = (id) => curriculumRevisions.find((item) => item.id === id) || null
   return Object.freeze({
     ...base,
@@ -17,14 +18,26 @@ export const createProgramsService = (dataset = defaultDataset()) => {
       const { core, electives } = planFor(majorName)
       return { majorName, core: core.map((course) => course.id), electives: electives.length }
     },
-    /** Counts how many enrolled students in the major would newly need the revision's course. Counts only; no student list. */
+    /** Counts the effect of adding, dropping or re-crediting a requirement. Counts only; no student list. */
     impact: (revisionId) => {
       const item = revision(revisionId)
       if (!item) return null
+      const changing = new Set(majorChanges.filter((row) => row.toMajor === item.majorName && ['requested', 'approved'].includes(row.status)).map((row) => row.studentId))
       const completed = new Set(transcripts.filter((row) => row.courseId === item.courseId && !FAILED_OR_WITHDRAWN.has(row.grade)).map((row) => row.studentId))
-      const inProgram = students.filter((student) => student.major === item.majorName)
+      for (const row of transferCredits) if (row.status !== 'rejected' && (row.equivalentCourseId || row.courseId) === item.courseId) completed.add(row.studentId)
+      for (const row of waivers) if (row.status === 'approved' && row.courseId === item.courseId) completed.add(row.studentId)
+      const inProgram = students.filter((student) => student.major === item.majorName || changing.has(student.id))
       const alreadyCompleted = inProgram.filter((student) => completed.has(student.id)).length
-      return { revisionId, majorName: item.majorName, courseId: item.courseId, students: inProgram.length, alreadyCompleted, newlyRequired: inProgram.length - alreadyCompleted }
+      const operation = item.operation || 'add'
+      return {
+        revisionId, majorName: item.majorName, courseId: item.courseId, operation,
+        students: inProgram.length, alreadyCompleted, newlyRequired: operation === 'add' ? inProgram.length - alreadyCompleted : 0,
+        transferOrWaiver: inProgram.filter((student) => transferCredits.some((row) => row.studentId === student.id && row.status !== 'rejected' && (row.equivalentCourseId || row.courseId) === item.courseId)
+          || waivers.some((row) => row.studentId === student.id && row.status === 'approved' && row.courseId === item.courseId)).length,
+        changingMajor: inProgram.filter((student) => changing.has(student.id)).length,
+        requirementsDropped: operation === 'drop' ? inProgram.length : 0,
+        requirementsRecredited: operation === 'recredit' ? alreadyCompleted : 0,
+      }
     },
     revision: (id) => (revision(id) ? { ...revision(id) } : null),
     /** The catalog release an impact figure is measured against: the latest published one. */

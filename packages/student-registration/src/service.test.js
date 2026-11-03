@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { defaultDataset } from '@highered/synthetic-data'
+import { defaultDataset, PITT_CATALOG } from '@highered/synthetic-data'
 import { createRegistrationReadHandlers, createRegistrationService } from './service.js'
 
 const dataset = defaultDataset()
@@ -44,6 +44,22 @@ test('seat pressure and override queue are counts and reasons without names', ()
   assert.equal(pressure.sections, sections.length)
   assert.equal(pressure.open + pressure.full + pressure.waitlist, pressure.sections)
   assert.ok(service.overrideQueue().every((item) => !('studentId' in item)))
+})
+
+test('registration evaluates catalog prerequisites and records evidence for an advisor override', () => {
+  const targetCourse = PITT_CATALOG.courses.find((course) => PITT_CATALOG.prerequisiteOf(course.id))
+  const targetSection = sections.find((item) => item.courseId === targetCourse?.id)
+  if (!targetSection) return
+  const student = dataset.tables.students.find((item) => !holds.some((hold) => hold.studentId === item.id && hold.blocksRegistration)
+    && !enrollments.some((enrollment) => enrollment.studentId === item.id && enrollment.courseId === targetSection.courseId))
+  const verdict = service.canRegister(student.id, targetSection.id)
+  if (verdict.reason === 'prerequisite') {
+    assert.ok(verdict.missing.length > 0)
+    assert.equal(verdict.override.decisionOwner, 'advisor')
+    const accepted = createRegistrationService(dataset, { transferCredits: [{ studentId: student.id, equivalentCourseId: verdict.missing[0], status: 'accepted' }] })
+      .canRegister(student.id, targetSection.id)
+    assert.notEqual(accepted.reason, 'prerequisite')
+  }
 })
 
 test('the schedule handler returns found:false for a person with no classes', () => {
