@@ -200,8 +200,8 @@
             },
             {
               "id": "2.2.8", "title": "Modify and run an approved proposal on the server", "summary": "In server mode the inbox can only approve or reject; adjusting a plan and carrying it out are local. Add platform routes to revise an awaiting proposal within the adjustable limits and to run an approved one, with the same revision check as decisions.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server", "intent-experience"], "dependsOn": ["2.2.4"],
-              "scope": { "crossModuleReason": "The adapter's modify and run actions call the new routes, so both change together." },
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "intent-experience", "proposals"], "dependsOn": ["2.2.4"],
+              "scope": { "contracts": ["src/contracts/proposal.js"], "crossModuleReason": "The shared proposal contract owns adjustable-field limits; proposals exports and tests them, and the server routes and inbox adapter enforce the same limits." },
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "A revision resets approvals and re-runs policy and simulation, and running a proposal has real effects, so both need the same consent, role and conflict checks as approve; the adjustable-field limits must hold on the server, not only in the browser." },
               "value": { "score": 3, "why": "Without it a server-backed approver cannot do two of the four inbox actions, so the local desk stays in use for them." },
