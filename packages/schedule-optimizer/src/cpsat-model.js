@@ -1,3 +1,4 @@
+import { assignmentMatches, assignmentChangeCost } from './schedule-stability.js'
 /**
  * Turns a planning input into the model a CP-SAT solver service solves, and explains the result.
  *
@@ -48,6 +49,7 @@ export const buildSolverModel = (input, strategy) => {
   const weights = normalizeObjectiveWeights({ ...input.objectiveWeights, ...strategy.weights })
   const minimumMargin = num(input.hardLimits?.minimumMargin, Number.NEGATIVE_INFINITY)
   const instructors = new Map(input.instructors.map((item) => [item.id, item]))
+  const pinnedOfferings = new Set(input.offerings.filter((offering) => offering.pinned).map((offering) => offering.id))
   const options = []
   const byId = new Map()
   const byOffering = new Map()
@@ -83,7 +85,9 @@ export const buildSolverModel = (input, strategy) => {
           const instructor = instructors.get(instructorId)
           if (!instructor) { reject(offering.id, 'instructor_unknown'); continue }
           if (!Array.isArray(instructor.availableSlotIds) || !instructor.availableSlotIds.includes(slot.id)) { reject(offering.id, 'instructor_unavailable'); continue }
-          const score = scheduleOptionScore({ offering, room, expectedEnrollment, capacity, margin, weights, strategy: strategy.id })
+          const assignment = { slot, room, instructor }
+          if (offering.pinned && !assignmentMatches(offering.priorAssignment, assignment)) continue
+          const score = scheduleOptionScore({ offering, room, expectedEnrollment, capacity, margin, weights, strategy: strategy.id }) - assignmentChangeCost(offering, assignment, input)
           const option = {
             id: `opt-${options.length + 1}`, offeringId: offering.id, slot, room, instructor, capacity, expectedEnrollment, margin, demand, score,
             value: (offering.mustOffer ? MUST_OFFER_VALUE : 0) + Math.max(0, num(offering.requirementPriority)) * PRIORITY_VALUE + Math.round(score * SCORE_SCALE),
@@ -104,6 +108,7 @@ export const buildSolverModel = (input, strategy) => {
 
   const constrained = [...groups.values()].filter((group) => group.optionIds.length > group.limit).sort((left, right) => left.id.localeCompare(right.id))
   return {
+    pinnedOptionIds: options.filter((option) => pinnedOfferings.has(option.offeringId)).map((option) => option.id),
     strategy, weights, options, byId, byOffering, rejected, groups: constrained,
     wire: {
       protocol: CPSAT_PROTOCOL,
@@ -122,6 +127,7 @@ export const checkSolverSolution = (model, chosenOptionIds) => {
     else if (chosen.has(id)) problems.push(`option ${id} chosen twice`)
     chosen.add(id)
   }
+  for (const id of model.pinnedOptionIds ?? []) if (!chosen.has(id)) problems.push(`pinned option ${id} is missing`)
   for (const group of model.groups) {
     const used = group.optionIds.filter((id) => chosen.has(id)).length
     if (used > group.limit) problems.push(`${group.id} used ${used} times; the limit is ${group.limit}`)

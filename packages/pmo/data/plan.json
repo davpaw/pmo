@@ -1105,7 +1105,7 @@
             },
             {
               "id": "4.4.9", "title": "Stability objective: keep the registrar assignment unless a change pays", "summary": "Adds a change-cost term and a pinned-section option so the optimizer keeps the registrar's room, time and instructor unless moving a section improves the objective by more than a stated cost. The 4.4.6 shadow run moved nearly every section because nothing preferred the existing plan.",
-              "status": "roadmap", "kind": "build", "modules": ["schedule-optimizer"], "dependsOn": ["4.4.6"],
+              "status": "complete", "completedAt": "2026-11-02", "evidence": ["packages/schedule-optimizer/src/schedule-stability.js", "packages/schedule-optimizer/src/schedule-stability.test.js", "packages/schedule-optimizer/src/shadow-term.js"], "notes": "Default movement costs: time 3, instructor 2, room 1, multiplier 1. Synthetic Fall 2027 access moves 72 rather than 723 sections while serving the same 30,252 forecast seats. Zero multiplier preserves the legacy objective; conflicting pins are refused.", "kind": "build", "modules": ["schedule-optimizer"], "dependsOn": ["4.4.6"],
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "A weight that is too high hides real improvements; the report must show moves with and without the term." },
               "value": { "score": 1, "why": "Without it, a schedule the registrar can adopt is indistinguishable from a rearrangement of the whole term. Frozen until after the GA beta." },
