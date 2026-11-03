@@ -1389,8 +1389,8 @@
             },
             {
               "id": "4.7.11", "title": "Reports: platform-held library, scheduler host and AI designer", "summary": "The saved library does not survive a server restart, there is no scheduler host so nothing wakes on its own, schedules are not tested across daylight-saving changes, and no route lets the model gateway design a report. Closes 4 recorded module gaps.",
-              "status": "roadmap", "kind": "build", "modules": ["reports", "platform-server", "model-gateway"],
-              "scope": { "crossModuleReason": "The library is stored by platform-server, the schedule is run by the server, the designer calls the model gateway." },
+              "status": "roadmap", "kind": "build", "modules": ["reports", "platform-server", "model-gateway", "setup-orchestrator", "customer-onboarding"],
+              "scope": { "contracts": ["src/contracts/module-designs.js", "src/contracts/module-designs.test.js"], "extra": ["scripts/serve-platform.mjs", "test/report-host.test.js"], "crossModuleReason": "Reports owns the library and runner; platform-server persists snapshots and hosts authorized operations through injected domain callbacks. The launcher wires and starts the scheduled runner. Model-gateway implements direct model-tier selection; setup and onboarding record any non-secret tier mappings using the existing provider credential references. The shared module-design record and tests close the four gaps." },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Stored definitions and scheduled runs reach other people; a skipped or repeated hour must not double-send or drop a report." },
               "value": { "score": 3, "why": "Makes reports durable, scheduled and designable." },
@@ -1398,7 +1398,7 @@
               "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
               "tasks": ["Close or restate: reports: The saved library is a snapshot held by the pilot and the service; the platform does not store it, so definitions do not survive a restart of the server.", "Close or restate: reports: There is no scheduler host: the pilot advances a simulated clock and the runner is called by hand, so nothing wakes on its own.", "Close or restate: reports: Schedules run in the stated time zone with basic daylight-saving handling; a skipped or repeated hour is not tested against a calendar.", "Close or restate: reports: The AI designer is not connected yet: the model gateway can send a report question to a keyed model, but no route does that, so the pilot still drafts from a rules reader; the model hint (fast, balanced or careful) only reaches AIRouter, and a direct connection ignores it."],
               "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
-              "onboarding": "none"
+              "onboarding": "config"
             },
             {
               "id": "4.7.12", "title": "Reports: metric governance and privacy", "summary": "The metric list is fixed in code with no way to propose one, a change condition only compares with the last run, hiding one small cell does not stop a total being subtracted, and the definition fingerprint is not a cryptographic seal. Closes 4 recorded module gaps.",
