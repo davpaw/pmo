@@ -1,3 +1,4 @@
+import { validPrReference } from './pull-requests.js'
 /**
  * Plan schema: vocabulary, validation and the one place the numbers are defined.
  * Pure and browser-safe. No fs, no process, no git.
@@ -118,6 +119,8 @@ const validateStep = (step, where, { add, moduleIds, pathExists }) => {
   if (!step.summary) add(where, 'summary is required')
   if (!STATUSES.includes(step.status)) add(where, `status must be one of ${STATUSES.join(', ')}`)
   if (step.kind !== undefined && !STEP_KINDS.includes(step.kind)) add(where, `kind must be one of ${STEP_KINDS.join(', ')}`)
+  if (step.dismissedPullRequests !== undefined && (!Array.isArray(step.dismissedPullRequests) || step.dismissedPullRequests.some((ref) => !validPrReference(ref) || typeof ref.reason !== 'string' || ref.reason.trim().length < 12))) add(where, 'dismissedPullRequests must name PR references and a reviewable reason of at least 12 characters')
+  if (step.requiresPullRequests !== undefined && (!Array.isArray(step.requiresPullRequests) || step.requiresPullRequests.some((ref) => !validPrReference(ref)) || new Set(step.requiresPullRequests.map((ref) => `${ref.repository || ''}#${ref.number}`)).size !== step.requiresPullRequests.length)) add(where, 'requiresPullRequests must contain distinct positive PR numbers and optional owner/repository names')
   if (step.dependsOn !== undefined && !isStringList(step.dependsOn)) add(where, 'dependsOn must be a list of step ids')
   if (step.tags !== undefined && !isStringList(step.tags)) add(where, 'tags must be a list of strings')
   if (step.tasks !== undefined && !isStringList(step.tasks)) add(where, 'tasks must be a list of strings')

@@ -80,3 +80,23 @@ test('the launcher link and its port appear only when the PMO is open on this ma
   assert.equal(launcherLink({ hostname: 'localhost', project: { ports: {} } }), null)
   assert.doesNotMatch(render('#/modules'), /module launcher|5198/, 'no hostname, no link')
 })
+
+test('pending plan PR decisions, implementation delivery and proposed steps are visible without applying proposed scope', () => {
+  const state = { schemaVersion: 1, repository: 'owner/repo', ok: true, checkedAt: new Date().toISOString(), pullRequests: [
+    { number: 161, kind: 'plan', title: '<Scope decision>', state: 'OPEN', blocks: [{ id: '4.7.11', title: 'Report scope', reason: 'Awaiting scope merge' }, { id: '99.1.1', title: 'Follow-up', proposed: true, followUps: ['4.7.11'] }] },
+    { number: 200, kind: 'delivery', title: 'Implementation', state: 'OPEN', stepId: '4.7.11', blocks: [] },
+  ] }
+  const context = { ...ctx, index: indexPlan(plan, { pullRequests: state }) }
+  const decisions = render('#/decisions', context)
+  assert.match(decisions, /Pending PR decisions/)
+  assert.match(decisions, /#161/)
+  assert.match(decisions, /&lt;Scope decision&gt;/)
+  assert.ok(!decisions.includes('#200'), 'delivery is on the step, not a duplicate plan decision')
+  const step = render('#/steps/4.7.11', context)
+  assert.match(step, /Implementation delivery/)
+  assert.match(step, /blocked/)
+  assert.match(step, /PR #161/)
+  const pending = render('#/steps/99.1.1', context)
+  assert.match(pending, /not approved scope and cannot start/)
+  assert.equal(context.index.steps.has('99.1.1'), false)
+})

@@ -1,3 +1,4 @@
+import { prResolved, prStatus } from './pull-requests.js'
 /**
  * PMO views. Pure: each takes the loaded context and returns an html`` result.
  * Every value from a data file is interpolated through the auto-escaping
@@ -183,6 +184,20 @@ const roadmapView = (ctx, ui) => {
       })}</section>`)}`
 }
 
+const prTracking = (ctx, stepId = null) => {
+  const state = ctx.index.pullRequests
+  const records = (state?.pullRequests || []).filter((pr) => stepId ? pr.stepId === stepId || pr.blocks.some((b) => b.id === stepId) : pr.kind === 'plan' && (pr.blocks.length || pr.state === 'OPEN' || pr.discoveryError) && !prResolved(pr, state, ctx.index.prNow))
+  return html`<section class="panel"><h3>${stepId ? 'Pull request delivery and prerequisites' : 'Pending PR decisions'}</h3>
+    <p>${state ? `Checked ${state.checkedAt}.` : 'PR tracking has not been synced.'} ${ctx.prMessage || ''}</p>
+    <button type="button" data-pr-refresh>Refresh PR tracking</button>
+    ${records.map((pr) => html`<article><h4><a href="${pr.url}" target="_blank" rel="noreferrer">#${pr.number}: ${pr.title}</a></h4>
+      <p>${prStatus(pr, state, ctx.index.prNow)} · ${pr.kind === 'delivery' ? 'Implementation delivery' : 'Plan decision'} ${pr.stepId ? html`for ${stepLink(pr.stepId)}` : ''}</p>
+      ${pr.blocks.map((block) => html`<p>${stepLink(block.id, block.title)}: ${block.reason}${block.proposed ? ' (proposed only; not approved scope)' : ''}${block.followUps.length ? `; follows ${block.followUps.join(', ')}` : ''}</p>`)}
+    </article>`)}
+    ${!records.length ? html`<p class="muted">${state?.ok ? 'No matching unresolved PR decisions.' : 'Required PRs remain unresolved until sync can verify them.'}</p>` : ''}
+  </section>`
+}
+
 // --------------------------------------------------------------- decisions
 const decisionsView = (ctx, ui) => {
   const { index, plan } = ctx
@@ -192,7 +207,7 @@ const decisionsView = (ctx, ui) => {
     status: f.status === 'all' ? undefined : [f.status],
     workstream: f.workstream === 'all' ? undefined : f.workstream,
   })
-  return html`<p class="muted">Open steps ranked by decision score: value x 10 / effort points, discounted by risk (low x1, medium x0.8, high x0.6). Ties break on how much work the step unblocks.</p>
+  return html`${prTracking(ctx)}<p class="muted">Open steps ranked by decision score: value x 10 / effort points, discounted by risk (low x1, medium x0.8, high x0.6). Ties break on how much work the step unblocks.</p>
     <div class="filters">
       ${select('decisions.status', f.status, [['all', 'all open'], ['incomplete', 'incomplete'], ['roadmap', 'roadmap'], ['in_progress', 'in progress']], 'Status')}
       ${select('decisions.workstream', f.workstream, [['all', 'all'], ...plan.workstreams.map((w) => [w.id, `${w.id}. ${w.title}`])], 'Workstream')}
@@ -201,13 +216,14 @@ const decisionsView = (ctx, ui) => {
     ${table(['Step', 'Status', 'Effort', 'Risk', 'Value', 'Score', 'Unblocks', 'Waiting on'], rows.map((r) => html`<tr>
       <td>${stepLink(r.id, r.title)}<div class="muted">${r.modules.join(', ')}</div></td><td>${statusChip(r.status)}</td><td>${r.effort?.size}</td>
       <td>${riskChip(r.risk)}</td><td>${r.value?.score}/5</td><td><strong>${r.score}</strong></td><td>${r.unblocks}</td>
-      <td>${r.blockedBy.length ? r.blockedBy.map((b, i) => html`${i > 0 ? ', ' : ''}<a href="#/steps/${b.id}">${b.id}</a>`) : html`<span class="muted">ready</span>`}</td></tr>`), 'No open step matches.')}`
+      <td>${r.blockedBy.length ? r.blockedBy.map((b, i) => html`${i > 0 ? ', ' : ''}${b.url ? html`<a href="${b.url}">${b.id}: ${b.status}</a>` : html`<span>${b.id}: ${b.status}</span>`}`) : html`<span class="muted">ready</span>`}</td></tr>`), 'No open step matches.')}`
 }
 
 // -------------------------------------------------------------- step detail
 const stepDetail = (ctx, id) => {
   const { index, catalog, project, guardrails } = ctx
   const entry = index.steps.get(id)
+  if (!entry && index.pullRequests?.pullRequests.some((pr) => pr.blocks.some((b) => b.id === id && b.proposed))) return html`<h2>Proposed step ${id}</h2><p>This step is pending plan review and merge. It is not approved scope and cannot start.</p>${prTracking(ctx, id)}`
   if (!entry) return html`<p>Unknown step "${id}". <a href="#/roadmap">Back to the roadmap</a></p>`
   const { step } = entry
   const open = isOpen(step)
@@ -216,6 +232,7 @@ const stepDetail = (ctx, id) => {
   const brief = open ? buildBrief({ index, id, catalog, project, guardrails }) : null
   const markdown = brief ? renderBriefMarkdown(brief) : ''
   return html`
+    ${prTracking(ctx, id)}
     <p><a href="#/roadmap">Roadmap</a> / ${entry.workstream.id}. ${entry.workstream.title} / ${entry.epic.id} ${entry.epic.title}</p>
     <div class="panel">
       <h2>${id} ${step.title} ${statusChip(step.status)}</h2>
