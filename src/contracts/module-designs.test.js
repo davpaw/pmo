@@ -48,11 +48,11 @@ test('a card that cites a missing studio, widget or pilot is rejected', () => {
 
 test('the academic policies are valid, and a requirement change names the committee and a review names the dean', () => {
   assert.deepEqual(validateAcademicPolicies(), [])
-  assert.equal(ACADEMIC_POLICIES.length, 12)
-  assert.deepEqual(approverRolesFor('highered.programs.requirement-change'), ['curriculum-committee'])
+  assert.equal(ACADEMIC_POLICIES.length, 15)
+  assert.deepEqual(approverRolesFor('highered.programs.requirement-change'), ['curriculum-committee', 'dean'])
   assert.deepEqual(approverRolesFor('highered.programs.program-review'), ['dean'])
   assert.deepEqual(approverRolesFor('highered.catalog.release-publication'), ['registrar'])
-  assert.deepEqual(approverRolesFor('highered.schedule-optimizer.scheduler-handoff'), ['scheduler'])
+  assert.deepEqual(approverRolesFor('highered.schedule-optimizer.scheduler-handoff'), ['scheduler', 'registrar'])
   assert.deepEqual(approverRolesFor('highered.registration.override-request'), ['advisor'])
 })
 
@@ -64,7 +64,7 @@ test('the demo stand-ins the academic policies replace are no longer seeded besi
 
 test('the money policies are valid, and each decision names its own approver', () => {
   assert.deepEqual(validateMoneyPolicies(), [])
-  assert.equal(MONEY_POLICIES.length, 4)
+  assert.equal(MONEY_POLICIES.length, 6)
   assert.deepEqual([...MONEY_SUPERSEDED_DEMO_POLICY_IDS], ['demo.aid-review'])
   assert.deepEqual(approverRolesFor('highered.finances.payment-plan'), ['student-accounts'])
   assert.deepEqual(approverRolesFor('highered.student-aid.aid-appeal'), ['financial_aid_reviewer'])
@@ -74,7 +74,7 @@ test('the money policies are valid, and each decision names its own approver', (
 
 test('the services policies are valid, and each decision names its own approver', () => {
   assert.deepEqual(validateServicesPolicies(), [])
-  assert.equal(SERVICES_POLICIES.length, 6)
+  assert.equal(SERVICES_POLICIES.length, 8)
   assert.deepEqual(approverRolesFor('highered.support.referral'), ['support-coach'])
   assert.deepEqual(approverRolesFor('highered.student-health.accommodation-note'), ['health-staff'])
   assert.deepEqual(approverRolesFor('highered.identity.replacement'), ['id-office'])
@@ -85,7 +85,7 @@ test('the services policies are valid, and each decision names its own approver'
 
 test('the campus policies are valid, and each decision names its own approver', () => {
   assert.deepEqual(validateCampusPolicies(), [])
-  assert.equal(CAMPUS_POLICIES.length, 7)
+  assert.equal(CAMPUS_POLICIES.length, 11)
   assert.deepEqual(approverRolesFor('highered.housing.maintenance-request'), ['housing-coordinator'])
   assert.deepEqual(approverRolesFor('highered.dining.plan-change'), ['dining-manager'])
   assert.deepEqual(approverRolesFor('highered.parking.permit-request'), ['parking-manager'])
@@ -98,7 +98,7 @@ test('the campus policies are valid, and each decision names its own approver', 
 
 test('the reports policy sends publishing and export to a data steward and leaves subscribing self-service', () => {
   assert.deepEqual(validateReportsPolicies(), [])
-  assert.equal(REPORTS_POLICIES.length, 1)
+  assert.equal(REPORTS_POLICIES.length, 2)
   assert.deepEqual(approverRolesFor('highered.reports.report-build'), ['data-steward'])
   assert.deepEqual(approverRolesFor('highered.reports.report-export'), ['data-steward'])
   assert.deepEqual(approverRolesFor('highered.reports.report-subscription'), [])

@@ -103,6 +103,7 @@ export const STORAGE_REGISTRY = Object.freeze([
   // never cleared
   local('highered-audit-log-v1', SYSTEM, 'demo-state'),
   local('highered-event-log-v1', SYSTEM, 'demo-state'),
+  session('highered-event-log-session-v1', SYSTEM, 'demo-state'),
   local('highered-installations-v1', SYSTEM, 'setup-orchestrator'),
   local('highered-setup-runs-v1', SYSTEM, 'setup-orchestrator'),
   local('highered-screens-avoided-v1', SYSTEM, 'intent-experience'),

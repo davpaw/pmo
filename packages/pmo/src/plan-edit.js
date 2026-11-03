@@ -33,6 +33,8 @@ export const TEMPLATE_HINTS = Object.freeze([
   `kind: ${STEP_KINDS.join(' | ')} (default build)`,
   'modules: package directory names; more than one needs scope.crossModuleReason',
   'dependsOn: step ids that must be complete first',
+  'dismissedPullRequests: [{ number, repository?, reason }] explicit reviewed withdrawal or supersession; never inferred from closure',
+  'requiresPullRequests: optional [{ number, repository? }] prerequisites; add on a plan branch',
   `effort.size: ${Object.keys(EFFORT_POINTS).join(' | ')}`,
   `risk.level: ${Object.keys(RISK_FACTOR).join(' | ')}; risk.notes: required text`,
   'value.score: integer 1-5; value.why: required text',
@@ -46,7 +48,7 @@ export const TEMPLATE_HINTS = Object.freeze([
 /** Keys written on the first two lines of a step, in this order. The rest follow one to a line. */
 const HEAD = ['id', 'title', 'summary']
 const STATE = ['status', 'kind', 'modules', 'dependsOn']
-const TAIL = ['scope', 'effort', 'risk', 'value', 'externalDeps', 'tags', 'questions', 'tasks', 'env', 'acceptance', 'onboarding']
+const TAIL = ['requiresPullRequests', 'dismissedPullRequests', 'scope', 'effort', 'risk', 'value', 'externalDeps', 'tags', 'questions', 'tasks', 'env', 'acceptance', 'onboarding']
 const DROP_WHEN_EMPTY = ['dependsOn', 'tags', 'questions', 'tasks', 'externalDeps']
 
 const isPlainObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v)

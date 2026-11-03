@@ -24,9 +24,10 @@ export const POLICY_EFFECTS = Object.freeze([
   'require_approval',
   'require_consent',
   'recommend_only',
+  'flag', // classify a read-side exception; never grants or withholds execution authority
 ])
 
-export const POLICY_OPERATORS = Object.freeze(['gte', 'lte', 'equals', 'in'])
+export const POLICY_OPERATORS = Object.freeze(['gte', 'lte', 'gt', 'lt', 'equals', 'in'])
 
 /**
  * `conditions_met`: the effect applies when every condition holds (a trigger,
@@ -56,6 +57,7 @@ export const POLICY_OUTCOMES = Object.freeze(['deny', 'require_consent', 'recomm
 const text = (value) => String(value ?? '').trim()
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 const clone = (value) => JSON.parse(JSON.stringify(value))
+const safePath = (value) => typeof value === 'string' && value.split('.').every((part) => part && !['__proto__', 'prototype', 'constructor'].includes(part))
 
 export const createPolicy = ({
   id,
@@ -69,6 +71,7 @@ export const createPolicy = ({
   conditions = [],
   effect,
   approverRole = null,
+  approverRoles = undefined,
   consentScope = null,
   explanation = '',
   authority = 'institution',
@@ -89,6 +92,7 @@ export const createPolicy = ({
   conditions: clone(conditions),
   effect,
   approverRole,
+  ...(approverRoles === undefined ? {} : { approverRoles: clone(approverRoles) }),
   consentScope,
   explanation,
   // authority: one of POLICY_AUTHORITIES; objective: the harm prevented or purpose served
@@ -99,6 +103,7 @@ export const createPolicy = ({
 })
 
 export const validatePolicy = (policy = {}) => {
+  if (!isObject(policy)) return ['policy must be an object']
   const errors = []
   const label = text(policy.id) || 'policy'
   if (policy.schemaVersion !== POLICY_CONTRACT_VERSION) errors.push(`${label}: unsupported policy version`)
@@ -111,17 +116,25 @@ export const validatePolicy = (policy = {}) => {
   if (!isObject(policy.appliesTo)) errors.push(`${label}: appliesTo must be an object`)
   if (!POLICY_TRIGGER_MODES.includes(policy.appliesWhen)) errors.push(`${label}: appliesWhen is invalid`)
   if (!Array.isArray(policy.conditions)) errors.push(`${label}: conditions must be an array`)
-  for (const condition of policy.conditions || []) {
-    if (!isObject(condition.source) || !text(condition.source.path)) errors.push(`${label}: condition source.path is required`)
+  for (const condition of Array.isArray(policy.conditions) ? policy.conditions : []) {
+    if (!isObject(condition)) { errors.push(`${label}: condition must be an object`); continue }
+    if (!isObject(condition.source) || !safePath(condition.source.path)) errors.push(`${label}: condition source.path is required`)
     if (!POLICY_OPERATORS.includes(condition.operator)) errors.push(`${label}: condition operator is invalid`)
+    if (['gte', 'lte', 'gt', 'lt'].includes(condition.operator) && condition.valueFrom === undefined && (typeof condition.value !== 'number' || !Number.isFinite(condition.value))) errors.push(`${label}: numeric conditions require a finite numeric bound`)
     if (condition.valueFrom !== undefined) {
-      if (!isObject(condition.valueFrom) || !text(condition.valueFrom.path)) errors.push(`${label}: condition valueFrom.path is required`)
+      if (!isObject(condition.valueFrom) || !safePath(condition.valueFrom.path)) errors.push(`${label}: condition valueFrom.path is required`)
     } else if (condition.operator === 'in' ? !Array.isArray(condition.value) : condition.value === undefined) {
       errors.push(`${label}: condition value is invalid`)
     }
   }
   if (policy.appliesWhen === 'conditions_unmet' && !policy.conditions?.length) errors.push(`${label}: a requirement policy needs at least one condition`)
-  if (policy.effect === 'require_approval' && !text(policy.approverRole)) errors.push(`${label}: require_approval needs approverRole`)
+  if (policy.approverRoles !== undefined) {
+    if (!Array.isArray(policy.approverRoles) || !policy.approverRoles.length || policy.approverRoles.length > 10 || policy.approverRoles.some((role) => typeof role !== 'string' || !role.trim()) || new Set(policy.approverRoles).size !== policy.approverRoles.length) errors.push(`${label}: approverRoles must name one to ten distinct roles`)
+    if (text(policy.approverRole)) errors.push(`${label}: use approverRole or approverRoles, never both`)
+    if (policy.effect !== 'require_approval') errors.push(`${label}: approverRoles belongs only to require_approval`)
+  }
+  if (policy.effect === 'require_approval' && !text(policy.approverRole) && !policy.approverRoles?.length) errors.push(`${label}: require_approval needs approverRole or approverRoles`)
+  if (policy.effect === 'flag' && !(policy.appliesTo?.effects?.length === 1 && policy.appliesTo.effects[0] === 'read')) errors.push(`${label}: flag policies must explicitly apply only to reads`)
   if (policy.effect === 'require_consent' && !text(policy.consentScope)) errors.push(`${label}: require_consent needs consentScope`)
   if (!text(policy.explanation)) errors.push(`${label}: explanation is required so decisions can be explained`)
   // Optional so policies published before these fields existed stay valid.

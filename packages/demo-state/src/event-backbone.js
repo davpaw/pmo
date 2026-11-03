@@ -6,7 +6,7 @@ import { validateEvent } from '../../../src/contracts/event.js'
  *
  * The 100-entry `events` trace in store.js exists to show a demo's hand-off and
  * is allowed to forget. This log is the record projections rebuild from, so it
- * is never capped. A reset or scenario load writes a `scenario.loaded` or
+ * keeps its full in-page history; browser persistence retains a bounded tail. A reset or scenario load writes a `scenario.loaded` or
  * `scenario.reset` event rather than deleting history, so a projection can
  * start a new timeline and `asOf` still answers for the old one.
  *
@@ -15,6 +15,7 @@ import { validateEvent } from '../../../src/contracts/event.js'
  * docs/EVENT-STORE-PLAN.md.
  */
 export const EVENT_LOG_KEY = 'highered-event-log-v1'
+const SESSION_EVENT_LOG_KEY = 'highered-event-log-session-v1'
 const EVENT_CHANNEL_NAME = 'highered-demo-events'
 
 const clone = (value) => JSON.parse(JSON.stringify(value))
@@ -39,24 +40,54 @@ export const createMemoryStorage = () => {
 }
 
 const fallbackStorage = createMemoryStorage()
+const browserHistory = new WeakMap()
+const MAX_BROWSER_ENTRIES = 1000
+const MAX_BROWSER_BYTES = 256 * 1024
+const internals = new WeakMap()
+const ordered = (entries) => [...new Map(entries.filter((entry) => Number.isSafeInteger(entry?.seq) && entry.seq > 0 && entry.event && typeof entry.event === 'object' && !validateEvent(entry.event).length).map((entry) => [entry.event.id, entry])).values()]
+  .sort((a, b) => a.seq - b.seq || a.event.id.localeCompare(b.event.id))
+const parse = (value) => { try { const rows = JSON.parse(value || '[]'); return Array.isArray(rows) ? rows : [] } catch { return [] } }
+const localStore = () => { try { return globalThis.localStorage || fallbackStorage } catch { return fallbackStorage } }
+const sessionStore = () => { try { return globalThis.sessionStorage } catch { return null } }
+const read = (storage, key) => { try { return parse(storage?.getItem(key)) } catch { return [] } }
+const tailOf = (entries) => {
+  let tail = entries.slice(-MAX_BROWSER_ENTRIES)
+  while (tail.length > 1 && JSON.stringify(tail).length * 2 > MAX_BROWSER_BYTES) tail = tail.slice(Math.ceil(tail.length / 2))
+  return tail
+}
 
 /** Resolved on every call, so a replaced `localStorage` (tests, private mode) is honoured. */
 const browserStorage = {
-  getItem: (key) => {
-    try {
-      return globalThis.localStorage ? globalThis.localStorage.getItem(key) : fallbackStorage.getItem(key)
-    } catch {
-      return fallbackStorage.getItem(key)
-    }
+  getItem(key) {
+    const local = localStore()
+    const memory = browserHistory.get(local)?.get(key) || []
+    return JSON.stringify(ordered([...memory, ...read(local, key), ...read(key === EVENT_LOG_KEY ? sessionStore() : null, SESSION_EVENT_LOG_KEY)]))
   },
-  setItem: (key, value) => {
-    try {
-      if (globalThis.localStorage) globalThis.localStorage.setItem(key, value)
-      else fallbackStorage.setItem(key, value)
-    } catch {
-      // a full or blocked store must not take the demo down
-      fallbackStorage.setItem(key, value)
+  setItem(key, value) {
+    const local = localStore()
+    if (!browserHistory.has(local)) browserHistory.set(local, new Map())
+    const entries = ordered(parse(value))
+    browserHistory.get(local).set(key, entries)
+    let tail = tailOf(entries)
+    while (tail.length) {
+      try {
+        const encoded = JSON.stringify(tail)
+        if (encoded.length * 2 > MAX_BROWSER_BYTES) break
+        local.setItem(key, encoded)
+        break
+      } catch {
+        if (tail.length === 1) break
+        tail = tail.slice(Math.ceil(tail.length / 2))
+      }
     }
+    const session = key === EVENT_LOG_KEY ? sessionStore() : null
+    // Session storage survives a reload in this tab, even if another key has filled localStorage.
+    // If both stores are blocked, the full history still remains readable for this page's lifetime. A single
+    // event larger than the browser budget also remains in memory only.
+    try {
+      const backup = JSON.stringify(tailOf(entries))
+      if (backup.length * 2 <= MAX_BROWSER_BYTES) session?.setItem(SESSION_EVENT_LOG_KEY, backup)
+    } catch { /* memory remains available */ }
   },
 }
 
@@ -64,23 +95,16 @@ const browserStorage = {
  * @param {{ storage?: { getItem(key: string): string | null, setItem(key: string, value: string): void }, key?: string }} [options]
  */
 export const createEventLog = ({ storage = browserStorage, key = EVENT_LOG_KEY } = {}) => {
-  // Re-read on every call so writers in other tabs are seen.
-  const load = () => {
-    try {
-      const parsed = JSON.parse(storage.getItem(key) || '[]')
-      return Array.isArray(parsed) ? parsed : []
-    } catch {
-      return []
-    }
-  }
-
-  return {
+  const received = new Map()
+  // Sort old stores as well as remote messages; seq survives tail compaction and reload.
+  const load = () => ordered([...read(storage, key), ...[...received.values()].map(clone)])
+  const log = {
     /** Validate and append an envelope, returning the stored entry with its sequence number. */
     append(event) {
       const problems = validateEvent(event)
       if (problems.length) throw new Error(`Event rejected: ${problems.join('; ')}`)
       const entries = load()
-      const entry = Object.freeze({ seq: entries.length + 1, event: clone(event) })
+      const entry = Object.freeze({ seq: (entries.at(-1)?.seq || 0) + 1, event: clone(event) })
       storage.setItem(key, JSON.stringify([...entries, entry]))
       return entry
     },
@@ -95,6 +119,11 @@ export const createEventLog = ({ storage = browserStorage, key = EVENT_LOG_KEY }
     },
     count: () => load().length,
   }
+  internals.set(log, {
+    entries: load,
+    receive(entry) { received.set(entry.event.id, clone(entry)) },
+  })
+  return log
 }
 
 /** In-process typed subscriptions. */
@@ -142,25 +171,44 @@ const getChannel = () => {
  * so a subscriber that reads the log always sees the event it was told about.
  */
 export const createEventBackbone = ({ log = createEventLog(), bus = createEventBus(), crossTab = false } = {}) => {
-  const seen = new Set()
+  const internal = internals.get(log)
+  const initial = internal?.entries() || []
+  const seen = new Set(initial.map((entry) => entry.event.id))
+  let cursor = initial.at(-1)?.seq || 0
+  const pending = new Map()
+  const drain = () => {
+    for (const entry of internal?.entries() || []) if (entry.seq > cursor && !seen.has(entry.event.id)) pending.set(entry.event.id, entry)
+    for (const entry of ordered([...pending.values()])) {
+      if (entry.seq > cursor + 1) break
+      pending.delete(entry.event.id)
+      if (seen.has(entry.event.id)) continue
+      cursor = Math.max(cursor, entry.seq)
+      seen.add(entry.event.id)
+      bus.publish(entry.event)
+    }
+  }
   if (crossTab) {
     const remote = getChannel()
     if (remote) {
       remote.addEventListener('message', (message) => {
         const event = message?.data?.event
-        if (message?.data?.type !== 'demo-event' || !event || seen.has(event.id)) return
-        seen.add(event.id)
-        bus.publish(event)
+        if (message?.data?.type !== 'demo-event' || !event || validateEvent(event).length || seen.has(event.id)) return
+        const seq = message.data.seq ?? internal?.entries().find((entry) => entry.event.id === event.id)?.seq
+        if (!Number.isSafeInteger(seq) || seq < 1) return
+        const entry = { seq, event }
+        internal?.receive(entry)
+        pending.set(event.id, entry)
+        drain()
       })
     }
   }
   return {
     publish(event) {
       const entry = log.append(event)
-      seen.add(event.id)
-      bus.publish(event)
+      pending.set(event.id, entry)
+      drain()
       if (crossTab) {
-        try { getChannel()?.postMessage({ type: 'demo-event', event }) } catch { /* a closed channel is not fatal */ }
+        try { getChannel()?.postMessage({ type: 'demo-event', seq: entry.seq, event }) } catch { /* a closed channel is not fatal */ }
       }
       return entry
     },

@@ -8,7 +8,7 @@ import { createHarness, TEST_POLICIES } from './test-harness.js'
 
 const money = () => createHarness({
   seedPolicies: [TEST_POLICIES[0], ...MONEY_POLICIES],
-  apiOptions: { readHandlers: { ...createFinanceReadHandlers(), ...createStudentAidReadHandlers(), ...createEligibilityReadHandlers() } },
+  apiOptions: { factsProvider: () => ({ server: { account: { balanceCents: 90000, installmentsValid: true }, eligibility: { newlyAtRiskPct: 1 } } }), readHandlers: { ...createFinanceReadHandlers(), ...createStudentAidReadHandlers(), ...createEligibilityReadHandlers() } },
 })
 
 const REASON = 'Helping with a billing question'
@@ -34,7 +34,7 @@ test('the aid director cannot read another student’s account', async () => {
 
 test('a payment plan waits for student accounts, and the student who asked cannot approve it', async () => {
   const h = money()
-  const made = await h.call('student-1', 'POST', '/v1/finances/payment-plan', { body: { summary: 'Please set up four monthly payments.' } })
+  const made = await h.call('student-1', 'POST', '/v1/finances/payment-plan', { body: { summary: 'Please set up four monthly payments.', payload: { installments: 4 } } })
   assert.equal(made.status, 202)
   const url = `/v1/platform/proposals/${made.body.proposal.id}`
   assert.equal((await h.call('student-1', 'POST', `${url}/approve`, { body: { rationale: 'Mine.' } })).status, 403)

@@ -5,6 +5,7 @@ import { dollars, recordCitation } from './evidence.js'
 const ACCOUNT_BALANCE = 'highered.finances.account-balance'
 const PAYMENT_PLAN = 'highered.finances.payment-plan'
 const REFUND = 'highered.finances.refund'
+const TAX_DOCUMENT = 'highered.finances.tax-document'
 
 /** Student accounts: what a change costs, and whether the student's balance needs a plan. */
 export const studentAccountsAgent = defineAgent({
@@ -13,6 +14,10 @@ export const studentAccountsAgent = defineAgent({
     readTool(ACCOUNT_BALANCE, ({ studentId }, ctx) => ({
       data: { studentId, balanceMinor: ctx.services.accounts.balanceMinor(studentId) },
       citations: [recordCitation(`account:${studentId}`, 'Student account balance')],
+    })),
+    readTool(TAX_DOCUMENT, ({ studentId, year = null } = {}, ctx) => ({
+      data: { studentId, year, available: false },
+      citations: [recordCitation(`tax-document:${studentId ?? 'unknown'}`, 'Tax document (finance operations)')],
     })),
     stepTool(PAYMENT_PLAN, (payload) => (payload.studentId ? [] : ['studentId is required'])),
     readTool(REFUND, ({ studentId }, ctx) => ({
