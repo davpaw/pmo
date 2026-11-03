@@ -132,7 +132,8 @@ test('an auditor or administrator reading the feeds sees no content from a prote
 test('entries written before the free-text store have their text left out of the feeds', async () => {
   const h = world()
   h.api.audit.append({ event: createEvent({
-    type: 'proposal.approval_recorded', entityRefs: [{ type: 'proposal', id: 'legacy-1' }], actor: { kind: 'person', id: 'adv-1' },
+    // not a proposal ref: an entry naming a proposal the store no longer holds (for example after disposal) is stubbed for every protected workspace
+    type: 'proposal.approval_recorded', entityRefs: [{ type: 'person', id: 'student-2' }], actor: { kind: 'person', id: 'adv-1' },
     at: '2026-10-01T00:00:00.000Z', payload: { status: 'awaiting_approval', rationale: 'Legacy rationale with a name in it' },
   }) })
   h.api.audit.append({ event: createEvent({
