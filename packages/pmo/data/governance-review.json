@@ -123,6 +123,43 @@
         ".github/workflows/ci.yml",
         "packages/pmo/src/node/catalog.test.js"
       ]
+    },
+    {
+      "id": "PMO-R7",
+      "priority": "high",
+      "title": "Historical merged PRs need target and source-lineage checks",
+      "finding": "After cleanup there are no open GitHub PRs, but two historical delivery records remain unverified. PR #106 merged to a plan branch and neither its source head nor its merge commit is on main; its feature remains undelivered under roadmap step 4.7.6 and is preserved in recovery data. PR #111 merged to a dependent step branch; its source head is on main through later reviewed integration, while its historical merge commit is not. These are distinct delivery states.",
+      "recommendation": "Recover 4.7.6 into a new properly scoped implementation PR targeting main. Extend the unified delivery model to show source integration through a later reviewed main PR separately from a directly verified merge; never infer delivery from GitHub MERGED alone.",
+      "followUp": [
+        "4.7.6",
+        "6.1.30"
+      ],
+      "cases": [
+        {
+          "number": 106,
+          "url": "https://github.com/davpaw/HigherEd/pull/106",
+          "githubState": "MERGED",
+          "base": "plan/4-7-6-integration-scope",
+          "mergeCommit": "3d8b036ec799f6b7286ff18e22b0f5b8f2977ac0",
+          "sourceHead": "17d1ddefac56c58e6cbc650ab07c708b16543d8f",
+          "mergeCommitOnMain": false,
+          "sourceHeadOnMain": false
+        },
+        {
+          "number": 111,
+          "url": "https://github.com/davpaw/HigherEd/pull/111",
+          "githubState": "MERGED",
+          "base": "step/6.1.19-make-pmo-preflight-and-claims-reflect-au",
+          "mergeCommit": "03dd6752c213763419bc0df1db914c147f5fd621",
+          "sourceHead": "2d3cc622ec22b24fa915458e7001dde0d9299dd0",
+          "mergeCommitOnMain": false,
+          "sourceHeadOnMain": true
+        }
+      ],
+      "evidence": [
+        "packages/pmo/src/node/pull-requests.js",
+        "packages/pmo/data/recovery/2026-11-03/inventory.json"
+      ]
     }
   ],
   "recommendedOrder": [
@@ -151,5 +188,17 @@
       "setup for target paths and GitHub permissions using secret references only"
     ]
   },
-  "cleanupReview": "All initial refs and the stash are preserved in the recovery bundle; exact legacy modified/untracked files are archived with SHA-256 verification under recovery/2026-11-03. Superseded/reversed PRs are closed only after their intended work is integrated. Final consolidation status is recorded by step 6.1.28."
+  "cleanupReview": "All initial refs and the stash are preserved in the recovery bundle; exact legacy modified/untracked files are archived with SHA-256 verification under recovery/2026-11-03. Superseded/reversed PRs are closed only after their intended work is integrated. Final consolidation status is recorded by step 6.1.28.",
+  "postCleanupVerification": {
+    "reviewedMain": "ceee51251000ffe3e31f2b72c321233543324e54",
+    "primaryCheckout": "main",
+    "primaryClean": true,
+    "openGitHubPullRequests": 0,
+    "activeClaims": 0,
+    "historicalVerificationPending": [
+      106,
+      111
+    ],
+    "privateConfigBackup": ".local-recovery/2026-11-03 (ignored, private permissions)"
+  }
 }
