@@ -1,5 +1,7 @@
 import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
 
+import { observedCohorts, planTerms } from './planning.js'
+
 export const WORKSPACE_ID = 'enrollment'
 
 export const createEnrollmentService = (dataset = defaultDataset()) => {
@@ -15,11 +17,15 @@ export const createEnrollmentService = (dataset = defaultDataset()) => {
       for (const offer of offers) offerStatus[offer.status] = (offerStatus[offer.status] || 0) + 1
       return { applications: applications.length, stages, offers: offers.length, offerStatus }
     },
-    /** Yield scenarios and the assumptions behind them. These are modeled, not observed. */
-    scenarios: () => {
+    /** Default scenario remains compatible; explicit options select independent term plans. */
+    scenarios: (options = {}) => {
+      if (typeof options === 'number' || options.terms !== undefined) return planTerms(applications, offers, base.answer().data.assumptions, options)
       const { assumptions, scenarioA, scenarioB, accepted, open, addedAidCents } = base.answer().data
       return { assumptions, scenarioA, scenarioB, accepted, open, addedAidCents }
     },
+    multiTermScenarios: (options = 2) => planTerms(applications, offers, base.answer().data.assumptions, options),
+    observedYield: () => ({ cohorts: observedCohorts(applications, offers), asOf: base.asOf }),
+
   })
 }
 
@@ -42,7 +48,7 @@ export const createEnrollmentReadHandlers = (service = createEnrollmentService()
     if (!offer) return { found: false, message: 'No offer is on file for this person.' }
     return { found: true, offerStatus: offer.status, nextStep: offer.status === 'open' ? `Accept your offer by ${offer.deadline}.` : offer.status === 'accepted' ? 'Your offer is accepted; complete your onboarding tasks.' : 'This offer was declined.' }
   },
-  'highered.enrollment.yield-scenario': { roles: ENROLLMENT_ROLES, run: () => service.scenarios() },
+  'highered.enrollment.yield-scenario': { roles: ENROLLMENT_ROLES, run: ({ query = {} } = {}) => query.observed ? service.observedYield() : service.scenarios(query) },
 })
 
 export const enrollmentPackage = Object.freeze({

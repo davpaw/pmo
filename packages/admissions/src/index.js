@@ -22,6 +22,14 @@ export const createAdmissionsService = (dataset = defaultDataset(), { criteria =
       return { ...summary(app), documents: { ...app.documents }, decision: decisions.find((item) => item.applicationId === id) || null, offer: offers.find((item) => item.applicationId === id) || null }
     },
     missingDocuments: () => applications.filter((app) => app.missing.length).map((app) => ({ applicationId: app.id, missing: [...app.missing], readerId: app.readerId })),
+    /** Local hand-off proposals carry no credential, destination URL or delivery claim. */
+    handoffs: ({ applicationId } = {}) => applications
+      .filter((app) => app.stage === 'admitted' && (!applicationId || app.id === applicationId))
+      .map((app) => ({
+        applicationId: app.id, term: app.term, status: 'proposal', requiresApproval: true,
+        canvas: { purpose: 'Prepare onboarding access after identity and enrollment are confirmed', status: 'not-dispatched', prerequisites: ['confirmed enrollment', 'institution identity'], payload: { applicationId: app.id, term: app.term } },
+        credentialEvaluation: { purpose: 'Request a human-reviewed evaluation of submitted credentials', status: 'not-dispatched', prerequisites: ['document access authorization', 'evaluator review'], payload: { applicationId: app.id, term: app.term, documentTypes: Object.keys(app.documents || {}).filter((key) => app.documents[key]) } },
+      })),
     readerLoad: () => {
       const load = {}
       for (const app of applications.filter((item) => OPEN_STAGES.includes(item.stage))) load[app.readerId] = (load[app.readerId] || 0) + 1
@@ -64,7 +72,7 @@ export const createAdmissionsReadHandlers = (service = createAdmissionsService()
         for (const app of applications) stages[app.stage] = (stages[app.stage] || 0) + 1
         const stage = typeof query.stage === 'string' && query.stage ? query.stage : 'decision-ready'
         const rows = service.queue({ stage })
-        return { stages, stage, total: rows.length, rows: rows.slice(0, QUEUE_ROW_LIMIT), readerLoad: service.readerLoad(), missingDocuments: service.missingDocuments().length }
+        return { ...(query.handoffs ? { handoffs: service.handoffs({ applicationId: query.applicationId }).slice(0, QUEUE_ROW_LIMIT) } : {}), stages, stage, total: rows.length, rows: rows.slice(0, QUEUE_ROW_LIMIT), readerLoad: service.readerLoad(), missingDocuments: service.missingDocuments().length }
       },
     },
   })
