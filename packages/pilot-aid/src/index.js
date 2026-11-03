@@ -1,8 +1,10 @@
 import { defineModule, roleOf, routeAssistant } from '@highered/pilot-kernel'
 import { lifecyclePart } from '@highered/pilot-lifecycle'
 import { renderAidQueue } from './views.js'
+import { renderAidAppeals } from './appeals-view.js'
 
 export const AID_ROUTE = Object.freeze({ id: 'aid', label: 'Aid packages', icon: '$' })
+export const AID_APPEALS_ROUTE = Object.freeze({ id: 'aid-appeals', label: 'Appeals', icon: '!' })
 
 /**
  * Financial aid module: package, release or hold aid for admitted applicants.
@@ -12,13 +14,13 @@ export const aidModule = defineModule({
   id: 'aid',
   requires: [lifecyclePart],
   role: roleOf('aid', 'aid'),
-  routes: [AID_ROUTE],
-  views: { aid: renderAidQueue },
+  routes: [AID_ROUTE, AID_APPEALS_ROUTE],
+  views: { aid: renderAidQueue, 'aid-appeals': renderAidAppeals },
   grants: ['application.open', 'aid.release'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “Which aid packages are waiting?”',
     hint: 'For example: which aid packages are waiting.',
-    intents: [{ id: 'aid', match: /aid|package|award|loan|grant|scholarship|queue/, route: 'aid' }],
+    intents: [{ id: 'aid', match: /aid|package|award|loan|grant|scholarship|queue/, route: 'aid' }, { id: 'aid-appeals', match: /appeal|circumstance|reconsider/, route: 'aid-appeals' }],
   }),
   bindings: {
     submit: { 'aid-release': (store, form, event) => store.releaseAid(form.dataset.id, event.submitter?.value, form.elements.note.value) },

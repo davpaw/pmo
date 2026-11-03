@@ -1,0 +1,2 @@
+import { html } from '@highered/shared-ui'
+export const renderAidExceptions = () => html`<div class="stack"><div><p class="eyebrow">Aid exception review</p><h2>Review eligibility exceptions</h2><p class="muted">Compare the published rule, authoritative standing, and supporting evidence. A reviewer records the decision and reason.</p></div><section class="card"><h3>Exception queue</h3><p>Automated checks may flag a case; they never decide the exception.</p><button class="btn" type="button">Open exception</button></section></div>`
