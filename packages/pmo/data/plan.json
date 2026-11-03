@@ -1927,6 +1927,27 @@
               "completedAt": "2026-11-03",
               "evidence": ["packages/pmo/src/node/repository-state.js", "packages/pmo/src/node/repository-http.js", "packages/pmo/src/repository-client.js", "packages/pmo/src/repository-state.test.js", "packages/pmo/src/node/repository-state.test.js", "packages/pmo/src/node/repository-http.test.js", "packages/pmo/src/views.test.js"],
               "notes": "Read-only localhost refresh checks the serving checkout on load, every minute and on demand. Active claims are grouped by step, historical and unknown entries are separate, and unavailable/static snapshots never claim current freshness. Canonical status comes from locally cached configured main; no network fetch or new credentials/settings."
+            },
+            {
+              "id": "6.1.24", "title": "Review preserved legacy agent worktree", "summary": "Review the preserved legacy agent worktree and retain an exact recovery archive of its modified and untracked files before removing the obsolete checkout.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Preserve exact bytes and checksums; historical UI code must not overwrite newer refactored implementations." },
+              "value": { "score": 3, "why": "Makes all unfinished historical edits recoverable on main and removes dirty worktrees safely." },
+              "tasks": ["Inventory and review all modified and untracked legacy files", "Preserve the exact legacy changes and an inventory in the PMO data directory; scan contents for credentials before archiving", "Record the retention decision and archive evidence before removing the obsolete checkout"],
+              "acceptance": ["Every modified and untracked file is inventoried and recoverable from a verified archive on main", "The decision distinguishes historical recovery data from active application code", "The legacy worktree is removed only after preservation is verified"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.28", "title": "Consolidate reviewed repository work onto main and clean worktrees", "summary": "Audit and merge all pending repository work, resolve stacked and conflicting PRs, correct the reversed synchronization PR, preserve local-only edits and leave the primary checkout clean on main.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.24"],
+              "scope": { "extra": [".gitignore"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Merge conflicts span independently reviewed steps; preserve each feature, verify integration and retain recovery data before deleting old worktrees." },
+              "value": { "score": 5, "why": "Delivers the accumulated work to the active checkout and removes confusing stale branches and dirty legacy state." },
+              "tasks": ["Audit all PRs, branches, worktrees and stashes; merge passing feature and plan PRs in dependency order", "Resolve conflicts within each owning step and run integration checks", "Close empty or reversed PRs only after the intended work is merged through the correct PR", "Retain the local Vercel ignore rule and record consolidation evidence in PMO data", "Remove clean integrated worktrees and branches, retain any unresolved work with explicit evidence, and switch the primary checkout to current main"],
+              "acceptance": ["All initial pending PRs are merged, or superseded with their intended work integrated on main and an explicit record", "All pre-existing uncommitted changes are preserved and no dirty worktree or unreviewed local-only commit is silently discarded", "The primary checkout is clean on main and matches origin/main", "The consolidated repository passes full tests, PMO validation and guard checks"],
+              "onboarding": "none"
             }
           ]
         },
