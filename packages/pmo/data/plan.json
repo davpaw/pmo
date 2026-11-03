@@ -1915,16 +1915,48 @@
               "notes": "Tracks pending plan PR decisions separately from implementation delivery; readiness retains unresolved prerequisites until merge reachability is verified on configured main. Uses existing repository and gh authentication; no new credentials or configuration."
             },
             {
-              "id": "6.1.26", "title": "Show PRs awaiting review and merge prominently in the PMO", "summary": "Expose open implementation and plan PRs together in a prominent delivery queue so users can see work already implemented but awaiting merge without opening every step. Keep plan decisions distinct from implementation delivery and preserve verified readiness semantics.",
-              "status": "complete", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.25"],
-              "effort": { "size": "S" },
-              "risk": { "level": "low", "notes": "Presentation uses existing verified PR metadata; pending delivery must not be confused with completed work on main." },
-              "value": { "score": 5, "why": "Makes the remaining review and merge action visible and prevents repeated requests to implement work already in a PR." },
-              "tasks": ["Show open implementation and plan PRs in an Awaiting review / merge queue visible from the PMO overview and Decisions view", "Show PR URL, type, linked step, draft and review state, with count and refresh status using the existing tracking source", "Keep implementation PRs as delivery records rather than creating duplicate decisions or changing approved step status", "Retain explicit stale, unavailable and empty states; remove verified merged PRs from the waiting queue", "Add rendered-view tests for mixed PR types, drafts, merge removal, escaping and unavailable tracking"],
-              "acceptance": ["An open implementation PR such as #164 is visible in the overview and Decisions view without opening step detail", "The waiting queue contains both plan and implementation PRs with links and review states, visibly distinguishes their types, and counts pending PRs", "Merged PRs leave the waiting queue after verified sync; stale or unavailable data is labeled and never presented as a verified empty queue", "Implementation delivery does not duplicate ranked decision steps or alter approved readiness and completion semantics", "PMO tests, PMO build, full repository tests, pmo:validate and pmo check --for-pr pass"],
+              "id": "6.1.26",
+              "title": "Show PRs awaiting review and merge prominently in the PMO",
+              "summary": "Expose open implementation and plan PRs together in a prominent delivery queue so users can see work already implemented but awaiting merge without opening every step. Keep plan decisions distinct from implementation delivery and preserve verified readiness semantics.",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "pmo"
+              ],
+              "dependsOn": [
+                "6.1.25"
+              ],
+              "effort": {
+                "size": "S"
+              },
+              "risk": {
+                "level": "low",
+                "notes": "Presentation uses existing verified PR metadata; pending delivery must not be confused with completed work on main."
+              },
+              "value": {
+                "score": 5,
+                "why": "Makes the remaining review and merge action visible and prevents repeated requests to implement work already in a PR."
+              },
+              "tasks": [
+                "Show open implementation and plan PRs in an Awaiting review / merge queue visible from the PMO overview and Decisions view",
+                "Show PR URL, type, linked step, draft and review state, with count and refresh status using the existing tracking source",
+                "Keep implementation PRs as delivery records rather than creating duplicate decisions or changing approved step status",
+                "Retain explicit stale, unavailable and empty states; remove verified merged PRs from the waiting queue",
+                "Add rendered-view tests for mixed PR types, drafts, merge removal, escaping and unavailable tracking"
+              ],
+              "acceptance": [
+                "An open implementation PR such as #164 is visible in the overview and Decisions view without opening step detail",
+                "The waiting queue contains both plan and implementation PRs with links and review states, visibly distinguishes their types, and counts pending PRs",
+                "Merged PRs leave the waiting queue after verified sync; stale or unavailable data is labeled and never presented as a verified empty queue",
+                "Implementation delivery does not duplicate ranked decision steps or alter approved readiness and completion semantics",
+                "PMO tests, PMO build, full repository tests, pmo:validate and pmo check --for-pr pass"
+              ],
               "onboarding": "none",
+              "evidence": [
+                "packages/pmo/src/views.js",
+                "packages/pmo/src/views.test.js"
+              ],
               "completedAt": "2026-11-03",
-              "evidence": ["packages/pmo/src/views.js", "packages/pmo/src/views.test.js"],
               "notes": "Overview and Decisions share a prominent waiting PR queue with implementation and plan types, linked steps, review state, count and refresh. Stale/unavailable data remains explicit; verified merges leave the queue. Uses existing PR tracking with no new configuration."
             },
             {
@@ -1941,14 +1973,44 @@
               "notes": "Read-only localhost refresh checks the serving checkout on load, every minute and on demand. Active claims are grouped by step, historical and unknown entries are separate, and unavailable/static snapshots never claim current freshness. Canonical status comes from locally cached configured main; no network fetch or new credentials/settings."
             },
             {
-              "id": "6.1.24", "title": "Review preserved legacy agent worktree", "summary": "Review the preserved legacy agent worktree and retain an exact recovery archive of its modified and untracked files before removing the obsolete checkout.",
-              "status": "roadmap", "kind": "decision", "modules": ["pmo"],
-              "effort": { "size": "S" },
-              "risk": { "level": "low", "notes": "Preserve exact bytes and checksums; historical UI code must not overwrite newer refactored implementations." },
-              "value": { "score": 3, "why": "Makes all unfinished historical edits recoverable on main and removes dirty worktrees safely." },
-              "tasks": ["Inventory and review all modified and untracked legacy files", "Preserve the exact legacy changes and an inventory in the PMO data directory; scan contents for credentials before archiving", "Record the retention decision and archive evidence before removing the obsolete checkout"],
-              "acceptance": ["Every modified and untracked file is inventoried and recoverable from a verified archive on main", "The decision distinguishes historical recovery data from active application code", "The legacy worktree is removed only after preservation is verified"],
-              "onboarding": "none"
+              "id": "6.1.24",
+              "title": "Review preserved legacy agent worktree",
+              "summary": "Review the preserved legacy agent worktree and retain an exact recovery archive of its modified and untracked files before removing the obsolete checkout.",
+              "status": "complete",
+              "kind": "decision",
+              "modules": [
+                "pmo"
+              ],
+              "effort": {
+                "size": "S"
+              },
+              "risk": {
+                "level": "low",
+                "notes": "Preserve exact bytes and checksums; historical UI code must not overwrite newer refactored implementations."
+              },
+              "value": {
+                "score": 3,
+                "why": "Makes all unfinished historical edits recoverable on main and removes dirty worktrees safely."
+              },
+              "tasks": [
+                "Inventory and review all modified and untracked legacy files",
+                "Preserve the exact legacy changes and an inventory in the PMO data directory; scan contents for credentials before archiving",
+                "Record the retention decision and archive evidence before removing the obsolete checkout"
+              ],
+              "acceptance": [
+                "Every modified and untracked file is inventoried and recoverable from a verified archive on main",
+                "The decision distinguishes historical recovery data from active application code",
+                "The legacy worktree is removed only after preservation is verified"
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-11-03",
+              "evidence": [
+                "packages/pmo/data/recovery/2026-11-03/inventory.json",
+                "packages/pmo/data/recovery/2026-11-03/legacy-worktree.tar.gz",
+                "packages/pmo/data/recovery/2026-11-03/local-refs.bundle",
+                "packages/pmo/data/recovery/2026-11-03/legacy-uncommitted.patch"
+              ],
+              "notes": "Reviewed and preserved all 21 modified/untracked legacy files, including old catalogs and pre-extraction UI, with SHA-256 checksums and exact recovery data. Preserved initial branch refs and stash in a verified Git bundle. Historical experiments are recovery material; active implementations continue through reviewed PRs. Legacy files scanned clean; five historical generic-key findings reviewed as storage names and synthetic test fixtures. Worktree removal follows verified preservation under 6.1.28."
             },
             {
               "id": "6.1.28", "title": "Consolidate reviewed repository work onto main and clean worktrees", "summary": "Audit and merge all pending repository work, resolve stacked and conflicting PRs, correct the reversed synchronization PR, preserve local-only edits and leave the primary checkout clean on main.",
@@ -1959,6 +2021,44 @@
               "value": { "score": 5, "why": "Delivers the accumulated work to the active checkout and removes confusing stale branches and dirty legacy state." },
               "tasks": ["Audit all PRs, branches, worktrees and stashes; merge passing feature and plan PRs in dependency order", "Resolve conflicts within each owning step and run integration checks", "Close empty or reversed PRs only after the intended work is merged through the correct PR", "Retain the local Vercel ignore rule and record consolidation evidence in PMO data", "Remove clean integrated worktrees and branches, retain any unresolved work with explicit evidence, and switch the primary checkout to current main"],
               "acceptance": ["All initial pending PRs are merged, or superseded with their intended work integrated on main and an explicit record", "All pre-existing uncommitted changes are preserved and no dirty worktree or unreviewed local-only commit is silently discarded", "The primary checkout is clean on main and matches origin/main", "The consolidated repository passes full tests, PMO validation and guard checks"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.29", "title": "Evaluate PMO changes with a trusted guard and base policy", "summary": "The guard currently executes candidate-branch code and policy. Establish a trusted evaluator so a PMO change cannot weaken its own scope or manifest checks in the same PR.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "extra": [".github/workflows/pmo-guard.yml"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Enforcement and cross-repository authority must remain explicit and tested; this is a scoped follow-up, not an implicit change during cleanup." },
+              "value": { "score": 5, "why": "Improves PMO as a governed product and reduces ambiguity, unsafe self-authorization and delivery friction." },
+              "acceptance": ["Trust-boundary tests prove changes to project.json, catalog ownership, guard source and workflow inputs cannot self-authorize out-of-scope edits", "CI runs a pinned trusted evaluator against base-approved policy and separately tests the candidate PMO version", "Policy upgrades have an explicit reviewed version transition and preserve a documented recovery path"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.30", "title": "Unify PMO status snapshots and separate implementation from delivery", "summary": "Replace competing snapshot, PR and local-checkout refresh paths with one versioned provenance contract. Distinguish declared implementation completion, review, verified merge and release without changing approved scope from unmerged data.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Enforcement and cross-repository authority must remain explicit and tested; this is a scoped follow-up, not an implicit change during cleanup." },
+              "value": { "score": 4, "why": "Improves PMO as a governed product and reduces ambiguity, unsafe self-authorization and delivery friction." },
+              "acceptance": ["A versioned snapshot identifies target repository, checkout/head, canonical base, checked time and source availability independently", "UI, CLI and PMO agent agree on blockers and delivery state, including stale and offline cases", "A declaration of complete on a feature branch is shown as awaiting delivery until its merge is verified on configured main"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.31", "title": "Decide the PMO product boundary and separate Git repository migration", "summary": "Treat PMO as a separately owned product and decide how to move its source and release lifecycle to a dedicated Git repository while retaining each managed project plan in that project repository.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Enforcement and cross-repository authority must remain explicit and tested; this is a scoped follow-up, not an implicit change during cleanup." },
+              "value": { "score": 4, "why": "Improves PMO as a governed product and reduces ambiguity, unsafe self-authorization and delivery friction." },
+              "acceptance": ["A reviewed decision defines PMO source ownership, managed-project plan ownership, versioned adapter contracts and supported deployment modes", "The migration design inventories HigherEd coupling, shared UI/feedback dependencies, target-repository permissions, setup, fixtures and rollback", "A separately scoped migration plan preserves history and verifies that PMO updates cannot rewrite managed-project authority; no repository is moved by this decision step"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.32", "title": "Reduce plan-only CI latency while retaining stable required checks", "summary": "Plan and documentation changes currently rebuild and test every surface. Add a narrow trusted classification path that validates plan semantics and PMO rendering quickly while preserving stable guard, quality and secret-scan gates.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "extra": [".github/workflows/ci.yml"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Enforcement and cross-repository authority must remain explicit and tested; this is a scoped follow-up, not an implicit change during cleanup." },
+              "value": { "score": 4, "why": "Improves PMO as a governed product and reduces ambiguity, unsafe self-authorization and delivery friction." },
+              "acceptance": ["Only an explicit plan/document-only allowlist may use the fast path; unknown and behavioral changes run the full matrix", "The stable quality aggregate, guard and secret-scan checks always report a result suitable for branch protection", "Tests cover classification manipulation, policy/guard changes, catalog freshness and plan changes that affect PMO rendering"],
               "onboarding": "none"
             }
           ]

@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "reviewedAt": "2026-11-03",
+  "repository": "davpaw/HigherEd",
+  "pmoSource": "packages/pmo",
+  "assessment": "PMO is currently a package inside the HigherEd repository, with HigherEd-specific plan, catalog, shell integrations and Git-root assumptions. Treat it as an independently governed product; decide the extraction boundary before creating or moving a repository.",
+  "verifiedStrengths": [
+    {
+      "area": "Plan and scope",
+      "finding": "Schema validation, canonical prerequisites, one step per branch, declared module scope and frozen paths are checked by CLI and CI. Plan branches cannot set completion fields; step branches cannot re-scope their work.",
+      "evidence": [
+        "packages/pmo/src/schema.js",
+        "packages/pmo/src/isolation.js",
+        "packages/pmo/src/cli.js"
+      ]
+    },
+    {
+      "area": "Imports and manifests",
+      "finding": "Import scanning checks computed imports in changed files, declared package dependencies and contract exceptions; release-only manifest changes are checked.",
+      "evidence": [
+        "packages/pmo/src/import-specifiers.js",
+        "packages/pmo/src/isolation.test.js",
+        "packages/pmo/src/node/cli.test.js"
+      ]
+    },
+    {
+      "area": "Validation",
+      "finding": "Stable guard, quality and secret-scan workflows exist. Full quality runs Node 22.13 and 24, with a separate Node 20.19 PMO minimum check. Offline catalog fixtures remove dependency on another local project.",
+      "evidence": [
+        ".github/workflows/pmo-guard.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/secret-scan.yml",
+        "packages/pmo/test-data/pitt-catalog-model.json.gz"
+      ]
+    },
+    {
+      "area": "Status provenance",
+      "finding": "PR merge ancestry, stale-state blocking, canonical start checks and explicit local checkout facts now exist. These improve delivery visibility but are distributed across several refresh paths.",
+      "evidence": [
+        "packages/pmo/src/pull-requests.js",
+        "packages/pmo/src/snapshot.js",
+        "packages/pmo/src/repository-state.js"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "PMO-R1",
+      "priority": "critical",
+      "title": "Main protection is not active",
+      "finding": "GitHub API returned HTTP 403: account capability must be upgraded or repository visibility changed to support branch protection. Passing workflows alone do not prevent a direct push or require a review.",
+      "recommendation": "Resolve the account capability and enable required guard/quality/secret-scan checks, one approving review, stale dismissal, code-owner review and no force pushes/deletion. Until verified, keep 6.1.5 incomplete.",
+      "followUp": "6.1.5",
+      "evidence": [
+        "AGENTS.md",
+        ".github/workflows/pmo-guard.yml"
+      ],
+      "verification": "gh api repos/davpaw/HigherEd/branches/main/protection returned 403 on 2026-11-03"
+    },
+    {
+      "id": "PMO-R2",
+      "priority": "high",
+      "title": "Candidate code and policy evaluate their own changes",
+      "finding": "The workflow checks out the PR merge and runs its PMO CLI. evaluate reads project, catalog ownership and step data from that checkout. A PMO-scoped change can edit its checker or project.json while the same candidate evaluator judges its scope. This is an architectural trust-boundary finding; no production bypass was performed.",
+      "recommendation": "Run a pinned trusted evaluator with base-approved policy; separately run candidate tests. Require explicit reviewed policy-version transitions.",
+      "followUp": "6.1.29",
+      "evidence": [
+        ".github/workflows/pmo-guard.yml",
+        "packages/pmo/src/cli.js",
+        "packages/pmo/src/isolation.js"
+      ]
+    },
+    {
+      "id": "PMO-R3",
+      "priority": "high",
+      "title": "Implementation declarations and delivered work can be confused",
+      "finding": "Steps are marked complete before opening their implementation PR. A checkout can therefore report completion before main contains it. Canonical indexing and the PR queue reduce this risk, but status remains split between plan, PR cache and worktree snapshots.",
+      "recommendation": "Keep plan intent separate from derived implementation/review/verified-merge/release states and attach commit/check provenance to evidence.",
+      "followUp": "6.1.30",
+      "evidence": [
+        "AGENTS.md",
+        "packages/pmo/src/main.js",
+        "packages/pmo/src/briefing.js",
+        "packages/pmo/src/views.js"
+      ]
+    },
+    {
+      "id": "PMO-R4",
+      "priority": "medium",
+      "title": "Several refresh paths compete for repository facts",
+      "finding": "The browser refreshes a saved live file, a preflight snapshot endpoint, PR tracking and local repository metadata. Different timestamps, indexes and failure handling create race and drift risks and duplicate Git/GitHub reads.",
+      "recommendation": "One versioned snapshot contract should identify repository, checkout/head, canonical base, generated time and availability independently; use one client refresh controller and deterministic race/failure tests.",
+      "followUp": "6.1.30",
+      "evidence": [
+        "packages/pmo/src/main.js",
+        "packages/pmo/src/node/snapshot-http.js",
+        "packages/pmo/src/node/pr-http.js",
+        "packages/pmo/src/node/repository-http.js"
+      ]
+    },
+    {
+      "id": "PMO-R5",
+      "priority": "medium",
+      "title": "PMO product ownership is coupled to its managed project",
+      "finding": "Source, plan, generated catalog, feedback integration, shared UI and Vite Git-root assumptions live together in HigherEd. Moving the folder alone would make PMO inspect its own repository rather than the target project.",
+      "recommendation": "Create a separately owned PMO product repository only after defining managed-project adapters, pinned releases, least-privilege target access, configuration/setup, public fixtures and rollback. Keep project plans in their project repositories.",
+      "followUp": "6.1.31",
+      "evidence": [
+        "packages/pmo/package.json",
+        "packages/pmo/vite.config.js",
+        "packages/pmo/src/node/catalog-build.js",
+        "packages/pmo/data/project.json"
+      ]
+    },
+    {
+      "id": "PMO-R6",
+      "priority": "medium",
+      "title": "Plan-only changes pay the full application CI cost",
+      "finding": "Every plan-only PR runs the full repository test/build matrix. Cleanup demonstrated repeated multi-minute cycles and generated-catalog conflicts while merging independent metadata changes.",
+      "recommendation": "Use a trusted narrow plan/docs allowlist for a fast semantic/schema/PMO-render validation path. Always retain the stable quality aggregate, guard and secret scan; unknown or behavioral changes use the full matrix.",
+      "followUp": "6.1.32",
+      "evidence": [
+        ".github/workflows/ci.yml",
+        "packages/pmo/src/node/catalog.test.js"
+      ]
+    }
+  ],
+  "recommendedOrder": [
+    "6.1.5",
+    "6.1.29",
+    "6.1.30",
+    "6.1.31",
+    "6.1.32"
+  ],
+  "separateRepositoryDecision": {
+    "recommendation": "Yes: govern PMO as its own product and release it from a dedicated source repository after the boundary decision.",
+    "retainInHigherEd": [
+      "project plan and approved step scope",
+      "project guardrail policy and module ownership configuration",
+      "target adapter version pin and integration tests"
+    ],
+    "moveToPmoProduct": [
+      "generic CLI, schema and trusted evaluator",
+      "generic UI and read-only status service",
+      "adapter contracts, fixture-based tests and release automation"
+    ],
+    "migrationGates": [
+      "trusted evaluator and protected product main",
+      "versioned adapter and snapshot contracts",
+      "HigherEd migration rehearsal, history preservation and rollback",
+      "setup for target paths and GitHub permissions using secret references only"
+    ]
+  },
+  "cleanupReview": "All initial refs and the stash are preserved in the recovery bundle; exact legacy modified/untracked files are archived with SHA-256 verification under recovery/2026-11-03. Superseded/reversed PRs are closed only after their intended work is integrated. Final consolidation status is recorded by step 6.1.28."
+}
