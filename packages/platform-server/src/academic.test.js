@@ -34,7 +34,7 @@ test('degree progress and course fit come back for the person asked about', asyn
   assert.equal(progress.status, 200)
   assert.equal(progress.body.data.projection.basis, 'modeled')
   const fit = await h.call('advisor-1', 'GET', '/v1/academics/course-fit', { query: { subject: STUDENT, accessReason: REASON, courseId: 'GSWS0100' } })
-  assert.equal(fit.body.data.prerequisites, 'not modeled')
+  assert.deepEqual(fit.body.data.prerequisites, { met: true, required: [], source: 'derived-catalog-rule' })
 })
 
 test('the catalog and section search are open to a student and carry no people', async () => {
