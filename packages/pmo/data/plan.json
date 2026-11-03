@@ -1361,7 +1361,7 @@
             {
               "id": "4.7.9", "title": "Confirm whether two recorded gaps are already closed", "summary": "Check \"Certificate records are not on the proposal state machine\" (conferral now needs an approved proposal) and \"FERPA and HIPAA rules are not yet policy data\" against what is built, then close or restate them. Closes 2 recorded module gaps.",
               "status": "roadmap", "kind": "decision", "modules": ["student-records", "compliance"],
-              "scope": { "crossModuleReason": "The two gaps belong to different modules." },
+              "scope": { "contracts": ["src/contracts/module-designs.js", "src/contracts/module-designs.test.js"], "crossModuleReason": "The two gaps belong to student-records and compliance; their reviewed closure or restatement must also update the shared module-design contract and its regression tests, as required by this step acceptance criteria." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "A stale gap hides finished work or hides a real shortfall." },
               "value": { "score": 2, "why": "Keeps the recorded gaps honest." },
