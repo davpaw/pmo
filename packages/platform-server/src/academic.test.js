@@ -10,7 +10,7 @@ import { createHarness, TEST_POLICIES } from './test-harness.js'
 
 const academic = () => createHarness({
   seedPolicies: [TEST_POLICIES[0], ...ACADEMIC_POLICIES],
-  apiOptions: { readHandlers: { ...createRegistrationReadHandlers(), ...createAcademicsReadHandlers(), ...createCatalogReadHandlers(), ...createScheduleReadHandlers(), ...createRecordsReadHandlers() } },
+  apiOptions: { factsProvider: () => ({ server: { catalog: { isDraft: true, openConflicts: 0, courseDropPct: 0 }, schedule: { hardViolations: 0, unassignedPct: 0 } } }), readHandlers: { ...createRegistrationReadHandlers(), ...createAcademicsReadHandlers(), ...createCatalogReadHandlers(), ...createScheduleReadHandlers(), ...createRecordsReadHandlers() } },
 })
 
 const REASON = 'Helping with a registration question'
@@ -74,10 +74,11 @@ test('optimizer inputs go to the registrar once, and the handoff goes to the sch
   assert.equal(input.body.proposal.status, 'awaiting_approval')
   const url = `/v1/platform/proposals/${input.body.proposal.id}`
   assert.equal((await h.call('registrar-1', 'POST', `${url}/approve`, { body: { rationale: 'Inputs are within policy.' } })).body.proposal.status, 'approved')
-  const handoff = await h.call('registrar-1', 'POST', '/v1/schedule-optimizer/scheduler-handoff', { body: { summary: 'Prepare the handoff.' } })
+  const handoff = await h.call('admin-1', 'POST', '/v1/schedule-optimizer/scheduler-handoff', { body: { summary: 'Prepare the handoff.' } })
   assert.equal(handoff.status, 202)
-  assert.equal((await h.call('registrar-1', 'POST', `/v1/platform/proposals/${handoff.body.proposal.id}/approve`, { body: { rationale: 'Mine.' } })).status, 403)
-  assert.equal((await h.call('scheduler-1', 'POST', `/v1/platform/proposals/${handoff.body.proposal.id}/approve`, { body: { rationale: 'Ready for review.' } })).body.proposal.status, 'approved')
+  assert.equal((await h.call('admin-1', 'POST', `/v1/platform/proposals/${handoff.body.proposal.id}/approve`, { body: { rationale: 'Mine.' } })).status, 403)
+  assert.equal((await h.call('scheduler-1', 'POST', `/v1/platform/proposals/${handoff.body.proposal.id}/approve`, { body: { rationale: 'Ready for review.' } })).body.proposal.status, 'awaiting_approval')
+  assert.equal((await h.call('registrar-1', 'POST', `/v1/platform/proposals/${handoff.body.proposal.id}/approve`, { body: { rationale: 'Registrar also reviewed.' } })).body.proposal.status, 'approved')
 })
 
 test('a plan change needs the student’s advisor, and a registration override needs an advisor too', async () => {
