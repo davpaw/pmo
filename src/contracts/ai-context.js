@@ -51,6 +51,23 @@ export const AI_CONTEXT_FIELD_RULES = Object.freeze({
   'draftScheduleEdits.scheduleC': 'schedule',
 })
 
+/** Shapes are deliberately closed: consent releases a value, never arbitrary records nested inside it. */
+const string = (value) => typeof value === 'string'
+const number = (value) => typeof value === 'number' && Number.isFinite(value)
+const boolean = (value) => typeof value === 'boolean'
+const strings = (value) => Array.isArray(value) && value.every(string)
+const editFields = { bioTime: string, statsMode: string, addEveningLab: boolean }
+export const AI_CONTEXT_VALUE_RULES = Object.freeze({
+  persona: string, roles: strings, visibleModules: strings, allowedActions: strings, workflowHints: strings, higherEdTask: string,
+  'liveStatus.studyLoad': string, 'liveStatus.activeHolds': number, 'liveStatus.holdSeverity': string,
+  'liveStatus.waitlistOffers': number, 'liveStatus.waitlistExpiryHours': number, 'liveStatus.openTasks': number,
+  'liveStatus.todaySchedule': string, 'liveStatus.nextEventMinutes': number, 'liveStatus.financialAid': string, 'liveStatus.workStudy': boolean,
+  'schedulePreferences.earliestClassTime': string, 'schedulePreferences.latestClassTime': string,
+  'schedulePreferences.excludedDays': strings, 'schedulePreferences.workBlocks': strings,
+  'schedulePreferences.preferredModalities': strings, 'schedulePreferences.commutePolicy': string,
+  'draftScheduleEdits.scheduleA': 'edit', 'draftScheduleEdits.scheduleB': 'edit', 'draftScheduleEdits.scheduleC': 'edit',
+})
+
 /** Fields of the request itself (not the context) that carry no person-specific data. */
 const TOP_LEVEL_FIELDS = new Set([
   'operation', 'reason', 'systemPrompt', 'task', 'preferredModel', 'budgetRemaining',
@@ -77,7 +94,7 @@ export const minimizeAIRouterRequest = (request = {}, { consentScopes = [] } = {
   const consentApplied = new Set()
 
   const decide = (path) => {
-    const rule = AI_CONTEXT_FIELD_RULES[path]
+    const rule = Object.hasOwn(AI_CONTEXT_FIELD_RULES, path) ? AI_CONTEXT_FIELD_RULES[path] : null
     if (!rule) {
       withheld.push({ path, class: null, reason: reasonFor(path), consentScope: null })
       return false
@@ -91,13 +108,29 @@ export const minimizeAIRouterRequest = (request = {}, { consentScopes = [] } = {
     return true
   }
 
+  const keepValue = (path, value) => {
+    const shape = AI_CONTEXT_VALUE_RULES[path]
+    if (shape === 'edit' && value && typeof value === 'object' && !Array.isArray(value)) {
+      const kept = {}
+      for (const [field, child] of Object.entries(value)) {
+        if (Object.hasOwn(editFields, field) && editFields[field](child)) kept[field] = child
+        else withheld.push({ path: `${path}.${field}`, class: null, reason: reasonFor(`${path}.${field}`), consentScope: null })
+      }
+      return kept
+    }
+    if (typeof shape === 'function' && shape(value)) return JSON.parse(JSON.stringify(value))
+    withheld.push({ path, class: AI_CONTEXT_FIELD_RULES[path] || null, reason: 'invalid_shape', consentScope: null })
+    return undefined
+  }
+
   const context = {}
   for (const [key, value] of Object.entries(request.context || {})) {
     if (NESTED_OBJECTS.has(key) && value && typeof value === 'object') {
-      const kept = Object.fromEntries(Object.entries(value).filter(([child]) => decide(`${key}.${child}`)))
+      const kept = Object.fromEntries(Object.entries(value).filter(([child]) => decide(`${key}.${child}`)).map(([child, entry]) => [child, keepValue(`${key}.${child}`, entry)]).filter(([, entry]) => entry !== undefined))
       if (Object.keys(kept).length) context[key] = JSON.parse(JSON.stringify(kept))
     } else if (decide(key)) {
-      context[key] = JSON.parse(JSON.stringify(value))
+      const kept = keepValue(key, value)
+      if (kept !== undefined) context[key] = kept
     }
   }
 
@@ -108,15 +141,22 @@ export const minimizeAIRouterRequest = (request = {}, { consentScopes = [] } = {
     if (mayIdentify) consentApplied.add(AI_CONTEXT_CLASSES.identity.consentScope)
     else withheld.push({ path: 'clientProfile.id', class: 'identity', reason: 'consent_required', consentScope: AI_CONTEXT_CLASSES.identity.consentScope })
     clientProfile = {
-      id: mayIdentify ? profile.id : 'withheld',
-      persona: profile.persona,
-      roles: Array.isArray(profile.roles) ? [...profile.roles] : [],
+      id: mayIdentify && string(profile.id) ? profile.id : 'withheld',
+      persona: string(profile.persona) ? profile.persona : undefined,
+      roles: strings(profile.roles) ? [...profile.roles] : [],
     }
   }
 
   const outbound = {}
   for (const [key, value] of Object.entries(request)) {
-    if (TOP_LEVEL_FIELDS.has(key)) outbound[key] = JSON.parse(JSON.stringify(value ?? null))
+    if (TOP_LEVEL_FIELDS.has(key)) {
+      if (key === 'route' && value && typeof value === 'object') {
+        const allowed = new Set(['system', 'domain', 'source', 'surface', 'interaction', 'operation', 'task', 'reason', 'contract_version'])
+        outbound.route = Object.fromEntries(Object.entries(value).filter(([field, child]) => allowed.has(field) && (string(child) || child === null)))
+      } else if (key === 'requestedArtifacts' ? strings(value) : ['budgetRemaining', 'dailySpend', 'dailyBudget'].includes(key) ? number(value) : string(value)) {
+        outbound[key] = JSON.parse(JSON.stringify(value))
+      } else if (value !== undefined) withheld.push({ path: key, class: null, reason: 'invalid_shape', consentScope: null })
+    }
     else if (!['context', 'clientProfile', 'history'].includes(key)) withheld.push({ path: key, class: null, reason: reasonFor(key), consentScope: null })
   }
 
@@ -125,7 +165,7 @@ export const minimizeAIRouterRequest = (request = {}, { consentScopes = [] } = {
   if (Array.isArray(request.history) && request.history.length) {
     if (granted.has(guidance)) {
       consentApplied.add(guidance)
-      outbound.history = JSON.parse(JSON.stringify(request.history))
+      outbound.history = request.history.filter((entry) => entry && ['user', 'assistant', 'system'].includes(entry.role) && string(entry.content)).map(({ role, content }) => ({ role, content }))
     } else {
       withheld.push({ path: 'history', class: 'task_guidance', reason: 'consent_required', consentScope: guidance })
       outbound.history = [{ role: 'user', content: GENERIC_QUESTION }]

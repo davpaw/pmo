@@ -36,7 +36,7 @@ export const createReferenceSolverTransport = ({ defaultNodes = DEFAULT_REFERENC
       .map(([offeringId, options]) => ({ offeringId, options: options.sort((a, b) => b.value - a.value || a.tie - b.tie || a.id.localeCompare(b.id)) }))
       .sort((a, b) => b.options[0].value - a.options[0].value || a.offeringId.localeCompare(b.offeringId))
     const suffix = new Array(order.length + 1).fill(0)
-    for (let index = order.length - 1; index >= 0; index -= 1) suffix[index] = suffix[index + 1] + order[index].options[0].value
+    for (let index = order.length - 1; index >= 0; index -= 1) suffix[index] = suffix[index + 1] + Math.max(0, order[index].options[0].value)
 
     const used = new Map()
     const fits = (option) => (groupsOfOption.get(option.id) ?? []).every((id) => (used.get(id) ?? 0) < limits.get(id))

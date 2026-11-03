@@ -35,3 +35,6 @@ export const setupOrchestratorModule = {
 export default setupOrchestratorModule
 
 export * from './policy-data-adapter.js'
+
+export * from './edfi-adapter.js'
+export * from './solver-adapter.js'

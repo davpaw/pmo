@@ -79,3 +79,68 @@ test('what is sent over the network is the minimized copy, and the caller can se
   assert.deepEqual(result.requestBody, sentBody)
   assert.ok(result.withheld.length > 0)
 })
+
+test('restricted canaries inside schedule edits never reach the outbound body, even with all consent scopes', async () => {
+  const canary = 'RESTRICTED_CANARY_MEDICAL_SCHEDULE_362'
+  const user = { ...structuredClone(student), scheduleEdits: { scheduleA: { medicalDiagnosis: canary } } }
+  let outbound = null
+  const requestBody = buildSampleStudentAIRouterPayload(user)
+  const result = await invokeAIRouterTurn({ requestBody, user, consentScopes: Object.values(AI_CONTEXT_CLASSES).map((item) => item.consentScope).filter(Boolean), config: { enabled: true, apiBaseUrl: 'https://router.invalid', endpoint: 'https://router.invalid/ai/complete' }, fetchImpl: async (_url, init) => { outbound = init.body; return { ok: true, text: async () => '{"answer":"ok"}' } } })
+  assert.equal(result.mode, 'live')
+  assert.ok(outbound, 'the network boundary must be exercised')
+  assert.ok(!outbound.includes(canary), 'medical data nested under an allowed schedule path must be removed')
+})
+
+test('restricted interview answer fields never reach the outbound body', async () => {
+  const { buildIMInterviewAIRouterRequest } = await import('../integrations/im-interview-script.js')
+  const canary = 'RESTRICTED_CANARY_SSN_INTERVIEW_362'
+  const requestBody = buildIMInterviewAIRouterRequest({ student, answers: { ssn: canary } })
+  let outbound = null
+  const result = await invokeAIRouterTurn({ requestBody, user: student, consentScopes: ['ai-context:guidance'], config: { enabled: true, apiBaseUrl: 'https://router.invalid', endpoint: 'https://router.invalid/ai/complete' }, fetchImpl: async (_url, init) => { outbound = init.body; return { ok: true, text: async () => '{"answer":"ok"}' } } })
+  assert.equal(result.mode, 'live')
+  assert.ok(outbound, 'the network boundary must be exercised')
+  assert.ok(!outbound.includes(canary), 'restricted answer fields must not be copied into model history')
+})
+
+test('every classified context path has a closed value shape and nested restricted records fail closed', async () => {
+  const { AI_CONTEXT_VALUE_RULES } = await import('./ai-context.js')
+  assert.deepEqual(Object.keys(AI_CONTEXT_VALUE_RULES).sort(), Object.keys(AI_CONTEXT_FIELD_RULES).sort())
+  const scopes = Object.values(AI_CONTEXT_CLASSES).map((item) => item.consentScope).filter(Boolean)
+  for (const path of Object.keys(AI_CONTEXT_FIELD_RULES)) {
+    const canary = `RESTRICTED_NESTED_${path}`
+    for (const value of [{ medicalDiagnosis: canary }, [{ ssn: canary }]]) {
+      const context = {}
+      const [parent, child] = path.split('.')
+      if (child) context[parent] = { [child]: value }
+      else context[parent] = value
+      const { request } = minimizeAIRouterRequest({ context }, { consentScopes: scopes })
+      assert.ok(!JSON.stringify(request).includes(canary), path)
+    }
+  }
+})
+
+test('legitimate schedule edits survive shape checks and still require schedule consent', () => {
+  const context = { draftScheduleEdits: { scheduleB: { bioTime: '2:00 PM', statsMode: 'online_async', addEveningLab: true, medicalDiagnosis: 'RESTRICTED_DIAGNOSIS' } } }
+  const result = minimizeAIRouterRequest({ context }, { consentScopes: ['ai-context:schedule'] })
+  assert.deepEqual(result.request.context.draftScheduleEdits.scheduleB, { bioTime: '2:00 PM', statsMode: 'online_async', addEveningLab: true })
+  assert.ok(result.withheld.some((item) => item.path.endsWith('medicalDiagnosis') && item.reason === 'protected_record'))
+  assert.deepEqual(minimizeAIRouterRequest({ context }).request.context, {})
+})
+
+test('interview answer values remain local, including recognized free-text fields and nested records', async () => {
+  const { buildIMInterviewAIRouterRequest } = await import('../integrations/im-interview-script.js')
+  const answers = { ssn: 'RESTRICTED_SSN', special_circumstances: 'RESTRICTED_MEDICAL', aid_tracking_notes: 'RESTRICTED_NOTES', household_income: { medicalDiagnosis: 'RESTRICTED_NESTED_INCOME' } }
+  const before = structuredClone(answers)
+  const request = buildIMInterviewAIRouterRequest({ student, answers })
+  assert.doesNotMatch(JSON.stringify(request), /RESTRICTED_/)
+  assert.deepEqual(answers, before)
+  assert.ok(request.history.some((entry) => entry.content.includes('household_income question has been answered locally')))
+  assert.ok(!request.history.some((entry) => entry.content.includes('ssn')))
+})
+
+test('nested profile, history-envelope and metadata fields cannot bypass minimization', () => {
+  const request = { clientProfile: { id: { ssn: 'RESTRICTED_ID' }, persona: { health: 'RESTRICTED_PERSONA' }, roles: [{ health: 'RESTRICTED_ROLE' }] }, history: [{ role: 'user', content: 'A safe question', ssn: 'RESTRICTED_HISTORY' }], route: { domain: 'student_experience', medicalDiagnosis: 'RESTRICTED_ROUTE' }, requestedArtifacts: [{ ssn: 'RESTRICTED_ARTIFACT' }] }
+  const filtered = minimizeAIRouterRequest(request, { consentScopes: ['ai-context:identity', 'ai-context:guidance'] }).request
+  assert.doesNotMatch(JSON.stringify(filtered), /RESTRICTED_/)
+  assert.deepEqual(filtered.history, [{ role: 'user', content: 'A safe question' }])
+})

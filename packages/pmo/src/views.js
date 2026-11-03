@@ -1,4 +1,5 @@
 import { prResolved, prStatus, prStateFresh } from './pull-requests.js'
+import { groupedClaims, repositoryFresh } from './repository-state.js'
 /**
  * PMO views. Pure: each takes the loaded context and returns an html`` result.
  * Every value from a data file is interpolated through the auto-escaping
@@ -301,7 +302,11 @@ const guardrailsView = (ctx, ui) => {
 // --------------------------------------------------------------------- git
 const gitView = (ctx) => {
   const { project, live } = ctx
-  const claims = (live?.branches ?? []).filter((b) => b.kind === 'step')
+  const repository = ctx.repositoryState || live
+  const claims = groupedClaims(repository, ctx.index)
+  const fresh = repositoryFresh(repository, ctx.repositoryOnline, ctx.index.prNow)
+  const checked = Number.isFinite(Date.parse(repository?.generatedAt)) ? new Date(repository.generatedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Unknown'
+  const claimTable = (rows, empty) => table(['Step', 'Approved status', 'Branch'], rows.map(row => html`<tr><td>${stepLink(row.id, row.title)}</td><td>${statusChip(row.status)}</td><td><ul class="claim-branches">${row.branches.map(name => html`<li><code>${name}</code></li>`)}</ul></td></tr>`), empty)
   return html`
     ${section('Branching', html`<ul>${project.branching.rules.map((r) => html`<li>${r}</li>`)}</ul>
       <dl class="facts"><dt>Main</dt><dd><code>${project.mainBranch}</code> on <code>${project.remote}</code> (${project.repository})</dd>
@@ -313,9 +318,23 @@ const gitView = (ctx) => {
     ${section('Enforcement', html`<ul><li>Local: <code>npm run pmo -- hooks install</code> sets up pre-commit and commit-msg hooks.</li>
       <li>CI: the pmo-guard workflow re-runs the same checks on every pull request. Hooks can be bypassed; CI is the check of record.</li>
       <li>GitHub branch protection for main is a repository setting (plan step 6.1.5).</li></ul>`)}
-    ${section('Repository state', live ? html`<dl class="facts"><dt>Generated</dt><dd>${live.generatedAt}</dd><dt>Branch</dt><dd><code>${live.branch}</code> at <code>${live.head}</code> ${live.clean ? chip('ok', 'clean') : chip('warn', 'uncommitted changes')}</dd>
-        <dt>Commits</dt><dd>${live.totalCommits}</dd><dt>Claimed steps</dt><dd>${claims.length ? claims.map((b) => html`<a href="#/steps/${b.stepId}">${b.name}</a> `) : html`<span class="muted">no step branches</span>`}</dd></dl>`
-      : html`<p class="muted">No live data. Run <code>npm run pmo -- build --git</code> to generate it (git-ignored).</p>`)}`
+    ${section('Repository state', html`
+      <p>The working-tree status below belongs to the local checkout serving this PMO. The approved plan and pull request delivery are tracked separately.</p>
+      <p>${chip(fresh ? 'ok' : 'warn', fresh ? 'Checked locally' : 'Snapshot — freshness unverified')} ${ctx.repositoryMessage || ''}</p>
+      <button type="button" data-repository-refresh>Refresh repository state</button>
+      ${repository ? html`<dl class="facts repository-facts"><dt>Last checked</dt><dd><time datetime="${repository.generatedAt}" title="${repository.generatedAt}">${checked}</time>${fresh ? '' : html` <span class="muted">(saved snapshot; current state unverified)</span>`}</dd>
+        <dt>Server checkout</dt><dd><code>${repository.branch}</code></dd>
+        <dt>Checkout commit</dt><dd><code>${repository.head}</code></dd>
+        <dt>Working tree</dt><dd>${repository.clean ? chip('ok', 'Clean') : chip('warn', 'Uncommitted local changes')}</dd>
+        <dt>Locally cached main</dt><dd><code>${repository.mainRef || `${project.remote}/${project.mainBranch}`}</code>${repository.mainHead ? html` at <code>${repository.mainHead.slice(0, 12)}</code>` : ' — unavailable'}</dd>
+        <dt>Checkout commits</dt><dd>${repository.totalCommits}</dd></dl>
+        <h3>Claimed steps (${claims.active.length})</h3>
+        ${claimTable(claims.active, 'No active claims in this snapshot.')}
+        ${!fresh ? html`<p class="muted">Refresh locally to verify current claims.</p>` : ''}
+        <details><summary>Inactive step branches (${claims.inactive.length} ${claims.inactive.length === 1 ? 'step' : 'steps'})</summary>${claimTable(claims.inactive, 'No inactive step branches in this snapshot.')}</details>
+        ${claims.unknown.length ? html`<details><summary>Activity unknown (${claims.unknown.length} ${claims.unknown.length === 1 ? 'step' : 'steps'})</summary><p>These entries lack verified activity metadata; refresh locally to classify them.</p>${claimTable(claims.unknown, '')}</details>` : ''}`
+      : html`<p class="muted">No repository snapshot is available. Run the local PMO to enable refresh, or generate a saved snapshot with <code>npm run pmo -- build --git</code>.</p>`}`)}`
+
 }
 
 export const DEFAULT_UI = () => ({

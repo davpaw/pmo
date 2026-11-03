@@ -1,3 +1,4 @@
+import { importSpecifiers } from './import-specifiers.js'
 import { prStateFresh, prStatus } from './pull-requests.js'
 import { readPrState, syncPullRequests, canSyncPrs } from './node/pull-requests.js'
 /**
@@ -8,7 +9,7 @@ import { readPrState, syncPullRequests, canSyncPrs } from './node/pull-requests.
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, basename, resolve } from 'node:path'
 import { buildBrief, renderBriefMarkdown } from './briefing.js'
-import { checkChangedFiles, checkCommitMessage, checkImports, checkPlanIntegrity, checkReadyForPr, classifyBranch, scopeFor } from './isolation.js'
+import { checkChangedFiles, checkCommitMessage, checkImports, checkPlanIntegrity, checkManifestChanges, checkReadyForPr, classifyBranch, scopeFor } from './isolation.js'
 import { branchNameFor, indexPlan, nextSteps, rankOpenSteps, readiness, rollup } from './plan.js'
 import { isOpen, validateGuardrails, validateJira, validatePlan } from './schema.js'
 import { buildCatalog } from './node/catalog-build.js'
@@ -128,7 +129,20 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
   notes.push(`${scopeFor(branch, step, project, modules).note}; ${files.length} changed file(s)`)
 
   for (const v of checkChangedFiles(files, branch, step, project, modules)) add(v.rule, `${v.file}: ${v.reason}`)
-  for (const v of checkImports(added, modules, project)) add(v.rule, `${v.file}: ${v.reason}\n    ${v.line}`)
+  const currentText = (file) => staged ? showAt(root, '', file) : existsSync(join(root, file)) ? readFileSync(join(root, file), 'utf8') : null
+  const importChanges = added.filter((a) => a.file.endsWith('/package.json'))
+  for (const file of files.filter((f) => /\.(js|mjs|cjs|jsx|ts|tsx)$/.test(f))) {
+    const previous = new Set(importSpecifiers(showAt(root, staged ? 'HEAD' : since, file) ?? ''))
+    for (const spec of importSpecifiers(currentText(file) ?? '')) {
+      if (spec === null || !previous.has(spec)) importChanges.push({ file, text: spec === null ? 'import(variable)' : `import ${JSON.stringify(spec)}` })
+    }
+  }
+  for (const v of checkImports(importChanges, modules, project)) add(v.rule, `${v.file}: ${v.reason}\n    ${v.line}`)
+  for (const message of checkManifestChanges(files.filter((f) => /(^|\/)package(?:-lock)?\.json$/.test(f)).map((file) => ({ file, before: showAt(root, staged ? 'HEAD' : since, file), after: currentText(file) })), branch)) add('manifest', message)
+  if (branch.kind === 'step' && basePlan) {
+    const before = indexPlan(basePlan).steps.get(branch.stepId)?.step
+    if (before?.status !== 'complete' && step?.status === 'complete') for (const message of checkReadyForPr(step, { pathExists: (p) => existsSync(join(root, p)) })) add('completion', message)
+  }
 
   if (commits && !staged) {
     for (const subject of git(root, ['log', '--format=%s', `${since}..HEAD`]).split('\n').filter(Boolean)) {
@@ -154,6 +168,8 @@ const moduleGaps = () => MODULE_DESIGNS.map((card) => ({
 const commandBrief = async ({ root, data, args, out }) => {
   const id = args.positional[1]
   if (!id) return fail(out, 'Usage: pmo brief <step id> [--json] [--no-facts]')
+  const problems = validatePlan(data.plan)
+  if (problems.length) return fail(out, problems.join('\n'))
   const index = indexPlan(data.pullRequests?.approvedPlan || data.plan, { pullRequests: data.pullRequests })
   const entry = index.steps.get(id)
   if (!entry) return fail(out, `Unknown step "${id}". Try: pmo list`)
@@ -189,6 +205,8 @@ const commandStart = async ({ root, data, args, out }) => {
   if (!hasRef(root, base)) return fail(out, `Canonical base ${base} is unavailable; fetch it first.`)
   let canonical
   try { canonical = JSON.parse(showAt(root, base, PLAN_PATH)) } catch { return fail(out, `No readable plan on canonical base ${base}.`) }
+  const problems = validatePlan(canonical)
+  if (problems.length) return fail(out, problems.join('\n'))
   const index = indexPlan(canonical, { pullRequests: data.pullRequests })
   const entry = index.steps.get(id)
   if (!entry) return fail(out, `Step ${id} is not on ${base}. Merge its plan change first.`)

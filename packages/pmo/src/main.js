@@ -1,3 +1,4 @@
+import { createRepositoryRefresher } from './repository-client.js'
 import { normalizedPrState } from './pull-requests.js'
 /**
  * HigherEd PMO: a read-only view of the plan, the module catalog, the
@@ -21,7 +22,7 @@ const ctx = { plan, index: indexPlan(plan), catalog, guardrails, project, live: 
 
 const frame = (route) => html`<div class="shell">
   <header class="topbar"><h1>HigherEd program management</h1>
-    <span class="sub">Plan updated ${ctx.plan.updated}. ${ctx.live ? `Live git data from ${ctx.live.generatedAt}.` : 'No live git data.'}</span></header>
+    <span class="sub">Plan updated ${ctx.plan.updated}. ${ctx.repositoryState || ctx.live ? 'Local checkout facts are shown under Git and rules.' : 'No local checkout snapshot.'}</span></header>
   <nav class="nav" aria-label="Sections">${NAV.map(([key, label]) => html`<a href="#/${key}" ${route.name === key ? html`aria-current="page"` : ''}>${label}</a>`)}</nav>
   <main><h2 class="visually-hidden">${pageTitle(route)}</h2>${renderRoute(route, ctx, ui)}</main>
 </div>`
@@ -44,6 +45,7 @@ const render = () => {
 app.addEventListener('input', (event) => applyFilter(event.target))
 app.addEventListener('change', (event) => applyFilter(event.target))
 app.addEventListener('click', async (event) => {
+  if (event.target.closest?.('[data-repository-refresh]')) { await refreshRepository(); return }
   if (event.target.closest?.('[data-pr-refresh]')) { await refreshPrs(true); return }
   const button = event.target.closest?.('[data-copy]')
   if (!button) return
@@ -78,7 +80,7 @@ const agentHost = document.querySelector('#agent')
 if (agentHost) mountAgentPanel(agentHost)
 
 // Live facts are optional; the app is fully usable without them.
-fetch('/data/live.json')
+fetch('/data/live.json', { cache: 'no-store' })
   .then((response) => (response.ok ? response.json() : null))
   .then((live) => {
     if (live && typeof live === 'object') {
@@ -112,3 +114,7 @@ async function refreshPrs(force = false) {
 refreshPrs()
 // Re-evaluate freshness even on a static site; local PMO instances also discover newly opened PRs.
 setInterval(() => { ctx.index.prNow = Date.now(); refreshPrs() }, 60_000)
+
+const refreshRepository = createRepositoryRefresher({ ctx, fetcher: (...args) => fetch(...args), render })
+refreshRepository()
+setInterval(refreshRepository, 60_000)

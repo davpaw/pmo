@@ -225,6 +225,17 @@ test('completed step branches are historical rather than active claims', async (
   assert.deepEqual(claimsFor(s.root, 'origin', '1.1.1'), [])
 })
 
+
+test('a pre-existing computed import cannot hide another computed import in a changed source', async (t) => {
+  const s = sandbox(); t.after(s.cleanup)
+  s.write('packages/alpha/src/a.js', 'export const load = (path) => import(path)\n')
+  s.commit('legacy source')
+  assert.equal(await s.pmo('start', '1.1.2'), 0)
+  s.write('packages/alpha/src/a.js', 'export const load = (path) => import(path); export const other = (path) => import(path)\n')
+  assert.equal(await s.pmo('check'), 1)
+  assert.match(s.text(), /Computed module imports/)
+})
+
 test('cached prerequisite PRs appear in brief and next and prevent starting a step', async (t) => {
   const s = sandbox(); t.after(s.cleanup)
   s.write('packages/pmo/.data/pull-requests.json', JSON.stringify({ schemaVersion: 1, repository: 'davpaw/HigherEd', ok: true, checkedAt: new Date().toISOString(), pullRequests: [{ number: 99, kind: 'plan', title: 'Scope approval', state: 'OPEN', blocks: [{ id: '1.1.2', reason: 'Scope awaits merge' }] }] }))

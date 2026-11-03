@@ -22,7 +22,7 @@ export const looksLikeRawSecret = (value) => looksLikeKnownSecret(value)
   || (typeof value === 'string' && value.split(/[\s/:@,;=]+/).some((part) => part.length >= 32 && /[A-Za-z]/.test(part) && /\d/.test(part) && !/[._-]/.test(part)))
 
 /** Prompts whose answer is a credential reference, for example scheduler_token_reference. */
-export const isCredentialPromptId = (promptId = '') => /(^|_)(token|tokens|key|secret|password|credential)s?_reference$/.test(promptId)
+export const isCredentialPromptId = (promptId = '') => /(^|_)(client_id|token|tokens|key|secret|password|credential)s?_reference$/.test(promptId)
 
 /** Returns a message, which never repeats the value, or null when the reference is acceptable. */
 export const checkCredentialReference = (value) => {

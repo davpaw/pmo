@@ -62,7 +62,7 @@ test('live git data appears when provided', () => {
   const out = render('#/git', { ...ctx, live })
   assert.match(out, /abc1234/)
   assert.match(out, /step\/2\.3\.1-x/)
-  assert.match(render('#/git'), /No live data/)
+  assert.match(render('#/git'), /No repository snapshot/)
 })
 
 test('the launcher link and its port appear only when the PMO is open on this machine', () => {
@@ -165,4 +165,31 @@ test('missing, failed and stale tracking never claim a verified empty waiting qu
     assert.match(known, /#164:/)
     assert.match(known, /Sync unavailable or stale/)
   }
+})
+
+test('repository state identifies the checkout and groups readable active, inactive and unknown claims', () => {
+  const live = { generatedAt: '2026-11-03T15:00:00Z', branch: 'plan/<local>', head: 'abc1234', clean: false, totalCommits: 12, mainRef: 'origin/main', mainHead: 'b'.repeat(40), branches: [
+    { name: 'step/3.3.1-one', kind: 'step', stepId: '3.3.1', active: true },
+    { name: 'step/3.3.1-two', kind: 'step', stepId: '3.3.1', active: true },
+    { name: 'step/4.7.2-old', kind: 'step', stepId: '4.7.2', active: false },
+    { name: 'step/4.7.14-<unknown>', kind: 'step', stepId: '4.7.14' },
+  ] }
+  const c = { ...ctx, repositoryState: live, repositoryOnline: true, index: indexPlan(plan, { now: Date.parse(live.generatedAt) }) }
+  const out = render('#/git', c)
+  assert.match(out, /Checked locally/)
+  assert.match(out, /Server checkout/)
+  assert.match(out, /plan\/&lt;local&gt;/)
+  assert.match(out, /Uncommitted local changes/)
+  assert.match(out, /Claimed steps \(1\)/)
+  assert.match(out, /Order cross-tab events/)
+  assert.match(out, /claim-branches/)
+  const active = out.slice(out.indexOf('Claimed steps'), out.indexOf('<details>'))
+  assert.match(active, /step\/3.3.1-one/)
+  assert.match(active, /step\/3.3.1-two/)
+  assert.doesNotMatch(active, /step\/4.7.2-old|unknown/)
+  assert.match(out, /Inactive step branches \(1 step\)/)
+  assert.match(out, /Activity unknown \(1 step\)/)
+  assert.match(out, /&lt;unknown&gt;/)
+  assert.match(out, /data-repository-refresh/)
+  assert.match(render('#/git', { ...c, repositoryOnline: false }), /freshness unverified/)
 })
