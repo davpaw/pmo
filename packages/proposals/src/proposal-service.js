@@ -83,6 +83,7 @@ const summarizeDecision = (decision) => ({
 export const createProposalService = ({
   policies = [],
   audit = null,
+  factsProvider = null,
   now = () => new Date().toISOString(),
   workUnits = GW_MCP_WORK_UNIT_REGISTRY,
   proposalTtlMs = 168 * HOUR,
@@ -173,7 +174,7 @@ export const createProposalService = ({
   }
 
   const requirePerson = (actor, what) => {
-    if (!text(actor?.id) || actor.kind === 'agent') fail('HUMAN_REQUIRED', `Only a person can ${what}; agents may only propose.`)
+    if (!text(actor?.id) || (actor.kind !== undefined && actor.kind !== 'person' && !(what === 'reject a proposal' && actor.kind === 'system'))) fail('HUMAN_REQUIRED', `Only a person can ${what}; agents may only propose.`)
   }
 
   const requireRationale = (rationale, what) => {
@@ -204,6 +205,26 @@ export const createProposalService = ({
   }
 
   const service = {
+    /** Trusted host only: changed measurements or policy requirements invalidate approvals, never client-supplied facts. */
+    refreshFacts(id, facts = {}) {
+      const record = lookup(id)
+      if (!['policy_checked', 'simulated', 'awaiting_approval', 'approved'].includes(record.status)) return view(record)
+      const before = canonicalJson({ server: record.facts.server || {}, serverByStep: record.facts.serverByStep || null, versions: record.decision?.policyVersions })
+      record.facts = { ...record.facts, server: clone(facts.server || {}), serverByStep: clone(facts.serverByStep || null) }
+      let decision = evaluate(record)
+      const changed = before !== canonicalJson({ server: record.facts.server || {}, serverByStep: record.facts.serverByStep || null, versions: decision.policyVersions })
+      if (changed) record.evidenceVersion = (record.evidenceVersion || 0) + 1
+      if (changed && record.approvals.length) { record.approvals = []; decision = evaluate(record) }
+      record.decision = decision
+      if (decision.denials.length || (record.status === 'approved' && !decision.executable)) {
+        move(record, 'rejected', { kind: 'system', id: 'policy-engine' }, { decision, detail: 'Current policy or authoritative evidence requires a new review.' })
+      } else if (record.status === 'awaiting_approval') {
+        if (changed) record.approvalTasks = openTasks(record, decision)
+        syncTasks(record)
+      }
+      if (changed) emit(record, 'proposal.evidence_refreshed', { kind: 'system', id: 'policy-engine' }, { decision })
+      return view(record)
+    },
     /**
      * An agent turns an Intent into a draft proposal. Nothing is changed.
      *
@@ -321,6 +342,7 @@ export const createProposalService = ({
 
       const target = eligible.find((task) => !tooLarge.includes(task))
       const approval = {
+        kind: 'person',
         actorId: actor.id,
         role: target.role || actor.role || null,
         roles: [...(actor.roles || [])],
@@ -333,6 +355,11 @@ export const createProposalService = ({
       if (refused) {
         emit(record, 'proposal.approval_rejected', { kind: 'person', id: actor.id }, { decision, payload: { policyId: refused.policyId } })
         fail('SEPARATION_OF_DUTIES', `${actor.id} cannot approve this (${refused.policyId}).`, { policyId: refused.policyId })
+      }
+      const priorCount = record.decision.requiredApprovals.filter((item) => item.satisfiedBy).length
+      if (decision.requiredApprovals.some((item) => item.distinctGroup) && decision.requiredApprovals.filter((item) => item.satisfiedBy).length <= priorCount) {
+        emit(record, 'proposal.approval_rejected', { kind: 'person', id: actor.id }, { decision, payload: { reason: 'independent approvers required' } })
+        fail('SEPARATION_OF_DUTIES', 'Different people must fill the approval roles in this group.')
       }
       const note = keepText('rationale', approval.rationale, 'rationale', record)
       if (note.ref) approval.rationaleRef = note.ref
@@ -454,6 +481,7 @@ export const createProposalService = ({
       if (typeof executor !== 'function') fail('EXECUTOR_REQUIRED', 'Execution needs an executor from the owning service.')
       const record = lookup(id)
       if (record.status !== 'approved') fail('NOT_APPROVED', `The proposal is ${record.status}; only an approved proposal can run.`)
+      if (factsProvider) service.refreshFacts(id, await factsProvider(view(record), actor))
       const grant = service.getExecutionGrant(id)
       if (!grant) {
         emit(record, 'proposal.execution_blocked', { kind: 'person', id: actor.id }, { payload: { reason: 'policy no longer permits this' } })

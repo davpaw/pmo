@@ -224,3 +224,17 @@ test('completed step branches are historical rather than active claims', async (
   s.sh('branch', 'step/1.1.1-historical')
   assert.deepEqual(claimsFor(s.root, 'origin', '1.1.1'), [])
 })
+
+test('cached prerequisite PRs appear in brief and next and prevent starting a step', async (t) => {
+  const s = sandbox(); t.after(s.cleanup)
+  s.write('packages/pmo/.data/pull-requests.json', JSON.stringify({ schemaVersion: 1, repository: 'davpaw/HigherEd', ok: true, checkedAt: new Date().toISOString(), pullRequests: [{ number: 99, kind: 'plan', title: 'Scope approval', state: 'OPEN', blocks: [{ id: '1.1.2', reason: 'Scope awaits merge' }] }] }))
+  assert.equal(await s.pmo('brief', '1.1.2'), 0)
+  assert.match(s.text(), /PR #99/)
+  assert.match(s.text(), /Pull request blockers/)
+  s.lines.length = 0; s.errors.length = 0
+  assert.equal(await s.pmo('next'), 0)
+  assert.ok(!s.text().includes('Step 1.1.2'))
+  assert.equal(await s.pmo('start', '1.1.2', '--dry-run'), 1)
+  assert.match(s.text(), /Cannot start step 1.1.2: PR #99/)
+  assert.equal(currentBranch(s.root), 'main')
+})

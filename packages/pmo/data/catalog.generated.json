@@ -67,9 +67,7 @@
           "id": "admissions-agent",
           "runtime": "defined"
         },
-        "gaps": [
-          "Canvas and credential-evaluation hand-offs are not designed."
-        ]
+        "gaps": []
       },
       "pilot": {
         "package": "pilot-admissions",
@@ -175,7 +173,6 @@
         "gaps": [
           "The service evaluates GPA and pace from transcripts; the maximum timeframe and degree-audit counters are in the SAP engine but not wired to it.",
           "Renewal uses the same thresholds for every award; scholarship-specific renewal terms are not modeled.",
-          "The impact gate is applied in the pilot; the platform policy engine names one approver and cannot express it.",
           "Exception review is on the card but not in the pilot; the aid-reviewer role in pilot-money has no screen for it."
         ]
       },
@@ -378,7 +375,6 @@
           "runtime": "defined"
         },
         "gaps": [
-          "The publication gate is applied in the pilot; the platform policy engine names one approver and cannot express the thresholds.",
           "Source review is on the card but not in the pilot.",
           "The prerequisite explorer is missing.",
           "Continuing-ed offerings and certificate definitions follow the continuing-ed plan."
@@ -559,7 +555,6 @@
         },
         "gaps": [
           "Roommate matching is not designed; the match studio shows what exists, not a rule.",
-          "The accessible reserve is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.",
           "Service and visitor decisions are in the platform API, not in the pilot inbox.",
           "Maintenance has no crew, no schedule and no status after the decision.",
           "The RA message and the laundry reservation are self-service with no handler that records them.",
@@ -619,10 +614,7 @@
           "id": "enrollment-agent",
           "runtime": "defined"
         },
-        "gaps": [
-          "Multi-term scenarios are not designed.",
-          "Scenario assumptions are estimates; observed yield by cohort is not yet fed back."
-        ]
+        "gaps": []
       },
       "pilot": {
         "package": "pilot-admissions",
@@ -752,7 +744,6 @@
         "gaps": [
           "The 1098-T has no data, so the tax-document unit answers that nothing is recorded.",
           "Payments are self-service on the card; the platform has no handler that moves money or records a payment.",
-          "The plan terms are applied in the pilot; the platform policy engine names one approver and cannot express them.",
           "Plans requested by students are decided through the platform; the pilot holds the terms, not the decision.",
           "No reconciliation view.",
           "The finance projection for the twin is open."
@@ -846,7 +837,6 @@
         },
         "gaps": [
           "Dietary accommodation review is a proposal with no studio view.",
-          "The pace tolerance is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.",
           "Plan decisions are in the platform API, not in the pilot inbox.",
           "Balances are modeled; no card-reader or point-of-sale feed is connected.",
           "Menus carry no allergen data, so the menu cannot be filtered by an accommodation.",
@@ -1078,7 +1068,6 @@
         },
         "gaps": [
           "Permit validation at the gate is not designed.",
-          "The crowded threshold is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.",
           "Permit and citation decisions are in the platform API, not in the pilot inbox.",
           "Lot counts are modeled; no sensor or gate feed is connected.",
           "Fines and payment are not designed; the citation proposal decides a waiver only."
@@ -2328,7 +2317,6 @@
           "runtime": "defined"
         },
         "gaps": [
-          "The dean’s escalation point is applied in the pilot and the agent; the platform policy engine always names the committee.",
           "Impact ignores transfer credit, waivers and students who may change major.",
           "Only requirement additions are modeled; dropped courses and re-credited requirements are not.",
           "Program reviews are designed on the card but not yet in the pilot."
@@ -2424,9 +2412,7 @@
           "runtime": "defined"
         },
         "gaps": [
-          "The MarketCircle contract exists but audience approval is not connected to it.",
-          "Yield by territory needs applications joined to prospects; the funnel does not show it yet.",
-          "The platform policy still asks for approval on every campaign. The per-kind limit applies in the pilot and the agent, not yet in the platform policy engine."
+          "The MarketCircle contract exists but audience approval is not connected to it."
         ]
       },
       "pilot": {
@@ -2490,7 +2476,6 @@
           "The metric list is fixed in code; a new metric needs a governed entry, and there is no screen to propose one.",
           "A change condition compares with the last run only, not with a named baseline or a season.",
           "Small-group hiding covers each cell alone; hiding a second cell so a total cannot be subtracted is not done.",
-          "The platform policy engine names one approver, so author-cannot-approve is enforced in the library and the pilot, not in the platform.",
           "Executives can subscribe in the platform and by intent, but the pilot has no executive screen for it.",
           "Schedules run in the stated time zone with basic daylight-saving handling; a skipped or repeated hour is not tested against a calendar."
         ]
@@ -2592,7 +2577,6 @@
         },
         "gaps": [
           "Disclosure beyond the responder needs a named approver and is not designed.",
-          "The escalation window is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.",
           "Triage decisions are in the platform API, not in the pilot inbox.",
           "Reports are not linked to the reporter, so incident-status cannot tell a student what became of their own report.",
           "This card is not a dispatch or emergency system: it never replaces calling campus safety or emergency services.",
@@ -2659,7 +2643,6 @@
         "gaps": [
           "The constraint solver is not wired to the schedule-optimizer contract; the scenario is the existing assignment, not a fresh optimization.",
           "Hard violations are room and instructor double-booking and over-capacity only.",
-          "The gate and the handoff approver are applied in the pilot; the platform policy engine names one approver and cannot express the thresholds.",
           "Engine phases one to four (global optimizer, demand forecast, scenario evaluation, shadow mode) have not started."
         ]
       },
@@ -3048,7 +3031,6 @@
         "gaps": [
           "Card production (printing, pickup, activation) is not designed.",
           "Credentials carry no timestamps, so photo and sync wait times cannot be measured.",
-          "The issue rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express it.",
           "Replacement and access-fix decisions are in the platform API, not in the pilot inbox.",
           "Lost-card suspension is self-service with no handler that records it."
         ]
@@ -3300,7 +3282,6 @@
         "gaps": [
           "Routing a request to the module that owns it is not designed; the service lists cases but does not hand them on.",
           "The platform holds a support-referral consent scope but no per-case consent record; the caseload counts cases that need a consent check.",
-          "The wait rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express a threshold.",
           "Referral decisions are in the platform API, not in the pilot inbox.",
           "Service requests, appointments and case messages are self-service with no handler that records them."
         ]

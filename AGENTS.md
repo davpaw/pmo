@@ -73,3 +73,13 @@ Add, re-scope or reorder steps on a `plan/<slug>` branch. The `pmo plan` command
 Every pull request runs pmo-guard (`guard`), the Node 20.19 / 22.12 / 24 quality matrix (`quality`), and the Gitleaks scan (`secret-scan`). Pushes to main also run quality and secret scanning. CI uses the compressed public catalog fixture in packages/pmo/test-data rather than requiring another local project.
 
 Main protection must require `guard`, `quality` and `secret-scan`, one approving review, stale-review dismissal, code-owner review and no force pushes/deletion. GitHub currently rejects protection for this private repository with HTTP 403 (account capability); step 6.1.5 remains incomplete until the setting is enabled and verified. Workflow success alone does not prevent direct pushes.
+
+## Pull requests in the PMO
+
+After creating or updating a PR, run `npm run pmo -- prs sync`. The PMO also refreshes PR tracking when opening the local app and when running `brief`, `next`, `start`, or `build --git`. It uses the existing `gh auth` session and configured `origin`; never put GitHub tokens in plan files or public data.
+
+Plan/scope PRs appear as pending decisions and block the steps whose scope or prerequisites they change. Proposed new steps remain proposals until the plan PR merges. Implementation PRs show review/merge delivery on their existing step; they do not create duplicate decision steps. New findings still need follow-up plan steps, linked with `dependsOn` where appropriate.
+
+For a prerequisite not inferable from a plan diff, add `requiresPullRequests: [{ "number": 123 }]` to the affected roadmap step using `pmo plan set` on a plan branch. A reference can include `repository: "owner/repo"`; merge verification currently supports this project's repository only. A closed-unmerged PR does not clear a blocker. If it is intentionally withdrawn or superseded, record `dismissedPullRequests: [{ "number": 123, "reason": "The owner withdrew this scope change because ..." }]` through a reviewed plan PR. Do not use dismissal to bypass unapproved work.
+
+`npm run pmo -- prs status` shows the last sync. Missing or stale required state remains unresolved; run `prs sync` to refresh it. A prerequisite clears only after its merge commit is verified on the configured main branch. Readiness on an explicit dependent step base remains subject to these blockers; merge ancestors before retargeting a dependent PR to main. CI uses offline fixtures and does not need GitHub credentials.

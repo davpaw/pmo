@@ -1,14 +1,9 @@
 import { createPolicy, validatePolicy } from './policy.js'
 
 /**
- * Approval policies for the reports module. They are data, so an institution
- * can change who signs off without a code change. Designing a report and
- * running it on request are the author's own acts. Publishing a report that
- * agents then run unattended, on a schedule or on a condition, and exporting
- * its numbers outside the portal both need a data steward. Subscribing to a
- * published report is the person's own act and needs no approver. The platform
- * names one approver; that the author may not approve their own report is
- * enforced in the report library and recorded on the card as a gap.
+ * Versioned institutional policy data. Numeric gates and read-side exception
+ * flags are evaluated by the shared decision point against trusted server facts.
+ * A flag never authorizes a write; proposal approval remains a human decision.
  */
 const policy = (overrides) => createPolicy({ effectiveFrom: '2026-01-01', authority: 'unit', ...overrides })
 
@@ -22,6 +17,32 @@ export const REPORTS_POLICIES = Object.freeze([
     explanation: 'Publishing a report for agents to run, or exporting a report, needs a data steward.',
     dependsOn: [{ type: 'module', id: 'reports' }, { type: 'role', id: 'data-steward' }],
   }),
+  policy({
+  "id": "reports.author-cannot-approve",
+  "title": "A report version’s author cannot approve its publication or export",
+  "kind": "separation_of_duties",
+  "effect": "deny",
+  "appliesTo": {
+    "workUnitIds": [
+      "highered.reports.report-build",
+      "highered.reports.report-export"
+    ]
+  },
+  "conditions": [
+    {
+      "source": {
+        "path": "actor.id"
+      },
+      "operator": "equals",
+      "valueFrom": {
+        "path": "server.report.authorId"
+      }
+    }
+  ],
+  "explanation": "A report version’s author cannot approve its publication or export.",
+  "objective": "A report version’s author cannot approve its publication or export."
+}),
+
 ])
 
 export const REPORTS_POLICY_IDS = Object.freeze(REPORTS_POLICIES.map((item) => item.id))

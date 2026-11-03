@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { adfDocument } from './jira.js'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -303,4 +304,21 @@ test('the overlay layers stack above every pilot layer and the primary button us
   assert.ok(layer > PILOT_SHELL_MAX_Z_INDEX)
   for (const selector of ['.bar', '.box', '.composer']) assert.ok(zIndexOf(selector) > layer, `${selector} sits above the layer`)
   assert.match(css, /button\.primary \{[^}]*color: var\(--on-accent,/)
+})
+
+test('handoff reads current status and searches every comment page for its marker', async () => {
+  const marker = 'PMO handoff: HEDFB-3 -> plan/review'
+  const { fetchImpl, calls } = stubFetch([
+    { status: 200, body: { key: 'HEDFB-3', fields: { status: { name: 'Triage' }, labels: [] } } },
+    { status: 200, body: { total: 2, comments: [{ body: adfDocument([{ type: 'paragraph', content: [{ type: 'text', text: 'older comment' }] }]) }] } },
+    { status: 200, body: { total: 2, comments: [{ body: adfDocument([{ type: 'paragraph', content: [{ type: 'text', text: marker }] }]) }] } },
+  ])
+  const client = createJiraClient({ config, fetchImpl })
+  assert.equal((await client.readIssue('HEDFB-3')).issue.status, 'Triage')
+  assert.deepEqual(await client.hasComment('HEDFB-3', marker), { ok: true, found: true })
+  assert.ok(calls[0].url.includes('/issue/HEDFB-3?fields='))
+  assert.ok(calls[2].url.includes('startAt=1'))
+  assert.equal((await client.readIssue('../bad')).code, 'bad_key')
+  const failed = createJiraClient({ config, fetchImpl: stubFetch([{ status: 403 }]).fetchImpl })
+  assert.equal((await failed.hasComment('HEDFB-3', marker)).code, 'auth')
 })
