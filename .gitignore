@@ -26,3 +26,5 @@ packages/pmo/public/data/live.json
 *.sw?
 
 .vercel
+
+.local-recovery/

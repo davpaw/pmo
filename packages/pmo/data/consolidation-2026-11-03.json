@@ -187,7 +187,7 @@
     "legacyFileCount": 21,
     "savedStashCommit": "bccafce9241949e83cf57ca856412b461e423410",
     "method": "Exact legacy files and binary patch, SHA-256 verification, and a complete Git bundle of all initial refs and stash. Historical experiments remain recoverable as data; active code comes from reviewed merged PRs.",
-    "localConfiguration": "Existing nonprimary worktree configuration copied outside Git under /tmp/highered-local-config-recovery; credentials were not committed."
+    "localConfiguration": "Nonprimary worktree configuration preserved locally under .local-recovery/2026-11-03 with private permissions and excluded from Git. No credential values were committed."
   },
   "worktrees": [
     {
