@@ -27,6 +27,7 @@ export const createHttpSolverTransport = ({ url, token = '', fetch: fetchImpl = 
       try {
         const response = await fetchImpl(endpoint, {
           method: 'POST',
+          redirect: 'error',
           headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
           body: JSON.stringify(request),
           signal: controller.signal,
@@ -56,13 +57,20 @@ export const createCpSatEngineAdapter = ({ id = CPSAT_ENGINE_ID, title = 'CP-SAT
     async generate(input = {}) {
       const errors = validateSchedulePlanningInput(input)
       if (errors.length) return { scenarios: [], errors }
-      const warm = warmStart ? buildOptimizedSchedules(input).scenarios : []
+      const preflight = buildOptimizedSchedules(input)
+      if (preflight.errors.length) return preflight
+      const warm = warmStart ? preflight.scenarios : []
       const scenarios = []
 
       for (const strategy of SCHEDULE_STRATEGIES) {
         const model = buildSolverModel(input, strategy)
         const hint = optionIdsForSections(model, warm.find((item) => item.strategy === strategy.id)?.sections ?? [])
-        const request = { ...model.wire, seed, budget: { ...limits }, hint }
+        const fixed = new Set(model.pinnedOptionIds)
+        // Reserve pins on the host. The service solves only the residual capacities.
+        const request = { ...model.wire, seed, budget: { ...limits }, hint: hint.filter((id) => !fixed.has(id)),
+          options: model.wire.options.filter((option) => !fixed.has(option.id)),
+          groups: model.wire.groups.map((group) => ({ ...group, limit: group.limit - group.optionIds.filter((id) => fixed.has(id)).length, optionIds: group.optionIds.filter((id) => !fixed.has(id)) })),
+        }
         const warnings = []
         let response = null
         try {
@@ -76,7 +84,7 @@ export const createCpSatEngineAdapter = ({ id = CPSAT_ENGINE_ID, title = 'CP-SAT
 
         // No answer, or no incumbent after the budget: show the warm-start incumbent, labelled as such.
         const usable = response && response.status !== 'unknown'
-        const chosen = usable ? response.chosenOptionIds : hint
+        const chosen = usable ? [...response.chosenOptionIds, ...fixed] : [...new Set([...hint, ...fixed])]
         const status = usable ? response.status : (response ? 'unknown' : 'unavailable')
         if (!usable && response) warnings.push('the solver found no incumbent within its budget')
         if (!usable) warnings.push(hint.length ? 'the warm-start incumbent is shown instead' : 'no incumbent is available')
@@ -84,6 +92,7 @@ export const createCpSatEngineAdapter = ({ id = CPSAT_ENGINE_ID, title = 'CP-SAT
         const problems = checkSolverSolution(model, chosen)
         if (problems.length) return { scenarios: [], errors: [`${strategy.id}: the solver returned an assignment that breaks hard constraints: ${problems.join('; ')}`] }
 
+        const fixedValue = [...fixed].reduce((sum, optionId) => sum + model.byId.get(optionId).value, 0)
         const chosenSet = new Set(chosen)
         const sections = input.offerings.flatMap((offering) => (model.byOffering.get(offering.id) ?? [])
           .filter((option) => chosenSet.has(option.id))
@@ -93,7 +102,7 @@ export const createCpSatEngineAdapter = ({ id = CPSAT_ENGINE_ID, title = 'CP-SAT
           input, strategy, weights: model.weights, sections, id: `scenario-${slug(input.id)}-${slug(id)}-${strategy.id}`,
           solver: {
             id, version: CPSAT_ADAPTER_VERSION, type: 'cp_sat', runtime: runtime ?? transport.runtime ?? 'unspecified', protocol: CPSAT_PROTOCOL,
-            status, seed, budget: { ...limits }, objective: response?.objective ?? null, bound: response?.bound ?? null,
+            status, seed, budget: { ...limits }, objective: Number.isFinite(response?.objective) ? response.objective + fixedValue : null, bound: Number.isFinite(response?.bound) ? response.bound + fixedValue : null,
           },
           unassigned: details.map(({ offeringId, courseId, reason }) => ({ offeringId, courseId, reason })),
           auditDetail: `${sections.length} section(s) generated with solver status ${status}.`,
@@ -105,4 +114,17 @@ export const createCpSatEngineAdapter = ({ id = CPSAT_ENGINE_ID, title = 'CP-SAT
       return { scenarios, errors: [] }
     },
   })
+}
+
+/** Server-side factory. Settings contain references only; the resolved token stays in the transport closure. */
+export const createConfiguredSolverTransport = async ({ settings = {}, resolveSecret, ...options } = {}) => {
+  const url = settings.SCHEDULE_SOLVER_URL
+  const reference = settings.SCHEDULE_SOLVER_TOKEN_REFERENCE
+  if (!/^vault:\/\/[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)+$/i.test(reference || '')) throw new TypeError('a solver token vault reference is required')
+  const endpoint = new URL(url)
+  if (endpoint.username || endpoint.password || endpoint.search || endpoint.hash) throw new TypeError('solver URL must not contain credentials, query or fragment')
+  if (!(endpoint.protocol === 'https:' || (endpoint.protocol === 'http:' && isLoopback(endpoint.hostname)))) throw new TypeError('the solver service must use https, or http on the local machine')
+  const token = await resolveSecret(reference)
+  if (typeof token !== 'string' || !token) throw new TypeError('the solver token reference could not be resolved')
+  return createHttpSolverTransport({ ...options, url, token })
 }

@@ -10,6 +10,7 @@
  * expectedEnrollment, margin. Unassigned entries: offeringId and a non-empty reason.
  */
 import { approveScheduleScenario, buildSchedulerScheduleHandoff } from './schedule-optimizer.js'
+import { assignmentMatches } from './schedule-stability.js'
 import { CONTRACT_FIXTURES } from './engine-contract-fixtures.js'
 
 const text = (value) => String(value ?? '').trim()
@@ -21,7 +22,7 @@ export const CONSTRAINT_GROUPS = Object.freeze({
   overlap: ['room_double_booked', 'instructor_double_booked', 'instructor_over_limit', 'cohort_conflict', 'duplicate_section'],
   capacity: ['capacity_exceeds_room', 'capacity_exceeds_max', 'below_min_class_size', 'enrollment_exceeds_capacity', 'invalid_capacity'],
   mustOffer: ['must_offer_missing', 'offering_unaccounted', 'offering_both_assigned_and_unassigned', 'unassigned_without_reason', 'unknown_offering'],
-  fit: ['unknown_resource', 'slot_unavailable', 'room_unavailable', 'instructor_unavailable', 'instructor_not_eligible', 'room_type', 'building_type', 'margin_below_limit', 'metrics_mismatch'],
+  fit: ['pinned_assignment_changed', 'unknown_resource', 'slot_unavailable', 'room_unavailable', 'instructor_unavailable', 'instructor_not_eligible', 'room_type', 'building_type', 'margin_below_limit', 'metrics_mismatch'],
 })
 
 /**
@@ -106,6 +107,10 @@ export const checkScheduleConstraints = (input = {}, scenario = {}) => {
     const refused = unassignedCount.get(offering.id) ?? 0
     if (placed && refused) add('offering_both_assigned_and_unassigned', 'offering is both placed and reported unassigned', offering.id)
     if (!placed && !refused) add(offering.mustOffer ? 'must_offer_missing' : 'offering_unaccounted', 'offering is neither placed nor reported unassigned', offering.id)
+  }
+  for (const offering of offerings.values()) if (offering.pinned) {
+    const section = sections.find((item) => item.offeringId === offering.id)
+    if (!section || !assignmentMatches(offering.priorAssignment, { slot: { id: section.slotId }, room: { id: section.roomId }, instructor: { id: section.instructorId } })) add('pinned_assignment_changed', 'pinned assignment must be preserved', offering.id)
   }
   if (scenario.metrics && (scenario.metrics.openedSections !== sections.length || scenario.metrics.unassignedOfferings !== unassigned.length)) {
     add('metrics_mismatch', 'metrics do not match the sections and unassigned lists')

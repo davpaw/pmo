@@ -188,7 +188,7 @@
             },
             {
               "id": "2.2.7", "title": "Switch the root shell inbox to the platform server", "summary": "The approver inbox screen still reads and decides against the browser's local desk. Use createApproverInbox so that, with a platform address and a signed-in token, the screen shows the shared server queue and reports a conflict when another approver got there first.",
-              "status": "roadmap", "kind": "build", "modules": ["root-app", "intent-experience"], "dependsOn": ["2.2.4"],
+              "status": "complete", "completedAt": "2026-11-02", "evidence": ["src/intent-inbox-view.js", "src/intent-inbox-view.test.js", "packages/intent-experience/src/render.test.js"], "notes": "Reuses state sync token precedence: HIGHERED_PLATFORM sign-in hook, then development token in dev builds only. No new setting. Configured server mode never falls back to local demo data.", "kind": "build", "modules": ["root-app", "intent-experience"], "dependsOn": ["2.2.4"],
               "scope": { "crossModuleReason": "src/intent-inbox-view.js hosts the inbox; the adapter and the card controls it renders live in intent-experience." },
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "The inbox becomes asynchronous in server mode, so the render must handle loading, an unreachable platform and a conflict without losing what the approver typed." },
@@ -200,8 +200,8 @@
             },
             {
               "id": "2.2.8", "title": "Modify and run an approved proposal on the server", "summary": "In server mode the inbox can only approve or reject; adjusting a plan and carrying it out are local. Add platform routes to revise an awaiting proposal within the adjustable limits and to run an approved one, with the same revision check as decisions.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server", "intent-experience"], "dependsOn": ["2.2.4"],
-              "scope": { "crossModuleReason": "The adapter's modify and run actions call the new routes, so both change together." },
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "intent-experience", "proposals"], "dependsOn": ["2.2.4"],
+              "scope": { "contracts": ["src/contracts/proposal.js"], "crossModuleReason": "The shared proposal contract owns adjustable-field limits; proposals exports and tests them, and the server routes and inbox adapter enforce the same limits." },
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "A revision resets approvals and re-runs policy and simulation, and running a proposal has real effects, so both need the same consent, role and conflict checks as approve; the adjustable-field limits must hold on the server, not only in the browser." },
               "value": { "score": 3, "why": "Without it a server-backed approver cannot do two of the four inbox actions, so the local desk stays in use for them." },
@@ -612,7 +612,7 @@
           "steps": [
             {
               "id": "3.3.1", "title": "Order cross-tab events by sequence and cap the browser log", "summary": "Events from another tab arrive in arrival order, not seq order, and the uncapped browser log can fill localStorage. Order on seq and spill old events to memory or the server.",
-              "status": "incomplete", "modules": ["demo-state"],
+              "status": "complete", "completedAt": "2026-11-02", "evidence": ["packages/demo-state/src/event-backbone.js", "packages/demo-state/src/event-retention.test.js", "packages/demo-state/src/storage-registry.js"], "notes": "Browser storage retains bounded tails (1000 entries / 256 KiB per backend), with older events retained in page memory. Quota recovery retries a smaller local tail and session storage preserves reloads if localStorage is completely full. If both browser stores are blocked, or one event exceeds the budget, only page-memory retention is possible. Custom/server stores remain uncapped; API signatures are unchanged.", "modules": ["demo-state"],
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Event interface is preserved; ordering is internal." },
               "value": { "score": 1, "why": "Removes two documented defects in long demo sessions. Frozen until after the GA beta." },
@@ -924,6 +924,17 @@
               "tags": ["beta"],
               "acceptance": ["No model token is in any browser build or bundle", "Every browser model call reaches the platform AI route and is subject to the egress allowlist and consent", "A call that includes a restricted field is refused by the server"],
               "onboarding": "none"
+            },
+            {
+              "id": "3.6.4", "title": "Close restricted context and interview-history leaks found by canary tests", "summary": "Fix the two outbound leaks reproduced in step 3.6.2: restricted nested values under allowed context fields pass the shallow minimizer, and arbitrary aid-interview answer fields are serialized into model history. This repair must land before the 3.6.2 canary suite can pass.",
+              "status": "complete", "completedAt": "2026-11-02", "evidence": ["src/contracts/ai-context.js", "src/contracts/ai-context.test.js", "src/integrations/im-interview-script.js"], "notes": "Closes both outbound canary leaks from draft PR 156 using closed context/profile/envelope value shapes and local-only interview answer values. Permitted consented schedule edits remain usable. No live AIRouter service was contacted; arbitrary user-entered free text is not semantically inspected.", "kind": "build", "modules": ["root-app"],
+              "scope": { "contracts": ["src/contracts/ai-context.js", "src/contracts/ai-context.test.js"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "The affected paths can send restricted student fields to AIRouter despite guidance consent; fixes must preserve legitimate consented context while withholding restricted data." },
+              "value": { "score": 5, "why": "Closes actual outbound privacy leaks reproduced with canaries and unblocks completion of 3.6.2." },
+              "tags": ["privacy", "beta", "airouter"],
+              "acceptance": ["Restricted medical data nested beneath an allowed schedule-edit path is absent from the serialized outbound request with all consent scopes", "Restricted interview answer keys such as ssn are never copied into outbound model history", "Both canary regressions in draft PR 156 pass and permitted consented context remains usable", "No-consent requests carry no student-specific fields; filtering is applied at the network boundary"],
+              "onboarding": "none"
             }
           ]
         }
@@ -1083,7 +1094,7 @@
             },
             {
               "id": "4.4.8", "title": "Setup orchestrator coverage for the solver service", "summary": "Setup asks for and records the solver service URL and token reference, checks the connection, and says how the token is rotated.",
-              "status": "roadmap", "kind": "build", "modules": ["setup-orchestrator", "schedule-optimizer", "customer-onboarding"], "dependsOn": ["4.4.3"],
+              "status": "complete", "completedAt": "2026-11-02", "evidence": ["packages/setup-orchestrator/src/solver-adapter.js", "packages/setup-orchestrator/src/solver-adapter.test.js", "packages/schedule-optimizer/src/solver-settings.test.js", "packages/customer-onboarding/src/solver-onboarding.test.js"], "kind": "build", "modules": ["setup-orchestrator", "schedule-optimizer", "customer-onboarding"], "dependsOn": ["4.4.3"],
               "scope": { "crossModuleReason": "Setup owns configuration and the optimizer names the settings it reads, and the onboarding plan names every setting setup records (G-031)." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Records a secret reference, never the value." },
@@ -1094,7 +1105,7 @@
             },
             {
               "id": "4.4.9", "title": "Stability objective: keep the registrar assignment unless a change pays", "summary": "Adds a change-cost term and a pinned-section option so the optimizer keeps the registrar's room, time and instructor unless moving a section improves the objective by more than a stated cost. The 4.4.6 shadow run moved nearly every section because nothing preferred the existing plan.",
-              "status": "roadmap", "kind": "build", "modules": ["schedule-optimizer"], "dependsOn": ["4.4.6"],
+              "status": "complete", "completedAt": "2026-11-02", "evidence": ["packages/schedule-optimizer/src/schedule-stability.js", "packages/schedule-optimizer/src/schedule-stability.test.js", "packages/schedule-optimizer/src/shadow-term.js"], "notes": "Default movement costs: time 3, instructor 2, room 1, multiplier 1. Synthetic Fall 2027 access moves 72 rather than 723 sections while serving the same 30,252 forecast seats. Zero multiplier preserves the legacy objective; conflicting pins are refused.", "kind": "build", "modules": ["schedule-optimizer"], "dependsOn": ["4.4.6"],
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "A weight that is too high hides real improvements; the report must show moves with and without the term." },
               "value": { "score": 1, "why": "Without it, a schedule the registrar can adopt is indistinguishable from a rearrangement of the whole term. Frozen until after the GA beta." },
@@ -1206,13 +1217,16 @@
           "steps": [
             {
               "id": "4.6.1", "title": "Student-health handlers and pilot surface", "summary": "Implement student-health work-unit handlers and a pilot surface after the agent exists. Appointment and availability first.",
-              "status": "roadmap", "modules": ["student-health"], "dependsOn": ["1.5.3", "3.5.1"],
+              "status": "roadmap", "modules": ["student-health", "platform-server"], "dependsOn": ["1.5.3", "3.5.1"],
+              "scope": { "extra": ["packages/pilot-health/**", "package-lock.json", "packages/pmo/data/modules.json", "packages/shared-ui/src/render-safety.test.js", "scripts/serve-platform.mjs"], "contracts": ["src/contracts/student-health.js", "src/contracts/student-health.test.js", "src/contracts/services-policies.js", "src/contracts/module-designs.js", "src/contracts/gw-mcp-work-units.js", "src/contracts/module-designs.test.js"], "crossModuleReason": "The new pilot-health package consumes student-health; platform-server supplies trusted consent to handlers and enforces read-consent policy. Register the new web surface, package and design link, update the dependency lock and catalog metadata, and wire explicit synthetic health appointment data only into existing demonstration mode." },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Protected health information." },
               "value": { "score": 1, "why": "Closes the only domain with no pilot. Frozen until after the GA beta." },
               "tags": ["post-beta", "privacy"],
+              "tasks": ["Define status-only health request contracts and consent requirements", "Complete and test all five student-health work-unit handlers without clinical content; booking and secure-message execution remain 4.7.3", "Supply appointment and availability fixtures only to the explicitly synthetic pilot and existing demonstration-mode server", "Build a standalone health pilot with consent gating, appointment/immunization views and health-staff accommodation decisions", "Register the pilot package, render-safety coverage and catalog/design links; verify the server uses stored subject consent and honors withdrawal"],
               "acceptance": ["Each student-health work unit has a handler and tests", "No record content is returned without consent", "A pilot link exists in the module catalog"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "verify": ["npm --workspace @highered/pilot-health test", "npm --workspace @highered/pilot-health run build", "npm run validate:module-designs", "npm run validate:gw-mcp-work-units"]
             },
             {
               "id": "4.6.2", "title": "People, student ID and student support handlers", "summary": "Bring three scaffold modules to the same handler-and-test depth as the pilot-grade domains.",
@@ -1234,7 +1248,9 @@
           "steps": [
             {
               "id": "4.7.1", "title": "Agent read tools for the domain modules", "summary": "Give each module's agent the read tools its design card says are missing. Closes 18 recorded module gaps.",
-              "status": "roadmap", "kind": "build", "modules": ["agent-runtime"],
+              "status": "complete", "kind": "build", "modules": ["agent-runtime"],
+              "completedAt": "2026-10-26",
+              "evidence": ["packages/agent-runtime/src/agents/admissions.js", "packages/agent-runtime/src/agents/campus-services.js", "packages/agent-runtime/src/agents/operations.js", "packages/agent-runtime/src/agents/registrar.js", "packages/agent-runtime/src/agents/scheduling.js", "packages/agent-runtime/src/agents/student-success.js", "src/contracts/module-designs.js"],
               "scope": { "contracts": ["src/contracts/module-designs.js"] },
               "effort": { "size": "L" },
               "risk": { "level": "low", "notes": "Tools only read; each respects the module's privacy tier and the caller's role." },
@@ -1247,7 +1263,7 @@
             },
             {
               "id": "4.7.2", "title": "Platform policy engine expresses thresholds and several approvers", "summary": "The platform policy engine names one approver and cannot express a number; thresholds are applied in the pilots and agents. Make the platform the single decision point for them. Closes 13 recorded module gaps.",
-              "status": "roadmap", "kind": "build", "modules": ["policy-engine", "platform-server", "proposals"],
+              "status": "complete", "completedAt": "2026-11-02", "evidence": ["packages/policy-engine/src/thresholds.test.js", "packages/platform-server/src/threshold-facts.js", "packages/platform-server/src/thresholds.test.js", "packages/proposals/src/thresholds.test.js", "test/domain-policy-thresholds.test.js", "src/contracts/module-designs.js"], "notes": "Assumption: all thirteen listed gaps remain wanted. Published policy data now expresses strict numeric bounds, read-side exception flags and independent multi-role approvals. Domain-owned readers supply authoritative facts; missing write evidence fails closed. Fact and policy refresh invalidates earlier approvals, and evidence revisions prevent stale or concurrent inbox approvals. Existing local domain rules remain available; the platform is the server enforcement point.", "kind": "build", "modules": ["policy-engine", "platform-server", "proposals"],
               "scope": { "crossModuleReason": "The shared policy contract and engine define numeric gates, exception flags and independent approvers; platform-server supplies authoritative facts and evaluates reads/requests, proposals refreshes approval evidence, and the launcher wires domain-owned fact readers. Module design records and contract tests close the thirteen tracked gaps.", "contracts": ["src/contracts/front-door-policies.js", "src/contracts/academic-policies.js", "src/contracts/money-policies.js", "src/contracts/services-policies.js", "src/contracts/campus-policies.js", "src/contracts/reports-policies.js", "src/contracts/policy.js", "src/contracts/policy.test.js", "src/contracts/module-designs.js", "src/contracts/module-designs.test.js", "src/contracts/front-door-policies.test.js", "src/contracts/academic-policies.test.js", "src/contracts/money-policies.test.js", "src/contracts/services-policies.test.js", "src/contracts/campus-policies.test.js", "src/contracts/reports-policies.test.js"], "extra": ["scripts/serve-platform.mjs", "test/domain-policy-thresholds.test.js"] },
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "Approval rules decide who may act; a wrong threshold grants or withholds authority (G-004)." },
@@ -1273,7 +1289,10 @@
             },
             {
               "id": "4.7.4", "title": "Align pilot roles with platform roles", "summary": "Several pilot roles stand for a platform role of the same or a different name, and decisions made in the platform API are not in the pilot inbox. Decide the mapping once, in one place. Closes 9 recorded module gaps.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-kernel", "platform-server"],
+              "status": "complete", "kind": "build", "modules": ["pilot-kernel", "platform-server"],
+              "completedAt": "2026-10-27",
+              "evidence": ["src/contracts/pilot-roles.js", "src/contracts/pilot-roles.test.js", "packages/pilot-kernel/src/roles.js", "packages/pilot-kernel/src/pilot-roles.test.js", "packages/platform-server/src/auth.js", "packages/platform-server/src/pilot-roles.test.js", "src/contracts/module-designs.js"],
+              "notes": "The role map is one contract read by both sides. Inbox gaps are restated against 5.2.2 (pilot-services and pilot-campus added there) and aid exception review against 4.7.5, because the pilot inbox reads the platform only once the adapter lands.",
               "scope": { "crossModuleReason": "The pilot role names live in pilot-kernel and the platform roles in platform-server; the mapping must change on both sides together.", "contracts": ["src/contracts/module-designs.js", "src/contracts/pilot-roles.js", "src/contracts/pilot-roles.test.js"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "A wrong mapping shows a person decisions they may not make, or hides ones they must." },
@@ -1325,7 +1344,10 @@
             },
             {
               "id": "4.7.8", "title": "Transcript export and verification API", "summary": "Transcript export and the verification API are not designed. Closes 2 recorded module gaps. Needed for GA rather than the beta.",
-              "status": "roadmap", "kind": "build", "modules": ["student-records", "student-academics"],
+              "status": "complete", "kind": "build", "modules": ["student-records", "student-academics"],
+              "completedAt": "2026-10-27",
+              "evidence": ["packages/student-records/src/transcript-export.js", "packages/student-records/src/transcript-export.test.js", "packages/student-records/src/service.js", "packages/student-records/src/index.js", "packages/student-academics/src/service.js", "packages/student-academics/src/service.test.js", "src/contracts/module-designs.js"],
+              "notes": "Records owns the export: it needs a confirmed request naming the recipient, takes an injected signer (none means nothing is issued), and returns an audit record without grades. Verification works from the document alone and never returns the transcript. Academics only links to records. Holding the signing key and mounting the verification handler on the platform stay with 4.7.3, which the records gap now says.",
               "scope": { "crossModuleReason": "Export is a records function; the academics card links to it.", "contracts": ["src/contracts/module-designs.js"] },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "A transcript leaves the institution; export needs consent, signing and an audit event." },
@@ -1339,7 +1361,7 @@
             {
               "id": "4.7.9", "title": "Confirm whether two recorded gaps are already closed", "summary": "Check \"Certificate records are not on the proposal state machine\" (conferral now needs an approved proposal) and \"FERPA and HIPAA rules are not yet policy data\" against what is built, then close or restate them. Closes 2 recorded module gaps.",
               "status": "roadmap", "kind": "decision", "modules": ["student-records", "compliance"],
-              "scope": { "crossModuleReason": "The two gaps belong to different modules." },
+              "scope": { "contracts": ["src/contracts/module-designs.js", "src/contracts/module-designs.test.js"], "crossModuleReason": "The two gaps belong to student-records and compliance; their reviewed closure or restatement must also update the shared module-design contract and its regression tests, as required by this step acceptance criteria." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "A stale gap hides finished work or hides a real shortfall." },
               "value": { "score": 2, "why": "Keeps the recorded gaps honest." },
@@ -1367,8 +1389,8 @@
             },
             {
               "id": "4.7.11", "title": "Reports: platform-held library, scheduler host and AI designer", "summary": "The saved library does not survive a server restart, there is no scheduler host so nothing wakes on its own, schedules are not tested across daylight-saving changes, and no route lets the model gateway design a report. Closes 4 recorded module gaps.",
-              "status": "roadmap", "kind": "build", "modules": ["reports", "platform-server", "model-gateway"],
-              "scope": { "crossModuleReason": "The library is stored by platform-server, the schedule is run by the server, the designer calls the model gateway." },
+              "status": "roadmap", "kind": "build", "modules": ["reports", "platform-server", "model-gateway", "setup-orchestrator", "customer-onboarding"],
+              "scope": { "contracts": ["src/contracts/module-designs.js", "src/contracts/module-designs.test.js"], "extra": ["scripts/serve-platform.mjs", "test/report-host.test.js"], "crossModuleReason": "Reports owns the library and runner; platform-server persists snapshots and hosts authorized operations through injected domain callbacks. The launcher wires and starts the scheduled runner. Model-gateway implements direct model-tier selection; setup and onboarding record any non-secret tier mappings using the existing provider credential references. The shared module-design record and tests close the four gaps." },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Stored definitions and scheduled runs reach other people; a skipped or repeated hour must not double-send or drop a report." },
               "value": { "score": 3, "why": "Makes reports durable, scheduled and designable." },
@@ -1376,7 +1398,7 @@
               "questions": [{ "id": "gap-decision", "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?", "why": "A gap nobody wants should leave the roadmap, not sit on it.", "blocking": false, "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision." }],
               "tasks": ["Close or restate: reports: The saved library is a snapshot held by the pilot and the service; the platform does not store it, so definitions do not survive a restart of the server.", "Close or restate: reports: There is no scheduler host: the pilot advances a simulated clock and the runner is called by hand, so nothing wakes on its own.", "Close or restate: reports: Schedules run in the stated time zone with basic daylight-saving handling; a skipped or repeated hour is not tested against a calendar.", "Close or restate: reports: The AI designer is not connected yet: the model gateway can send a report question to a keyed model, but no route does that, so the pilot still drafts from a rules reader; the model hint (fast, balanced or careful) only reaches AIRouter, and a direct connection ignores it."],
               "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
-              "onboarding": "none"
+              "onboarding": "config"
             },
             {
               "id": "4.7.12", "title": "Reports: metric governance and privacy", "summary": "The metric list is fixed in code with no way to propose one, a change condition only compares with the last run, hiding one small cell does not stop a total being subtracted, and the definition fingerprint is not a cryptographic seal. Closes 4 recorded module gaps.",
@@ -1392,8 +1414,11 @@
             },
             {
               "id": "4.7.13", "title": "Separate read from propose in workspace scopes", "summary": "Workspace scopes grant read and propose together, so students cannot reach the staff directory and no one can view a report without being able to propose one. Closes 2 recorded module gaps.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server"],
-              "scope": { "crossModuleReason": "The scopes are defined in the work-unit registry contract and enforced by platform-server.", "contracts": ["src/contracts/gw-mcp-work-units.js", "src/contracts/gw-mcp-work-units.test.js"] },
+              "status": "complete", "kind": "build", "modules": ["platform-server"],
+              "completedAt": "2026-10-28",
+              "evidence": ["packages/platform-server/src/auth.js", "packages/platform-server/src/index.js", "packages/platform-server/src/scope-split.test.js", "src/contracts/module-designs.js"],
+              "notes": "Read and propose were already separate scopes; the role table granted them together. A second table gives a role a workspace read-only. Students read the people directory; the registrar, deans, admissions director and enrollment manager view reports without proposing. Nobody's scopes shrink, and every addition is a read, which a test proves for every role. Which roles get a read-only view is an assumption for the product owner to confirm.",
+              "scope": { "crossModuleReason": "The scopes are defined in the work-unit registry contract and enforced by platform-server.", "contracts": ["src/contracts/gw-mcp-work-units.js", "src/contracts/gw-mcp-work-units.test.js", "src/contracts/module-designs.js"] },
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "Scopes decide access to every unit; splitting them must not widen anyone's access." },
               "value": { "score": 4, "why": "Allows read-only access to directories and reports." },
@@ -1405,9 +1430,11 @@
             },
             {
               "id": "4.7.14", "title": "Front door: planning depth", "summary": "Canvas and credential-evaluation hand-offs, yield by territory, multi-term scenarios and observed yield by cohort are not designed or fed back. Closes 4 recorded module gaps.",
-              "status": "roadmap", "kind": "build", "modules": ["admissions", "recruiting", "enrollment"],
-              "scope": { "contracts": ["src/contracts/module-designs.js"] },
+              "status": "complete", "kind": "build", "modules": ["admissions", "recruiting", "enrollment"],
               "scope": { "crossModuleReason": "The three front-door modules share the funnel and the yield data.", "contracts": ["src/contracts/module-designs.js"] },
+              "completedAt": "2026-11-03",
+              "evidence": ["packages/admissions/src/handoffs.test.js", "packages/recruiting/src/yield.test.js", "packages/enrollment/src/planning.js", "packages/enrollment/src/planning.test.js", "src/contracts/module-designs.js"],
+              "notes": "All four gaps retained as wanted. Hand-offs are local approval-required proposals, never dispatched integrations. Territory counts join prospects, applications and offers; multi-term plans use explicit assumptions, with optional feedback from a different complete cohort. No new credentials, endpoints or configuration.",
               "effort": { "size": "L" },
               "risk": { "level": "low", "notes": "Planning aids; they propose and never decide." },
               "value": { "score": 1, "why": "Gives enrollment planning real yield data over more than one term. Frozen until after the GA beta." },
@@ -1860,6 +1887,44 @@
               "completedAt": "2026-10-28",
               "evidence": [".github/agents/port-cleanup.agent.md"],
               "notes": "Added the user-invocable port-cleanup repository agent. It prompts for one TCP port or ALL, validates the selection, discovers and deduplicates IPv4/IPv6 listener PIDs, rechecks process identity, sends SIGTERM, and verifies the result. Permission failures, respawns and remaining listeners are reported; no automatic SIGKILL or process-name-wide termination. No processes were stopped while creating the agent. No non-blocking questions or new configuration."
+            },
+            {
+              "id": "6.1.25", "title": "Track prerequisite pull requests as PMO decisions and step blockers", "summary": "Bring prerequisite plan/scope PRs into the Decisions view, show implementation PR delivery on its existing step, and make CLI/UI readiness honor unresolved PR dependencies. Discover pending plan changes without treating their proposed scope or dependencies as approved; clear blockers only after a verified merge into the configured main branch.",
+              "status": "complete", "kind": "build", "modules": ["pmo"],
+              "scope": { "docs": ["AGENTS.md"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Stale, missing or untrusted PR data must not incorrectly unblock work or apply an unreviewed plan change." },
+              "value": { "score": 5, "why": "Prevents prerequisite scope decisions from living only in chat and PR descriptions while affected steps appear ready." },
+              "tags": ["pmo", "workflow", "beta"],
+              "tasks": ["Add validated PR references and blocker relationships, distinguishing plan/scope decisions from implementation delivery and follow-up steps", "Read GitHub PR state using existing git remote and gh authentication; keep secrets out of plan and public/live data, and use deterministic fixtures in tests", "Discover open plan PR changes as pending decisions linked to affected steps without applying the proposed plan to the approved plan", "Show PR URL, review/merge state, blocking reason, affected steps and delivery state in Decisions, step detail, briefs, next/start and readiness", "Keep closed-unmerged, unavailable and stale required PR states visibly unresolved; verify merge commit reachability from configured main before clearing blockers", "Refresh tracking after PR creation and PMO refresh, provide an explicit sync command, and document the workflow in AGENTS.md"],
+              "acceptance": ["An open scope/plan PR appears as a pending decision and blocks each affected step in UI readiness, CLI next, brief and start", "A pending plan PR can expose proposed additions, scope or dependencies as pending blockers without changing approved scope or step status", "An implementation PR appears as review/merge delivery on its existing step and does not create a duplicate decision step", "A verified merge into configured main clears the blocker; a closed-unmerged PR, fetch failure, unavailable authentication or stale required state does not silently clear it", "New findings link to follow-up plan steps and affected work rather than changing repository scope directly", "Tests cover discovery, multiple prerequisite PRs, rejection/closure, stale and unknown state, merge verification, rendered decisions and CLI refusal; pmo:validate and full tests pass"],
+              "onboarding": "none",
+              "evidence": ["packages/pmo/src/pull-requests.js", "packages/pmo/src/node/pull-requests.js", "packages/pmo/src/node/pr-http.js", "packages/pmo/src/pull-requests.test.js", "packages/pmo/src/node/pull-requests.test.js", "packages/pmo/src/node/cli.test.js", "packages/pmo/src/views.test.js", "AGENTS.md"],
+              "completedAt": "2026-11-03",
+              "notes": "Tracks pending plan PR decisions separately from implementation delivery; readiness retains unresolved prerequisites until merge reachability is verified on configured main. Uses existing repository and gh authentication; no new credentials or configuration."
+            },
+            {
+              "id": "6.1.26", "title": "Show PRs awaiting review and merge prominently in the PMO", "summary": "Expose open implementation and plan PRs together in a prominent delivery queue so users can see work already implemented but awaiting merge without opening every step. Keep plan decisions distinct from implementation delivery and preserve verified readiness semantics.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.25"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Presentation uses existing verified PR metadata; pending delivery must not be confused with completed work on main." },
+              "value": { "score": 5, "why": "Makes the remaining review and merge action visible and prevents repeated requests to implement work already in a PR." },
+              "tasks": ["Show open implementation and plan PRs in an Awaiting review / merge queue visible from the PMO overview and Decisions view", "Show PR URL, type, linked step, draft and review state, with count and refresh status using the existing tracking source", "Keep implementation PRs as delivery records rather than creating duplicate decisions or changing approved step status", "Retain explicit stale, unavailable and empty states; remove verified merged PRs from the waiting queue", "Add rendered-view tests for mixed PR types, drafts, merge removal, escaping and unavailable tracking"],
+              "acceptance": ["An open implementation PR such as #164 is visible in the overview and Decisions view without opening step detail", "The waiting queue contains both plan and implementation PRs with links and review states, visibly distinguishes their types, and counts pending PRs", "Merged PRs leave the waiting queue after verified sync; stale or unavailable data is labeled and never presented as a verified empty queue", "Implementation delivery does not duplicate ranked decision steps or alter approved readiness and completion semantics", "PMO tests, PMO build, full repository tests, pmo:validate and pmo check --for-pr pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.27", "title": "Refresh local repository state and make claimed steps legible", "summary": "Fix the PMO Git view's stale generated snapshot and its misleading claim list, which currently labels every historical step branch as claimed. Show current local checkout facts separately from approved main and PR delivery, with readable grouped claims and explicit freshness.",
+              "status": "complete", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.25"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Local git facts are read-only; freshness and active-claim classification must remain honest when the local endpoint or remote refs are unavailable." },
+              "value": { "score": 5, "why": "Prevents old dirty-checkout snapshots and long historical branch lists from being mistaken for current delivery status." },
+              "tasks": ["Refresh lightweight local checkout facts and claim state on load, periodically and on explicit refresh using the existing localhost PMO server; preserve static snapshots with an explicit stale/unavailable label", "Identify the snapshot as the PMO server checkout, distinguish it from configured main and GitHub PR delivery, and show readable checked time, branch, commit and working-tree state", "Show active claims only in Claimed steps, grouped by step with title, status and wrapping branch names; put inactive historical branches in a separate collapsible section", "Treat missing claim activity metadata as unknown rather than labeling all branches active; deduplicate local/remote claims without hiding genuinely different claim branches", "Use accessible tables or lists and responsive token-based styling so long branch names and multiple claims remain legible", "Add deterministic freshness, refresh endpoint, active/inactive/unknown classification, escaping and rendered-view tests; retain existing PR readiness semantics"],
+              "acceptance": ["The Git view no longer presents an old generated snapshot as current state: local refresh updates checkout facts, and offline/static views label snapshot age and unavailable freshness explicitly", "Repository state clearly identifies its local checkout source and does not imply that an uncommitted local change means main or a merged PR is dirty", "Claimed steps excludes inactive historical branches and renders grouped step links, titles, statuses and readable branch names; inactive and unknown entries remain separately discoverable", "The localhost refresh reads only repository metadata, rejects nonlocal or invalid-origin access and never runs commands supplied by a browser client", "PMO tests, production build, full repository tests, pmo:validate and pmo check --for-pr pass"],
+              "onboarding": "none",
+              "completedAt": "2026-11-03",
+              "evidence": ["packages/pmo/src/node/repository-state.js", "packages/pmo/src/node/repository-http.js", "packages/pmo/src/repository-client.js", "packages/pmo/src/repository-state.test.js", "packages/pmo/src/node/repository-state.test.js", "packages/pmo/src/node/repository-http.test.js", "packages/pmo/src/views.test.js"],
+              "notes": "Read-only localhost refresh checks the serving checkout on load, every minute and on demand. Active claims are grouped by step, historical and unknown entries are separate, and unavailable/static snapshots never claim current freshness. Canonical status comes from locally cached configured main; no network fetch or new credentials/settings."
             }
           ]
         },
@@ -1981,7 +2046,7 @@
             },
             {
               "id": "6.2.12", "title": "Make Jira handoff verify current approval and recover partial failures", "summary": "The audit found that handoff trusts cached approval, does not verify a branch exists, and returns success/removes the inbox item after a transition failure. Make the handoff truthful and retryable.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo", "feedback"], "dependsOn": ["6.1.19"],
+              "status": "complete", "kind": "build", "modules": ["pmo", "feedback"], "dependsOn": ["6.1.19"],
               "scope": { "crossModuleReason": "PMO owns orchestration and the feedback package owns the Jira client used to check current state and perform transitions.", "docs": ["docs/PMO-INSTRUCTIONS-UI-AUDIT.md", "docs/pmo-audit-reproductions.json"] },
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "An incorrect change can admit out-of-scope work or give a false delivery/readiness result." },
@@ -1989,7 +2054,10 @@
               "tags": ["beta", "pmo-audit"],
               "tasks": ["Retain the evaluation and reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md and docs/pmo-audit-reproductions.json; implement the corrective acceptance criteria."],
               "acceptance": ["Handoff checks the current Jira approval state and verifies the named step or plan branch exists before changing Jira", "A failed transition does not report a completed handoff or silently discard the local inbox item", "Retries safely complete partially applied comments, labels and transitions without duplicating the handoff", "Tests cover withdrawn approval, missing branch, provider errors and failure at each side-effect boundary"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-10-27",
+              "evidence": ["packages/feedback/src/jira.js", "packages/feedback/src/feedback.test.js", "packages/pmo/src/node/changes.js", "packages/pmo/src/node/changes.test.js"],
+              "notes": "Rechecks live Jira approval, fresh triage fields and the destination branch before handoff. Preserves failed and partial handoffs through sync; reconciles comments, labels and transitions after lost responses; serialises local inbox changes. Completion receipts make repeated delivery safe. Fake-provider tests cover every write boundary and no live Jira issue was changed."
             },
             {
               "id": "6.2.13", "title": "Refuse hand-off of a note approved by its own reporter", "summary": "Step 6.2.4 ran the loop on the real site but could not prove that a reporter cannot approve their own note: one account filed, triaged and approved KAN-10 and Jira allowed it. Read who made the Approved for Build transition from the issue history and refuse sync listing and hand-off when that person is the Jira reporter or the reviewer named in the description. Then prove it on the real site with a second Jira user and restrict Approve to the product owner role.",

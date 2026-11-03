@@ -1,12 +1,9 @@
 import { createPolicy, validatePolicy } from './policy.js'
 
 /**
- * Approval policies for the money family. They are data, so an office can
- * change who signs off without a code change, and stand in until the owning
- * offices publish their own. Paying a bill, uploading a document and accepting
- * or reducing a loan are the student's own decisions and need no approver.
- * Numeric limits (plan terms, eligibility thresholds) are applied in the pilot
- * and the services; the platform policy below always names one approver.
+ * Versioned institutional policy data. Numeric gates and read-side exception
+ * flags are evaluated by the shared decision point against trusted server facts.
+ * A flag never authorizes a write; proposal approval remains a human decision.
  */
 const policy = (overrides) => createPolicy({ effectiveFrom: '2026-01-01', authority: 'unit', ...overrides })
 
@@ -47,6 +44,74 @@ export const MONEY_POLICIES = Object.freeze([
     explanation: 'A new or changed eligibility rule needs the financial aid director, with the modeled effect.',
     dependsOn: [{ type: 'module', id: 'aid-eligibility' }, { type: 'role', id: 'aid-director' }],
   }),
+  policy({
+  "id": "finances.payment-plan-terms",
+  "title": "Payment plans require at least 500 dollars and two to four whole installments",
+  "kind": "eligibility",
+  "effect": "deny",
+  "appliesTo": {
+    "workUnitIds": [
+      "highered.finances.payment-plan"
+    ]
+  },
+  "conditions": [
+    {
+      "source": {
+        "path": "server.account.balanceCents"
+      },
+      "operator": "gte",
+      "value": 50000
+    },
+    {
+      "source": {
+        "path": "server.account.installmentsValid"
+      },
+      "operator": "equals",
+      "value": true
+    },
+    {
+      "source": {
+        "path": "action.installments"
+      },
+      "operator": "gte",
+      "value": 2
+    },
+    {
+      "source": {
+        "path": "action.installments"
+      },
+      "operator": "lte",
+      "value": 4
+    }
+  ],
+  "explanation": "Payment plans require at least 500 dollars and two to four whole installments.",
+  "objective": "Payment plans require at least 500 dollars and two to four whole installments.",
+  "appliesWhen": "conditions_unmet"
+}),
+  policy({
+  "id": "aid-eligibility.impact-gate",
+  "title": "An eligibility change may newly put at most five percent of students at risk",
+  "kind": "eligibility",
+  "effect": "deny",
+  "appliesTo": {
+    "workUnitIds": [
+      "highered.aid-eligibility.rule-simulation"
+    ]
+  },
+  "conditions": [
+    {
+      "source": {
+        "path": "server.eligibility.newlyAtRiskPct"
+      },
+      "operator": "lte",
+      "value": 5
+    }
+  ],
+  "explanation": "An eligibility change may newly put at most five percent of students at risk.",
+  "objective": "An eligibility change may newly put at most five percent of students at risk.",
+  "appliesWhen": "conditions_unmet"
+}),
+
 ])
 
 /**

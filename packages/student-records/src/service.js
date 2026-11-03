@@ -56,6 +56,11 @@ export const createRecordsService = (dataset = defaultDataset()) => {
     },
     requestsFor: (studentId) => transcriptRequests.filter((item) => item.studentId === studentId)
       .map((item) => ({ id: item.id, recipient: item.recipient, purpose: item.purpose, status: item.status, requestedAt: item.requestedAt })),
+    /** One request with its owner and identity check, for the executor that carries out an approved request; never a read handler. */
+    requestRecord: (id) => {
+      const item = transcriptRequests.find((row) => row.id === id)
+      return item ? { id: item.id, studentId: item.studentId, recipient: item.recipient, purpose: item.purpose, identityCheck: item.identityCheck, status: item.status } : null
+    },
     /** Who may see this student's record: each release, its scope, and whether it is still in force. */
     releasesFor: (studentId) => releaseConsents.filter((item) => item.studentId === studentId)
       .map((item) => ({ id: item.id, recipient: item.recipient, scope: item.scope, expiresAt: item.expiresAt, active: Date.parse(item.expiresAt) > asOf })),

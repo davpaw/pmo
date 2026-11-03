@@ -94,6 +94,13 @@ export const createAcademicsService = (dataset = defaultDataset(), rules = DEFAU
     },
     /** Active students whose modeled projection cannot finish in time: a count, never a list. */
     offTrackCount: () => students.filter((item) => item.status === 'active' && progressOf(item.id).projection.onTrack === false).length,
+    /**
+     * Where to ask for an official transcript. Academics does not export one: records owns the export, the signing and
+     * the audit event, so this only points the student at the request that records starts.
+     */
+    transcriptLink: (studentId) => (student(studentId)
+      ? { studentId, ownedBy: 'records', workUnitId: 'highered.records.record-request', official: false, note: 'An official transcript is requested from records, which signs it and records who it was sent to.' }
+      : null),
   })
 }
 

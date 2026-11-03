@@ -8,7 +8,7 @@ export { LOOPBACK_HOSTS, devTokenAuthenticator, devTokenPolicy } from './dev-tok
 export { TENANCY, TENANCY_MARKER } from './tenancy.js'
 export { EFFECT_KINDS, PROPOSAL_EFFECTS, WRITE_BACK, approvalNotice, proposalEffect } from './proposal-effects.js'
 export { createPlatformServer } from './server.js'
-export { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, WORKSPACE_ACCESS_BY_ROLE, createTokenAuthenticator, hashToken, issueToken, scopesForRoles } from './auth.js'
+export { CROSS_SUBJECT_ROLES, KNOWN_PLATFORM_ROLES, PLATFORM_ROLES, READ_ONLY_WORKSPACE_ACCESS_BY_ROLE, WORKSPACE_ACCESS_BY_ROLE, createTokenAuthenticator, hashToken, issueToken, rolesForPilotRole, scopesForRoles } from './auth.js'
 export { ConsentError, createConsentStore } from './consent-store.js'
 export { AuthorizationError, createAuthorizationStore } from './authorization-store.js'
 export { AssignmentError, createAssignmentStore } from './assignment-store.js'
@@ -57,6 +57,7 @@ export { comparableEmail, createPersonMatcher } from './person-match.js'
 
 export { loadInstitutionPolicyData } from './institution-policy-data.js'
 
+export { createThresholdFactsProvider, readThresholdContexts } from './threshold-facts.js'
 export { ACCESS_SESSIONS_KEY, SESSION_DEFAULTS, REVOCATION_REASONS, createAccessSessions, sessionLimitsFromEnvironment } from './access-sessions.js'
 export { credentialHash, withAuthContext } from './auth-context.js'
 export { FileStoreMigrationError, migratePilotFileStores } from './file-store-migration.js'

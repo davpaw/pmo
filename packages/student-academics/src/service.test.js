@@ -43,3 +43,11 @@ test('handlers answer for the subject and say plainly when there is no record', 
   assert.equal(handlers['highered.academics.degree-progress']({ subject: student.id }).found, true)
   assert.equal(handlers['highered.academics.course-fit']({ subject: student.id, query: {} }).found, false)
 })
+
+test('academics points at records for an official transcript and does not issue one', () => {
+  const link = service.transcriptLink(student.id)
+  assert.equal(link.ownedBy, 'records')
+  assert.equal(link.official, false)
+  assert.equal(link.workUnitId, 'highered.records.record-request')
+  assert.equal(service.transcriptLink('nobody'), null)
+})
