@@ -1897,6 +1897,16 @@
               "evidence": ["packages/pmo/src/pull-requests.js", "packages/pmo/src/node/pull-requests.js", "packages/pmo/src/node/pr-http.js", "packages/pmo/src/pull-requests.test.js", "packages/pmo/src/node/pull-requests.test.js", "packages/pmo/src/node/cli.test.js", "packages/pmo/src/views.test.js", "AGENTS.md"],
               "completedAt": "2026-11-03",
               "notes": "Tracks pending plan PR decisions separately from implementation delivery; readiness retains unresolved prerequisites until merge reachability is verified on configured main. Uses existing repository and gh authentication; no new credentials or configuration."
+            },
+            {
+              "id": "6.1.26", "title": "Show PRs awaiting review and merge prominently in the PMO", "summary": "Expose open implementation and plan PRs together in a prominent delivery queue so users can see work already implemented but awaiting merge without opening every step. Keep plan decisions distinct from implementation delivery and preserve verified readiness semantics.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.25"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Presentation uses existing verified PR metadata; pending delivery must not be confused with completed work on main." },
+              "value": { "score": 5, "why": "Makes the remaining review and merge action visible and prevents repeated requests to implement work already in a PR." },
+              "tasks": ["Show open implementation and plan PRs in an Awaiting review / merge queue visible from the PMO overview and Decisions view", "Show PR URL, type, linked step, draft and review state, with count and refresh status using the existing tracking source", "Keep implementation PRs as delivery records rather than creating duplicate decisions or changing approved step status", "Retain explicit stale, unavailable and empty states; remove verified merged PRs from the waiting queue", "Add rendered-view tests for mixed PR types, drafts, merge removal, escaping and unavailable tracking"],
+              "acceptance": ["An open implementation PR such as #164 is visible in the overview and Decisions view without opening step detail", "The waiting queue contains both plan and implementation PRs with links and review states, visibly distinguishes their types, and counts pending PRs", "Merged PRs leave the waiting queue after verified sync; stale or unavailable data is labeled and never presented as a verified empty queue", "Implementation delivery does not duplicate ranked decision steps or alter approved readiness and completion semantics", "PMO tests, PMO build, full repository tests, pmo:validate and pmo check --for-pr pass"],
+              "onboarding": "none"
             }
           ]
         },
