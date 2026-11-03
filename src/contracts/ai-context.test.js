@@ -144,3 +144,46 @@ test('nested profile, history-envelope and metadata fields cannot bypass minimiz
   assert.doesNotMatch(JSON.stringify(filtered), /RESTRICTED_/)
   assert.deepEqual(filtered.history, [{ role: 'user', content: 'A safe question' }])
 })
+
+test('all context builders and student tasks drop restricted canaries at the actual network boundary', async () => {
+  const { AI_ROUTER_TASKS } = await import('./ai-router.js')
+  const { buildIMInterviewAIRouterRequest, IM_INTERVIEW_FIELDS } = await import('../integrations/im-interview-script.js')
+  const { ingestFederalAidApplication } = await import('../integrations/fa-provider-client.js')
+  const fields = ['ssn', 'socialSecurityNumber', 'dateOfBirth', 'medicalDiagnosis', 'healthRecords', 'disability', 'accommodations', 'counselingNotes', 'therapy', 'immigrationStatus', 'visa', 'passport', 'address', 'phone', 'email', 'biometric', 'race', 'ethnicity', 'religion']
+  const restricted = Object.fromEntries(fields.map((field) => [field, `RESTRICTED_CANARY_${field}_362`]))
+  const user = { ...structuredClone(student), ...restricted, status: { ...student.status, ...restricted }, schedulePreferences: { ...student.schedulePreferences, ...restricted }, scheduleEdits: { scheduleB: { bioTime: '2:00 PM', ...restricted } } }
+  const cases = AI_ROUTER_TASKS.map((task) => [`student:${task}`, buildSampleStudentAIRouterPayload(user, { task })])
+  cases.push(['aid-feed', ingestFederalAidApplication({ studentId: student.id, providerPayload: { ...restricted, needAnalysis: restricted, providerMetadata: restricted } }).aiRouterRequest])
+  for (const field of IM_INTERVIEW_FIELDS) cases.push([`interview:${field}`, buildIMInterviewAIRouterRequest({ student: user, field, answers: { ...restricted, special_circumstances: 'RESTRICTED_CANARY_SPECIAL_CIRCUMSTANCES' } })])
+  const allScopes = Object.values(AI_CONTEXT_CLASSES).map((value) => value.consentScope).filter(Boolean)
+  for (const [name, requestBody] of cases) for (const consentScopes of [[], allScopes]) {
+    let body
+    const result = await invokeAIRouterTurn({ requestBody, user, consentScopes, config: { enabled: true, apiBaseUrl: 'https://router.invalid', endpoint: 'https://router.invalid/ai/complete' }, fetchImpl: async (_url, init) => { body = JSON.parse(init.body); return { ok: true, text: async () => '{"answer":"ok"}' } } })
+    assert.equal(result.mode, 'live', name)
+    assert.ok(body, `${name}: must inspect a real serialized send`)
+    assert.doesNotMatch(JSON.stringify(body), /RESTRICTED_CANARY_/, name)
+    if (!consentScopes.length) {
+      assert.ok(Object.keys(body.context).every((field) => ['persona', 'roles', 'visibleModules'].includes(field)), name)
+      assert.equal(body.clientProfile.id, 'withheld', name)
+      assert.deepEqual(body.history, [{ role: 'user', content: 'What should I do next?' }], name)
+    }
+  }
+})
+
+test('new context builder call sites require an explicit outbound canary case', async () => {
+  const { readdir, readFile } = await import('node:fs/promises')
+  const directory = new URL('../', import.meta.url)
+  const builders = []
+  const inspect = async (base, prefix = '') => {
+    for (const entry of await readdir(base, { withFileTypes: true })) {
+      const path = `${prefix}${entry.name}`
+      if (entry.isDirectory()) await inspect(new URL(`${entry.name}/`, base), `${path}/`)
+      else if (entry.name.endsWith('.js') && !entry.name.endsWith('.test.js')) {
+        const source = await readFile(new URL(entry.name, base), 'utf8')
+        if (/\bbuildAIRouter(?:Context|Request)\s*\(/.test(source)) builders.push(path)
+      }
+    }
+  }
+  await inspect(directory)
+  assert.deepEqual(builders.sort(), ['integrations/ai-router-client.js', 'integrations/fa-provider-client.js', 'integrations/im-interview-script.js'], 'add a network canary case before introducing another context-building path')
+})

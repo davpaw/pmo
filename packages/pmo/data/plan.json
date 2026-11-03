@@ -905,7 +905,7 @@
             { "id": "3.6.1", "title": "Model gateway with keyed primary, backup and AIRouter", "summary": "Server-side routing to speech and text models; browser never holds model keys.", "status": "complete", "modules": ["model-gateway"], "evidence": ["packages/model-gateway/src/gateway.js", "packages/model-gateway/src/config.js", "src/contracts/ai-context.js"] },
             {
               "id": "3.6.2", "title": "Prove restricted fields never reach AIRouter", "summary": "The context builder enforces consent and minimum context, but nothing proves a restricted field cannot leak. Add tests with canary values across every context-building path.",
-              "status": "incomplete", "modules": ["model-gateway"],
+              "status": "complete", "completedAt": "2026-11-02", "evidence": ["src/contracts/ai-context.test.js", "packages/model-gateway/src/context-canaries.test.js"], "notes": "Repair step 3.6.4 closes both leaks found by the original canaries. Coverage captures serialized outbound bodies across every student task, federal aid ingestion and every interview field with full and absent consent. A source inventory detects new context-builder call sites; all classified context paths require value-shape coverage. Gateway tests check that structured records are not implicit provider context. No live model service was contacted; arbitrary user-authored free text remains outside semantic inspection.", "modules": ["model-gateway"],
               "scope": { "contracts": ["src/contracts/ai-context.test.js"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "May expose real leaks that need follow-up fixes." },
