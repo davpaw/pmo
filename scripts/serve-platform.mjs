@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+import { createCampusConnections } from '../packages/platform-server/src/campus-connections.js'
+import { createDiningBalanceFeed } from '../packages/food-plans/src/balance-feed.js'
+import { createParkingCountFeed } from '../packages/parking/src/count-feed.js'
+import { createCampusDirectoryFeeds } from '../packages/campus-life/src/feeds.js'
+import { createCampusMessageDelivery } from '../packages/campus-life/src/delivery.js'
+import { createMarketCircleDelivery, createRecruitingAudienceFeed } from '../packages/recruiting/src/marketcircle.js'
 // Starts the HigherEd platform API for development and pilots.
 //
 //   PLATFORM_DATA_DIR  where the ledger, records and policy stores live when there is no database (default .data/platform)
@@ -238,6 +244,19 @@ const readHandlers = {
   ...demonstrationOnly(createOperationsReadHandlers(createOperationsService(defaultDataset()))),
   ...liveCompliance,
 }
+const campusConnections = createCampusConnections()
+const diningFeed = createDiningBalanceFeed({ read: () => campusConnections.read('dining') })
+const parkingFeed = createParkingCountFeed({ read: () => campusConnections.read('parking') })
+const campusFeeds = createCampusDirectoryFeeds({ read: (kind) => campusConnections.read(kind) })
+if (campusConnections.enabled('dining')) readHandlers['highered.dining.meal-plan-balance'] = ({ subject }) => diningFeed.balanceFor(subject)
+if (campusConnections.enabled('parking')) readHandlers['highered.parking.availability'] = () => parkingFeed.availability()
+if (campusConnections.enabled('calendar')) readHandlers['highered.campus-life.event-search'] = ({ query }) => campusFeeds.events(query?.q)
+if (campusConnections.enabled('organizations')) readHandlers['highered.campus-life.club-directory'] = ({ query }) => campusFeeds.clubs(query || {})
+const recruitingService = createRecruitingAudienceFeed({ read: () => campusConnections.read('audiences') })
+const deliveryHandlers = {
+  'highered.campus-life.campus-message': createCampusMessageDelivery({ send: campusConnections.send }),
+  'highered.recruiting.campaign': createMarketCircleDelivery({ service: recruitingService, send: campusConnections.send }),
+}
 api = createPlatformApi({
   storage,
   authenticator: combineAuthenticators(...[oidc, signIn, devAuthenticator].filter(Boolean)),
@@ -254,6 +273,7 @@ api = createPlatformApi({
   allowHandoffDelete: process.env.PLATFORM_ALLOW_STATE_DELETE === 'true',
   auditSigner,
   readHandlers,
+  deliveryHandlers,
   // Policy checks read their figures from the same handlers as the read paths, never from the request.
   factsProvider: createThresholdFactsProvider({
     readHandlers,

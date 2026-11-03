@@ -1,5 +1,6 @@
 import { HEALTH_READ_CONSENT } from '../../../src/contracts/services-policies.js'
 import { createAccessSessions, sessionLimitsFromEnvironment, REVOCATION_REASONS } from './access-sessions.js'
+import { createApprovedDelivery } from './approved-delivery.js'
 import { createAuditLog, createEventLog } from '@highered/demo-state'
 import { evaluateThresholdRead } from './threshold-facts.js'
 import { ProposalError, REDACTION_REASONS, createFreeTextStore, createProposalService } from '@highered/proposals'
@@ -105,6 +106,8 @@ export const createPlatformApi = ({
   /** Domain read handlers keyed by work-unit id: ({ actor, subject, query, unit }) => data.
    *  A handler may instead be `{ roles, run }`: only those roles may call it, for reads that are not about the caller. */
   readHandlers = {},
+  /** Trusted domain adapters for approved outbound actions; never supplied by a request. */
+  deliveryHandlers = {},
   /** Reaches the configured AI models for speech and text. Without one, requests are read by the built-in rules. */
   modelGateway = createModelGateway({ config: resolveModelConfig({}) }),
   /** Browser sign-in with the college's provider (sign-in.js). Without one there are no sign-in routes. */
@@ -171,6 +174,7 @@ export const createPlatformApi = ({
   freeText.restore(restoredFreeText)
   const proposals = createProposalService({ policies: () => policies.active(), audit, now, freeText, factsProvider: resolveRecordFacts })
   proposals.restore(restoredProposals)
+  const delivery = createApprovedDelivery({ storage: storage.records, proposals, handlers: deliveryHandlers, now })
   // A ledger whose chain does not verify is evidence of tampering or corruption: keep it readable for the
   // auditor, but accept no further changes until a person has looked.
   const ledgerCheck = audit.verify()
@@ -298,11 +302,11 @@ export const createPlatformApi = ({
   // (`baseRevision`) so a decision made on a screen that has gone out of date is refused instead of applied to something new.
   const revisionOf = (record) => `${record.version || 1}.${record.history.length}.${record.approvals.length}.${record.evidenceVersion || 0}`
   const summarize = (record) => ({
-    id: record.id, status: record.status, agentId: record.agentId, workUnitIds: record.steps.map((step) => step.workUnitId), effects: effectsOf(record),
+    id: record.id, status: record.status, agentId: record.agentId, workUnitIds: record.steps.map((step) => step.workUnitId), delivery: delivery.status(record.id), effects: effectsOf(record),
     subjectId: record.intent.subject.id, createdAt: record.createdAt, expiresAt: record.expiresAt, decision: decisionSummary(record),
     version: record.version || 1, revision: revisionOf(record),
   })
-  const projectProposal = (actor, record) => (canReadDetail(actor, record) ? { ...record, effects: effectsOf(record), revision: revisionOf(record) } : {
+  const projectProposal = (actor, record) => (canReadDetail(actor, record) ? { ...record, delivery: delivery.status(record.id), effects: effectsOf(record), revision: revisionOf(record) } : {
     ...summarize(record), approvals: record.approvals.map((item) => ({ actorId: item.actorId, role: item.role, at: item.at })),
   })
 
@@ -591,6 +595,16 @@ export const createPlatformApi = ({
   route('GET', '/v1/platform/retention', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), () => respond(200, retentionReport({
     now: now(), proposals: proposals.list(), events: events.all(), auditEntries: audit.entries(), freeText: freeText.refs().map((ref) => freeText.describe(ref)),
   })), { proposals: true })
+
+  // Delivery is an explicit retryable handoff to the GW MCP, not a claim that the channel has sent it.
+  route('POST', '/v1/platform/proposals/:id/deliver', anyone, async ({ actor, params }) => {
+    const found = proposalOr404(actor, params.id)
+    if (found.response) return found.response
+    if (!canReadDetail(actor, found.record) || !hasRole(actor, ...found.record.approvals.map((a) => a.role))) return failure(403, 'NOT_AN_APPROVER', 'Only an approving role can deliver this action.')
+    const result = await delivery.deliver(params.id)
+    auditEvent('platform.delivery_attempted', actor, [{ type: 'proposal', id: params.id }], { status: result.status || result.code })
+    return respond(result.status === 'accepted' ? 200 : 409, { delivery: result })
+  }, { writes: true, proposals: true })
 
   // proposals
   route('GET', '/v1/platform/proposals', anyone, ({ actor, query }) => {

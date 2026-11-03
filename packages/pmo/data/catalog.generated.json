@@ -316,8 +316,6 @@
         "gaps": [
           "Moderation is in the inbox only for announcements; reported messages and events have no review path.",
           "Club and message decisions are in the platform API, not in the pilot inbox.",
-          "Approval records the decision; nothing is actually sent to a channel, because outbound delivery goes through the GW MCP and no channel is connected.",
-          "Events and clubs are modeled; no calendar or student-organization system is connected.",
           "RSVPs are self-service with no handler that records them."
         ],
         "gapRecords": [
@@ -328,14 +326,6 @@
           {
             "text": "Club and message decisions are in the platform API, not in the pilot inbox.",
             "step": "5.2.2"
-          },
-          {
-            "text": "Approval records the decision; nothing is actually sent to a channel, because outbound delivery goes through the GW MCP and no channel is connected.",
-            "step": "4.7.6"
-          },
-          {
-            "text": "Events and clubs are modeled; no calendar or student-organization system is connected.",
-            "step": "4.7.6"
           },
           {
             "text": "RSVPs are self-service with no handler that records them.",
@@ -972,7 +962,6 @@
         "gaps": [
           "Dietary accommodation review is a proposal with no studio view.",
           "Plan decisions are in the platform API, not in the pilot inbox.",
-          "Balances are modeled; no card-reader or point-of-sale feed is connected.",
           "Menus carry no allergen data, so the menu cannot be filtered by an accommodation.",
           "The feedback unit is self-service with no handler that records it."
         ],
@@ -984,10 +973,6 @@
           {
             "text": "Plan decisions are in the platform API, not in the pilot inbox.",
             "step": "5.2.2"
-          },
-          {
-            "text": "Balances are modeled; no card-reader or point-of-sale feed is connected.",
-            "step": "4.7.6"
           },
           {
             "text": "Menus carry no allergen data, so the menu cannot be filtered by an accommodation.",
@@ -1231,7 +1216,6 @@
         "gaps": [
           "Permit validation at the gate is not designed.",
           "Permit and citation decisions are in the platform API, not in the pilot inbox.",
-          "Lot counts are modeled; no sensor or gate feed is connected.",
           "Fines and payment are not designed; the citation proposal decides a waiver only."
         ],
         "gapRecords": [
@@ -1242,10 +1226,6 @@
           {
             "text": "Permit and citation decisions are in the platform API, not in the pilot inbox.",
             "step": "5.2.2"
-          },
-          {
-            "text": "Lot counts are modeled; no sensor or gate feed is connected.",
-            "step": "4.7.6"
           },
           {
             "text": "Fines and payment are not designed; the citation proposal decides a waiver only.",
@@ -2689,15 +2669,8 @@
           "id": "recruiting-agent",
           "runtime": "defined"
         },
-        "gaps": [
-          "The MarketCircle contract exists but audience approval is not connected to it."
-        ],
-        "gapRecords": [
-          {
-            "text": "The MarketCircle contract exists but audience approval is not connected to it.",
-            "step": "4.7.6"
-          }
-        ]
+        "gaps": [],
+        "gapRecords": []
       },
       "pilot": {
         "package": "pilot-recruiting",
@@ -2756,7 +2729,6 @@
           "The AI designer is not connected yet: the model gateway can send a report question to a keyed model, but no route does that, so the pilot still drafts from a rules reader; the model hint (fast, balanced or careful) only reaches AIRouter, and a direct connection ignores it.",
           "The saved library is a snapshot held by the pilot and the service; the platform does not store it, so definitions do not survive a restart of the server.",
           "The fingerprint of a definition is a fast hash for spotting change, not a cryptographic seal.",
-          "Delivery is a queued intent; nothing is sent, because outbound delivery goes through the GW MCP and it is not connected.",
           "There is no scheduler host: the pilot advances a simulated clock and the runner is called by hand, so nothing wakes on its own.",
           "The metric list is fixed in code; a new metric needs a governed entry, and there is no screen to propose one.",
           "A change condition compares with the last run only, not with a named baseline or a season.",
@@ -2776,10 +2748,6 @@
           {
             "text": "The fingerprint of a definition is a fast hash for spotting change, not a cryptographic seal.",
             "step": "4.7.12"
-          },
-          {
-            "text": "Delivery is a queued intent; nothing is sent, because outbound delivery goes through the GW MCP and it is not connected.",
-            "step": "4.7.6"
           },
           {
             "text": "There is no scheduler host: the pilot advances a simulated clock and the runner is called by hand, so nothing wakes on its own.",

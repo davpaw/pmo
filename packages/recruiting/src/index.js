@@ -108,3 +108,5 @@ export const recruitingPackage = Object.freeze({
 })
 
 export default recruitingPackage
+
+export { createMarketCircleDelivery, createRecruitingAudienceFeed } from './marketcircle.js'
