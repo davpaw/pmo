@@ -1339,8 +1339,8 @@
             },
             {
               "id": "4.7.7", "title": "Prerequisites, transfer credit and degree-load rules in the data", "summary": "Prerequisites, transfer credit, waivers, a change of major, differing credit loads and dropped or re-credited requirements are not modeled, so overrides and projections lean on stated reasons and one flat rule. Closes 7 recorded module gaps.",
-              "status": "roadmap", "kind": "build", "modules": ["catalog", "student-academics", "student-registration", "programs"],
-              "scope": { "crossModuleReason": "The rules live in the catalog and are read by registration, academics and programs.", "contracts": ["src/contracts/module-designs.js"] },
+              "status": "roadmap", "kind": "build", "modules": ["catalog", "student-academics", "student-registration", "programs", "platform-server"],
+              "scope": { "crossModuleReason": "The rules live in the catalog and are read by registration, academics and programs; platform-server owns the API compatibility test that exercises the changed academic course-fit response.", "contracts": ["src/contracts/module-designs.js"] },
               "effort": { "size": "XL" },
               "risk": { "level": "medium", "notes": "Degree progress feeds advising and aid; a wrong rule misstates a student's progress." },
               "value": { "score": 4, "why": "Replaces guessing with modeled rules where students make real decisions." },
