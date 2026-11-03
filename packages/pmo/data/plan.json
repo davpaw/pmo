@@ -188,7 +188,7 @@
             },
             {
               "id": "2.2.7", "title": "Switch the root shell inbox to the platform server", "summary": "The approver inbox screen still reads and decides against the browser's local desk. Use createApproverInbox so that, with a platform address and a signed-in token, the screen shows the shared server queue and reports a conflict when another approver got there first.",
-              "status": "roadmap", "kind": "build", "modules": ["root-app", "intent-experience"], "dependsOn": ["2.2.4"],
+              "status": "complete", "completedAt": "2026-11-02", "evidence": ["src/intent-inbox-view.js", "src/intent-inbox-view.test.js", "packages/intent-experience/src/render.test.js"], "notes": "Reuses state sync token precedence: HIGHERED_PLATFORM sign-in hook, then development token in dev builds only. No new setting. Configured server mode never falls back to local demo data.", "kind": "build", "modules": ["root-app", "intent-experience"], "dependsOn": ["2.2.4"],
               "scope": { "crossModuleReason": "src/intent-inbox-view.js hosts the inbox; the adapter and the card controls it renders live in intent-experience." },
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "The inbox becomes asynchronous in server mode, so the render must handle loading, an unreachable platform and a conflict without losing what the approver typed." },
