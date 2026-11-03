@@ -1,3 +1,4 @@
+import { pmoUpstreamSetupAdapter, PMO_UPSTREAM_ROTATION } from './pmo-upstream-adapter.js'
 import { solverSetupAdapter, SOLVER_ROTATION } from './solver-adapter.js'
 import '@highered/shared-personalization/tokens.css'
 import './style.css'
@@ -58,7 +59,7 @@ const renderPlan = () => {
 const render = () => {
   if (location.hash === '#plan') return renderPlan()
   if (location.hash === '#import') return importScreen.render()
-  const adapters = [solverSetupAdapter, catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter]
+  const adapters = [pmoUpstreamSetupAdapter, solverSetupAdapter, catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter]
   const prompt = getNextSetupPrompt(run, adapters)
   const catalogReadiness = run.moduleReadiness.catalog
   const selectedModuleLabels = run.selectedModules.map((moduleId) => adapters.find((adapter) => adapter.id === moduleId)?.title || moduleId).join(' + ')
@@ -73,6 +74,7 @@ const render = () => {
 
       <button type="button" data-action="edfi-setup">Configure Ed-Fi SIS connection</button>
       <button type="button" data-action="solver-setup">Configure optional schedule solver</button>
+      <button type="button" data-action="pmo-upstream-setup">Configure PMO source contribution</button>
       <button type="button" data-action="policy-setup">Configure institution policy rules</button>
       <div class="status-row"><span>${selectedModuleLabels}</span><strong>${readinessLabel()}</strong></div>
       ${notice ? html`<p class="notice" role="status">${notice}</p>` : ''}
@@ -119,6 +121,14 @@ const bindEvents = (prompt, adapters) => {
     persist()
     render()
   })
+  document.querySelector('[data-action="pmo-upstream-setup"]')?.addEventListener('click', () => {
+    const result = selectSetupModule(run, { moduleId: pmoUpstreamSetupAdapter.id })
+    if (!result.run) { notice = result.errors.join(' · '); render(); return }
+    run = result.run
+    notice = PMO_UPSTREAM_ROTATION
+    persist()
+    render()
+  })
   document.querySelector('[data-action="policy-setup"]')?.addEventListener('click', () => {
     const result = selectSetupModule(run, { moduleId: policyDataSetupAdapter.id })
     if (!result.run) { notice = result.errors.join(' · '); render(); return }
@@ -150,7 +160,7 @@ const bindEvents = (prompt, adapters) => {
         const schedulerConfig = schedulerSetupAdapter.buildConfig(run)
         run = setModuleConfiguration(run, { moduleId: 'scheduler', config: schedulerConfig }).run
       }
-      for (const adapter of [solverSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter]) {
+      for (const adapter of [pmoUpstreamSetupAdapter, solverSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter]) {
         if (run.selectedModules.includes(adapter.id)) {
           try { run = setModuleConfiguration(run, { moduleId: adapter.id, config: adapter.buildConfig(run) }).run }
           catch (error) { notice = error.message; persist(); render(); return }

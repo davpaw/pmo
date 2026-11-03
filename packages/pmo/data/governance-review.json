@@ -201,5 +201,13 @@
     "url": "https://github.com/davpaw/pmo",
     "decision": "PMO already exists as a standalone upstream repository. HigherEd consumes it. Generic product changes and requirements return upstream; HigherEd owns its project plan, adapters and integration. The earlier recommendation to create a new PMO source repository is withdrawn.",
     "hostIntegrationStep": "6.1.33"
+  },
+  "upstreamIntegration": {
+    "repository": "davpaw/pmo",
+    "pullRequest": "https://github.com/davpaw/pmo/pull/2",
+    "revision": "de646a3cf8b1030fd607881941a4733963fa946a",
+    "hostStep": "6.1.33",
+    "provenance": "packages/pmo/data/upstream.json",
+    "prevention": "Pinned-source CI requires current-content contribution receipts; finish verifies clean committed/pushed work with its PR. No recovery bundles are generated."
   }
 }

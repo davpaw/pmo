@@ -1,0 +1,40 @@
+name: PMO upstream contribution
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  pmo-upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          path: host
+      # Trusted source is immutable and independent of the candidate host's PMO checker.
+      - uses: actions/checkout@v4
+        with:
+          repository: davpaw/pmo
+          ref: de646a3cf8b1030fd607881941a4733963fa946a
+          path: pmo-source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.0'
+      - name: Verify changed source has merged upstream contributions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.head_ref || github.ref_name }}
+          BASE_REF: ${{ github.base_ref || 'main' }}
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+        shell: bash
+        run: |
+          base="origin/$BASE_REF"
+          if [[ "$EVENT_NAME" == push && "$BEFORE_SHA" =~ ^[0-9a-f]{40}$ && "$BEFORE_SHA" != 0000000000000000000000000000000000000000 ]]; then
+            base="$BEFORE_SHA"
+          fi
+          node pmo-source/pmo/scripts/upstream-guard.mjs --root "$GITHUB_WORKSPACE/host" --package packages/pmo --repository davpaw/pmo --require-config --verify-remote --branch "$HEAD_REF" --base "$base"

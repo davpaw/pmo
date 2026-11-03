@@ -172,6 +172,7 @@ const validateStep = (step, where, { add, moduleIds, pathExists }) => {
   if (step.scope !== undefined) {
     if (!isObject(step.scope)) add(where, 'scope must be an object')
     else {
+      if (step.scope.upstreamExceptions !== undefined && (!Array.isArray(step.scope.upstreamExceptions) || step.scope.upstreamExceptions.some(entry => typeof entry?.path !== 'string' || entry.path.startsWith('/') || entry.path.split('/').some(part => !part || part === '..' || part === '.') || typeof entry.reason !== 'string' || entry.reason.trim().length < 20))) add(where, 'scope.upstreamExceptions needs safe package-relative paths and reviewed reasons of at least 20 characters')
       for (const key of ['extra', 'contracts', 'docs']) {
         if (step.scope[key] !== undefined && !isStringList(step.scope[key])) add(where, `scope.${key} must be a list of path globs`)
       }
