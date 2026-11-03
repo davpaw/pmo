@@ -22,30 +22,31 @@ export const createRecruitingService = (dataset = defaultDataset()) => {
     audienceForKind: (kind, channel) => buildAudience(kind, base.tables, channel),
     pipelineForKind: (kind) => pipelineFor(kind, base.tables),
     campaigns: () => campaigns.map((campaign) => ({ ...campaign, filter: { ...campaign.filter } })),
-    /** Yield by territory: applications joined to prospects, so planning sees where demand comes from. */
-    yieldByTerritory: () => {
-      const rows = {}
-      for (const prospect of prospects) {
-        rows[prospect.territory] ||= { territory: prospect.territory, prospects: 0, applications: 0, admitted: 0, accepted: 0 }
-        rows[prospect.territory].prospects += 1
+    /** Aggregate the application/offer join; orphan records are never invented as conversions. */
+    yieldByTerritory: ({ term } = {}) => {
+      const rows = new Map()
+      const byProspect = new Map(prospects.filter((p) => !p.duplicateOf).map((p) => [p.id, p]))
+      for (const p of byProspect.values()) {
+        if (!rows.has(p.territory)) rows.set(p.territory, { territory: p.territory, prospects: 0, applications: 0, admitted: 0, offers: 0, accepted: 0 })
+        rows.get(p.territory).prospects++
       }
-      for (const application of base.tables.applications) {
-        const prospect = prospects.find((item) => item.id === application.prospectId)
-        if (!prospect) continue
-        const row = rows[prospect.territory]
-        if (!row) continue
-        row.applications += 1
-        if (application.stage === 'admitted') row.admitted += 1
+      const byApplication = new Map()
+      for (const app of base.tables.applications) {
+        const prospect = byProspect.get(app.prospectId)
+        if (!prospect || (term && app.term !== term)) continue
+        const row = rows.get(prospect.territory)
+        row.applications++
+        if (app.stage === 'admitted') row.admitted++
+        byApplication.set(app.id, row)
       }
       for (const offer of base.tables.offers) {
-        const application = base.tables.applications.find((item) => item.id === offer.applicationId)
-        const prospect = application ? prospects.find((item) => item.id === application.prospectId) : null
-        if (prospect && offer.status === 'accepted') rows[prospect.territory].accepted += 1
+        const row = byApplication.get(offer.applicationId)
+        if (!row) continue
+        row.offers++
+        if (offer.status === 'accepted') row.accepted++
       }
-      return Object.values(rows)
+      return [...rows.values()].sort((a, b) => String(a.territory).localeCompare(String(b.territory))).map((row) => ({ ...row, applicationRate: row.prospects ? row.applications / row.prospects : null, yieldRate: row.offers ? row.accepted / row.offers : null }))
     },
-    funnelByTerritory: function () { return this.yieldByTerritory() },
-    territoryYield: function () { return this.yieldByTerritory() },
     /** Who a campaign may contact: its filter, minus duplicates, minus anyone who has not consented to the channel. */
     audience: (campaignId) => {
       const campaign = campaigns.find((item) => item.id === campaignId)
@@ -74,6 +75,7 @@ export const createRecruitingReadHandlers = (service = createRecruitingService()
   'highered.recruiting.cohort': {
     roles: RECRUITING_ROLES,
     run: ({ query = {} }) => {
+      if (query.yieldByTerritory) return { found: true, rows: service.yieldByTerritory({ term: query.term }) }
       if (query.campaignId) {
         const audience = service.audience(query.campaignId)
         if (!audience) return { found: false, message: 'No campaign with that id.' }

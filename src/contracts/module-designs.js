@@ -226,7 +226,7 @@ const recruiting = Object.freeze({
     emits: Object.freeze(['campaign.audience_built', 'campaign.sent', 'prospect.duplicate_flagged', 'prospect.duplicate_merged']),
     consumes: Object.freeze(['application.submitted']),
   }),
-  service: Object.freeze({ packageName: '@highered/recruiting', methods: Object.freeze(['prospects', 'duplicates', 'campaigns', 'audience', 'targetKinds', 'audienceForKind', 'pipelineForKind']) }),
+  service: Object.freeze({ packageName: '@highered/recruiting', methods: Object.freeze(['prospects', 'duplicates', 'campaigns', 'audience', 'targetKinds', 'audienceForKind', 'pipelineForKind', 'yieldByTerritory']) }),
   agent: Object.freeze({ id: 'recruiting-agent', runtime: 'defined' }),
   acceptance: Object.freeze([
     { persona: 'recruiter', task: 'Build the Western PA visit audience and see who is excluded and why', via: 'studio', narrative: 'B' },
@@ -299,7 +299,7 @@ const enrollment = Object.freeze({
     emits: Object.freeze(['offer.accepted', 'offer.declined', 'offer.deadline_changed', 'student.matriculated']),
     consumes: Object.freeze(['application.decision_confirmed', 'aid.package_released']),
   }),
-  service: Object.freeze({ packageName: '@highered/enrollment', methods: Object.freeze(['offers', 'funnel', 'scenarios']) }),
+  service: Object.freeze({ packageName: '@highered/enrollment', methods: Object.freeze(['offers', 'funnel', 'scenarios', 'multiTermScenarios', 'observedYield']) }),
   agent: Object.freeze({ id: 'enrollment-agent', runtime: 'defined' }),
   acceptance: Object.freeze([
     { persona: 'admitted-student', task: 'Accept an offer and see what is left before the first day', via: 'intent', narrative: 'B' },
@@ -307,7 +307,6 @@ const enrollment = Object.freeze({
     { persona: 'financial_aid_reviewer', task: 'Approve the aid part of a strategy', via: 'inbox', narrative: 'B' },
   ]),
   gaps: Object.freeze([
-    outOfScope('Observed yield is a snapshot; per-cohort drill-down is not designed.', 'Deferred: cohort-level drill-down is not in the beta scope.', 'product owner'),
   ]),
 })
 
@@ -1842,13 +1841,14 @@ export const gapRecordErrors = (card) => {
   const errors = []
   const label = card.moduleId
   const records = card.gapRecords
-  if (!Array.isArray(records) || records.length !== card.gaps?.length) return [`${label}: every gap needs a record`]
+  if (!Array.isArray(records)) return [`${label}: every gap needs a record`]
+  if (records.length !== card.gaps?.length) errors.push(`${label}: every gap needs a record`)
   records.forEach((gap, index) => {
     const where = `${label}: gap ${index + 1}`
     const hasStep = gap?.step !== undefined
     const hasOut = gap?.outOfScope !== undefined
     if (!String(gap?.text || '').trim()) errors.push(`${where} has no text`)
-    else if (card.gaps[index] !== gap.text) errors.push(`${where}: gaps and gapRecords disagree`)
+    else if (card.gaps?.[index] !== gap.text) errors.push(`${where}: gaps and gapRecords disagree`)
     if (hasStep === hasOut) errors.push(`${where} must name a roadmap step or be out of scope, not both or neither`)
     if (hasStep && !STEP_ID.test(String(gap.step))) errors.push(`${where}: "${gap.step}" is not a step id`)
     if (hasOut && (!String(gap.outOfScope?.reason || '').trim() || !String(gap.outOfScope?.owner || '').trim())) errors.push(`${where}: out of scope needs a reason and an owner`)
@@ -1909,7 +1909,7 @@ export const validateModuleDesigns = ({
     if (!card.persona?.primary) errors.push(`${label}: needs a primary persona`)
     if (!/\?$/.test(String(card.headline || ''))) errors.push(`${label}: headline must be the question the module answers`)
     if (!PRIVACY_TIERS.includes(card.privacy?.tier)) errors.push(`${label}: privacy tier is invalid`)
-    if (!card.gaps?.length) errors.push(`${label}: record what is still missing`)
+    if (!Array.isArray(card.gaps)) errors.push(`${label}: record remaining gaps, using an empty list when all are closed`)
     errors.push(...gapRecordErrors(card))
     if (card.assets?.widget && knownWidgets && !knownWidgets.includes(card.assets.widget)) errors.push(`${label}: unknown widget ${card.assets.widget}`)
     for (const studio of card.assets?.studios || []) if (knownStudios && !knownStudios.includes(studio)) errors.push(`${label}: unknown studio ${studio}`)

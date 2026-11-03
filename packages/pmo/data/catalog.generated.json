@@ -67,9 +67,7 @@
           "id": "admissions-agent",
           "runtime": "defined"
         },
-        "gaps": [
-          "Canvas and credential-evaluation hand-offs are not designed."
-        ]
+        "gaps": []
       },
       "pilot": {
         "package": "pilot-admissions",
@@ -616,10 +614,7 @@
           "id": "enrollment-agent",
           "runtime": "defined"
         },
-        "gaps": [
-          "Multi-term scenarios are not designed.",
-          "Scenario assumptions are estimates; observed yield by cohort is not yet fed back."
-        ]
+        "gaps": []
       },
       "pilot": {
         "package": "pilot-admissions",
@@ -2417,8 +2412,7 @@
           "runtime": "defined"
         },
         "gaps": [
-          "The MarketCircle contract exists but audience approval is not connected to it.",
-          "Yield by territory needs applications joined to prospects; the funnel does not show it yet."
+          "The MarketCircle contract exists but audience approval is not connected to it."
         ]
       },
       "pilot": {
