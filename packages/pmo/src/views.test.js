@@ -100,10 +100,11 @@ test('pending plan PR decisions, implementation delivery and proposed steps are 
   ] }
   const context = { ...ctx, index: indexPlan(plan, { pullRequests: state }) }
   const decisions = render('#/decisions', context)
-  assert.match(decisions, /Pending PR decisions/)
+  assert.match(decisions, /Awaiting review \/ merge/)
   assert.match(decisions, /#161/)
   assert.match(decisions, /&lt;Scope decision&gt;/)
-  assert.ok(!decisions.includes('#200'), 'delivery is on the step, not a duplicate plan decision')
+  assert.match(decisions, /#200/)
+  assert.equal((decisions.match(/#200:/g) || []).length, 1, 'delivery appears once in the queue')
   const step = render('#/steps/4.7.11', context)
   assert.match(step, /Implementation delivery/)
   assert.match(step, /blocked/)
@@ -111,6 +112,71 @@ test('pending plan PR decisions, implementation delivery and proposed steps are 
   const pending = render('#/steps/99.1.1', context)
   assert.match(pending, /not approved scope and cannot start/)
   assert.equal(context.index.steps.has('99.1.1'), false)
+})
+
+const queueContext = (prs, overrides = {}) => {
+  const now = Date.parse('2026-11-03T15:00:00Z')
+  const state = { schemaVersion: 1, repository: 'owner/repo', ok: true, checkedAt: new Date(now).toISOString(), pullRequests: prs, ...overrides }
+  return { ...ctx, index: indexPlan(plan, { pullRequests: state, now }) }
+}
+const waitingPr = (number, fields = {}) => ({ number, kind: 'delivery', state: 'OPEN', title: `Waiting ${number}`, stepId: '4.7.14', ...fields })
+
+test('overview and Decisions show the same mixed waiting queue, links, review states and count', () => {
+  const context = queueContext([
+    waitingPr(164, { title: '<Implementation>', reviewDecision: 'APPROVED' }),
+    waitingPr(165, { kind: 'plan', stepId: null, draft: true, title: 'Scope draft' }),
+    waitingPr(166, { kind: 'other', stepId: null, reviewDecision: 'CHANGES_REQUESTED' }),
+  ])
+  for (const route of ['#/overview', '#/decisions']) {
+    const out = render(route, context)
+    assert.match(out, /Awaiting review \/ merge <span class="chip chip-info">3<\/span>/)
+    assert.match(out, /href="https:\/\/github.com\/owner\/repo\/pull\/164"/)
+    assert.match(out, /&lt;Implementation&gt;/)
+    assert.match(out, /href="#\/steps\/4.7.14"/)
+    assert.match(out, /Implementation delivery/)
+    assert.match(out, /Plan decision/)
+    assert.match(out, /Other pull request/)
+    assert.match(out, /Approved; merge pending/)
+    assert.match(out, /Draft/)
+    assert.match(out, /Changes requested/)
+    assert.match(out, /data-pr-refresh/)
+    assert.equal((out.match(/#164:/g) || []).length, 1)
+  }
+  assert.ok(render('#/overview', context).indexOf('Awaiting review / merge') < render('#/overview', context).indexOf('By workstream'))
+  assert.equal(context.index.steps.get('4.7.14').step.status, ctx.index.steps.get('4.7.14').step.status)
+})
+
+test('verified merges leave the queue, unverified merges remain, and closed plan decisions remain separate', () => {
+  const context = queueContext([
+    waitingPr(170, { state: 'MERGED', mergeVerified: true }),
+    waitingPr(171, { state: 'MERGED', mergeVerified: false }),
+    waitingPr(172, { kind: 'plan', state: 'CLOSED', stepId: null, blocks: [{ id: '4.7.14', reason: 'Scope decision unresolved' }] }),
+  ])
+  const out = render('#/decisions', context)
+  assert.doesNotMatch(out, /#170:/)
+  assert.match(out, /#171:/)
+  assert.match(out, /main verification pending/)
+  assert.match(out, /Unresolved closed PR decisions/)
+  assert.match(out, /#172:/)
+  assert.match(out, /Closed without merge; decision required/)
+  const empty = render('#/overview', queueContext([waitingPr(170, { state: 'MERGED', mergeVerified: true })]))
+  assert.match(empty, /No PRs are awaiting review or merge/)
+})
+
+test('missing, failed and stale tracking never claim a verified empty waiting queue', () => {
+  const missing = render('#/overview')
+  assert.match(missing, /has not been synced/)
+  assert.match(missing, /Waiting PRs are unknown/)
+  for (const overrides of [{ ok: false }, { checkedAt: '2026-11-03T14:00:00Z' }]) {
+    const empty = render('#/decisions', queueContext([], overrides))
+    assert.match(empty, /0 last known/)
+    assert.match(empty, /stale or unavailable/)
+    assert.doesNotMatch(empty, /No PRs are awaiting review or merge/)
+    const known = render('#/overview', queueContext([waitingPr(164)], overrides))
+    assert.match(known, /1 last known/)
+    assert.match(known, /#164:/)
+    assert.match(known, /Sync unavailable or stale/)
+  }
 })
 
 test('repository state identifies the checkout and groups readable active, inactive and unknown claims', () => {

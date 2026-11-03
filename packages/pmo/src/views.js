@@ -1,5 +1,5 @@
+import { prResolved, prStatus, prStateFresh } from './pull-requests.js'
 import { groupedClaims, repositoryFresh } from './repository-state.js'
-import { prResolved, prStatus } from './pull-requests.js'
 /**
  * PMO views. Pure: each takes the loaded context and returns an html`` result.
  * Every value from a data file is interpolated through the auto-escaping
@@ -79,6 +79,7 @@ const overview = (ctx) => {
   const blockingQuestions = [...index.steps.values()].filter(({ step }) => isOpen(step) && (step.questions ?? []).some((q) => q.blocking))
   const agentsMissing = catalog.agents.filter((a) => !a.defined)
   return html`
+    ${awaitingMergeQueue(ctx)}
     <div class="grid cards">
       <article class="card"><h3>Steps complete</h3><p class="big">${o.complete}<span class="muted"> / ${o.total}</span></p>${progress(o)}<p class="muted">${countLine(o)}</p></article>
       <article class="card"><h3>Remaining effort</h3><p class="big">${o.remainingPoints}<span class="muted"> pts</span></p><p class="muted">XS=1, S=2, M=3, L=5, XL=8 across open steps.</p></article>
@@ -187,17 +188,33 @@ const roadmapView = (ctx, ui) => {
       })}</section>`)}`
 }
 
+const prType = (pr) => pr.kind === 'delivery' ? 'Implementation delivery' : pr.kind === 'plan' ? 'Plan decision' : 'Other pull request'
+const prCard = (ctx, pr) => html`<article><h4><a href="${pr.url}" target="_blank" rel="noreferrer">#${pr.number}: ${pr.title}</a></h4>
+  <p>${prStatus(pr, ctx.index.pullRequests, ctx.index.prNow)} · ${prType(pr)} ${pr.stepId ? html`for ${stepLink(pr.stepId)}` : ''}</p>
+  ${pr.blocks.map((block) => html`<p>${stepLink(block.id, block.title)}: ${block.reason}${block.proposed ? ' (proposed only; not approved scope)' : ''}${block.followUps.length ? `; follows ${block.followUps.join(', ')}` : ''}</p>`)}
+</article>`
+
+const awaitingMergeQueue = (ctx) => {
+  const state = ctx.index.pullRequests
+  const fresh = prStateFresh(state, ctx.index.prNow)
+  const records = (state?.pullRequests || []).filter((pr) => pr.state === 'OPEN' || (pr.state === 'MERGED' && !pr.mergeVerified)).sort((a, b) => b.number - a.number)
+  return html`<section class="panel" aria-label="Awaiting review / merge"><h2>Awaiting review / merge ${chip(fresh ? 'info' : 'warn', fresh ? records.length : `${records.length} last known`)}</h2>
+    <p>${fresh ? `Checked ${state.checkedAt}.` : state ? `PR tracking is stale or unavailable. Last checked ${state.checkedAt}; refresh to verify the queue.` : 'PR tracking has not been synced. Refresh to load PRs awaiting review or merge.'} ${ctx.prMessage || ''}</p>
+    <button type="button" data-pr-refresh>Refresh PR tracking</button>
+    ${records.map((pr) => prCard(ctx, pr))}
+    ${!records.length ? html`<p class="muted">${fresh ? 'No PRs are awaiting review or merge.' : 'Waiting PRs are unknown until tracking is refreshed.'}</p>` : ''}
+  </section>`
+}
+
 const prTracking = (ctx, stepId = null) => {
   const state = ctx.index.pullRequests
-  const records = (state?.pullRequests || []).filter((pr) => stepId ? pr.stepId === stepId || pr.blocks.some((b) => b.id === stepId) : pr.kind === 'plan' && (pr.blocks.length || pr.state === 'OPEN' || pr.discoveryError) && !prResolved(pr, state, ctx.index.prNow))
-  return html`<section class="panel"><h3>${stepId ? 'Pull request delivery and prerequisites' : 'Pending PR decisions'}</h3>
+  const records = (state?.pullRequests || []).filter((pr) => stepId ? pr.stepId === stepId || pr.blocks.some((b) => b.id === stepId) : pr.kind === 'plan' && pr.state !== 'OPEN' && pr.state !== 'MERGED' && !prResolved(pr, state, ctx.index.prNow))
+  if (!stepId && !records.length) return ''
+  return html`<section class="panel"><h3>${stepId ? 'Pull request delivery and prerequisites' : 'Unresolved closed PR decisions'}</h3>
     <p>${state ? `Checked ${state.checkedAt}.` : 'PR tracking has not been synced.'} ${ctx.prMessage || ''}</p>
     <button type="button" data-pr-refresh>Refresh PR tracking</button>
-    ${records.map((pr) => html`<article><h4><a href="${pr.url}" target="_blank" rel="noreferrer">#${pr.number}: ${pr.title}</a></h4>
-      <p>${prStatus(pr, state, ctx.index.prNow)} · ${pr.kind === 'delivery' ? 'Implementation delivery' : 'Plan decision'} ${pr.stepId ? html`for ${stepLink(pr.stepId)}` : ''}</p>
-      ${pr.blocks.map((block) => html`<p>${stepLink(block.id, block.title)}: ${block.reason}${block.proposed ? ' (proposed only; not approved scope)' : ''}${block.followUps.length ? `; follows ${block.followUps.join(', ')}` : ''}</p>`)}
-    </article>`)}
-    ${!records.length ? html`<p class="muted">${state?.ok ? 'No matching unresolved PR decisions.' : 'Required PRs remain unresolved until sync can verify them.'}</p>` : ''}
+    ${records.map((pr) => prCard(ctx, pr))}
+    ${!records.length ? html`<p class="muted">${state?.ok ? 'No matching PR delivery or prerequisites.' : 'Required PRs remain unresolved until sync can verify them.'}</p>` : ''}
   </section>`
 }
 
@@ -210,7 +227,7 @@ const decisionsView = (ctx, ui) => {
     status: f.status === 'all' ? undefined : [f.status],
     workstream: f.workstream === 'all' ? undefined : f.workstream,
   })
-  return html`${prTracking(ctx)}<p class="muted">Open steps ranked by decision score: value x 10 / effort points, discounted by risk (low x1, medium x0.8, high x0.6). Ties break on how much work the step unblocks.</p>
+  return html`${awaitingMergeQueue(ctx)}${prTracking(ctx)}<p class="muted">Open steps ranked by decision score: value x 10 / effort points, discounted by risk (low x1, medium x0.8, high x0.6). Ties break on how much work the step unblocks.</p>
     <div class="filters">
       ${select('decisions.status', f.status, [['all', 'all open'], ['incomplete', 'incomplete'], ['roadmap', 'roadmap'], ['in_progress', 'in progress']], 'Status')}
       ${select('decisions.workstream', f.workstream, [['all', 'all'], ...plan.workstreams.map((w) => [w.id, `${w.id}. ${w.title}`])], 'Workstream')}
