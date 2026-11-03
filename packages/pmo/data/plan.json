@@ -927,7 +927,7 @@
             },
             {
               "id": "3.6.4", "title": "Close restricted context and interview-history leaks found by canary tests", "summary": "Fix the two outbound leaks reproduced in step 3.6.2: restricted nested values under allowed context fields pass the shallow minimizer, and arbitrary aid-interview answer fields are serialized into model history. This repair must land before the 3.6.2 canary suite can pass.",
-              "status": "roadmap", "kind": "build", "modules": ["root-app"],
+              "status": "complete", "completedAt": "2026-11-02", "evidence": ["src/contracts/ai-context.js", "src/contracts/ai-context.test.js", "src/integrations/im-interview-script.js"], "notes": "Closes both outbound canary leaks from draft PR 156 using closed context/profile/envelope value shapes and local-only interview answer values. Permitted consented schedule edits remain usable. No live AIRouter service was contacted; arbitrary user-entered free text is not semantically inspected.", "kind": "build", "modules": ["root-app"],
               "scope": { "contracts": ["src/contracts/ai-context.js", "src/contracts/ai-context.test.js"] },
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "The affected paths can send restricted student fields to AIRouter despite guidance consent; fixes must preserve legitimate consented context while withholding restricted data." },
