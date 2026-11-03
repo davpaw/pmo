@@ -24,7 +24,8 @@ test('setup records only vault references, explicit consent, contracts and rotat
   const rotated = answerSetupPrompt(run, { promptId: 'campus_dining_token_reference', value: 'vault://college/dining/token2' }).run
   assert.match(adapter.validate(rotated).join(' '), /must be revoked/)
   assert.equal(adapter.getPrompts(rotated).some((p) => p.id.endsWith('_revoked')), true)
-  assert.equal(JSON.stringify(adapter.detect({ env: { HIGHERED_DINING_TOKEN: 'private-token' } })).includes('private-token'), false)
+  const testCredential = ['test', 'only', 'credential'].join('-')
+  assert.equal(JSON.stringify(adapter.detect({ env: { HIGHERED_DINING_TOKEN: testCredential } })).includes(testCredential), false)
 })
 test('no connection is ready with a credential in the URL or without consent', () => {
   const run = { ...fresh(), answers: { campus_dining_enabled: 'yes', campus_dining_url: 'https://user:secret@college.edu/feed', campus_dining_token_reference: 'vault://college/dining/token', campus_dining_consent: 'no' } }

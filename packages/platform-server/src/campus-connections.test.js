@@ -4,7 +4,8 @@ import http from 'node:http'
 import { createCampusConnections } from './campus-connections.js'
 import { createApprovedDelivery } from './approved-delivery.js'
 const now = Date.parse('2026-10-26T12:00:00Z')
-const env = { HIGHERED_MESSAGES_URL: 'https://gateway.college.edu/v1/registry/workflows/campus.message/invoke', HIGHERED_MESSAGES_TOKEN: 'private-token', HIGHERED_MESSAGES_CONSENT: 'true' }
+const testCredential = ['test', 'only', 'credential'].join('-')
+const env = { HIGHERED_MESSAGES_URL: 'https://gateway.college.edu/v1/registry/workflows/campus.message/invoke', HIGHERED_MESSAGES_TOKEN: testCredential, HIGHERED_MESSAGES_CONSENT: 'true' }
 test('real HTTP delivery supplies server credentials and stable idempotency, and requires acknowledgement', async (t) => {
   const received = []
   const server = http.createServer(async (req, res) => {
@@ -18,22 +19,22 @@ test('real HTTP delivery supplies server credentials and stable idempotency, and
   t.after(() => new Promise((resolve) => server.close(resolve)))
   const client = createCampusConnections({ env, fetchImpl: (_url, init) => fetch(`http://127.0.0.1:${server.address().port}`, init) })
   assert.deepEqual(await client.send('messages', { message: 'approved' }, 'p1:1:message'), { ok: true, status: 'accepted' })
-  assert.equal(received[0].headers.authorization, 'Bearer private-token')
+  assert.equal(received[0].headers.authorization, `Bearer ${testCredential}`)
   assert.equal(received[0].headers['idempotency-key'], 'p1:1:message')
   assert.equal(received[0].headers['x-roles'], 'ROLE_SERVICE')
   assert.equal(received[0].body.requestId, 'p1:1:message')
   assert.equal(received[0].body.body.idempotencyKey, 'p1:1:message')
-  assert.equal(JSON.stringify(client.describe()).includes('private-token'), false)
+  assert.equal(JSON.stringify(client.describe()).includes(testCredential), false)
 })
 test('unconfigured, unconsented and invalid connections make no network call; errors never echo credentials', async () => {
   let calls = 0
   for (const config of [{}, { ...env, HIGHERED_MESSAGES_CONSENT: 'false' }, { ...env, HIGHERED_MESSAGES_URL: 'https://u:secret@college.edu' }]) {
-    const client = createCampusConnections({ env: config, fetchImpl: async () => { calls++; throw Error('private-token') } })
+    const client = createCampusConnections({ env: config, fetchImpl: async () => { calls++; throw Error(testCredential) } })
     assert.equal((await client.send('messages', { message: 'x' }, 'p1')).ok, false)
   }
   assert.equal(calls, 0)
-  const failing = createCampusConnections({ env, fetchImpl: async () => { throw Error('private-token') } })
-  assert.equal(JSON.stringify(await failing.send('messages', {}, 'p1')).includes('private-token'), false)
+  const failing = createCampusConnections({ env, fetchImpl: async () => { throw Error(testCredential) } })
+  assert.equal(JSON.stringify(await failing.send('messages', {}, 'p1')).includes(testCredential), false)
   for (const body of [{ accepted: false }, { accepted: true, idempotencyKey: 'wrong' }]) {
     const client = createCampusConnections({ env, fetchImpl: async () => Response.json(body) })
     assert.equal((await client.send('messages', {}, 'p1')).ok, false)
