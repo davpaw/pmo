@@ -40,6 +40,7 @@ test('every role against every protected workspace: only the named roles read an
   const staff = ACTORS.filter((actor) => !actor.roles.includes('student') && !actor.roles.includes('proxy'))
   for (const workspaceId of Object.keys(PROTECTED_WORKSPACES)) {
     const h = harness() // a fresh server for each workspace keeps the request limits out of the way
+    h.api.consent.set('student-1', ['student-health:agent'])
     const unit = firstRead(workspaceId)
     assert.ok(unit, `${workspaceId} has a read unit`)
     const allowed = []

@@ -1,3 +1,4 @@
+import { HEALTH_CONSENT_SCOPE } from '../../../src/contracts/student-health.js'
 import { viewersOf } from './access-scope.js'
 import { hasRole } from './auth.js'
 
@@ -35,6 +36,8 @@ export const protectedWorkspacesOfEvent = (event, { proposalWorkspaces, workspac
   const found = new Set()
   const add = (workspaceId) => { if (typeof workspaceId === 'string' && viewersOf(workspaceId)) found.add(workspaceId) }
   const payload = event?.payload || {}
+  // Health consent identifies a protected relationship even before a record is opened.
+  if (['consent.granted', 'consent.withdrawn'].includes(event?.type) && Array.isArray(payload.scopes) && payload.scopes.includes(HEALTH_CONSENT_SCOPE)) add('student-health')
   for (const ref of event?.entityRefs || []) if (ref.type === 'proposal') proposalWorkspaces(ref.id).forEach(add)
   for (const id of [payload.workUnitId, ...(Array.isArray(payload.workUnitIds) ? payload.workUnitIds : [])]) add(workspaceOfUnit(id))
   for (const workspaceId of [payload.workspaceId, ...(Array.isArray(payload.workspaceIds) ? payload.workspaceIds : [])]) add(workspaceId)

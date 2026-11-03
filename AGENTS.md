@@ -14,16 +14,22 @@ The plan of record is `packages/pmo/data/plan.json`; the app that shows it is `n
 ## Rules that are enforced
 
 - One step per branch. Branch names: `step/<id>-<slug>`, `plan/<slug>` (plan and docs only), `release/<slug>` (versions and `integrity.lock.json` only).
-- A step may change only the packages it lists, plus `plan.json` for its own step. Importing another package needs a declared dependency; relative imports may not leave the package (except `src/contracts/**`).
-- Frozen without a step that names them: `packages/pilot-ui/**`, `tokens.css`, `integrity.lock.json`, `.env`, `package-lock.json`.
+- A step may change the packages it lists, explicit `scope.extra`, `scope.contracts` and `scope.docs`, plus completion fields for its own step in `plan.json`. Importing another package needs a declared dependency; relative imports may not leave the package (except `src/contracts/**`).
+- Conditional freezes: `packages/pilot-ui/**` requires module `pilot-ui`; `tokens.css` requires `shared-personalization`. `package-lock.json` requires explicit scope plus an accompanying package dependency edit. Absolute restrictions: `.env` and `**/dist/**` are prohibited; `integrity.lock.json` is release-only. Generated briefs show the restrictions effective for that step.
 - Never commit directly to `main`. Hooks (`npm run pmo:hooks`) check locally and can be bypassed; the `pmo-guard` workflow is the check of record.
-- New functionality that needs configuration, keys, tokens, URLs or locations is added to `packages/setup-orchestrator` in the same change or in a step it names. Setup records secret references, never values, and says how a credential is rotated (G-031).
+- New functionality that needs configuration, keys, tokens, URLs or locations is added to `packages/setup-orchestrator` in the same change or in a step it names. Setup records secret references, never values, and says how a credential is rotated (G-031). An accepted `scope.onboardingReason` must identify existing coverage when the onboarding modules are omitted.
 - Every agent updates the PMO when a task ends: step status, `evidence` and `completedAt` in `plan.json`, or the follow-up added as a plan change, then `npm run pmo -- check` (G-032).
 - Foundational rules are in `packages/pmo/data/guardrails.json` (G-001 onward), each with its source document and how it is enforced.
 
 ## Changing the plan
 
 Add, re-scope or reorder steps on a `plan/<slug>` branch. The `pmo plan` commands do this without hand-editing `plan.json`: they validate the result, change only the text they name, and run only on a plan branch (`--dry-run` checks anywhere). Only roadmap steps can be changed or removed; ids, status and completion fields are never set this way. Every open step needs modules, effort, risk, value, acceptance criteria and, where relevant, questions, dependencies and environment. Run `npm run pmo:validate` after editing. When package structure changes, run `npm run pmo:build` and commit `catalog.generated.json`.
+
+## Resume, review and evaluation
+
+Merge new or corrected plan scope before implementation. `pmo start` reads the refreshed canonical base, which defaults to `origin/main`. Dependent review-only PRs may use `--base origin/step/<id>-<slug>`; merge ancestors before retargeting to main, and use the same base for `pmo check`. Re-running start on the owner branch resumes it with existing work retained. Merged historical branches are not active claims. A step marked complete on a review branch is an implementation claim; it is delivered only after review and merge.
+
+For read-only evaluations, inspect first and record findings and corrective steps on a `plan/<slug>` branch before reporting completion (G-032). Source fixes use their own step branches. Plan branches may edit PMO data and docs, but cannot edit this guide or the agent charter source. The UI shows cached plan data and separately dated worktree facts; neither proves live service health. Re-run brief/start for machine eligibility. Branch protection must be verified in GitHub; step 6.1.5 tracks activation.
 
 ## Commands
 
@@ -70,7 +76,7 @@ Add, re-scope or reorder steps on a `plan/<slug>` branch. The `pmo plan` command
 
 ## CI and required checks
 
-Every pull request runs pmo-guard (`guard`), the Node 20.19 / 22.12 / 24 quality matrix (`quality`), and the Gitleaks scan (`secret-scan`). Pushes to main also run quality and secret scanning. CI uses the compressed public catalog fixture in packages/pmo/test-data rather than requiring another local project.
+Every pull request runs pmo-guard (`guard`), the Node 22.13 / 24 full quality matrix and separate Node 20.19 PMO minimum check (`quality`), and the Gitleaks scan (`secret-scan`). Pushes to main also run quality and secret scanning. CI uses the compressed public catalog fixture in packages/pmo/test-data rather than requiring another local project.
 
 Main protection must require `guard`, `quality` and `secret-scan`, one approving review, stale-review dismissal, code-owner review and no force pushes/deletion. GitHub currently rejects protection for this private repository with HTTP 403 (account capability); step 6.1.5 remains incomplete until the setting is enabled and verified. Workflow success alone does not prevent direct pushes.
 

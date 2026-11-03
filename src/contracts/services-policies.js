@@ -1,3 +1,5 @@
+import { HEALTH_CONSENT_SCOPE, HEALTH_READ_CONSENT, HEALTH_WORK_UNITS } from './student-health.js'
+export { HEALTH_READ_CONSENT }
 import { createPolicy, validatePolicy } from './policy.js'
 
 /**
@@ -8,6 +10,15 @@ import { createPolicy, validatePolicy } from './policy.js'
 const policy = (overrides) => createPolicy({ effectiveFrom: '2026-01-01', authority: 'unit', ...overrides })
 
 export const SERVICES_POLICIES = Object.freeze([
+  policy({
+    id: 'student-health.record-consent',
+    title: 'Health requests need the student’s consent',
+    kind: 'consent', effect: 'require_consent', consentScope: HEALTH_CONSENT_SCOPE,
+    appliesTo: { workUnitIds: HEALTH_WORK_UNITS.slice(2) },
+    objective: 'Health status is used only with the subject’s consent.',
+    explanation: 'The student must consent before a health request is prepared.',
+    dependsOn: [{ type: 'module', id: 'student-health' }],
+  }),
   policy({
     id: 'support.referral-consent',
     title: 'Sharing a case with another office needs the student’s consent',

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { buildBrief, guardrailsFor, preflightChecks, renderBriefMarkdown, semverAtLeast } from './briefing.js'
+import { onboardingFor, buildBrief, guardrailsFor, preflightChecks, renderBriefMarkdown, semverAtLeast } from './briefing.js'
 import { classifyBranch } from './isolation.js'
 import { indexPlan } from './plan.js'
 
@@ -149,4 +149,27 @@ test('a brief lists the recorded gaps of the modules the step touches, with the 
   assert.match(text, /Left alone\. -> out of scope \(product owner: Not wanted\.\)/)
   assert.doesNotMatch(text, /Not shown/)
   assert.doesNotMatch(renderBriefMarkdown(brief('9.1.2')), /Open gaps/)
+})
+
+test('static briefs never assert machine eligibility and accepted onboarding coverage is honored', () => {
+  const b = brief('9.1.3')
+  if (b.prerequisites.every((p) => p.done)) assert.equal(b.canStart.ok, null)
+  const { missing, reason } = onboardingFor({ onboarding: 'config', modules: ['alpha'], scope: { onboardingReason: 'Existing setup adapter owns these settings.' } })
+  assert.deepEqual(missing, [])
+  assert.match(reason, /Existing setup/)
+})
+
+test('fresh machine facts cannot bypass unmerged canonical prerequisites', () => {
+  const facts = { git: { clean: true, claims: [], behind: 0, canonical: { ok: false, detail: 'Canonical prerequisites are incomplete: 6.1.20' } }, env: { node: '24.0.0', nodeModules: true, missingKeys: [], portsInUse: [] } }
+  const b = brief('9.1.2', facts)
+  assert.equal(b.canStart.ok, false)
+  assert.equal(b.canStart.state, 'blocked')
+  assert.match(b.canStart.reasons.join(' '), /Canonical prerequisites/)
+})
+
+
+test('required credentials fail preflight when their references are missing', () => {
+  const checks = preflightChecks({ step: { status: 'roadmap', env: { required: ['TEST_CREDENTIAL'] } }, ready: { blockers: [], unknown: [] }, project, facts: { env: { node: '24.0.0', nodeModules: true, missingKeys: ['TEST_CREDENTIAL'], portsInUse: [] } } })
+  assert.equal(checks.find((check) => check.id === 'required-keys').ok, false)
+  assert.equal(checks.find((check) => check.id === 'required-keys').severity, 'block')
 })

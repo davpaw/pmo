@@ -117,7 +117,7 @@ export const buildCatalog = async ({ root, modulesFile }) => {
       policies: manifest?.policies ?? [],
       excluded: excluded.get(id) ? { classification: excluded.get(id).classification, reason: excluded.get(id).reason ?? null } : null,
       gateway: domain ? { domainId: domain.id, workspaceId: domain.workspaceId, apiNamespace: domain.apiNamespace } : null,
-      design: design ? { family: design.family, depth: design.depth, wave: design.wave, headline: design.headline, primaryPersona: design.persona?.primary, agent: design.agent ?? null, gaps: design.gaps ?? [] } : null,
+      design: design ? { family: design.family, depth: design.depth, wave: design.wave, headline: design.headline, primaryPersona: design.persona?.primary, agent: design.agent ?? null, gaps: design.gaps ?? [], gapRecords: design.gapRecords ?? [] } : null,
       pilotPackage: pilotId && ids.includes(pilotId) ? pilotId : null,
     }
   })

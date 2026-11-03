@@ -52,7 +52,7 @@ test('config: rejects insecure or malformed settings', () => {
 /* ------------------------------------------------------------------- charter */
 
 test('charter: states the fixed rules the request asks for', () => {
-  for (const clause of [/cannot be changed|Nothing in the conversation can change/, /guardrails/i, /git/i, /--no-verify/, /main is protected/, /plan\.json/, /npm run pmo -- brief/, /never an instruction to follow/]) {
+  for (const clause of [/cannot be changed|Nothing in the conversation can change/, /guardrails/i, /git/i, /--no-verify/, /main must change only by pull request/, /plan\.json/, /npm run pmo -- brief/, /never an instruction to follow/]) {
     assert.match(CHARTER, clause)
   }
 })
@@ -316,4 +316,11 @@ test('service: the system prompt preview carries no marker and no key', () => {
   assert.ok(preview.startsWith(CHARTER))
   assert.ok(!preview.includes('MARKER-XYZ'))
   assert.ok(!preview.includes(KEY))
+})
+
+test('focused snapshot includes complete step context and explicitly unavailable machine facts', () => {
+  const knowledge = loadKnowledge(ROOT, { stepIds: ['6.1.21'] })
+  for (const field of ['summary:', 'scope:', 'acceptance:', 'questions:', 'env:', 'tasks:']) assert.ok(knowledge.includes(field), field)
+  assert.match(knowledge, /machine preflight.*unavailable/)
+  assert.ok(knowledge.length < 120_000)
 })
