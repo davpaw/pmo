@@ -11,6 +11,7 @@
  * isolationExempt in project.json.
  */
 
+import { phaseOf } from '../phase.js'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -109,6 +110,7 @@ export const buildCatalog = async ({ root, modulesFile }) => {
       version: pkg.version,
       maturity: override.maturity ?? 'prototype',
       tags: [...(override.tags ?? [])].sort(),
+      phase: phaseOf(override),
       path: `packages/${id}`,
       hasTests: Boolean(pkg.scripts?.test),
       dev: hasDev ? { command: rootAlias ? `npm run ${rootAlias}` : `npm --workspace ${pkg.name} run dev`, port: vite?.port ?? null, previewPort: vite?.previewPort ?? null, base: vite?.base ?? '/' } : null,
@@ -126,7 +128,7 @@ export const buildCatalog = async ({ root, modulesFile }) => {
   for (const [id, virtual] of Object.entries(overrides.virtualModules ?? {})) {
     modules.push({
       id, name: virtual.name, title: virtual.title, summary: virtual.summary, kind: virtual.kind, scope: null,
-      version: readJson(join(root, 'package.json')).version, maturity: virtual.maturity, tags: [...virtual.tags].sort(),
+      version: readJson(join(root, 'package.json')).version, maturity: virtual.maturity, phase: phaseOf(virtual), tags: [...virtual.tags].sort(),
       path: virtual.path, owns: virtual.owns, hasTests: virtual.hasTests, testCommand: virtual.testCommand,
       dev: virtual.dev, dependsOn: [], dependents: [], policies: [], excluded: null, gateway: null, design: null, pilotPackage: null,
     })
@@ -160,6 +162,7 @@ export const buildCatalog = async ({ root, modulesFile }) => {
     return {
       id: unit.id,
       module: domain ? stripScope(domain.packageName) : unit.moduleId,
+      phase: modules.find((m) => m.id === (domain ? stripScope(domain.packageName) : unit.moduleId))?.phase ?? 'unclassified',
       label: unit.label,
       effect: unit.effect,
       registryStatus: unit.api.status,

@@ -164,6 +164,7 @@ export const buildBrief = ({ index, id, catalog, project, guardrails, facts, mod
     epic: entry.epic,
     canStart: { ok: blockingChecks.length ? false : validMachineFacts(facts) ? true : null, state: blockingChecks.length ? 'blocked' : !validMachineFacts(facts) ? 'unknown' : facts.git?.resuming ? 'resume' : 'eligible', reasons: blockingChecks.map((c) => c.detail) },
     metrics: {
+      phase: entry.phase,
       effort: step.effort ?? null,
       points: effortPoints(step),
       risk: step.risk ?? null,
@@ -258,6 +259,7 @@ export const renderBriefMarkdown = (brief) => {
 
   if (brief.metrics.effort) {
     add('## Decision data',
+      `- Phase: ${brief.metrics.phase}; beta work ranks before post-beta work, then by decision score.`,
       `- Effort: ${brief.metrics.effort.size} (${brief.metrics.points} pts)${brief.metrics.effort.notes ? ` - ${brief.metrics.effort.notes}` : ''}`,
       `- Risk: ${brief.metrics.risk.level} - ${brief.metrics.risk.notes}`,
       `- Value: ${brief.metrics.value.score}/5 - ${brief.metrics.value.why}`,

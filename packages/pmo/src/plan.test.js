@@ -57,3 +57,15 @@ test('branch names are step/<id>-<slug> and stay short', () => {
   assert.equal(slugify('Fix: the Thing (v2)!'), 'fix-the-thing-v2')
   assert.match(branchNameFor('2.3.1', { title: 'A '.repeat(60) }), /^step\/2\.3\.1-[a-z0-9-]{1,40}$/)
 })
+
+test('phase tags inherit through plan ancestry and beta always precedes post-beta, including active work', () => {
+  const fixture = { workstreams: [{ id: '1', tags: ['beta'], epics: [{ id: '1.1', steps: [
+    open('1.1.1', { tags: ['post-beta'], effort: { size: 'XS' }, value: { score: 5 }, status: 'in_progress' }),
+    open('1.1.2', { effort: { size: 'XL' }, value: { score: 1 } }),
+  ] }] }] }
+  const index = indexPlan(fixture)
+  assert.equal(index.steps.get('1.1.2').phase, 'beta')
+  assert.equal(index.steps.get('1.1.1').phase, 'post-beta')
+  assert.deepEqual(rankOpenSteps(index).map((row) => row.id), ['1.1.2', '1.1.1'])
+  assert.deepEqual(nextSteps(index).map((row) => row.id), ['1.1.2', '1.1.1'])
+})

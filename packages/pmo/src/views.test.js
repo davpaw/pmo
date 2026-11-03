@@ -93,6 +93,20 @@ test('UI briefs retain module gaps and show effective frozen paths', () => {
   assert.match(render('#/steps/%ZZ'), /invalid URL encoding/)
 })
 
+test('beta filters show only the selected scope and the readiness page keeps the nine criteria visible', () => {
+  const ui = DEFAULT_UI()
+  ui.capabilities.phase = 'beta'
+  const capabilities = render('#/capabilities', ctx, ui)
+  for (const module of ctx.catalog.modules.filter((module) => module.phase !== 'beta')) assert.ok(!capabilities.includes(`href="#/modules/${module.id}"`), module.id)
+  ui.modules.phase = 'beta'
+  const modules = render('#/modules', ctx, ui)
+  assert.ok(!modules.includes('href="#/modules/parking"'))
+  const beta = render('#/beta')
+  for (let n = 1; n <= 9; n++) assert.ok(beta.includes(`B${n}:`), `B${n}`)
+  assert.match(beta, /go\/no-go/)
+  assert.match(beta, /open/)
+})
+
 test('pending plan PR decisions, implementation delivery and proposed steps are visible without applying proposed scope', () => {
   const state = { schemaVersion: 1, repository: 'owner/repo', ok: true, checkedAt: new Date().toISOString(), pullRequests: [
     { number: 161, kind: 'plan', title: '<Scope decision>', state: 'OPEN', blocks: [{ id: '4.7.11', title: 'Report scope', reason: 'Awaiting scope merge' }, { id: '99.1.1', title: 'Follow-up', proposed: true, followUps: ['4.7.11'] }] },
@@ -112,6 +126,33 @@ test('pending plan PR decisions, implementation delivery and proposed steps are 
   const pending = render('#/steps/99.1.1', context)
   assert.match(pending, /not approved scope and cannot start/)
   assert.equal(context.index.steps.has('99.1.1'), false)
+})
+
+test('repository state identifies the checkout and groups readable active, inactive and unknown claims', () => {
+  const live = { generatedAt: '2026-11-03T15:00:00Z', branch: 'plan/<local>', head: 'abc1234', clean: false, totalCommits: 12, mainRef: 'origin/main', mainHead: 'b'.repeat(40), branches: [
+    { name: 'step/3.3.1-one', kind: 'step', stepId: '3.3.1', active: true },
+    { name: 'step/3.3.1-two', kind: 'step', stepId: '3.3.1', active: true },
+    { name: 'step/4.7.2-old', kind: 'step', stepId: '4.7.2', active: false },
+    { name: 'step/4.7.14-<unknown>', kind: 'step', stepId: '4.7.14' },
+  ] }
+  const c = { ...ctx, repositoryState: live, repositoryOnline: true, index: indexPlan(plan, { now: Date.parse(live.generatedAt) }) }
+  const out = render('#/git', c)
+  assert.match(out, /Checked locally/)
+  assert.match(out, /Server checkout/)
+  assert.match(out, /plan\/&lt;local&gt;/)
+  assert.match(out, /Uncommitted local changes/)
+  assert.match(out, /Claimed steps \(1\)/)
+  assert.match(out, /Order cross-tab events/)
+  assert.match(out, /claim-branches/)
+  const active = out.slice(out.indexOf('Claimed steps'), out.indexOf('<details>'))
+  assert.match(active, /step\/3.3.1-one/)
+  assert.match(active, /step\/3.3.1-two/)
+  assert.doesNotMatch(active, /step\/4.7.2-old|unknown/)
+  assert.match(out, /Inactive step branches \(1 step\)/)
+  assert.match(out, /Activity unknown \(1 step\)/)
+  assert.match(out, /&lt;unknown&gt;/)
+  assert.match(out, /data-repository-refresh/)
+  assert.match(render('#/git', { ...c, repositoryOnline: false }), /freshness unverified/)
 })
 
 const queueContext = (prs, overrides = {}) => {
@@ -177,31 +218,4 @@ test('missing, failed and stale tracking never claim a verified empty waiting qu
     assert.match(known, /#164:/)
     assert.match(known, /Sync unavailable or stale/)
   }
-})
-
-test('repository state identifies the checkout and groups readable active, inactive and unknown claims', () => {
-  const live = { generatedAt: '2026-11-03T15:00:00Z', branch: 'plan/<local>', head: 'abc1234', clean: false, totalCommits: 12, mainRef: 'origin/main', mainHead: 'b'.repeat(40), branches: [
-    { name: 'step/3.3.1-one', kind: 'step', stepId: '3.3.1', active: true },
-    { name: 'step/3.3.1-two', kind: 'step', stepId: '3.3.1', active: true },
-    { name: 'step/4.7.2-old', kind: 'step', stepId: '4.7.2', active: false },
-    { name: 'step/4.7.14-<unknown>', kind: 'step', stepId: '4.7.14' },
-  ] }
-  const c = { ...ctx, repositoryState: live, repositoryOnline: true, index: indexPlan(plan, { now: Date.parse(live.generatedAt) }) }
-  const out = render('#/git', c)
-  assert.match(out, /Checked locally/)
-  assert.match(out, /Server checkout/)
-  assert.match(out, /plan\/&lt;local&gt;/)
-  assert.match(out, /Uncommitted local changes/)
-  assert.match(out, /Claimed steps \(1\)/)
-  assert.match(out, /Order cross-tab events/)
-  assert.match(out, /claim-branches/)
-  const active = out.slice(out.indexOf('Claimed steps'), out.indexOf('<details>'))
-  assert.match(active, /step\/3.3.1-one/)
-  assert.match(active, /step\/3.3.1-two/)
-  assert.doesNotMatch(active, /step\/4.7.2-old|unknown/)
-  assert.match(out, /Inactive step branches \(1 step\)/)
-  assert.match(out, /Activity unknown \(1 step\)/)
-  assert.match(out, /&lt;unknown&gt;/)
-  assert.match(out, /data-repository-refresh/)
-  assert.match(render('#/git', { ...c, repositoryOnline: false }), /freshness unverified/)
 })

@@ -44,3 +44,10 @@ test('the module launcher is tooling with tests and no dev server or build outpu
   assert.equal(launcher.hasTests, true)
   assert.equal(launcher.dev, null)
 })
+
+test('capabilities inherit the release phase of their owning module', () => {
+  const catalog = JSON.parse(readFileSync(new URL('../../data/catalog.generated.json', import.meta.url), 'utf8'))
+  for (const capability of catalog.capabilities) assert.equal(capability.phase, catalog.modules.find((module) => module.id === capability.module).phase, capability.id)
+  assert.ok(catalog.modules.some((module) => module.phase === 'beta'))
+  assert.ok(catalog.modules.some((module) => module.phase === 'post-beta'))
+})

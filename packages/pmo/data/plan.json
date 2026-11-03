@@ -2237,14 +2237,17 @@
             },
             {
               "id": "7.1.2", "title": "PMO shows beta scope and beta readiness", "summary": "Show the beta and post-beta tags on modules, capabilities and steps, and a Beta page that reports progress against the nine exit criteria by epic. Capabilities inherit their module's tag.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.1.1"],
+              "status": "complete", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.1.1"],
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Read-only views over data that already exists." },
               "value": { "score": 3, "why": "One place to see how close the beta is and what is frozen." },
               "tags": ["beta"],
               "tasks": ["Add a phase to each capability from its module's tag in the catalog build", "Rank beta steps before post-beta steps in the decision ranking (pmo next, the decisions view and the brief's ordering), then by score", "Add the Beta view and filters", "Tests beside the code"],
               "acceptance": ["The module and capability lists can be filtered by beta scope", "A Beta page shows complete and open steps for each exit criterion", "pmo next ranks every beta step above every post-beta step, whatever their decision scores", "Tests cover the tag inheritance, the ranking rule and the readiness totals"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-10-27",
+              "evidence": ["packages/pmo/data/beta.json", "packages/pmo/src/beta.js", "packages/pmo/src/beta.test.js", "packages/pmo/src/phase.js", "packages/pmo/src/plan.test.js", "packages/pmo/src/views.test.js", "packages/pmo/src/node/catalog.test.js"],
+              "notes": "Adds inherited module/capability release phases, strict beta-first decision ranking (including active post-beta work), scope filters and a nine-criterion Beta readiness/evidence index sourced from epic 7.1. Coverage counts remain author plan claims and do not replace evidence review or the 7.7.3 go/no-go. Tests cover tag inheritance, ranking, filters, missing coverage and totals; the full repository suite and PMO production build pass."
             }
           ]
         },
