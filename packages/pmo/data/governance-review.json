@@ -3,7 +3,7 @@
   "reviewedAt": "2026-11-03",
   "repository": "davpaw/HigherEd",
   "pmoSource": "packages/pmo",
-  "assessment": "PMO is currently a package inside the HigherEd repository, with HigherEd-specific plan, catalog, shell integrations and Git-root assumptions. Treat it as an independently governed product; decide the extraction boundary before creating or moving a repository.",
+  "assessment": "PMO is embedded in this checkout under packages/pmo and originated in the existing davpaw/pmo repository. Its missing upstream tracking allowed generic improvements to diverge. Restore the contribution loop; do not create another PMO repository.",
   "verifiedStrengths": [
     {
       "area": "Plan and scope",
@@ -63,7 +63,7 @@
       "title": "Candidate code and policy evaluate their own changes",
       "finding": "The workflow checks out the PR merge and runs its PMO CLI. evaluate reads project, catalog ownership and step data from that checkout. A PMO-scoped change can edit its checker or project.json while the same candidate evaluator judges its scope. This is an architectural trust-boundary finding; no production bypass was performed.",
       "recommendation": "Run a pinned trusted evaluator with base-approved policy; separately run candidate tests. Require explicit reviewed policy-version transitions.",
-      "followUp": "6.1.29",
+      "followUp": "davpaw/pmo:1.1.3",
       "evidence": [
         ".github/workflows/pmo-guard.yml",
         "packages/pmo/src/cli.js",
@@ -76,7 +76,7 @@
       "title": "Implementation declarations and delivered work can be confused",
       "finding": "Steps are marked complete before opening their implementation PR. A checkout can therefore report completion before main contains it. Canonical indexing and the PR queue reduce this risk, but status remains split between plan, PR cache and worktree snapshots.",
       "recommendation": "Keep plan intent separate from derived implementation/review/verified-merge/release states and attach commit/check provenance to evidence.",
-      "followUp": "6.1.30",
+      "followUp": "davpaw/pmo:1.1.4",
       "evidence": [
         "AGENTS.md",
         "packages/pmo/src/main.js",
@@ -90,7 +90,7 @@
       "title": "Several refresh paths compete for repository facts",
       "finding": "The browser refreshes a saved live file, a preflight snapshot endpoint, PR tracking and local repository metadata. Different timestamps, indexes and failure handling create race and drift risks and duplicate Git/GitHub reads.",
       "recommendation": "One versioned snapshot contract should identify repository, checkout/head, canonical base, generated time and availability independently; use one client refresh controller and deterministic race/failure tests.",
-      "followUp": "6.1.30",
+      "followUp": "davpaw/pmo:1.1.4",
       "evidence": [
         "packages/pmo/src/main.js",
         "packages/pmo/src/node/snapshot-http.js",
@@ -101,10 +101,10 @@
     {
       "id": "PMO-R5",
       "priority": "medium",
-      "title": "PMO product ownership is coupled to its managed project",
-      "finding": "Source, plan, generated catalog, feedback integration, shared UI and Vite Git-root assumptions live together in HigherEd. Moving the folder alone would make PMO inspect its own repository rather than the target project.",
-      "recommendation": "Create a separately owned PMO product repository only after defining managed-project adapters, pinned releases, least-privilege target access, configuration/setup, public fixtures and rollback. Keep project plans in their project repositories.",
-      "followUp": "6.1.31",
+      "title": "The existing upstream contribution loop is missing",
+      "finding": "davpaw/pmo is already the standalone PMO source. This host copy has no tracked upstream revision or enforced contribution handoff, allowing generic source to diverge alongside project-specific adapters.",
+      "recommendation": "Restore source provenance, classify host-only adapters and require reviewed upstream contributions for reusable changes. Maintain the existing PMO repository rather than create another.",
+      "followUp": "6.1.33",
       "evidence": [
         "packages/pmo/package.json",
         "packages/pmo/vite.config.js",
@@ -118,7 +118,7 @@
       "title": "Plan-only changes pay the full application CI cost",
       "finding": "Every plan-only PR runs the full repository test/build matrix. Cleanup demonstrated repeated multi-minute cycles and generated-catalog conflicts while merging independent metadata changes.",
       "recommendation": "Use a trusted narrow plan/docs allowlist for a fast semantic/schema/PMO-render validation path. Always retain the stable quality aggregate, guard and secret scan; unknown or behavioral changes use the full matrix.",
-      "followUp": "6.1.32",
+      "followUp": "davpaw/pmo:1.1.5",
       "evidence": [
         ".github/workflows/ci.yml",
         "packages/pmo/src/node/catalog.test.js"
@@ -132,7 +132,7 @@
       "recommendation": "Recover 4.7.6 into a new properly scoped implementation PR targeting main. Extend the unified delivery model to show source integration through a later reviewed main PR separately from a directly verified merge; never infer delivery from GitHub MERGED alone.",
       "followUp": [
         "4.7.6",
-        "6.1.30"
+        "davpaw/pmo:1.1.4"
       ],
       "cases": [
         {
@@ -164,28 +164,23 @@
   ],
   "recommendedOrder": [
     "6.1.5",
-    "6.1.29",
-    "6.1.30",
-    "6.1.31",
-    "6.1.32"
+    "davpaw/pmo:1.1.3",
+    "davpaw/pmo:1.1.4",
+    "6.1.33",
+    "davpaw/pmo:1.1.5"
   ],
   "separateRepositoryDecision": {
-    "recommendation": "Yes: govern PMO as its own product and release it from a dedicated source repository after the boundary decision.",
+    "sourceRepository": "https://github.com/davpaw/pmo",
+    "recommendation": "Use and improve the existing PMO product repository. Track immutable upstream provenance in HigherEd and enforce contributions for reusable changes.",
     "retainInHigherEd": [
       "project plan and approved step scope",
-      "project guardrail policy and module ownership configuration",
-      "target adapter version pin and integration tests"
+      "HigherEd policies, ownership and business adapters",
+      "project caches, configuration and historical recovery data"
     ],
-    "moveToPmoProduct": [
-      "generic CLI, schema and trusted evaluator",
-      "generic UI and read-only status service",
-      "adapter contracts, fixture-based tests and release automation"
-    ],
-    "migrationGates": [
-      "trusted evaluator and protected product main",
-      "versioned adapter and snapshot contracts",
-      "HigherEd migration rehearsal, history preservation and rollback",
-      "setup for target paths and GitHub permissions using secret references only"
+    "ownedByPmo": [
+      "generic CLI, schema, UI and evaluator",
+      "generic repository/PR state and finish workflow",
+      "contribution/provenance contract, tests and releases"
     ]
   },
   "cleanupReview": "All initial refs and the stash are preserved in the recovery bundle; exact legacy modified/untracked files are archived with SHA-256 verification under recovery/2026-11-03. Superseded/reversed PRs are closed only after their intended work is integrated. Final consolidation status is recorded by step 6.1.28.",
@@ -200,5 +195,11 @@
       111
     ],
     "privateConfigBackup": ".local-recovery/2026-11-03 (ignored, private permissions)"
+  },
+  "upstreamCorrection": {
+    "repository": "davpaw/pmo",
+    "url": "https://github.com/davpaw/pmo",
+    "decision": "PMO already exists as a standalone upstream repository. HigherEd consumes it. Generic product changes and requirements return upstream; HigherEd owns its project plan, adapters and integration. The earlier recommendation to create a new PMO source repository is withdrawn.",
+    "hostIntegrationStep": "6.1.33"
   }
 }
