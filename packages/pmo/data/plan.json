@@ -1929,14 +1929,44 @@
               "notes": "Read-only localhost refresh checks the serving checkout on load, every minute and on demand. Active claims are grouped by step, historical and unknown entries are separate, and unavailable/static snapshots never claim current freshness. Canonical status comes from locally cached configured main; no network fetch or new credentials/settings."
             },
             {
-              "id": "6.1.24", "title": "Review preserved legacy agent worktree", "summary": "Review the preserved legacy agent worktree and retain an exact recovery archive of its modified and untracked files before removing the obsolete checkout.",
-              "status": "roadmap", "kind": "decision", "modules": ["pmo"],
-              "effort": { "size": "S" },
-              "risk": { "level": "low", "notes": "Preserve exact bytes and checksums; historical UI code must not overwrite newer refactored implementations." },
-              "value": { "score": 3, "why": "Makes all unfinished historical edits recoverable on main and removes dirty worktrees safely." },
-              "tasks": ["Inventory and review all modified and untracked legacy files", "Preserve the exact legacy changes and an inventory in the PMO data directory; scan contents for credentials before archiving", "Record the retention decision and archive evidence before removing the obsolete checkout"],
-              "acceptance": ["Every modified and untracked file is inventoried and recoverable from a verified archive on main", "The decision distinguishes historical recovery data from active application code", "The legacy worktree is removed only after preservation is verified"],
-              "onboarding": "none"
+              "id": "6.1.24",
+              "title": "Review preserved legacy agent worktree",
+              "summary": "Review the preserved legacy agent worktree and retain an exact recovery archive of its modified and untracked files before removing the obsolete checkout.",
+              "status": "complete",
+              "kind": "decision",
+              "modules": [
+                "pmo"
+              ],
+              "effort": {
+                "size": "S"
+              },
+              "risk": {
+                "level": "low",
+                "notes": "Preserve exact bytes and checksums; historical UI code must not overwrite newer refactored implementations."
+              },
+              "value": {
+                "score": 3,
+                "why": "Makes all unfinished historical edits recoverable on main and removes dirty worktrees safely."
+              },
+              "tasks": [
+                "Inventory and review all modified and untracked legacy files",
+                "Preserve the exact legacy changes and an inventory in the PMO data directory; scan contents for credentials before archiving",
+                "Record the retention decision and archive evidence before removing the obsolete checkout"
+              ],
+              "acceptance": [
+                "Every modified and untracked file is inventoried and recoverable from a verified archive on main",
+                "The decision distinguishes historical recovery data from active application code",
+                "The legacy worktree is removed only after preservation is verified"
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-11-03",
+              "evidence": [
+                "packages/pmo/data/recovery/2026-11-03/inventory.json",
+                "packages/pmo/data/recovery/2026-11-03/legacy-worktree.tar.gz",
+                "packages/pmo/data/recovery/2026-11-03/local-refs.bundle",
+                "packages/pmo/data/recovery/2026-11-03/legacy-uncommitted.patch"
+              ],
+              "notes": "Reviewed and preserved all 21 modified/untracked legacy files, including old catalogs and pre-extraction UI, with SHA-256 checksums and exact recovery data. Preserved initial branch refs and stash in a verified Git bundle. Historical experiments are recovery material; active implementations continue through reviewed PRs. Legacy files scanned clean; five historical generic-key findings reviewed as storage names and synthetic test fixtures. Worktree removal follows verified preservation under 6.1.28."
             },
             {
               "id": "6.1.28", "title": "Consolidate reviewed repository work onto main and clean worktrees", "summary": "Audit and merge all pending repository work, resolve stacked and conflicting PRs, correct the reversed synchronization PR, preserve local-only edits and leave the primary checkout clean on main.",
