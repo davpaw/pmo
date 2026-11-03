@@ -24,3 +24,7 @@ packages/pmo/public/data/live.json
 *.njsproj
 *.sln
 *.sw?
+
+.vercel
+
+.local-recovery/
