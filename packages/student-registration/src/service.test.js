@@ -47,19 +47,19 @@ test('seat pressure and override queue are counts and reasons without names', ()
 })
 
 test('registration evaluates catalog prerequisites and records evidence for an advisor override', () => {
-  const targetCourse = PITT_CATALOG.courses.find((course) => PITT_CATALOG.prerequisiteOf(course.id))
-  const targetSection = sections.find((item) => item.courseId === targetCourse?.id)
-  if (!targetSection) return
+  const targetSection = sections.find((item) => PITT_CATALOG.prerequisiteOf(item.courseId))
+  assert.ok(targetSection)
+  const prerequisite = PITT_CATALOG.prerequisiteOf(targetSection.courseId)
   const student = dataset.tables.students.find((item) => !holds.some((hold) => hold.studentId === item.id && hold.blocksRegistration)
-    && !enrollments.some((enrollment) => enrollment.studentId === item.id && enrollment.courseId === targetSection.courseId))
+    && !enrollments.some((enrollment) => enrollment.studentId === item.id && enrollment.courseId === targetSection.courseId)
+    && !dataset.tables.transcripts.some((row) => row.studentId === item.id && row.courseId === prerequisite && !['F', 'W', 'I'].includes(row.grade)))
   const verdict = service.canRegister(student.id, targetSection.id)
-  if (verdict.reason === 'prerequisite') {
-    assert.ok(verdict.missing.length > 0)
-    assert.equal(verdict.override.decisionOwner, 'advisor')
-    const accepted = createRegistrationService(dataset, { transferCredits: [{ studentId: student.id, equivalentCourseId: verdict.missing[0], status: 'accepted' }] })
-      .canRegister(student.id, targetSection.id)
-    assert.notEqual(accepted.reason, 'prerequisite')
-  }
+  assert.equal(verdict.reason, 'prerequisite')
+  assert.ok(verdict.missing.length > 0)
+  assert.equal(verdict.override.decisionOwner, 'advisor')
+  const accepted = createRegistrationService(dataset, { transferCredits: [{ studentId: student.id, equivalentCourseId: verdict.missing[0], status: 'accepted' }] })
+    .canRegister(student.id, targetSection.id)
+  assert.notEqual(accepted.reason, 'prerequisite')
 })
 
 test('the schedule handler returns found:false for a person with no classes', () => {
