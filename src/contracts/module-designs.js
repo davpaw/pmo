@@ -488,7 +488,6 @@ const registration = freezeDeep({
     planned('4.4.7', 'The constraint solver is not wired to the schedule-optimizer contract.'),
     planned('4.7.7', 'Prerequisites are not modeled in the data, so an override is judged on the reason given.'),
     planned('4.2.3', 'Atomic seat hold and waitlist for continuing-ed offerings follow the continuing-ed plan and are not built.'),
-    planned('4.7.3', 'Add, drop and waitlist are read-only handlers and self-service on the card; the platform has no handler that changes a schedule.'),
   ],
 })
 
@@ -828,7 +827,6 @@ const records = freezeDeep({
   ],
   gaps: [
     outOfScope('Attendance has no data, so the attendance unit answers that nothing is recorded.', 'Step 7.2.1 explicitly excludes attendance from the beta import entities; records answers not loaded until a later scope decision.', 'Registrar'),
-    planned('4.7.3', 'Record requests and disclosures are self-service on the card, and the signed transcript export and its verification check are built, but the platform has no handler that records requests, holds the signing key or mounts the verification check.'),
     planned('4.7.5', 'Record correction is on the card but not in a pilot.'),
     planned('4.7.9', 'Certificate records are not on the proposal state machine.'),
   ],
@@ -902,7 +900,6 @@ const finances = freezeDeep({
   ],
   gaps: [
     outOfScope('The 1098-T has no data, so the tax-document unit answers that nothing is recorded.', 'Step 7.2.1 explicitly excludes tax documents from the beta import entities. Refunds were loaded by step 7.2.2 and are no longer part of this gap.', 'Student accounts'),
-    planned('4.7.3', 'Payments are self-service on the card; the platform has no handler that moves money or records a payment.'),
     planned('4.7.15', 'Plans requested by students are decided through the platform; the pilot holds the terms, not the decision.'),
     planned('4.7.15', 'No reconciliation view.'),
     planned('4.7.15', 'The finance projection for the twin is open.'),
@@ -985,7 +982,6 @@ const studentAid = freezeDeep({
   ],
   gaps: [
     planned('4.7.15', 'Disbursement dates are not in the data; the answer says whether an award is paid, ready, delayed or waiting, not when.'),
-    planned('4.7.3', 'Document upload and loan decisions are self-service on the card; the platform has no handler that records them.'),
     planned('4.7.5', 'Aid appeals are on the card but not in a pilot; pilot-aid is the applicant-stage package.'),
     planned('4.7.15', 'Multi-year planning is not designed.'),
   ],
@@ -1130,7 +1126,6 @@ const support = freezeDeep({
     planned('4.7.16', 'Routing a request to the module that owns it is not designed; the service lists cases but does not hand them on.'),
     planned('4.7.16', 'The platform holds a support-referral consent scope but no per-case consent record; the caseload counts cases that need a consent check.'),
     planned('5.2.2', 'Referral decisions are in the platform API, not in the pilot inbox.'),
-    planned('4.7.3', 'Service requests, appointments and case messages are self-service with no handler that records them.'),
   ],
 })
 
@@ -1192,7 +1187,6 @@ const studentHealth = freezeDeep({
     { persona: 'health-staff', task: 'Decide an accommodation request with a reason', via: 'inbox' },
   ],
   gaps: [
-    planned('4.7.3', 'Appointment requests and secure messages are self-service with no handler that records them.'),
     outOfScope('Only immunization status is shown; no clinical record is, by design.', 'By design: a clinical record is never held or shown here, and no step will add one.'),
   ],
 })
@@ -1267,7 +1261,6 @@ const studentId = freezeDeep({
     planned('4.7.16', 'Card production (printing, pickup, activation) is not designed.'),
     planned('4.7.16', 'Credentials carry no timestamps, so photo and sync wait times cannot be measured.'),
     planned('5.2.2', 'Replacement and access-fix decisions are in the platform API, not in the pilot inbox.'),
-    planned('4.7.3', 'Lost-card suspension is self-service with no handler that records it.'),
   ],
 })
 
@@ -1416,7 +1409,6 @@ const dorms = freezeDeep({
     planned('4.7.17', 'Roommate matching is not designed; the match studio shows what exists, not a rule.'),
     planned('5.2.2', 'Service and visitor decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.17', 'Maintenance has no crew, no schedule and no status after the decision.'),
-    planned('4.7.3', 'The RA message and the laundry reservation are self-service with no handler that records them.'),
     outOfScope('Package status has no data, so highered.housing.package-status answers that nothing is recorded.', 'Campus services are frozen until after the GA beta.'),
   ],
 })
@@ -1491,7 +1483,6 @@ const foodPlans = freezeDeep({
     planned('5.2.2', 'Plan decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.6', 'Balances are modeled; no card-reader or point-of-sale feed is connected.'),
     planned('4.7.17', 'Menus carry no allergen data, so the menu cannot be filtered by an accommodation.'),
-    planned('4.7.3', 'The feedback unit is self-service with no handler that records it.'),
   ],
 })
 
@@ -1729,7 +1720,6 @@ const campusLife = freezeDeep({
     planned('5.2.2', 'Club and message decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.6', 'Approval records the decision; nothing is actually sent to a channel, because outbound delivery goes through the GW MCP and no channel is connected.'),
     planned('4.7.6', 'Events and clubs are modeled; no calendar or student-organization system is connected.'),
-    planned('4.7.3', 'RSVPs are self-service with no handler that records them.'),
   ],
 })
 

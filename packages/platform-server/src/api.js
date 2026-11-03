@@ -119,6 +119,8 @@ export const createPlatformApi = ({
   readHandlers = {},
   /** Domain write handlers keyed by work-unit id. They are called only from proposals.execute after approval and authorization. */
   actionHandlers = {},
+  /** Public, document-only transcript verification. It must return no academic record content. */
+  transcriptVerificationHandler = null,
   /** Reaches the configured AI models for speech and text. Without one, requests are read by the built-in rules. */
   modelGateway = createModelGateway({ config: resolveModelConfig({}) }),
   /** Browser sign-in with the college's provider (sign-in.js). Without one there are no sign-in routes. */
@@ -340,6 +342,15 @@ export const createPlatformApi = ({
   const route = (method, path, authorize, handler, options = {}) => routes.push({ method, matcher: compile(path), authorize, handler, ...options })
 
   route('GET', '/v1/platform/health', null, () => respond(200, { status: storage.failed() || !ledgerIntact ? 'degraded' : 'ok' }), { public: true })
+
+  if (transcriptVerificationHandler) {
+    route('POST', '/v1/records/transcript/verify', null, async ({ body }) => {
+      const checked = await transcriptVerificationHandler({ query: { document: body?.document } })
+      const { audit: verificationAudit, transcript: _transcript, ...answer } = checked || {}
+      if (verificationAudit) auditEvent(verificationAudit.action, { kind: 'system', id: 'transcript-verifier' }, [{ type: 'transcript-document', id: verificationAudit.documentId || 'unknown' }], { valid: verificationAudit.valid })
+      return respond(200, answer)
+    }, { public: true })
+  }
 
   // ---- sign-in ----------------------------------------------------------------
   // Neither a token nor a code is ever put in a response body, a log line or the ledger; the ledger records
@@ -853,7 +864,7 @@ export const createPlatformApi = ({
         const { candidate, params } = matched
 
         if (overLimit(buckets, ip, limits.limit, limits.windowMs)) return out(failure(429, 'RATE_LIMITED', 'Too many requests.', undefined, { 'retry-after': '60' }))
-        if (candidate.public) return out(await candidate.handler({ query: isPlain(query) ? query : {}, headers, ip }))
+        if (candidate.public) return out(await candidate.handler({ query: isPlain(query) ? query : {}, body: isPlain(body) ? body : {}, headers, ip }))
 
         // Expiries are observable even after a native cookie/token authenticator starts returning null.
         accessSessions.observe(headers)
