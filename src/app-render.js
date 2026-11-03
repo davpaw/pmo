@@ -25,11 +25,13 @@ import {
   defaultCustomTheme,
 } from './render-helpers.js'
 import { renderNavigation } from './app-navigation.js'
+import { readScrollPositions, restoreScrollPositions, showModuleAtTop } from './scroll-panes.js'
 
 const observeWorkspace = createStudentWorkspaceVisitObserver()
 
 let routeModule = null
 let routeLoad = null
+let lastRenderedRoute = null
 
 const loadRoutes = () => {
   if (!routeLoad) {
@@ -57,6 +59,8 @@ export const renderApp = () => {
     : '<section class="panel" aria-busy="true"><p class="eyebrow">Loading</p></section>'
   const roleList = user.roles
     .map((role) => html`<span class="role-pill role-${role}">${roleProfiles[role].label}</span>`)
+  const savedScroll = readScrollPositions(app)
+  const routeChanged = lastRenderedRoute !== null && lastRenderedRoute !== currentRoute
 
   // The sub-renderers (content, navigation, demo controls, share modal) still
   // return markup strings that escape their own values; raw() marks that
@@ -204,6 +208,9 @@ export const renderApp = () => {
     </div>
   `)
 
+  restoreScrollPositions(app, savedScroll, { routeChanged })
+  lastRenderedRoute = currentRoute
+
   const themeSelect = document.querySelector('#theme-select')
   const customAccentInput = document.querySelector('#theme-editor-accent')
   const customBgInput = document.querySelector('#theme-editor-bg')
@@ -344,6 +351,10 @@ export const renderApp = () => {
   document.querySelectorAll('[data-route]').forEach((button) => {
     button.addEventListener('click', () => {
       const route = button.dataset.route
+      if (route === getCurrentRoute()) {
+        showModuleAtTop(app)
+        return
+      }
       window.location.hash = route
     })
   })

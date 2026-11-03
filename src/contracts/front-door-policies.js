@@ -36,6 +36,8 @@ export const FRONT_DOOR_POLICIES = Object.freeze([
   }),
   policy({
     id: 'front-door.recruiting-campaign-approval',
+    version: 2,
+    conditions: [{"source": {"path": "server.recruiting.pool"}, "operator": "equals", "value": "prospects"}, {"source": {"path": "server.recruiting.audienceSize"}, "operator": "gte", "valueFrom": {"path": "server.recruiting.autoSendBelow"}}],
     title: 'An enrollment manager approves campaigns and outreach',
     kind: 'approval_threshold', effect: 'require_approval', approverRole: 'enrollment-manager',
     appliesTo: { workUnitIds: ['highered.recruiting.campaign', 'highered.recruiting.outreach'] },
@@ -70,6 +72,64 @@ export const FRONT_DOOR_POLICIES = Object.freeze([
     explanation: 'An offer strategy that adds aid also needs a financial-aid reviewer.',
     dependsOn: [{ type: 'module', id: 'student-aid' }, { type: 'role', id: 'financial_aid_reviewer' }],
   }),
+  policy({
+  "id": "front-door.recruiting-workforce-approval",
+  "title": "A talent lead approves every workforce campaign",
+  "kind": "approval_threshold",
+  "effect": "require_approval",
+  "appliesTo": {
+    "workUnitIds": [
+      "highered.recruiting.campaign",
+      "highered.recruiting.outreach"
+    ]
+  },
+  "conditions": [
+    {
+      "source": {
+        "path": "server.recruiting.pool"
+      },
+      "operator": "equals",
+      "value": "candidates"
+    }
+  ],
+  "explanation": "A talent lead approves every workforce campaign.",
+  "objective": "A talent lead approves every workforce campaign.",
+  "approverRole": "talent-lead"
+}),
+  policy({
+  "id": "front-door.recruiting-small-campaign-adoption",
+  "title": "A recruiter adopts a below-limit student campaign",
+  "kind": "approval_threshold",
+  "effect": "require_approval",
+  "appliesTo": {
+    "workUnitIds": [
+      "highered.recruiting.campaign",
+      "highered.recruiting.outreach"
+    ]
+  },
+  "conditions": [
+    {
+      "source": {
+        "path": "server.recruiting.pool"
+      },
+      "operator": "equals",
+      "value": "prospects"
+    },
+    {
+      "source": {
+        "path": "server.recruiting.audienceSize"
+      },
+      "operator": "lt",
+      "valueFrom": {
+        "path": "server.recruiting.autoSendBelow"
+      }
+    }
+  ],
+  "explanation": "A recruiter adopts a below-limit student campaign.",
+  "objective": "A recruiter adopts a below-limit student campaign.",
+  "approverRole": "recruiter"
+}),
+
 ])
 
 export const FRONT_DOOR_POLICY_IDS = Object.freeze(FRONT_DOOR_POLICIES.map((item) => item.id))

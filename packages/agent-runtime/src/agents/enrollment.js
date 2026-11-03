@@ -2,6 +2,8 @@ import { AgentRuntimeError } from '../errors.js'
 import { defineAgent, readTool, stepTool } from '../runtime.js'
 import { recordCitation } from './evidence.js'
 
+const OFFER = 'highered.enrollment.offer'
+const MATRICULATION = 'highered.enrollment.matriculation'
 const YIELD_SCENARIO = 'highered.enrollment.yield-scenario'
 const OFFER_STRATEGY = 'highered.enrollment.offer-strategy'
 const STRATEGIES = ['add-aid', 'extend-deadline']
@@ -10,6 +12,24 @@ const STRATEGIES = ['add-aid', 'extend-deadline']
 export const enrollmentAgent = defineAgent({
   id: 'enrollment-agent',
   tools: [
+    readTool(OFFER, ({ studentId = null } = {}, ctx) => {
+      const service = ctx.services.frontDoor.enrollment
+      const app = studentId ? service.tables?.applications?.find((item) => item.prospectId === studentId || item.id === studentId) : null
+      const offer = app ? service.tables?.offers?.find((item) => item.applicationId === app.id) : null
+      return {
+        data: offer ? { status: offer.status, depositCents: offer.depositCents, aidOfferCents: offer.aidOfferCents, deadline: offer.deadline } : { found: false },
+        citations: [recordCitation(`offer:${studentId ?? 'unknown'}`, 'Enrollment offer (enrollment records)')],
+      }
+    }),
+    readTool(MATRICULATION, ({ studentId = null } = {}, ctx) => {
+      const service = ctx.services.frontDoor.enrollment
+      const app = studentId ? service.tables?.applications?.find((item) => item.prospectId === studentId || item.id === studentId) : null
+      const offer = app ? service.tables?.offers?.find((item) => item.applicationId === app.id) : null
+      return {
+        data: offer ? { offerStatus: offer.status, nextStep: offer.status === 'open' ? `Accept your offer by ${offer.deadline}.` : offer.status === 'accepted' ? 'Your offer is accepted; complete your onboarding tasks.' : 'This offer was declined.' } : { found: false },
+        citations: [recordCitation(`matriculation:${studentId ?? 'unknown'}`, 'Matriculation readiness (enrollment records)')],
+      }
+    }),
     readTool(YIELD_SCENARIO, (_input, ctx) => ({
       data: ctx.services.frontDoor.enrollment.scenarios(),
       citations: [recordCitation('enrollment:yield-scenario', 'Modeled yield scenarios and their assumptions')],

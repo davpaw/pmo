@@ -1,12 +1,9 @@
 import { createPolicy, validatePolicy } from './policy.js'
 
 /**
- * Approval policies for the campus family. They are data, so an office can
- * change who signs off without a code change. Reserving a washer, messaging an
- * RA, RSVPing to an event and checking a balance are the student's own acts and
- * need no approver. Numeric limits (the accessible reserve, the pace tolerance,
- * the crowded threshold, the escalation window) are applied in the services and
- * the pilot; the platform policy below always names one approver.
+ * Versioned institutional policy data. Numeric gates and read-side exception
+ * flags are evaluated by the shared decision point against trusted server facts.
+ * A flag never authorizes a write; proposal approval remains a human decision.
  */
 const policy = (overrides) => createPolicy({ effectiveFrom: '2026-01-01', authority: 'unit', ...overrides })
 
@@ -74,6 +71,107 @@ export const CAMPUS_POLICIES = Object.freeze([
     explanation: 'A club membership request needs the events moderator.',
     dependsOn: [{ type: 'module', id: 'campus-life' }, { type: 'role', id: 'events-moderator' }],
   }),
+  policy({
+  "id": "housing.accessible-reserve",
+  "title": "Keep two accessible beds available before general assignment",
+  "kind": "eligibility",
+  "effect": "flag",
+  "appliesTo": {
+    "workUnitIds": [
+      "highered.housing.available-rooms"
+    ],
+    "effects": [
+      "read"
+    ]
+  },
+  "conditions": [
+    {
+      "source": {
+        "path": "server.housing.openAccessible"
+      },
+      "operator": "lt",
+      "value": 2
+    }
+  ],
+  "explanation": "Keep two accessible beds available before general assignment.",
+  "objective": "Keep two accessible beds available before general assignment."
+}),
+  policy({
+  "id": "dining.pace-tolerance",
+  "title": "A dining account more than fifteen percentage points from term pace needs attention",
+  "kind": "eligibility",
+  "effect": "flag",
+  "appliesTo": {
+    "workUnitIds": [
+      "highered.dining.meal-plan-balance"
+    ],
+    "effects": [
+      "read"
+    ]
+  },
+  "conditions": [
+    {
+      "source": {
+        "path": "server.dining.absolutePaceGapPct"
+      },
+      "operator": "gt",
+      "value": 15
+    }
+  ],
+  "explanation": "A dining account more than fifteen percentage points from term pace needs attention.",
+  "objective": "A dining account more than fifteen percentage points from term pace needs attention."
+}),
+  policy({
+  "id": "parking.crowded-threshold",
+  "title": "A parking lot at ninety percent occupancy or more is crowded",
+  "kind": "eligibility",
+  "effect": "flag",
+  "appliesTo": {
+    "workUnitIds": [
+      "highered.parking.availability"
+    ],
+    "effects": [
+      "read"
+    ]
+  },
+  "conditions": [
+    {
+      "source": {
+        "path": "server.parking.occupancyPct"
+      },
+      "operator": "gte",
+      "value": 90
+    }
+  ],
+  "explanation": "A parking lot at ninety percent occupancy or more is crowded.",
+  "objective": "A parking lot at ninety percent occupancy or more is crowded."
+}),
+  policy({
+  "id": "safety.escalation-window",
+  "title": "A follow-up at least twenty-four hours overdue needs escalation",
+  "kind": "time_window",
+  "effect": "flag",
+  "appliesTo": {
+    "workUnitIds": [
+      "highered.safety.incident-status"
+    ],
+    "effects": [
+      "read"
+    ]
+  },
+  "conditions": [
+    {
+      "source": {
+        "path": "server.safety.hoursLate"
+      },
+      "operator": "gte",
+      "value": 24
+    }
+  ],
+  "explanation": "A follow-up at least twenty-four hours overdue needs escalation.",
+  "objective": "A follow-up at least twenty-four hours overdue needs escalation."
+}),
+
 ])
 
 export const CAMPUS_POLICY_IDS = Object.freeze(CAMPUS_POLICIES.map((item) => item.id))

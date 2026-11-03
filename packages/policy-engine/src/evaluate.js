@@ -19,7 +19,7 @@ const DEFAULT_APPROVAL_ROLE = null
 
 /** Read a dotted path from nested facts; returns undefined when absent. */
 export const getFact = (facts, path) => String(path || '').split('.').reduce(
-  (value, key) => (value !== null && typeof value === 'object' ? value[key] : undefined),
+  (value, key) => (value !== null && typeof value === 'object' && Object.hasOwn(value, key) ? value[key] : undefined),
   facts,
 )
 
@@ -34,12 +34,13 @@ export const evaluateCondition = (condition, facts) => {
   if (condition.operator === 'in') {
     met = Array.isArray(expected) && expected.includes(actual)
   } else if (condition.operator === 'equals') {
-    met = actual === expected || (Number.isFinite(Number(actual)) && Number.isFinite(Number(expected)) && typeof actual !== 'boolean' && Number(actual) === Number(expected))
+    met = actual === expected || ((typeof actual === 'number' || typeof expected === 'number') && ['number', 'string'].includes(typeof actual) && ['number', 'string'].includes(typeof expected) && String(actual).trim() !== '' && String(expected).trim() !== '' && Number.isFinite(Number(actual)) && Number.isFinite(Number(expected)) && Number(actual) === Number(expected))
   } else {
+    if (typeof actual === 'boolean' || typeof expected === 'boolean' || typeof actual === 'object' || typeof expected === 'object' || String(actual).trim() === '' || String(expected).trim() === '') return { status: 'missing', actual, expected }
     const a = Number(actual)
     const e = Number(expected)
     if (!Number.isFinite(a) || !Number.isFinite(e)) return { status: 'missing', actual, expected }
-    met = condition.operator === 'gte' ? a >= e : a <= e
+    met = { gte: () => a >= e, lte: () => a <= e, gt: () => a > e, lt: () => a < e }[condition.operator]?.() ?? false
   }
   return { status: met ? 'met' : 'unmet', actual, expected }
 }
@@ -93,6 +94,7 @@ export const evaluatePolicies = ({
   const requiredConsents = new Set()
   const requiredApprovals = []
   const recommendOnlySteps = []
+  const signals = []
   const policyVersions = new Map()
 
   const invalid = policies.flatMap((policy) => validatePolicy(policy).map((message) => ({ policyId: policy?.id || null, message })))
@@ -108,7 +110,7 @@ export const evaluatePolicies = ({
       denials.push({ code: 'UNREGISTERED_WORK_UNIT', stepIndex, reason: `${step.workUnitId} is not a registered work unit.` })
       return
     }
-    const facts = { ...context, action: step.payload || {}, step: { workUnitId: unit.id, moduleId: unit.moduleId, effect: unit.effect } }
+    const facts = { ...context, ...(context.serverByStep ? { server: context.serverByStep[stepIndex] || {} } : {}), action: step.payload || {}, step: { workUnitId: unit.id, moduleId: unit.moduleId, effect: unit.effect } }
     // Separation-of-duties policies judge approvers, so they run against approvals below.
     const applicable = active.filter((policy) => policy.kind !== 'separation_of_duties' && policyAppliesToStep(policy, unit, facts))
     let recommendOnly = false
@@ -123,6 +125,12 @@ export const evaluatePolicies = ({
         explanation: policy.explanation, conditions: resolved.results,
       }
       trace.push(entry)
+      if (policy.effect === 'flag') {
+        const unavailable = resolved.results.some((result) => result.status === 'missing')
+        if (resolved.applied || unavailable) signals.push({ policyId: policy.id, version: policy.version, stepIndex, workUnitId: unit.id, status: unavailable ? 'unavailable' : 'flagged', explanation: policy.explanation })
+        policyVersions.set(policy.id, policy.version)
+        continue
+      }
       if (resolved.indeterminate) {
         denials.push({ code: 'FACTS_MISSING', policyId: policy.id, stepIndex, reason: `Cannot evaluate "${policy.title || policy.id}": missing ${resolved.missing.join(', ')}.` })
         policyVersions.set(policy.id, policy.version)
@@ -136,7 +144,8 @@ export const evaluatePolicies = ({
         if (!entry.satisfied) requiredConsents.add(policy.consentScope)
       } else if (policy.effect === 'require_approval') {
         approvalPolicyApplied = true
-        requiredApprovals.push({ policyId: policy.id, role: policy.approverRole, stepIndex })
+        const roles = policy.approverRoles || [policy.approverRole]
+        for (const role of roles) requiredApprovals.push({ policyId: policy.id, role, stepIndex, ...(policy.approverRoles ? { distinctGroup: `${stepIndex}:${policy.id}` } : {}) })
       } else if (policy.effect === 'recommend_only') recommendOnly = true
       else if (policy.effect === 'allow' && policy.kind === 'autonomy') raised = true
     }
@@ -154,20 +163,43 @@ export const evaluatePolicies = ({
 
   // Each required approval needs a human approval in the right role that no
   // separation-of-duties policy invalidates for that step.
-  const checkedApprovals = requiredApprovals.map((required) => {
+  const candidates = requiredApprovals.map((required) => {
     const step = proposal.steps[required.stepIndex]
     const unit = unitsById.get(step.workUnitId)
     const rejected = []
-    const satisfiedBy = approvals.find((approval) => {
+    const accepted = approvals.filter((approval) => {
+      if (typeof approval.actorId !== 'string' || !approval.actorId || (approval.kind !== undefined && approval.kind !== 'person')) return false
       if (required.role && approval.role !== required.role) return false
-      const facts = { ...context, actor: { id: approval.actorId, roles: approval.roles || [] }, approval, action: step.payload || {}, step: { workUnitId: unit.id, moduleId: unit.moduleId, effect: unit.effect } }
+      const facts = { ...context, ...(context.serverByStep ? { server: context.serverByStep[required.stepIndex] || {} } : {}), actor: { id: approval.actorId, roles: approval.roles || [] }, approval, action: step.payload || {}, step: { workUnitId: unit.id, moduleId: unit.moduleId, effect: unit.effect } }
       const conflict = active.filter((policy) => policy.kind === 'separation_of_duties' && policy.effect === 'deny' && policyAppliesToStep(policy, unit, facts))
         .find((policy) => { const r = resolvePolicy(policy, facts); return r.applied || r.indeterminate })
       if (conflict) rejected.push({ actorId: approval.actorId, policyId: conflict.id })
       return !conflict
     })
-    return { ...required, satisfiedBy: satisfiedBy?.actorId ?? null, rejected }
+    return { required, accepted, rejected }
   })
+  const chosen = new Map()
+  const groups = new Map()
+  candidates.forEach(({ required, accepted }, index) => {
+    if (!required.distinctGroup) { if (accepted[0]) chosen.set(index, accepted[0].actorId); return }
+    if (!groups.has(required.distinctGroup)) groups.set(required.distinctGroup, [])
+    groups.get(required.distinctGroup).push(index)
+  })
+  // Bipartite matching: a multi-role person can fill one slot, while independent people can fill the others.
+  for (const indexes of groups.values()) {
+    const assigned = new Map()
+    const assign = (index, seen) => candidates[index].accepted.some((approval) => {
+      if (seen.has(approval.actorId)) return false
+      seen.add(approval.actorId)
+      const previous = assigned.get(approval.actorId)
+      if (previous !== undefined && !assign(previous, seen)) return false
+      assigned.set(approval.actorId, index)
+      return true
+    })
+    for (const index of indexes) assign(index, new Set())
+    for (const [actorId, index] of assigned) chosen.set(index, actorId)
+  }
+  const checkedApprovals = candidates.map(({ required, rejected }, index) => ({ ...required, satisfiedBy: chosen.get(index) ?? null, rejected }))
   const approvalsSatisfied = checkedApprovals.every((item) => item.satisfiedBy !== null)
 
   const outcome = outcomeOf({
@@ -186,6 +218,7 @@ export const evaluatePolicies = ({
     recommendOnlySteps,
     denials,
     trace,
+    signals,
     policyVersions: [...policyVersions].map(([id, version]) => ({ id, version })),
     evaluatedAt: now,
   }

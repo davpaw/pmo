@@ -48,4 +48,10 @@ export const roleOf = (id, landing) => {
 }
 
 export const roleLabel = (id) => ROLE_DIRECTORY[id]?.label || id
+
+/**
+ * Which platform roles a pilot role acts with, and the reverse. The one map lives in src/contracts/pilot-roles.js so the
+ * platform server reads the same one; a pilot role with no platform counterpart gets an empty list.
+ */
+export { PILOT_PLATFORM_ROLES, pilotRolesOf, platformRolesOf } from '../../../src/contracts/pilot-roles.js'
 export const personOf = (id) => ROLE_DIRECTORY[id]?.person || id

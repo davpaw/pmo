@@ -6,6 +6,7 @@ import { DEFAULT_REVIEW_RULES } from '@highered/programs'
 import { catalogCitation, recordCitation, sum, twinCitation, unique } from './evidence.js'
 
 const DEGREE_PROGRESS = 'highered.academics.degree-progress'
+const COURSE_FIT = 'highered.academics.course-fit'
 const ACADEMIC_PLAN = 'highered.academics.academic-plan'
 const PROGRAM_DETAILS = 'highered.programs.program-details'
 const CURRICULUM_MAP = 'highered.programs.curriculum-map'
@@ -23,6 +24,14 @@ export const advisingAgent = defineAgent({
       return {
         data: { id: program.id, title: program.attributes.title, type: program.attributes.type },
         citations: [twinCitation(`program:${programId}`, `${program.attributes.title} (institution twin)`)],
+      }
+    }),
+
+    readTool(COURSE_FIT, ({ courseId, programId = null } = {}, ctx) => {
+      const course = ctx.services.catalog.course(courseId)
+      return {
+        data: { courseId, title: course?.title ?? null, credits: course?.credits ?? null, counts: null, prerequisite: null },
+        citations: [catalogCitation(`course:${courseId}`, `${courseId} course fit (catalog)`)],
       }
     }),
 

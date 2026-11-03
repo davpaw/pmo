@@ -34,3 +34,5 @@ export const scheduleOptimizerModule = {
 }
 
 export default scheduleOptimizerModule
+
+export * from './schedule-stability.js'
