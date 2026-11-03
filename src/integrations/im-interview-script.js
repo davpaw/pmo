@@ -243,9 +243,10 @@ export const buildIMInterviewAIRouterRequest = ({
         role: 'assistant',
         content: `I’m collecting the Institutional Methodology baseline and will summarize the relevant answer steps for the aid review as we go.`,
       },
-      ...Object.entries(answers).map(([key, value]) => ({
+      // Raw answers (including special circumstances and free-text notes) stay in the local interview.
+      ...IM_INTERVIEW_FIELDS.filter((key) => Object.hasOwn(answers, key)).map((key) => ({
         role: 'assistant',
-        content: `Current answer for ${key}: ${String(value)}`,
+        content: `The ${key} question has been answered locally. Ask for the next missing item without repeating the answer.`,
       })),
     ],
     clientProfile: {

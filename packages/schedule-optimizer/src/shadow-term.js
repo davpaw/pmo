@@ -1,3 +1,4 @@
+import { DEFAULT_CHANGE_COSTS } from './schedule-stability.js'
 /**
  * Shadow term and Scheduler hand-off.
  *
@@ -143,7 +144,11 @@ const countBy = (violations) => violations.reduce((counts, item) => ({ ...counts
  * comparison is plan against plan under the same demand forecast; outcomes for a future term are not known.
  */
 export const runShadowTerm = async ({ data = buildShadowTermData(), engine = heuristicEngineAdapter, disruptions = [], now = () => new Date().toISOString() } = {}) => {
-  const { planningInput: input, registrarPlan } = data
+  const { planningInput, registrarPlan } = data
+  const prior = new Map(registrarPlan.map((entry) => [entry.offeringId, entry]))
+  const input = { ...planningInput, offerings: planningInput.offerings.map((offering) => ({ ...offering, priorAssignment: offering.priorAssignment ?? prior.get(offering.id) })) }
+  const withoutCost = await evaluateScenarios({ input: { ...input, changeCostWeight: 0 }, engine, priorSchedule: registrarPlan })
+  if (withoutCost.errors.length) return { report: null, scenarios: [], errors: withoutCost.errors }
   const result = await evaluateScenarios({ input, engine, disruptions, priorSchedule: registrarPlan })
   if (result.errors.length) return { report: null, scenarios: [], errors: result.errors }
   const registrar = registrarPlanScenario(input, registrarPlan)
@@ -167,6 +172,12 @@ export const runShadowTerm = async ({ data = buildShadowTermData(), engine = heu
         unassigned: expected.unassigned.length - base.unassigned.length,
       },
       changes,
+      movementComparison: {
+        withChangeCost: { ...evaluation.againstPrior, demandServed: expected.demand.served },
+        withoutChangeCost: { ...withoutCost.evaluations.find((item) => item.strategy === evaluation.strategy).againstPrior, demandServed: withoutCost.evaluations.find((item) => item.strategy === evaluation.strategy).metrics.expected.demand.served },
+        changeCostWeight: input.changeCostWeight ?? 1,
+        changeCosts: { ...DEFAULT_CHANGE_COSTS, ...input.changeCosts },
+      },
       forcedChanges: evaluation.againstPrior.changed.filter((item) => item.forced).length,
       stress: evaluation.stress.map((item) => ({ disruption: item.disruption, change: item.change, constraintViolations: item.constraintViolations.length })),
     }

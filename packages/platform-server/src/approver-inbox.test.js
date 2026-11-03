@@ -3,7 +3,10 @@ import assert from 'node:assert/strict'
 import { ACADEMIC_POLICIES } from '../../../src/contracts/academic-policies.js'
 import { createHarness, TEST_POLICIES } from './test-harness.js'
 
-const harness = () => createHarness({ seedPolicies: [TEST_POLICIES[0], ...ACADEMIC_POLICIES] })
+const harness = () => createHarness({
+  seedPolicies: [TEST_POLICIES[0], ...ACADEMIC_POLICIES],
+  apiOptions: { factsProvider: () => ({ server: { catalog: { isDraft: true, openConflicts: 0, courseDropPct: 0 } } }) },
+})
 
 // A catalog release waits for the registrar: the catalog manager who proposed it cannot decide it.
 const propose = async (h) => {

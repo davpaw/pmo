@@ -147,7 +147,7 @@ const admissions = Object.freeze({
     emits: Object.freeze(['application.document_received', 'application.decision_recommended', 'application.decision_confirmed', 'application.appeal_requested']),
     consumes: Object.freeze(['prospect.applied', 'program.capacity_changed']),
   }),
-  service: Object.freeze({ packageName: '@highered/admissions', methods: Object.freeze(['queue', 'application', 'missingDocuments', 'readerLoad']) }),
+  service: Object.freeze({ packageName: '@highered/admissions', methods: Object.freeze(['queue', 'application', 'missingDocuments', 'readerLoad', 'handoffs']) }),
   agent: Object.freeze({ id: 'admissions-agent', runtime: 'defined' }),
   acceptance: Object.freeze([
     { persona: 'applicant', task: 'Find out what is missing and upload it', via: 'intent', narrative: 'B' },
@@ -155,7 +155,6 @@ const admissions = Object.freeze({
     { persona: 'admissions-director', task: 'Confirm or send back a recommendation with a reason', via: 'inbox', narrative: 'B' },
   ]),
   gaps: Object.freeze([
-    planned('4.7.14', 'Canvas and credential-evaluation hand-offs are not designed.'),
   ]),
 })
 
@@ -177,8 +176,8 @@ const recruiting = Object.freeze({
     { as: 'recruiter', say: 'Create a spring nursing campaign', workUnitId: A('recruiting', 'campaign') },
   ]),
   inbox: Object.freeze([
-    { id: 'recruiting.campaign-ready', kind: 'decision', title: 'Campaign audience ready to send', workUnitId: A('recruiting', 'campaign'), trigger: 'A recruiter has built an audience and drafted a campaign.', actsAs: Object.freeze(['enrollment-manager']), slaHours: 24 },
-    { id: 'recruiting.outreach-ready', kind: 'decision', title: 'Outreach message to approve', workUnitId: A('recruiting', 'outreach'), trigger: 'A message is drafted for an approved audience.', actsAs: Object.freeze(['enrollment-manager']), slaHours: 24 },
+    { id: 'recruiting.campaign-ready', kind: 'decision', title: 'Campaign audience ready to send', workUnitId: A('recruiting', 'campaign'), trigger: 'A recruiter has built an audience and drafted a campaign.', actsAs: Object.freeze(['enrollment-manager', 'talent-lead', 'recruiter']), slaHours: 24 },
+    { id: 'recruiting.outreach-ready', kind: 'decision', title: 'Outreach message to approve', workUnitId: A('recruiting', 'outreach'), trigger: 'A message is drafted for an approved audience.', actsAs: Object.freeze(['enrollment-manager', 'talent-lead', 'recruiter']), slaHours: 24 },
     { id: 'recruiting.duplicates', kind: 'decision', title: 'Duplicate prospects to merge', workUnitId: A('recruiting', 'duplicate-resolution'), trigger: 'Two prospect records share a name and school.', actsAs: Object.freeze(['recruiter']), slaHours: 120 },
     { id: 'recruiting.consent-gap', kind: 'exception', title: 'Audience loses reach to missing consent', workUnitId: A('recruiting', 'cohort'), trigger: 'More than a quarter of a matched audience is excluded because they have not agreed to the channel.', actsAs: Object.freeze(['recruiter']), slaHours: 48 },
   ]),
@@ -191,7 +190,7 @@ const recruiting = Object.freeze({
         { kind: 'record', source: 'Channel consent held for each prospect' },
         { kind: 'policy', source: 'Campaign approval' },
       ]),
-      policyIds: Object.freeze(['front-door.recruiting-campaign-approval']),
+      policyIds: Object.freeze(['front-door.recruiting-campaign-approval', 'front-door.recruiting-workforce-approval', 'front-door.recruiting-small-campaign-adoption']),
       simulation: Object.freeze({ basis: 'observed', measures: Object.freeze(['Matched, excluded as duplicate, excluded for no consent, final audience size']) }),
     },
     {
@@ -201,7 +200,7 @@ const recruiting = Object.freeze({
         { kind: 'record', source: 'The approved audience and its channel' },
         { kind: 'policy', source: 'Campaign approval' },
       ]),
-      policyIds: Object.freeze(['front-door.recruiting-campaign-approval']),
+      policyIds: Object.freeze(['front-door.recruiting-campaign-approval', 'front-door.recruiting-workforce-approval', 'front-door.recruiting-small-campaign-adoption']),
       simulation: Object.freeze({ basis: 'modeled', measures: Object.freeze(['Expected inquiries at the stated response rate']) }),
     },
     {
@@ -227,7 +226,7 @@ const recruiting = Object.freeze({
     emits: Object.freeze(['campaign.audience_built', 'campaign.sent', 'prospect.duplicate_flagged', 'prospect.duplicate_merged']),
     consumes: Object.freeze(['application.submitted']),
   }),
-  service: Object.freeze({ packageName: '@highered/recruiting', methods: Object.freeze(['prospects', 'duplicates', 'campaigns', 'audience', 'targetKinds', 'audienceForKind', 'pipelineForKind']) }),
+  service: Object.freeze({ packageName: '@highered/recruiting', methods: Object.freeze(['prospects', 'duplicates', 'campaigns', 'audience', 'targetKinds', 'audienceForKind', 'pipelineForKind', 'yieldByTerritory']) }),
   agent: Object.freeze({ id: 'recruiting-agent', runtime: 'defined' }),
   acceptance: Object.freeze([
     { persona: 'recruiter', task: 'Build the Western PA visit audience and see who is excluded and why', via: 'studio', narrative: 'B' },
@@ -235,8 +234,6 @@ const recruiting = Object.freeze({
   ]),
   gaps: Object.freeze([
     planned('4.7.6', 'The MarketCircle contract exists but audience approval is not connected to it.'),
-    planned('4.7.14', 'Yield by territory needs applications joined to prospects; the funnel does not show it yet.'),
-    planned('4.7.2', 'The platform policy still asks for approval on every campaign. The per-kind limit applies in the pilot and the agent, not yet in the platform policy engine.'),
   ]),
 })
 
@@ -302,7 +299,7 @@ const enrollment = Object.freeze({
     emits: Object.freeze(['offer.accepted', 'offer.declined', 'offer.deadline_changed', 'student.matriculated']),
     consumes: Object.freeze(['application.decision_confirmed', 'aid.package_released']),
   }),
-  service: Object.freeze({ packageName: '@highered/enrollment', methods: Object.freeze(['offers', 'funnel', 'scenarios']) }),
+  service: Object.freeze({ packageName: '@highered/enrollment', methods: Object.freeze(['offers', 'funnel', 'scenarios', 'multiTermScenarios', 'observedYield']) }),
   agent: Object.freeze({ id: 'enrollment-agent', runtime: 'defined' }),
   acceptance: Object.freeze([
     { persona: 'admitted-student', task: 'Accept an offer and see what is left before the first day', via: 'intent', narrative: 'B' },
@@ -310,8 +307,6 @@ const enrollment = Object.freeze({
     { persona: 'financial_aid_reviewer', task: 'Approve the aid part of a strategy', via: 'inbox', narrative: 'B' },
   ]),
   gaps: Object.freeze([
-    planned('4.7.14', 'Multi-term scenarios are not designed.'),
-    planned('4.7.14', 'Scenario assumptions are estimates; observed yield by cohort is not yet fed back.'),
   ]),
 })
 
@@ -332,7 +327,7 @@ const programs = Object.freeze({
     { as: 'curriculum-lead', say: 'Request curriculum committee review', workUnitId: A('programs', 'program-review') },
   ]),
   inbox: Object.freeze([
-    { id: 'programs.requirement-change', kind: 'decision', title: 'Requirement change to approve', workUnitId: A('programs', 'requirement-change'), trigger: 'A change would newly require a course for fewer students than the dean’s escalation point.', actsAs: Object.freeze(['curriculum-committee']), slaHours: 168 },
+    { id: 'programs.requirement-change', kind: 'decision', title: 'Requirement change to approve', workUnitId: A('programs', 'requirement-change'), trigger: 'A change would newly require a course for students under the published escalation rule.', actsAs: Object.freeze(['curriculum-committee', 'dean']), slaHours: 168 },
     { id: 'programs.program-review', kind: 'decision', title: 'Program review to open', workUnitId: A('programs', 'program-review'), trigger: 'A curriculum lead has asked for an accreditation or committee review of a program.', actsAs: Object.freeze(['dean']), slaHours: 336 },
     { id: 'programs.large-change', kind: 'exception', title: 'Change large enough for the dean', workUnitId: A('programs', 'requirement-change'), trigger: 'A change would newly require a course for at least the dean’s escalation point of students.', actsAs: Object.freeze(['dean']), slaHours: 168 },
     { id: 'programs.revision-stale', kind: 'exception', title: 'Revision waiting too long in review', workUnitId: A('programs', 'requirement-change'), trigger: 'A revision has been in review for more than thirty days.', actsAs: Object.freeze(['curriculum-lead']), slaHours: 168 },
@@ -346,7 +341,7 @@ const programs = Object.freeze({
         { kind: 'twin', source: 'Students in the program and the courses they have passed' },
         { kind: 'policy', source: 'The published catalog release the change is measured against' },
       ]),
-      policyIds: Object.freeze(['programs.requirement-change-committee']),
+      policyIds: Object.freeze(['programs.requirement-change-committee', 'programs.requirement-change-dean']),
       simulation: Object.freeze({ basis: 'modeled', measures: Object.freeze(['Students in the program', 'Students who already passed the course', 'Students who would newly need it', 'The assumptions behind the count']) }),
     },
     {
@@ -383,7 +378,6 @@ const programs = Object.freeze({
     { persona: 'student', task: 'Ask what a major requires and in what order', via: 'intent' },
   ]),
   gaps: Object.freeze([
-    planned('4.7.2', 'The dean’s escalation point is applied in the pilot and the agent; the platform policy engine always names the committee.'),
     planned('4.7.7', 'Impact ignores transfer credit, waivers and students who may change major.'),
     planned('4.7.7', 'Only requirement additions are modeled; dropped courses and re-credited requirements are not.'),
     planned('4.7.5', 'Program reviews are designed on the card but not yet in the pilot.'),
@@ -615,7 +609,7 @@ const catalog = freezeDeep({
         { kind: 'catalog', source: 'The draft release, its open conflicts and its course count' },
         { kind: 'policy', source: 'The registrar’s publication gate' },
       ],
-      policyIds: ['catalog.release-publication-registrar'],
+      policyIds: ['catalog.release-publication-registrar', 'catalog.publication-gate'],
       simulation: null,
     },
     {
@@ -652,7 +646,6 @@ const catalog = freezeDeep({
     { persona: 'registrar', task: 'Publish a release with its conflicts and the gate in front of them', via: 'inbox' },
   ],
   gaps: [
-    planned('4.7.2', 'The publication gate is applied in the pilot; the platform policy engine names one approver and cannot express the thresholds.'),
     planned('4.7.5', 'Source review is on the card but not in the pilot.'),
     planned('4.7.7', 'The prerequisite explorer is missing.'),
     planned('4.2.3', 'Continuing-ed offerings and certificate definitions follow the continuing-ed plan.'),
@@ -682,7 +675,7 @@ const scheduleOptimizer = freezeDeep({
   inbox: [
     { id: 'schedule-optimizer.scenario-approval', kind: 'decision', title: 'Schedule scenario to approve', workUnitId: A('schedule-optimizer', 'scenario-approval'), trigger: 'A scenario met the registrar’s gate and the scheduler asked for approval.', actsAs: ['registrar'], slaHours: 168 },
     { id: 'schedule-optimizer.planning-input', kind: 'decision', title: 'Planning input to approve', workUnitId: A('schedule-optimizer', 'planning-input'), trigger: 'New room, instructor or major constraints were proposed for the optimizer.', actsAs: ['registrar'], slaHours: 168 },
-    { id: 'schedule-optimizer.scheduler-handoff', kind: 'decision', title: 'Handoff to take in for review', workUnitId: A('schedule-optimizer', 'scheduler-handoff'), trigger: 'The registrar approved a scenario and prepared the review-only handoff.', actsAs: ['scheduler'], slaHours: 168 },
+    { id: 'schedule-optimizer.scheduler-handoff', kind: 'decision', title: 'Handoff to take in for review', workUnitId: A('schedule-optimizer', 'scheduler-handoff'), trigger: 'The registrar approved a scenario and prepared the review-only handoff.', actsAs: ['scheduler', 'registrar'], slaHours: 168 },
     { id: 'schedule-optimizer.hard-violation', kind: 'exception', title: 'Scenario breaks a hard constraint', workUnitId: A('schedule-optimizer', 'scenario'), trigger: 'A scenario double-books a room or an instructor, or seats a section in a room that is too small.', actsAs: ['scheduler'], slaHours: 48 },
   ],
   proposals: [
@@ -693,7 +686,7 @@ const scheduleOptimizer = freezeDeep({
         { kind: 'twin', source: 'Sections, rooms and enrollments for the term' },
         { kind: 'policy', source: 'The registrar’s scenario gate' },
       ],
-      policyIds: ['schedule-optimizer.scenario-approval-registrar'],
+      policyIds: ['schedule-optimizer.scenario-approval-registrar', 'schedule-optimizer.scenario-gate'],
       simulation: { basis: 'modeled', measures: ['Sections unassigned', 'Hard violations', 'Seats short under the assumed demand', 'The assumptions behind the scenario'] },
     },
     {
@@ -742,7 +735,6 @@ const scheduleOptimizer = freezeDeep({
   gaps: [
     planned('4.4.7', 'The constraint solver is not wired to the schedule-optimizer contract; the scenario is the existing assignment, not a fresh optimization.'),
     planned('4.7.18', 'Hard violations are room and instructor double-booking and over-capacity only.'),
-    planned('4.7.2', 'The gate and the handoff approver are applied in the pilot; the platform policy engine names one approver and cannot express the thresholds.'),
     planned('4.4.7', 'Engine phases one to four (global optimizer, demand forecast, scenario evaluation, shadow mode) have not started.'),
   ],
 })
@@ -874,7 +866,7 @@ const finances = freezeDeep({
         { kind: 'record', source: 'The balance, its due date and any plan already in place' },
         { kind: 'policy', source: 'The plan terms student accounts sets: the most installments and the smallest balance offered a plan' },
       ],
-      policyIds: ['finances.payment-plan-accounts'],
+      policyIds: ['finances.payment-plan-accounts', 'finances.payment-plan-terms'],
       simulation: { basis: 'modeled', measures: ['The amount of each installment', 'The date of each installment', 'How many accounts qualify under the terms'] },
     },
     {
@@ -911,7 +903,6 @@ const finances = freezeDeep({
   gaps: [
     outOfScope('The 1098-T has no data, so the tax-document unit answers that nothing is recorded.', 'Step 7.2.1 explicitly excludes tax documents from the beta import entities. Refunds were loaded by step 7.2.2 and are no longer part of this gap.', 'Student accounts'),
     planned('4.7.3', 'Payments are self-service on the card; the platform has no handler that moves money or records a payment.'),
-    planned('4.7.2', 'The plan terms are applied in the pilot; the platform policy engine names one approver and cannot express them.'),
     planned('4.7.15', 'Plans requested by students are decided through the platform; the pilot holds the terms, not the decision.'),
     planned('4.7.15', 'No reconciliation view.'),
     planned('4.7.15', 'The finance projection for the twin is open.'),
@@ -1041,7 +1032,7 @@ const aidEligibility = freezeDeep({
         { kind: 'twin', source: 'Current academic standing of every student with coursework' },
         { kind: 'policy', source: 'The director’s limit on how many students a change may newly put at risk' },
       ],
-      policyIds: ['aid-eligibility.rule-simulation-director'],
+      policyIds: ['aid-eligibility.rule-simulation-director', 'aid-eligibility.impact-gate'],
       simulation: { basis: 'modeled', measures: ['Students at risk now', 'Students at risk under the change', 'Students newly at risk', 'Students newly clear'] },
     },
   ],
@@ -1071,7 +1062,6 @@ const aidEligibility = freezeDeep({
   gaps: [
     planned('4.7.15', 'The service evaluates GPA and pace from transcripts; the maximum timeframe and degree-audit counters are in the SAP engine but not wired to it.'),
     planned('4.7.15', 'Renewal uses the same thresholds for every award; scholarship-specific renewal terms are not modeled.'),
-    planned('4.7.2', 'The impact gate is applied in the pilot; the platform policy engine names one approver and cannot express it.'),
     planned('4.7.5', 'Exception review is on the card but not in the pilot; the aid-reviewer role in pilot-money has no screen for it.'),
   ],
 })
@@ -1139,7 +1129,6 @@ const support = freezeDeep({
   gaps: [
     planned('4.7.16', 'Routing a request to the module that owns it is not designed; the service lists cases but does not hand them on.'),
     planned('4.7.16', 'The platform holds a support-referral consent scope but no per-case consent record; the caseload counts cases that need a consent check.'),
-    planned('4.7.2', 'The wait rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express a threshold.'),
     planned('5.2.2', 'Referral decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.3', 'Service requests, appointments and case messages are self-service with no handler that records them.'),
   ],
@@ -1277,7 +1266,6 @@ const studentId = freezeDeep({
   gaps: [
     planned('4.7.16', 'Card production (printing, pickup, activation) is not designed.'),
     planned('4.7.16', 'Credentials carry no timestamps, so photo and sync wait times cannot be measured.'),
-    planned('4.7.2', 'The issue rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express it.'),
     planned('5.2.2', 'Replacement and access-fix decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.3', 'Lost-card suspension is self-service with no handler that records it.'),
   ],
@@ -1426,7 +1414,6 @@ const dorms = freezeDeep({
   ],
   gaps: [
     planned('4.7.17', 'Roommate matching is not designed; the match studio shows what exists, not a rule.'),
-    planned('4.7.2', 'The accessible reserve is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.'),
     planned('5.2.2', 'Service and visitor decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.17', 'Maintenance has no crew, no schedule and no status after the decision.'),
     planned('4.7.3', 'The RA message and the laundry reservation are self-service with no handler that records them.'),
@@ -1501,7 +1488,6 @@ const foodPlans = freezeDeep({
   ],
   gaps: [
     planned('4.7.5', 'Dietary accommodation review is a proposal with no studio view.'),
-    planned('4.7.2', 'The pace tolerance is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.'),
     planned('5.2.2', 'Plan decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.6', 'Balances are modeled; no card-reader or point-of-sale feed is connected.'),
     planned('4.7.17', 'Menus carry no allergen data, so the menu cannot be filtered by an accommodation.'),
@@ -1586,7 +1572,6 @@ const parking = freezeDeep({
   ],
   gaps: [
     planned('4.7.17', 'Permit validation at the gate is not designed.'),
-    planned('4.7.2', 'The crowded threshold is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.'),
     planned('5.2.2', 'Permit and citation decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.6', 'Lot counts are modeled; no sensor or gate feed is connected.'),
     planned('4.7.17', 'Fines and payment are not designed; the citation proposal decides a waiver only.'),
@@ -1668,7 +1653,6 @@ const safety = freezeDeep({
   ],
   gaps: [
     planned('4.7.17', 'Disclosure beyond the responder needs a named approver and is not designed.'),
-    planned('4.7.2', 'The escalation window is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.'),
     planned('5.2.2', 'Triage decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.17', 'Reports are not linked to the reporter, so incident-status cannot tell a student what became of their own report.'),
     outOfScope('This card is not a dispatch or emergency system: it never replaces calling campus safety or emergency services.', 'By design: this is not a dispatch or emergency system and will not become one.'),
@@ -1783,7 +1767,7 @@ const reports = freezeDeep({
         { kind: 'record', source: 'The saved definition, its version and its fingerprint' },
         { kind: 'policy', source: 'The rule that counts under five are hidden and no person is listed' },
       ],
-      policyIds: ['reports.publish-data-steward'],
+      policyIds: ['reports.publish-data-steward', 'reports.author-cannot-approve'],
       simulation: null,
     },
     {
@@ -1793,7 +1777,7 @@ const reports = freezeDeep({
         { kind: 'record', source: 'The published version and who already receives it' },
         { kind: 'policy', source: 'The rule that only counts and rates leave the platform' },
       ],
-      policyIds: ['reports.publish-data-steward'],
+      policyIds: ['reports.publish-data-steward', 'reports.author-cannot-approve'],
       simulation: null,
     },
     { workUnitId: A('reports', 'report-subscription'), plan: 'Add or remove the requester as a recipient of one published report.', evidence: [{ kind: 'record', source: 'The published report and its current recipients' }], policyIds: [], selfService: true, simulation: null },
@@ -1832,7 +1816,6 @@ const reports = freezeDeep({
     planned('4.7.12', 'The metric list is fixed in code; a new metric needs a governed entry, and there is no screen to propose one.'),
     planned('4.7.12', 'A change condition compares with the last run only, not with a named baseline or a season.'),
     planned('4.7.12', 'Small-group hiding covers each cell alone; hiding a second cell so a total cannot be subtracted is not done.'),
-    planned('4.7.2', 'The platform policy engine names one approver, so author-cannot-approve is enforced in the library and the pilot, not in the platform.'),
     planned('4.7.5', 'Executives can subscribe in the platform and by intent, but the pilot has no executive screen for it.'),
     planned('4.7.11', 'Schedules run in the stated time zone with basic daylight-saving handling; a skipped or repeated hour is not tested against a calendar.'),
   ],
@@ -1855,13 +1838,14 @@ export const gapRecordErrors = (card) => {
   const errors = []
   const label = card.moduleId
   const records = card.gapRecords
-  if (!Array.isArray(records) || records.length !== card.gaps?.length) return [`${label}: every gap needs a record`]
+  if (!Array.isArray(records)) return [`${label}: every gap needs a record`]
+  if (records.length !== card.gaps?.length) errors.push(`${label}: every gap needs a record`)
   records.forEach((gap, index) => {
     const where = `${label}: gap ${index + 1}`
     const hasStep = gap?.step !== undefined
     const hasOut = gap?.outOfScope !== undefined
     if (!String(gap?.text || '').trim()) errors.push(`${where} has no text`)
-    else if (card.gaps[index] !== gap.text) errors.push(`${where}: gaps and gapRecords disagree`)
+    else if (card.gaps?.[index] !== gap.text) errors.push(`${where}: gaps and gapRecords disagree`)
     if (hasStep === hasOut) errors.push(`${where} must name a roadmap step or be out of scope, not both or neither`)
     if (hasStep && !STEP_ID.test(String(gap.step))) errors.push(`${where}: "${gap.step}" is not a step id`)
     if (hasOut && (!String(gap.outOfScope?.reason || '').trim() || !String(gap.outOfScope?.owner || '').trim())) errors.push(`${where}: out of scope needs a reason and an owner`)
@@ -1891,7 +1875,7 @@ const RESERVED_EVENT_PREFIXES = ['proposal.', 'policy.', 'consent.', 'access.', 
 /** The roles whose approval policy requires for a work unit. */
 export const approverRolesFor = (workUnitId, policies = DESIGN_POLICIES) => unique(policies
   .filter((item) => item.effect === 'require_approval' && item.appliesTo?.workUnitIds?.includes(workUnitId))
-  .map((item) => item.approverRole))
+  .flatMap((item) => item.approverRoles || [item.approverRole]))
 
 /**
  * Keep every card consistent with the registries it points at. Existence checks
@@ -1922,7 +1906,7 @@ export const validateModuleDesigns = ({
     if (!card.persona?.primary) errors.push(`${label}: needs a primary persona`)
     if (!/\?$/.test(String(card.headline || ''))) errors.push(`${label}: headline must be the question the module answers`)
     if (!PRIVACY_TIERS.includes(card.privacy?.tier)) errors.push(`${label}: privacy tier is invalid`)
-    if (!card.gaps?.length) errors.push(`${label}: record what is still missing`)
+    if (!Array.isArray(card.gaps)) errors.push(`${label}: record remaining gaps, using an empty list when all are closed`)
     errors.push(...gapRecordErrors(card))
     if (card.assets?.widget && knownWidgets && !knownWidgets.includes(card.assets.widget)) errors.push(`${label}: unknown widget ${card.assets.widget}`)
     for (const studio of card.assets?.studios || []) if (knownStudios && !knownStudios.includes(studio)) errors.push(`${label}: unknown studio ${studio}`)
@@ -1956,7 +1940,7 @@ export const validateModuleDesigns = ({
       const approvers = approverRolesFor(proposal.workUnitId, policies)
       if (!proposal.selfService && !approvers.length) errors.push(`${label}: ${proposal.workUnitId} has no approver and is not self-service`)
       if (proposal.selfService && approvers.length) errors.push(`${label}: ${proposal.workUnitId} is marked self-service but policy requires approval`)
-      const cited = unique((proposal.policyIds || []).flatMap((id) => policies.filter((item) => item.id === id).map((item) => item.approverRole)))
+      const cited = unique((proposal.policyIds || []).flatMap((id) => policies.filter((item) => item.id === id && item.effect === 'require_approval').flatMap((item) => item.approverRoles || [item.approverRole])))
       if (approvers.join() !== cited.join() && !proposal.selfService) errors.push(`${label}: ${proposal.workUnitId} cites policies that do not match the approvers policy requires`)
       if (proposal.simulation && (!['modeled', 'observed'].includes(proposal.simulation.basis) || !proposal.simulation.measures?.length)) errors.push(`${label}: ${proposal.workUnitId} simulation needs a basis and measures`)
     }

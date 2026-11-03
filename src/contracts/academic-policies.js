@@ -1,17 +1,17 @@
 import { createPolicy, validatePolicy } from './policy.js'
 
 /**
- * Approval policies for the academic family. They are data, so an office can
- * change who signs off without a code change, and stand in until the owning
- * offices publish their own. Thresholds that depend on a number (the dean's
- * escalation point, the catalog and scenario gates) are applied in the pilots
- * and the agents; the platform policy below always names one approver.
+ * Versioned institutional policy data. Numeric gates and read-side exception
+ * flags are evaluated by the shared decision point against trusted server facts.
+ * A flag never authorizes a write; proposal approval remains a human decision.
  */
 const policy = (overrides) => createPolicy({ effectiveFrom: '2026-01-01', authority: 'unit', ...overrides })
 
 export const ACADEMIC_POLICIES = Object.freeze([
   policy({
     id: 'programs.requirement-change-committee',
+    version: 2,
+    conditions: [{"source": {"path": "server.programs.newlyRequired"}, "operator": "lt", "value": 10}],
     title: 'The curriculum committee approves requirement changes',
     kind: 'approval_threshold', effect: 'require_approval', approverRole: 'curriculum-committee',
     appliesTo: { workUnitIds: ['highered.programs.requirement-change'] },
@@ -93,8 +93,10 @@ export const ACADEMIC_POLICIES = Object.freeze([
   }),
   policy({
     id: 'schedule-optimizer.scheduler-handoff-scheduler',
+    version: 2,
+    approverRoles: ["scheduler", "registrar"],
     title: 'The Scheduler owner accepts the handoff',
-    kind: 'approval_threshold', effect: 'require_approval', approverRole: 'scheduler',
+    kind: 'approval_threshold', effect: 'require_approval', approverRole: null,
     appliesTo: { workUnitIds: ['highered.schedule-optimizer.scheduler-handoff'] },
     objective: 'The Scheduler system is owned by the scheduling office, which decides what it takes in.',
     explanation: 'A Scheduler handoff needs the scheduling office.',
@@ -118,6 +120,98 @@ export const ACADEMIC_POLICIES = Object.freeze([
     explanation: 'Conferring or revoking a certificate needs the registrar.',
     dependsOn: [{ type: 'module', id: 'records' }, { type: 'role', id: 'registrar' }],
   }),
+  policy({
+  "id": "programs.requirement-change-dean",
+  "title": "The dean reviews changes affecting ten or more students",
+  "kind": "approval_threshold",
+  "effect": "require_approval",
+  "appliesTo": {
+    "workUnitIds": [
+      "highered.programs.requirement-change"
+    ]
+  },
+  "conditions": [
+    {
+      "source": {
+        "path": "server.programs.newlyRequired"
+      },
+      "operator": "gte",
+      "value": 10
+    }
+  ],
+  "explanation": "The dean reviews changes affecting ten or more students.",
+  "objective": "The dean reviews changes affecting ten or more students.",
+  "approverRole": "dean"
+}),
+  policy({
+  "id": "catalog.publication-gate",
+  "title": "Catalog publication must meet the registrar’s conflict and course-drop limits",
+  "kind": "eligibility",
+  "effect": "deny",
+  "appliesTo": {
+    "workUnitIds": [
+      "highered.catalog.release-publication"
+    ]
+  },
+  "conditions": [
+    {
+      "source": {
+        "path": "server.catalog.isDraft"
+      },
+      "operator": "equals",
+      "value": true
+    },
+    {
+      "source": {
+        "path": "server.catalog.openConflicts"
+      },
+      "operator": "lte",
+      "value": 0
+    },
+    {
+      "source": {
+        "path": "server.catalog.courseDropPct"
+      },
+      "operator": "lte",
+      "value": 1
+    }
+  ],
+  "explanation": "Catalog publication must meet the registrar’s conflict and course-drop limits.",
+  "objective": "Catalog publication must meet the registrar’s conflict and course-drop limits.",
+  "appliesWhen": "conditions_unmet"
+}),
+  policy({
+  "id": "schedule-optimizer.scenario-gate",
+  "title": "A scenario must have no hard violations and at most two percent unassigned sections",
+  "kind": "eligibility",
+  "effect": "deny",
+  "appliesTo": {
+    "workUnitIds": [
+      "highered.schedule-optimizer.scenario-approval",
+      "highered.schedule-optimizer.scheduler-handoff"
+    ]
+  },
+  "conditions": [
+    {
+      "source": {
+        "path": "server.schedule.hardViolations"
+      },
+      "operator": "lte",
+      "value": 0
+    },
+    {
+      "source": {
+        "path": "server.schedule.unassignedPct"
+      },
+      "operator": "lte",
+      "value": 2
+    }
+  ],
+  "explanation": "A scenario must have no hard violations and at most two percent unassigned sections.",
+  "objective": "A scenario must have no hard violations and at most two percent unassigned sections.",
+  "appliesWhen": "conditions_unmet"
+}),
+
 ])
 
 /**

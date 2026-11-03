@@ -57,6 +57,7 @@ export { comparableEmail, createPersonMatcher } from './person-match.js'
 
 export { loadInstitutionPolicyData } from './institution-policy-data.js'
 
+export { createThresholdFactsProvider, readThresholdContexts } from './threshold-facts.js'
 export { ACCESS_SESSIONS_KEY, SESSION_DEFAULTS, REVOCATION_REASONS, createAccessSessions, sessionLimitsFromEnvironment } from './access-sessions.js'
 export { credentialHash, withAuthContext } from './auth-context.js'
 export { FileStoreMigrationError, migratePilotFileStores } from './file-store-migration.js'

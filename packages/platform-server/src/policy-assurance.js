@@ -153,7 +153,7 @@ export const checkInvariants = ({ baseline = [], candidate, workUnits = GW_MCP_W
         const selfApprove = (policies, decision) => {
           if (!decision.requiredApprovals.length) return false
           const approvals = decision.requiredApprovals.map((item) => ({ actorId: SYNTHETIC_SUBJECT.id, role: item.role || undefined, roles: item.role ? [item.role] : [] }))
-          return evaluate(policies, unit, facts, { consent: allScopes, approvals }).approvalsSatisfied
+          return evaluate(policies, unit, facts, { consent: allScopes, approvals }).requiredApprovals.some((item) => item.satisfiedBy === SYNTHETIC_SUBJECT.id)
         }
         tally['no-self-approval'].checked += 1
         const selfAfter = selfApprove(proposed, after)
@@ -196,7 +196,7 @@ const unitsInScope = (policy, workUnits) => {
 export const policyNodes = (policy, workUnits = GW_MCP_WORK_UNIT_REGISTRY) => {
   const nodes = [{ type: 'policy', id: policy.id }]
   for (const unit of unitsInScope(policy, workUnits)) nodes.push({ type: 'work-unit', id: unit.id }, { type: 'module', id: unit.moduleId })
-  for (const role of [policy.approverRole, ...(policy.appliesTo?.roles || [])].filter(Boolean)) nodes.push({ type: 'role', id: role })
+  for (const role of [policy.approverRole, ...(policy.approverRoles || []), ...(policy.appliesTo?.roles || [])].filter(Boolean)) nodes.push({ type: 'role', id: role })
   if (policy.consentScope) nodes.push({ type: 'consent-scope', id: policy.consentScope })
   return nodes
 }
@@ -231,12 +231,12 @@ export const requalificationReport = ({ candidate, predecessor = null, active = 
   const dependentArtifacts = artifacts.filter((artifact) => (artifact.dependsOn || []).some((link) => touched.has(key(link))))
     .map((artifact) => ({ id: artifact.id, type: artifact.type || 'artifact', title: artifact.title || artifact.id }))
 
-  const roles = unique([candidate.approverRole, predecessor?.approverRole].filter(Boolean))
+  const roles = unique([candidate.approverRole, ...(candidate.approverRoles || []), predecessor?.approverRole, ...(predecessor?.approverRoles || [])].filter(Boolean))
   const steps = []
   if (open.length) steps.push(`Re-check ${open.length} open request${open.length === 1 ? '' : 's'} that touch this work.`)
   if (policies.length) steps.push(`Review ${policies.length} polic${policies.length === 1 ? 'y' : 'ies'} that govern the same work or depend on this one.`)
   if (dependentArtifacts.length) steps.push(`Requalify ${dependentArtifacts.length} dependent item${dependentArtifacts.length === 1 ? '' : 's'}.`)
-  if (predecessor && candidate.approverRole !== predecessor.approverRole) steps.push('Approver role changes; tell the people whose queues change.')
+  if (predecessor && JSON.stringify([candidate.approverRole, candidate.approverRoles]) !== JSON.stringify([predecessor.approverRole, predecessor.approverRoles])) steps.push('Approver role changes; tell the people whose queues change.')
 
   return {
     workUnits: { count: scope.length, ids: scope.slice(0, MAX_LISTED).map((unit) => unit.id), modules: unique(scope.map((unit) => unit.moduleId)) },

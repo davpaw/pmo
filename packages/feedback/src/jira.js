@@ -277,6 +277,25 @@ export const createJiraClient = ({ config, fetchImpl = globalThis.fetch } = {}) 
       const issues = (Array.isArray(result.data?.issues) ? result.data.issues : []).map((issue) => readChangeRequest(issue, config)).filter(Boolean)
       return { ok: true, issues }
     },
+    readIssue: (key) => withKey(key, async (id) => {
+      const result = await call('GET', `/rest/api/3/issue/${id}?fields=summary,status,priority,labels,description,reporter`)
+      if (!result.ok) return result
+      const issue = readChangeRequest(result.data, config)
+      return issue ? { ok: true, issue } : { ok: false, code: 'server' }
+    }),
+    hasComment: (key, marker) => withKey(key, async (id) => {
+      let startAt = 0
+      for (;;) {
+        const result = await call('GET', `/rest/api/3/issue/${id}/comment?startAt=${startAt}&maxResults=100`)
+        if (!result.ok) return result
+        const comments = result.data?.comments
+        if (!Array.isArray(comments)) return { ok: false, code: 'server' }
+        if (comments.some((comment) => nodeText(comment.body).split('\n').includes(marker))) return { ok: true, found: true }
+        startAt += comments.length
+        if (result.data.isLast === true || (Number.isInteger(result.data.total) && startAt >= result.data.total)) return { ok: true, found: false }
+        if (comments.length === 0) return { ok: false, code: 'server' }
+      }
+    }),
     addComment: (key, message) => withKey(key, (id) => call('POST', `/rest/api/3/issue/${id}/comment`, { body: adfDocument(String(message).split('\n').map(paragraph)) })),
     addLabel: (key, label) => withKey(key, (id) => call('PUT', `/rest/api/3/issue/${id}`, { update: { labels: [{ add: clean(label, 60) }] } })),
     transition: (key, statusName) => withKey(key, async (id) => {

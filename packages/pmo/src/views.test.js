@@ -62,7 +62,7 @@ test('live git data appears when provided', () => {
   const out = render('#/git', { ...ctx, live })
   assert.match(out, /abc1234/)
   assert.match(out, /step\/2\.3\.1-x/)
-  assert.match(render('#/git'), /No live data/)
+  assert.match(render('#/git'), /No repository snapshot/)
 })
 
 test('the launcher link and its port appear only when the PMO is open on this machine', () => {
@@ -79,4 +79,51 @@ test('the launcher link and its port appear only when the PMO is open on this ma
   }
   assert.equal(launcherLink({ hostname: 'localhost', project: { ports: {} } }), null)
   assert.doesNotMatch(render('#/modules'), /module launcher|5198/, 'no hostname, no link')
+})
+
+test('pending plan PR decisions, implementation delivery and proposed steps are visible without applying proposed scope', () => {
+  const state = { schemaVersion: 1, repository: 'owner/repo', ok: true, checkedAt: new Date().toISOString(), pullRequests: [
+    { number: 161, kind: 'plan', title: '<Scope decision>', state: 'OPEN', blocks: [{ id: '4.7.11', title: 'Report scope', reason: 'Awaiting scope merge' }, { id: '99.1.1', title: 'Follow-up', proposed: true, followUps: ['4.7.11'] }] },
+    { number: 200, kind: 'delivery', title: 'Implementation', state: 'OPEN', stepId: '4.7.11', blocks: [] },
+  ] }
+  const context = { ...ctx, index: indexPlan(plan, { pullRequests: state }) }
+  const decisions = render('#/decisions', context)
+  assert.match(decisions, /Pending PR decisions/)
+  assert.match(decisions, /#161/)
+  assert.match(decisions, /&lt;Scope decision&gt;/)
+  assert.ok(!decisions.includes('#200'), 'delivery is on the step, not a duplicate plan decision')
+  const step = render('#/steps/4.7.11', context)
+  assert.match(step, /Implementation delivery/)
+  assert.match(step, /blocked/)
+  assert.match(step, /PR #161/)
+  const pending = render('#/steps/99.1.1', context)
+  assert.match(pending, /not approved scope and cannot start/)
+  assert.equal(context.index.steps.has('99.1.1'), false)
+})
+
+test('repository state identifies the checkout and groups readable active, inactive and unknown claims', () => {
+  const live = { generatedAt: '2026-11-03T15:00:00Z', branch: 'plan/<local>', head: 'abc1234', clean: false, totalCommits: 12, mainRef: 'origin/main', mainHead: 'b'.repeat(40), branches: [
+    { name: 'step/3.3.1-one', kind: 'step', stepId: '3.3.1', active: true },
+    { name: 'step/3.3.1-two', kind: 'step', stepId: '3.3.1', active: true },
+    { name: 'step/4.7.2-old', kind: 'step', stepId: '4.7.2', active: false },
+    { name: 'step/4.7.14-<unknown>', kind: 'step', stepId: '4.7.14' },
+  ] }
+  const c = { ...ctx, repositoryState: live, repositoryOnline: true, index: indexPlan(plan, { now: Date.parse(live.generatedAt) }) }
+  const out = render('#/git', c)
+  assert.match(out, /Checked locally/)
+  assert.match(out, /Server checkout/)
+  assert.match(out, /plan\/&lt;local&gt;/)
+  assert.match(out, /Uncommitted local changes/)
+  assert.match(out, /Claimed steps \(1\)/)
+  assert.match(out, /Order cross-tab events/)
+  assert.match(out, /claim-branches/)
+  const active = out.slice(out.indexOf('Claimed steps'), out.indexOf('<details>'))
+  assert.match(active, /step\/3.3.1-one/)
+  assert.match(active, /step\/3.3.1-two/)
+  assert.doesNotMatch(active, /step\/4.7.2-old|unknown/)
+  assert.match(out, /Inactive step branches \(1 step\)/)
+  assert.match(out, /Activity unknown \(1 step\)/)
+  assert.match(out, /&lt;unknown&gt;/)
+  assert.match(out, /data-repository-refresh/)
+  assert.match(render('#/git', { ...c, repositoryOnline: false }), /freshness unverified/)
 })

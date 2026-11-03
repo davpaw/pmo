@@ -1,3 +1,4 @@
+import { assignmentMatches, assignmentChangeCost, validateStabilityInput } from './schedule-stability.js'
 import { getDemandEstimate, validateDemandForecast } from './forecasting.js'
 import { advanceFlowDesignerSimulation, createFlowDesignerSimulation, createFlowDesignerWorkspace } from '@highered/flow-designer'
 
@@ -53,6 +54,7 @@ export const validateSchedulePlanningInput = (input = {}) => {
     if (!Array.isArray(instructor.availableSlotIds)) errors.push(`${instructor.id || 'instructor'}: availableSlotIds are required`)
   }
   if (input.demandForecast) errors.push(...validateDemandForecast(input.demandForecast))
+  errors.push(...validateStabilityInput(input))
   return unique(errors)
 }
 
@@ -103,7 +105,9 @@ const candidateOptions = ({ offering, input, state, weights, strategy }) => {
         if (state.instructorSlots.has(`${instructor.id}:${slot.id}`)) continue
         const maxSections = number(instructor.maxSections, Number.POSITIVE_INFINITY)
         if ((state.instructorSections.get(instructor.id) || 0) >= maxSections) continue
-        const score = scheduleOptionScore({ offering, room, expectedEnrollment, capacity, margin, weights, strategy })
+        const assignment = { slot, room, instructor }
+        if (offering.pinned && !assignmentMatches(offering.priorAssignment, assignment)) continue
+        const score = scheduleOptionScore({ offering, room, expectedEnrollment, capacity, margin, weights, strategy }) - assignmentChangeCost(offering, assignment, input)
         options.push({ slot, room, instructor, capacity, expectedEnrollment, margin, demand, score })
       }
     }
@@ -176,7 +180,7 @@ const buildScenario = (input, strategy) => {
   const state = { roomSlots: new Set(), instructorSlots: new Set(), instructorSections: new Map(), cohortGroupsBySlot: new Map() }
   const sections = []
   const unassigned = []
-  const offerings = [...input.offerings].sort((left, right) => offeringPriority(right, input, strategy.id) - offeringPriority(left, input, strategy.id) || left.id.localeCompare(right.id))
+  const offerings = [...input.offerings].sort((left, right) => Number(Boolean(right.pinned)) - Number(Boolean(left.pinned)) || offeringPriority(right, input, strategy.id) - offeringPriority(left, input, strategy.id) || left.id.localeCompare(right.id))
   for (const offering of offerings) {
     const option = candidateOptions({ offering, input, state, weights, strategy: strategy.id })[0]
     if (!option) {
@@ -196,7 +200,10 @@ const buildScenario = (input, strategy) => {
 export const buildOptimizedSchedules = (input = {}) => {
   const errors = validateSchedulePlanningInput(input)
   if (errors.length) return { scenarios: [], errors }
-  return { scenarios: SCHEDULE_STRATEGIES.map((strategy) => buildScenario(input, strategy)), errors: [] }
+  const scenarios = SCHEDULE_STRATEGIES.map((strategy) => buildScenario(input, strategy))
+  const pinned = new Set(input.offerings.filter((offering) => offering.pinned).map((offering) => offering.id))
+  const pinErrors = [...new Set(scenarios.flatMap((scenario) => scenario.unassigned.filter((entry) => pinned.has(entry.offeringId)).map((entry) => `${entry.offeringId}: pinned assignment violates a hard constraint`)))]
+  return pinErrors.length ? { scenarios: [], errors: pinErrors } : { scenarios, errors: [] }
 }
 
 /** Stress a scenario against low, expected, and high demand without changing its approved assignments. */
