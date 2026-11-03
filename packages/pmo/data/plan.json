@@ -2022,6 +2022,44 @@
               "tasks": ["Audit all PRs, branches, worktrees and stashes; merge passing feature and plan PRs in dependency order", "Resolve conflicts within each owning step and run integration checks", "Close empty or reversed PRs only after the intended work is merged through the correct PR", "Retain the local Vercel ignore rule and record consolidation evidence in PMO data", "Remove clean integrated worktrees and branches, retain any unresolved work with explicit evidence, and switch the primary checkout to current main"],
               "acceptance": ["All initial pending PRs are merged, or superseded with their intended work integrated on main and an explicit record", "All pre-existing uncommitted changes are preserved and no dirty worktree or unreviewed local-only commit is silently discarded", "The primary checkout is clean on main and matches origin/main", "The consolidated repository passes full tests, PMO validation and guard checks"],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.29", "title": "Evaluate PMO changes with a trusted guard and base policy", "summary": "The guard currently executes candidate-branch code and policy. Establish a trusted evaluator so a PMO change cannot weaken its own scope or manifest checks in the same PR.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "extra": [".github/workflows/pmo-guard.yml"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Enforcement and cross-repository authority must remain explicit and tested; this is a scoped follow-up, not an implicit change during cleanup." },
+              "value": { "score": 5, "why": "Improves PMO as a governed product and reduces ambiguity, unsafe self-authorization and delivery friction." },
+              "acceptance": ["Trust-boundary tests prove changes to project.json, catalog ownership, guard source and workflow inputs cannot self-authorize out-of-scope edits", "CI runs a pinned trusted evaluator against base-approved policy and separately tests the candidate PMO version", "Policy upgrades have an explicit reviewed version transition and preserve a documented recovery path"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.30", "title": "Unify PMO status snapshots and separate implementation from delivery", "summary": "Replace competing snapshot, PR and local-checkout refresh paths with one versioned provenance contract. Distinguish declared implementation completion, review, verified merge and release without changing approved scope from unmerged data.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Enforcement and cross-repository authority must remain explicit and tested; this is a scoped follow-up, not an implicit change during cleanup." },
+              "value": { "score": 4, "why": "Improves PMO as a governed product and reduces ambiguity, unsafe self-authorization and delivery friction." },
+              "acceptance": ["A versioned snapshot identifies target repository, checkout/head, canonical base, checked time and source availability independently", "UI, CLI and PMO agent agree on blockers and delivery state, including stale and offline cases", "A declaration of complete on a feature branch is shown as awaiting delivery until its merge is verified on configured main"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.31", "title": "Decide the PMO product boundary and separate Git repository migration", "summary": "Treat PMO as a separately owned product and decide how to move its source and release lifecycle to a dedicated Git repository while retaining each managed project plan in that project repository.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Enforcement and cross-repository authority must remain explicit and tested; this is a scoped follow-up, not an implicit change during cleanup." },
+              "value": { "score": 4, "why": "Improves PMO as a governed product and reduces ambiguity, unsafe self-authorization and delivery friction." },
+              "acceptance": ["A reviewed decision defines PMO source ownership, managed-project plan ownership, versioned adapter contracts and supported deployment modes", "The migration design inventories HigherEd coupling, shared UI/feedback dependencies, target-repository permissions, setup, fixtures and rollback", "A separately scoped migration plan preserves history and verifies that PMO updates cannot rewrite managed-project authority; no repository is moved by this decision step"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.32", "title": "Reduce plan-only CI latency while retaining stable required checks", "summary": "Plan and documentation changes currently rebuild and test every surface. Add a narrow trusted classification path that validates plan semantics and PMO rendering quickly while preserving stable guard, quality and secret-scan gates.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "extra": [".github/workflows/ci.yml"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Enforcement and cross-repository authority must remain explicit and tested; this is a scoped follow-up, not an implicit change during cleanup." },
+              "value": { "score": 4, "why": "Improves PMO as a governed product and reduces ambiguity, unsafe self-authorization and delivery friction." },
+              "acceptance": ["Only an explicit plan/document-only allowlist may use the fast path; unknown and behavioral changes run the full matrix", "The stable quality aggregate, guard and secret-scan checks always report a result suitable for branch protection", "Tests cover classification manipulation, policy/guard changes, catalog freshness and plan changes that affect PMO rendering"],
+              "onboarding": "none"
             }
           ]
         },
