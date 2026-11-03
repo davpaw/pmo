@@ -54,26 +54,26 @@ import { SERVICES_POLICIES } from '../src/contracts/services-policies.js'
 import { CAMPUS_POLICIES } from '../src/contracts/campus-policies.js'
 import { REPORTS_POLICIES } from '../src/contracts/reports-policies.js'
 import { REPORTS_PUBLISHED_ENTITIES, createReportsReadHandlersFromPublished } from '../packages/reports/src/index.js'
-import { createHousingReadHandlers, createHousingService } from '../packages/dorms/src/index.js'
-import { createDiningReadHandlers, createDiningService } from '../packages/food-plans/src/index.js'
+import { createHousingActionHandlers, createHousingReadHandlers, createHousingService } from '../packages/dorms/src/index.js'
+import { createDiningActionHandlers, createDiningReadHandlers, createDiningService } from '../packages/food-plans/src/index.js'
 import { createParkingReadHandlers } from '../packages/parking/src/index.js'
 import { createSafetyReadHandlers, createSafetyService } from '../packages/safety/src/index.js'
-import { createCampusLifeReadHandlers } from '../packages/campus-life/src/index.js'
+import { createCampusLifeActionHandlers, createCampusLifeReadHandlers } from '../packages/campus-life/src/index.js'
 import { createAdmissionsReadHandlers } from '../packages/admissions/src/index.js'
 import { createRecruitingReadHandlers } from '../packages/recruiting/src/index.js'
 import { createEnrollmentReadHandlers } from '../packages/enrollment/src/index.js'
 import { createProgramsReadHandlers } from '../packages/programs/src/index.js'
-import { REGISTRATION_PUBLISHED_ENTITIES, createRegistrationReadHandlersFromPublished, registrationTablesFromPublished } from '../packages/student-registration/src/index.js'
+import { REGISTRATION_PUBLISHED_ENTITIES, createRegistrationActionHandlers, createRegistrationReadHandlersFromPublished, registrationTablesFromPublished } from '../packages/student-registration/src/index.js'
 import { ACADEMICS_PUBLISHED_ENTITIES, createAcademicsReadHandlersFromPublished } from '../packages/student-academics/src/index.js'
 import { CATALOG_PUBLISHED_ENTITIES, createCatalogReadHandlersFromPublished, createCatalogService } from '../packages/catalog/src/index.js'
 import { createScheduleReadHandlers } from '../packages/schedule-optimizer/src/index.js'
-import { RECORDS_PUBLISHED_ENTITIES, createRecordsReadHandlersFromPublished } from '../packages/student-records/src/index.js'
-import { FINANCE_PUBLISHED_ENTITIES, createFinanceReadHandlersFromPublished, financeTablesFromPublished } from '../packages/finance-operations/src/index.js'
-import { AID_PUBLISHED_ENTITIES, createStudentAidReadHandlersFromPublished } from '../packages/student-aid/src/index.js'
+import { RECORDS_PUBLISHED_ENTITIES, createRecordsActionHandlers, createRecordsReadHandlersFromPublished } from '../packages/student-records/src/index.js'
+import { FINANCE_PUBLISHED_ENTITIES, createFinanceActionHandlers, createFinanceReadHandlersFromPublished, financeTablesFromPublished } from '../packages/finance-operations/src/index.js'
+import { AID_PUBLISHED_ENTITIES, createStudentAidActionHandlers, createStudentAidReadHandlersFromPublished } from '../packages/student-aid/src/index.js'
 import { ELIGIBILITY_PUBLISHED_ENTITIES, createEligibilityReadHandlersFromPublished, sapReviewsFromPublished, eligibilityTablesFromPublished, createEligibilityService } from '../packages/aid-eligibility/src/index.js'
-import { createSupportReadHandlers } from '../packages/student-support/src/index.js'
-import { createStudentHealthReadHandlers, createStudentHealthService, createHealthPilotDataset } from '../packages/student-health/src/index.js'
-import { ID_PUBLISHED_ENTITIES, createIdReadHandlersFromPublished } from '../packages/student-id/src/index.js'
+import { createSupportActionHandlers, createSupportReadHandlers } from '../packages/student-support/src/index.js'
+import { createHealthActionHandlers, createStudentHealthReadHandlers, createStudentHealthService, createHealthPilotDataset } from '../packages/student-health/src/index.js'
+import { ID_PUBLISHED_ENTITIES, createStudentIdActionHandlers, createIdReadHandlersFromPublished } from '../packages/student-id/src/index.js'
 import { PEOPLE_PUBLISHED_ENTITIES, createPeopleReadHandlersFromPublished } from '../packages/people/src/index.js'
 import { createOperationsReadHandlers, createOperationsService } from '../packages/business-operations/src/index.js'
 import { defaultDataset } from '../packages/synthetic-data/src/index.js'
@@ -238,6 +238,18 @@ const readHandlers = {
   ...demonstrationOnly(createOperationsReadHandlers(createOperationsService(defaultDataset()))),
   ...liveCompliance,
 }
+const actionHandlers = {
+  ...createRegistrationActionHandlers(),
+  ...createRecordsActionHandlers(),
+  ...createFinanceActionHandlers(),
+  ...createStudentAidActionHandlers(),
+  ...createSupportActionHandlers(),
+  ...createHealthActionHandlers(),
+  ...createStudentIdActionHandlers(),
+  ...createHousingActionHandlers(),
+  ...createDiningActionHandlers(),
+  ...createCampusLifeActionHandlers(),
+}
 api = createPlatformApi({
   storage,
   authenticator: combineAuthenticators(...[oidc, signIn, devAuthenticator].filter(Boolean)),
@@ -254,6 +266,7 @@ api = createPlatformApi({
   allowHandoffDelete: process.env.PLATFORM_ALLOW_STATE_DELETE === 'true',
   auditSigner,
   readHandlers,
+  actionHandlers,
   // Policy checks read their figures from the same handlers as the read paths, never from the request.
   factsProvider: createThresholdFactsProvider({
     readHandlers,

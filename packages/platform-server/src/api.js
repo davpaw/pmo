@@ -92,6 +92,18 @@ const IMPORT_STATUS = {
 
 const compile = (path) => new RegExp(`^${path.replace(/:([a-z]+)/g, '(?<$1>[A-Za-z0-9_.-]{1,120})')}$`)
 
+/** Build the one executor passed through the proposal gate; each step stays with its owning domain handler. */
+export const createProposalExecutor = (actionHandlers = {}) => async ({ proposal, grant, actor }) => {
+  const results = []
+  for (const step of proposal.steps) {
+    const handler = actionHandlers[step.workUnitId]
+    if (typeof handler !== 'function') throw Object.assign(new Error(`No owning service handles ${step.workUnitId}.`), { code: 'ACTION_HANDLER_MISSING' })
+    if (!grant.workUnitIds.includes(step.workUnitId)) throw Object.assign(new Error('The execution grant does not cover this step.'), { code: 'GRANT_SCOPE_MISMATCH' })
+    results.push(await handler({ proposal, step, actor, grant }))
+  }
+  return { results }
+}
+
 export const createPlatformApi = ({
   storage,
   /** Built-in authenticators attach credential metadata; custom adapters must use withAuthContext. */
@@ -105,6 +117,8 @@ export const createPlatformApi = ({
   /** Domain read handlers keyed by work-unit id: ({ actor, subject, query, unit }) => data.
    *  A handler may instead be `{ roles, run }`: only those roles may call it, for reads that are not about the caller. */
   readHandlers = {},
+  /** Domain write handlers keyed by work-unit id. They are called only from proposals.execute after approval and authorization. */
+  actionHandlers = {},
   /** Reaches the configured AI models for speech and text. Without one, requests are read by the built-in rules. */
   modelGateway = createModelGateway({ config: resolveModelConfig({}) }),
   /** Browser sign-in with the college's provider (sign-in.js). Without one there are no sign-in routes. */
@@ -818,6 +832,11 @@ export const createPlatformApi = ({
     audit, events, consent, authorizations, assignments, policies, proposals, imports, state, freeText,
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */
     consentFor: (subjectId) => consent.scopesFor(subjectId),
+    /** Trusted gateway seam for an approved action; the proposal service records execution or failure in the audit chain. */
+    executeApprovedProposal: (id, { actor, session, channel = 'web' }) => proposals.execute(id, {
+      actor, session, channel,
+      executor: ({ proposal, grant }) => createProposalExecutor(actionHandlers)({ proposal, grant, actor }),
+    }),
 
     async handle({ method = 'GET', path = '/', query = {}, headers = {}, body = null, ip = 'unknown' } = {}) {
       const requestId = globalThis.crypto.randomUUID()
