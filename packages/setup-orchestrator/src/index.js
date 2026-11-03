@@ -40,3 +40,5 @@ export * from './edfi-adapter.js'
 export * from './solver-adapter.js'
 
 export * from './pmo-upstream-adapter.js'
+
+export * from './retention-adapter.js'

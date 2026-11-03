@@ -1,52 +1,223 @@
-/**
- * Retention schedule and report.
- *
- * The periods below are PROPOSED defaults so the mechanism can be exercised.
- * They are not an institutional records schedule: the registrar or records
- * officer must set them, and legal hold and state rules can override them.
- *
- * The report only flags records that are past their period. It never deletes:
- * the audit ledger is a hash chain, so an entry cannot be removed without
- * breaking verification. Personal free text is therefore kept outside the
- * ledger (free-text store) and is what gets redacted; the ledger keeps only a
- * reference and a hash. The disposal process for the ledger is to archive a
- * closed segment together with its head hash, and for records to be redacted
- * or removed by a reviewed job once someone with authority approves the list.
- */
-const YEAR_MS = 365 * 24 * 60 * 60 * 1000
-
+/** Proposed mechanisms, not legal advice or an approved institutional schedule. */
+const rule = (id, store, years, action, description) => ({
+  id,
+  store,
+  years,
+  action,
+  disposal: description,
+})
 export const RETENTION_SCHEDULE = Object.freeze([
-  { id: 'proposals.terminal', store: 'records', description: 'Proposals that have finished (observed, rejected, expired, rolled back).', years: 3, disposal: 'redact personal fields, keep decision summary' },
-  { id: 'free-text', store: 'records', description: 'Rationales, error messages, outcomes and access reasons kept outside the ledger.', years: 3, disposal: 'redact the text; the ledger keeps only the reference and a hash' },
-  { id: 'consent', store: 'records', description: 'Consent grants and withdrawals.', years: 7, disposal: 'archive' },
-  { id: 'events', store: 'ledger', description: 'Domain events.', years: 7, disposal: 'archive' },
-  { id: 'audit', store: 'ledger', description: 'Hash-chained audit entries.', years: 7, disposal: 'archive closed segment with its head hash; never edit in place' },
-  { id: 'policy.history', store: 'policy', description: 'Published policy versions.', years: null, disposal: 'keep: needed to explain any past decision' },
+  rule(
+    'proposals.terminal',
+    'records',
+    3,
+    'delete',
+    'Delete terminal proposal data; preserve its decision events in the ledger.',
+  ),
+  rule('free-text', 'records', 3, 'redact', 'Erase text and salt; preserve reference and hash.'),
+  rule(
+    'consent',
+    'records',
+    7,
+    'archive',
+    'Keep until a separately reviewed archive procedure is available.',
+  ),
+  rule(
+    'events',
+    'ledger',
+    7,
+    'archive',
+    'Keep append-only events; archive requires a separate verified segment procedure.',
+  ),
+  rule(
+    'audit',
+    'ledger',
+    7,
+    'archive',
+    'Keep the hash chain intact; never delete or rewrite entries.',
+  ),
+  ...[
+    [
+      'free-text.tombstones',
+      'records',
+      'Keep redaction metadata and digests; never retain the erased text or salt.',
+    ],
+    ['proposals.active', 'records', 'Keep unresolved proposals.'],
+    ['policy.history', 'policy', 'Keep published policy versions to explain past decisions.'],
+    [
+      'policy.drafts',
+      'policy',
+      'Keep policy drafts until an institution-approved lifecycle is defined.',
+    ],
+    ['assignments', 'records', 'Keep assignment and termination evidence.'],
+    ['authorizations', 'records', 'Keep proxy grants, expiry and revocation evidence.'],
+    [
+      'imports',
+      'records',
+      'Keep staged imports and batch provenance pending institutional classification.',
+    ],
+    [
+      'datasets',
+      'records',
+      'Keep all published entity datasets pending institutional classification.',
+    ],
+    ['certificates', 'records', 'Keep issued certificate documents and verification evidence.'],
+    ['state.preferences', 'records', 'Keep preferences until the person changes or deletes them.'],
+    ['state.tombstones', 'records', 'Keep deletion versions so devices learn of deletion.'],
+    [
+      'access.sessions',
+      'records',
+      'Keep session hashes and revocation cutoffs; deletion could reopen access.',
+    ],
+    ['retention.control', 'records', 'Keep disposal approvals, results and legal holds.'],
+    [
+      'unknown.storage',
+      'records',
+      'Keep unclassified stored values; review before adding a disposal rule.',
+    ],
+  ].map(([id, store, why]) => rule(id, store, null, 'keep', why)),
+  {
+    ...rule(
+      'state.handoffs',
+      'records',
+      3,
+      'delete',
+      'Delete the value with a new versioned tombstone; never write content to the ledger.',
+    ),
+    selfServiceDeletion: false,
+  },
 ])
-
-const TERMINAL = new Set(['observed', 'rejected', 'expired', 'rolled_back'])
-
-export const retentionReport = ({ now = new Date().toISOString(), proposals = [], events = [], auditEntries = [], freeText = [], schedule = RETENTION_SCHEDULE } = {}) => {
-  const rule = (id) => schedule.find((item) => item.id === id)
-  const cutoff = (id) => { const years = rule(id)?.years; return years ? Date.parse(now) - years * YEAR_MS : null }
-  const overdue = (items, stamp, id) => {
-    const limit = cutoff(id)
-    return limit === null ? [] : items.filter((item) => Date.parse(stamp(item)) < limit)
+export const TERMINAL = new Set(['observed', 'rejected', 'expired', 'rolled_back'])
+export const RETENTION_RULE_IDS = RETENTION_SCHEDULE.map((r) => r.id)
+export class RetentionError extends Error {
+  constructor(code, message, status = 409) {
+    super(message)
+    this.name = 'RetentionError'
+    this.code = code
+    this.status = status
   }
-  const dueProposals = overdue(proposals.filter((record) => TERMINAL.has(record.status)), (record) => record.history?.at(-1)?.at || record.createdAt, 'proposals.terminal')
-  const dueEvents = overdue(events, (event) => event.at, 'events')
-  const dueAudit = overdue(auditEntries, (entry) => entry.event.at, 'audit')
-  const dueText = overdue(freeText.filter((entry) => entry.status === 'kept'), (entry) => entry.at, 'free-text')
+}
+export const validateRetentionSchedule = (schedule) => {
+  const errors = []
+  if (
+    !schedule ||
+    schedule.version !== 1 ||
+    typeof schedule.id !== 'string' ||
+    !schedule.id.trim() ||
+    !Number.isInteger(schedule.revision) ||
+    schedule.revision < 1
+  )
+    errors.push('Schedule needs version 1, an id and a positive revision.')
+  if (!Array.isArray(schedule?.rules)) return [...errors, 'Schedule rules are required.']
+  if (
+    schedule.rules.length !== RETENTION_SCHEDULE.length ||
+    new Set(schedule.rules.map((r) => r.id)).size !== RETENTION_SCHEDULE.length
+  )
+    errors.push('Every stored class needs exactly one rule.')
+  for (const expected of RETENTION_SCHEDULE) {
+    const r = schedule.rules.find((r) => r.id === expected.id)
+    if (
+      !r ||
+      r.store !== expected.store ||
+      ![expected.action, 'keep'].includes(r.action) ||
+      (r.action === 'keep'
+        ? r.years !== null
+        : !Number.isInteger(r.years) || r.years < 1 || r.years > 1000) ||
+      (r.selfServiceDeletion !== undefined &&
+        (r.id !== 'state.handoffs' || typeof r.selfServiceDeletion !== 'boolean'))
+    )
+      errors.push(
+        `Invalid rule for ${expected.id}; append-only and keep-only classes cannot be made deletable.`,
+      )
+  }
+  if (
+    schedule.approval &&
+    (schedule.approval.authority !== 'registrar' ||
+      typeof schedule.approval.by !== 'string' ||
+      !schedule.approval.by.trim() ||
+      !Number.isFinite(Date.parse(schedule.approval.at)) ||
+      !Number.isFinite(Date.parse(schedule.effectiveFrom)))
+  )
+    errors.push('Approval needs registrar authority, approver, date and effective date.')
+  return errors
+}
+export const scheduleApproved = (schedule, now) =>
+  !Array.isArray(schedule) &&
+  validateRetentionSchedule(schedule).length === 0 &&
+  Boolean(schedule.approval) &&
+  Date.parse(schedule.approval.at) <= Date.parse(now) &&
+  Date.parse(schedule.effectiveFrom) <= Date.parse(now)
+export const heldRecord = (record, holds = []) =>
+  holds.some(
+    (h) =>
+      !h.releasedAt &&
+      (!h.ruleId || h.ruleId === record.ruleId) &&
+      (!h.recordId || h.recordId === record.id) &&
+      (!h.subjectId || record.subjectUnknown || record.subjectIds?.includes(h.subjectId)),
+  )
+const cutoffFor = (at, years) => {
+  const date = new Date(at),
+    month = date.getUTCMonth()
+  date.setUTCFullYear(date.getUTCFullYear() - years)
+  if (date.getUTCMonth() !== month) date.setUTCDate(0)
+  return date.getTime()
+}
+export const recordDue = (record, rule, now) =>
+  rule &&
+  rule.action !== 'keep' &&
+  Number.isFinite(Date.parse(record.at)) &&
+  Date.parse(record.at) < cutoffFor(now, rule.years)
+export const retentionReport = ({
+  now = new Date().toISOString(),
+  proposals = [],
+  events = [],
+  auditEntries = [],
+  freeText = [],
+  records,
+  holds = [],
+  schedule = RETENTION_SCHEDULE,
+} = {}) => {
+  const rules = Array.isArray(schedule) ? schedule : schedule.rules
+  const rows = records || [
+    ...proposals.map((r) => ({
+      ruleId: TERMINAL.has(r.status) ? 'proposals.terminal' : 'proposals.active',
+      id: r.id,
+      at: r.history?.at(-1)?.at || r.createdAt,
+    })),
+    ...events.map((r, i) => ({ ruleId: 'events', id: String(i), at: r.at })),
+    ...auditEntries.map((r, i) => ({ ruleId: 'audit', id: String(i), at: r.event.at })),
+    ...freeText
+      .filter((r) => r.status === 'kept')
+      .map((r) => ({ ruleId: 'free-text', id: r.ref, at: r.at })),
+  ]
   return {
     generatedAt: now,
-    status: 'proposed-schedule-not-approved',
-    schedule: schedule.map((item) => ({ ...item })),
-    overdue: [
-      { ruleId: 'proposals.terminal', count: dueProposals.length, ids: dueProposals.map((record) => record.id).slice(0, 100) },
-      { ruleId: 'free-text', count: dueText.length, ids: dueText.map((entry) => entry.ref).slice(0, 100) },
-      { ruleId: 'events', count: dueEvents.length, ids: [] },
-      { ruleId: 'audit', count: dueAudit.length, ids: [] },
-    ],
-    totals: { proposals: proposals.length, events: events.length, auditEntries: auditEntries.length, freeText: freeText.length },
+    status: scheduleApproved(schedule, now) ? 'approved' : 'proposed-schedule-not-approved',
+    schedule: rules.map((r) => ({ ...r })),
+    overdue: rules.map((rule) => {
+      const items = rows.filter((r) => r.ruleId === rule.id),
+        due = items.filter((r) => recordDue(r, rule, now)),
+        held = due.filter((r) => heldRecord(r, holds))
+      return {
+        ruleId: rule.id,
+        total: items.length,
+        count: due.length,
+        held: held.length,
+        eligible: due.length - held.length,
+        action: rule.action,
+        ids: ['audit', 'events'].includes(rule.id) ? [] : due.map((r) => r.id).slice(0, 100),
+      }
+    }),
+    totals: {
+      proposals: records
+        ? rows.filter((r) => r.ruleId.startsWith('proposals.')).length
+        : proposals.length,
+      events: records ? rows.filter((r) => r.ruleId === 'events').length : events.length,
+      auditEntries: records ? rows.filter((r) => r.ruleId === 'audit').length : auditEntries.length,
+      freeText: records
+        ? rows.filter((r) => r.ruleId.startsWith('free-text')).length
+        : freeText.length,
+      storedRecords: rows.length,
+    },
   }
 }

@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "id": "institution-records",
+  "revision": 1,
+  "effectiveFrom": null,
+  "approval": null,
+  "rules": [
+    {
+      "id": "proposals.terminal",
+      "store": "records",
+      "years": 3,
+      "action": "delete",
+      "disposal": "Delete terminal proposal data; preserve its decision events in the ledger."
+    },
+    {
+      "id": "free-text",
+      "store": "records",
+      "years": 3,
+      "action": "redact",
+      "disposal": "Erase text and salt; preserve reference and hash."
+    },
+    {
+      "id": "consent",
+      "store": "records",
+      "years": 7,
+      "action": "archive",
+      "disposal": "Keep until a separately reviewed archive procedure is available."
+    },
+    {
+      "id": "events",
+      "store": "ledger",
+      "years": 7,
+      "action": "archive",
+      "disposal": "Keep append-only events; archive requires a separate verified segment procedure."
+    },
+    {
+      "id": "audit",
+      "store": "ledger",
+      "years": 7,
+      "action": "archive",
+      "disposal": "Keep the hash chain intact; never delete or rewrite entries."
+    },
+    {
+      "id": "free-text.tombstones",
+      "store": "records",
+      "years": null,
+      "action": "keep",
+      "disposal": "Keep redaction metadata and digests; never retain the erased text or salt."
+    },
+    {
+      "id": "proposals.active",
+      "store": "records",
+      "years": null,
+      "action": "keep",
+      "disposal": "Keep unresolved proposals."
+    },
+    {
+      "id": "policy.history",
+      "store": "policy",
+      "years": null,
+      "action": "keep",
+      "disposal": "Keep published policy versions to explain past decisions."
+    },
+    {
+      "id": "policy.drafts",
+      "store": "policy",
+      "years": null,
+      "action": "keep",
+      "disposal": "Keep policy drafts until an institution-approved lifecycle is defined."
+    },
+    {
+      "id": "assignments",
+      "store": "records",
+      "years": null,
+      "action": "keep",
+      "disposal": "Keep assignment and termination evidence."
+    },
+    {
+      "id": "authorizations",
+      "store": "records",
+      "years": null,
+      "action": "keep",
+      "disposal": "Keep proxy grants, expiry and revocation evidence."
+    },
+    {
+      "id": "imports",
+      "store": "records",
+      "years": null,
+      "action": "keep",
+      "disposal": "Keep staged imports and batch provenance pending institutional classification."
+    },
+    {
+      "id": "datasets",
+      "store": "records",
+      "years": null,
+      "action": "keep",
+      "disposal": "Keep all published entity datasets pending institutional classification."
+    },
+    {
+      "id": "certificates",
+      "store": "records",
+      "years": null,
+      "action": "keep",
+      "disposal": "Keep issued certificate documents and verification evidence."
+    },
+    {
+      "id": "state.preferences",
+      "store": "records",
+      "years": null,
+      "action": "keep",
+      "disposal": "Keep preferences until the person changes or deletes them."
+    },
+    {
+      "id": "state.tombstones",
+      "store": "records",
+      "years": null,
+      "action": "keep",
+      "disposal": "Keep deletion versions so devices learn of deletion."
+    },
+    {
+      "id": "access.sessions",
+      "store": "records",
+      "years": null,
+      "action": "keep",
+      "disposal": "Keep session hashes and revocation cutoffs; deletion could reopen access."
+    },
+    {
+      "id": "retention.control",
+      "store": "records",
+      "years": null,
+      "action": "keep",
+      "disposal": "Keep disposal approvals, results and legal holds."
+    },
+    {
+      "id": "unknown.storage",
+      "store": "records",
+      "years": null,
+      "action": "keep",
+      "disposal": "Keep unclassified stored values; review before adding a disposal rule."
+    },
+    {
+      "id": "state.handoffs",
+      "store": "records",
+      "years": 3,
+      "action": "delete",
+      "disposal": "Delete the value with a new versioned tombstone; never write content to the ledger.",
+      "selfServiceDeletion": false
+    }
+  ]
+}

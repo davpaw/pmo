@@ -10,13 +10,15 @@ import { getAgentForWorkUnit } from '../../../src/contracts/agent.js'
 import { createEvent, validateEvent } from '../../../src/contracts/event.js'
 import { createIntent } from '../../../src/contracts/intent.js'
 import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, hasRole, scopesForRoles } from './auth.js'
-import { crossSubjectAccess, viewersOf } from './access-scope.js'
+import { crossSubjectAccess, viewersOf, PROTECTED_WORKSPACES } from './access-scope.js'
 import { AssignmentError, createAssignmentStore } from './assignment-store.js'
 import { AuthorizationError, createAuthorizationStore } from './authorization-store.js'
 import { ConsentError, createConsentStore } from './consent-store.js'
 import { unitServedStatus } from './coverage.js'
 import { PolicyWorkflowError, createPolicyRegistry } from './policy-lifecycle.js'
-import { retentionReport } from './retention.js'
+import { RetentionError } from './retention.js'
+import { retentionDigest, retentionScheduleFromEnvironment } from './retention-storage.js'
+import { createRetentionDisposal } from './retention-disposal.js'
 import { checkEventPayload, cleanEntityRefs } from './event-payload.js'
 import { countHidden, mayView, projectAuditEntry, projectFeedEvent, protectedWorkspacesOfEvent } from './ledger-feed.js'
 import { ImportError, createImportStore } from './data-import.js'
@@ -102,6 +104,7 @@ export const createPlatformApi = ({
   workUnits = GW_MCP_WORK_UNIT_REGISTRY,
   /** Whether a person may delete their own hand-off records (a demo reset does; production leaves this off). */
   allowHandoffDelete = false,
+  retentionSchedule = retentionScheduleFromEnvironment,
   /** Domain read handlers keyed by work-unit id: ({ actor, subject, query, unit }) => data.
    *  A handler may instead be `{ roles, run }`: only those roles may call it, for reads that are not about the caller. */
   readHandlers = {},
@@ -152,7 +155,11 @@ export const createPlatformApi = ({
     return programIndex.byStudent.get(studentId) ?? null
   }
   const assignments = createAssignmentStore({ storage: storage.records, audit, now, programOf })
-  const state = createStateStore({ storage: storage.records, audit, now, allowHandoffDelete })
+  let retention
+  const state = createStateStore({ storage: storage.records, audit, now, allowHandoffDelete,
+    canDeleteHandoff: (personId, key) => retention.canDeleteHandoff(personId, key),
+    assertStateMutable: (personId, key, ruleId = 'state.handoffs') => retention.assertNotHeld({ ruleId, id: JSON.stringify([personId,key]), subjectIds: [personId] }),
+  })
   const policies = createPolicyRegistry({ storage: storage.policy, audit, now, workUnits })
   policies.seed(seedPolicies)
   policies.seedMissing(additionalSeedPolicies)
@@ -180,6 +187,30 @@ export const createPlatformApi = ({
   // The ledger names the person the provider named (the subject); the platform names them by their record's id.
   const auditEvent = (type, actor, entityRefs, payload) => audit.append({
     event: createEvent({ type, entityRefs, actor: { kind: 'person', id: actor.subject ?? actor.id }, at: now(), payload }),
+  })
+
+  retention = createRetentionDisposal({ storage, audit, now,
+    getSchedule: typeof retentionSchedule === 'function' ? retentionSchedule : () => retentionSchedule,
+    dispose(item, actor) {
+      const key = { 'proposals.terminal': PROPOSALS_KEY, 'free-text': FREE_TEXT_KEY, 'state.handoffs': 'state-v1' }[item.ruleId]
+      if (!key) throw new RetentionError('RETENTION_ACTION_UNSUPPORTED', 'This class has no implemented disposal action.')
+      const change = () => {
+        const latest = strictJson(storage.records, key, key === 'state-v1' ? {} : [])
+        const row = item.ruleId === 'state.handoffs' ? (() => { const [personId,stateKey] = JSON.parse(item.id); return latest[personId]?.[stateKey] })() : latest.find(row => (row.id || row.ref) === item.id)
+        if (!row || retentionDigest(row) !== item.digest) throw new RetentionError('RETENTION_REVIEW_STALE', 'The stored record changed before disposal.')
+        if (item.ruleId === 'proposals.terminal') {
+          const next = latest.filter(row => row.id !== item.id)
+          storage.records.setItem(PROPOSALS_KEY, JSON.stringify(next)); proposals.restore(next)
+        } else if (item.ruleId === 'free-text') {
+          const next = latest.map(row => row.ref === item.id ? { ...row, text: '', salt: '', redaction: { at: now(), by: actor.id, reason: 'retention' } } : row)
+          storage.records.setItem(FREE_TEXT_KEY, JSON.stringify(next)); freeText.restore(next)
+        } else {
+          const [personId, stateKey] = JSON.parse(item.id)
+          state.disposeHandoff(personId, stateKey, item.digest)
+        }
+      }
+      return storage.records.withLock ? storage.records.withLock(key, change) : change()
+    },
   })
 
   // ---- who a signed-in person is -------------------------------------------------
@@ -278,7 +309,7 @@ export const createPlatformApi = ({
    */
   const feedScope = () => {
     const byId = new Map(proposals.snapshot().map((record) => [record.id, record]))
-    const lookups = { proposalWorkspaces: (id) => (byId.has(id) ? protectedWorkspacesOf(byId.get(id)) : []), workspaceOfUnit }
+    const lookups = { proposalWorkspaces: (id) => (byId.has(id) ? protectedWorkspacesOf(byId.get(id)) : Object.keys(PROTECTED_WORKSPACES)), workspaceOfUnit }
     return (event) => protectedWorkspacesOfEvent(event, lookups)
   }
   const canSeeProposal = (actor, record) => {
@@ -582,15 +613,21 @@ export const createPlatformApi = ({
     // Redaction destroys text and discloses none, so it does not depend on being allowed to read it.
     if (!held) return failure(404, 'NOT_FOUND', 'No such entry.')
     if (!REDACTION_REASONS.includes(body.reason)) return failure(400, 'REDACTION_REASON_INVALID', `Use ${REDACTION_REASONS.join(', ')} as the reason.`)
+    retention.assertNotHeld({ ruleId: 'free-text', id: params.ref, subjectIds: held.owner?.type === 'person' ? [held.owner.id] : [], subjectUnknown: held.owner?.type !== 'person' })
+    if (body.reason === 'retention') throw new RetentionError('RETENTION_REVIEW_REQUIRED', 'Retention disposal must run from an approved disposal list.')
     const tombstone = proposals.redactText(params.ref, { actor: { id: actor.id }, reason: body.reason })
     if (held.status === 'kept') auditEvent('platform.free_text_redacted', actor, [{ type: 'free_text', id: params.ref }], { freeTextRef: params.ref, hash: held.hash, kind: held.kind, reasonCode: body.reason })
     return respond(200, { entry: tombstone })
   }, { writes: true, proposals: true })
 
   // retention
-  route('GET', '/v1/platform/retention', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), () => respond(200, retentionReport({
-    now: now(), proposals: proposals.list(), events: events.all(), auditEntries: audit.entries(), freeText: freeText.refs().map((ref) => freeText.describe(ref)),
-  })), { proposals: true })
+  route('GET', '/v1/platform/retention', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN, 'registrar'), () => respond(200, retention.report()), { proposals: true })
+  route('GET', '/v1/platform/retention/control', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN, 'registrar'), () => respond(200, retention.control()), { proposals: true })
+  route('POST', '/v1/platform/retention/holds', requireRole(PLATFORM_ROLES.ADMIN, 'registrar'), ({ actor, body }) => respond(201, { hold: retention.hold(actor, body) }), { writes: true })
+  route('POST', '/v1/platform/retention/holds/:id/release', requireRole('registrar'), ({ actor, params }) => respond(200, { hold: retention.release(actor, params.id) }), { writes: true })
+  route('POST', '/v1/platform/retention/disposal', requireRole(PLATFORM_ROLES.ADMIN, 'registrar'), ({ actor, body }) => respond(201, { job: retention.prepare(actor, body.items) }), { writes: true, proposals: true })
+  route('POST', '/v1/platform/retention/disposal/:id/approve', requireRole('registrar'), ({ actor, params, body }) => respond(200, { job: retention.approve(actor, params.id, body.digest) }), { writes: true, proposals: true })
+  route('POST', '/v1/platform/retention/disposal/:id/run', requireRole(PLATFORM_ROLES.ADMIN, 'registrar'), ({ actor, params }) => respond(200, { job: retention.run(actor, params.id) }), { writes: true, proposals: true })
 
   // proposals
   route('GET', '/v1/platform/proposals', anyone, ({ actor, query }) => {
@@ -805,6 +842,7 @@ export const createPlatformApi = ({
   const mapError = (error, requestId) => {
     if (error instanceof ProposalError) return failure(PROPOSAL_STATUS[error.code] || 409, error.code, error.message, error.details)
     if (error instanceof PolicyWorkflowError) return failure(POLICY_STATUS[error.code] || 409, error.code, error.message)
+    if (error instanceof RetentionError) return failure(error.status, error.code, error.message)
     if (error instanceof ConsentError) return failure(400, error.code, error.message)
     if (error instanceof AuthorizationError) return failure(error.status, error.code, error.message)
     if (error instanceof AssignmentError) return failure(error.status, error.code, error.message)
@@ -815,7 +853,7 @@ export const createPlatformApi = ({
   }
 
   const api = {
-    audit, events, consent, authorizations, assignments, policies, proposals, imports, state, freeText,
+    audit, events, consent, authorizations, assignments, policies, proposals, imports, state, freeText, retention,
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */
     consentFor: (subjectId) => consent.scopesFor(subjectId),
 

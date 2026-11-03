@@ -1,3 +1,4 @@
+import { retentionDigest } from './retention-storage.js'
 import { createHash } from 'node:crypto'
 import { getStorageEntry, isSyncableEntry, STORAGE_CLASSES } from '@highered/demo-state'
 import { createEvent } from '../../../src/contracts/event.js'
@@ -16,7 +17,7 @@ import { createEvent } from '../../../src/contracts/event.js'
  *    version it was based on and is refused with the current record if that is
  *    out of date, so two devices cannot silently overwrite each other. Each
  *    hand-off write is audited by digest, never by content. Deleting one is
- *    refused unless the deployment allows it (a demo does, production does not).
+ *    allowed only by an approved institutional self-service rule (or explicit demo mode), and never under legal hold.
  *
  * An unreadable store is an error at startup, never an empty store.
  */
@@ -37,7 +38,7 @@ const digest = (value) => createHash('sha256').update(value ?? '').digest('hex')
 const publicEntry = (entry) => ({ value: entry.value, version: entry.version, updatedAt: entry.updatedAt })
 
 export const createStateStore = ({
-  storage, key = STATE_KEY, audit = null, allowHandoffDelete = false, now = () => new Date().toISOString(),
+  storage, key = STATE_KEY, audit = null, allowHandoffDelete = false, canDeleteHandoff = () => false, assertStateMutable = () => {}, now = () => new Date().toISOString(),
 } = {}) => {
   if (!storage) throw new TypeError('createStateStore needs storage.')
   const load = () => {
@@ -62,6 +63,16 @@ export const createStateStore = ({
         .map(([stateKey, entry]) => [stateKey, publicEntry(entry)]))
     },
 
+    /** Only the approved disposal runner uses this; sync devices retain a versioned tombstone. */
+    disposeHandoff(personId, stateKey, expectedDigest) {
+      const latest = load()
+      const current = latest[personId]?.[stateKey]
+      if (!current || retentionDigest(current) !== expectedDigest) throw new StateError('The hand-off changed before disposal.', 'STATE_CONFLICT', 409)
+      assertStateMutable(personId, stateKey)
+      const next = { ...latest, [personId]: { ...latest[personId], [stateKey]: { value: null, version: current.version + 1, updatedAt: now() } } }
+      storage.setItem(key, JSON.stringify(next)); state = next
+    },
+
     /** Write one key. Returns `{ entry, unchanged }`. */
     put(personId, stateKey, { value, baseVersion } = {}) {
       if (!personId) throw new StateError('State belongs to a signed-in person.', 'STATE_INVALID', 401)
@@ -75,12 +86,13 @@ export const createStateStore = ({
       const current = state[personId]?.[stateKey] || null
       const currentVersion = current?.version || 0
 
+      if (current && current.value !== null && current.value !== value) assertStateMutable(personId, stateKey, handoff ? 'state.handoffs' : 'state.preferences')
       if (handoff) {
         if (!Number.isInteger(baseVersion) || baseVersion < 0) throw new StateError('A hand-off write names the version it was based on.', 'BASE_VERSION_REQUIRED', 400)
         if (baseVersion !== currentVersion) {
           throw new StateError('This record changed elsewhere. Take the current version and apply your change to it.', 'STATE_CONFLICT', 409, { current: current ? publicEntry(current) : { value: null, version: 0, updatedAt: null } })
         }
-        if (value === null && current && current.value !== null && !allowHandoffDelete) {
+        if (value === null && current && current.value !== null && !canDeleteHandoff(personId, stateKey) && !allowHandoffDelete) {
           throw new StateError('A hand-off record is not deleted here.', 'STATE_DELETE_NOT_ALLOWED', 403, { current: publicEntry(current) })
         }
       }
