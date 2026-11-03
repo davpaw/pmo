@@ -1880,7 +1880,7 @@
             },
             {
               "id": "6.1.23", "title": "Port cleanup agent with a port prompt and ALL listener mode", "summary": "Create a user-invocable repository agent that asks for a TCP port or ALL, identifies listening processes, terminates verified listeners gracefully, and checks that the requested ports are free.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete", "kind": "build", "modules": ["pmo"],
               "scope": { "extra": [".github/agents/port-cleanup.agent.md"] },
               "effort": { "size": "XS" },
               "risk": { "level": "medium", "notes": "ALL can stop unrelated local services, so selection must be explicit, listener PIDs must be rechecked, and termination must be graceful." },
@@ -1888,7 +1888,10 @@
               "tags": ["beta", "developer-tooling"],
               "tasks": ["Follow the existing .github/agents format", "Prompt for a TCP port or ALL only when the selection is missing", "Define listener discovery, exact PID termination and verification for both modes"],
               "acceptance": ["The agent is user-invocable and offers a port-number or ALL prompt", "A port selection is validated as an integer from 1 through 65535", "ALL explicitly covers processes listening on any TCP port, with IPv4 and IPv6 listeners deduplicated by PID", "The agent rechecks listener identity, uses SIGTERM, verifies the result, and reports permission failures or remaining listeners", "The agent never substitutes a process-name-wide kill or automatic SIGKILL, and creation does not terminate any processes"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-10-28",
+              "evidence": [".github/agents/port-cleanup.agent.md"],
+              "notes": "Added the user-invocable port-cleanup repository agent. It prompts for one TCP port or ALL, validates the selection, discovers and deduplicates IPv4/IPv6 listener PIDs, rechecks process identity, sends SIGTERM, and verifies the result. Permission failures, respawns and remaining listeners are reported; no automatic SIGKILL or process-name-wide termination. No processes were stopped while creating the agent. No non-blocking questions or new configuration."
             },
             {
               "id": "6.1.25", "title": "Track prerequisite pull requests as PMO decisions and step blockers", "summary": "Bring prerequisite plan/scope PRs into the Decisions view, show implementation PR delivery on its existing step, and make CLI/UI readiness honor unresolved PR dependencies. Discover pending plan changes without treating their proposed scope or dependencies as approved; clear blockers only after a verified merge into the configured main branch.",
