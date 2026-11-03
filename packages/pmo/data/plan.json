@@ -1282,7 +1282,7 @@
             {
               "id": "4.7.3", "title": "Platform handlers for self-service changes the cards promise", "summary": "Add-drop, record requests, payments, documents, service requests, messages, lost-card suspension, reservations, feedback and RSVPs are self-service on the cards with no platform handler that records them. Closes 10 recorded module gaps. The beta subset of these executors is planned in workstream 7 (7.3.3 to 7.3.6).",
               "status": "roadmap", "kind": "build", "modules": ["student-registration", "student-records", "finance-operations", "student-aid", "student-support", "student-health", "student-id", "dorms", "food-plans", "campus-life"],
-              "scope": { "crossModuleReason": "Each domain package owns its handler (G-005); run as one branch per package.", "extra": ["scripts/serve-platform.mjs"] },
+              "scope": { "crossModuleReason": "Each domain package owns its handler (G-005); run as one branch per package.", "contracts": ["src/contracts/module-designs.js"], "extra": ["scripts/serve-platform.mjs"] },
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "These change records or move money; each runs only as the executor of an approved proposal and is audited (G-003)." },
               "value": { "score": 1, "why": "Turns the cards' self-service promises into handlers the platform actually runs. Frozen until after the GA beta." },
@@ -1311,7 +1311,7 @@
             {
               "id": "4.7.5", "title": "Pilot screens for features that exist only on the cards", "summary": "Program reviews, appointments and learning support, catalog source review, record correction, aid appeals, dietary accommodation review and executive report subscriptions are designed but have no pilot screen. Closes 7 recorded module gaps.",
               "status": "roadmap", "kind": "build", "modules": ["pilot-programs", "pilot-student", "pilot-catalog", "pilot-registrar", "pilot-aid", "pilot-executive", "root-app", "pilot-money"],
-              "scope": { "crossModuleReason": "Each screen belongs to a different pilot package; the dietary review is a studio in the root app." },
+              "scope": { "crossModuleReason": "Each screen belongs to a different pilot package; the dietary review is a studio in the root app.", "contracts": ["src/contracts/module-designs.js"] },
               "effort": { "size": "XL" },
               "risk": { "level": "low", "notes": "Screens only; they call handlers that already exist or are planned." },
               "value": { "score": 1, "why": "Lets the people the cards name actually do the work the cards describe. Frozen until after the GA beta." },
@@ -1337,7 +1337,7 @@
             {
               "id": "4.7.7", "title": "Prerequisites, transfer credit and degree-load rules in the data", "summary": "Prerequisites, transfer credit, waivers, a change of major, differing credit loads and dropped or re-credited requirements are not modeled, so overrides and projections lean on stated reasons and one flat rule. Closes 7 recorded module gaps.",
               "status": "roadmap", "kind": "build", "modules": ["catalog", "student-academics", "student-registration", "programs"],
-              "scope": { "crossModuleReason": "The rules live in the catalog and are read by registration, academics and programs." },
+              "scope": { "crossModuleReason": "The rules live in the catalog and are read by registration, academics and programs.", "contracts": ["src/contracts/module-designs.js"] },
               "effort": { "size": "XL" },
               "risk": { "level": "medium", "notes": "Degree progress feeds advising and aid; a wrong rule misstates a student's progress." },
               "value": { "score": 4, "why": "Replaces guessing with modeled rules where students make real decisions." },
