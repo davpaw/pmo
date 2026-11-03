@@ -1884,7 +1884,7 @@
               "onboarding": "none"
             },
             {
-              "id": "6.1.24", "title": "Track prerequisite pull requests as PMO decisions and step blockers", "summary": "Bring prerequisite plan/scope PRs into the Decisions view, show implementation PR delivery on its existing step, and make CLI/UI readiness honor unresolved PR dependencies. Discover pending plan changes without treating their proposed scope or dependencies as approved; clear blockers only after a verified merge into the configured main branch.",
+              "id": "6.1.25", "title": "Track prerequisite pull requests as PMO decisions and step blockers", "summary": "Bring prerequisite plan/scope PRs into the Decisions view, show implementation PR delivery on its existing step, and make CLI/UI readiness honor unresolved PR dependencies. Discover pending plan changes without treating their proposed scope or dependencies as approved; clear blockers only after a verified merge into the configured main branch.",
               "status": "roadmap", "kind": "build", "modules": ["pmo"],
               "scope": { "docs": ["AGENTS.md"] },
               "effort": { "size": "L" },
