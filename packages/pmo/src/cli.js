@@ -1,3 +1,5 @@
+import { checkUpstream } from './node/upstream.js'
+import { finishWork, worktreeInventory, orphanedWork } from './node/work-state.js'
 import { importSpecifiers } from './import-specifiers.js'
 import { prStateFresh, prStatus } from './pull-requests.js'
 import { readPrState, syncPullRequests, canSyncPrs } from './node/pull-requests.js'
@@ -152,6 +154,8 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
     if (branch.kind !== 'step') add('for-pr', 'Only step branches carry a step to complete.')
     else for (const message of checkReadyForPr(step, { pathExists: (p) => existsSync(join(root, p)) })) add('for-pr', message)
   }
+  const upstream = checkUpstream({ root, base: baseName, branch: branchName })
+  for (const message of upstream.errors) add('upstream', message)
   return { problems, branch, notes }
 }
 
@@ -206,6 +210,8 @@ const commandStart = async ({ root, data, args, out }) => {
   const resume = owner.kind === 'step' && owner.stepId === id
   const prBlocks = readiness(index, id).blockers.filter((b) => b.kind === 'pull_request')
   if (prBlocks.length) return fail(out, `Cannot start step ${id}: ${prBlocks.map((b) => `${b.id}: ${b.status}. ${b.reason || ''}`).join('; ')}`)
+  const abandoned = orphanedWork(worktreeInventory({ root }), canonical)
+  if (abandoned.length) return fail(out, `uncommitted changes lack an open owning step: ${abandoned.map(tree => `${tree.branch} (${tree.path})`).join(', ')}. Resume and commit existing work before starting another step.`)
   const preview = buildBrief({ index, id, catalog: data.catalog, project, guardrails: data.guardrails })
   const facts = await gatherFacts({ root, project, stepId: id, keys: preview.env.keys, ports: preview.env.ports, base, plan: canonical, excludeBranch: resume ? currentBranch(root) : undefined })
   if (resume) facts.git.clean = true // Retain the owner's in-progress work; no checkout or mutation occurs.
@@ -356,6 +362,9 @@ const commandHooks = ({ root, args, out }) => {
 
 const HELP = `pmo - HigherEd program management
 
+  upstream check [--verify-remote]   Verify content-bound PMO contributions
+  worktrees [--check]                Inspect unfinished work without modifying it
+  finish                            Verify clean/pushed work and PR delivery
   brief <id> [--json] [--no-facts]   Everything needed to implement a step
   start <id> [--base <ref>] [--worktree] [--dry-run] Create the step branch after preflight
   check [--for-pr] [--base ref]      Scope, imports, plan integrity, commits
@@ -385,6 +394,29 @@ export const run = async (argv, { root, out = console, prompt, jira, fetchImpl, 
     for (const pr of state.pullRequests) out.log(`#${pr.number} ${pr.kind} ${prStatus(pr, state)} ${pr.title}${pr.blocks.length ? ` | blocks ${pr.blocks.map((b) => b.id).join(', ')}` : ''}`)
     if (state.error) out.error(state.error)
     return prStateFresh(state) ? 0 : 1
+  }
+  if (command === 'upstream') {
+    const result = checkUpstream({ root, base: args.flags.base || `${data.project.remote}/${data.project.mainBranch}`, branch: args.flags.branch, verifyRemote: args.flags['verify-remote'] === true })
+    if (!result.configured) out.log('This is the PMO source or an unconfigured host; attached copies must record data/upstream.json.')
+    for (const error of result.errors) out.error(error)
+    if (result.configured) out.log(`${result.checked.length} changed PMO source file(s) checked; ${result.ok ? args.flags['verify-remote'] ? 'upstream verified' : 'receipt structure valid; remote not checked' : 'upstream contribution required'}.`)
+    return result.ok ? 0 : 1
+  }
+  if (command === 'worktrees') {
+    const state = worktreeInventory({ root })
+    for (const tree of state.worktrees) out.log(`${tree.available ? tree.dirty ? 'DIRTY' : 'clean' : 'unavailable'} | ${tree.branch} | ${tree.path}`)
+    out.log(`${state.stashes} stash(es). Resume or finish existing work; no files are deleted or bundled.`)
+    return args.flags.check && (state.stashes || state.worktrees.some(tree => !tree.available || tree.dirty)) ? 1 : 0
+  }
+  if (command === 'finish') {
+    const receipt = checkUpstream({ root, base: `${data.project.remote}/${data.project.mainBranch}`, verifyRemote: true })
+    const result = finishWork({ root, project: data.project, plan: data.plan })
+    const abandoned = orphanedWork(worktreeInventory({ root }), data.plan)
+    for (const tree of abandoned) result.errors.push(`Uncommitted work is stranded in ${tree.branch} (${tree.path}); finish or explicitly hand off that work.`)
+    result.ok = result.errors.length === 0
+    for (const error of [...receipt.errors, ...result.errors]) out.error(error)
+    out.log(`${result.branch}: ${result.delivery}${result.pullRequest ? ` (${result.pullRequest.url})` : ''}`)
+    return receipt.ok && result.ok ? 0 : 1
   }
   const ctx = { root, data, args, out, prompt, jira, fetchImpl }
   switch (command) {

@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "repository": "davpaw/pmo",
+  "mainBranch": "main",
+  "packagePath": "packages/pmo",
+  "sourcePath": "pmo",
+  "revision": "de646a3cf8b1030fd607881941a4733963fa946a",
+  "contributions": [
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 2,
+        "commit": "de646a3cf8b1030fd607881941a4733963fa946a"
+      },
+      "files": [
+        {
+          "path": "AGENTS.md",
+          "sha256": "be087ad556a0c2a5cabe8218c8531dc47ca1d579aeb4a3b6fbf5c76ae36b2709",
+          "upstreamPath": "pmo/AGENTS.md"
+        },
+        {
+          "path": "CONTRIBUTING.md",
+          "sha256": "936b77c0a59dd586ac7db6f442576ce9680be85668496d3999f5338b96374113",
+          "upstreamPath": "pmo/CONTRIBUTING.md"
+        },
+        {
+          "path": "scripts/upstream-guard.mjs",
+          "sha256": "ea8f6b50bfc32edf5ef388fbc5a5919f81a60e17fb80238ab36e7da6bf465447",
+          "upstreamPath": "pmo/scripts/upstream-guard.mjs"
+        },
+        {
+          "path": "src/cli.js",
+          "sha256": "84ddc711056cff70c5b08f6d4e55402a484d6452225bf65b2ab0fde3b048deb9",
+          "upstreamPath": "pmo/src/cli.js"
+        },
+        {
+          "path": "src/node/paths.js",
+          "sha256": "75e2181629d87d085d46b4bd8fb63f4cf81d10bdd75606c2aa9e8740229c06cd",
+          "upstreamPath": "pmo/src/node/paths.js"
+        },
+        {
+          "path": "src/node/upstream.js",
+          "sha256": "6c172c2a5110df95b14a449af13781b4fa02f7b5557770eb88cc59402c2461ea",
+          "upstreamPath": "pmo/src/node/upstream.js"
+        },
+        {
+          "path": "src/node/upstream.test.js",
+          "sha256": "f0bbae10c997ac919189e7880f53cf4f6c9d4357d513c7acc56edae3a765f742",
+          "upstreamPath": "pmo/src/node/upstream.test.js"
+        },
+        {
+          "path": "src/node/work-state.js",
+          "sha256": "09b5003721d79a59e8f8107fac773e664e9ab26fdba648e1910bb56a5b434e28",
+          "upstreamPath": "pmo/src/node/work-state.js"
+        },
+        {
+          "path": "src/node/work-state.test.js",
+          "sha256": "e17b2ad012eca255501e34ae81bda01db4eb6f177962c859931e5aa6259c4e2f",
+          "upstreamPath": "pmo/src/node/work-state.test.js"
+        },
+        {
+          "path": "src/schema.js",
+          "sha256": "b4832c0b11e0fa4db7caf7658d2e0304e25e44fc468ad810ebf54ffff1854b32",
+          "upstreamPath": "pmo/src/schema.js"
+        }
+      ]
+    }
+  ],
+  "inventory": {
+    "reviewedAt": "2026-11-03",
+    "genericContributed": [
+      "PR queue and prerequisite delivery state",
+      "repository refresh and readable active/historical claims",
+      "computed-import isolation scanner",
+      "canonical preflight snapshots and phase ranking",
+      "upstream receipts, safe attachment/export and finish checks"
+    ],
+    "hostOwned": [
+      {
+        "paths": [
+          "data/**",
+          "test-data/**",
+          "public/data/**",
+          ".data/**",
+          ".runtime/**"
+        ],
+        "reason": "HigherEd plans, workflow configuration, fixtures and runtime state remain host-owned; executable source under data is still gated."
+      },
+      {
+        "paths": [
+          "src/node/changes.js",
+          "src/node/change-*.js",
+          "src/node/jira-*.js"
+        ],
+        "reason": "HigherEd feedback/Jira adapters depend on its @highered/feedback contract. Generic intake injection is supported upstream."
+      },
+      {
+        "paths": [
+          "src/beta-readiness.js",
+          "src/node/beta-*.js",
+          "src/module-gaps.js",
+          "src/node/catalog-build.js"
+        ],
+        "reason": "HigherEd beta criteria, work-unit registry, package inventory and local catalog adaptation remain here; generic phase helpers and catalog tooling exist upstream."
+      },
+      {
+        "paths": [
+          "src/ui adapters",
+          "package.json",
+          "vite.config.js"
+        ],
+        "reason": "HigherEd shared UI, tokens and workspace integration differ from standalone PMO. Any future changed source still requires a generic receipt or approved exact-path exception."
+      }
+    ],
+    "historicalEvidence": "Existing recovery data stays as historical evidence in HigherEd. No automatic bundle, stash, archive or deletion is part of normal PMO completion.",
+    "reviewBoundary": "Receipts bind exact host content to merged upstream source paths. Reviewers verify semantic equivalence for adapted files; the checker does not assert byte equality of host adapters and standalone UI."
+  }
+}
