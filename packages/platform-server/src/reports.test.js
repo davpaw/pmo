@@ -6,7 +6,7 @@ import { createHarness, TEST_POLICIES } from './test-harness.js'
 
 const reports = () => createHarness({
   seedPolicies: [TEST_POLICIES[0], ...REPORTS_POLICIES],
-  apiOptions: { readHandlers: { ...createReportsReadHandlers() } },
+  apiOptions: { factsProvider: () => ({ server: { report: { authorId: 'research-1' } } }), readHandlers: { ...createReportsReadHandlers() } },
 })
 
 const approve = (h, who, id) => h.call(who, 'POST', `/v1/platform/proposals/${id}/approve`, { body: { rationale: 'Reviewed.' } })

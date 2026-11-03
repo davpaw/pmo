@@ -92,6 +92,7 @@ export const WORKSPACE_ACCESS_BY_ROLE = Object.freeze({
   'admissions-reader': ['admissions'],
   'admissions-director': ['admissions', 'enrollment'],
   recruiter: ['recruiting'],
+  'talent-lead': ['recruiting'],
   'enrollment-manager': ['enrollment', 'recruiting'],
   'curriculum-lead': ['programs', 'catalog'],
   'curriculum-committee': ['programs', 'catalog'],
