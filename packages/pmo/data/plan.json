@@ -1322,7 +1322,7 @@
               "onboarding": "none"
             },
             {
-              "id": "4.7.6", "title": "Connect outbound delivery and campus data feeds", "summary": "Approved messages and report deliveries send nothing because outbound delivery through the GW MCP is not connected; card-reader, gate or sensor, calendar and MarketCircle feeds are not connected. Closes 6 recorded module gaps. The beta subset (notifications and the outbox) is planned in workstream 7 (7.3.2 and 7.3.7).",
+              "id": "4.7.6", "title": "Connect outbound delivery and campus data feeds", "summary": "Approved messages and report deliveries send nothing because outbound delivery through the GW MCP is not connected; card-reader, gate or sensor, calendar and MarketCircle feeds are not connected. Closes 6 recorded module gaps. The beta subset (notifications and the outbox) is planned in workstream 7 (7.3.2 and 7.3.7). Historical PR #106 merged into its scope-plan branch rather than main; its feature code is not delivered. Recover the preserved implementation from the 2026-11-03 recovery bundle and submit a reviewed implementation PR to main before completing this step.",
               "status": "roadmap", "kind": "build", "modules": ["food-plans", "parking", "campus-life", "reports", "recruiting", "setup-orchestrator", "customer-onboarding", "platform-server"],
               "scope": { "crossModuleReason": "Each feed belongs to its domain package; platform-server connects approved GW MCP actions and published feed reads to those adapters, and setup records endpoints and credential references (G-031).", "onboardingReason": "Feeds and delivery need endpoints and credentials recorded by setup.", "contracts": ["src/contracts/module-designs.js", "src/contracts/campus-connections.js", "src/contracts/campus-connections.test.js"], "extra": ["scripts/serve-platform.mjs", "scripts/validate-campus-connections.mjs", "package.json", ".env.example"] },
               "effort": { "size": "XL" },
@@ -2079,7 +2079,7 @@
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Enforcement and cross-repository authority must remain explicit and tested; this is a scoped follow-up, not an implicit change during cleanup." },
               "value": { "score": 4, "why": "Improves PMO as a governed product and reduces ambiguity, unsafe self-authorization and delivery friction." },
-              "acceptance": ["A versioned snapshot identifies target repository, checkout/head, canonical base, checked time and source availability independently", "UI, CLI and PMO agent agree on blockers and delivery state, including stale and offline cases", "A declaration of complete on a feature branch is shown as awaiting delivery until its merge is verified on configured main"],
+              "acceptance": ["A versioned snapshot identifies target repository, checkout/head, canonical base, checked time and source availability independently", "UI, CLI and PMO agent agree on blockers and delivery state, including stale and offline cases", "A declaration of complete on a feature branch is shown as awaiting delivery until its merge is verified on configured main", "Historical PR #106 remains undelivered while its source and merge commits are absent from main; historical PR #111 can show source integrated through later reviewed main work without claiming its old merge commit is reachable. Tests cover these distinct cases."],
               "onboarding": "none"
             },
             {
