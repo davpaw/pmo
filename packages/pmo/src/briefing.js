@@ -4,6 +4,7 @@
  * `facts` object that the CLI gathers; the UI renders the same brief without it.
  */
 
+import { validMachineFacts } from './snapshot.js'
 import { branchNameFor, decisionScore, effortPoints, readiness, transitiveDependents } from './plan.js'
 import { matchesAny, scopeFor } from './isolation.js'
 import { ONBOARDING_MODULES, isOpen } from './schema.js'
@@ -88,6 +89,7 @@ export const preflightChecks = ({ step, ready, project, facts, claims = [], port
       : `waiting on ${[...ready.blockers.map((b) => `${b.id} (${b.status})`), ...ready.unknown.map((u) => `${u} (unknown)`)].join(', ')}`,
   )
   if (facts?.git) {
+    if (facts.git.canonical) push('canonical-plan', facts.git.canonical.ok, 'block', facts.git.canonical.detail)
     push('not-claimed', claims.length === 0, 'block', claims.length === 0 ? 'no branch exists for this step' : `already claimed by branch ${claims.join(', ')}`)
     push('tree-clean', facts.git.clean || facts.git.resuming, 'block', facts.git.resuming ? 'resuming the owner branch; existing work is retained' : facts.git.clean ? 'working tree is clean' : 'working tree has uncommitted changes; commit or stash first')
     if (facts.git.behind !== undefined) {
@@ -98,6 +100,9 @@ export const preflightChecks = ({ step, ready, project, facts, claims = [], port
     const nodeOk = semverAtLeast(facts.env.node, project.node.min)
     push('node', nodeOk, 'block', nodeOk ? `node ${facts.env.node}` : `node ${facts.env.node} is older than ${project.node.min}`)
     push('dependencies', facts.env.nodeModules, 'block', facts.env.nodeModules ? 'node_modules present' : `run ${project.install}`)
+    const required = step.env?.required ?? []
+    const missing = required.filter((key) => facts.env.missingKeys?.includes(key))
+    if (required.length) push('required-keys', missing.length === 0, 'block', missing.length ? `required keys are not configured: ${missing.join(', ')}` : 'required keys are configured; values are not exposed')
     const busy = ports.filter((p) => facts.env.portsInUse?.includes(p))
     push('ports', busy.length === 0, 'warn', busy.length === 0 ? 'dev ports are free' : `ports already in use: ${busy.join(', ')}`)
   }
@@ -157,7 +162,7 @@ export const buildBrief = ({ index, id, catalog, project, guardrails, facts, mod
     status: step.status,
     workstream: entry.workstream,
     epic: entry.epic,
-    canStart: { ok: blockingChecks.length === 0, reasons: blockingChecks.map((c) => c.detail) },
+    canStart: { ok: blockingChecks.length ? false : validMachineFacts(facts) ? true : null, state: blockingChecks.length ? 'blocked' : !validMachineFacts(facts) ? 'unknown' : facts.git?.resuming ? 'resume' : 'eligible', reasons: blockingChecks.map((c) => c.detail) },
     metrics: {
       effort: step.effort ?? null,
       points: effortPoints(step),
@@ -182,10 +187,8 @@ export const buildBrief = ({ index, id, catalog, project, guardrails, facts, mod
       base: project.mainBranch,
       branch: branchName,
       commands: [
-        `git fetch ${project.remote}`,
-        `git switch ${project.mainBranch}`,
-        `git pull --ff-only ${project.remote} ${project.mainBranch}`,
-        `git switch -c ${branchName}`,
+        `git fetch --prune ${project.remote}`,
+        `git switch -c ${branchName} ${project.remote}/${project.mainBranch}`,
       ],
       shortcut: `npm run pmo -- start ${id}`,
       worktree: `npm run pmo -- start ${id} --worktree`,
@@ -206,7 +209,7 @@ export const buildBrief = ({ index, id, catalog, project, guardrails, facts, mod
     },
     scope: {
       allow: scope.allow,
-      frozen: project.frozenPaths.map(({ glob, reason }) => ({ glob, reason })),
+      frozen: project.frozenPaths.filter((p) => !(p.unlessModule && step.modules?.includes(p.unlessModule)) && !(p.unlessExtra && matchesAny(p.glob, step.scope?.extra ?? []))).map(({ glob, reason }) => ({ glob, reason })),
       crossModuleReason: step.scope?.crossModuleReason ?? null,
       imports: [
         'Import another module only as @highered/<name>, and declare it in this package.json.',
@@ -241,7 +244,7 @@ export const onboardingFor = (step) => {
   return {
     impact,
     modules: carried ? [...ONBOARDING_MODULES] : [],
-    missing: carried ? ONBOARDING_MODULES.filter((id) => !(step.modules ?? []).includes(id)) : [],
+    missing: carried && !step.scope?.onboardingReason ? ONBOARDING_MODULES.filter((id) => !(step.modules ?? []).includes(id)) : [],
     reason: step.scope?.onboardingReason ?? null,
   }
 }
@@ -262,7 +265,7 @@ export const renderBriefMarkdown = (brief) => {
       `- Unblocks: ${brief.metrics.unblocks.length ? brief.metrics.unblocks.join(', ') : 'nothing else'}`, '')
   }
 
-  add('## Can it start?', brief.canStart.ok ? 'Yes.' : `No. ${brief.canStart.reasons.join('; ')}`, '')
+  add('## Can it start?', brief.canStart.ok === null ? 'Unknown: dependency checks only; machine preflight has not been verified.' : brief.canStart.ok ? (brief.canStart.state === 'resume' ? 'Resume the owner branch; retain existing work.' : 'Yes, according to the recorded machine preflight. Run start to refresh remote refs.') : `No. ${brief.canStart.reasons.join('; ')}`, '')
   if (brief.preflight.length) add(bullet(brief.preflight.map((c) => `[${c.ok ? 'ok' : c.severity === 'block' ? 'BLOCK' : 'warn'}] ${c.id}: ${c.detail}`)), '')
   if (brief.pullRequests?.length) add('## Pull request blockers', bullet(brief.pullRequests.map((p) => `${p.id}: ${p.status}. ${p.reason || ''}${p.url ? ` (${p.url})` : ''}`)), '')
   if (brief.prerequisites.length) add('## Prerequisites', bullet(brief.prerequisites.map((p) => `${p.done ? '[done]' : '[open]'} ${p.id} ${p.title} (${p.status})`)), '')
@@ -286,12 +289,12 @@ export const renderBriefMarkdown = (brief) => {
 
   add('## Environment', `- Node ${brief.env.node}; run \`${brief.env.install}\` once at the repo root.`, `- ${brief.env.envFile}`)
   if (brief.env.ports.length) add(`- Ports: ${brief.env.ports.join(', ')}`)
-  for (const run of brief.env.run) add(`- Run ${run.module}: \`${run.command}\` (port ${run.port})`)
+  for (const run of brief.env.run) add(`- Run ${run.module}: \`${run.command}\` (port ${run.port ?? 'unknown'})`)
   for (const service of brief.env.services) add(`- Service ${service.name}: \`${service.command ?? 'not started locally'}\`${service.port ? ` (port ${service.port})` : ''}`)
   add('')
 
   add('## Onboarding impact', `- Impact: ${brief.onboarding.impact ?? 'not declared'}`)
-  if (brief.onboarding.modules.length) {
+  if (brief.onboarding.modules.length && !brief.onboarding.reason) {
     add(`- Include ${brief.onboarding.modules.join(' and ')} in this step so setup and onboarding carry the change (G-031).`)
     if (brief.onboarding.missing.length) add(`- Not in this step's modules: ${brief.onboarding.missing.join(', ')}`)
   }
@@ -300,7 +303,7 @@ export const renderBriefMarkdown = (brief) => {
 
   add('## Modules')
   for (const m of brief.modules) {
-    add(`- ${m.id} (${m.kind}, v${m.version ?? '?'}, ${m.maturity ?? 'n/a'})${m.pilot ? ` | pilot: ${m.pilot.package}${m.pilot.dev ? ` (${m.pilot.dev.command}, ${m.pilot.dev.port})` : ''}` : ''}`)
+    add(`- ${m.id} (${m.kind}, v${m.version ?? '?'}, ${m.maturity ?? 'n/a'})${m.pilot ? ` | pilot: ${m.pilot.package}${m.pilot.dev ? ` (${m.pilot.dev.command}, ${m.pilot.dev.port ?? 'unknown'})` : ''}` : ''}`)
     if (m.dependsOn.length) add(`  - depends on: ${m.dependsOn.join(', ')} (read-only for this step)`)
     if (m.dependents.length) add(`  - used by: ${m.dependents.join(', ')} (re-test these)`)
   }

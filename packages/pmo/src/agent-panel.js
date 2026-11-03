@@ -8,7 +8,7 @@ import { html, toHtml } from '@highered/shared-ui'
 
 export const SUGGESTIONS = [
   'What should I work on next, and why?',
-  'How do I start step 2.3.1?',
+  'How do I start the highest-priority open step?',
   'I want to add a new capability. Which route do I follow?',
   'Which approved Jira changes are waiting, and how do I proceed on them?',
 ]

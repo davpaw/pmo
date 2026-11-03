@@ -1141,7 +1141,7 @@ const studentHealth = freezeDeep({
   wave: 2,
   persona: { primary: 'health-staff', also: ['student'] },
   headline: 'When is my appointment, and am I cleared?',
-  assets: { widget: 'student-health', studios: [], pilot: null },
+  assets: { widget: 'student-health', studios: [], pilot: 'pilot-health' },
   asks: [
     { as: 'student', say: 'When is my health appointment?', workUnitId: A('student-health', 'appointment') },
     { as: 'student', say: 'Am I cleared for immunizations?', workUnitId: A('student-health', 'immunization') },
@@ -1184,7 +1184,7 @@ const studentHealth = freezeDeep({
     emits: ['student_health.accommodation_proposed', 'student_health.accommodation_decided', 'student_health.immunization_cleared'],
     consumes: ['registration.hold_placed', 'housing.arrival_scheduled'],
   },
-  service: { packageName: '@highered/student-health', methods: ['status', 'summary', 'overdue'] },
+  service: { packageName: '@highered/student-health', methods: ['status', 'summary', 'overdue', 'appointmentsFor', 'availability'] },
   agent: { id: 'student-health-agent', runtime: 'declared' },
   acceptance: [
     { persona: 'student', task: 'Ask whether they are cleared and see which record is missing, with no clinical detail', via: 'intent' },
@@ -1192,10 +1192,7 @@ const studentHealth = freezeDeep({
     { persona: 'health-staff', task: 'Decide an accommodation request with a reason', via: 'inbox' },
   ],
   gaps: [
-    planned('4.6.1', 'There is no pilot: health data is restricted to health staff, so no role surface is built for it.'),
-    planned('4.6.1', 'Appointments have no data, so highered.student-health.appointment answers that nothing is recorded.'),
     planned('4.7.3', 'Appointment requests and secure messages are self-service with no handler that records them.'),
-    planned('4.6.1', 'Accommodation decisions are in the platform API only.'),
     outOfScope('Only immunization status is shown; no clinical record is, by design.', 'By design: a clinical record is never held or shown here, and no step will add one.'),
   ],
 })

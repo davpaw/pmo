@@ -20,6 +20,7 @@ const world = () => createHarness({
 /** A student asks for an absence note, health staff read the student's record and approve it, with personal text in both. */
 const healthCase = async () => {
   const h = world()
+  for (const subject of ['student-1', STUDENT]) h.api.consent.set(subject, ['student-health:agent'])
   const made = await h.call('student-1', 'POST', NOTE, { body: { summary: 'I need an absence note.' } })
   assert.equal(made.status, 202)
   const read = await h.call('health-1', 'GET', '/v1/student-health/immunization', { query: { subject: STUDENT, accessReason: SECRET_REASON } })
@@ -107,6 +108,7 @@ test('an auditor or administrator reading the feeds sees no content from a prote
       assert.deepEqual(Object.keys(entry.event).sort(), ['at', 'id', 'type'], who)
       assert.match(entry.hash, /^[0-9a-f]{64}$/)
     }
+    assert.ok(hidden.some((entry) => entry.event.type === 'consent.granted'))
     assert.ok(hidden.some((entry) => entry.event.type === 'access.cross_subject'))
     assert.ok(hidden.some((entry) => entry.event.type === 'proposal.approval_recorded'))
     assert.equal(feed.body.protectedCounts['student-health'], hidden.length, who)
@@ -150,6 +152,7 @@ test('entries written before the free-text store have their text left out of the
 
 test('an audit reader can check an unprotected entry still matches its hash without seeing the text', async () => {
   const h = world()
+  for (const subject of ['student-1', STUDENT]) h.api.consent.set(subject, ['student-health:agent'])
   const made = await h.call('dept-admin-1', 'POST', '/v1/people/role-request', { body: { summary: 'Add advisor access for a new hire.' } })
   const approved = await h.call('admin-1', 'POST', `/v1/platform/proposals/${made.body.proposal.id}/approve`, { body: { rationale: 'Confirmed with the department chair.' } })
   assert.equal(approved.status, 200)

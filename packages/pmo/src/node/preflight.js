@@ -28,10 +28,10 @@ export const portInUse = (port) =>
 /**
  * @param {{ root: string, project: object, stepId?: string, keys?: string[], ports?: number[] }} input
  */
-export const gatherFacts = async ({ root, project, stepId, keys = [], ports = [], base, plan, excludeBranch }) => {
+export const gatherFacts = async ({ root, project, stepId, keys = [], ports = [], base, plan, excludeBranch, env = process.env }) => {
   const branch = currentBranch(root)
   const resuming = Boolean(stepId && branch.startsWith(`step/${stepId}-`))
-  const have = new Set([...envKeys(join(root, '.env')), ...envKeys(join(root, '.env.local')), ...Object.keys(process.env)])
+  const have = new Set([...envKeys(join(root, '.env')), ...envKeys(join(root, '.env.local')), ...Object.entries(env).filter(([, value]) => typeof value === 'string' && value.trim() !== '').map(([key]) => key)])
   const busy = []
   for (const port of ports) if (await portInUse(port)) busy.push(port)
   return {

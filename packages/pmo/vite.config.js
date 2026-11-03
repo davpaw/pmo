@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
+import { createSnapshotMiddleware } from './src/node/snapshot-http.js'
 import { pmoRepositoryPlugin } from './src/node/repository-http.js'
 import { pmoPrPlugin } from './src/node/pr-http.js'
 import { pmoAgentPlugin } from './src/node/agent-http.js'
@@ -10,7 +11,7 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
 // The agent endpoint (/api/agent/*) is served by the dev and preview servers; its key never reaches the browser.
 export default defineConfig({
   base: '/',
-  plugins: [pmoAgentPlugin({ root: repoRoot }), pmoPrPlugin({ root: repoRoot }), pmoRepositoryPlugin({ root: repoRoot })],
+  plugins: [pmoAgentPlugin({ root: repoRoot }), pmoPrPlugin({ root: repoRoot }), pmoRepositoryPlugin({ root: repoRoot }), { name: 'pmo-snapshot', configureServer(server) { server.middlewares.use(createSnapshotMiddleware({ root: repoRoot })) }, configurePreviewServer(server) { server.middlewares.use(createSnapshotMiddleware({ root: repoRoot })) } }],
   server: { port: 5199, strictPort: true },
   preview: { port: 4199, strictPort: true },
 })

@@ -905,7 +905,7 @@
             { "id": "3.6.1", "title": "Model gateway with keyed primary, backup and AIRouter", "summary": "Server-side routing to speech and text models; browser never holds model keys.", "status": "complete", "modules": ["model-gateway"], "evidence": ["packages/model-gateway/src/gateway.js", "packages/model-gateway/src/config.js", "src/contracts/ai-context.js"] },
             {
               "id": "3.6.2", "title": "Prove restricted fields never reach AIRouter", "summary": "The context builder enforces consent and minimum context, but nothing proves a restricted field cannot leak. Add tests with canary values across every context-building path.",
-              "status": "incomplete", "modules": ["model-gateway"],
+              "status": "complete", "completedAt": "2026-11-02", "evidence": ["src/contracts/ai-context.test.js", "packages/model-gateway/src/context-canaries.test.js"], "notes": "Repair step 3.6.4 closes both leaks found by the original canaries. Coverage captures serialized outbound bodies across every student task, federal aid ingestion and every interview field with full and absent consent. A source inventory detects new context-builder call sites; all classified context paths require value-shape coverage. Gateway tests check that structured records are not implicit provider context. No live model service was contacted; arbitrary user-authored free text remains outside semantic inspection.", "modules": ["model-gateway"],
               "scope": { "contracts": ["src/contracts/ai-context.test.js"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "May expose real leaks that need follow-up fixes." },
@@ -1219,7 +1219,7 @@
           "steps": [
             {
               "id": "4.6.1", "title": "Student-health handlers and pilot surface", "summary": "Implement student-health work-unit handlers and a pilot surface after the agent exists. Appointment and availability first.",
-              "status": "roadmap", "modules": ["student-health", "platform-server"], "dependsOn": ["1.5.3", "3.5.1"],
+              "status": "complete", "modules": ["student-health", "platform-server"], "dependsOn": ["1.5.3", "3.5.1"],
               "scope": { "extra": ["packages/pilot-health/**", "package-lock.json", "packages/pmo/data/modules.json", "packages/shared-ui/src/render-safety.test.js", "scripts/serve-platform.mjs"], "contracts": ["src/contracts/student-health.js", "src/contracts/student-health.test.js", "src/contracts/services-policies.js", "src/contracts/module-designs.js", "src/contracts/gw-mcp-work-units.js", "src/contracts/module-designs.test.js"], "crossModuleReason": "The new pilot-health package consumes student-health; platform-server supplies trusted consent to handlers and enforces read-consent policy. Register the new web surface, package and design link, update the dependency lock and catalog metadata, and wire explicit synthetic health appointment data only into existing demonstration mode." },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Protected health information." },
@@ -1228,7 +1228,10 @@
               "tasks": ["Define status-only health request contracts and consent requirements", "Complete and test all five student-health work-unit handlers without clinical content; booking and secure-message execution remain 4.7.3", "Supply appointment and availability fixtures only to the explicitly synthetic pilot and existing demonstration-mode server", "Build a standalone health pilot with consent gating, appointment/immunization views and health-staff accommodation decisions", "Register the pilot package, render-safety coverage and catalog/design links; verify the server uses stored subject consent and honors withdrawal"],
               "acceptance": ["Each student-health work unit has a handler and tests", "No record content is returned without consent", "A pilot link exists in the module catalog"],
               "onboarding": "none",
-              "verify": ["npm --workspace @highered/pilot-health test", "npm --workspace @highered/pilot-health run build", "npm run validate:module-designs", "npm run validate:gw-mcp-work-units"]
+              "verify": ["npm --workspace @highered/pilot-health test", "npm --workspace @highered/pilot-health run build", "npm run validate:module-designs", "npm run validate:gw-mcp-work-units"],
+              "completedAt": "2026-10-28",
+              "evidence": ["src/contracts/student-health.js", "src/contracts/student-health.test.js", "packages/student-health/src/handlers.js", "packages/student-health/src/privacy.test.js", "packages/pilot-health/src/main.js", "packages/pilot-health/src/views.test.js", "packages/platform-server/src/health-consent.test.js", "packages/platform-server/src/ledger-feed.js", "packages/pmo/data/catalog.generated.json"],
+              "notes": "All five status-only work units have consent-gated handlers. Synthetic pilot provides appointments, availability, immunization and accommodation review with reasons. Stored subject consent gates API reads and proposals; withdrawal blocks access and approval; health consent audit entries are protected. Actual booking and secure-message delivery remain 4.7.3. Verified package tests, pilot build, design/work-unit validators and full repository suite."
             },
             {
               "id": "4.6.2", "title": "People, student ID and student support handlers", "summary": "Bring three scaffold modules to the same handler-and-test depth as the pilot-grade domains.",
@@ -1858,7 +1861,7 @@
             },
             {
               "id": "6.1.21", "title": "Align PMO UI, briefs and agent guidance with enforced rules", "summary": "Resolve false-ready UI states, stale snapshot handling, contradictory onboarding/frozen-scope instructions and incomplete agent context; document supported resume, scope-correction and review lifecycle routes.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.19", "6.1.20"],
+              "status": "complete", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.19", "6.1.20"],
               "scope": { "extra": ["AGENTS.md"], "docs": ["docs/PMO-INSTRUCTIONS-UI-AUDIT.md", "docs/pmo-audit-reproductions.json"] },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "An incorrect change can admit out-of-scope work or give a false delivery/readiness result." },
@@ -1866,7 +1869,10 @@
               "tags": ["beta", "pmo-audit"],
               "tasks": ["Retain the evaluation and reproductions in docs/PMO-INSTRUCTIONS-UI-AUDIT.md and docs/pmo-audit-reproductions.json; implement the corrective acceptance criteria."],
               "acceptance": ["UI distinguishes dependency readiness from verified start eligibility and visibly labels stale or unavailable facts", "Equivalent UI and CLI briefs include module gaps and apply onboarding exceptions and conditional frozen paths consistently", "Agent context contains the referenced step scope, acceptance, questions and environment, with explicit unavailable git facts", "AGENTS.md, charter and generated briefs agree about scope extras, absolute versus conditional freezes, read-only audits, resume and whether a plan change must merge before implementation", "Malformed hashes render a recoverable route error and have regression coverage"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-10-27",
+              "evidence": ["packages/pmo/src/snapshot.test.js", "packages/pmo/src/node/snapshot-http.test.js", "packages/pmo/src/views.test.js", "packages/pmo/src/agent/agent.test.js", "AGENTS.md", "docs/PMO-INSTRUCTIONS-UI-AUDIT.md"],
+              "notes": "Aligns effective scope, onboarding exceptions and agent guidance. Read-only snapshots distinguish plan prerequisites, machine facts, cached main/PR state and service health; stale, malformed or mismatched plan/catalog data cannot grant eligibility. Focused agent context includes full referenced-step details, copied briefs share CLI gap records, and malformed hashes recover. PMO tests, full repository tests and production build pass. Browser initialization still fails, so interactive visual review is unverified; branch protection remains externally blocked under 6.1.5."
             },
             {
               "id": "6.1.22", "title": "Decisions tab lists answers still needed", "summary": "Questions marked blocking sit inside step detail pages, so a decision that stops work (for example 5.2.4, the new name for the pilot-* packages) is not visible where decisions are made. Add an Answers needed section at the top of the Decisions tab: one entry per open step with a blocking question, showing the question, why it matters, the default, and a link to the step. Steps with only non-blocking questions are not listed.",
@@ -1880,7 +1886,7 @@
             },
             {
               "id": "6.1.23", "title": "Port cleanup agent with a port prompt and ALL listener mode", "summary": "Create a user-invocable repository agent that asks for a TCP port or ALL, identifies listening processes, terminates verified listeners gracefully, and checks that the requested ports are free.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete", "kind": "build", "modules": ["pmo"],
               "scope": { "extra": [".github/agents/port-cleanup.agent.md"] },
               "effort": { "size": "XS" },
               "risk": { "level": "medium", "notes": "ALL can stop unrelated local services, so selection must be explicit, listener PIDs must be rechecked, and termination must be graceful." },
@@ -1888,7 +1894,10 @@
               "tags": ["beta", "developer-tooling"],
               "tasks": ["Follow the existing .github/agents format", "Prompt for a TCP port or ALL only when the selection is missing", "Define listener discovery, exact PID termination and verification for both modes"],
               "acceptance": ["The agent is user-invocable and offers a port-number or ALL prompt", "A port selection is validated as an integer from 1 through 65535", "ALL explicitly covers processes listening on any TCP port, with IPv4 and IPv6 listeners deduplicated by PID", "The agent rechecks listener identity, uses SIGTERM, verifies the result, and reports permission failures or remaining listeners", "The agent never substitutes a process-name-wide kill or automatic SIGKILL, and creation does not terminate any processes"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-10-28",
+              "evidence": [".github/agents/port-cleanup.agent.md"],
+              "notes": "Added the user-invocable port-cleanup repository agent. It prompts for one TCP port or ALL, validates the selection, discovers and deduplicates IPv4/IPv6 listener PIDs, rechecks process identity, sends SIGTERM, and verifies the result. Permission failures, respawns and remaining listeners are reported; no automatic SIGKILL or process-name-wide termination. No processes were stopped while creating the agent. No non-blocking questions or new configuration."
             },
             {
               "id": "6.1.25", "title": "Track prerequisite pull requests as PMO decisions and step blockers", "summary": "Bring prerequisite plan/scope PRs into the Decisions view, show implementation PR delivery on its existing step, and make CLI/UI readiness honor unresolved PR dependencies. Discover pending plan changes without treating their proposed scope or dependencies as approved; clear blockers only after a verified merge into the configured main branch.",
@@ -1962,6 +1971,27 @@
               "completedAt": "2026-11-03",
               "evidence": ["packages/pmo/src/node/repository-state.js", "packages/pmo/src/node/repository-http.js", "packages/pmo/src/repository-client.js", "packages/pmo/src/repository-state.test.js", "packages/pmo/src/node/repository-state.test.js", "packages/pmo/src/node/repository-http.test.js", "packages/pmo/src/views.test.js"],
               "notes": "Read-only localhost refresh checks the serving checkout on load, every minute and on demand. Active claims are grouped by step, historical and unknown entries are separate, and unavailable/static snapshots never claim current freshness. Canonical status comes from locally cached configured main; no network fetch or new credentials/settings."
+            },
+            {
+              "id": "6.1.24", "title": "Review preserved legacy agent worktree", "summary": "Review the preserved legacy agent worktree and retain an exact recovery archive of its modified and untracked files before removing the obsolete checkout.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Preserve exact bytes and checksums; historical UI code must not overwrite newer refactored implementations." },
+              "value": { "score": 3, "why": "Makes all unfinished historical edits recoverable on main and removes dirty worktrees safely." },
+              "tasks": ["Inventory and review all modified and untracked legacy files", "Preserve the exact legacy changes and an inventory in the PMO data directory; scan contents for credentials before archiving", "Record the retention decision and archive evidence before removing the obsolete checkout"],
+              "acceptance": ["Every modified and untracked file is inventoried and recoverable from a verified archive on main", "The decision distinguishes historical recovery data from active application code", "The legacy worktree is removed only after preservation is verified"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.28", "title": "Consolidate reviewed repository work onto main and clean worktrees", "summary": "Audit and merge all pending repository work, resolve stacked and conflicting PRs, correct the reversed synchronization PR, preserve local-only edits and leave the primary checkout clean on main.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.24"],
+              "scope": { "extra": [".gitignore"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Merge conflicts span independently reviewed steps; preserve each feature, verify integration and retain recovery data before deleting old worktrees." },
+              "value": { "score": 5, "why": "Delivers the accumulated work to the active checkout and removes confusing stale branches and dirty legacy state." },
+              "tasks": ["Audit all PRs, branches, worktrees and stashes; merge passing feature and plan PRs in dependency order", "Resolve conflicts within each owning step and run integration checks", "Close empty or reversed PRs only after the intended work is merged through the correct PR", "Retain the local Vercel ignore rule and record consolidation evidence in PMO data", "Remove clean integrated worktrees and branches, retain any unresolved work with explicit evidence, and switch the primary checkout to current main"],
+              "acceptance": ["All initial pending PRs are merged, or superseded with their intended work integrated on main and an explicit record", "All pre-existing uncommitted changes are preserved and no dirty worktree or unreviewed local-only commit is silently discarded", "The primary checkout is clean on main and matches origin/main", "The consolidated repository passes full tests, PMO validation and guard checks"],
+              "onboarding": "none"
             }
           ]
         },

@@ -145,3 +145,19 @@ This evaluation adds these corrective roadmap steps and this evidence report on 
 ## Live URL follow-up
 
 After the user supplied `http://localhost:5199/`, connection attempts from this workspace failed for localhost, 127.0.0.1 and ::1, including outside the sandbox. No TCP listener on 5199 was visible to the inspection command. Independently, browser runtime initialization again failed before navigation with `Importing module "node:process" is not allowed in node_repl`. These results describe this agent session's access; they do not establish whether a server is running in another host/session. The interactive UI, visual and accessibility checks remain unverified. No server was stopped or replaced, and no application files were changed.
+
+## Corrective implementation record — 2026-10-27
+
+Implementation and delivery are distinct: a completed step on a review branch still needs review and merge. The earlier enforcement PR #111 was merged into its old prerequisite branch after that branch had already reached main; replacement PR #131 delivers it to main.
+
+| Finding | Corrective step and evidence | Delivery state |
+| --- | --- | --- |
+| F01 | 6.1.5; GitHub branch-protection API still returns HTTP 403 requiring an account capability or visibility change | Externally blocked; remains incomplete. No billing or visibility change made. |
+| F02 | 6.1.18; `.github/workflows/ci.yml`, `secret-scan.yml`, and `.github/CODEOWNERS` | On main; full Node 22.13/24 checks and a Node 20.19 PMO minimum check. |
+| F03, F08 | 6.1.19; authoritative base refresh, owner resume, historical-claim handling and regressions | On main. |
+| F04, F05, F06 | 6.1.20; `import-specifiers.js`, `isolation.test.js`, `schema.test.js` | PR #131 targets main; review required. Historical undated completions have an explicit migration exception. |
+| F07, F09, F10, F11, F13 | 6.1.21; shared gap records, effective briefs, complete focused agent context, route recovery, and `snapshot.test.js` / `snapshot-http.test.js` | Implemented on the step branch; review required. Missing, stale, malformed or mismatched facts cannot grant start eligibility. |
+| F12 | 7.1.2; phase inheritance, beta-first ranking, filters and the nine-criterion evidence index | Implemented on its step branch; review required. The editor (6.1.7) and automatic Jira completion (6.2.8) remain explicitly planned capabilities. |
+| F14 | 6.2.12; `changes.test.js` and feedback client tests for fresh approval, branch existence and retries at every write boundary | Implemented on its step branch; review required. No live Jira issue was changed during these tests. |
+
+The browser connection was retried on 2026-10-27 and still fails during initialization with `Importing module "node:process" is not allowed in node_repl`. The changed PMO views have automated rendering, route, freshness and safe-HTML tests and a production build; interactive visual review remains unverified. Repository Chrome smoke tests run on separate demo ports to avoid existing servers.
