@@ -1,0 +1,578 @@
+{
+  "version": 1,
+  "date": "2026-11-03",
+  "legacyBase": "d1d1a21ec771f5ad0093d50363534aa4374249e5",
+  "decision": "Preserve exact historical edits as recovery data. These files predate the package extraction and are not substituted for the current application. The Git bundle retains all initial refs and the stash, including unpublished experiments and superseded commits.",
+  "restore": "Use git bundle list-heads local-refs.bundle to inspect saved refs; clone the bundle into a separate directory for historical commits. Extract legacy-worktree.tar.gz into a separate directory for exact modified and untracked files. The patch applies against legacyBase. Verify each recovered file with the recorded SHA-256.",
+  "files": [
+    {
+      "path": ".github/agents/developer-implementation.agent.md",
+      "bytes": 782,
+      "sha256": "2b05fc9b14d19d58b0c6720b25dc3b9d1ff90c37b95f402ea8f965375cdb4c23",
+      "state": "untracked"
+    },
+    {
+      "path": ".github/agents/human-factors-ui-review.agent.md",
+      "bytes": 830,
+      "sha256": "1886a1237687cbe40a1219ef4b0b6e81756181f6b9699475132002c11297303d",
+      "state": "untracked"
+    },
+    {
+      "path": ".github/agents/pm-roadmap.agent.md",
+      "bytes": 790,
+      "sha256": "710812d6c429d8e695092b4f20b20200db012bd517849aea323c0787d5f0cfbd",
+      "state": "untracked"
+    },
+    {
+      "path": ".github/agents/qa-validation.agent.md",
+      "bytes": 785,
+      "sha256": "0adf163bbc1accd1b910e83073ebc3c0499a6665a29f96b9d4d91f8146b15229",
+      "state": "untracked"
+    },
+    {
+      "path": ".github/agents/student-ui-review.agent.md",
+      "bytes": 946,
+      "sha256": "a4ad0936e25c64809031b3f9d19a836da68513c0c0f7bef5cee72158e0fdd1fb",
+      "state": "untracked"
+    },
+    {
+      "path": ".github/workflows/roadmap-ci.yml",
+      "bytes": 1538,
+      "sha256": "0ba0a695f393f603641b3706df88802ae3bc823a98c6e75b45d1989ffbe8f1e6",
+      "state": "untracked"
+    },
+    {
+      "path": "README.md",
+      "bytes": 27277,
+      "sha256": "29c78329b2f0557bcacf05750cead7619e7ad416ece7f5786607e79cf8fa6a3b",
+      "state": "modified"
+    },
+    {
+      "path": "ROLE_BASED_MODULES_AND_UIS.md",
+      "bytes": 7519,
+      "sha256": "5c888fcf28b0ef3142a612fe62d0887f112274ef34df498b8de25085bb870e09",
+      "state": "untracked"
+    },
+    {
+      "path": "data/catalogs/pitt-2026-2027-undergraduate-app-model.json",
+      "bytes": 7393285,
+      "sha256": "b2c7def297f4bbaa81ba8dda9f2261c1e01847c6b688a26f56b1ff0582643c0a",
+      "state": "untracked"
+    },
+    {
+      "path": "data/catalogs/pitt-2026-2027-undergraduate.json",
+      "bytes": 9394878,
+      "sha256": "6f25c956a68d06ff52656cc4b052632ac2291254b749b11927ce56a052f21985",
+      "state": "untracked"
+    },
+    {
+      "path": "logical-architecture.md",
+      "bytes": 3166,
+      "sha256": "cf0252c9e325bf982e8ad20b1e4441fce8b03378d56983a182a4733540e64bff",
+      "state": "untracked"
+    },
+    {
+      "path": "package.json",
+      "bytes": 1539,
+      "sha256": "316ffb78030da045a9f1ce0b4c001a30623069208dada0bd790ecd7075de5b4d",
+      "state": "modified"
+    },
+    {
+      "path": "scripts/import-pitt-catalog.mjs",
+      "bytes": 12626,
+      "sha256": "ff1573fa9304c578e9c155306abc561be236c1635bf0ffdd35765327680ca0c0",
+      "state": "untracked"
+    },
+    {
+      "path": "scripts/load-pitt-catalog-into-app-model.mjs",
+      "bytes": 1884,
+      "sha256": "1a7437f68ff81dc13edf01d78c4f01dcf20b7c250a4f96d14f30935e2e2a2977",
+      "state": "untracked"
+    },
+    {
+      "path": "src/contracts/scheduler.js",
+      "bytes": 8019,
+      "sha256": "eb4b60841adcaac929c01e7616fef49cdf57809b722e306299c0854a04e18115",
+      "state": "untracked"
+    },
+    {
+      "path": "src/integrations/catalog-loader.js",
+      "bytes": 5489,
+      "sha256": "a250411040e9416e1317679f13deffd27b11e8180ca52420027b0ad15c5fd7fe",
+      "state": "untracked"
+    },
+    {
+      "path": "src/integrations/marketcircle-client.js",
+      "bytes": 22727,
+      "sha256": "e269741d3b0d467215fb53e85efddc1dd4f2799c60b982be13b6cc6dfea571af",
+      "state": "modified"
+    },
+    {
+      "path": "src/integrations/scheduler-workflow-export.js",
+      "bytes": 3035,
+      "sha256": "d423a524facf939bc3a092c781267a31b9eb013b48f0fc80b78473a7647aeb8d",
+      "state": "untracked"
+    },
+    {
+      "path": "src/main.js",
+      "bytes": 644298,
+      "sha256": "a395daace98604c48df513af4bc7e8985aaf0a94430cced4d11cf3548eedc386",
+      "state": "modified"
+    },
+    {
+      "path": "src/portal-data.js",
+      "bytes": 271188,
+      "sha256": "60c0ed5458d51680c4f2d7743be95926a13f5e97b2145e934d4642d192cc751f",
+      "state": "modified"
+    },
+    {
+      "path": "src/style.css",
+      "bytes": 64633,
+      "sha256": "8420d39e3a752887dc81bfa8ce340d7c8e6bc1118fd9a9758b1616605be0b756",
+      "state": "modified"
+    }
+  ],
+  "localBranches": [
+    {
+      "branch": "plan/4-7-14-scope-contracts",
+      "commits": [
+        "1c21017 plan: declare module-designs contract scope for step 4.7.14"
+      ],
+      "files": [
+        "packages/pmo/data/plan.json"
+      ]
+    },
+    {
+      "branch": "plan/alignment-phase-1-status",
+      "commits": [
+        "cdedce3 plan: mark alignment Phase 1 done after step 1.2.2"
+      ],
+      "files": [
+        "docs/AI-NATIVE-ALIGNMENT-PLAN.md"
+      ]
+    },
+    {
+      "branch": "plan/local-worktree-cleanup",
+      "commits": [
+        "2cf5449 Add .vercel to .gitignore to exclude Vercel deployment files",
+        "7b9444e plan: Record review of preserved legacy agent worktree"
+      ],
+      "files": [
+        ".gitignore",
+        "packages/pmo/data/plan.json"
+      ]
+    },
+    {
+      "branch": "plan/module-gaps-tracked",
+      "commits": [
+        "3de86aa plan: add 6.1.16 module gaps point at plan steps"
+      ],
+      "files": [
+        "packages/pmo/data/plan.json"
+      ]
+    },
+    {
+      "branch": "plan/protect-main-blocker",
+      "commits": [
+        "96fbba9 plan: record that protecting main (6.1.5) is blocked by the GitHub plan"
+      ],
+      "files": [
+        "packages/pmo/data/plan.json"
+      ]
+    },
+    {
+      "branch": "plan/read-handlers-by-package",
+      "commits": [
+        "7e04d42 plan: split the 11 unserved reads of 3.2.3 into steps 3.2.7 to 3.2.14, one per owning package"
+      ],
+      "files": [
+        "packages/pmo/data/plan.json"
+      ]
+    },
+    {
+      "branch": "step/3.6.2-prove-restricted-fields-never-reach-airo",
+      "commits": [
+        "db98310 [3.6.2] Cover restricted fields across every context-building path",
+        "e6e10b6 [3.6.2] Record separately scoped repair prerequisite",
+        "d96cd32 [3.6.2] Reproduce restricted context leaks at the outbound boundary"
+      ],
+      "files": [
+        "packages/model-gateway/src/context-canaries.test.js",
+        "packages/pmo/data/plan.json",
+        "src/contracts/ai-context.test.js"
+      ]
+    },
+    {
+      "branch": "step/4.2.4-certificate-document-rendering-and-signa",
+      "commits": [
+        "1ab09ad [4.2.4] Certificate document rendering and signature"
+      ],
+      "files": [
+        "packages/catalog/src/certificate-document-template.js",
+        "packages/catalog/src/certificate-document-template.test.js",
+        "packages/catalog/src/index.js",
+        "packages/customer-onboarding/src/onboarding.test.js",
+        "packages/customer-onboarding/src/plan.js",
+        "packages/platform-server/src/certificate-documents.js",
+        "packages/platform-server/src/certificate-documents.test.js",
+        "packages/platform-server/src/index.js",
+        "packages/pmo/data/plan.json",
+        "packages/setup-orchestrator/src/certificate-adapter.js",
+        "packages/setup-orchestrator/src/certificate-adapter.test.js",
+        "packages/setup-orchestrator/src/index.js",
+        "packages/setup-orchestrator/src/main.js"
+      ]
+    },
+    {
+      "branch": "step/4.5.5-setup-orchestrator-covers-the-ed-fi-sis",
+      "commits": [
+        "b005918 [4.5.5] Configure and verify Ed-Fi SIS references through setup"
+      ],
+      "files": [
+        "packages/customer-onboarding/src/edfi-onboarding.test.js",
+        "packages/customer-onboarding/src/plan.js",
+        "packages/pmo/data/plan.json",
+        "packages/setup-orchestrator/src/credential-references.js",
+        "packages/setup-orchestrator/src/edfi-adapter.js",
+        "packages/setup-orchestrator/src/edfi-adapter.test.js",
+        "packages/setup-orchestrator/src/index.js",
+        "packages/setup-orchestrator/src/main.js",
+        "packages/setup-orchestrator/src/setup-run.js"
+      ]
+    },
+    {
+      "branch": "step/4.5.6-publish-sis-sync-results-to-the-platform",
+      "commits": [
+        "be1a67d plan: update status and evidence for step 4.5.6 - publish SIS sync results to the platform",
+        "1813525 plan: merge contracts scope for step 4.7.14",
+        "1c21017 plan: declare module-designs contract scope for step 4.7.14"
+      ],
+      "files": [
+        "packages/pmo/data/plan.json"
+      ]
+    },
+    {
+      "branch": "step/4.6.1-student-health-handlers-and-pilot-surfac",
+      "commits": [
+        "fad7d99 [4.6.1] Add consent-gated student health handlers and pilot"
+      ],
+      "files": [
+        "package-lock.json",
+        "packages/pilot-health/index.html",
+        "packages/pilot-health/package.json",
+        "packages/pilot-health/src/index.js",
+        "packages/pilot-health/src/main.js",
+        "packages/pilot-health/src/style.css",
+        "packages/pilot-health/src/views.js",
+        "packages/pilot-health/src/views.test.js",
+        "packages/pilot-health/vite.config.js",
+        "packages/platform-server/src/access-scope.test.js",
+        "packages/platform-server/src/api.js",
+        "packages/platform-server/src/api.test.js",
+        "packages/platform-server/src/free-text.test.js",
+        "packages/platform-server/src/health-consent.test.js",
+        "packages/platform-server/src/ledger-feed.js",
+        "packages/platform-server/src/services.test.js",
+        "packages/pmo/data/catalog.generated.json",
+        "packages/pmo/data/modules.json",
+        "packages/pmo/data/plan.json",
+        "packages/shared-ui/src/render-safety.test.js",
+        "packages/student-health/src/access.js",
+        "packages/student-health/src/handlers.js",
+        "packages/student-health/src/handlers.test.js",
+        "packages/student-health/src/index.js",
+        "packages/student-health/src/pilot-data.js",
+        "packages/student-health/src/pilot-workflow.js",
+        "packages/student-health/src/privacy.test.js",
+        "scripts/serve-platform.mjs",
+        "src/contracts/gw-mcp-work-units.js",
+        "src/contracts/module-designs.js",
+        "src/contracts/module-designs.test.js",
+        "src/contracts/services-policies.js",
+        "src/contracts/student-health.js",
+        "src/contracts/student-health.test.js"
+      ]
+    },
+    {
+      "branch": "step/4.7.6-connect-outbound-delivery-and-campus-dat",
+      "commits": [
+        "17d1dde [4.7.6] Connect approved delivery and college campus feeds"
+      ],
+      "files": [
+        ".env.example",
+        "package.json",
+        "packages/campus-life/src/connections.test.js",
+        "packages/campus-life/src/delivery.js",
+        "packages/campus-life/src/feeds.js",
+        "packages/campus-life/src/index.js",
+        "packages/customer-onboarding/src/campus-connections.test.js",
+        "packages/customer-onboarding/src/plan.js",
+        "packages/food-plans/src/balance-feed.js",
+        "packages/food-plans/src/balance-feed.test.js",
+        "packages/food-plans/src/index.js",
+        "packages/parking/src/count-feed.js",
+        "packages/parking/src/count-feed.test.js",
+        "packages/parking/src/index.js",
+        "packages/platform-server/src/api.js",
+        "packages/platform-server/src/approved-delivery.js",
+        "packages/platform-server/src/approved-delivery.test.js",
+        "packages/platform-server/src/campus-connections.js",
+        "packages/platform-server/src/campus-connections.test.js",
+        "packages/platform-server/src/index.js",
+        "packages/pmo/data/catalog.generated.json",
+        "packages/pmo/data/plan.json",
+        "packages/recruiting/src/index.js",
+        "packages/recruiting/src/marketcircle.js",
+        "packages/recruiting/src/marketcircle.test.js",
+        "packages/reports/src/delivery.js",
+        "packages/reports/src/delivery.test.js",
+        "packages/reports/src/designer.test.js",
+        "packages/reports/src/index.js",
+        "packages/reports/src/library.js",
+        "packages/reports/src/runner.js",
+        "packages/setup-orchestrator/src/campus-connections-adapter.js",
+        "packages/setup-orchestrator/src/campus-connections-adapter.test.js",
+        "packages/setup-orchestrator/src/index.js",
+        "packages/setup-orchestrator/src/main.js",
+        "scripts/serve-platform.mjs",
+        "scripts/validate-campus-connections.mjs",
+        "src/contracts/campus-connections.js",
+        "src/contracts/campus-connections.test.js",
+        "src/contracts/module-designs.js"
+      ]
+    },
+    {
+      "branch": "step/4.7.9-confirm-whether-two-recorded-gaps-are-al",
+      "commits": [
+        "9573674 [4.7.9] Record gap audit evidence pending contract scope correction"
+      ],
+      "files": [
+        "packages/pmo/data/plan.json"
+      ]
+    },
+    {
+      "branch": "step/5.2.1-platform-api-adapter-in-the-pilot-kernel",
+      "commits": [
+        "8d046ed [5.2.1] Platform API adapter in pilot kernel",
+        "1813525 plan: merge contracts scope for step 4.7.14",
+        "1c21017 plan: declare module-designs contract scope for step 4.7.14"
+      ],
+      "files": [
+        "packages/pilot-kernel/src/index.js",
+        "packages/pilot-kernel/src/platform-api.js",
+        "packages/pmo/data/plan.json"
+      ]
+    },
+    {
+      "branch": "step/6.1.20-close-pmo-guard-and-schema-enforcement-g",
+      "commits": [
+        "67f5f9f [6.1.20] Reject computed imports in changed source files",
+        "6eecc62 [6.1.20] Protect version scripts and roadmap completion fields",
+        "4227027 [6.1.20] Check nested template imports and refresh delivery base",
+        "2d3cc62 [6.1.20] Enforce import, manifest, history and schema rules"
+      ],
+      "files": [
+        "packages/pmo/data/plan.json",
+        "packages/pmo/data/project.json",
+        "packages/pmo/src/cli.js",
+        "packages/pmo/src/import-specifiers.js",
+        "packages/pmo/src/isolation.js",
+        "packages/pmo/src/isolation.test.js",
+        "packages/pmo/src/node/cli.test.js",
+        "packages/pmo/src/schema.js",
+        "packages/pmo/src/schema.test.js"
+      ]
+    },
+    {
+      "branch": "step/6.1.21-align-pmo-ui-briefs-and-agent-guidance-w",
+      "commits": [
+        "0e45d06 [6.1.21] Treat empty credential references as missing",
+        "bc21fdd [6.1.21] Block verified preflight on missing required keys",
+        "3e94c4e [6.1.21] Gate UI eligibility on canonical prerequisites",
+        "0f71b6c [6.1.21] Reflect the active CI secret scan in guardrail metadata",
+        "67f5f9f [6.1.20] Reject computed imports in changed source files",
+        "6eecc62 [6.1.20] Protect version scripts and roadmap completion fields",
+        "d107912 [6.1.21] Align PMO facts, briefs and guidance with enforced rules",
+        "4227027 [6.1.20] Check nested template imports and refresh delivery base",
+        "2d3cc62 [6.1.20] Enforce import, manifest, history and schema rules"
+      ],
+      "files": [
+        "AGENTS.md",
+        "docs/PMO-INSTRUCTIONS-UI-AUDIT.md",
+        "packages/pmo/data/catalog.generated.json",
+        "packages/pmo/data/guardrails.json",
+        "packages/pmo/data/plan.json",
+        "packages/pmo/data/project.json",
+        "packages/pmo/src/agent-panel.js",
+        "packages/pmo/src/agent/agent.test.js",
+        "packages/pmo/src/agent/instructions.js",
+        "packages/pmo/src/agent/prompt.js",
+        "packages/pmo/src/agent/service.js",
+        "packages/pmo/src/briefing.js",
+        "packages/pmo/src/briefing.test.js",
+        "packages/pmo/src/cli.js",
+        "packages/pmo/src/import-specifiers.js",
+        "packages/pmo/src/isolation.js",
+        "packages/pmo/src/isolation.test.js",
+        "packages/pmo/src/main.js",
+        "packages/pmo/src/module-gaps.js",
+        "packages/pmo/src/node/agent-http.js",
+        "packages/pmo/src/node/agent-sources.js",
+        "packages/pmo/src/node/catalog-build.js",
+        "packages/pmo/src/node/cli.test.js",
+        "packages/pmo/src/node/preflight.js",
+        "packages/pmo/src/node/preflight.test.js",
+        "packages/pmo/src/node/snapshot-http.js",
+        "packages/pmo/src/node/snapshot-http.test.js",
+        "packages/pmo/src/schema.js",
+        "packages/pmo/src/schema.test.js",
+        "packages/pmo/src/snapshot.js",
+        "packages/pmo/src/snapshot.test.js",
+        "packages/pmo/src/views.js",
+        "packages/pmo/src/views.test.js",
+        "packages/pmo/vite.config.js"
+      ]
+    },
+    {
+      "branch": "step/6.1.23-port-cleanup-agent-with-a-port-prompt-an",
+      "commits": [
+        "b51bdf0 [6.1.23] Add port cleanup agent with port and ALL prompt"
+      ],
+      "files": [
+        ".github/agents/port-cleanup.agent.md",
+        "packages/pmo/data/plan.json"
+      ]
+    },
+    {
+      "branch": "step/6.1.26-show-prs-awaiting-review-and-merge-promi",
+      "commits": [
+        "2c778a3 [6.1.26] Surface PRs awaiting review and merge"
+      ],
+      "files": [
+        "packages/pmo/data/plan.json",
+        "packages/pmo/src/views.js",
+        "packages/pmo/src/views.test.js"
+      ]
+    },
+    {
+      "branch": "step/6.1.5-protect-main-on-github",
+      "commits": [
+        "f2c0e5f [6.1.5] Protect main on GitHub",
+        "1813525 plan: merge contracts scope for step 4.7.14",
+        "1c21017 plan: declare module-designs contract scope for step 4.7.14"
+      ],
+      "files": [
+        "AGENTS.md",
+        "packages/pmo/data/plan.json"
+      ]
+    },
+    {
+      "branch": "step/6.1.6-per-module-release-tags-and-version-bump",
+      "commits": [
+        "aaf4473 [6.1.6] Per-module release tags and version bumps"
+      ],
+      "files": [
+        "packages/pmo/data/plan.json",
+        "packages/pmo/src/cli.js",
+        "packages/pmo/src/node/live.js",
+        "packages/pmo/src/views.js"
+      ]
+    },
+    {
+      "branch": "step/7.1.2-pmo-shows-beta-scope-and-beta-readiness",
+      "commits": [
+        "0e45d06 [6.1.21] Treat empty credential references as missing",
+        "bc21fdd [6.1.21] Block verified preflight on missing required keys",
+        "3e94c4e [6.1.21] Gate UI eligibility on canonical prerequisites",
+        "ffeed2d [7.1.2] Show beta scope, strict ranking and readiness evidence",
+        "0f71b6c [6.1.21] Reflect the active CI secret scan in guardrail metadata",
+        "67f5f9f [6.1.20] Reject computed imports in changed source files",
+        "6eecc62 [6.1.20] Protect version scripts and roadmap completion fields",
+        "d107912 [6.1.21] Align PMO facts, briefs and guidance with enforced rules",
+        "4227027 [6.1.20] Check nested template imports and refresh delivery base",
+        "2d3cc62 [6.1.20] Enforce import, manifest, history and schema rules"
+      ],
+      "files": [
+        "AGENTS.md",
+        "docs/PMO-INSTRUCTIONS-UI-AUDIT.md",
+        "packages/pmo/data/beta.json",
+        "packages/pmo/data/catalog.generated.json",
+        "packages/pmo/data/guardrails.json",
+        "packages/pmo/data/plan.json",
+        "packages/pmo/data/project.json",
+        "packages/pmo/src/agent-panel.js",
+        "packages/pmo/src/agent/agent.test.js",
+        "packages/pmo/src/agent/instructions.js",
+        "packages/pmo/src/agent/prompt.js",
+        "packages/pmo/src/agent/service.js",
+        "packages/pmo/src/beta.js",
+        "packages/pmo/src/beta.test.js",
+        "packages/pmo/src/briefing.js",
+        "packages/pmo/src/briefing.test.js",
+        "packages/pmo/src/cli.js",
+        "packages/pmo/src/import-specifiers.js",
+        "packages/pmo/src/isolation.js",
+        "packages/pmo/src/isolation.test.js",
+        "packages/pmo/src/main.js",
+        "packages/pmo/src/module-gaps.js",
+        "packages/pmo/src/node/agent-http.js",
+        "packages/pmo/src/node/agent-sources.js",
+        "packages/pmo/src/node/catalog-build.js",
+        "packages/pmo/src/node/catalog.test.js",
+        "packages/pmo/src/node/cli.test.js",
+        "packages/pmo/src/node/preflight.js",
+        "packages/pmo/src/node/preflight.test.js",
+        "packages/pmo/src/node/snapshot-http.js",
+        "packages/pmo/src/node/snapshot-http.test.js",
+        "packages/pmo/src/phase.js",
+        "packages/pmo/src/plan.js",
+        "packages/pmo/src/plan.test.js",
+        "packages/pmo/src/schema.js",
+        "packages/pmo/src/schema.test.js",
+        "packages/pmo/src/snapshot.js",
+        "packages/pmo/src/snapshot.test.js",
+        "packages/pmo/src/views.js",
+        "packages/pmo/src/views.test.js",
+        "packages/pmo/vite.config.js"
+      ]
+    },
+    {
+      "branch": "wip/agent-window-key-check",
+      "commits": [
+        "fb8c593 plan: validate the agent key with the model, add minimize, and verify in the CLI",
+        "7b83a9c fix: adjust z-index for overlay components and update button contrast color"
+      ],
+      "files": [
+        "packages/feedback/src/overlay.js",
+        "packages/pmo/src/agent-panel.js",
+        "packages/pmo/src/agent-panel.test.js",
+        "packages/pmo/src/agent/agent.test.js",
+        "packages/pmo/src/agent/config.js",
+        "packages/pmo/src/agent/service.js",
+        "packages/pmo/src/cli.js",
+        "packages/pmo/src/node/agent-http.js",
+        "packages/pmo/src/node/agent-http.test.js",
+        "packages/pmo/src/node/agent-setup.js",
+        "packages/pmo/src/style.css"
+      ]
+    },
+    {
+      "branch": "wip/feedback-overlay-stacking",
+      "commits": [
+        "7b83a9c fix: adjust z-index for overlay components and update button contrast color"
+      ],
+      "files": [
+        "packages/feedback/src/overlay.js"
+      ]
+    }
+  ],
+  "artifacts": {
+    "legacy-uncommitted.patch": "fe9107f1f964ac769149d67d97930861fe8f5cf2b5cfb2f423a896c0abafce96",
+    "local-refs.bundle": "0511848b890f0b791d18a0403b43220be96c254ec71531f99f56ac0440f1bf42",
+    "legacy-worktree.tar.gz": "aee212f168e03aade7e33a98ad91f24224f6898e921461f84ababc0736ee033b"
+  },
+  "credentialReview": {
+    "legacyFiles": "Gitleaks directory scan: 19.02 MB; no findings.",
+    "historicalRefs": "Five generic-key matches manually reviewed: two local storage key names and three deliberately synthetic credential-rejection/test fixtures; no deployable credentials identified. Raw values are not included in this inventory."
+  }
+}
