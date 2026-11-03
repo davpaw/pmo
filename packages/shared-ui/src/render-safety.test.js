@@ -21,7 +21,7 @@ const PACKAGES_DIR = fileURLToPath(new URL('../..', import.meta.url))
 const WEB_SURFACES = ['campus-life', 'file-ingestion-manager', 'student-portal', 'pilot-ui',
   'pilot-kernel', 'pilot-requests', 'pilot-governance', 'pilot-lifecycle', 'pilot-suite',
   'pilot-student', 'pilot-advisor', 'pilot-policy', 'pilot-registrar', 'pilot-auditor',
-  'pilot-operations', 'pilot-executive', 'pilot-applicant', 'pilot-admissions', 'pilot-aid', 'pmo', 'feedback']
+  'pilot-health', 'pilot-operations', 'pilot-executive', 'pilot-applicant', 'pilot-admissions', 'pilot-aid', 'pmo', 'feedback']
 
 const REPO = fileURLToPath(new URL('../../..', import.meta.url))
 

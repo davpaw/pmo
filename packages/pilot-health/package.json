@@ -1,0 +1,31 @@
+{
+  "name": "@highered/pilot-health",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Status-only synthetic student health pilot with explicit consent and health-staff review.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/student-health": "file:../student-health",
+    "@highered/shared-ui": "file:../shared-ui",
+    "@highered/shared-personalization": "file:../shared-personalization",
+    "@highered/pilot-kernel": "file:../pilot-kernel"
+  },
+  "devDependencies": {
+    "vite": "^8.2.2"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": [
+    "./src/main.js",
+    "./src/style.css"
+  ]
+}

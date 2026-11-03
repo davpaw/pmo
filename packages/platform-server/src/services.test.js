@@ -8,10 +8,14 @@ import { createPeopleReadHandlers } from '../../people/src/index.js'
 import { createHarness, TEST_POLICIES } from './test-harness.js'
 
 const readHandlers = { ...createSupportReadHandlers(), ...createStudentHealthReadHandlers(), ...createIdReadHandlers(), ...createPeopleReadHandlers() }
-const services = () => createHarness({
-  seedPolicies: [TEST_POLICIES[0], ...SERVICES_POLICIES],
-  apiOptions: { readHandlers },
-})
+const services = () => {
+  const h = createHarness({
+    seedPolicies: [TEST_POLICIES[0], ...SERVICES_POLICIES],
+    apiOptions: { readHandlers },
+  })
+  for (const subject of ['student-1', 'S1000001']) h.api.consent.set(subject, ['student-health:agent'])
+  return h
+}
 
 const REASON = 'Following up on a student request'
 const STUDENT = 'S1000001'

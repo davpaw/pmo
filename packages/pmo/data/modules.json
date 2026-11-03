@@ -88,7 +88,7 @@
       ]
     },
     "student-health": {
-      "maturity": "scaffold",
+      "maturity": "pilot-grade",
       "tags": [
         "post-beta",
         "privacy"

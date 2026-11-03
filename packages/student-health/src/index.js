@@ -39,6 +39,14 @@ export const createStudentHealthService = (dataset = defaultDataset()) => {
       const past = mine.filter((row) => !upcoming.includes(row)).sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt)).slice(0, 5)
       return { upcoming, past }
     },
+    /** Available times contain no person, reason, clinician or clinical note. */
+    availability: () => {
+      const rows = base.tables.healthAvailability
+      if (!Array.isArray(rows)) return null
+      return rows.filter((row) => row.available === true && Number.isFinite(Date.parse(row.startsAt)) && Date.parse(row.startsAt) >= asOf && Date.parse(row.endsAt) > Date.parse(row.startsAt))
+        .map((row) => ({ id: row.id, startsAt: row.startsAt, endsAt: row.endsAt, place: typeof row.place === 'string' ? row.place.slice(0,120) : null, kind: APPOINTMENT_KINDS.includes(row.kind) ? row.kind : 'visit' }))
+        .sort((a,b) => Date.parse(a.startsAt)-Date.parse(b.startsAt))
+    },
     /** Counts by intake status, without names or ids. */
     summary: () => {
       const byStatus = {}
@@ -51,6 +59,9 @@ export const createStudentHealthService = (dataset = defaultDataset()) => {
 }
 
 export * from './handlers.js'
+export * from './access.js'
+export * from './pilot-data.js'
+export * from './pilot-workflow.js'
 
 export const studentHealthPackage = Object.freeze({
   name: '@highered/student-health',
