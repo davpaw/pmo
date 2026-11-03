@@ -1882,6 +1882,18 @@
               "tasks": ["Follow the existing .github/agents format", "Prompt for a TCP port or ALL only when the selection is missing", "Define listener discovery, exact PID termination and verification for both modes"],
               "acceptance": ["The agent is user-invocable and offers a port-number or ALL prompt", "A port selection is validated as an integer from 1 through 65535", "ALL explicitly covers processes listening on any TCP port, with IPv4 and IPv6 listeners deduplicated by PID", "The agent rechecks listener identity, uses SIGTERM, verifies the result, and reports permission failures or remaining listeners", "The agent never substitutes a process-name-wide kill or automatic SIGKILL, and creation does not terminate any processes"],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.25", "title": "Track prerequisite pull requests as PMO decisions and step blockers", "summary": "Bring prerequisite plan/scope PRs into the Decisions view, show implementation PR delivery on its existing step, and make CLI/UI readiness honor unresolved PR dependencies. Discover pending plan changes without treating their proposed scope or dependencies as approved; clear blockers only after a verified merge into the configured main branch.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "docs": ["AGENTS.md"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Stale, missing or untrusted PR data must not incorrectly unblock work or apply an unreviewed plan change." },
+              "value": { "score": 5, "why": "Prevents prerequisite scope decisions from living only in chat and PR descriptions while affected steps appear ready." },
+              "tags": ["pmo", "workflow", "beta"],
+              "tasks": ["Add validated PR references and blocker relationships, distinguishing plan/scope decisions from implementation delivery and follow-up steps", "Read GitHub PR state using existing git remote and gh authentication; keep secrets out of plan and public/live data, and use deterministic fixtures in tests", "Discover open plan PR changes as pending decisions linked to affected steps without applying the proposed plan to the approved plan", "Show PR URL, review/merge state, blocking reason, affected steps and delivery state in Decisions, step detail, briefs, next/start and readiness", "Keep closed-unmerged, unavailable and stale required PR states visibly unresolved; verify merge commit reachability from configured main before clearing blockers", "Refresh tracking after PR creation and PMO refresh, provide an explicit sync command, and document the workflow in AGENTS.md"],
+              "acceptance": ["An open scope/plan PR appears as a pending decision and blocks each affected step in UI readiness, CLI next, brief and start", "A pending plan PR can expose proposed additions, scope or dependencies as pending blockers without changing approved scope or step status", "An implementation PR appears as review/merge delivery on its existing step and does not create a duplicate decision step", "A verified merge into configured main clears the blocker; a closed-unmerged PR, fetch failure, unavailable authentication or stale required state does not silently clear it", "New findings link to follow-up plan steps and affected work rather than changing repository scope directly", "Tests cover discovery, multiple prerequisite PRs, rejection/closure, stale and unknown state, merge verification, rendered decisions and CLI refusal; pmo:validate and full tests pass"],
+              "onboarding": "none"
             }
           ]
         },
