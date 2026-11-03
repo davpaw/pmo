@@ -3333,20 +3333,8 @@
         ],
         "gapRecords": [
           {
-            "text": "There is no pilot: health data is restricted to health staff, so no role surface is built for it.",
-            "step": "4.6.1"
-          },
-          {
-            "text": "Appointments have no data, so highered.student-health.appointment answers that nothing is recorded.",
-            "step": "4.6.1"
-          },
-          {
             "text": "Appointment requests and secure messages are self-service with no handler that records them.",
             "step": "4.7.3"
-          },
-          {
-            "text": "Accommodation decisions are in the platform API only.",
-            "step": "4.6.1"
           },
           {
             "text": "Only immunization status is shown; no clinical record is, by design.",
