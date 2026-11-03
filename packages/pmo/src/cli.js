@@ -1,3 +1,6 @@
+import { importSpecifiers } from './import-specifiers.js'
+import { prStateFresh, prStatus } from './pull-requests.js'
+import { readPrState, syncPullRequests, canSyncPrs } from './node/pull-requests.js'
 /**
  * The PMO command line. `run` takes its inputs explicitly (root, output sinks)
  * so tests can drive it against a throw-away git repository.
@@ -6,7 +9,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, basename, resolve } from 'node:path'
 import { buildBrief, renderBriefMarkdown } from './briefing.js'
-import { checkChangedFiles, checkCommitMessage, checkImports, checkPlanIntegrity, checkReadyForPr, classifyBranch, scopeFor } from './isolation.js'
+import { checkChangedFiles, checkCommitMessage, checkImports, checkPlanIntegrity, checkManifestChanges, checkReadyForPr, classifyBranch, scopeFor } from './isolation.js'
 import { branchNameFor, indexPlan, nextSteps, rankOpenSteps, readiness, rollup } from './plan.js'
 import { isOpen, validateGuardrails, validateJira, validatePlan } from './schema.js'
 import { buildCatalog } from './node/catalog-build.js'
@@ -45,6 +48,7 @@ const readJson = (root, path) => JSON.parse(readFileSync(join(root, path), 'utf8
 export const loadData = (root) => {
   const catalogPath = join(root, DATA, 'catalog.generated.json')
   return {
+    pullRequests: readPrState(root),
     jira: existsSync(join(root, DATA, 'jira.json')) ? readJson(root, `${DATA}/jira.json`) : null,
     plan: readJson(root, `${DATA}/plan.json`),
     project: readJson(root, `${DATA}/project.json`),
@@ -81,7 +85,7 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
 
   const planProblems = validatePlan(data.plan, { moduleIds: packageIds(root), pathExists: (p) => existsSync(join(root, p)) })
   for (const message of planProblems) add('plan', message)
-  const index = indexPlan(data.plan)
+  const index = indexPlan(data.plan, { pullRequests: data.pullRequests })
   const step = branch.kind === 'step' ? index.steps.get(branch.stepId)?.step : null
   if (branch.kind === 'step' && !step) {
     add('step', `Step ${branch.stepId} is not in plan.json. Add it on a plan/<slug> branch first.`)
@@ -125,7 +129,20 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
   notes.push(`${scopeFor(branch, step, project, modules).note}; ${files.length} changed file(s)`)
 
   for (const v of checkChangedFiles(files, branch, step, project, modules)) add(v.rule, `${v.file}: ${v.reason}`)
-  for (const v of checkImports(added, modules, project)) add(v.rule, `${v.file}: ${v.reason}\n    ${v.line}`)
+  const currentText = (file) => staged ? showAt(root, '', file) : existsSync(join(root, file)) ? readFileSync(join(root, file), 'utf8') : null
+  const importChanges = added.filter((a) => a.file.endsWith('/package.json'))
+  for (const file of files.filter((f) => /\.(js|mjs|cjs|jsx|ts|tsx)$/.test(f))) {
+    const previous = new Set(importSpecifiers(showAt(root, staged ? 'HEAD' : since, file) ?? ''))
+    for (const spec of importSpecifiers(currentText(file) ?? '')) {
+      if (spec === null || !previous.has(spec)) importChanges.push({ file, text: spec === null ? 'import(variable)' : `import ${JSON.stringify(spec)}` })
+    }
+  }
+  for (const v of checkImports(importChanges, modules, project)) add(v.rule, `${v.file}: ${v.reason}\n    ${v.line}`)
+  for (const message of checkManifestChanges(files.filter((f) => /(^|\/)package(?:-lock)?\.json$/.test(f)).map((file) => ({ file, before: showAt(root, staged ? 'HEAD' : since, file), after: currentText(file) })), branch)) add('manifest', message)
+  if (branch.kind === 'step' && basePlan) {
+    const before = indexPlan(basePlan).steps.get(branch.stepId)?.step
+    if (before?.status !== 'complete' && step?.status === 'complete') for (const message of checkReadyForPr(step, { pathExists: (p) => existsSync(join(root, p)) })) add('completion', message)
+  }
 
   if (commits && !staged) {
     for (const subject of git(root, ['log', '--format=%s', `${since}..HEAD`]).split('\n').filter(Boolean)) {
@@ -151,7 +168,9 @@ const moduleGaps = () => MODULE_DESIGNS.map((card) => ({
 const commandBrief = async ({ root, data, args, out }) => {
   const id = args.positional[1]
   if (!id) return fail(out, 'Usage: pmo brief <step id> [--json] [--no-facts]')
-  const index = indexPlan(data.plan)
+  const problems = validatePlan(data.plan)
+  if (problems.length) return fail(out, problems.join('\n'))
+  const index = indexPlan(data.pullRequests?.approvedPlan || data.plan, { pullRequests: data.pullRequests })
   const entry = index.steps.get(id)
   if (!entry) return fail(out, `Unknown step "${id}". Try: pmo list`)
   let facts
@@ -186,11 +205,15 @@ const commandStart = async ({ root, data, args, out }) => {
   if (!hasRef(root, base)) return fail(out, `Canonical base ${base} is unavailable; fetch it first.`)
   let canonical
   try { canonical = JSON.parse(showAt(root, base, PLAN_PATH)) } catch { return fail(out, `No readable plan on canonical base ${base}.`) }
-  const index = indexPlan(canonical)
+  const problems = validatePlan(canonical)
+  if (problems.length) return fail(out, problems.join('\n'))
+  const index = indexPlan(canonical, { pullRequests: data.pullRequests })
   const entry = index.steps.get(id)
   if (!entry) return fail(out, `Step ${id} is not on ${base}. Merge its plan change first.`)
   const owner = classifyBranch(currentBranch(root), project)
   const resume = owner.kind === 'step' && owner.stepId === id
+  const prBlocks = readiness(index, id).blockers.filter((b) => b.kind === 'pull_request')
+  if (prBlocks.length) return fail(out, `Cannot start step ${id}: ${prBlocks.map((b) => `${b.id}: ${b.status}. ${b.reason || ''}`).join('; ')}`)
   const preview = buildBrief({ index, id, catalog: data.catalog, project, guardrails: data.guardrails })
   const facts = await gatherFacts({ root, project, stepId: id, keys: preview.env.keys, ports: preview.env.ports, base, plan: canonical, excludeBranch: resume ? currentBranch(root) : undefined })
   if (resume) facts.git.clean = true // Retain the owner's in-progress work; no checkout or mutation occurs.
@@ -248,7 +271,7 @@ const commandHook = ({ root, data, args, out }) => {
 }
 
 const commandStatus = ({ root, data, out }) => {
-  const index = indexPlan(data.plan)
+  const index = indexPlan(data.pullRequests?.approvedPlan || data.plan, { pullRequests: data.pullRequests })
   const { overall, workstreams } = rollup(index)
   const branchName = currentBranch(root)
   const branch = classifyBranch(branchName, data.project)
@@ -267,7 +290,7 @@ const commandStatus = ({ root, data, out }) => {
 }
 
 const commandList = ({ data, args, out }) => {
-  const index = indexPlan(data.plan)
+  const index = indexPlan(data.pullRequests?.approvedPlan || data.plan, { pullRequests: data.pullRequests })
   const statusFilter = args.flags.status ? String(args.flags.status).split(',') : null
   const rows = []
   for (const entry of index.steps.values()) {
@@ -285,11 +308,11 @@ const commandList = ({ data, args, out }) => {
 }
 
 const commandNext = ({ data, args, out }) => {
-  const index = indexPlan(data.plan)
+  const index = indexPlan(data.pullRequests?.approvedPlan || data.plan, { pullRequests: data.pullRequests })
   const limit = Number.parseInt(args.flags.limit ?? '5', 10)
   const rows = args.flags.all ? rankOpenSteps(index, { includeBlocked: true }).slice(0, limit) : nextSteps(index, limit)
   out.log(`${pad('id', 8)}${pad('score', 7)}${pad('eff', 4)}${pad('risk', 8)}${pad('val', 5)}${pad('unblocks', 9)}title`)
-  for (const row of rows) out.log(`${pad(row.id, 8)}${pad(row.score, 7)}${pad(row.effort?.size ?? '', 4)}${pad(row.risk?.level ?? '', 8)}${pad(row.value?.score ?? '', 5)}${pad(row.unblocks, 9)}${row.title}${row.ready ? '' : '  [blocked]'}`)
+  for (const row of rows) out.log(`${pad(row.id, 8)}${pad(row.score, 7)}${pad(row.effort?.size ?? '', 4)}${pad(row.risk?.level ?? '', 8)}${pad(row.value?.score ?? '', 5)}${pad(row.unblocks, 9)}${row.title}${row.ready ? '' : `  [blocked: ${row.blockedBy.map((b) => `${b.id}: ${b.status}`).join(', ')}]`}`)
   if (rows.length) out.log('\nStart one with: npm run pmo -- start <id>')
   return 0
 }
@@ -321,7 +344,7 @@ const commandBuild = async ({ root, data, args, out }) => {
   writeFileSync(target, `${JSON.stringify(catalog, null, 2)}\n`)
   out.log(`wrote ${DATA}/catalog.generated.json (${catalog.counts.modules} modules, ${catalog.counts.capabilities} capabilities)`)
   if (args.flags.git) {
-    const live = buildLive({ root, catalog, project: data.project })
+    const live = { ...buildLive({ root, catalog, project: data.project }), pullRequests: data.pullRequests }
     const livePath = join(root, 'packages/pmo/public/data/live.json')
     mkdirSync(dirname(livePath), { recursive: true })
     writeFileSync(livePath, `${JSON.stringify(live, null, 2)}\n`)
@@ -350,13 +373,27 @@ const HELP = `pmo - HigherEd program management
   hooks install                      Enable .githooks
   agent [status|setup|prompt]        Configure the Ask the PMO Agent window (key stays in .env.local)
   plan template|add|set|remove|epic|workstream  Change the plan without hand-editing plan.json (plan/ branch; see pmo plan)
+  prs [sync|status]                 Refresh or inspect PR decisions and prerequisite blockers
   changes [sync|list|show|handoff]   Approved Jira feedback: bring it in, then hand it off to a step or plan branch`
 
 /** @returns {Promise<number>} exit code */
-export const run = async (argv, { root, out = console, prompt, jira, fetchImpl } = {}) => {
+export const run = async (argv, { root, out = console, prompt, jira, fetchImpl, prSync = syncPullRequests } = {}) => {
   const args = parseArgs(argv)
   const command = args.positional[0]
   const data = loadData(root)
+  if (['brief', 'start', 'next', 'list', 'status'].includes(command) || (command === 'build' && args.flags.git)) {
+    if (!process.env.CI && canSyncPrs(root, data.project)) data.pullRequests = prSync({ root, project: data.project, plan: data.plan })
+  }
+  if (command === 'prs') {
+    const action = args.positional[1] || 'status'
+    if (!['sync', 'status'].includes(action)) return fail(out, 'Usage: pmo prs [sync|status]')
+    const state = action === 'sync' ? prSync({ root, project: data.project, plan: data.plan }) : data.pullRequests
+    if (!state) return fail(out, 'No PR state. Run: npm run pmo -- prs sync')
+    out.log(`PR state: ${prStateFresh(state) ? 'verified sync' : 'unavailable or stale'} at ${state.checkedAt}`)
+    for (const pr of state.pullRequests) out.log(`#${pr.number} ${pr.kind} ${prStatus(pr, state)} ${pr.title}${pr.blocks.length ? ` | blocks ${pr.blocks.map((b) => b.id).join(', ')}` : ''}`)
+    if (state.error) out.error(state.error)
+    return prStateFresh(state) ? 0 : 1
+  }
   const ctx = { root, data, args, out, prompt, jira, fetchImpl }
   switch (command) {
     case 'brief': return commandBrief(ctx)

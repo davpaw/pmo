@@ -170,6 +170,7 @@ export const buildBrief = ({ index, id, catalog, project, guardrails, facts, mod
       const target = index.steps.get(dep)?.step
       return { id: dep, title: target?.title ?? '(unknown)', status: target?.status ?? 'unknown', done: target?.status === 'complete' }
     }),
+    pullRequests: ready.blockers.filter((block) => block.kind === 'pull_request'),
     modules: modules.map((m) => ({
       id: m.id, name: m.name, kind: m.kind, version: m.version, maturity: m.maturity,
       dev: m.dev ?? null, pilot: m.pilot ?? null, dependsOn: m.dependsOn ?? [], dependents: m.dependents ?? [],
@@ -263,6 +264,7 @@ export const renderBriefMarkdown = (brief) => {
 
   add('## Can it start?', brief.canStart.ok ? 'Yes.' : `No. ${brief.canStart.reasons.join('; ')}`, '')
   if (brief.preflight.length) add(bullet(brief.preflight.map((c) => `[${c.ok ? 'ok' : c.severity === 'block' ? 'BLOCK' : 'warn'}] ${c.id}: ${c.detail}`)), '')
+  if (brief.pullRequests?.length) add('## Pull request blockers', bullet(brief.pullRequests.map((p) => `${p.id}: ${p.status}. ${p.reason || ''}${p.url ? ` (${p.url})` : ''}`)), '')
   if (brief.prerequisites.length) add('## Prerequisites', bullet(brief.prerequisites.map((p) => `${p.done ? '[done]' : '[open]'} ${p.id} ${p.title} (${p.status})`)), '')
 
   add('## Protocol', bullet(brief.protocol), '')

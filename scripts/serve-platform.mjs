@@ -43,7 +43,7 @@ import { fileURLToPath } from 'node:url'
 import { createModelGateway, resolveModelConfig, describeModelConfig } from '../packages/model-gateway/src/index.js'
 import {
   combineAuthenticators, createAuditSigner, createPlatformApi, createPlatformServer, openPlatformStorage, watchStorage,
-  createServerFactsProvider, devTokenAuthenticator, devTokenPolicy, GOOGLE_SEED_RECORDS,
+  createThresholdFactsProvider, devTokenAuthenticator, devTokenPolicy, GOOGLE_SEED_RECORDS,
   issueToken, liveReadHandlers, signInFromEnvironment, demonstrationMode, notLoadedHandlers,
 } from '../packages/platform-server/src/index.js'
 import { PROGRAM_CHANGE_POLICIES } from '../packages/agent-runtime/src/index.js'
@@ -54,10 +54,10 @@ import { SERVICES_POLICIES } from '../src/contracts/services-policies.js'
 import { CAMPUS_POLICIES } from '../src/contracts/campus-policies.js'
 import { REPORTS_POLICIES } from '../src/contracts/reports-policies.js'
 import { REPORTS_PUBLISHED_ENTITIES, createReportsReadHandlersFromPublished } from '../packages/reports/src/index.js'
-import { createHousingReadHandlers } from '../packages/dorms/src/index.js'
-import { createDiningReadHandlers } from '../packages/food-plans/src/index.js'
+import { createHousingReadHandlers, createHousingService } from '../packages/dorms/src/index.js'
+import { createDiningReadHandlers, createDiningService } from '../packages/food-plans/src/index.js'
 import { createParkingReadHandlers } from '../packages/parking/src/index.js'
-import { createSafetyReadHandlers } from '../packages/safety/src/index.js'
+import { createSafetyReadHandlers, createSafetyService } from '../packages/safety/src/index.js'
 import { createCampusLifeReadHandlers } from '../packages/campus-life/src/index.js'
 import { createAdmissionsReadHandlers } from '../packages/admissions/src/index.js'
 import { createRecruitingReadHandlers } from '../packages/recruiting/src/index.js'
@@ -65,12 +65,12 @@ import { createEnrollmentReadHandlers } from '../packages/enrollment/src/index.j
 import { createProgramsReadHandlers } from '../packages/programs/src/index.js'
 import { REGISTRATION_PUBLISHED_ENTITIES, createRegistrationReadHandlersFromPublished, registrationTablesFromPublished } from '../packages/student-registration/src/index.js'
 import { ACADEMICS_PUBLISHED_ENTITIES, createAcademicsReadHandlersFromPublished } from '../packages/student-academics/src/index.js'
-import { CATALOG_PUBLISHED_ENTITIES, createCatalogReadHandlersFromPublished } from '../packages/catalog/src/index.js'
+import { CATALOG_PUBLISHED_ENTITIES, createCatalogReadHandlersFromPublished, createCatalogService } from '../packages/catalog/src/index.js'
 import { createScheduleReadHandlers } from '../packages/schedule-optimizer/src/index.js'
 import { RECORDS_PUBLISHED_ENTITIES, createRecordsReadHandlersFromPublished } from '../packages/student-records/src/index.js'
 import { FINANCE_PUBLISHED_ENTITIES, createFinanceReadHandlersFromPublished, financeTablesFromPublished } from '../packages/finance-operations/src/index.js'
 import { AID_PUBLISHED_ENTITIES, createStudentAidReadHandlersFromPublished } from '../packages/student-aid/src/index.js'
-import { ELIGIBILITY_PUBLISHED_ENTITIES, createEligibilityReadHandlersFromPublished, sapReviewsFromPublished } from '../packages/aid-eligibility/src/index.js'
+import { ELIGIBILITY_PUBLISHED_ENTITIES, createEligibilityReadHandlersFromPublished, sapReviewsFromPublished, eligibilityTablesFromPublished, createEligibilityService } from '../packages/aid-eligibility/src/index.js'
 import { createSupportReadHandlers } from '../packages/student-support/src/index.js'
 import { createStudentHealthReadHandlers } from '../packages/student-health/src/index.js'
 import { ID_PUBLISHED_ENTITIES, createIdReadHandlersFromPublished } from '../packages/student-id/src/index.js'
@@ -255,7 +255,21 @@ api = createPlatformApi({
   auditSigner,
   readHandlers,
   // Policy checks read their figures from the same handlers as the read paths, never from the request.
-  factsProvider: createServerFactsProvider({ readHandlers, onError: (_error, { source }) => console.error(`Could not read server facts for ${source}; the policy check treats them as missing.`) }),
+  factsProvider: createThresholdFactsProvider({
+    readHandlers,
+    eligibilityRule: currentSapRule,
+    services: {
+      catalog: () => demonstration.on && !api?.imports.datasetRows('courses').length ? createCatalogService() : null,
+      housing: () => demonstration.on ? createHousingService() : null,
+      dining: () => demonstration.on ? createDiningService() : null,
+      safety: () => demonstration.on ? createSafetyService() : null,
+      eligibility: () => {
+        const tables = api ? eligibilityTablesFromPublished(api.imports) : null
+        const base = defaultDataset()
+        return tables ? createEligibilityService({ ...base, tables: { ...base.tables, ...tables } }, { rule: currentSapRule }) : demonstration.on ? createEligibilityService(base, { rule: currentSapRule }) : null
+      },
+    },
+    onError: (_error, { source }) => console.error(`Could not read server facts for ${source}; the policy check treats them as missing.`) }),
   onError: (error, requestId) => console.error(`[${requestId}] ${error?.name || "Error"} (details withheld from logs; see the ledger and request id)`),
 })
 // A spoken request is sent as base64 in the body, so the body limit has to cover the audio the gateway accepts.

@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ACCEPTANCE_PLACEHOLDER, HANDED_OFF_LABEL, buildFeedbackIssue, normalizeAnnotation, readChangeRequest, resolveJiraConfig } from '@highered/feedback'
+import { git } from './git.js'
+import { branchNameFor, indexPlan } from '../plan.js'
 import { run } from '../cli.js'
 import { validateJira } from '../schema.js'
 import { buildKnowledge, buildSystemPrompt } from '../agent/prompt.js'
@@ -33,19 +35,28 @@ const sandbox = () => {
   const root = mkdtempSync(join(tmpdir(), 'pmo-changes-'))
   mkdirSync(join(root, 'packages/pmo/data'), { recursive: true })
   for (const name of ['plan.json', 'project.json', 'guardrails.json', 'jira.json']) writeFileSync(join(root, 'packages/pmo/data', name), readFileSync(join(DATA, name)))
+  git(root, ['init', '-b', 'main'])
+  git(root, ['add', '.'])
+  git(root, ['-c', 'user.name=PMO Test', '-c', 'user.email=pmo@example.test', 'commit', '-m', 'initial'])
+  git(root, ['branch', 'plan/move-apply'])
+  const step = indexPlan(JSON.parse(readFileSync(join(DATA, 'plan.json')))).steps.get('6.1.7').step
+  git(root, ['branch', branchNameFor('6.1.7', step)])
   const lines = []
   const errors = []
   const out = { log: (m) => lines.push(String(m)), error: (m) => errors.push(String(m)) }
   const calls = []
   let issues = []
+  const comments = new Map()
   const jira = {
     approvedChanges: async () => ({ ok: true, issues }),
-    addComment: async (key, message) => { calls.push(['comment', key, message]); return { ok: true } },
-    addLabel: async (key, label) => { calls.push(['label', key, label]); return { ok: true } },
-    transition: async (key, status) => { calls.push(['transition', key, status]); return { ok: true } },
+    readIssue: async (key) => ({ ok: true, issue: structuredClone(issues.find((issue) => issue.key === key)) }),
+    hasComment: async (key, marker) => ({ ok: true, found: (comments.get(key) ?? []).some((text) => text.split('\n').includes(marker)) }),
+    addComment: async (key, message) => { calls.push(['comment', key, message]); comments.set(key, [...(comments.get(key) ?? []), message]); return { ok: true } },
+    addLabel: async (key, label) => { calls.push(['label', key, label]); issues.find((item) => item.key === key).handedOff = true; return { ok: true } },
+    transition: async (key, status) => { calls.push(['transition', key, status]); issues.find((item) => item.key === key).status = status; return { ok: true } },
   }
   return {
-    root, calls, lines, errors, jira,
+    root, calls, lines, errors, jira, comments,
     set: (list) => { issues = list },
     pmo: (...argv) => run(argv, { root, out, jira }),
     text: () => [...lines, ...errors].join('\n'),
@@ -151,13 +162,15 @@ test('handoff stops before any change if the comment fails, and says when only t
   await s.pmo('changes', 'sync')
   const failing = { ...s.jira, addComment: async () => ({ ok: false, code: 'auth' }) }
   assert.equal(await run(['changes', 'handoff', 'HEDFB-1', '--plan', 'move-apply'], { root: s.root, out: { log: () => {}, error: (m) => s.errors.push(m) }, jira: failing }), 1)
-  assert.match(s.text(), /Nothing was changed/)
+  assert.match(s.text(), /entry is retained/)
   assert.equal(readInbox(s.root).items.length, 1)
 
   const stuck = { ...s.jira, transition: async () => ({ ok: false, code: 'no_transition' }) }
-  assert.equal(await run(['changes', 'handoff', 'HEDFB-1', '--plan', 'move-apply'], { root: s.root, out: { log: (m) => s.lines.push(m), error: () => {} }, jira: stuck }), 0)
-  assert.match(s.text(), /Move it by hand/)
-  assert.equal(readInbox(s.root).items.length, 0)
+  assert.equal(await run(['changes', 'handoff', 'HEDFB-1', '--plan', 'move-apply'], { root: s.root, out: { log: (m) => s.lines.push(m), error: () => {} }, jira: stuck }), 1)
+  assert.match(s.text(), /entry is retained/)
+  assert.equal(readInbox(s.root).items.length, 1)
+  assert.equal(await s.pmo('changes', 'handoff', 'HEDFB-1', '--plan', 'move-apply'), 0)
+  assert.equal(s.calls.filter(([type]) => type === 'comment').length, 1)
 })
 
 test('the agent sees approved changes as quoted data and the charter says how to treat them', async (t) => {
@@ -187,4 +200,52 @@ test('with nothing synced the agent is told how to sync', () => {
   const base = { project: { branching: { protected: [], rules: [] }, commit: {}, completion: {} }, guardrails: { rules: [] }, plan: { workstreams: [] }, catalog: {} }
   assert.match(buildKnowledge({ ...base, changes: null }), /Not synced\. The user runs: npm run pmo -- changes sync/)
   assert.match(buildKnowledge({ ...base, changes: { items: [] } }), /None waiting\./)
+})
+
+
+test('withdrawn approval, fresh triage gaps and missing branches cause no Jira writes', async (t) => {
+  const s = sandbox(); t.after(s.cleanup)
+  s.set([issue('HEDFB-1')]); await s.pmo('changes', 'sync')
+  assert.equal(await s.pmo('changes', 'handoff', 'HEDFB-1', '--plan', 'nonexistent'), 1)
+  s.set([{ ...issue('HEDFB-1'), status: 'Triage' }])
+  assert.equal(await s.pmo('changes', 'handoff', 'HEDFB-1', '--plan', 'move-apply'), 1)
+  assert.match(s.text(), /approval is no longer current/)
+  s.set([issue('HEDFB-1', { acceptance: '' })])
+  assert.equal(await s.pmo('changes', 'handoff', 'HEDFB-1', '--plan', 'move-apply'), 1)
+  assert.deepEqual(s.calls, [])
+})
+
+test('retries reconcile lost responses at every write boundary without duplicates', async (t) => {
+  for (const operation of ['addComment', 'addLabel', 'transition']) {
+    const s = sandbox(); t.after(s.cleanup)
+    s.set([issue('HEDFB-1')]); await s.pmo('changes', 'sync')
+    const remoteApplied = { ...s.jira, [operation]: async (...args) => { await s.jira[operation](...args); return { ok: false, code: 'timeout' } } }
+    assert.equal(await run(['changes', 'handoff', 'HEDFB-1', '--plan', 'move-apply'], { root: s.root, out: { log() {}, error() {} }, jira: remoteApplied }), 1, operation)
+    assert.equal(readInbox(s.root).items.length, 1, operation)
+    // Sync must not discard partially applied handoffs, even once labelled.
+    await s.pmo('changes', 'sync')
+    assert.equal(readInbox(s.root).items.length, 1, operation)
+    assert.equal(await s.pmo('changes', 'handoff', 'HEDFB-1', '--plan', 'move-apply'), 0, s.text())
+    assert.equal(await s.pmo('changes', 'handoff', 'HEDFB-1', '--plan', 'move-apply'), 0, 'repeating a completed handoff is safe')
+    for (const type of ['comment', 'label', 'transition']) assert.equal(s.calls.filter(([kind]) => kind === type).length, 1, `${operation}: ${type}`)
+  }
+})
+
+test('read failures and partial handoff destinations fail closed', async (t) => {
+  const s = sandbox(); t.after(s.cleanup)
+  s.set([issue('HEDFB-1')]); await s.pmo('changes', 'sync')
+  for (const method of ['readIssue', 'hasComment']) {
+    const jira = { ...s.jira, [method]: async () => { throw new Error('provider private detail') } }
+    assert.equal(await run(['changes', 'handoff', 'HEDFB-1', '--plan', 'move-apply'], { root: s.root, out: { log() {}, error(message) { assert.ok(!message.includes('private detail')) } }, jira }), 1)
+  }
+  assert.deepEqual(s.calls, [])
+})
+
+test('an active local inbox lock prevents concurrent handoff writes', async (t) => {
+  const s = sandbox(); t.after(s.cleanup)
+  s.set([issue('HEDFB-1')]); await s.pmo('changes', 'sync')
+  writeFileSync(join(s.root, `${INBOX}.lock`), String(process.pid))
+  assert.equal(await s.pmo('changes', 'handoff', 'HEDFB-1', '--plan', 'move-apply'), 1)
+  assert.match(s.text(), /holds the local Jira inbox lock/)
+  assert.deepEqual(s.calls, [])
 })

@@ -26,10 +26,10 @@ export const renderIntentBar = ({ value = '', result = null, suggestions = [], p
     ${result ? `<p class="ix-bar-result" role="status" data-kind="${escapeHtml(result.kind)}">${escapeHtml(result.message)}</p>` : ''}
   </section>`
 
-export const renderProposalCard = (card, { open = false } = {}) => {
+export const renderProposalCard = (card, { open = false, rationale = '', busy = false } = {}) => {
   const attention = card.urgency.violations || card.urgency.overdue || card.urgency.escalated
   const { controls } = card
-  const disabled = (name) => (controls[name].enabled ? '' : ` disabled title="${escapeHtml(controls[name].reason)}"`)
+  const disabled = (name) => (controls[name].enabled && !busy ? '' : ` disabled title="${escapeHtml(controls[name].reason)}"`)
   return `
     <article class="ix-card${attention ? ' ix-card--attention' : ''}" data-proposal-id="${escapeHtml(card.id)}" data-status="${escapeHtml(card.status)}">
       <header class="ix-card-head">
@@ -49,7 +49,7 @@ export const renderProposalCard = (card, { open = false } = {}) => {
               <strong>${escapeHtml(step.label)}</strong>${step.summary ? ` &mdash; ${escapeHtml(step.summary)}` : ''}
               ${step.adjustable.map((field) => `
                 <label class="ix-adjust">${escapeHtml(field.label)}
-                  <input type="number" inputmode="numeric" min="${field.min}" max="${field.max}" value="${escapeHtml(field.value)}" data-ix-adjust data-step-index="${step.index}" data-field="${escapeHtml(field.field)}" />
+                  <input type="number" inputmode="numeric" min="${field.min}" max="${field.max}" value="${escapeHtml(field.value)}" data-ix-adjust${controls.modify.enabled && !busy ? '' : ' disabled'} data-step-index="${step.index}" data-field="${escapeHtml(field.field)}" />
                 </label>`).join('')}
             </li>`).join('')}
           </ol>
@@ -72,7 +72,7 @@ export const renderProposalCard = (card, { open = false } = {}) => {
       </details>
       <footer class="ix-actions">
         <label class="ix-reason">Reason
-          <input type="text" data-ix-rationale placeholder="Required to approve, decline, or adjust" />
+          <input type="text" data-ix-rationale value="${escapeHtml(rationale)}" placeholder="Required to approve, decline, or adjust" />
         </label>
         <button type="button" class="ix-approve" data-ix-action="approve"${disabled('approve')}>Approve</button>
         <button type="button" data-ix-action="modify"${disabled('modify')}>Adjust</button>
@@ -95,7 +95,7 @@ export const renderMetricsStrip = (summary) => `
     <span class="ix-note">${METRIC_BASIS_NOTE[summary.basis] || METRIC_BASIS_NOTE.estimated}</span>
   </section>`
 
-export const renderInbox = ({ inbox, approvers = [], activeApproverId = '', metricsSummary = null, flash = null, loading = false } = {}) => {
+export const renderInbox = ({ inbox, approvers = [], activeApproverId = '', metricsSummary = null, flash = null, loading = false, drafts = {}, busy = false } = {}) => {
   if (loading || !inbox) return '<section class="ix-inbox" aria-busy="true"><p>Loading your inbox&hellip;</p></section>'
   return `
     <section class="ix-inbox" aria-label="Approver inbox">
@@ -104,13 +104,13 @@ export const renderInbox = ({ inbox, approvers = [], activeApproverId = '', metr
           <h2>Needs your decision</h2>
           <p>${inbox.counts.needsDecision} waiting, ${inbox.counts.exceptions} flagged as exceptions.</p>
         </div>
-        <label class="ix-approver">Acting as
+        ${approvers.length ? `<label class="ix-approver">Acting as
           <select data-ix-approver>${approvers.map((approver) => `<option value="${escapeHtml(approver.id)}"${approver.id === activeApproverId ? ' selected' : ''}>${escapeHtml(approver.name)}</option>`).join('')}</select>
-        </label>
+        </label>` : ''}
       </header>
       ${flash ? `<p class="ix-flash ix-flash--${flash.ok ? 'ok' : 'error'}" role="status">${escapeHtml(flash.message)}</p>` : ''}
-      ${inbox.exceptions.length ? `<h3>Exceptions</h3>${inbox.exceptions.map((card) => renderProposalCard(card, { open: true })).join('')}` : ''}
-      ${inbox.items.filter((card) => !inbox.exceptions.includes(card)).length ? `<h3>Decisions</h3>${inbox.items.filter((card) => !inbox.exceptions.some((item) => item.id === card.id)).map((card) => renderProposalCard(card)).join('')}` : ''}
+      ${inbox.exceptions.length ? `<h3>Exceptions</h3>${inbox.exceptions.map((card) => renderProposalCard(card, { open: true, rationale: drafts[card.id], busy })).join('')}` : ''}
+      ${inbox.items.filter((card) => !inbox.exceptions.includes(card)).length ? `<h3>Decisions</h3>${inbox.items.filter((card) => !inbox.exceptions.some((item) => item.id === card.id)).map((card) => renderProposalCard(card, { rationale: drafts[card.id], busy })).join('')}` : ''}
       ${inbox.empty ? '<p class="ix-empty">Nothing needs your decision right now.</p>' : ''}
       ${inbox.recent.length ? `<h3>Recently decided</h3>${list(inbox.recent, (card) => `${escapeHtml(card.ref)} ${escapeHtml(card.title)} &mdash; ${escapeHtml(STATUS_TEXT[card.status] || card.status)}`)}` : ''}
       ${metricsSummary ? renderMetricsStrip(metricsSummary) : ''}
@@ -122,7 +122,7 @@ export const renderInbox = ({ inbox, approvers = [], activeApproverId = '', metr
  * called for approve, decline, adjust, and carry out; `onApprover(id)` for the
  * persona switch. Returns a function that removes the handlers.
  */
-export const bindInbox = (root, { onDecide, onApprover } = {}) => {
+export const bindInbox = (root, { onDecide, onApprover, onDraft } = {}) => {
   const click = (event) => {
     const button = event.target.closest?.('[data-ix-action]')
     if (!button || button.disabled) return
@@ -133,9 +133,13 @@ export const bindInbox = (root, { onDecide, onApprover } = {}) => {
   const change = (event) => {
     if (event.target.matches?.('[data-ix-approver]')) onApprover?.(event.target.value)
   }
+  const input = (event) => {
+    if (event.target.matches?.('[data-ix-rationale]')) onDraft?.(event.target.closest('[data-proposal-id]').dataset.proposalId, event.target.value)
+  }
+  root.addEventListener('input', input)
   root.addEventListener('click', click)
   root.addEventListener('change', change)
-  return () => { root.removeEventListener('click', click); root.removeEventListener('change', change) }
+  return () => { root.removeEventListener('input', input); root.removeEventListener('click', click); root.removeEventListener('change', change) }
 }
 
 /** `onSubmit(utterance)` for the form and for suggestion buttons. */

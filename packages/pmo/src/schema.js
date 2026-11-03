@@ -1,3 +1,5 @@
+import project from '../data/project.json' with { type: 'json' }
+import { validPrReference } from './pull-requests.js'
 /**
  * Plan schema: vocabulary, validation and the one place the numbers are defined.
  * Pure and browser-safe. No fs, no process, no git.
@@ -26,6 +28,8 @@ export const WORKSTREAM_ID = /^\d+$/
 
 /** Fields a step branch may change on the active step (see project.json completion). */
 export const COMPLETION_FIELDS = ['status', 'evidence', 'completedAt', 'notes']
+
+export const validDate = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value
 
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v)
 const isStringList = (v) => Array.isArray(v) && v.every((s) => typeof s === 'string' && s.trim() !== '')
@@ -76,7 +80,7 @@ export const validatePlan = (plan, context = {}) => {
     if (!ws?.summary) add(wsWhere, 'summary is required')
     if (!Array.isArray(ws?.epics) || ws.epics.length === 0) add(wsWhere, 'epics must be a non-empty array')
 
-    for (const epic of ws?.epics ?? []) {
+    for (const epic of Array.isArray(ws?.epics) ? ws.epics : []) {
       const epicWhere = `epic ${epic?.id}`
       if (!EPIC_ID.test(String(epic?.id))) add(epicWhere, 'id must look like "2.3"')
       else if (!String(epic.id).startsWith(`${ws.id}.`)) add(epicWhere, `id must start with "${ws.id}."`)
@@ -85,7 +89,7 @@ export const validatePlan = (plan, context = {}) => {
       if (!epic?.summary) add(epicWhere, 'summary is required')
       if (!Array.isArray(epic?.steps) || epic.steps.length === 0) add(epicWhere, 'steps must be a non-empty array')
 
-      for (const step of epic?.steps ?? []) {
+      for (const step of Array.isArray(epic?.steps) ? epic.steps : []) {
         const where = `step ${step?.id}`
         if (!STEP_ID.test(String(step?.id))) add(where, 'id must look like "2.3.1"')
         else if (!String(step.id).startsWith(`${epic.id}.`)) add(where, `id must start with "${epic.id}."`)
@@ -97,7 +101,7 @@ export const validatePlan = (plan, context = {}) => {
   }
 
   for (const [id, step] of steps) {
-    for (const dep of step.dependsOn ?? []) {
+    for (const dep of Array.isArray(step?.dependsOn) ? step.dependsOn : []) {
       const target = steps.get(dep)
       if (!target) add(`step ${id}`, `dependsOn unknown step ${dep}`)
       else if (dep === id) add(`step ${id}`, 'cannot depend on itself')
@@ -118,6 +122,8 @@ const validateStep = (step, where, { add, moduleIds, pathExists }) => {
   if (!step.summary) add(where, 'summary is required')
   if (!STATUSES.includes(step.status)) add(where, `status must be one of ${STATUSES.join(', ')}`)
   if (step.kind !== undefined && !STEP_KINDS.includes(step.kind)) add(where, `kind must be one of ${STEP_KINDS.join(', ')}`)
+  if (step.dismissedPullRequests !== undefined && (!Array.isArray(step.dismissedPullRequests) || step.dismissedPullRequests.some((ref) => !validPrReference(ref) || typeof ref.reason !== 'string' || ref.reason.trim().length < 12))) add(where, 'dismissedPullRequests must name PR references and a reviewable reason of at least 12 characters')
+  if (step.requiresPullRequests !== undefined && (!Array.isArray(step.requiresPullRequests) || step.requiresPullRequests.some((ref) => !validPrReference(ref)) || new Set(step.requiresPullRequests.map((ref) => `${ref.repository || ''}#${ref.number}`)).size !== step.requiresPullRequests.length)) add(where, 'requiresPullRequests must contain distinct positive PR numbers and optional owner/repository names')
   if (step.dependsOn !== undefined && !isStringList(step.dependsOn)) add(where, 'dependsOn must be a list of step ids')
   if (step.tags !== undefined && !isStringList(step.tags)) add(where, 'tags must be a list of strings')
   if (step.tasks !== undefined && !isStringList(step.tasks)) add(where, 'tasks must be a list of strings')
@@ -129,6 +135,16 @@ const validateStep = (step, where, { add, moduleIds, pathExists }) => {
     }
   }
 
+  if (step.completedAt !== undefined && !validDate(step.completedAt)) add(where, 'completedAt must be a real YYYY-MM-DD date')
+  if (step.status === 'complete' && !step.completedAt && !(project.completion.legacyUndatedSteps ?? []).includes(step.id)) add(where, 'a newly completed step needs completedAt')
+  if (step.env !== undefined) {
+    if (!isObject(step.env)) add(where, 'env must be an object')
+    else {
+      for (const field of ['keys', 'required', 'services']) if (step.env[field] !== undefined && !isStringList(step.env[field])) add(where, `env.${field} must be a list of strings`)
+      if (Array.isArray(step.env.required) && step.env.required.some((key) => !Array.isArray(step.env.keys) || !step.env.keys.includes(key))) add(where, 'env.required must be a subset of env.keys')
+      if (step.env.ports !== undefined && (!Array.isArray(step.env.ports) || step.env.ports.some((port) => !Number.isInteger(port) || port < 1 || port > 65535))) add(where, 'env.ports must contain valid TCP port numbers')
+    }
+  }
   if (step.status === 'complete') {
     if (!isStringList(step.evidence) || step.evidence.length === 0) {
       add(where, 'a complete step needs evidence: the paths that prove it')
@@ -201,7 +217,7 @@ const findCycle = (steps) => {
   const visit = (id) => {
     state.set(id, 1)
     path.push(id)
-    for (const dep of steps.get(id)?.dependsOn ?? []) {
+    for (const dep of Array.isArray(steps.get(id)?.dependsOn) ? steps.get(id).dependsOn : []) {
       if (!steps.has(dep)) continue
       if (state.get(dep) === 1) return [...path.slice(path.indexOf(dep)), dep]
       if (!state.has(dep)) {
