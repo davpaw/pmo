@@ -612,7 +612,7 @@
           "steps": [
             {
               "id": "3.3.1", "title": "Order cross-tab events by sequence and cap the browser log", "summary": "Events from another tab arrive in arrival order, not seq order, and the uncapped browser log can fill localStorage. Order on seq and spill old events to memory or the server.",
-              "status": "incomplete", "modules": ["demo-state"],
+              "status": "complete", "completedAt": "2026-11-02", "evidence": ["packages/demo-state/src/event-backbone.js", "packages/demo-state/src/event-retention.test.js", "packages/demo-state/src/storage-registry.js"], "notes": "Browser storage retains bounded tails (1000 entries / 256 KiB per backend), with older events retained in page memory. Quota recovery retries a smaller local tail and session storage preserves reloads if localStorage is completely full. If both browser stores are blocked, or one event exceeds the budget, only page-memory retention is possible. Custom/server stores remain uncapped; API signatures are unchanged.", "modules": ["demo-state"],
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Event interface is preserved; ordering is internal." },
               "value": { "score": 1, "why": "Removes two documented defects in long demo sessions. Frozen until after the GA beta." },
