@@ -1,3 +1,4 @@
+import { retentionSetupAdapter, RETENTION_SETUP_GUIDE } from './retention-adapter.js'
 import { pmoUpstreamSetupAdapter, PMO_UPSTREAM_ROTATION } from './pmo-upstream-adapter.js'
 import { solverSetupAdapter, SOLVER_ROTATION } from './solver-adapter.js'
 import { campusConnectionsSetupAdapter } from './campus-connections-adapter.js'
@@ -60,7 +61,7 @@ const renderPlan = () => {
 const render = () => {
   if (location.hash === '#plan') return renderPlan()
   if (location.hash === '#import') return importScreen.render()
-  const adapters = [pmoUpstreamSetupAdapter, solverSetupAdapter, catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter, campusConnectionsSetupAdapter]
+  const adapters = [retentionSetupAdapter, pmoUpstreamSetupAdapter, solverSetupAdapter, catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter]
   const prompt = getNextSetupPrompt(run, adapters)
   const catalogReadiness = run.moduleReadiness.catalog
   const selectedModuleLabels = run.selectedModules.map((moduleId) => adapters.find((adapter) => adapter.id === moduleId)?.title || moduleId).join(' + ')
@@ -76,6 +77,7 @@ const render = () => {
 
       <button type="button" data-action="edfi-setup">Configure Ed-Fi SIS connection</button>
       <button type="button" data-action="solver-setup">Configure optional schedule solver</button>
+      <button type="button" data-action="retention-setup">Configure records retention</button>
       <button type="button" data-action="pmo-upstream-setup">Configure PMO source contribution</button>
       <button type="button" data-action="policy-setup">Configure institution policy rules</button>
       <div class="status-row"><span>${selectedModuleLabels}</span><strong>${readinessLabel()}</strong></div>
@@ -120,6 +122,14 @@ const bindEvents = (prompt, adapters) => {
     if (!result.run) { notice = result.errors.join(' · '); render(); return }
     run = result.run
     notice = 'Solver tokens are resolved only on the server. Check GET /health with checkSolverConnection before activation. ' + SOLVER_ROTATION
+    persist()
+    render()
+  })
+  document.querySelector('[data-action="retention-setup"]')?.addEventListener('click', () => {
+    const result = selectSetupModule(run, { moduleId: retentionSetupAdapter.id })
+    if (!result.run) { notice = result.errors.join(' · '); render(); return }
+    run = result.run
+    notice = RETENTION_SETUP_GUIDE
     persist()
     render()
   })
@@ -168,7 +178,7 @@ const bindEvents = (prompt, adapters) => {
         const schedulerConfig = schedulerSetupAdapter.buildConfig(run)
         run = setModuleConfiguration(run, { moduleId: 'scheduler', config: schedulerConfig }).run
       }
-      for (const adapter of [pmoUpstreamSetupAdapter, solverSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter, campusConnectionsSetupAdapter]) {
+      for (const adapter of [retentionSetupAdapter, pmoUpstreamSetupAdapter, solverSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter]) {
         if (run.selectedModules.includes(adapter.id)) {
           try { run = setModuleConfiguration(run, { moduleId: adapter.id, config: adapter.buildConfig(run) }).run }
           catch (error) { notice = error.message; persist(); render(); return }

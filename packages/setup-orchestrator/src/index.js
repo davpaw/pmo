@@ -41,3 +41,5 @@ export * from './solver-adapter.js'
 
 export * from './pmo-upstream-adapter.js'
 export { campusConnectionsSetupAdapter, CAMPUS_CONNECTION_ROTATION } from './campus-connections-adapter.js'
+
+export * from './retention-adapter.js'

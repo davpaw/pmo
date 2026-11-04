@@ -11,13 +11,15 @@ import { getAgentForWorkUnit } from '../../../src/contracts/agent.js'
 import { createEvent, validateEvent } from '../../../src/contracts/event.js'
 import { createIntent } from '../../../src/contracts/intent.js'
 import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, hasRole, scopesForRoles } from './auth.js'
-import { crossSubjectAccess, viewersOf } from './access-scope.js'
+import { crossSubjectAccess, viewersOf, PROTECTED_WORKSPACES } from './access-scope.js'
 import { AssignmentError, createAssignmentStore } from './assignment-store.js'
 import { AuthorizationError, createAuthorizationStore } from './authorization-store.js'
 import { ConsentError, createConsentStore } from './consent-store.js'
 import { unitServedStatus } from './coverage.js'
 import { PolicyWorkflowError, createPolicyRegistry } from './policy-lifecycle.js'
-import { retentionReport } from './retention.js'
+import { RetentionError } from './retention.js'
+import { retentionDigest, retentionScheduleFromEnvironment } from './retention-storage.js'
+import { createRetentionDisposal } from './retention-disposal.js'
 import { checkEventPayload, cleanEntityRefs } from './event-payload.js'
 import { countHidden, mayView, projectAuditEntry, projectFeedEvent, protectedWorkspacesOfEvent } from './ledger-feed.js'
 import { ImportError, createImportStore } from './data-import.js'
@@ -93,6 +95,18 @@ const IMPORT_STATUS = {
 
 const compile = (path) => new RegExp(`^${path.replace(/:([a-z]+)/g, '(?<$1>[A-Za-z0-9_.-]{1,120})')}$`)
 
+/** Build the one executor passed through the proposal gate; each step stays with its owning domain handler. */
+export const createProposalExecutor = (actionHandlers = {}) => async ({ proposal, grant, actor }) => {
+  const results = []
+  for (const step of proposal.steps) {
+    const handler = actionHandlers[step.workUnitId]
+    if (typeof handler !== 'function') throw Object.assign(new Error(`No owning service handles ${step.workUnitId}.`), { code: 'ACTION_HANDLER_MISSING' })
+    if (!grant.workUnitIds.includes(step.workUnitId)) throw Object.assign(new Error('The execution grant does not cover this step.'), { code: 'GRANT_SCOPE_MISMATCH' })
+    results.push(await handler({ proposal, step, actor, grant }))
+  }
+  return { results }
+}
+
 export const createPlatformApi = ({
   storage,
   /** Built-in authenticators attach credential metadata; custom adapters must use withAuthContext. */
@@ -103,11 +117,16 @@ export const createPlatformApi = ({
   workUnits = GW_MCP_WORK_UNIT_REGISTRY,
   /** Whether a person may delete their own hand-off records (a demo reset does; production leaves this off). */
   allowHandoffDelete = false,
+  retentionSchedule = retentionScheduleFromEnvironment,
   /** Domain read handlers keyed by work-unit id: ({ actor, subject, query, unit }) => data.
    *  A handler may instead be `{ roles, run }`: only those roles may call it, for reads that are not about the caller. */
   readHandlers = {},
   /** Trusted domain adapters for approved outbound actions; never supplied by a request. */
   deliveryHandlers = {},
+  /** Domain write handlers keyed by work-unit id. They are called only from proposals.execute after approval and authorization. */
+  actionHandlers = {},
+  /** Public, document-only transcript verification. It must return no academic record content. */
+  transcriptVerificationHandler = null,
   /** Reaches the configured AI models for speech and text. Without one, requests are read by the built-in rules. */
   modelGateway = createModelGateway({ config: resolveModelConfig({}) }),
   /** Browser sign-in with the college's provider (sign-in.js). Without one there are no sign-in routes. */
@@ -155,7 +174,11 @@ export const createPlatformApi = ({
     return programIndex.byStudent.get(studentId) ?? null
   }
   const assignments = createAssignmentStore({ storage: storage.records, audit, now, programOf })
-  const state = createStateStore({ storage: storage.records, audit, now, allowHandoffDelete })
+  let retention
+  const state = createStateStore({ storage: storage.records, audit, now, allowHandoffDelete,
+    canDeleteHandoff: (personId, key) => retention.canDeleteHandoff(personId, key),
+    assertStateMutable: (personId, key, ruleId = 'state.handoffs') => retention.assertNotHeld({ ruleId, id: JSON.stringify([personId,key]), subjectIds: [personId] }),
+  })
   const policies = createPolicyRegistry({ storage: storage.policy, audit, now, workUnits })
   policies.seed(seedPolicies)
   policies.seedMissing(additionalSeedPolicies)
@@ -184,6 +207,30 @@ export const createPlatformApi = ({
   // The ledger names the person the provider named (the subject); the platform names them by their record's id.
   const auditEvent = (type, actor, entityRefs, payload) => audit.append({
     event: createEvent({ type, entityRefs, actor: { kind: 'person', id: actor.subject ?? actor.id }, at: now(), payload }),
+  })
+
+  retention = createRetentionDisposal({ storage, audit, now,
+    getSchedule: typeof retentionSchedule === 'function' ? retentionSchedule : () => retentionSchedule,
+    dispose(item, actor) {
+      const key = { 'proposals.terminal': PROPOSALS_KEY, 'free-text': FREE_TEXT_KEY, 'state.handoffs': 'state-v1' }[item.ruleId]
+      if (!key) throw new RetentionError('RETENTION_ACTION_UNSUPPORTED', 'This class has no implemented disposal action.')
+      const change = () => {
+        const latest = strictJson(storage.records, key, key === 'state-v1' ? {} : [])
+        const row = item.ruleId === 'state.handoffs' ? (() => { const [personId,stateKey] = JSON.parse(item.id); return latest[personId]?.[stateKey] })() : latest.find(row => (row.id || row.ref) === item.id)
+        if (!row || retentionDigest(row) !== item.digest) throw new RetentionError('RETENTION_REVIEW_STALE', 'The stored record changed before disposal.')
+        if (item.ruleId === 'proposals.terminal') {
+          const next = latest.filter(row => row.id !== item.id)
+          storage.records.setItem(PROPOSALS_KEY, JSON.stringify(next)); proposals.restore(next)
+        } else if (item.ruleId === 'free-text') {
+          const next = latest.map(row => row.ref === item.id ? { ...row, text: '', salt: '', redaction: { at: now(), by: actor.id, reason: 'retention' } } : row)
+          storage.records.setItem(FREE_TEXT_KEY, JSON.stringify(next)); freeText.restore(next)
+        } else {
+          const [personId, stateKey] = JSON.parse(item.id)
+          state.disposeHandoff(personId, stateKey, item.digest)
+        }
+      }
+      return storage.records.withLock ? storage.records.withLock(key, change) : change()
+    },
   })
 
   // ---- who a signed-in person is -------------------------------------------------
@@ -282,7 +329,7 @@ export const createPlatformApi = ({
    */
   const feedScope = () => {
     const byId = new Map(proposals.snapshot().map((record) => [record.id, record]))
-    const lookups = { proposalWorkspaces: (id) => (byId.has(id) ? protectedWorkspacesOf(byId.get(id)) : []), workspaceOfUnit }
+    const lookups = { proposalWorkspaces: (id) => (byId.has(id) ? protectedWorkspacesOf(byId.get(id)) : Object.keys(PROTECTED_WORKSPACES)), workspaceOfUnit }
     return (event) => protectedWorkspacesOfEvent(event, lookups)
   }
   const canSeeProposal = (actor, record) => {
@@ -330,6 +377,15 @@ export const createPlatformApi = ({
   const route = (method, path, authorize, handler, options = {}) => routes.push({ method, matcher: compile(path), authorize, handler, ...options })
 
   route('GET', '/v1/platform/health', null, () => respond(200, { status: storage.failed() || !ledgerIntact ? 'degraded' : 'ok' }), { public: true })
+
+  if (transcriptVerificationHandler) {
+    route('POST', '/v1/records/transcript/verify', null, async ({ body }) => {
+      const checked = await transcriptVerificationHandler({ query: { document: body?.document } })
+      const { audit: verificationAudit, transcript: _transcript, ...answer } = checked || {}
+      if (verificationAudit) auditEvent(verificationAudit.action, { kind: 'system', id: 'transcript-verifier' }, [{ type: 'transcript-document', id: verificationAudit.documentId || 'unknown' }], { valid: verificationAudit.valid })
+      return respond(200, answer)
+    }, { public: true })
+  }
 
   // ---- sign-in ----------------------------------------------------------------
   // Neither a token nor a code is ever put in a response body, a log line or the ledger; the ledger records
@@ -586,15 +642,21 @@ export const createPlatformApi = ({
     // Redaction destroys text and discloses none, so it does not depend on being allowed to read it.
     if (!held) return failure(404, 'NOT_FOUND', 'No such entry.')
     if (!REDACTION_REASONS.includes(body.reason)) return failure(400, 'REDACTION_REASON_INVALID', `Use ${REDACTION_REASONS.join(', ')} as the reason.`)
+    retention.assertNotHeld({ ruleId: 'free-text', id: params.ref, subjectIds: held.owner?.type === 'person' ? [held.owner.id] : [], subjectUnknown: held.owner?.type !== 'person' })
+    if (body.reason === 'retention') throw new RetentionError('RETENTION_REVIEW_REQUIRED', 'Retention disposal must run from an approved disposal list.')
     const tombstone = proposals.redactText(params.ref, { actor: { id: actor.id }, reason: body.reason })
     if (held.status === 'kept') auditEvent('platform.free_text_redacted', actor, [{ type: 'free_text', id: params.ref }], { freeTextRef: params.ref, hash: held.hash, kind: held.kind, reasonCode: body.reason })
     return respond(200, { entry: tombstone })
   }, { writes: true, proposals: true })
 
   // retention
-  route('GET', '/v1/platform/retention', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), () => respond(200, retentionReport({
-    now: now(), proposals: proposals.list(), events: events.all(), auditEntries: audit.entries(), freeText: freeText.refs().map((ref) => freeText.describe(ref)),
-  })), { proposals: true })
+  route('GET', '/v1/platform/retention', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN, 'registrar'), () => respond(200, retention.report()), { proposals: true })
+  route('GET', '/v1/platform/retention/control', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN, 'registrar'), () => respond(200, retention.control()), { proposals: true })
+  route('POST', '/v1/platform/retention/holds', requireRole(PLATFORM_ROLES.ADMIN, 'registrar'), ({ actor, body }) => respond(201, { hold: retention.hold(actor, body) }), { writes: true })
+  route('POST', '/v1/platform/retention/holds/:id/release', requireRole('registrar'), ({ actor, params }) => respond(200, { hold: retention.release(actor, params.id) }), { writes: true })
+  route('POST', '/v1/platform/retention/disposal', requireRole(PLATFORM_ROLES.ADMIN, 'registrar'), ({ actor, body }) => respond(201, { job: retention.prepare(actor, body.items) }), { writes: true, proposals: true })
+  route('POST', '/v1/platform/retention/disposal/:id/approve', requireRole('registrar'), ({ actor, params, body }) => respond(200, { job: retention.approve(actor, params.id, body.digest) }), { writes: true, proposals: true })
+  route('POST', '/v1/platform/retention/disposal/:id/run', requireRole(PLATFORM_ROLES.ADMIN, 'registrar'), ({ actor, params }) => respond(200, { job: retention.run(actor, params.id) }), { writes: true, proposals: true })
 
   // Delivery is an explicit retryable handoff to the GW MCP, not a claim that the channel has sent it.
   route('POST', '/v1/platform/proposals/:id/deliver', anyone, async ({ actor, params }) => {
@@ -819,6 +881,7 @@ export const createPlatformApi = ({
   const mapError = (error, requestId) => {
     if (error instanceof ProposalError) return failure(PROPOSAL_STATUS[error.code] || 409, error.code, error.message, error.details)
     if (error instanceof PolicyWorkflowError) return failure(POLICY_STATUS[error.code] || 409, error.code, error.message)
+    if (error instanceof RetentionError) return failure(error.status, error.code, error.message)
     if (error instanceof ConsentError) return failure(400, error.code, error.message)
     if (error instanceof AuthorizationError) return failure(error.status, error.code, error.message)
     if (error instanceof AssignmentError) return failure(error.status, error.code, error.message)
@@ -829,9 +892,14 @@ export const createPlatformApi = ({
   }
 
   const api = {
-    audit, events, consent, authorizations, assignments, policies, proposals, imports, state, freeText,
+    audit, events, consent, authorizations, assignments, policies, proposals, imports, state, freeText, retention,
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */
     consentFor: (subjectId) => consent.scopesFor(subjectId),
+    /** Trusted gateway seam for an approved action; the proposal service records execution or failure in the audit chain. */
+    executeApprovedProposal: (id, { actor, session, channel = 'web' }) => proposals.execute(id, {
+      actor, session, channel,
+      executor: ({ proposal, grant }) => createProposalExecutor(actionHandlers)({ proposal, grant, actor }),
+    }),
 
     async handle({ method = 'GET', path = '/', query = {}, headers = {}, body = null, ip = 'unknown' } = {}) {
       const requestId = globalThis.crypto.randomUUID()
@@ -848,7 +916,7 @@ export const createPlatformApi = ({
         const { candidate, params } = matched
 
         if (overLimit(buckets, ip, limits.limit, limits.windowMs)) return out(failure(429, 'RATE_LIMITED', 'Too many requests.', undefined, { 'retry-after': '60' }))
-        if (candidate.public) return out(await candidate.handler({ query: isPlain(query) ? query : {}, headers, ip }))
+        if (candidate.public) return out(await candidate.handler({ query: isPlain(query) ? query : {}, body: isPlain(body) ? body : {}, headers, ip }))
 
         // Expiries are observable even after a native cookie/token authenticator starts returning null.
         accessSessions.observe(headers)

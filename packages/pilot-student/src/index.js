@@ -5,6 +5,7 @@ import { scheduleGroupFor } from './data.js'
 import { nextMoveFor, studentAssistant } from './logic.js'
 import { renderHome, renderRequests, renderSchedule, renderTrust } from './views.js'
 import { renderMoney, renderProgress } from './views-money.js'
+import { renderAcademicSupport } from './support-view.js'
 
 export * from './data.js'
 export { REQUIRED_SCOPES, answerFor, interpret, nextMoveFor } from './logic.js'
@@ -16,6 +17,7 @@ export const STUDENT_ROUTES = Object.freeze([
   { id: 'requests', label: 'Requests', icon: '⇄' },
   { id: 'progress', label: 'Degree progress', icon: '◔' },
   { id: 'money', label: 'Money', icon: '$' },
+  { id: 'academic-support', label: 'Support', icon: '+' },
   { id: 'trust', label: 'Privacy', icon: '◐' },
 ])
 
@@ -97,6 +99,7 @@ export const studentModule = defineModule({
     requests: readGate(STUDENT_READS.requests, renderRequests),
     progress: readGate(STUDENT_READS.progress, renderProgress),
     money: readGate([STUDENT_READS.balance, STUDENT_READS.aid], renderMoney),
+    'academic-support': renderAcademicSupport,
     trust: renderTrust,
   },
   reads: STUDENT_READ_UNITS,
