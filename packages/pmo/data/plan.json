@@ -2145,6 +2145,18 @@
               "tasks": ["Replace the AGENTS.md paragraph on main protection and the step 6.1.5 reference with the current rule: pull request, guard, quality and secret-scan required, zero approvals, no force pushes or deletion.", "Add the one-line change that turns approvals back on: set required_approving_review_count to 1 and require_code_owner_review to true in the Protect main ruleset (gh api -X PUT repos/<owner>/<repo>/rulesets/<id>), for a second developer, a fork or a customer deployment."],
               "acceptance": ["AGENTS.md states that no approving review is required today and why", "AGENTS.md says how to require one approving review and code-owner review again, and that a fork or deployment with more than one developer should do so"],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.38", "title": "PMO Agent: ranked top-N decision lists", "summary": "Teach the PMO Agent to answer requests such as 'give me the top ten decisions, sorted by lowest effort, lowest risk and highest value'. It ranks only open steps whose dependencies are complete, applies the criteria in the order the user names them, and answers with a table of step id, title, effort, risk and value.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "docs": [".github/agents/highered-pmo.agent.md"], "upstreamExceptions": [{ "path": "src/agent/instructions.js", "reason": "HigherEd-specific charter: it names the HigherEd repository, its AGENTS.md protocol and its guardrails, so the davpaw/pmo copy carries different wording and there is no reusable change to contribute." }, { "path": "src/agent/agent.test.js", "reason": "HigherEd-specific test of the HigherEd charter wording; the davpaw/pmo copy tests its own charter." }] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "The agent gives advice only and has no tools; a wrong ranking is visible and the charter tells users to confirm readiness with pmo next." },
+              "value": { "score": 4, "why": "Choosing what to do next is the commonest PMO question, and the snapshot already carries every figure needed to answer it consistently." },
+              "tags": ["beta"],
+              "tasks": ["Add a charter route for ranked top-N requests: list only steps that are not complete and whose dependsOn steps are all complete; order by the criteria in the order named (effort XS to XL, risk low to high, value 5 to 1); break ties by the next criterion, then by the decision score, then by step id; default N is ten; never invent step ids; say when fewer than N qualify and when the snapshot may be stale.", "Bump CHARTER_VERSION to 1.3.0.", "Add the same rule to the Approach of .github/agents/highered-pmo.agent.md, the agent used in the editor.", "Test that the charter contains the rule and that the version changed."],
+              "acceptance": ["The charter has a route for ranked top-N requests that states the eligibility filter, the sort order and its tie-breaks, the default count and the table columns", "The charter says the answer uses only step ids in the snapshot and points to npm run pmo -- next to confirm readiness", "The highered-pmo editor agent carries the same rule", "CHARTER_VERSION is 1.3.0 and a test fails if the route is removed"],
+              "onboarding": "none"
             }
           ]
         },
