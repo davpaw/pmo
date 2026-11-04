@@ -4,7 +4,7 @@
   "mainBranch": "main",
   "packagePath": "packages/pmo",
   "sourcePath": "pmo",
-  "revision": "de646a3cf8b1030fd607881941a4733963fa946a",
+  "revision": "c921d180cc4749a07dfcdf017c7fa3eeccd81e2e",
   "contributions": [
     {
       "kind": "generic",
@@ -73,6 +73,26 @@
         {
           "path": "src/views.test.js",
           "sha256": "05d8396e7605c1e6a9af284e7065647f0908529b9e5518edab4a6c66d08389b1"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 4,
+        "commit": "c921d180cc4749a07dfcdf017c7fa3eeccd81e2e"
+      },
+      "files": [
+        {
+          "path": "src/node/pull-requests.js",
+          "sha256": "1242b294bc132a4c6f73cf48198223ad6c45c0039a1e8e9f5528f6ba25cc31d3",
+          "upstreamPath": "pmo/src/node/pull-requests.js"
+        },
+        {
+          "path": "src/node/pull-requests.test.js",
+          "sha256": "d5a2336a281c86a023e58d1373355acbf7c608b99152be9fdf7f08813cb404b4",
+          "upstreamPath": "pmo/src/node/pull-requests.test.js"
         }
       ]
     }
