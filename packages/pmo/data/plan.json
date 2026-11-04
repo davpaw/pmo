@@ -2088,6 +2088,7 @@
             {
               "id": "6.1.34", "title": "PMO views test that does not depend on step 4.7.3 having open gaps", "summary": "The test 'UI briefs retain module gaps and show effective frozen paths' in packages/pmo/src/views.test.js renders the live brief for step 4.7.3 and expects 'Open gaps in these modules'. It failed on main once 4.7.3 completed in PR #183, which turns quality red on every pull request. Build the open-gaps case from a copy of the plan so the test holds whatever the plan says.",
               "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "upstreamExceptions": [{ "path": "src/views.test.js", "reason": "HigherEd-specific test: it renders briefs from the host plan and catalog (module gateways, pilot-ui, onboarding reasons). The davpaw/pmo copy uses its own fixtures and never had this failure, so there is no reusable change to contribute." }] },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Test change only. PMO source is attached from davpaw/pmo, so the change is contributed upstream first and recorded as a receipt here (G-033). Merge before other steps complete, since each completion can turn another named-step test red." },
               "value": { "score": 4, "why": "Quality has failed on main since PR #183 merged; every plan and step PR is blocked until the test stops reading live plan progress." },
