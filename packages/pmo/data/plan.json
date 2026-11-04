@@ -1639,7 +1639,10 @@
             { "id": "6.1.4", "title": "Git hooks and CI guard", "summary": "pre-commit and commit-msg hooks, and a pull-request workflow that runs the same checks.", "status": "complete", "completedAt": "2026-10-20", "modules": ["pmo"], "evidence": [".githooks/pre-commit", ".githooks/commit-msg", ".github/workflows/pmo-guard.yml", "AGENTS.md", ".github/agents/highered-pmo.agent.md"] },
             {
               "id": "6.1.5", "title": "Protect main on GitHub", "summary": "Hooks can be bypassed with --no-verify, so CI is the enforcement of record. Require the pmo-guard check and a pull request on main in the repository settings.",
-              "status": "incomplete", "kind": "external", "modules": ["pmo"],
+              "status": "complete", "kind": "external", "modules": ["pmo"],
+              "evidence": ["AGENTS.md"],
+              "completedAt": "2026-11-04",
+              "notes": "Ruleset 'Protect main' (id 26543830) is active on the default branch: pull request required with one approving review, stale reviews dismissed on push, code-owner review required, required checks guard, quality and secret-scan, no deletion and no force pushes. Repository admins may bypass it on a pull request only, not by pushing, so the owner can merge their own pull request (an author cannot approve it). The owner's separate ruleset 'ProtectMain' (id 26204246: blocks updates, linear history, Production deployment, owner bypass always) was already active and was left unchanged; because of its owner bypass, GitHub does not block a direct push by the owner. Verified with gh api repos/davpaw/HigherEd/rules/branches/main; no direct push to main was attempted. Assumption: one approving review, plus pmo-guard passing.",
               "scope": { "docs": ["AGENTS.md"] },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Settings change; can be reverted." },

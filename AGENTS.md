@@ -79,7 +79,7 @@ For read-only evaluations, inspect first and record findings and corrective step
 
 Every pull request runs pmo-guard (`guard`), the Node 22.13 / 24 full quality matrix and separate Node 20.19 PMO minimum check (`quality`), and the Gitleaks scan (`secret-scan`). Pushes to main also run quality and secret scanning. CI uses the compressed public catalog fixture in packages/pmo/test-data rather than requiring another local project.
 
-Main protection must require `guard`, `quality` and `secret-scan`, one approving review, stale-review dismissal, code-owner review and no force pushes/deletion. GitHub currently rejects protection for this private repository with HTTP 403 (account capability); step 6.1.5 remains incomplete until the setting is enabled and verified. Workflow success alone does not prevent direct pushes.
+Main is protected by two active repository rulesets (Settings > Rules). `Protect main` requires a pull request with one approving review, stale-review dismissal and code-owner review, requires the `guard`, `quality` and `secret-scan` checks, and blocks force pushes and deletion; repository admins can bypass it on a pull request only, never by pushing. `ProtectMain` blocks updates, requires linear history and a Production deployment, and lets the repository owner bypass it. Because of that owner bypass, a direct push by the owner is not blocked by GitHub; the rule is to open a pull request anyway (step 6.1.5). Verify with `gh api repos/davpaw/HigherEd/rules/branches/main`.
 
 ## Pull requests in the PMO
 
