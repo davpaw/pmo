@@ -2084,6 +2084,17 @@
               "evidence": ["packages/pmo/data/upstream.json", "packages/pmo/src/node/upstream.test.js", "packages/pmo/src/node/work-state.test.js", ".github/workflows/pmo-upstream.yml", "packages/setup-orchestrator/src/pmo-upstream-adapter.test.js", "packages/customer-onboarding/src/pmo-upstream.test.js"],
               "completedAt": "2026-11-03",
               "notes": "Generic source merged in davpaw/pmo PR #2 at de646a3cf8b1030fd607881941a4733963fa946a. Content-bound receipts and pinned-source CI enforce the return path. HigherEd plans, business adapters, credentials, runtime caches and historical recovery evidence remain local. Finish is a required agent protocol, distinguishing PR pending from main delivery; main protection still requires account capability (6.1.5)."
+            },
+            {
+              "id": "6.1.34", "title": "PMO views test that does not depend on step 4.7.3 having open gaps", "summary": "The test 'UI briefs retain module gaps and show effective frozen paths' in packages/pmo/src/views.test.js renders the live brief for step 4.7.3 and expects 'Open gaps in these modules'. It failed on main once 4.7.3 completed in PR #183, which turns quality red on every pull request. Build the open-gaps case from a copy of the plan so the test holds whatever the plan says.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Test change only. PMO source is attached from davpaw/pmo, so the change is contributed upstream first and recorded as a receipt here (G-033). Merge before other steps complete, since each completion can turn another named-step test red." },
+              "value": { "score": 4, "why": "Quality has failed on main since PR #183 merged; every plan and step PR is blocked until the test stops reading live plan progress." },
+              "tags": ["pmo", "tests"],
+              "tasks": ["In packages/pmo/src/views.test.js, build the gaps assertion from structuredClone of the plan and catalog with a step set to roadmap and a module gap present, instead of reading 4.7.3 from the live plan", "Search the other tests in packages/pmo/src for steps named by id (for example 5.2.3 and 3.4.1) whose assertions depend on live status or gaps, and fix them the same way", "Contribute the change to davpaw/pmo and record the receipt; run the pmo tests, then npm test"],
+              "acceptance": ["The brief-gaps test passes whether 4.7.3 is open or complete in plan.json", "No test in packages/pmo/src depends on the live status or gaps of a named step except where it asserts the plan itself", "quality is green on main"],
+              "onboarding": "none"
             }
           ]
         },
