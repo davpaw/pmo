@@ -2136,7 +2136,10 @@
             },
             {
               "id": "6.1.37", "title": "Describe main protection as it is for a sole developer, and how to require approvals again", "summary": "The Protect main ruleset now requires a pull request and the guard, quality and secret-scan checks but no approving review and no code-owner review, because there is one developer. Make AGENTS.md say so, and say how a team, a fork or a deployment turns approvals back on.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.5"],
+              "status": "complete", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.5"],
+              "evidence": ["AGENTS.md"],
+              "completedAt": "2026-11-04",
+              "notes": "AGENTS.md now says Protect main requires a pull request and guard, quality and secret-scan but no approving review or code-owner review (one developer), that the owner merges with gh pr merge --admin because of the ProtectMain ruleset, and how a second developer, fork or deployment turns approvals back on (PUT the ruleset with required_approving_review_count 1 and require_code_owner_review true, sending the full rules list). Not changed, outside this step's scope: the PMO Agent charter line 'protection activation is tracked by 6.1.5' and the header comment in .github/CODEOWNERS.",
               "scope": { "docs": ["AGENTS.md"] },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Documentation only; the setting itself was changed in GitHub and can be changed back." },
