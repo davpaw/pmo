@@ -2096,6 +2096,18 @@
               "tasks": ["In packages/pmo/src/views.test.js, build the gaps assertion from structuredClone of the plan and catalog with a step set to roadmap and a module gap present, instead of reading 4.7.3 from the live plan", "Search the other tests in packages/pmo/src for steps named by id (for example 5.2.3 and 3.4.1) whose assertions depend on live status or gaps, and fix them the same way", "Contribute the change to davpaw/pmo and record the receipt; run the pmo tests, then npm test"],
               "acceptance": ["The brief-gaps test passes whether 4.7.3 is open or complete in plan.json", "No test in packages/pmo/src depends on the live status or gaps of a named step except where it asserts the plan itself", "quality is green on main"],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.35", "title": "Remove module gap records for shipped steps 4.7.3 and 4.7.5", "summary": "validate:module-designs fails on main because four gap records still name steps 4.7.3 and 4.7.5, which are complete and merged (PR #183 and #182): records (correction; requests and disclosures) and student-aid (appeals; document upload and loan decisions). The code each gap describes is on main (student-records and student-aid actions, document-signer, pilot-registrar correction view, pilot-aid appeals view). Remove the four records.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "contracts": ["src/contracts/module-designs.js"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Removes records from a design contract. Each removal is checked against the evidence of the step that shipped it; a gap whose feature is missing is repointed to open work instead." },
+              "value": { "score": 4, "why": "The quality workflow fails on main and on every pull request until these records are removed." },
+              "tags": ["module-designs", "tests"],
+              "tasks": ["Remove records: 'Record correction is on the card but not in a pilot.' (4.7.5)", "Remove records: 'Record requests and disclosures are self-service on the card...' (4.7.3)", "Remove student-aid: 'Aid appeals are on the card but not in a pilot...' (4.7.5)", "Remove student-aid: 'Document upload and loan decisions are self-service on the card...' (4.7.3)", "Run pmo:build and commit catalog.generated.json; run npm run validate:module-designs and npm test"],
+              "acceptance": ["npm run validate:module-designs passes on main", "No gap record in src/contracts/module-designs.js names a complete step", "quality is green on main"],
+              "onboarding": "none"
             }
           ]
         },
