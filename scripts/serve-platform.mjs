@@ -282,6 +282,7 @@ const recruitingService = createRecruitingAudienceFeed({ read: () => campusConne
 const deliveryHandlers = {
   'highered.campus-life.campus-message': createCampusMessageDelivery({ send: campusConnections.send }),
   'highered.recruiting.campaign': createMarketCircleDelivery({ service: recruitingService, send: campusConnections.send }),
+}
 const actionHandlers = {
   ...createRegistrationActionHandlers(),
   ...createRecordsActionHandlers(),

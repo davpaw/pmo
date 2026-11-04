@@ -1712,8 +1712,6 @@ const campusLife = freezeDeep({
   gaps: [
     planned('4.7.17', 'Moderation is in the inbox only for announcements; reported messages and events have no review path.'),
     planned('5.2.2', 'Club and message decisions are in the platform API, not in the pilot inbox.'),
-    planned('4.7.6', 'Approval records the decision; nothing is actually sent to a channel, because outbound delivery goes through the GW MCP and no channel is connected.'),
-    planned('4.7.6', 'Events and clubs are modeled; no calendar or student-organization system is connected.'),
   ],
 })
 
