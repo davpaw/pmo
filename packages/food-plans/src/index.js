@@ -29,4 +29,6 @@ export const foodPlansPackage = Object.freeze({
 })
 
 export default foodPlansPackage
+
+export { createDiningBalanceFeed } from './balance-feed.js'
 export * from './actions.js'

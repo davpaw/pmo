@@ -19,6 +19,7 @@ const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stri
 
 export const createReportLibrary = ({ now = () => new Date().toISOString(), catalog = REPORT_CATALOG, snapshot = null } = {}) => {
   const reports = new Map((snapshot?.reports || []).map((report) => [report.id, clone(report)]))
+  const deliveries = clone(snapshot?.deliveries || [])
   let counter = snapshot?.counter || 0
 
   const find = (id) => {
@@ -40,7 +41,17 @@ export const createReportLibrary = ({ now = () => new Date().toISOString(), cata
 
   const api = {
     /** Plain data a host can store and hand back to restore the library. */
-    snapshot: () => ({ counter, reports: [...reports.values()].map(clone) }),
+    snapshot: () => ({ counter, deliveries: clone(deliveries), reports: [...reports.values()].map(clone) }),
+
+    queueDelivery: (intent) => {
+      const key = JSON.stringify([intent.reportId, intent.version, intent.queuedAt, intent.to, intent.channel])
+      if (!deliveries.some((job) => job.key === key)) deliveries.push({ key, intent: clone(intent), status: 'pending', attempts: 0 })
+    },
+    pendingDeliveries: () => clone(deliveries.filter((job) => job.status !== 'accepted')),
+    deliveryResult: (key, accepted) => {
+      const job = deliveries.find((item) => item.key === key)
+      if (job) { job.status = accepted ? 'accepted' : 'failed'; job.attempts += 1 }
+    },
 
     /** Save a definition as a draft: a new report, or a new version of one the author owns. */
     saveDraft: ({ definition, author, designer = null, id = null }) => {

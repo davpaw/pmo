@@ -27,3 +27,5 @@ export const parkingPackage = Object.freeze({
 })
 
 export default parkingPackage
+
+export { createParkingCountFeed } from './count-feed.js'

@@ -44,7 +44,7 @@ const intentFor = (report, result, to, reason) => ({
   queuedAt: result.ranAt,
 })
 
-export const createReportRunner = ({ library, dataset, deliver = null }) => {
+export const createReportRunner = ({ library, dataset, deliver = null, persist = null }) => {
   const run = ({ report, now, trigger, ranFor = null }) => {
     const previous = library.lastResult(report.id)
     const result = runReport(report.definition, { dataset, now, previous })
@@ -60,13 +60,34 @@ export const createReportRunner = ({ library, dataset, deliver = null }) => {
         for (const to of recipients(report)) intents.push(intentFor(report, result, to, reason))
       }
     }
-    const status = !result.ok ? 'invalid' : result.stale ? 'withheld_stale' : intents.length ? 'delivered' : 'no_delivery'
-    library.recordRun({ id: report.id, version: report.version, trigger, result, ranFor, at: now, delivered: intents.map((item) => ({ to: item.to, channel: item.channel, reason: item.reason })), fired })
-    for (const intent of intents) deliver?.(intent)
+    const status = !result.ok ? 'invalid' : result.stale ? 'withheld_stale' : intents.length ? 'queued' : 'no_delivery'
+    library.recordRun({ id: report.id, version: report.version, trigger, result, ranFor, at: now, delivered: intents.map((item) => ({ to: item.to, channel: item.channel, reason: item.reason, status: 'queued' })), fired })
+    for (const intent of intents) {
+      library.queueDelivery(intent)
+      // Compatibility hook queues intents only. Real network delivery uses tickAndDeliver below.
+      deliver?.(intent)
+    }
     return { reportId: report.id, trigger, status, met: Boolean(result.met), stale: Boolean(result.stale), intents, result }
   }
 
-  return Object.freeze({
+  const runner = {
+    /** Run due reports, then retry pending delivery using stable provider idempotency keys. */
+    tickAndDeliver: async (now, dispatch) => {
+      const outcomes = runner.tick(now)
+      const deliveries = []
+      // A real host saves the queue before network I/O; the default prototype cannot claim durable delivery.
+      if (typeof persist !== 'function') return { outcomes, deliveries, code: 'persistence_required' }
+      try { await persist(library.snapshot()) } catch { return { outcomes, deliveries, code: 'storage_unavailable' } }
+      for (const job of library.pendingDeliveries()) {
+        let result
+        try { result = await dispatch(job.intent) } catch { result = { ok: false, code: 'connection_failed' } }
+        library.deliveryResult(job.key, result?.ok === true)
+        try { await persist(library.snapshot()) }
+        catch { deliveries.push({ reportId: job.intent.reportId, status: 'receipt_not_saved' }); break }
+        deliveries.push({ reportId: job.intent.reportId, status: result?.ok ? 'accepted' : 'failed' })
+      }
+      return { outcomes, deliveries }
+    },
     /** One pass for an agent: run whatever is due as of `now`. */
     tick: (now) => {
       const outcomes = []
@@ -96,5 +117,6 @@ export const createReportRunner = ({ library, dataset, deliver = null }) => {
       library.recordRun({ id, version: report.version, trigger: 'manual', result, at: now })
       return result
     },
-  })
+  }
+  return Object.freeze(runner)
 }

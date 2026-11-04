@@ -79,4 +79,7 @@ export const campusLifeModule = {
 
 export default campusLifeModule
 export * from './service.js'
+
+export { createCampusDirectoryFeeds } from './feeds.js'
+export { createCampusMessageDelivery } from './delivery.js'
 export * from './actions.js'

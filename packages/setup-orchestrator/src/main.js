@@ -1,6 +1,7 @@
 import { retentionSetupAdapter, RETENTION_SETUP_GUIDE } from './retention-adapter.js'
 import { pmoUpstreamSetupAdapter, PMO_UPSTREAM_ROTATION } from './pmo-upstream-adapter.js'
 import { solverSetupAdapter, SOLVER_ROTATION } from './solver-adapter.js'
+import { campusConnectionsSetupAdapter } from './campus-connections-adapter.js'
 import '@highered/shared-personalization/tokens.css'
 import './style.css'
 import { html, toHtml } from '@highered/shared-ui'
@@ -70,6 +71,7 @@ const render = () => {
       <header>
         <p class="eyebrow">Institution setup</p>
         <h1>Set up what matters first</h1>
+        <button type="button" data-action="campus-connections">Connect campus feeds and delivery</button>
         <p class="muted">Your progress is saved automatically. We will ask only for the next decision needed to configure Catalog.</p>
       </header>
 
@@ -138,6 +140,12 @@ const bindEvents = (prompt, adapters) => {
     notice = PMO_UPSTREAM_ROTATION
     persist()
     render()
+  })
+  document.querySelector('[data-action="campus-connections"]')?.addEventListener('click', () => {
+    const result = selectSetupModule(run, { moduleId: campusConnectionsSetupAdapter.id })
+    if (!result.run) { notice = result.errors.join(' · '); render(); return }
+    run = result.run
+    persist(); render()
   })
   document.querySelector('[data-action="policy-setup"]')?.addEventListener('click', () => {
     const result = selectSetupModule(run, { moduleId: policyDataSetupAdapter.id })

@@ -62,6 +62,7 @@ export { createThresholdFactsProvider, readThresholdContexts } from './threshold
 export { ACCESS_SESSIONS_KEY, SESSION_DEFAULTS, REVOCATION_REASONS, createAccessSessions, sessionLimitsFromEnvironment } from './access-sessions.js'
 export { credentialHash, withAuthContext } from './auth-context.js'
 export { FileStoreMigrationError, migratePilotFileStores } from './file-store-migration.js'
+export { createCampusConnections } from './campus-connections.js'
 
 export { retentionScheduleFromEnvironment } from './retention-storage.js'
 export { createRetentionDisposal } from './retention-disposal.js'
