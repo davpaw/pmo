@@ -2099,7 +2099,8 @@
             },
             {
               "id": "6.1.35", "title": "Remove module gap records for shipped steps 4.7.3 and 4.7.5", "summary": "validate:module-designs fails on main because four gap records still name steps 4.7.3 and 4.7.5, which are complete and merged (PR #183 and #182): records (correction; requests and disclosures) and student-aid (appeals; document upload and loan decisions). The code each gap describes is on main (student-records and student-aid actions, document-signer, pilot-registrar correction view, pilot-aid appeals view). Remove the four records.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete", "completedAt": "2026-11-04", "evidence": ["src/contracts/module-designs.js", "packages/pmo/data/catalog.generated.json"], "notes": "Each of the four records was checked against the evidence of the step that shipped it (student-records and student-aid actions, document-signer, pilot-registrar correction view, pilot-aid appeals view); all four features are on main, so the records were removed and none was repointed.",
+              "kind": "build", "modules": ["pmo"],
               "scope": { "contracts": ["src/contracts/module-designs.js"] },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Removes records from a design contract. Each removal is checked against the evidence of the step that shipped it; a gap whose feature is missing is repointed to open work instead." },
