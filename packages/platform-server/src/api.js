@@ -1,6 +1,8 @@
 import { HEALTH_READ_CONSENT } from '../../../src/contracts/services-policies.js'
 import { createAccessSessions, sessionLimitsFromEnvironment, REVOCATION_REASONS } from './access-sessions.js'
 import { createApprovedDelivery } from './approved-delivery.js'
+import { createActionOutbox, OUTBOX_PROPOSAL_STATUSES } from './action-outbox.js'
+import { createOutboxDestination } from './outbox-destination.js'
 import { createAuditLog, createEventLog } from '@highered/demo-state'
 import { evaluateThresholdRead } from './threshold-facts.js'
 import { ProposalError, REDACTION_REASONS, createFreeTextStore, createProposalService } from '@highered/proposals'
@@ -123,6 +125,8 @@ export const createPlatformApi = ({
   readHandlers = {},
   /** Trusted domain adapters for approved outbound actions; never supplied by a request. */
   deliveryHandlers = {},
+  /** Where approved action packages go (outbox-destination.js). Without one set up they are created and wait, with an alert. */
+  outboxDestination = createOutboxDestination(),
   /** Domain write handlers keyed by work-unit id. They are called only from proposals.execute after approval and authorization. */
   actionHandlers = {},
   /** Public, document-only transcript verification. It must return no academic record content. */
@@ -203,6 +207,12 @@ export const createPlatformApi = ({
   const ledgerCheck = audit.verify()
   const ledgerIntact = ledgerCheck.valid
   const persistProposals = () => storage.records.setItem(PROPOSALS_KEY, JSON.stringify(proposals.snapshot()))
+  // An approved outbox proposal becomes exactly one action package per step, delivered, retried and reported (step 7.3.2).
+  // Which units are protected is looked up when a package is made, after the workspace helpers below exist.
+  const outbox = createActionOutbox({
+    storage: storage.records, records: () => proposals.snapshot(), audit, destination: outboxDestination, now, failed: () => storage.failed(),
+    isRestricted: (workUnitId) => Boolean(viewersOf(workspaceOfUnit(workUnitId))),
+  })
 
   // The ledger names the person the provider named (the subject); the platform names them by their record's id.
   const auditEvent = (type, actor, entityRefs, payload) => audit.append({
@@ -345,15 +355,17 @@ export const createPlatformApi = ({
     && hasRole(actor, ...taskRoles(record), ...(touchesRestricted(record) ? (taskRoles(record).length ? [] : restrictedRolesFor(record)) : [PLATFORM_ROLES.ADMIN]))
   // What approving does, for each step, so no screen has to guess or promise more than happens (step 7.3.1).
   const effectsOf = (record) => record.steps.map((step) => proposalEffect(step.workUnitId)).filter(Boolean)
+  // The action packages made for an approved proposal and where each stands; absent when none was made.
+  const packagesOf = (record) => { const packages = outbox.forProposal(record.id); return packages.length ? { packages } : {} }
   // An opaque token that changes whenever a proposal is revised, approved, moved or decided. A client names the one it saw
   // (`baseRevision`) so a decision made on a screen that has gone out of date is refused instead of applied to something new.
   const revisionOf = (record) => `${record.version || 1}.${record.history.length}.${record.approvals.length}.${record.evidenceVersion || 0}`
   const summarize = (record) => ({
-    id: record.id, status: record.status, agentId: record.agentId, workUnitIds: record.steps.map((step) => step.workUnitId), delivery: delivery.status(record.id), effects: effectsOf(record),
+    id: record.id, status: record.status, agentId: record.agentId, workUnitIds: record.steps.map((step) => step.workUnitId), delivery: delivery.status(record.id), effects: effectsOf(record), ...packagesOf(record),
     subjectId: record.intent.subject.id, createdAt: record.createdAt, expiresAt: record.expiresAt, decision: decisionSummary(record),
     version: record.version || 1, revision: revisionOf(record),
   })
-  const projectProposal = (actor, record) => (canReadDetail(actor, record) ? { ...record, delivery: delivery.status(record.id), effects: effectsOf(record), revision: revisionOf(record) } : {
+  const projectProposal = (actor, record) => (canReadDetail(actor, record) ? { ...record, delivery: delivery.status(record.id), effects: effectsOf(record), ...packagesOf(record), revision: revisionOf(record) } : {
     ...summarize(record), approvals: record.approvals.map((item) => ({ actorId: item.actorId, role: item.role, at: item.at })),
   })
 
@@ -372,6 +384,10 @@ export const createPlatformApi = ({
   }
 
   // ---- routes ----------------------------------------------------------------
+
+  // Approved before this start (or before a crash that lost the package): make the missing packages now. Delivery waits for
+  // the next run or the operator, so starting never contacts anyone. A ledger that failed verification accepts no change.
+  if (ledgerIntact && !storage.failed()) outbox.reconcile()
 
   const routes = []
   const route = (method, path, authorize, handler, options = {}) => routes.push({ method, matcher: compile(path), authorize, handler, ...options })
@@ -736,9 +752,33 @@ export const createPlatformApi = ({
       }
       const role = actor.roles.find((item) => taskRoles(current).includes(item)) || actor.roles[0]
       const record = proposals[action](params.id, { actor: { ...actor, role }, rationale: text(body.rationale, 2000) })
+      if (action === 'approve' && OUTBOX_PROPOSAL_STATUSES.includes(record.status)) {
+        // The approval is stored first: a package must never outlive an approval that a restart would forget.
+        persistProposals()
+        if (!storage.failed()) {
+          for (const made of outbox.enqueue(record)) await outbox.dispatch(made.id)
+        }
+      }
       return respond(200, { proposal: projectProposal(actor, record) })
     }, { writes: true, proposals: true })
   }
+
+  // Action packages (step 7.3.2): what was handed to the owning office after approval, and what is still waiting or failed.
+  const OUTBOX_READERS = [PLATFORM_ROLES.ADMIN, PLATFORM_ROLES.AUDITOR]
+  route('GET', '/v1/platform/outbox', requireRole(...OUTBOX_READERS), ({ query }) => respond(200, {
+    destinationConfigured: outbox.configured(), alerts: outbox.alerts(), packages: outbox.list({ status: text(query.status, 20) || undefined }).slice(-intParam(query.limit, 100, MAX_PAGE)),
+  }))
+  route('POST', '/v1/platform/outbox/run', requireRole(PLATFORM_ROLES.ADMIN), async () => respond(200, { outbox: await outbox.runDue(), alerts: outbox.alerts() }), { writes: true })
+  route('GET', '/v1/platform/outbox/:id', requireRole(...OUTBOX_READERS), ({ params }) => {
+    const found = outbox.get(params.id)
+    return found ? respond(200, { package: found }) : failure(404, 'NOT_FOUND', 'No such action package.')
+  })
+  route('POST', '/v1/platform/outbox/:id/retry', requireRole(PLATFORM_ROLES.ADMIN), async ({ actor, params }) => {
+    const requeued = outbox.retry(params.id, actor)
+    if (!requeued) return failure(404, 'NOT_FOUND', 'No such action package.')
+    if (requeued.error) return failure(409, 'NOT_FAILED', 'Only a package that failed can be retried.')
+    return respond(200, { package: await outbox.dispatch(params.id) })
+  }, { writes: true })
 
   // data imports: a new customer's records go in staged, and a second person publishes them
   const IMPORTERS = [PLATFORM_ROLES.ADMIN, PLATFORM_ROLES.DATA_STEWARD]
