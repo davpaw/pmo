@@ -2,6 +2,7 @@ import { defineModule, roleLabel, roleOf, routeAssistant } from '@highered/pilot
 import { APPROVER_FOR, requestsPart } from '@highered/pilot-requests'
 import { DEFAULT_SCENARIO, INTERVENTIONS, buildIntervention, normaliseScenario } from './data.js'
 import { renderForecast } from './views.js'
+import { renderReportSubscriptions } from './subscriptions-view.js'
 
 export * from './data.js'
 
@@ -10,6 +11,7 @@ export const EXECUTIVE_ERRORS = Object.freeze({
 })
 
 export const FORECAST_ROUTE = Object.freeze({ id: 'forecast', label: 'Forecast', icon: '↗' })
+export const SUBSCRIPTIONS_ROUTE = Object.freeze({ id: 'report-subscriptions', label: 'Subscriptions', icon: '◴' })
 
 /**
  * Executive module: the enrollment forecast and what-if scenario. The
@@ -20,14 +22,14 @@ export const executiveModule = defineModule({
   id: 'executive',
   requires: [requestsPart],
   role: roleOf('executive', 'forecast'),
-  routes: [FORECAST_ROUTE],
-  views: { forecast: renderForecast },
+  routes: [FORECAST_ROUTE, SUBSCRIPTIONS_ROUTE],
+  views: { forecast: renderForecast, 'report-subscriptions': renderReportSubscriptions },
   grants: [],
   errors: EXECUTIVE_ERRORS,
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “Show the enrollment forecast”',
     hint: 'For example: show the enrollment forecast.',
-    intents: [{ id: 'forecast', match: /forecast|enroll|yield|seat|deposit|admit|scenario/, route: 'forecast' }],
+    intents: [{ id: 'forecast', match: /forecast|enroll|yield|seat|deposit|admit|scenario/, route: 'forecast' }, { id: 'report-subscriptions', match: /report subscription|delivery|scheduled report/, route: 'report-subscriptions' }],
   }),
   state: () => ({ scenario: { ...DEFAULT_SCENARIO } }),
   actions: (ctx) => ({

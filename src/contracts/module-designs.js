@@ -380,7 +380,6 @@ const programs = Object.freeze({
   gaps: Object.freeze([
     planned('4.7.7', 'Impact ignores transfer credit, waivers and students who may change major.'),
     planned('4.7.7', 'Only requirement additions are modeled; dropped courses and re-credited requirements are not.'),
-    planned('4.7.5', 'Program reviews are designed on the card but not yet in the pilot.'),
   ]),
 })
 
@@ -571,7 +570,6 @@ const academics = freezeDeep({
     planned('4.7.7', 'Prerequisites are not modeled; a course-fit answer says so rather than guessing.'),
     planned('4.7.7', 'The projection uses one flat rule (120 credits, 15 a term); majors with different loads are not modeled.'),
     planned('4.7.7', 'Transfer credit, waivers and a change of major are not in the projection.'),
-    planned('4.7.5', 'Appointments and learning support are self-service on the card and have no pilot screen.'),
   ],
 })
 
@@ -645,7 +643,6 @@ const catalog = freezeDeep({
     { persona: 'registrar', task: 'Publish a release with its conflicts and the gate in front of them', via: 'inbox' },
   ],
   gaps: [
-    planned('4.7.5', 'Source review is on the card but not in the pilot.'),
     planned('4.7.7', 'The prerequisite explorer is missing.'),
     planned('4.2.3', 'Continuing-ed offerings and certificate definitions follow the continuing-ed plan.'),
   ],
@@ -828,6 +825,7 @@ const records = freezeDeep({
   gaps: [
     outOfScope('Attendance has no data, so the attendance unit answers that nothing is recorded.', 'Step 7.2.1 explicitly excludes attendance from the beta import entities; records answers not loaded until a later scope decision.', 'Registrar'),
     planned('4.7.5', 'Record correction is on the card but not in a pilot.'),
+    planned('4.7.3', 'Record requests and disclosures are self-service on the card, and the signed transcript export and its verification check are built, but the platform has no handler that records requests, holds the signing key or mounts the verification check.'),
     planned('4.7.9', 'Certificate records are not on the proposal state machine.'),
   ],
 })
@@ -983,6 +981,7 @@ const studentAid = freezeDeep({
   gaps: [
     planned('4.7.15', 'Disbursement dates are not in the data; the answer says whether an award is paid, ready, delayed or waiting, not when.'),
     planned('4.7.5', 'Aid appeals are on the card but not in a pilot; pilot-aid is the applicant-stage package.'),
+    planned('4.7.3', 'Document upload and loan decisions are self-service on the card; the platform has no handler that records them.'),
     planned('4.7.15', 'Multi-year planning is not designed.'),
   ],
 })
@@ -1058,7 +1057,6 @@ const aidEligibility = freezeDeep({
   gaps: [
     planned('4.7.15', 'The service evaluates GPA and pace from transcripts; the maximum timeframe and degree-audit counters are in the SAP engine but not wired to it.'),
     planned('4.7.15', 'Renewal uses the same thresholds for every award; scholarship-specific renewal terms are not modeled.'),
-    planned('4.7.5', 'Exception review is on the card but not in the pilot; the aid-reviewer role in pilot-money has no screen for it.'),
   ],
 })
 
@@ -1479,7 +1477,6 @@ const foodPlans = freezeDeep({
     { persona: 'dining-staff', task: 'Decide a plan change or an accommodation with a reason', via: 'inbox' },
   ],
   gaps: [
-    planned('4.7.5', 'Dietary accommodation review is a proposal with no studio view.'),
     planned('5.2.2', 'Plan decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.6', 'Balances are modeled; no card-reader or point-of-sale feed is connected.'),
     planned('4.7.17', 'Menus carry no allergen data, so the menu cannot be filtered by an accommodation.'),
@@ -1806,7 +1803,6 @@ const reports = freezeDeep({
     planned('4.7.12', 'The metric list is fixed in code; a new metric needs a governed entry, and there is no screen to propose one.'),
     planned('4.7.12', 'A change condition compares with the last run only, not with a named baseline or a season.'),
     planned('4.7.12', 'Small-group hiding covers each cell alone; hiding a second cell so a total cannot be subtracted is not done.'),
-    planned('4.7.5', 'Executives can subscribe in the platform and by intent, but the pilot has no executive screen for it.'),
     planned('4.7.11', 'Schedules run in the stated time zone with basic daylight-saving handling; a skipped or repeated hour is not tested against a calendar.'),
   ],
 })

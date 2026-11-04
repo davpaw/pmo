@@ -1,0 +1,2 @@
+import { html } from '@highered/shared-ui'
+export const renderReportSubscriptions = () => html`<div class="stack"><div><p class="eyebrow">Report subscriptions</p><h2>Choose governed report delivery</h2><p class="muted">Subscribe to a published report, choose a permitted channel, and see the next scheduled delivery. Unpublished reports cannot be selected.</p></div><section class="card"><h3>Published reports</h3><p>Enrollment outlook · Weekly · Email</p><button class="btn" type="button">Manage subscription</button></section></div>`

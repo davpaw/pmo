@@ -3,6 +3,7 @@ import { renderHousingArrivalStudio } from './housing-arrival-studio.js'
 import { renderHousingNotificationDesigner } from './housing-notification-designer.js'
 import { renderDiningPlanStudio } from './dining-plan-studio.js'
 import { renderDiningOperationsStudio } from './dining-operations-studio.js'
+import { renderDietaryAccommodationStudio } from './dietary-accommodation-studio.js'
 import {
   aiInteractionModel,
   dormWorkspaceModel,
@@ -422,6 +423,7 @@ export const renderFoodPlanWorkspace = (section, item, user) => {
   const activeRoles = getActiveRolesLabel(user)
   const diningPlanStudioHtml = renderDiningPlanStudio({ escapeHtml })
   const diningOperationsStudioHtml = renderDiningOperationsStudio({ escapeHtml })
+  const dietaryAccommodationStudioHtml = renderDietaryAccommodationStudio({ escapeHtml })
   const summaryHtml = renderMetricCards(foodPlanWorkspaceModel.mealSummary, 'food-summary-card', 'food-summary-label')
   const planHtml = renderPillRow(foodPlanWorkspaceModel.planTypes)
   const signalHtml = renderPillRow(foodPlanWorkspaceModel.serviceSignals)
@@ -450,6 +452,8 @@ export const renderFoodPlanWorkspace = (section, item, user) => {
     ${diningPlanStudioHtml}
 
     ${diningOperationsStudioHtml}
+
+    ${dietaryAccommodationStudioHtml}
 
     <section class="info-grid module-grid">
       <div class="panel food-panel-block">

@@ -34,7 +34,7 @@ export {
 } from './policy-lifecycle.js'
 export { replayPolicyChange } from './policy-replay.js'
 export { INVARIANTS, checkInvariants, policyNodes, requalificationReport } from './policy-assurance.js'
-export { RETENTION_SCHEDULE, retentionReport } from './retention.js'
+export { RETENTION_SCHEDULE, RetentionError, retentionReport, validateRetentionSchedule } from './retention.js'
 
 export const platformServerPackage = {
   name: '@highered/platform-server',
@@ -62,3 +62,6 @@ export { createThresholdFactsProvider, readThresholdContexts } from './threshold
 export { ACCESS_SESSIONS_KEY, SESSION_DEFAULTS, REVOCATION_REASONS, createAccessSessions, sessionLimitsFromEnvironment } from './access-sessions.js'
 export { credentialHash, withAuthContext } from './auth-context.js'
 export { FileStoreMigrationError, migratePilotFileStores } from './file-store-migration.js'
+
+export { retentionScheduleFromEnvironment } from './retention-storage.js'
+export { createRetentionDisposal } from './retention-disposal.js'
