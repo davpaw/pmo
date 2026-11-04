@@ -65,6 +65,16 @@
           "upstreamPath": "pmo/src/schema.js"
         }
       ]
+    },
+    {
+      "kind": "host-specific",
+      "reason": "HigherEd-specific test: it renders briefs from the host plan and catalog (module gateways, pilot-ui, onboarding reasons). The davpaw/pmo copy uses its own fixtures and never had this failure, so there is no reusable change to contribute.",
+      "files": [
+        {
+          "path": "src/views.test.js",
+          "sha256": "05d8396e7605c1e6a9af284e7065647f0908529b9e5518edab4a6c66d08389b1"
+        }
+      ]
     }
   ],
   "inventory": {
