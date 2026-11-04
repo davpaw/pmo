@@ -41,7 +41,7 @@ export const createReportsService = (dataset = defaultDataset()) => {
     /** Run a saved definition against the dataset. */
     run: (definition, options = {}) => runReport(definition, { dataset, now: options.now || now(), previous: options.previous || null }),
     /** The agent side: a runner over a library, against this dataset. */
-    runner: (library, deliver = null) => createReportRunner({ library, dataset, deliver }),
+    runner: (library, deliver = null, persist = null) => createReportRunner({ library, dataset, deliver, persist }),
     /** A named dashboard, run now. */
     dashboard: (name) => {
       const found = DASHBOARDS[name]
@@ -76,3 +76,5 @@ export const reportsPackage = Object.freeze({
 export default reportsPackage
 
 export * from './published.js'
+
+export { createReportDelivery } from './delivery.js'

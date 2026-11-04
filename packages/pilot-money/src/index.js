@@ -4,6 +4,7 @@ import { DEFAULT_IMPACT_GATE, applyImpactGateChange, applyEligibilityRuleChange 
 import { DEFAULT_PLAN_TERMS, applyPlanTermsChange } from '@highered/finance-operations'
 import { ACCOUNTS_ERRORS, ELIGIBILITY_ERRORS, changeStatus, currentRule, eligibilityData, ruleProposal } from './data.js'
 import { renderAccounts, renderEligibility, renderImpactGate, renderPlanTerms } from './views.js'
+import { renderAidExceptions } from './exception-view.js'
 
 export * from './data.js'
 export { renderAccounts, renderEligibility, renderImpactGate, renderPlanTerms } from './views.js'
@@ -142,6 +143,7 @@ export const MONEY_ROUTES = Object.freeze({
   gate: Object.freeze({ id: 'impact-gate', label: 'Impact gate', icon: '⚙' }),
   accounts: Object.freeze({ id: 'accounts', label: 'Accounts', icon: '$' }),
   terms: Object.freeze({ id: 'plan-terms', label: 'Plan terms', icon: '⚙' }),
+  exceptions: Object.freeze({ id: 'aid-exceptions', label: 'Exceptions', icon: '!' }),
 })
 
 const ruleIntent = { id: 'impact-gate', match: /gate|limit|newly at risk|who decides|setting/, route: 'impact-gate' }
@@ -151,13 +153,13 @@ export const aidReviewerModule = defineModule({
   id: 'aid-review',
   requires: [eligibilityPart],
   role: roleOf('aid-reviewer', 'eligibility'),
-  routes: [MONEY_ROUTES.eligibility, MONEY_ROUTES.gate],
-  views: { eligibility: renderEligibility, 'impact-gate': renderImpactGate },
+  routes: [MONEY_ROUTES.eligibility, MONEY_ROUTES.exceptions, MONEY_ROUTES.gate],
+  views: { eligibility: renderEligibility, 'aid-exceptions': renderAidExceptions, 'impact-gate': renderImpactGate },
   grants: ['eligibility.propose'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What happens if the GPA threshold changes?”',
     hint: 'For example: show eligibility, preview a threshold, or what the limit allows.',
-    intents: [{ id: 'eligibility', match: /eligib|threshold|gpa|pace|sap|rule|preview|risk/, route: 'eligibility' }, ruleIntent],
+    intents: [{ id: 'eligibility', match: /eligib|threshold|gpa|pace|sap|rule|preview|risk/, route: 'eligibility' }, { id: 'aid-exceptions', match: /exception|appeal|override/, route: 'aid-exceptions' }, ruleIntent],
   }),
   tour: [
     'Enter new thresholds and preview the modeled effect. Counts under five are shown as a floor.',

@@ -27,6 +27,7 @@
     "check:oidc": "node scripts/check-oidc.mjs",
     "validate:agent-registry": "node scripts/validate-agent-registry.mjs",
     "validate:workspace-studios": "node scripts/validate-workspace-studios.mjs",
+    "validate:campus-connections": "node scripts/validate-campus-connections.mjs",
     "validate:module-designs": "node scripts/validate-module-designs.mjs",
     "validate:module-attachment": "node scripts/validate-module-attachment.mjs",
     "integrity:update": "node scripts/package-integrity.mjs update",

@@ -27,13 +27,14 @@ export { liveReadHandlers } from './live-handlers.js'
 export { demonstrationMode, notLoadedHandlers } from './demonstration-mode.js'
 export { unitServedStatus, workUnitCoverage } from './coverage.js'
 export { MIN_AUDIT_KEY_LENGTH, createAuditSigner } from './audit-signer.js'
+export { MIN_DOCUMENT_KEY_LENGTH, createDocumentSigner } from './document-signer.js'
 export { DEFAULT_FACT_SOURCES, createServerFactsProvider } from './server-facts.js'
 export {
   POLICY_AUTHOR_ROLE, POLICY_REVIEWER_ROLE, PolicyWorkflowError, createPolicyRegistry, requiredReviewsFor,
 } from './policy-lifecycle.js'
 export { replayPolicyChange } from './policy-replay.js'
 export { INVARIANTS, checkInvariants, policyNodes, requalificationReport } from './policy-assurance.js'
-export { RETENTION_SCHEDULE, retentionReport } from './retention.js'
+export { RETENTION_SCHEDULE, RetentionError, retentionReport, validateRetentionSchedule } from './retention.js'
 
 export const platformServerPackage = {
   name: '@highered/platform-server',
@@ -61,3 +62,7 @@ export { createThresholdFactsProvider, readThresholdContexts } from './threshold
 export { ACCESS_SESSIONS_KEY, SESSION_DEFAULTS, REVOCATION_REASONS, createAccessSessions, sessionLimitsFromEnvironment } from './access-sessions.js'
 export { credentialHash, withAuthContext } from './auth-context.js'
 export { FileStoreMigrationError, migratePilotFileStores } from './file-store-migration.js'
+export { createCampusConnections } from './campus-connections.js'
+
+export { retentionScheduleFromEnvironment } from './retention-storage.js'
+export { createRetentionDisposal } from './retention-disposal.js'

@@ -1,0 +1,2 @@
+import { html } from '@highered/shared-ui'
+export const renderSourceReview = () => html`<div class="stack"><div><p class="eyebrow">Catalog source review</p><h2>Compare staged source facts</h2><p class="muted">Approve a mapped value or send it back with a reason before a draft release can use it.</p></div><section class="card"><h3>Review required</h3><p>Registrar import and department submission disagree. Values remain staged until a person decides.</p><button class="btn" type="button">Open source comparison</button></section></div>`

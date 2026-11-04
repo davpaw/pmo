@@ -232,8 +232,8 @@ const recruiting = Object.freeze({
     { persona: 'recruiter', task: 'Build the Western PA visit audience and see who is excluded and why', via: 'studio', narrative: 'B' },
     { persona: 'enrollment-manager', task: 'Approve or send back a campaign with a reason', via: 'inbox', narrative: 'B' },
   ]),
+  integrations: Object.freeze(["Approved campaigns prepare a MarketCircle campaign_draft_initialize request through GW MCP. The current college audience snapshot removes duplicates and recipients without channel consent; the adapter prepares a draft and never claims outreach was sent."]),
   gaps: Object.freeze([
-    planned('4.7.6', 'The MarketCircle contract exists but audience approval is not connected to it.'),
   ]),
 })
 
@@ -378,7 +378,6 @@ const programs = Object.freeze({
     { persona: 'student', task: 'Ask what a major requires and in what order', via: 'intent' },
   ]),
   gaps: Object.freeze([
-    planned('4.7.5', 'Program reviews are designed on the card but not yet in the pilot.'),
   ]),
 })
 
@@ -485,7 +484,6 @@ const registration = freezeDeep({
   gaps: [
     planned('4.4.7', 'The constraint solver is not wired to the schedule-optimizer contract.'),
     planned('4.2.3', 'Atomic seat hold and waitlist for continuing-ed offerings follow the continuing-ed plan and are not built.'),
-    planned('4.7.3', 'Add, drop and waitlist are read-only handlers and self-service on the card; the platform has no handler that changes a schedule.'),
   ],
 })
 
@@ -566,7 +564,6 @@ const academics = freezeDeep({
     { persona: 'advisor', task: 'See which students on the caseload are off track', via: 'studio' },
   ],
   gaps: [
-    planned('4.7.5', 'Appointments and learning support are self-service on the card and have no pilot screen.'),
   ],
 })
 
@@ -640,7 +637,6 @@ const catalog = freezeDeep({
     { persona: 'registrar', task: 'Publish a release with its conflicts and the gate in front of them', via: 'inbox' },
   ],
   gaps: [
-    planned('4.7.5', 'Source review is on the card but not in the pilot.'),
     planned('4.2.3', 'Continuing-ed offerings and certificate definitions follow the continuing-ed plan.'),
   ],
 })
@@ -821,8 +817,6 @@ const records = freezeDeep({
   ],
   gaps: [
     outOfScope('Attendance has no data, so the attendance unit answers that nothing is recorded.', 'Step 7.2.1 explicitly excludes attendance from the beta import entities; records answers not loaded until a later scope decision.', 'Registrar'),
-    planned('4.7.3', 'Record requests and disclosures are self-service on the card, and the signed transcript export and its verification check are built, but the platform has no handler that records requests, holds the signing key or mounts the verification check.'),
-    planned('4.7.5', 'Record correction is on the card but not in a pilot.'),
     planned('4.7.9', 'Certificate records are not on the proposal state machine.'),
   ],
 })
@@ -895,7 +889,6 @@ const finances = freezeDeep({
   ],
   gaps: [
     outOfScope('The 1098-T has no data, so the tax-document unit answers that nothing is recorded.', 'Step 7.2.1 explicitly excludes tax documents from the beta import entities. Refunds were loaded by step 7.2.2 and are no longer part of this gap.', 'Student accounts'),
-    planned('4.7.3', 'Payments are self-service on the card; the platform has no handler that moves money or records a payment.'),
     planned('4.7.15', 'Plans requested by students are decided through the platform; the pilot holds the terms, not the decision.'),
     planned('4.7.15', 'No reconciliation view.'),
     planned('4.7.15', 'The finance projection for the twin is open.'),
@@ -978,8 +971,6 @@ const studentAid = freezeDeep({
   ],
   gaps: [
     planned('4.7.15', 'Disbursement dates are not in the data; the answer says whether an award is paid, ready, delayed or waiting, not when.'),
-    planned('4.7.3', 'Document upload and loan decisions are self-service on the card; the platform has no handler that records them.'),
-    planned('4.7.5', 'Aid appeals are on the card but not in a pilot; pilot-aid is the applicant-stage package.'),
     planned('4.7.15', 'Multi-year planning is not designed.'),
   ],
 })
@@ -1055,7 +1046,6 @@ const aidEligibility = freezeDeep({
   gaps: [
     planned('4.7.15', 'The service evaluates GPA and pace from transcripts; the maximum timeframe and degree-audit counters are in the SAP engine but not wired to it.'),
     planned('4.7.15', 'Renewal uses the same thresholds for every award; scholarship-specific renewal terms are not modeled.'),
-    planned('4.7.5', 'Exception review is on the card but not in the pilot; the aid-reviewer role in pilot-money has no screen for it.'),
   ],
 })
 
@@ -1123,7 +1113,6 @@ const support = freezeDeep({
     planned('4.7.16', 'Routing a request to the module that owns it is not designed; the service lists cases but does not hand them on.'),
     planned('4.7.16', 'The platform holds a support-referral consent scope but no per-case consent record; the caseload counts cases that need a consent check.'),
     planned('5.2.2', 'Referral decisions are in the platform API, not in the pilot inbox.'),
-    planned('4.7.3', 'Service requests, appointments and case messages are self-service with no handler that records them.'),
   ],
 })
 
@@ -1185,7 +1174,6 @@ const studentHealth = freezeDeep({
     { persona: 'health-staff', task: 'Decide an accommodation request with a reason', via: 'inbox' },
   ],
   gaps: [
-    planned('4.7.3', 'Appointment requests and secure messages are self-service with no handler that records them.'),
     outOfScope('Only immunization status is shown; no clinical record is, by design.', 'By design: a clinical record is never held or shown here, and no step will add one.'),
   ],
 })
@@ -1260,7 +1248,6 @@ const studentId = freezeDeep({
     planned('4.7.16', 'Card production (printing, pickup, activation) is not designed.'),
     planned('4.7.16', 'Credentials carry no timestamps, so photo and sync wait times cannot be measured.'),
     planned('5.2.2', 'Replacement and access-fix decisions are in the platform API, not in the pilot inbox.'),
-    planned('4.7.3', 'Lost-card suspension is self-service with no handler that records it.'),
   ],
 })
 
@@ -1409,7 +1396,6 @@ const dorms = freezeDeep({
     planned('4.7.17', 'Roommate matching is not designed; the match studio shows what exists, not a rule.'),
     planned('5.2.2', 'Service and visitor decisions are in the platform API, not in the pilot inbox.'),
     planned('4.7.17', 'Maintenance has no crew, no schedule and no status after the decision.'),
-    planned('4.7.3', 'The RA message and the laundry reservation are self-service with no handler that records them.'),
     outOfScope('Package status has no data, so highered.housing.package-status answers that nothing is recorded.', 'Campus services are frozen until after the GA beta.'),
   ],
 })
@@ -1479,12 +1465,10 @@ const foodPlans = freezeDeep({
     { persona: 'dining-staff', task: 'Choose how far a plan may drift from the pace, with a reason', via: 'studio' },
     { persona: 'dining-staff', task: 'Decide a plan change or an accommodation with a reason', via: 'inbox' },
   ],
+  integrations: Object.freeze(["Configured card-reader/POS snapshots supply current meal-plan balances with provider timestamps. Stale, malformed or failed snapshots answer not loaded; responses contain no other student records."]),
   gaps: [
-    planned('4.7.5', 'Dietary accommodation review is a proposal with no studio view.'),
     planned('5.2.2', 'Plan decisions are in the platform API, not in the pilot inbox.'),
-    planned('4.7.6', 'Balances are modeled; no card-reader or point-of-sale feed is connected.'),
     planned('4.7.17', 'Menus carry no allergen data, so the menu cannot be filtered by an accommodation.'),
-    planned('4.7.3', 'The feedback unit is self-service with no handler that records it.'),
   ],
 })
 
@@ -1563,10 +1547,10 @@ const parking = freezeDeep({
     { persona: 'parking-office', task: 'Choose when a lot counts as crowded, with a reason', via: 'studio' },
     { persona: 'student-affairs', task: 'Decide a citation appeal with a reason', via: 'inbox' },
   ],
+  integrations: Object.freeze(["Configured gate/sensor snapshots supply absolute occupied/capacity counts. Replays cannot double-count arrivals and a failed or invalid source never falls back to modeled occupancy."]),
   gaps: [
     planned('4.7.17', 'Permit validation at the gate is not designed.'),
     planned('5.2.2', 'Permit and citation decisions are in the platform API, not in the pilot inbox.'),
-    planned('4.7.6', 'Lot counts are modeled; no sensor or gate feed is connected.'),
     planned('4.7.17', 'Fines and payment are not designed; the citation proposal decides a waiver only.'),
   ],
 })
@@ -1717,12 +1701,10 @@ const campusLife = freezeDeep({
     { persona: 'events-moderator', task: 'Draft an announcement and see how many people it reaches and what screening found', via: 'studio' },
     { persona: 'student-affairs', task: 'Approve or reject an announcement someone else drafted, with a reason', via: 'inbox' },
   ],
+  integrations: Object.freeze(["Configured calendar and organization feeds expose public fields only. An approving role explicitly hands a valid approved publication to GW MCP with a durable idempotency key; acceptance is recorded separately from channel delivery and recipient consent is enforced at the configured gateway."]),
   gaps: [
     planned('4.7.17', 'Moderation is in the inbox only for announcements; reported messages and events have no review path.'),
     planned('5.2.2', 'Club and message decisions are in the platform API, not in the pilot inbox.'),
-    planned('4.7.6', 'Approval records the decision; nothing is actually sent to a channel, because outbound delivery goes through the GW MCP and no channel is connected.'),
-    planned('4.7.6', 'Events and clubs are modeled; no calendar or student-organization system is connected.'),
-    planned('4.7.3', 'RSVPs are self-service with no handler that records them.'),
   ],
 })
 
@@ -1800,16 +1782,15 @@ const reports = freezeDeep({
     { persona: 'executive', task: 'Ask how many students are registered and get a number marked observed or modeled', via: 'intent' },
     { persona: 'institutional-research', task: 'Run the agents and see which published reports were due, held back for old data, or queued for delivery', via: 'studio' },
   ],
+  integrations: Object.freeze(["The host calls runner.tickAndDeliver with createReportDelivery and the configured GW MCP transport. Pending jobs survive a library snapshot, publication and consent are rechecked on retry, and provider acceptance is separate from delivery. Hosting and scheduling remain in 4.7.11."]),
   gaps: [
     planned('4.7.11', 'The AI designer is not connected yet: the model gateway can send a report question to a keyed model, but no route does that, so the pilot still drafts from a rules reader; the model hint (fast, balanced or careful) only reaches AIRouter, and a direct connection ignores it.'),
     planned('4.7.11', 'The saved library is a snapshot held by the pilot and the service; the platform does not store it, so definitions do not survive a restart of the server.'),
     planned('4.7.12', 'The fingerprint of a definition is a fast hash for spotting change, not a cryptographic seal.'),
-    planned('4.7.6', 'Delivery is a queued intent; nothing is sent, because outbound delivery goes through the GW MCP and it is not connected.'),
     planned('4.7.11', 'There is no scheduler host: the pilot advances a simulated clock and the runner is called by hand, so nothing wakes on its own.'),
     planned('4.7.12', 'The metric list is fixed in code; a new metric needs a governed entry, and there is no screen to propose one.'),
     planned('4.7.12', 'A change condition compares with the last run only, not with a named baseline or a season.'),
     planned('4.7.12', 'Small-group hiding covers each cell alone; hiding a second cell so a total cannot be subtracted is not done.'),
-    planned('4.7.5', 'Executives can subscribe in the platform and by intent, but the pilot has no executive screen for it.'),
     planned('4.7.11', 'Schedules run in the stated time zone with basic daylight-saving handling; a skipped or repeated hour is not tested against a calendar.'),
   ],
 })

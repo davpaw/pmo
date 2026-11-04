@@ -1,0 +1,2 @@
+import { html } from '@highered/shared-ui'
+export const renderAidAppeals = () => html`<div class="stack"><div><p class="eyebrow">Aid appeals</p><h2>Review changed circumstances</h2><p class="muted">The appeal keeps the student’s statement with its evidence and routes a decision to an independent aid reviewer.</p></div><section class="card"><h3>Appeals waiting</h3><p>Nothing changes an award until the reviewer records a decision and reason.</p><button class="btn" type="button">Open appeal</button></section></div>`

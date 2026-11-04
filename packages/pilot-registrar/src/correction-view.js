@@ -1,0 +1,2 @@
+import { html } from '@highered/shared-ui'
+export const renderRecordCorrections = () => html`<div class="stack"><div><p class="eyebrow">Record correction</p><h2>Review correction evidence</h2><p class="muted">Compare the requested correction with the authoritative record, record a reason, and leave the audit history intact.</p></div><section class="card"><h3>Correction queue</h3><p>Grade and identity corrections stay separate and require registrar action.</p><button class="btn" type="button">Open correction</button></section></div>`

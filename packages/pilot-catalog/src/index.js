@@ -3,6 +3,7 @@ import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsP
 import { DEFAULT_PUBLICATION_RULES, applyPublicationRulesChange } from '@highered/catalog'
 import { CATALOG_ERRORS, catalogData, publicationProposal, releaseStatus } from './data.js'
 import { renderPublicationRules, renderReleases } from './views.js'
+import { renderSourceReview } from './source-review-view.js'
 
 export * from './data.js'
 export { renderPublicationRules, renderReleases } from './views.js'
@@ -75,6 +76,7 @@ export const catalogPart = definePart({
 export const CATALOG_ROUTES = Object.freeze({
   releases: Object.freeze({ id: 'releases', label: 'Releases', icon: '▤' }),
   rules: Object.freeze({ id: 'publication-gate', label: 'Publication gate', icon: '⚙' }),
+  sourceReview: Object.freeze({ id: 'source-review', label: 'Source review', icon: '≠' }),
 })
 
 const gateIntent = { id: 'publication-gate', match: /gate|rule|limit|conflict allowed|setting|who decides/, route: 'publication-gate' }
@@ -84,14 +86,15 @@ export const catalogManagerModule = defineModule({
   id: 'catalog-manager',
   requires: [catalogPart],
   role: roleOf('catalog-manager', 'releases'),
-  routes: [CATALOG_ROUTES.releases, CATALOG_ROUTES.rules],
-  views: { releases: renderReleases, 'publication-gate': renderPublicationRules },
+  routes: [CATALOG_ROUTES.releases, CATALOG_ROUTES.sourceReview, CATALOG_ROUTES.rules],
+  views: { releases: renderReleases, 'source-review': renderSourceReview, 'publication-gate': renderPublicationRules },
   grants: ['release.request'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “Can I publish the draft?”',
     hint: 'For example: show the releases, which conflicts are open, or what the gate allows.',
     intents: [
       { id: 'releases', match: /release|draft|publish|conflict|catalog|source/, route: 'releases' },
+      { id: 'source-review', match: /source review|mapping|compare|conflict value/, route: 'source-review' },
       gateIntent,
     ],
   }),

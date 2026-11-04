@@ -5,11 +5,13 @@ import { lifecyclePart } from '@highered/pilot-lifecycle'
 import { CATALOG_ROUTES, catalogPart, renderPublicationRules } from '@highered/pilot-catalog'
 import { SCHEDULER_ROUTES, renderScheduleGate, schedulerPart } from '@highered/pilot-scheduler'
 import { renderEnrollment } from './views-enrollment.js'
+import { renderRecordCorrections } from './correction-view.js'
 
 /** The platform reads the registrar screens show. */
 export const REGISTRAR_READS = Object.freeze({ queue: 'platform.proposals', pipeline: 'highered.enrollment.matriculation' })
 
 export const ENROLLMENT_ROUTE = Object.freeze({ id: 'enrollment', label: 'Enrollment', icon: '☷' })
+export const CORRECTIONS_ROUTE = Object.freeze({ id: 'record-corrections', label: 'Corrections', icon: '✎' })
 
 /**
  * Registrar module: decisions that change capacity or records, review of
@@ -20,8 +22,8 @@ export const registrarModule = defineModule({
   id: 'registrar',
   requires: [requestsPart, governancePart, lifecyclePart, catalogPart, schedulerPart],
   role: roleOf('registrar', 'inbox'),
-  routes: [decisionInboxRoute, studioRoute, ENROLLMENT_ROUTE, CATALOG_ROUTES.rules, SCHEDULER_ROUTES.gate],
-  views: { inbox: readGate(REGISTRAR_READS.queue, renderDecisionInbox), studio: renderStudio, enrollment: readGate(REGISTRAR_READS.pipeline, renderEnrollment), 'publication-gate': renderPublicationRules, 'scenario-gate': renderScheduleGate },
+  routes: [decisionInboxRoute, studioRoute, ENROLLMENT_ROUTE, CORRECTIONS_ROUTE, CATALOG_ROUTES.rules, SCHEDULER_ROUTES.gate],
+  views: { inbox: readGate(REGISTRAR_READS.queue, renderDecisionInbox), studio: renderStudio, enrollment: readGate(REGISTRAR_READS.pipeline, renderEnrollment), 'record-corrections': renderRecordCorrections, 'publication-gate': renderPublicationRules, 'scenario-gate': renderScheduleGate },
   reads: {
     [REGISTRAR_READS.queue]: {
       label: 'the decision inbox',
@@ -42,6 +44,7 @@ export const registrarModule = defineModule({
     hint: 'For example: what needs my decision, show policy drafts, or show enrollment.',
     intents: [
       { id: 'enrollment', match: /enroll|hold|registration|matricul|pipeline/, route: 'enrollment' },
+      { id: 'record-corrections', match: /record correction|wrong grade|legal name/, route: 'record-corrections' },
       { id: 'publication-gate', match: /catalog release|publication|conflict allowed/, route: 'publication-gate' },
       { id: 'scenario-gate', match: /scenario|unassigned|schedule gate|handoff/, route: 'scenario-gate' },
       studioIntent,
