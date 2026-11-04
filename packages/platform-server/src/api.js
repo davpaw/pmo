@@ -3,6 +3,8 @@ import { createAccessSessions, sessionLimitsFromEnvironment, REVOCATION_REASONS 
 import { createApprovedDelivery } from './approved-delivery.js'
 import { createActionOutbox, OUTBOX_PROPOSAL_STATUSES } from './action-outbox.js'
 import { createOutboxDestination } from './outbox-destination.js'
+import { NOTIFY_CHANNELS, NOTIFY_CONSENT_SCOPES, NotificationError, createNotifier } from './notifications.js'
+import { createNotificationProvider } from './notification-provider.js'
 import { createAuditLog, createEventLog } from '@highered/demo-state'
 import { evaluateThresholdRead } from './threshold-facts.js'
 import { ProposalError, REDACTION_REASONS, createFreeTextStore, createProposalService } from '@highered/proposals'
@@ -129,6 +131,9 @@ export const createPlatformApi = ({
   deliveryHandlers = {},
   /** Where approved action packages go (outbox-destination.js). Without one set up they are created and wait, with an alert. */
   outboxDestination = createOutboxDestination(),
+  /** Where approval requests and outcomes are sent as email and SMS (notification-provider.js). Without one set up they are
+   *  created and wait; nobody is contacted. */
+  notificationProvider = createNotificationProvider(),
   /** Domain write handlers keyed by work-unit id. They are called only from proposals.execute after approval and authorization. */
   actionHandlers = {},
   /** Public, document-only transcript verification. It must return no academic record content. */
@@ -214,6 +219,13 @@ export const createPlatformApi = ({
   const outbox = createActionOutbox({
     storage: storage.records, records: () => proposals.snapshot(), audit, destination: outboxDestination, now, failed: () => storage.failed(),
     isRestricted: (workUnitId) => Boolean(viewersOf(workspaceOfUnit(workUnitId))),
+  })
+  // People are told when a decision is needed or made and when an approved package fails (step 7.3.7), by the channel they
+  // chose, with their consent and outside their quiet hours.
+  const notifier = createNotifier({
+    storage: storage.records, records: () => proposals.snapshot(), audit, provider: notificationProvider, now, failed: () => storage.failed(),
+    consentFor: (personId) => consent.scopesFor(personId),
+    failedPackages: () => outbox.alerts().filter((alert) => alert.kind === 'failed').map((alert) => ({ id: alert.packageId, proposalId: alert.proposalId, failedAt: alert.since, recipient: outbox.get(alert.packageId)?.recipient ?? null })),
   })
 
   // The ledger names the person the provider named (the subject); the platform names them by their record's id.
@@ -586,6 +598,27 @@ export const createPlatformApi = ({
   route('GET', '/v1/platform/consent', anyone, ({ actor }) => respond(200, consent.get(actor.id)))
   route('PUT', '/v1/platform/consent', anyone, ({ actor, body }) => respond(200, consent.set(actor.id, body.scopes)), { writes: true })
 
+  // notifications: a person chooses how, where and when to be told (step 7.3.7). Consent for the channel is given through
+  // the consent route above; a choice without that consent sends nothing.
+  const notificationChoice = (personId) => ({
+    preferences: notifier.preferences.get(personId), channels: NOTIFY_CHANNELS, consentScopes: NOTIFY_CONSENT_SCOPES,
+    consentHeld: Object.values(NOTIFY_CONSENT_SCOPES).filter((scope) => consent.scopesFor(personId).includes(scope)),
+  })
+  route('GET', '/v1/platform/notifications/preferences', anyone, ({ actor }) => respond(200, notificationChoice(actor.id)))
+  route('PUT', '/v1/platform/notifications/preferences', anyone, ({ actor, body }) => {
+    notifier.preferences.set(actor.id, body, { roles: actor.roles })
+    return respond(200, notificationChoice(actor.id))
+  }, { writes: true })
+  const NOTIFICATION_READERS = [PLATFORM_ROLES.ADMIN, PLATFORM_ROLES.AUDITOR]
+  route('GET', '/v1/platform/notifications', requireRole(...NOTIFICATION_READERS), ({ query }) => respond(200, {
+    providerConfigured: notifier.configured(), counts: notifier.counts(),
+    messages: notifier.list({ status: text(query.status, 20) || undefined }).slice(-intParam(query.limit, 100, MAX_PAGE)),
+  }))
+  route('POST', '/v1/platform/notifications/run', requireRole(PLATFORM_ROLES.ADMIN), async () => {
+    notifier.sweep()
+    return respond(200, { notifications: await notifier.runDue(), counts: notifier.counts() })
+  }, { writes: true })
+
   // events
   route('POST', '/v1/platform/events', requireRole(PLATFORM_ROLES.SERVICE), ({ actor, body }) => {
     // Event types the platform itself writes cannot be reported by a service.
@@ -784,7 +817,7 @@ export const createPlatformApi = ({
   route('GET', '/v1/platform/outbox', requireRole(...OUTBOX_READERS), ({ query }) => respond(200, {
     destinationConfigured: outbox.configured(), alerts: outbox.alerts(), packages: outbox.list({ status: text(query.status, 20) || undefined }).slice(-intParam(query.limit, 100, MAX_PAGE)),
   }))
-  route('POST', '/v1/platform/outbox/run', requireRole(PLATFORM_ROLES.ADMIN), async () => respond(200, { outbox: await outbox.runDue(), alerts: outbox.alerts() }), { writes: true })
+  route('POST', '/v1/platform/outbox/run', requireRole(PLATFORM_ROLES.ADMIN), async () => respond(200, { outbox: await outbox.runDue(), alerts: outbox.alerts() }), { writes: true, notify: true })
   route('GET', '/v1/platform/outbox/:id', requireRole(...OUTBOX_READERS), ({ params }) => {
     const found = outbox.get(params.id)
     return found ? respond(200, { package: found }) : failure(404, 'NOT_FOUND', 'No such action package.')
@@ -794,7 +827,7 @@ export const createPlatformApi = ({
     if (!requeued) return failure(404, 'NOT_FOUND', 'No such action package.')
     if (requeued.error) return failure(409, 'NOT_FAILED', 'Only a package that failed can be retried.')
     return respond(200, { package: await outbox.dispatch(params.id) })
-  }, { writes: true })
+  }, { writes: true, notify: true })
 
   // data imports: a new customer's records go in staged, and a second person publishes them
   const IMPORTERS = [PLATFORM_ROLES.ADMIN, PLATFORM_ROLES.DATA_STEWARD]
@@ -939,6 +972,7 @@ export const createPlatformApi = ({
     if (error instanceof PolicyWorkflowError) return failure(POLICY_STATUS[error.code] || 409, error.code, error.message)
     if (error instanceof RetentionError) return failure(error.status, error.code, error.message)
     if (error instanceof ConsentError) return failure(400, error.code, error.message)
+    if (error instanceof NotificationError) return failure(400, error.code, error.message)
     if (error instanceof AuthorizationError) return failure(error.status, error.code, error.message)
     if (error instanceof AssignmentError) return failure(error.status, error.code, error.message)
     if (error instanceof StateError) return failure(error.status, error.code, error.message, error.details)
@@ -948,7 +982,7 @@ export const createPlatformApi = ({
   }
 
   const api = {
-    audit, events, consent, authorizations, assignments, policies, proposals, imports, state, freeText, retention,
+    audit, events, consent, authorizations, assignments, policies, proposals, imports, state, freeText, retention, notifications: notifier,
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */
     consentFor: (subjectId) => consent.scopesFor(subjectId),
     /** Trusted gateway seam for an approved action; the proposal service records execution or failure in the audit chain. */
@@ -997,6 +1031,10 @@ export const createPlatformApi = ({
         const channel = INTERFACE_CHANNELS.includes(headers['x-channel']) ? headers['x-channel'] : 'web'
         const response = await candidate.handler({ actor, params, query: isPlain(query) ? query : {}, body: isPlain(body) ? body : {}, channel, headers })
         if (candidate.proposals) persistProposals()
+        // Whatever this change made worth telling someone is queued now and sent without holding up the answer.
+        if ((candidate.proposals || candidate.notify) && !storage.failed()) {
+          try { notifier.sweep(); notifier.runDue().catch(() => {}) } catch (error) { onError(error, requestId) }
+        }
         // A change that could not be written to the ledger or store must not look successful.
         if (candidate.writes && storage.failed()) return out(failure(503, 'STORAGE_UNAVAILABLE', 'The change could not be recorded; do not assume it took effect.'))
         return out(response)

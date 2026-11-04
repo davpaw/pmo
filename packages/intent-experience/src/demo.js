@@ -44,6 +44,8 @@ export const createDemoExperience = async ({
   clock = createDemoClock(), storage = null, audit = createAuditLog({ storage: createMemoryStorage() }), seed = true, deliverCode = () => {},
   // where module workspaces record that they were opened; the shared event log by default
   moduleEvents = () => getEventLog({ type: MODULE_WORKSPACE_OPENED }),
+  // what approving a proposal does, as a sentence; the host supplies it from the platform's effect table
+  effectNotice = () => null,
 } = {}) => {
   const { now } = clock
   const backbone = createEventBackbone({ log: createEventLog({ storage: createMemoryStorage() }) })
@@ -74,7 +76,7 @@ export const createDemoExperience = async ({
     } catch { /* keep what we have */ }
   }
 
-  const common = { runtime, proposals, simulator, simulationContext, stepUp, executor, now }
+  const common = { runtime, proposals, simulator, simulationContext, stepUp, executor, now, effectNotice }
   const desk = createIntentDesk({ ...common, metrics, onChange: persist })
 
   let stored = null
@@ -87,6 +89,6 @@ export const createDemoExperience = async ({
     persist()
   }
 
-  const gateway = createChannelGateway({ desk, proposals, stepUp, directory: DEMO_DIRECTORY })
+  const gateway = createChannelGateway({ desk, proposals, stepUp, directory: DEMO_DIRECTORY, effectNotice })
   return { clock, backbone, twin, audit, proposals, services, runtime, simulator, metrics, stepUp, desk, gateway, actors: APPROVER_ACTORS, directory: DEMO_DIRECTORY, sync, persist }
 }

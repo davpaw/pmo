@@ -270,3 +270,36 @@ test('the inbox and the metric survive a reload through shared storage', async (
   second.sync()
   assert.equal(second.proposals.list().length, first.proposals.list().length)
 })
+
+test('the SMS and voice approval prompt says what approving does, from the injected notice, and never "before this takes effect"', async () => {
+  const outbox = 'Approving records this decision and sends it to student accounts to carry out in the billing system. It does not change the student\'s account by itself.'
+  const seen = []
+  const env = await createDemoExperience({ deliverCode: () => {}, effectNotice: (proposal) => { seen.push(proposal.id); return outbox } })
+  const card = capacityCard(env)
+  const approve = await env.gateway.receive({ channel: 'sms', from: '+15550101', text: `APPROVE ${card.ref} Rooms are available.` })
+  assert.ok(approve.reply.includes('sends it to student accounts'))
+  assert.match(approve.reply, /reply CODE <digits>/, 'the instruction is kept')
+  assert.deepEqual(seen, [card.id])
+  const voice = await env.gateway.receive({ channel: 'voice', from: '+15550101', text: `APPROVE ${card.ref} Rooms are available.` })
+  assert.ok(voice.reply.includes('does not change the student\'s account by itself'))
+  const reject = await env.gateway.receive({ channel: 'sms', from: '+15550101', text: `REJECT ${card.ref} Not now.` })
+  assert.equal(reject.reply.includes('student accounts'), false, 'declining is not what the notice describes')
+
+  const direct = await env.desk.decide({ proposalId: card.id, action: 'approve', actor: registrar, rationale: 'ok', channel: 'sms' })
+  assert.equal(direct.code, 'STEP_UP_REQUIRED')
+  assert.ok(direct.message.includes('sends it to student accounts'))
+  for (const text of [approve.reply, voice.reply, reject.reply, direct.message]) assert.equal(/before this takes effect/i.test(text), false)
+})
+
+test('a long notice is shortened so the text message still carries the instruction, and without a notice nothing false is said', async () => {
+  const env = await createDemoExperience({ deliverCode: () => {}, effectNotice: () => 'It sends this to the office. '.repeat(40) })
+  const card = capacityCard(env)
+  const sms = await env.gateway.receive({ channel: 'sms', from: '+15550101', text: `APPROVE ${card.ref} Rooms are available.` })
+  assert.ok(sms.reply.length <= 320)
+  assert.match(sms.reply, /reply CODE <digits> using the code sent to your registered device\. It expires at \d\d:\d\d UTC\.$/)
+
+  const plain = await setup()
+  const direct = await plain.desk.decide({ proposalId: capacityCard(plain).id, action: 'approve', actor: registrar, rationale: 'ok', channel: 'sms' })
+  assert.equal(direct.code, 'STEP_UP_REQUIRED')
+  assert.equal(/takes effect/i.test(direct.message), false)
+})

@@ -3,6 +3,7 @@ import { pmoUpstreamSetupAdapter, PMO_UPSTREAM_ROTATION } from './pmo-upstream-a
 import { solverSetupAdapter, SOLVER_ROTATION } from './solver-adapter.js'
 import { campusConnectionsSetupAdapter } from './campus-connections-adapter.js'
 import { OUTBOX_ROTATION, outboxSetupAdapter } from './outbox-adapter.js'
+import { NOTIFY_ROTATION, notificationsSetupAdapter } from './notifications-adapter.js'
 import '@highered/shared-personalization/tokens.css'
 import './style.css'
 import { html, toHtml } from '@highered/shared-ui'
@@ -62,7 +63,7 @@ const renderPlan = () => {
 const render = () => {
   if (location.hash === '#plan') return renderPlan()
   if (location.hash === '#import') return importScreen.render()
-  const adapters = [retentionSetupAdapter, pmoUpstreamSetupAdapter, solverSetupAdapter, catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter, outboxSetupAdapter]
+  const adapters = [retentionSetupAdapter, pmoUpstreamSetupAdapter, solverSetupAdapter, catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter, outboxSetupAdapter, notificationsSetupAdapter]
   const prompt = getNextSetupPrompt(run, adapters)
   const catalogReadiness = run.moduleReadiness.catalog
   const selectedModuleLabels = run.selectedModules.map((moduleId) => adapters.find((adapter) => adapter.id === moduleId)?.title || moduleId).join(' + ')
@@ -74,6 +75,7 @@ const render = () => {
         <h1>Set up what matters first</h1>
         <button type="button" data-action="campus-connections">Connect campus feeds and delivery</button>
         <button type="button" data-action="outbox-setup">Connect the approved action outbox</button>
+        <button type="button" data-action="notifications-setup">Connect approval notifications</button>
         <p class="muted">Your progress is saved automatically. We will ask only for the next decision needed to configure Catalog.</p>
       </header>
 
@@ -143,6 +145,13 @@ const bindEvents = (prompt, adapters) => {
     persist()
     render()
   })
+  document.querySelector('[data-action="notifications-setup"]')?.addEventListener('click', () => {
+    const result = selectSetupModule(run, { moduleId: notificationsSetupAdapter.id })
+    if (!result.run) { notice = result.errors.join(' · '); render(); return }
+    run = result.run
+    notice = NOTIFY_ROTATION
+    persist(); render()
+  })
   document.querySelector('[data-action="outbox-setup"]')?.addEventListener('click', () => {
     const result = selectSetupModule(run, { moduleId: outboxSetupAdapter.id })
     if (!result.run) { notice = result.errors.join(' · '); render(); return }
@@ -187,7 +196,7 @@ const bindEvents = (prompt, adapters) => {
         const schedulerConfig = schedulerSetupAdapter.buildConfig(run)
         run = setModuleConfiguration(run, { moduleId: 'scheduler', config: schedulerConfig }).run
       }
-      for (const adapter of [retentionSetupAdapter, pmoUpstreamSetupAdapter, solverSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter, outboxSetupAdapter]) {
+      for (const adapter of [retentionSetupAdapter, pmoUpstreamSetupAdapter, solverSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, stepUpSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter, outboxSetupAdapter, notificationsSetupAdapter]) {
         if (run.selectedModules.includes(adapter.id)) {
           try { run = setModuleConfiguration(run, { moduleId: adapter.id, config: adapter.buildConfig(run) }).run }
           catch (error) { notice = error.message; persist(); render(); return }

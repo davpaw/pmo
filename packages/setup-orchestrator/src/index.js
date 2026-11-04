@@ -41,6 +41,7 @@ export * from './solver-adapter.js'
 
 export * from './pmo-upstream-adapter.js'
 export { campusConnectionsSetupAdapter, CAMPUS_CONNECTION_ROTATION } from './campus-connections-adapter.js'
+export { NOTIFY_CONSENT_SCOPES, NOTIFY_ENV, NOTIFY_MESSAGE_SCHEMA, NOTIFY_PROMPTS, NOTIFY_ROTATION, notificationsSetupAdapter } from './notifications-adapter.js'
 export { OUTBOX_ENV, OUTBOX_PACKAGE_SCHEMA, OUTBOX_PROMPTS, OUTBOX_ROTATION, outboxSetupAdapter } from './outbox-adapter.js'
 
 export * from './retention-adapter.js'

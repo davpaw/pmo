@@ -21,7 +21,7 @@ const REASONS = Object.freeze({
   used: 'That code was already used. Send the command again for a new one.',
 })
 
-export const createChannelGateway = ({ desk, proposals, stepUp, directory = {} } = {}) => {
+export const createChannelGateway = ({ desk, proposals, stepUp, directory = {}, effectNotice = () => null } = {}) => {
   const resolve = (actor, ref) => {
     const waiting = [...new Set(proposals.approvalQueue({ role: actor.role }).map((task) => task.proposalId))]
     const matches = waiting.filter((id) => refOf(id).startsWith(String(ref).toLowerCase()))
@@ -59,7 +59,13 @@ export const createChannelGateway = ({ desk, proposals, stepUp, directory = {} }
         if (!rationale) return reply(channel, `Add a reason: ${decision[1].toUpperCase()} ${decision[2]} <reason>.`, { ok: false, code: 'RATIONALE_REQUIRED' })
         const challenge = await stepUp.issue({ actorId: actor.id, proposalId: found.id, action, channel, pending: { rationale }, destination: from, language: actor.language || null })
         if (!challenge.ok) return reply(channel, 'We could not send a confirmation code, so nothing was approved. Try again shortly.', { ok: false, code: 'STEP_UP_UNAVAILABLE' })
-        return reply(channel, `Confirm ${action} for ${refOf(found.id)}: reply CODE <digits> using the code sent to your registered device. It expires at ${challenge.expiresAt.slice(11, 16)} UTC.`, { ok: true, challenge: { challengeId: challenge.challengeId, expiresAt: challenge.expiresAt } })
+        const head = `Confirm ${action} for ${refOf(found.id)}:`
+        const tail = `reply CODE <digits> using the code sent to your registered device. It expires at ${challenge.expiresAt.slice(11, 16)} UTC.`
+        // Only approving does what the notice says. It is shortened, never the instruction after it, to fit a text message.
+        const notice = action === 'approve' ? effectNotice(proposals.get(found.id)) : null
+        const room = SMS_LIMIT - head.length - tail.length - 2
+        const said = !notice ? '' : channel === 'sms' && notice.length > room ? `${notice.slice(0, Math.max(0, room - 1))}…` : notice
+        return reply(channel, [head, said, tail].filter(Boolean).join(' '), { ok: true, challenge: { challengeId: challenge.challengeId, expiresAt: challenge.expiresAt } })
       }
 
       if (/^(inbox|queue|pending)\b/i.test(message)) return reply(channel, desk.inboxSummary(actor).message, { ok: true })

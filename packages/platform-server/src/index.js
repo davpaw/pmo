@@ -12,6 +12,10 @@ export {
   OUTBOX_ACK_WINDOW_MS, OUTBOX_BACKOFF_MS, OUTBOX_MAX_ATTEMPTS, OUTBOX_PROPOSAL_STATUSES, OUTBOX_STATUSES, createActionOutbox, outboxPackageId, packageFields,
 } from './action-outbox.js'
 export { OUTBOX_ENV_KEYS, OUTBOX_SCHEMA, createOutboxDestination, isOutboxEndpoint } from './outbox-destination.js'
+export {
+  DEFAULT_QUIET_HOURS, NOTIFY_BACKOFF_MS, NOTIFY_CHANNELS, NOTIFY_CONSENT_SCOPES, NOTIFY_KINDS, NOTIFY_MAX_ATTEMPTS, NotificationError, OWNER_ROLE, createNotifier, quietWindow,
+} from './notifications.js'
+export { NOTIFY_ENV_KEYS, NOTIFY_SCHEMA, createNotificationProvider, isDestinationFor, isNotificationEndpoint } from './notification-provider.js'
 export { CROSS_SUBJECT_ROLES, KNOWN_PLATFORM_ROLES, PLATFORM_ROLES, READ_ONLY_WORKSPACE_ACCESS_BY_ROLE, WORKSPACE_ACCESS_BY_ROLE, createTokenAuthenticator, hashToken, issueToken, rolesForPilotRole, scopesForRoles } from './auth.js'
 export { ConsentError, createConsentStore } from './consent-store.js'
 export { AuthorizationError, createAuthorizationStore } from './authorization-store.js'

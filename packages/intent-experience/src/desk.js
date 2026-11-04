@@ -37,7 +37,14 @@ export const actorFromSubject = (subject = {}) => ({
 export const createIntentDesk = ({
   runtime, proposals, simulator = null, simulationContext = {}, metrics = null, stepUp = null, executor = null,
   programs = DEFAULT_PROGRAMS, now = () => new Date().toISOString(), onChange = () => {},
+  // Given a proposal, says what approving it does (proposal-effects in the platform); the host supplies it.
+  effectNotice = () => null,
 } = {}) => {
+  const confirmFirst = (proposalId, action) => {
+    let notice = null
+    try { notice = action === 'approve' || action === 'run' ? effectNotice(proposals.get(proposalId)) : null } catch { /* an unknown proposal is reported elsewhere */ }
+    return `Confirm with the code we sent you to go on. ${notice || ''}`.trim()
+  }
   const complete = (task, via, actorId, channel) => metrics?.record({ task, via, actorId, channel })
 
   const prepared = (proposal, lead) => {
@@ -137,7 +144,7 @@ export const createIntentDesk = ({
         if (!control.enabled) return fail('NOT_ALLOWED', control.reason)
         if (!String(rationale).trim()) return fail('RATIONALE_REQUIRED', `Record a rationale to ${action}.`)
         if (STEP_UP_CHANNELS.includes(channel) && !stepUp?.consume({ token: stepUpToken, actorId: actor.id, proposalId, action })) {
-          return fail('STEP_UP_REQUIRED', 'Confirm with the code we sent you before this takes effect.')
+          return fail('STEP_UP_REQUIRED', confirmFirst(proposalId, action))
         }
         if (action === 'modify') return await desk.modify({ proposalId, actor, rationale, changes, channel })
         const updated = action === 'approve' ? proposals.approve(proposalId, { actor, rationale }) : proposals.reject(proposalId, { actor, rationale })
@@ -182,7 +189,7 @@ export const createIntentDesk = ({
       try {
         if (!executor) return fail('NO_EXECUTOR', 'Nothing is connected to carry this out.')
         if (STEP_UP_CHANNELS.includes(channel) && !stepUp?.consume({ token: stepUpToken, actorId: actor.id, proposalId, action: 'run' })) {
-          return fail('STEP_UP_REQUIRED', 'Confirm with the code we sent you before this takes effect.')
+          return fail('STEP_UP_REQUIRED', confirmFirst(proposalId, 'run'))
         }
         const updated = await proposals.execute(proposalId, {
           actor,
