@@ -2536,6 +2536,28 @@
               "tasks": ["Delivery of approval requests and outcomes with consent and quiet hours", "Replace the 'before this takes effect' wording in the intent-experience approval prompts with the effect notice (step 7.3.1)", "Setup entry for the delivery provider and its credential"],
               "acceptance": ["An approver is told of a request and an outcome by their chosen channel", "No message is sent without consent, and none outside quiet hours", "The approval prompt over SMS and voice says what approving does, taken from the proposal's effect notice, and never 'before this takes effect' for an outbox unit", "Setup records the delivery provider and how its credential is rotated"],
               "onboarding": "config"
+            },
+            {
+              "id": "7.3.8", "title": "Execute route: run an approved proposal through its owning executors", "summary": "No HTTP route calls executeApprovedProposal yet. Add POST /v1/platform/proposals/:id/execute for an approving role, passing the signed-in person's verified step-up session to the proposal gate, so an approved proposal reaches the owning module's executor (7.3.3) once and is audited. Without it the executors cannot be reached from the product.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.3.3"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "This is the one door that changes records; it must require an approving role, a verified step-up and an approval still in force, and must never run a step twice." },
+              "value": { "score": 5, "why": "Makes an approved decision actually take effect on the owning module's record from the product, not only from tests." },
+              "tags": ["beta"],
+              "questions": [{ "id": "who-executes", "ask": "Who may press execute: any approving role on the proposal, or only the role that approved it?", "why": "It decides whose session is passed to the proposal gate.", "blocking": false, "default": "Any role listed in the proposal's approvals, as for the deliver route." }],
+              "acceptance": ["POST /v1/platform/proposals/:id/execute runs executeApprovedProposal for a person with an approving role and refuses everyone else with 403", "A person without a verified step-up gets STEP_UP_REQUIRED and nothing changes", "A proposal that is not approved, has expired or has already been executed is refused, and the second call changes no record", "Execution writes the platform.action_executed ledger event and the proposal shows its executed state and result ids", "A failed executor leaves the proposal approved and reports the code, and the route is covered by an API test through the harness"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.3.9", "title": "Wire the owning executors in the platform server and keep their records", "summary": "scripts/serve-platform.mjs builds the registration action handlers with the default in-memory store, and academics and catalog have none wired. Wire the 7.3.3 executors for registration, academics and catalog with a durable store each, so an executed decision survives a restart and a second execution is still refused afterwards.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "student-registration", "student-academics", "catalog"], "dependsOn": ["7.3.3"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "Each package owns its executors (G-005) and takes the store it writes to as an option; the serve script is where the platform server and the packages meet." },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "A store that loses records after a restart would let a decision be executed twice or hide one that was; an unreadable store must stop the platform from starting." },
+              "value": { "score": 4, "why": "Without a durable store the decisions an executor records are lost at the next restart." },
+              "tags": ["beta"],
+              "acceptance": ["The real registration, academics and catalog executors are wired in scripts/serve-platform.mjs, each with its own durable store, and serve-wiring.test.js shows every one of the nine units has a handler", "After a restart the records are still there, and executing the same proposal step again is refused as already executed", "A store that cannot be read stops the platform from starting rather than starting empty", "Each module's executor is still the only code that writes its records, and each store is read through that module only"],
+              "onboarding": "none"
             }
           ]
         },
