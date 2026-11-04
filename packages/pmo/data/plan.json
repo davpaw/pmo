@@ -1332,7 +1332,7 @@
             {
               "id": "4.7.6", "title": "Connect outbound delivery and campus data feeds", "summary": "Approved messages and report deliveries send nothing because outbound delivery through the GW MCP is not connected; card-reader, gate or sensor, calendar and MarketCircle feeds are not connected. Closes 6 recorded module gaps. The beta subset (notifications and the outbox) is planned in workstream 7 (7.3.2 and 7.3.7). Historical PR #106 merged into its scope-plan branch rather than main; its feature code is not delivered. Recover the preserved implementation from the 2026-11-03 recovery bundle and submit a reviewed implementation PR to main before completing this step.",
               "status": "roadmap", "kind": "build", "modules": ["food-plans", "parking", "campus-life", "reports", "recruiting", "setup-orchestrator", "customer-onboarding", "platform-server"],
-              "scope": { "crossModuleReason": "Each feed belongs to its domain package; platform-server connects approved GW MCP actions and published feed reads to those adapters, and setup records endpoints and credential references (G-031).", "onboardingReason": "Feeds and delivery need endpoints and credentials recorded by setup.", "contracts": ["src/contracts/module-designs.js", "src/contracts/campus-connections.js", "src/contracts/campus-connections.test.js"], "extra": ["scripts/serve-platform.mjs", "scripts/validate-campus-connections.mjs", "package.json", ".env.example"] },
+              "scope": { "crossModuleReason": "Each feed belongs to its domain package; platform-server connects approved GW MCP actions and published feed reads to those adapters, and setup records endpoints and credential references (G-031).", "onboardingReason": "Feeds and delivery need endpoints and credentials recorded by setup.", "contracts": ["src/contracts/module-designs.js", "src/contracts/campus-connections.js", "src/contracts/campus-connections.test.js"], "extra": ["scripts/serve-platform.mjs", "scripts/validate-campus-connections.mjs", "package.json", ".env.example", ".gitleaks.toml"] },
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "Sends messages and takes in external data; each connection needs consent, a failure mode that sends nothing, and a rotation guide." },
               "value": { "score": 1, "why": "Moves the modules from modeled data to real data and real delivery. Frozen until after the GA beta." },
@@ -2084,6 +2084,17 @@
               "evidence": ["packages/pmo/data/upstream.json", "packages/pmo/src/node/upstream.test.js", "packages/pmo/src/node/work-state.test.js", ".github/workflows/pmo-upstream.yml", "packages/setup-orchestrator/src/pmo-upstream-adapter.test.js", "packages/customer-onboarding/src/pmo-upstream.test.js"],
               "completedAt": "2026-11-03",
               "notes": "Generic source merged in davpaw/pmo PR #2 at de646a3cf8b1030fd607881941a4733963fa946a. Content-bound receipts and pinned-source CI enforce the return path. HigherEd plans, business adapters, credentials, runtime caches and historical recovery evidence remain local. Finish is a required agent protocol, distinguishing PR pending from main delivery; main protection still requires account capability (6.1.5)."
+            },
+            {
+              "id": "6.1.34", "title": "PMO views test that does not depend on step 4.7.3 having open gaps", "summary": "The test 'UI briefs retain module gaps and show effective frozen paths' in packages/pmo/src/views.test.js renders the live brief for step 4.7.3 and expects 'Open gaps in these modules'. It failed on main once 4.7.3 completed in PR #183, which turns quality red on every pull request. Build the open-gaps case from a copy of the plan so the test holds whatever the plan says.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Test change only. PMO source is attached from davpaw/pmo, so the change is contributed upstream first and recorded as a receipt here (G-033). Merge before other steps complete, since each completion can turn another named-step test red." },
+              "value": { "score": 4, "why": "Quality has failed on main since PR #183 merged; every plan and step PR is blocked until the test stops reading live plan progress." },
+              "tags": ["pmo", "tests"],
+              "tasks": ["In packages/pmo/src/views.test.js, build the gaps assertion from structuredClone of the plan and catalog with a step set to roadmap and a module gap present, instead of reading 4.7.3 from the live plan", "Search the other tests in packages/pmo/src for steps named by id (for example 5.2.3 and 3.4.1) whose assertions depend on live status or gaps, and fix them the same way", "Contribute the change to davpaw/pmo and record the receipt; run the pmo tests, then npm test"],
+              "acceptance": ["The brief-gaps test passes whether 4.7.3 is open or complete in plan.json", "No test in packages/pmo/src depends on the live status or gaps of a named step except where it asserts the plan itself", "quality is green on main"],
+              "onboarding": "none"
             }
           ]
         },
