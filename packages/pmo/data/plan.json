@@ -2120,7 +2120,7 @@
             },
             {
               "id": "6.1.36", "title": "Count a PR merged into a stacked base as delivered once its content reached main", "summary": "The PMO marks a merged PR as verified only when it targeted main and its merge commit is an ancestor of main. PRs #106 and #111 were merged into stacked bases (plan/4-7-6-integration-scope and step/6.1.19-...), so they stay in the waiting queue as 'Merged; main verification pending' although their work is on main (#111's head commit is in main; #106 was recovered by #179). Verify such a PR when its head commit is an ancestor of main, or when the approved plan on main records an explicit, reasoned supersession (dismissedPullRequests). Generic change: contribute to davpaw/pmo first, then record the receipt here (G-033).",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete", "completedAt": "2026-11-04", "kind": "build", "modules": ["pmo"],
               "dismissedPullRequests": [{ "number": 106, "reason": "Merged into the stacked base plan/4-7-6-integration-scope; its head commit never reached main. Superseded by #179, which recovered #106's exact head commit, reconciled it with main and merged on 2026-11-04." }],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Changes only how a merged PR is classified in the local PR snapshot; it cannot clear an open PR or a prerequisite that is not merged. A supersession needs a reviewed reason in the plan on main. Generic source change: contributed upstream first, then recorded as a receipt (G-033)." },
@@ -2128,7 +2128,8 @@
               "tags": ["pmo", "pull-requests"],
               "tasks": ["In davpaw/pmo, change syncPullRequests in src/node/pull-requests.js: a MERGED PR whose base is not main is mergeVerified when its head commit is an ancestor of main, or when a step in the approved plan on main lists it in dismissedPullRequests", "Add tests in src/node/pull-requests.test.js for a stacked PR with its head in main, a stacked PR whose head is not in main, and a stacked PR dismissed in the approved plan", "Merge the upstream PR, copy the change into packages/pmo/src/node/pull-requests.js (keeping the host path adaptation), and record the generic receipt in upstream.json", "Run npm run pmo -- prs sync and confirm #111 and #106 leave the waiting list"],
               "acceptance": ["A merged PR whose base is not main, and whose head commit is in main, is verified", "A merged PR with a head not in main stays pending unless the approved plan on main dismisses it with a reason", "An open or closed PR is never verified by this rule", "After pmo prs sync, #111 and #106 are not in the waiting list", "pmo upstream check --verify-remote passes"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/pmo/src/node/pull-requests.js", "packages/pmo/src/node/pull-requests.test.js", "packages/pmo/data/upstream.json"]
             }
           ]
         },
