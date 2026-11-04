@@ -2133,6 +2133,18 @@
               "acceptance": ["A merged PR whose base is not main, and whose head commit is in main, is verified", "A merged PR with a head not in main stays pending unless the approved plan on main dismisses it with a reason", "An open or closed PR is never verified by this rule", "After pmo prs sync, #111 and #106 are not in the waiting list", "pmo upstream check --verify-remote passes"],
               "onboarding": "none",
               "evidence": ["packages/pmo/src/node/pull-requests.js", "packages/pmo/src/node/pull-requests.test.js", "packages/pmo/data/upstream.json"]
+            },
+            {
+              "id": "6.1.37", "title": "Describe main protection as it is for a sole developer, and how to require approvals again", "summary": "The Protect main ruleset now requires a pull request and the guard, quality and secret-scan checks but no approving review and no code-owner review, because there is one developer. Make AGENTS.md say so, and say how a team, a fork or a deployment turns approvals back on.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.5"],
+              "scope": { "docs": ["AGENTS.md"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Documentation only; the setting itself was changed in GitHub and can be changed back." },
+              "value": { "score": 3, "why": "The guide currently claims one approving review and code-owner review, which are not enforced." },
+              "tags": ["beta"],
+              "tasks": ["Replace the AGENTS.md paragraph on main protection and the step 6.1.5 reference with the current rule: pull request, guard, quality and secret-scan required, zero approvals, no force pushes or deletion.", "Add the one-line change that turns approvals back on: set required_approving_review_count to 1 and require_code_owner_review to true in the Protect main ruleset (gh api -X PUT repos/<owner>/<repo>/rulesets/<id>), for a second developer, a fork or a customer deployment."],
+              "acceptance": ["AGENTS.md states that no approving review is required today and why", "AGENTS.md says how to require one approving review and code-owner review again, and that a fork or deployment with more than one developer should do so"],
+              "onboarding": "none"
             }
           ]
         },
