@@ -98,13 +98,15 @@ const IMPORT_STATUS = {
 const compile = (path) => new RegExp(`^${path.replace(/:([a-z]+)/g, '(?<$1>[A-Za-z0-9_.-]{1,120})')}$`)
 
 /** Build the one executor passed through the proposal gate; each step stays with its owning domain handler. */
-export const createProposalExecutor = (actionHandlers = {}) => async ({ proposal, grant, actor }) => {
+export const createProposalExecutor = (actionHandlers = {}, { onExecuted = () => {} } = {}) => async ({ proposal, grant, actor }) => {
   const results = []
-  for (const step of proposal.steps) {
+  for (const [stepIndex, step] of proposal.steps.entries()) {
     const handler = actionHandlers[step.workUnitId]
     if (typeof handler !== 'function') throw Object.assign(new Error(`No owning service handles ${step.workUnitId}.`), { code: 'ACTION_HANDLER_MISSING' })
     if (!grant.workUnitIds.includes(step.workUnitId)) throw Object.assign(new Error('The execution grant does not cover this step.'), { code: 'GRANT_SCOPE_MISMATCH' })
-    results.push(await handler({ proposal, step, actor, grant }))
+    const result = await handler({ proposal, step, actor, grant })
+    results.push(result)
+    onExecuted({ proposal, step, stepIndex, grant, actor, result })
   }
   return { results }
 }
@@ -217,6 +219,20 @@ export const createPlatformApi = ({
   // The ledger names the person the provider named (the subject); the platform names them by their record's id.
   const auditEvent = (type, actor, entityRefs, payload) => audit.append({
     event: createEvent({ type, entityRefs, actor: { kind: 'person', id: actor.subject ?? actor.id }, at: now(), payload }),
+  })
+
+  // Each executed step is written to the ledger with the policy versions in force and the people who approved it (step 7.3.3).
+  const recordExecution = ({ proposal, step, stepIndex, actor, result }) => audit.append({
+    event: createEvent({
+      type: 'platform.action_executed',
+      entityRefs: [{ type: 'proposal', id: proposal.id }, { type: 'person', id: proposal.intent?.subject?.id }].filter((ref) => ref.id),
+      actor: { kind: 'person', id: actor.subject ?? actor.id }, at: now(), causedBy: { proposalId: proposal.id },
+      policyVersions: proposal.decision?.policyVersions || [],
+      payload: {
+        workUnitId: step.workUnitId, stepIndex, recordId: result?.recordId ?? null,
+        approvedBy: (proposal.approvals || []).map(({ actorId, role }) => ({ actorId, role })),
+      },
+    }),
   })
 
   retention = createRetentionDisposal({ storage, audit, now,
@@ -938,7 +954,7 @@ export const createPlatformApi = ({
     /** Trusted gateway seam for an approved action; the proposal service records execution or failure in the audit chain. */
     executeApprovedProposal: (id, { actor, session, channel = 'web' }) => proposals.execute(id, {
       actor, session, channel,
-      executor: ({ proposal, grant }) => createProposalExecutor(actionHandlers)({ proposal, grant, actor }),
+      executor: ({ proposal, grant }) => createProposalExecutor(actionHandlers, { onExecuted: recordExecution })({ proposal, grant, actor }),
     }),
 
     async handle({ method = 'GET', path = '/', query = {}, headers = {}, body = null, ip = 'unknown' } = {}) {
