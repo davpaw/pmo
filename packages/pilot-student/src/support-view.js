@@ -1,0 +1,2 @@
+import { html } from '@highered/shared-ui'
+export const renderAcademicSupport = () => html`<div class="stack"><div><p class="eyebrow">Appointments and learning support</p><h2>Choose the next support step</h2><p class="muted">Book an available advising time or ask for tutoring. A request records your choice; it does not invent availability.</p></div><section class="card"><h3>Available support</h3><p>Academic advising · Learning center · Peer tutoring</p><button class="btn btn--primary" type="button">Request an appointment</button></section></div>`

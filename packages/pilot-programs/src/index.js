@@ -3,6 +3,7 @@ import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsP
 import { DEFAULT_REVIEW_RULES, applyReviewRulesChange } from '@highered/programs'
 import { PROGRAMS_ERRORS, programsData, reviewProposal, revisionStatus } from './data.js'
 import { renderImpact, renderRevisions, renderRules } from './views.js'
+import { renderProgramReviews } from './review-view.js'
 
 export * from './data.js'
 
@@ -90,6 +91,7 @@ const ROUTES = Object.freeze({
   revisions: Object.freeze({ id: 'revisions', label: 'Revisions', icon: '▤' }),
   impact: Object.freeze({ id: 'impact', label: 'Impact', icon: '◎' }),
   rules: Object.freeze({ id: 'rules', label: 'Review rules', icon: '⚙' }),
+  reviews: Object.freeze({ id: 'program-reviews', label: 'Program reviews', icon: '✓' }),
 })
 
 const rulesIntent = { id: 'rules', match: /rule|threshold|escalat|limit|dean|who reviews|setting/, route: 'rules' }
@@ -99,8 +101,8 @@ export const curriculumLeadModule = defineModule({
   id: 'curriculum-lead',
   requires: [programsPart],
   role: roleOf('curriculum-lead', 'revisions'),
-  routes: [ROUTES.revisions, ROUTES.impact, ROUTES.rules],
-  views: { revisions: renderRevisions, impact: renderImpact, rules: renderRules },
+  routes: [ROUTES.revisions, ROUTES.impact, ROUTES.reviews, ROUTES.rules],
+  views: { revisions: renderRevisions, impact: renderImpact, 'program-reviews': renderProgramReviews, rules: renderRules },
   grants: ['revision.request'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “How many students does this affect?”',
@@ -108,6 +110,7 @@ export const curriculumLeadModule = defineModule({
     intents: [
       { id: 'revisions', match: /revision|change|open|queue|program|major/, route: 'revisions' },
       { id: 'impact', match: /impact|affect|how many|students|review|send/, route: 'impact' },
+      { id: 'program-reviews', match: /annual|program review|outcomes|follow-up/, route: 'program-reviews' },
       rulesIntent,
     ],
   }),

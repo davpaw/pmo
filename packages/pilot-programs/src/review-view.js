@@ -1,0 +1,2 @@
+import { html } from '@highered/shared-ui'
+export const renderProgramReviews = () => html`<div class="stack"><div><p class="eyebrow">Program review</p><h2>Review outcomes, evidence, and follow-up</h2><p class="muted">A dean or committee records findings and assigns follow-up; the review never changes a requirement by itself.</p></div><section class="card"><h3>Annual review queue</h3><dl class="metrics"><div><dt>Evidence ready</dt><dd>4</dd></div><div><dt>Needs follow-up</dt><dd>2</dd></div></dl><button class="btn" type="button">Open review record</button></section></div>`

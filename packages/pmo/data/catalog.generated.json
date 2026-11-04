@@ -176,8 +176,7 @@
         },
         "gaps": [
           "The service evaluates GPA and pace from transcripts; the maximum timeframe and degree-audit counters are in the SAP engine but not wired to it.",
-          "Renewal uses the same thresholds for every award; scholarship-specific renewal terms are not modeled.",
-          "Exception review is on the card but not in the pilot; the aid-reviewer role in pilot-money has no screen for it."
+          "Renewal uses the same thresholds for every award; scholarship-specific renewal terms are not modeled."
         ],
         "gapRecords": [
           {
@@ -187,10 +186,6 @@
           {
             "text": "Renewal uses the same thresholds for every award; scholarship-specific renewal terms are not modeled.",
             "step": "4.7.15"
-          },
-          {
-            "text": "Exception review is on the card but not in the pilot; the aid-reviewer role in pilot-money has no screen for it.",
-            "step": "4.7.5"
           }
         ]
       },
@@ -424,15 +419,10 @@
           "runtime": "defined"
         },
         "gaps": [
-          "Source review is on the card but not in the pilot.",
           "The prerequisite explorer is missing.",
           "Continuing-ed offerings and certificate definitions follow the continuing-ed plan."
         ],
         "gapRecords": [
-          {
-            "text": "Source review is on the card but not in the pilot.",
-            "step": "4.7.5"
-          },
           {
             "text": "The prerequisite explorer is missing.",
             "step": "4.7.7"
@@ -970,17 +960,12 @@
           "runtime": "declared"
         },
         "gaps": [
-          "Dietary accommodation review is a proposal with no studio view.",
           "Plan decisions are in the platform API, not in the pilot inbox.",
           "Balances are modeled; no card-reader or point-of-sale feed is connected.",
           "Menus carry no allergen data, so the menu cannot be filtered by an accommodation.",
           "The feedback unit is self-service with no handler that records it."
         ],
         "gapRecords": [
-          {
-            "text": "Dietary accommodation review is a proposal with no studio view.",
-            "step": "4.7.5"
-          },
           {
             "text": "Plan decisions are in the platform API, not in the pilot inbox.",
             "step": "5.2.2"
@@ -2580,8 +2565,7 @@
         },
         "gaps": [
           "Impact ignores transfer credit, waivers and students who may change major.",
-          "Only requirement additions are modeled; dropped courses and re-credited requirements are not.",
-          "Program reviews are designed on the card but not yet in the pilot."
+          "Only requirement additions are modeled; dropped courses and re-credited requirements are not."
         ],
         "gapRecords": [
           {
@@ -2591,10 +2575,6 @@
           {
             "text": "Only requirement additions are modeled; dropped courses and re-credited requirements are not.",
             "step": "4.7.7"
-          },
-          {
-            "text": "Program reviews are designed on the card but not yet in the pilot.",
-            "step": "4.7.5"
           }
         ]
       },
@@ -2761,7 +2741,6 @@
           "The metric list is fixed in code; a new metric needs a governed entry, and there is no screen to propose one.",
           "A change condition compares with the last run only, not with a named baseline or a season.",
           "Small-group hiding covers each cell alone; hiding a second cell so a total cannot be subtracted is not done.",
-          "Executives can subscribe in the platform and by intent, but the pilot has no executive screen for it.",
           "Schedules run in the stated time zone with basic daylight-saving handling; a skipped or repeated hour is not tested against a calendar."
         ],
         "gapRecords": [
@@ -2796,10 +2775,6 @@
           {
             "text": "Small-group hiding covers each cell alone; hiding a second cell so a total cannot be subtracted is not done.",
             "step": "4.7.12"
-          },
-          {
-            "text": "Executives can subscribe in the platform and by intent, but the pilot has no executive screen for it.",
-            "step": "4.7.5"
           },
           {
             "text": "Schedules run in the stated time zone with basic daylight-saving handling; a skipped or repeated hour is not tested against a calendar.",
@@ -3240,8 +3215,7 @@
         "gaps": [
           "Prerequisites are not modeled; a course-fit answer says so rather than guessing.",
           "The projection uses one flat rule (120 credits, 15 a term); majors with different loads are not modeled.",
-          "Transfer credit, waivers and a change of major are not in the projection.",
-          "Appointments and learning support are self-service on the card and have no pilot screen."
+          "Transfer credit, waivers and a change of major are not in the projection."
         ],
         "gapRecords": [
           {
@@ -3255,10 +3229,6 @@
           {
             "text": "Transfer credit, waivers and a change of major are not in the projection.",
             "step": "4.7.7"
-          },
-          {
-            "text": "Appointments and learning support are self-service on the card and have no pilot screen.",
-            "step": "4.7.5"
           }
         ]
       },
@@ -3316,7 +3286,6 @@
         "gaps": [
           "Disbursement dates are not in the data; the answer says whether an award is paid, ready, delayed or waiting, not when.",
           "Document upload and loan decisions are self-service on the card; the platform has no handler that records them.",
-          "Aid appeals are on the card but not in a pilot; pilot-aid is the applicant-stage package.",
           "Multi-year planning is not designed."
         ],
         "gapRecords": [
@@ -3327,10 +3296,6 @@
           {
             "text": "Document upload and loan decisions are self-service on the card; the platform has no handler that records them.",
             "step": "4.7.3"
-          },
-          {
-            "text": "Aid appeals are on the card but not in a pilot; pilot-aid is the applicant-stage package.",
-            "step": "4.7.5"
           },
           {
             "text": "Multi-year planning is not designed.",
@@ -3584,7 +3549,6 @@
         "gaps": [
           "Attendance has no data, so the attendance unit answers that nothing is recorded.",
           "Record requests and disclosures are self-service on the card, and the signed transcript export and its verification check are built, but the platform has no handler that records requests, holds the signing key or mounts the verification check.",
-          "Record correction is on the card but not in a pilot.",
           "Certificate records are not on the proposal state machine."
         ],
         "gapRecords": [
@@ -3598,10 +3562,6 @@
           {
             "text": "Record requests and disclosures are self-service on the card, and the signed transcript export and its verification check are built, but the platform has no handler that records requests, holds the signing key or mounts the verification check.",
             "step": "4.7.3"
-          },
-          {
-            "text": "Record correction is on the card but not in a pilot.",
-            "step": "4.7.5"
           },
           {
             "text": "Certificate records are not on the proposal state machine.",

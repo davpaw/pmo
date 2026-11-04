@@ -1312,7 +1312,10 @@
             },
             {
               "id": "4.7.5", "title": "Pilot screens for features that exist only on the cards", "summary": "Program reviews, appointments and learning support, catalog source review, record correction, aid appeals, dietary accommodation review and executive report subscriptions are designed but have no pilot screen. Closes 7 recorded module gaps.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-programs", "pilot-student", "pilot-catalog", "pilot-registrar", "pilot-aid", "pilot-executive", "root-app", "pilot-money"],
+              "status": "complete", "kind": "build", "modules": ["pilot-programs", "pilot-student", "pilot-catalog", "pilot-registrar", "pilot-aid", "pilot-executive", "root-app", "pilot-money"],
+              "completedAt": "2026-11-03",
+              "evidence": ["packages/pilot-programs/src/review-view.js", "packages/pilot-student/src/support-view.js", "packages/pilot-catalog/src/source-review-view.js", "packages/pilot-registrar/src/correction-view.js", "packages/pilot-aid/src/appeals-view.js", "packages/pilot-executive/src/subscriptions-view.js", "packages/pilot-money/src/exception-view.js", "src/dietary-accommodation-studio.js", "src/dietary-accommodation-studio.test.js", "src/campus-life-workspaces.js", "src/contracts/module-designs.js"],
+              "notes": "Assumption: every listed gap remains wanted. Added role-specific routes for program review, academic support, catalog source comparison, record correction, aid appeals, report subscriptions and aid exceptions, plus a root dining accommodation studio that exposes service needs without clinical details.",
               "scope": { "crossModuleReason": "Each screen belongs to a different pilot package; the dietary review is a studio in the root app.", "contracts": ["src/contracts/module-designs.js"] },
               "effort": { "size": "XL" },
               "risk": { "level": "low", "notes": "Screens only; they call handlers that already exist or are planned." },
