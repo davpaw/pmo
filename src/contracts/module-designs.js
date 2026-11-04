@@ -824,8 +824,6 @@ const records = freezeDeep({
   ],
   gaps: [
     outOfScope('Attendance has no data, so the attendance unit answers that nothing is recorded.', 'Step 7.2.1 explicitly excludes attendance from the beta import entities; records answers not loaded until a later scope decision.', 'Registrar'),
-    planned('4.7.5', 'Record correction is on the card but not in a pilot.'),
-    planned('4.7.3', 'Record requests and disclosures are self-service on the card, and the signed transcript export and its verification check are built, but the platform has no handler that records requests, holds the signing key or mounts the verification check.'),
     planned('4.7.9', 'Certificate records are not on the proposal state machine.'),
   ],
 })
@@ -980,8 +978,6 @@ const studentAid = freezeDeep({
   ],
   gaps: [
     planned('4.7.15', 'Disbursement dates are not in the data; the answer says whether an award is paid, ready, delayed or waiting, not when.'),
-    planned('4.7.5', 'Aid appeals are on the card but not in a pilot; pilot-aid is the applicant-stage package.'),
-    planned('4.7.3', 'Document upload and loan decisions are self-service on the card; the platform has no handler that records them.'),
     planned('4.7.15', 'Multi-year planning is not designed.'),
   ],
 })

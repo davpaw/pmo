@@ -3243,22 +3243,12 @@
         },
         "gaps": [
           "Disbursement dates are not in the data; the answer says whether an award is paid, ready, delayed or waiting, not when.",
-          "Aid appeals are on the card but not in a pilot; pilot-aid is the applicant-stage package.",
-          "Document upload and loan decisions are self-service on the card; the platform has no handler that records them.",
           "Multi-year planning is not designed."
         ],
         "gapRecords": [
           {
             "text": "Disbursement dates are not in the data; the answer says whether an award is paid, ready, delayed or waiting, not when.",
             "step": "4.7.15"
-          },
-          {
-            "text": "Aid appeals are on the card but not in a pilot; pilot-aid is the applicant-stage package.",
-            "step": "4.7.5"
-          },
-          {
-            "text": "Document upload and loan decisions are self-service on the card; the platform has no handler that records them.",
-            "step": "4.7.3"
           },
           {
             "text": "Multi-year planning is not designed.",
@@ -3501,8 +3491,6 @@
         },
         "gaps": [
           "Attendance has no data, so the attendance unit answers that nothing is recorded.",
-          "Record correction is on the card but not in a pilot.",
-          "Record requests and disclosures are self-service on the card, and the signed transcript export and its verification check are built, but the platform has no handler that records requests, holds the signing key or mounts the verification check.",
           "Certificate records are not on the proposal state machine."
         ],
         "gapRecords": [
@@ -3512,14 +3500,6 @@
               "reason": "Step 7.2.1 explicitly excludes attendance from the beta import entities; records answers not loaded until a later scope decision.",
               "owner": "Registrar"
             }
-          },
-          {
-            "text": "Record correction is on the card but not in a pilot.",
-            "step": "4.7.5"
-          },
-          {
-            "text": "Record requests and disclosures are self-service on the card, and the signed transcript export and its verification check are built, but the platform has no handler that records requests, holds the signing key or mounts the verification check.",
-            "step": "4.7.3"
           },
           {
             "text": "Certificate records are not on the proposal state machine.",

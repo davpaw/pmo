@@ -81,15 +81,30 @@ test('the launcher link and its port appear only when the PMO is open on this ma
   assert.doesNotMatch(render('#/modules'), /module launcher|5198/, 'no hostname, no link')
 })
 
+// The first open step that satisfies a rule, so these tests hold whatever the plan says about any one step.
+const firstOpen = (rule) => [...ctx.index.steps.values()].find(({ step }) => step.status !== 'complete' && rule(step))
+
 test('UI briefs retain module gaps and show effective frozen paths', () => {
-  const owned = toHtml(renderRoute({ name: 'steps', arg: '5.2.3' }, ctx, DEFAULT_UI()))
+  const pilotUi = firstOpen((step) => step.modules?.includes('pilot-ui'))
+  assert.ok(pilotUi, 'the plan has an open step that lists pilot-ui')
+  const owned = toHtml(renderRoute({ name: 'steps', arg: pilotUi.id }, ctx, DEFAULT_UI()))
   const brief = owned.split('id="brief-text"')[1]
   assert.ok(brief)
   const forbidden = brief.split('You may not change:')[1]?.split('## Tasks')[0] ?? ''
   assert.ok(!forbidden.includes('packages/pilot-ui/**'))
-  assert.match(render('#/steps/3.4.1'), /Reason:/)
-  assert.ok(!render('#/steps/3.4.1').includes('Not in this step&#39;s modules'))
-  assert.match(render('#/steps/4.7.3'), /Open gaps in these modules/i)
+  const accepted = firstOpen((step) => step.scope?.onboardingReason)
+  assert.ok(accepted, 'the plan has an open step with an accepted onboarding reason')
+  assert.match(render(`#/steps/${accepted.id}`), /Reason:/)
+  assert.ok(!render(`#/steps/${accepted.id}`).includes('Not in this step&#39;s modules'))
+  // The gap case is built from a copy of the catalog, so it does not depend on which gaps the real modules still carry.
+  const withGaps = firstOpen((step) => step.modules?.some((id) => ctx.catalog.modules.some((m) => m.id === id && m.gateway)))
+  assert.ok(withGaps, 'the plan has an open step on a module with a gateway')
+  const catalog = structuredClone(ctx.catalog)
+  const touched = catalog.modules.find((m) => withGaps.step.modules.includes(m.id) && m.gateway)
+  touched.design = { ...touched.design, gapRecords: [{ text: 'Fixture gap for the brief.', step: '9.9.9' }] }
+  const gapOut = render(`#/steps/${withGaps.id}`, { ...ctx, catalog })
+  assert.match(gapOut, /Open gaps in these modules/i)
+  assert.match(gapOut, /Fixture gap for the brief/)
   assert.match(render('#/steps/%ZZ'), /invalid URL encoding/)
 })
 
@@ -108,9 +123,10 @@ test('beta filters show only the selected scope and the readiness page keeps the
 })
 
 test('pending plan PR decisions, implementation delivery and proposed steps are visible without applying proposed scope', () => {
+  const openId = firstOpen(() => true).id
   const state = { schemaVersion: 1, repository: 'owner/repo', ok: true, checkedAt: new Date().toISOString(), pullRequests: [
-    { number: 161, kind: 'plan', title: '<Scope decision>', state: 'OPEN', blocks: [{ id: '4.7.11', title: 'Report scope', reason: 'Awaiting scope merge' }, { id: '99.1.1', title: 'Follow-up', proposed: true, followUps: ['4.7.11'] }] },
-    { number: 200, kind: 'delivery', title: 'Implementation', state: 'OPEN', stepId: '4.7.11', blocks: [] },
+    { number: 161, kind: 'plan', title: '<Scope decision>', state: 'OPEN', blocks: [{ id: openId, title: 'Report scope', reason: 'Awaiting scope merge' }, { id: '99.1.1', title: 'Follow-up', proposed: true, followUps: [openId] }] },
+    { number: 200, kind: 'delivery', title: 'Implementation', state: 'OPEN', stepId: openId, blocks: [] },
   ] }
   const context = { ...ctx, index: indexPlan(plan, { pullRequests: state }) }
   const decisions = render('#/decisions', context)
@@ -119,7 +135,7 @@ test('pending plan PR decisions, implementation delivery and proposed steps are 
   assert.match(decisions, /&lt;Scope decision&gt;/)
   assert.match(decisions, /#200/)
   assert.equal((decisions.match(/#200:/g) || []).length, 1, 'delivery appears once in the queue')
-  const step = render('#/steps/4.7.11', context)
+  const step = render(`#/steps/${openId}`, context)
   assert.match(step, /Implementation delivery/)
   assert.match(step, /blocked/)
   assert.match(step, /PR #161/)
