@@ -21,3 +21,4 @@ export const studentRecordsModule = {
 }
 
 export default studentRecordsModule
+export * from './actions.js'

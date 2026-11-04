@@ -11,6 +11,8 @@
 //   PLATFORM_ALLOW_STATE_DELETE  true lets a person delete their own hand-off records, so a demo reset sticks (default off)
 //   PLATFORM_AUDIT_HMAC_KEY      at least 32 characters; signs every audit entry so a rewritten ledger fails verification.
 //                                Keep it outside the data directory (a secret store). Without it the ledger is hash-chained only.
+//   HIGHERED_CERTIFICATE_SIGNING_KEY  at least 32 characters; the Records credential used for signed legal documents,
+//                                     including official transcripts. Keep it in the configured secret store.
 //
 // Sign-in with the college's identity provider (OpenID Connect). Set all of these to turn it on:
 //   PLATFORM_OIDC_ISSUER         the provider's issuer address (https)
@@ -39,10 +41,11 @@
 // credentials for demo actors, not a substitute for the institution's identity provider.
 import fs from 'node:fs'
 import path from 'node:path'
+import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { createModelGateway, resolveModelConfig, describeModelConfig } from '../packages/model-gateway/src/index.js'
 import {
-  combineAuthenticators, createAuditSigner, createPlatformApi, createPlatformServer, openPlatformStorage, watchStorage,
+  combineAuthenticators, createAuditSigner, createDocumentSigner, createPlatformApi, createPlatformServer, openPlatformStorage, watchStorage,
   createThresholdFactsProvider, devTokenAuthenticator, devTokenPolicy, GOOGLE_SEED_RECORDS,
   issueToken, liveReadHandlers, signInFromEnvironment, demonstrationMode, notLoadedHandlers,
 } from '../packages/platform-server/src/index.js'
@@ -54,26 +57,26 @@ import { SERVICES_POLICIES } from '../src/contracts/services-policies.js'
 import { CAMPUS_POLICIES } from '../src/contracts/campus-policies.js'
 import { REPORTS_POLICIES } from '../src/contracts/reports-policies.js'
 import { REPORTS_PUBLISHED_ENTITIES, createReportsReadHandlersFromPublished } from '../packages/reports/src/index.js'
-import { createHousingReadHandlers, createHousingService } from '../packages/dorms/src/index.js'
-import { createDiningReadHandlers, createDiningService } from '../packages/food-plans/src/index.js'
+import { createHousingActionHandlers, createHousingReadHandlers, createHousingService } from '../packages/dorms/src/index.js'
+import { createDiningActionHandlers, createDiningReadHandlers, createDiningService } from '../packages/food-plans/src/index.js'
 import { createParkingReadHandlers } from '../packages/parking/src/index.js'
 import { createSafetyReadHandlers, createSafetyService } from '../packages/safety/src/index.js'
-import { createCampusLifeReadHandlers } from '../packages/campus-life/src/index.js'
+import { createCampusLifeActionHandlers, createCampusLifeReadHandlers } from '../packages/campus-life/src/index.js'
 import { createAdmissionsReadHandlers } from '../packages/admissions/src/index.js'
 import { createRecruitingReadHandlers } from '../packages/recruiting/src/index.js'
 import { createEnrollmentReadHandlers } from '../packages/enrollment/src/index.js'
 import { createProgramsReadHandlers } from '../packages/programs/src/index.js'
-import { REGISTRATION_PUBLISHED_ENTITIES, createRegistrationReadHandlersFromPublished, registrationTablesFromPublished } from '../packages/student-registration/src/index.js'
+import { REGISTRATION_PUBLISHED_ENTITIES, createRegistrationActionHandlers, createRegistrationReadHandlersFromPublished, registrationTablesFromPublished } from '../packages/student-registration/src/index.js'
 import { ACADEMICS_PUBLISHED_ENTITIES, createAcademicsReadHandlersFromPublished } from '../packages/student-academics/src/index.js'
 import { CATALOG_PUBLISHED_ENTITIES, createCatalogReadHandlersFromPublished, createCatalogService } from '../packages/catalog/src/index.js'
 import { createScheduleReadHandlers } from '../packages/schedule-optimizer/src/index.js'
-import { RECORDS_PUBLISHED_ENTITIES, createRecordsReadHandlersFromPublished } from '../packages/student-records/src/index.js'
-import { FINANCE_PUBLISHED_ENTITIES, createFinanceReadHandlersFromPublished, financeTablesFromPublished } from '../packages/finance-operations/src/index.js'
-import { AID_PUBLISHED_ENTITIES, createStudentAidReadHandlersFromPublished } from '../packages/student-aid/src/index.js'
+import { RECORDS_PUBLISHED_ENTITIES, createRecordsActionHandlers, createRecordsReadHandlersFromPublished, createRecordsService, createTranscriptExporter, createTranscriptVerificationHandler, recordsTablesFromPublished } from '../packages/student-records/src/index.js'
+import { FINANCE_PUBLISHED_ENTITIES, createFinanceActionHandlers, createFinanceReadHandlersFromPublished, financeTablesFromPublished } from '../packages/finance-operations/src/index.js'
+import { AID_PUBLISHED_ENTITIES, createStudentAidActionHandlers, createStudentAidReadHandlersFromPublished } from '../packages/student-aid/src/index.js'
 import { ELIGIBILITY_PUBLISHED_ENTITIES, createEligibilityReadHandlersFromPublished, sapReviewsFromPublished, eligibilityTablesFromPublished, createEligibilityService } from '../packages/aid-eligibility/src/index.js'
-import { createSupportReadHandlers } from '../packages/student-support/src/index.js'
-import { createStudentHealthReadHandlers, createStudentHealthService, createHealthPilotDataset } from '../packages/student-health/src/index.js'
-import { ID_PUBLISHED_ENTITIES, createIdReadHandlersFromPublished } from '../packages/student-id/src/index.js'
+import { createSupportActionHandlers, createSupportReadHandlers } from '../packages/student-support/src/index.js'
+import { createHealthActionHandlers, createStudentHealthReadHandlers, createStudentHealthService, createHealthPilotDataset } from '../packages/student-health/src/index.js'
+import { ID_PUBLISHED_ENTITIES, createStudentIdActionHandlers, createIdReadHandlersFromPublished } from '../packages/student-id/src/index.js'
 import { PEOPLE_PUBLISHED_ENTITIES, createPeopleReadHandlersFromPublished } from '../packages/people/src/index.js'
 import { createOperationsReadHandlers, createOperationsService } from '../packages/business-operations/src/index.js'
 import { defaultDataset } from '../packages/synthetic-data/src/index.js'
@@ -211,6 +214,29 @@ if (auditKey) {
   console.warn('PLATFORM_AUDIT_HMAC_KEY is not set: the audit ledger is hash-chained but not signed, so a rewrite of the data directory would not be detected.')
 }
 
+// Records document signing uses the existing Records credential configured by setup-orchestrator. It is deliberately
+// separate from the audit key; without it the server can verify nothing and cannot issue an unsigned official record.
+let transcriptSigner = null
+if (process.env.HIGHERED_CERTIFICATE_SIGNING_KEY) {
+  try { transcriptSigner = createDocumentSigner(process.env.HIGHERED_CERTIFICATE_SIGNING_KEY) } catch (error) { console.error(error.message); process.exit(1) }
+} else {
+  console.warn('HIGHERED_CERTIFICATE_SIGNING_KEY is not set: official transcript export and verification are unavailable.')
+}
+const currentRecordsService = () => {
+  const tables = api ? recordsTablesFromPublished(api.imports) : null
+  const base = defaultDataset()
+  return createRecordsService(tables ? { ...base, meta: { ...base.meta, asOf: new Date().toISOString() }, tables: { ...base.tables, ...tables } } : base)
+}
+const transcriptExporter = createTranscriptExporter({
+  service: {
+    transcript: (studentId) => currentRecordsService().transcript(studentId),
+    requestRecord: (requestId) => currentRecordsService().requestRecord(requestId),
+  },
+  sign: transcriptSigner?.sign,
+  verify: transcriptSigner?.verify,
+  newId: (prefix) => `${prefix}-${randomUUID()}`,
+})
+
 const readHandlers = {
   ...demonstrationOnly(createAdmissionsReadHandlers(createAdmissionsService(defaultDataset(), { criteria: institutionPolicyData.admissions }))),
   ...demonstrationOnly(createRecruitingReadHandlers()),
@@ -238,6 +264,18 @@ const readHandlers = {
   ...demonstrationOnly(createOperationsReadHandlers(createOperationsService(defaultDataset()))),
   ...liveCompliance,
 }
+const actionHandlers = {
+  ...createRegistrationActionHandlers(),
+  ...createRecordsActionHandlers(),
+  ...createFinanceActionHandlers(),
+  ...createStudentAidActionHandlers(),
+  ...createSupportActionHandlers(),
+  ...createHealthActionHandlers(),
+  ...createStudentIdActionHandlers(),
+  ...createHousingActionHandlers(),
+  ...createDiningActionHandlers(),
+  ...createCampusLifeActionHandlers(),
+}
 api = createPlatformApi({
   storage,
   authenticator: combineAuthenticators(...[oidc, signIn, devAuthenticator].filter(Boolean)),
@@ -254,6 +292,8 @@ api = createPlatformApi({
   allowHandoffDelete: process.env.PLATFORM_ALLOW_STATE_DELETE === 'true',
   auditSigner,
   readHandlers,
+  actionHandlers,
+  transcriptVerificationHandler: createTranscriptVerificationHandler(transcriptExporter),
   // Policy checks read their figures from the same handlers as the read paths, never from the request.
   factsProvider: createThresholdFactsProvider({
     readHandlers,

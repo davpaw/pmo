@@ -312,8 +312,7 @@
           "Moderation is in the inbox only for announcements; reported messages and events have no review path.",
           "Club and message decisions are in the platform API, not in the pilot inbox.",
           "Approval records the decision; nothing is actually sent to a channel, because outbound delivery goes through the GW MCP and no channel is connected.",
-          "Events and clubs are modeled; no calendar or student-organization system is connected.",
-          "RSVPs are self-service with no handler that records them."
+          "Events and clubs are modeled; no calendar or student-organization system is connected."
         ],
         "gapRecords": [
           {
@@ -331,10 +330,6 @@
           {
             "text": "Events and clubs are modeled; no calendar or student-organization system is connected.",
             "step": "4.7.6"
-          },
-          {
-            "text": "RSVPs are self-service with no handler that records them.",
-            "step": "4.7.3"
           }
         ]
       },
@@ -624,7 +619,6 @@
           "Roommate matching is not designed; the match studio shows what exists, not a rule.",
           "Service and visitor decisions are in the platform API, not in the pilot inbox.",
           "Maintenance has no crew, no schedule and no status after the decision.",
-          "The RA message and the laundry reservation are self-service with no handler that records them.",
           "Package status has no data, so highered.housing.package-status answers that nothing is recorded."
         ],
         "gapRecords": [
@@ -639,10 +633,6 @@
           {
             "text": "Maintenance has no crew, no schedule and no status after the decision.",
             "step": "4.7.17"
-          },
-          {
-            "text": "The RA message and the laundry reservation are self-service with no handler that records them.",
-            "step": "4.7.3"
           },
           {
             "text": "Package status has no data, so highered.housing.package-status answers that nothing is recorded.",
@@ -840,7 +830,6 @@
         },
         "gaps": [
           "The 1098-T has no data, so the tax-document unit answers that nothing is recorded.",
-          "Payments are self-service on the card; the platform has no handler that moves money or records a payment.",
           "Plans requested by students are decided through the platform; the pilot holds the terms, not the decision.",
           "No reconciliation view.",
           "The finance projection for the twin is open."
@@ -852,10 +841,6 @@
               "reason": "Step 7.2.1 explicitly excludes tax documents from the beta import entities. Refunds were loaded by step 7.2.2 and are no longer part of this gap.",
               "owner": "Student accounts"
             }
-          },
-          {
-            "text": "Payments are self-service on the card; the platform has no handler that moves money or records a payment.",
-            "step": "4.7.3"
           },
           {
             "text": "Plans requested by students are decided through the platform; the pilot holds the terms, not the decision.",
@@ -962,8 +947,7 @@
         "gaps": [
           "Plan decisions are in the platform API, not in the pilot inbox.",
           "Balances are modeled; no card-reader or point-of-sale feed is connected.",
-          "Menus carry no allergen data, so the menu cannot be filtered by an accommodation.",
-          "The feedback unit is self-service with no handler that records it."
+          "Menus carry no allergen data, so the menu cannot be filtered by an accommodation."
         ],
         "gapRecords": [
           {
@@ -977,10 +961,6 @@
           {
             "text": "Menus carry no allergen data, so the menu cannot be filtered by an accommodation.",
             "step": "4.7.17"
-          },
-          {
-            "text": "The feedback unit is self-service with no handler that records it.",
-            "step": "4.7.3"
           }
         ]
       },
@@ -3285,6 +3265,7 @@
         },
         "gaps": [
           "Disbursement dates are not in the data; the answer says whether an award is paid, ready, delayed or waiting, not when.",
+          "Aid appeals are on the card but not in a pilot; pilot-aid is the applicant-stage package.",
           "Document upload and loan decisions are self-service on the card; the platform has no handler that records them.",
           "Multi-year planning is not designed."
         ],
@@ -3294,6 +3275,8 @@
             "step": "4.7.15"
           },
           {
+            "text": "Aid appeals are on the card but not in a pilot; pilot-aid is the applicant-stage package.",
+            "step": "4.7.5"
             "text": "Document upload and loan decisions are self-service on the card; the platform has no handler that records them.",
             "step": "4.7.3"
           },
@@ -3358,14 +3341,9 @@
           "runtime": "declared"
         },
         "gaps": [
-          "Appointment requests and secure messages are self-service with no handler that records them.",
           "Only immunization status is shown; no clinical record is, by design."
         ],
         "gapRecords": [
-          {
-            "text": "Appointment requests and secure messages are self-service with no handler that records them.",
-            "step": "4.7.3"
-          },
           {
             "text": "Only immunization status is shown; no clinical record is, by design.",
             "outOfScope": {
@@ -3431,8 +3409,7 @@
         "gaps": [
           "Card production (printing, pickup, activation) is not designed.",
           "Credentials carry no timestamps, so photo and sync wait times cannot be measured.",
-          "Replacement and access-fix decisions are in the platform API, not in the pilot inbox.",
-          "Lost-card suspension is self-service with no handler that records it."
+          "Replacement and access-fix decisions are in the platform API, not in the pilot inbox."
         ],
         "gapRecords": [
           {
@@ -3446,10 +3423,6 @@
           {
             "text": "Replacement and access-fix decisions are in the platform API, not in the pilot inbox.",
             "step": "5.2.2"
-          },
-          {
-            "text": "Lost-card suspension is self-service with no handler that records it.",
-            "step": "4.7.3"
           }
         ]
       },
@@ -3548,6 +3521,7 @@
         },
         "gaps": [
           "Attendance has no data, so the attendance unit answers that nothing is recorded.",
+          "Record correction is on the card but not in a pilot.",
           "Record requests and disclosures are self-service on the card, and the signed transcript export and its verification check are built, but the platform has no handler that records requests, holds the signing key or mounts the verification check.",
           "Certificate records are not on the proposal state machine."
         ],
@@ -3560,6 +3534,8 @@
             }
           },
           {
+            "text": "Record correction is on the card but not in a pilot.",
+            "step": "4.7.5"
             "text": "Record requests and disclosures are self-service on the card, and the signed transcript export and its verification check are built, but the platform has no handler that records requests, holds the signing key or mounts the verification check.",
             "step": "4.7.3"
           },
@@ -3627,8 +3603,7 @@
         "gaps": [
           "The constraint solver is not wired to the schedule-optimizer contract.",
           "Prerequisites are not modeled in the data, so an override is judged on the reason given.",
-          "Atomic seat hold and waitlist for continuing-ed offerings follow the continuing-ed plan and are not built.",
-          "Add, drop and waitlist are read-only handlers and self-service on the card; the platform has no handler that changes a schedule."
+          "Atomic seat hold and waitlist for continuing-ed offerings follow the continuing-ed plan and are not built."
         ],
         "gapRecords": [
           {
@@ -3642,10 +3617,6 @@
           {
             "text": "Atomic seat hold and waitlist for continuing-ed offerings follow the continuing-ed plan and are not built.",
             "step": "4.2.3"
-          },
-          {
-            "text": "Add, drop and waitlist are read-only handlers and self-service on the card; the platform has no handler that changes a schedule.",
-            "step": "4.7.3"
           }
         ]
       },
@@ -3739,8 +3710,7 @@
         "gaps": [
           "Routing a request to the module that owns it is not designed; the service lists cases but does not hand them on.",
           "The platform holds a support-referral consent scope but no per-case consent record; the caseload counts cases that need a consent check.",
-          "Referral decisions are in the platform API, not in the pilot inbox.",
-          "Service requests, appointments and case messages are self-service with no handler that records them."
+          "Referral decisions are in the platform API, not in the pilot inbox."
         ],
         "gapRecords": [
           {
@@ -3754,10 +3724,6 @@
           {
             "text": "Referral decisions are in the platform API, not in the pilot inbox.",
             "step": "5.2.2"
-          },
-          {
-            "text": "Service requests, appointments and case messages are self-service with no handler that records them.",
-            "step": "4.7.3"
           }
         ]
       },

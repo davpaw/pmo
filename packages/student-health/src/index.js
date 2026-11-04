@@ -72,3 +72,4 @@ export const studentHealthPackage = Object.freeze({
 })
 
 export default studentHealthPackage
+export * from './actions.js'
