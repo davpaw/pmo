@@ -1347,7 +1347,10 @@
             },
             {
               "id": "4.7.7", "title": "Prerequisites, transfer credit and degree-load rules in the data", "summary": "Prerequisites, transfer credit, waivers, a change of major, differing credit loads and dropped or re-credited requirements are not modeled, so overrides and projections lean on stated reasons and one flat rule. Closes 7 recorded module gaps.",
-              "status": "roadmap", "kind": "build", "modules": ["catalog", "student-academics", "student-registration", "programs", "platform-server"],
+              "status": "complete", "kind": "build", "modules": ["catalog", "student-academics", "student-registration", "programs", "platform-server"],
+              "completedAt": "2026-11-03",
+              "evidence": ["packages/catalog/src/academic-rules.js", "packages/catalog/src/academic-rules.test.js", "packages/catalog/src/service.js", "packages/student-registration/src/service.js", "packages/student-registration/src/service.test.js", "packages/student-academics/src/service.js", "packages/student-academics/src/service.test.js", "packages/programs/src/index.js", "packages/programs/src/programs.test.js", "packages/programs/src/review.js", "packages/platform-server/src/academic.test.js", "src/contracts/module-designs.js"],
+              "notes": "Assumption: every listed gap remains wanted. Catalog owns explainable prerequisite and program-load rules; registration evaluates authoritative completion, transfer-equivalent and waiver evidence; academics projects transfer, waivers and major changes; programs reports add, drop and re-credit impact without exposing student identities.",
               "scope": { "crossModuleReason": "The rules live in the catalog and are read by registration, academics and programs; platform-server owns the API compatibility test that exercises the changed academic course-fit response.", "contracts": ["src/contracts/module-designs.js"] },
               "effort": { "size": "XL" },
               "risk": { "level": "medium", "notes": "Degree progress feeds advising and aid; a wrong rule misstates a student's progress." },

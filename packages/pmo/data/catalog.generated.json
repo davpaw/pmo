@@ -404,14 +404,9 @@
           "runtime": "defined"
         },
         "gaps": [
-          "The prerequisite explorer is missing.",
           "Continuing-ed offerings and certificate definitions follow the continuing-ed plan."
         ],
         "gapRecords": [
-          {
-            "text": "The prerequisite explorer is missing.",
-            "step": "4.7.7"
-          },
           {
             "text": "Continuing-ed offerings and certificate definitions follow the continuing-ed plan.",
             "step": "4.2.3"
@@ -2523,20 +2518,8 @@
           "id": "advising-agent",
           "runtime": "defined"
         },
-        "gaps": [
-          "Impact ignores transfer credit, waivers and students who may change major.",
-          "Only requirement additions are modeled; dropped courses and re-credited requirements are not."
-        ],
-        "gapRecords": [
-          {
-            "text": "Impact ignores transfer credit, waivers and students who may change major.",
-            "step": "4.7.7"
-          },
-          {
-            "text": "Only requirement additions are modeled; dropped courses and re-credited requirements are not.",
-            "step": "4.7.7"
-          }
-        ]
+        "gaps": [],
+        "gapRecords": []
       },
       "pilot": {
         "package": "pilot-programs",
@@ -3160,25 +3143,8 @@
           "id": "advising-agent",
           "runtime": "defined"
         },
-        "gaps": [
-          "Prerequisites are not modeled; a course-fit answer says so rather than guessing.",
-          "The projection uses one flat rule (120 credits, 15 a term); majors with different loads are not modeled.",
-          "Transfer credit, waivers and a change of major are not in the projection."
-        ],
-        "gapRecords": [
-          {
-            "text": "Prerequisites are not modeled; a course-fit answer says so rather than guessing.",
-            "step": "4.7.7"
-          },
-          {
-            "text": "The projection uses one flat rule (120 credits, 15 a term); majors with different loads are not modeled.",
-            "step": "4.7.7"
-          },
-          {
-            "text": "Transfer credit, waivers and a change of major are not in the projection.",
-            "step": "4.7.7"
-          }
-        ]
+        "gaps": [],
+        "gapRecords": []
       },
       "pilot": {
         "package": "pilot-advisor",
@@ -3554,17 +3520,12 @@
         },
         "gaps": [
           "The constraint solver is not wired to the schedule-optimizer contract.",
-          "Prerequisites are not modeled in the data, so an override is judged on the reason given.",
           "Atomic seat hold and waitlist for continuing-ed offerings follow the continuing-ed plan and are not built."
         ],
         "gapRecords": [
           {
             "text": "The constraint solver is not wired to the schedule-optimizer contract.",
             "step": "4.4.7"
-          },
-          {
-            "text": "Prerequisites are not modeled in the data, so an override is judged on the reason given.",
-            "step": "4.7.7"
           },
           {
             "text": "Atomic seat hold and waitlist for continuing-ed offerings follow the continuing-ed plan and are not built.",

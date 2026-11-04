@@ -62,11 +62,12 @@ export const impactReport = ({ revision, impact, release, rules = DEFAULT_REVIEW
   catalogReleaseId: release?.id ?? null,
   basis: 'modeled',
   assumptions: [
-    'Students keep their current major.',
-    'A student who already passed the course is not asked to take it again.',
-    'Transfer credit and waivers are not modeled.',
+    'Current majors and recorded requested or approved major changes are included.',
+    'A completed course, accepted transfer equivalent or approved waiver satisfies the requirement.',
+    'Dropped and re-credited requirements use the revision operation recorded in the catalog.',
   ],
-  counts: { students: impact.students, alreadyCompleted: impact.alreadyCompleted, newlyRequired: impact.newlyRequired },
-  shown: { students: shownCount(impact.students), alreadyCompleted: shownCount(impact.alreadyCompleted), newlyRequired: shownCount(impact.newlyRequired) },
+  operation: impact.operation,
+  counts: { students: impact.students, alreadyCompleted: impact.alreadyCompleted, newlyRequired: impact.newlyRequired, transferOrWaiver: impact.transferOrWaiver, changingMajor: impact.changingMajor, requirementsDropped: impact.requirementsDropped, requirementsRecredited: impact.requirementsRecredited },
+  shown: { students: shownCount(impact.students), alreadyCompleted: shownCount(impact.alreadyCompleted), newlyRequired: shownCount(impact.newlyRequired), transferOrWaiver: shownCount(impact.transferOrWaiver), changingMajor: shownCount(impact.changingMajor), requirementsDropped: shownCount(impact.requirementsDropped), requirementsRecredited: shownCount(impact.requirementsRecredited) },
   approval: approvalForRevision(rules, impact.newlyRequired),
 })

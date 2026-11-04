@@ -378,8 +378,6 @@ const programs = Object.freeze({
     { persona: 'student', task: 'Ask what a major requires and in what order', via: 'intent' },
   ]),
   gaps: Object.freeze([
-    planned('4.7.7', 'Impact ignores transfer credit, waivers and students who may change major.'),
-    planned('4.7.7', 'Only requirement additions are modeled; dropped courses and re-credited requirements are not.'),
   ]),
 })
 
@@ -485,7 +483,6 @@ const registration = freezeDeep({
   ],
   gaps: [
     planned('4.4.7', 'The constraint solver is not wired to the schedule-optimizer contract.'),
-    planned('4.7.7', 'Prerequisites are not modeled in the data, so an override is judged on the reason given.'),
     planned('4.2.3', 'Atomic seat hold and waitlist for continuing-ed offerings follow the continuing-ed plan and are not built.'),
   ],
 })
@@ -567,9 +564,6 @@ const academics = freezeDeep({
     { persona: 'advisor', task: 'See which students on the caseload are off track', via: 'studio' },
   ],
   gaps: [
-    planned('4.7.7', 'Prerequisites are not modeled; a course-fit answer says so rather than guessing.'),
-    planned('4.7.7', 'The projection uses one flat rule (120 credits, 15 a term); majors with different loads are not modeled.'),
-    planned('4.7.7', 'Transfer credit, waivers and a change of major are not in the projection.'),
   ],
 })
 
@@ -643,7 +637,6 @@ const catalog = freezeDeep({
     { persona: 'registrar', task: 'Publish a release with its conflicts and the gate in front of them', via: 'inbox' },
   ],
   gaps: [
-    planned('4.7.7', 'The prerequisite explorer is missing.'),
     planned('4.2.3', 'Continuing-ed offerings and certificate definitions follow the continuing-ed plan.'),
   ],
 })

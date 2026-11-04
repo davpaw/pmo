@@ -1,4 +1,4 @@
-import { createServiceFacade, defaultDataset, planFor } from '@highered/synthetic-data'
+import { createServiceFacade, defaultDataset, planFor, PITT_CATALOG, schoolOfSubject } from '@highered/synthetic-data'
 
 export const WORKSPACE_ID = 'academics'
 
@@ -16,6 +16,13 @@ export const DEFAULT_PROGRESS_RULES = Object.freeze({
   asOfYear: 2026,
 })
 
+export const programProgressRules = (major) => {
+  const program = PITT_CATALOG.major(major)
+  const school = program ? schoolOfSubject(program.homeSubject) : ''
+  const intensive = school === 'School of Nursing' || school === 'Swanson School of Engineering'
+  return { ...DEFAULT_PROGRESS_RULES, creditsToGraduate: intensive ? 128 : 120, creditsPerTerm: intensive ? 16 : 15, source: 'published-program-rule' }
+}
+
 const ceilDiv = (a, b) => Math.ceil(a / b)
 
 /**
@@ -25,7 +32,9 @@ const ceilDiv = (a, b) => Math.ceil(a / b)
  */
 export const demonstrationRequirements = (major) => planFor(major)
 
-export const createAcademicsService = (dataset = defaultDataset(), rules = DEFAULT_PROGRESS_RULES, { requirementsFor = demonstrationRequirements } = {}) => {
+export const createAcademicsService = (dataset = defaultDataset(), rules = null, {
+  requirementsFor = demonstrationRequirements, transferCredits = [], waivers = [], programRulesFor = programProgressRules,
+} = {}) => {
   const base = createServiceFacade(WORKSPACE_ID, dataset)
   const { students, transcripts, advisorRelationships, staff } = base.tables
   const student = (id) => students.find((item) => item.id === id) || null
@@ -36,21 +45,28 @@ export const createAcademicsService = (dataset = defaultDataset(), rules = DEFAU
     return plan ? { core: plan.core, electives: plan.electives } : null
   }
 
-  const progressOf = (studentId) => {
+  const progressOf = (studentId, targetMajor = null) => {
     const item = student(studentId)
     if (!item) return null
+    const major = targetMajor || item.major
+    const effectiveRules = { ...programRulesFor(major), ...(rules || {}) }
     const done = passed(studentId)
-    const doneIds = new Set(done.map((row) => row.courseId))
-    const plan = requirements(item.major)
-    const earned = done.reduce((total, row) => total + row.credits, 0)
-    const creditsLeft = Math.max(0, rules.creditsToGraduate - earned)
-    const termsNeeded = ceilDiv(creditsLeft, rules.creditsPerTerm)
+    const transfers = transferCredits.filter((row) => row.studentId === studentId && row.status !== 'rejected')
+    const waived = waivers.filter((row) => row.studentId === studentId && row.status === 'approved')
+    const doneIds = new Set([...done.map((row) => row.courseId), ...transfers.map((row) => row.equivalentCourseId || row.courseId), ...waived.map((row) => row.courseId)])
+    const plan = requirements(major)
+    const credits = new Map(done.map((row) => [row.courseId, Number(row.credits) || 0]))
+    for (const row of transfers) if (!credits.has(row.equivalentCourseId || row.courseId)) credits.set(row.equivalentCourseId || row.courseId, Number(row.credits) || 0)
+    const earned = [...credits.values()].reduce((total, value) => total + value, 0)
+    const creditsLeft = Math.max(0, effectiveRules.creditsToGraduate - earned)
+    const termsNeeded = ceilDiv(creditsLeft, effectiveRules.creditsPerTerm)
     // Without a known start year nothing is said about being on time: unknown is not the same as late.
     const known = Number.isFinite(item.cohortYear)
-    const termsAvailable = known ? Math.max(0, (item.cohortYear + rules.yearsToDegree - rules.asOfYear) * rules.termsPerYear) : null
+    const termsAvailable = known ? Math.max(0, (item.cohortYear + effectiveRules.yearsToDegree - effectiveRules.asOfYear) * effectiveRules.termsPerYear) : null
     return {
-      studentId, major: item.major, cohortYear: known ? item.cohortYear : null,
-      creditsEarned: earned, creditsToGraduate: rules.creditsToGraduate, creditsLeft,
+      studentId, major, currentMajor: item.major, cohortYear: known ? item.cohortYear : null,
+      creditsEarned: earned, transferCreditsApplied: transfers.reduce((total, row) => total + (Number(row.credits) || 0), 0), waiversApplied: waived.length,
+      creditsToGraduate: effectiveRules.creditsToGraduate, creditsLeft,
       ...(plan
         ? {
           coreRequired: plan.core.length, coreDone: plan.core.filter((course) => doneIds.has(course.id)).length,
@@ -58,13 +74,13 @@ export const createAcademicsService = (dataset = defaultDataset(), rules = DEFAU
           electiveOptions: plan.electives.length,
         }
         : { coreRequired: null, coreDone: null, coreRemaining: null, electiveOptions: null, requirements: 'not loaded' }),
-      projection: { basis: 'modeled', termsNeeded, termsAvailable, onTrack: known ? termsNeeded <= termsAvailable : null, assumes: `${rules.creditsPerTerm} credits a term, ${rules.creditsToGraduate} to graduate` },
+      projection: { basis: 'modeled', termsNeeded, termsAvailable, onTrack: known ? termsNeeded <= termsAvailable : null, assumes: `${effectiveRules.creditsPerTerm} credits a term, ${effectiveRules.creditsToGraduate} to graduate`, ruleSource: effectiveRules.source || 'office-rule' },
     }
   }
 
   return Object.freeze({
     ...base,
-    rules: { ...rules },
+    rules: { ...(rules || DEFAULT_PROGRESS_RULES) },
     student: (id) => { const item = student(id); return item ? { id: item.id, major: item.major, school: item.school, cohortYear: item.cohortYear } : null },
     advisor: (studentId) => {
       const item = student(studentId)
@@ -75,6 +91,12 @@ export const createAcademicsService = (dataset = defaultDataset(), rules = DEFAU
     },
     /** Core courses done and left, credits earned, and a modeled graduation projection. */
     degreeProgress: (studentId) => progressOf(studentId),
+    majorChangeProjection: (studentId, targetMajor) => {
+      const current = progressOf(studentId)
+      const proposed = progressOf(studentId, targetMajor)
+      if (!current || !proposed || !requirements(targetMajor)) return null
+      return { studentId, from: current.major, to: targetMajor, current, proposed, additionalTerms: proposed.projection.termsNeeded - current.projection.termsNeeded }
+    },
     /** Whether a course counts toward the student's major, and whether it is already passed. */
     courseFit: (studentId, courseId) => {
       const item = student(studentId)
@@ -82,6 +104,10 @@ export const createAcademicsService = (dataset = defaultDataset(), rules = DEFAU
       const plan = requirements(item.major)
       const inCore = plan?.core.find((course) => course.id === courseId)
       const inElectives = plan?.electives.find((course) => course.id === courseId)
+      const requiredId = PITT_CATALOG.prerequisiteOf(courseId)
+      const transfers = transferCredits.filter((row) => row.studentId === studentId && row.status !== 'rejected').map((row) => row.equivalentCourseId || row.courseId)
+      const waived = waivers.filter((row) => row.studentId === studentId && row.status === 'approved').map((row) => row.courseId)
+      const completed = new Set([...passed(studentId).map((row) => row.courseId), ...transfers, ...waived])
       return {
         studentId, courseId, major: item.major,
         // With no requirements loaded the answer is unknown, not "no".
@@ -89,7 +115,7 @@ export const createAcademicsService = (dataset = defaultDataset(), rules = DEFAU
         as: inCore ? 'core' : inElectives ? 'elective' : null,
         ...(plan ? {} : { requirements: 'not loaded' }),
         alreadyPassed: passed(studentId).some((row) => row.courseId === courseId),
-        prerequisites: 'not modeled',
+        prerequisites: requiredId ? { met: completed.has(requiredId), required: [{ courseId: requiredId, met: completed.has(requiredId) }], source: 'derived-catalog-rule' } : { met: true, required: [], source: 'derived-catalog-rule' },
       }
     },
     /** Active students whose modeled projection cannot finish in time: a count, never a list. */

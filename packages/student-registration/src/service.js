@@ -1,4 +1,5 @@
 import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
+import { evaluatePrerequisites } from '@highered/catalog'
 
 export const WORKSPACE_ID = 'registration'
 
@@ -26,9 +27,9 @@ const publicSection = (section) => ({
 const overlaps = (a, b) => a.meeting.days.some((day) => b.meeting.days.includes(day))
   && a.meeting.start < b.meeting.end && b.meeting.start < a.meeting.end
 
-export const createRegistrationService = (dataset = defaultDataset()) => {
+export const createRegistrationService = (dataset = defaultDataset(), { transferCredits = [], waivers = [] } = {}) => {
   const base = createServiceFacade(WORKSPACE_ID, dataset)
-  const { sections, enrollments, seatRequests, holds } = base.tables
+  const { sections, enrollments, seatRequests, holds, transcripts = [] } = base.tables
   const section = (id) => sections.find((item) => item.id === id) || null
 
   const holdsFor = (studentId) => holds.filter((item) => item.studentId === studentId)
@@ -55,6 +56,18 @@ export const createRegistrationService = (dataset = defaultDataset()) => {
       if (!target) return { allowed: false, reason: 'unknown-section' }
       const blocking = holdsFor(studentId).filter((item) => item.blocksRegistration)
       if (blocking.length) return { allowed: false, reason: 'hold', holds: blocking.map((item) => item.type) }
+      const prerequisite = evaluatePrerequisites(target.courseId, {
+        attempts: transcripts.filter((row) => row.studentId === studentId),
+        transferCredits: transferCredits.filter((row) => row.studentId === studentId),
+        waivers: waivers.filter((row) => row.studentId === studentId),
+      })
+      if (prerequisite.known && !prerequisite.eligible) return {
+        allowed: false,
+        reason: 'prerequisite',
+        missing: prerequisite.missing.map((item) => item.id),
+        evidence: prerequisite.evidence,
+        override: { decisionOwner: 'advisor', requiresRecordedEvidence: true },
+      }
       const mine = enrollments.filter((item) => item.studentId === studentId && item.status === ENROLLED).map((item) => section(item.sectionId)).filter(Boolean)
       const clash = mine.find((item) => item.term === target.term && overlaps(item, target))
       if (clash) return { allowed: false, reason: 'time-conflict', conflictsWith: clash.id }
@@ -79,7 +92,19 @@ export const createRegistrationService = (dataset = defaultDataset()) => {
       return byStatus
     },
     overrideQueue: () => seatRequests.filter((item) => item.status === 'pending')
-      .map((item) => ({ id: item.id, sectionId: item.sectionId, reason: item.reason, requestedAt: item.requestedAt })),
+      .map((item) => {
+        const target = section(item.sectionId)
+        const prerequisite = target ? evaluatePrerequisites(target.courseId, {
+          attempts: transcripts.filter((row) => row.studentId === item.studentId),
+          transferCredits: transferCredits.filter((row) => row.studentId === item.studentId),
+          waivers: waivers.filter((row) => row.studentId === item.studentId),
+        }) : null
+        return {
+          id: item.id, sectionId: item.sectionId, reason: item.reason, requestedAt: item.requestedAt,
+          prerequisite: prerequisite?.known ? { eligible: prerequisite.eligible, missing: prerequisite.missing.map((required) => required.id), evidence: prerequisite.evidence } : null,
+          decisionOwner: 'advisor',
+        }
+      }),
   })
 }
 
