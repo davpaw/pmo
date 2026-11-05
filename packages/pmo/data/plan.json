@@ -372,6 +372,16 @@
               "tags": ["frontend", "demo"],
               "acceptance": ["On a wide screen the sidebar and the module window scroll independently and the page itself does not scroll", "Clicking any navigation entry (domain overview, module, or sub-item) shows that module at the top of the module window, including when it is already the open one", "A re-render that is not a route change (scenario, theme, a studio tab) keeps both scroll positions", "On a narrow screen the layout stays a single column and a navigation click brings the module to the top of the view", "A test covers the route-change reset and the scroll keeping across a re-render"],
               "onboarding": "none"
+            },
+            {
+              "id": "2.5.7", "title": "Register the guided-tour key with its real storage class", "summary": "highered-guided-tour-v1 is registered in packages/demo-state/src/storage-registry.js as local, but src/demo-controls.js keeps it in sessionStorage, so the registry-driven reset and inventory treat it as the wrong kind of key. Register it as a session preference (the registry already has a session helper) and add a test that fails when a registered key is read or written through the other storage.",
+              "status": "roadmap", "kind": "build", "modules": ["demo-state"], "dependsOn": ["2.5.4"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "One registry entry; the key holds only presenter tour position and the notes toggle, no personal data." },
+              "value": { "score": 2, "why": "The registry is the source of truth for what Reset clears and what storage the demo uses; a wrong class hides state from it." },
+              "tags": ["storage-registry", "demo"],
+              "acceptance": ["storage-registry.js lists highered-guided-tour-v1 with storage session", "A test fails if the key in src/demo-controls.js and the registry entry disagree on storage", "npm run pmo:validate and the demo-state tests pass"],
+              "onboarding": "none"
             }
           ]
         }
