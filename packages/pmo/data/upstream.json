@@ -4,7 +4,7 @@
   "mainBranch": "main",
   "packagePath": "packages/pmo",
   "sourcePath": "pmo",
-  "revision": "c921d180cc4749a07dfcdf017c7fa3eeccd81e2e",
+  "revision": "b233b91e6d255e1019f22e6104bf62cc3fd4900a",
   "contributions": [
     {
       "kind": "generic",
@@ -93,6 +93,111 @@
           "path": "src/node/pull-requests.test.js",
           "sha256": "d5a2336a281c86a023e58d1373355acbf7c608b99152be9fdf7f08813cb404b4",
           "upstreamPath": "pmo/src/node/pull-requests.test.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 7,
+        "commit": "b233b91e6d255e1019f22e6104bf62cc3fd4900a"
+      },
+      "files": [
+        {
+          "path": "package.json",
+          "sha256": "863bef38b99d10adf0a8a3a0e2e36cceae8dbeefb061902324ab573a94541422",
+          "upstreamPath": "pmo/package.json"
+        },
+        {
+          "path": "src/agent-panel.js",
+          "sha256": "cdce6158dea2e73cdc6d77b90b19451249b5f67be364e93579b010324e46e7e3",
+          "upstreamPath": "pmo/src/agent-panel.js"
+        },
+        {
+          "path": "src/agent-panel.test.js",
+          "sha256": "47e81160e522f94b40e5b66581f8ceca97fad727baa6eaf315da137c59c933d8",
+          "upstreamPath": "pmo/src/agent-panel.test.js"
+        },
+        {
+          "path": "src/main.js",
+          "sha256": "539d6b9e3f65198143b40effaa2ffa860d15da0e5f5cbb5df014ef8628cf091a",
+          "upstreamPath": "pmo/src/main.js"
+        },
+        {
+          "path": "src/views.js",
+          "sha256": "6df6697928c7d609a4fc47ef5d8160fd2d8d6646a9fe8e4344c96c5f1f776c37",
+          "upstreamPath": "pmo/src/views.js"
+        },
+        {
+          "path": "vite.config.js",
+          "sha256": "589104ffc9c4a1b1ccf5e21fa759508c05fd0ce57cdd8ec272c97b4b56f4078d",
+          "upstreamPath": "pmo/vite.config.js"
+        },
+        {
+          "path": "docs/logical-architecture-verification.md",
+          "sha256": "0dde7d461c93708925a864dea1ed389eb82782957a6f2f74370bf328db4a2daf",
+          "upstreamPath": "pmo/docs/logical-architecture-verification.md"
+        },
+        {
+          "path": "docs/logical-architecture.md",
+          "sha256": "c2fd23812757e7f26d187032b2aa8aea79a27c25f5544d4e3170f353737dd1fe",
+          "upstreamPath": "pmo/docs/logical-architecture.md"
+        },
+        {
+          "path": "src/architecture.test.js",
+          "sha256": "ea64a1d67553b6d97ba0890f741b8ba23f80eeb53c064e4d758a028b9c89b1e0",
+          "upstreamPath": "pmo/src/architecture.test.js"
+        },
+        {
+          "path": "src/architecture/FlowEdge.tsx",
+          "sha256": "16c402f5969d5a30c0a05c56e139331643fa40f9e4b4f8d209efa0f98a1c1ec8",
+          "upstreamPath": "pmo/src/architecture/FlowEdge.tsx"
+        },
+        {
+          "path": "src/architecture/client.js",
+          "sha256": "6d228de4873143edcbeb2121dd03ba89051f230c313065596dce376b5ca766e3",
+          "upstreamPath": "pmo/src/architecture/client.js"
+        },
+        {
+          "path": "src/architecture/graph.js",
+          "sha256": "292b78507067289b8bed153f5f691e98f55a25576e75e35af0a25e3a58490a15",
+          "upstreamPath": "pmo/src/architecture/graph.js"
+        },
+        {
+          "path": "src/architecture/viewer.css",
+          "sha256": "0817eafa6510f72416a624172fab9687311c80b8df4a65d0a03ec61313a6c31d",
+          "upstreamPath": "pmo/src/architecture/viewer.css"
+        },
+        {
+          "path": "src/architecture/viewer.jsx",
+          "sha256": "8b882f3d6e7c8acc4707bc9ef808a61153491b88f9fa84a99b19f79f3d875f6b",
+          "upstreamPath": "pmo/src/architecture/viewer.jsx"
+        },
+        {
+          "path": "src/node/architecture-http.js",
+          "sha256": "01a6bf4203e8b283d522687cc99fc0e25a25e53550c882e07c5010d8c1138c40",
+          "upstreamPath": "pmo/src/node/architecture-http.js"
+        },
+        {
+          "path": "src/node/architecture-http.test.js",
+          "sha256": "9eb0a2ef0af870a59aab0c8b6f34361e309544b5dfa56b293d30ccb91a39f3dd",
+          "upstreamPath": "pmo/src/node/architecture-http.test.js"
+        },
+        {
+          "path": "src/node/architecture-scan.js",
+          "sha256": "411108ddc3a0a80e1f309e2a7bc847c5a5ba8ad3bef80f5503934a9782703543",
+          "upstreamPath": "pmo/src/node/architecture-scan.js"
+        },
+        {
+          "path": "src/node/architecture-scan.test.js",
+          "sha256": "36661f58e921d0895f362ce5c35b83e367659a53042e12070bd9bdc29fff39cc",
+          "upstreamPath": "pmo/src/node/architecture-scan.test.js"
+        },
+        {
+          "path": "src/node/architecture-worker.js",
+          "sha256": "22f922626bb7051d01a91f7726bea4d61ef1357256e82ae1651bd56bc28f4406",
+          "upstreamPath": "pmo/src/node/architecture-worker.js"
         }
       ]
     }

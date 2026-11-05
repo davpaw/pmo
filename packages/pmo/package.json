@@ -21,7 +21,11 @@
   "dependencies": {
     "@highered/feedback": "file:../feedback",
     "@highered/shared-personalization": "file:../shared-personalization",
-    "@highered/shared-ui": "file:../shared-ui"
+    "@highered/shared-ui": "file:../shared-ui",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "reactflow": "^11.11.4",
+    "typescript": "^6.0.2"
   },
   "devDependencies": {
     "vite": "^8.2.2"

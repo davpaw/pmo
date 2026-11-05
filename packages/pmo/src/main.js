@@ -16,7 +16,11 @@ import { snapshotState } from './snapshot.js'
 import { indexPlan } from './plan.js'
 import { DEFAULT_UI, NAV, pageTitle, parseRoute, renderRoute } from './views.js'
 import { mountAgentPanel } from './agent-panel.js'
+import { createArchitectureClient } from './architecture/client.js'
 
+const architecture = createArchitectureClient()
+let unmountArchitecture = null
+let renderVersion = 0
 const app = document.querySelector('#app')
 const ui = DEFAULT_UI()
 const ctx = { plan, index: indexPlan(plan), catalog, guardrails, project, live: null, hostname: window.location.hostname }
@@ -34,7 +38,16 @@ const render = () => {
   const focusKey = active?.dataset?.filter
   const caret = active?.selectionStart
   const route = parseRoute(window.location.hash)
+  unmountArchitecture?.()
+  unmountArchitecture = null
   app.innerHTML = toHtml(frame(route))
+  const version = ++renderVersion
+  if (route.name === 'architecture') {
+    const host = app.querySelector('#architecture-view')
+    import('./architecture/viewer.jsx').then(({ mountArchitecture }) => {
+      if (version === renderVersion && host.isConnected) unmountArchitecture = mountArchitecture(host, architecture)
+    }).catch(() => { if (version === renderVersion && host.isConnected) host.textContent = 'The architecture viewer could not load. Reload this page to retry.' })
+  }
   document.title = `${pageTitle(route)} - HigherEd PMO`
   if (focusKey) {
     const next = app.querySelector(`[data-filter="${focusKey}"]`)
@@ -80,7 +93,10 @@ render()
 
 // The agent window sits outside #app so route changes do not clear the conversation.
 const agentHost = document.querySelector('#agent')
-if (agentHost) mountAgentPanel(agentHost)
+if (agentHost) mountAgentPanel(agentHost, { onArchitecture: async (command) => {
+  window.location.hash = '#/architecture'
+  await architecture.load(command === 'refresh')
+} })
 
 // A failed or stale request never grants start eligibility. Static hosts remain read-only.
 let snapshotRequest = 0
@@ -100,7 +116,8 @@ async function refreshFacts() {
     ctx.live = null
     ctx.snapshotError = 'Refresh failed. Static plan only; reload after rebuilding to update it.'
   }
-  render()
+  // Redrawing would remount the diagram and reset its pan and zoom.
+  if (parseRoute(window.location.hash).name !== 'architecture') render()
 }
 refreshFacts()
 setInterval(refreshFacts, 30000)

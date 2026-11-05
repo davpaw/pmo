@@ -2174,7 +2174,9 @@
             },
             {
               "id": "6.1.39", "title": "Integrate upstream PMO logical architecture viewer", "summary": "Import the logical architecture feature delivered by davpaw/pmo PR 7 (step 4.2.1) into HigherEd's attached PMO. Show/refresh logical flow chart must run locally without a model call. Preserve HigherEd data, workspace root, shared UI, ports and the user's Vite data/vendor chunk groups.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.33"],
+              "status": "complete", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.33"],
+              "evidence": ["packages/pmo/src/architecture/graph.js", "packages/pmo/src/architecture/viewer.jsx", "packages/pmo/src/node/architecture-scan.js", "packages/pmo/src/node/architecture-http.js", "packages/pmo/src/architecture.test.js", "packages/pmo/src/node/architecture-scan.test.js", "packages/pmo/docs/logical-architecture.md", "packages/pmo/data/upstream.json"],
+              "completedAt": "2026-11-04",
               "scope": { "extra": ["package-lock.json"], "onboardingReason": "Existing local PMO dev/preview startup and workspace installation cover this read-only feature; no new provider, credential, external service or port is introduced. Optional public architecture metadata is documented in packages/pmo/docs/logical-architecture.md and is read only from the existing host PMO data directory." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Host adaptations must preserve plan/UI behavior, constrain scans to HigherEd, retain shared-UI escaping and show source/security coverage gaps. Pin merged upstream receipts; never copy upstream project data or private configuration." },

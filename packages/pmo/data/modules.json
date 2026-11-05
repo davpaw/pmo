@@ -13,6 +13,12 @@
       "tags": [
         "lifecycle",
         "post-beta"
+      ],
+      "owns": [
+        "packages/admissions/**"
+      ],
+      "dependsOn": [
+        "synthetic-data"
       ]
     },
     "recruiting": {
@@ -21,6 +27,12 @@
         "lifecycle",
         "marketcircle",
         "post-beta"
+      ],
+      "owns": [
+        "packages/recruiting/**"
+      ],
+      "dependsOn": [
+        "synthetic-data"
       ]
     },
     "enrollment": {
@@ -28,6 +40,12 @@
       "tags": [
         "lifecycle",
         "post-beta"
+      ],
+      "owns": [
+        "packages/enrollment/**"
+      ],
+      "dependsOn": [
+        "synthetic-data"
       ]
     },
     "student-registration": {
@@ -35,12 +53,25 @@
       "tags": [
         "beta",
         "lifecycle"
+      ],
+      "owns": [
+        "packages/student-registration/**"
+      ],
+      "dependsOn": [
+        "catalog",
+        "synthetic-data"
       ]
     },
     "student-academics": {
       "maturity": "pilot-grade",
       "tags": [
         "beta"
+      ],
+      "owns": [
+        "packages/student-academics/**"
+      ],
+      "dependsOn": [
+        "synthetic-data"
       ]
     },
     "people": {
@@ -48,12 +79,24 @@
       "tags": [
         "beta",
         "privacy"
+      ],
+      "owns": [
+        "packages/people/**"
+      ],
+      "dependsOn": [
+        "synthetic-data"
       ]
     },
     "programs": {
       "maturity": "pilot-grade",
       "tags": [
         "post-beta"
+      ],
+      "owns": [
+        "packages/programs/**"
+      ],
+      "dependsOn": [
+        "synthetic-data"
       ]
     },
     "student-records": {
@@ -61,30 +104,60 @@
       "tags": [
         "beta",
         "privacy"
+      ],
+      "owns": [
+        "packages/student-records/**"
+      ],
+      "dependsOn": [
+        "synthetic-data"
       ]
     },
     "finance-operations": {
       "maturity": "pilot-grade",
       "tags": [
         "beta"
+      ],
+      "owns": [
+        "packages/finance-operations/**"
+      ],
+      "dependsOn": [
+        "synthetic-data"
       ]
     },
     "student-aid": {
       "maturity": "pilot-grade",
       "tags": [
         "beta"
+      ],
+      "owns": [
+        "packages/student-aid/**"
+      ],
+      "dependsOn": [
+        "synthetic-data"
       ]
     },
     "aid-eligibility": {
       "maturity": "pilot-grade",
       "tags": [
         "beta"
+      ],
+      "owns": [
+        "packages/aid-eligibility/**"
+      ],
+      "dependsOn": [
+        "synthetic-data"
       ]
     },
     "student-support": {
       "maturity": "scaffold",
       "tags": [
         "post-beta"
+      ],
+      "owns": [
+        "packages/student-support/**"
+      ],
+      "dependsOn": [
+        "synthetic-data"
       ]
     },
     "student-health": {
@@ -92,12 +165,24 @@
       "tags": [
         "post-beta",
         "privacy"
+      ],
+      "owns": [
+        "packages/student-health/**"
+      ],
+      "dependsOn": [
+        "synthetic-data"
       ]
     },
     "dorms": {
       "maturity": "pilot-grade",
       "tags": [
         "post-beta"
+      ],
+      "owns": [
+        "packages/dorms/**"
+      ],
+      "dependsOn": [
+        "synthetic-data"
       ]
     },
     "food-plans": {
@@ -105,18 +190,36 @@
       "tags": [
         "dining",
         "post-beta"
+      ],
+      "owns": [
+        "packages/food-plans/**"
+      ],
+      "dependsOn": [
+        "synthetic-data"
       ]
     },
     "student-id": {
       "maturity": "scaffold",
       "tags": [
         "beta"
+      ],
+      "owns": [
+        "packages/student-id/**"
+      ],
+      "dependsOn": [
+        "synthetic-data"
       ]
     },
     "parking": {
       "maturity": "pilot-grade",
       "tags": [
         "post-beta"
+      ],
+      "owns": [
+        "packages/parking/**"
+      ],
+      "dependsOn": [
+        "synthetic-data"
       ]
     },
     "safety": {
@@ -124,18 +227,38 @@
       "tags": [
         "post-beta",
         "privacy"
+      ],
+      "owns": [
+        "packages/safety/**"
+      ],
+      "dependsOn": [
+        "synthetic-data"
       ]
     },
     "business-operations": {
       "maturity": "pilot-grade",
       "tags": [
         "post-beta"
-      ]
+      ],
+      "owns": [
+        "packages/business-operations/**"
+      ],
+      "dependsOn": []
     },
     "catalog": {
       "maturity": "delivered",
       "tags": [
         "beta"
+      ],
+      "owns": [
+        "packages/catalog/**"
+      ],
+      "dependsOn": [
+        "flow-designer",
+        "map-views",
+        "schedule-optimizer",
+        "setup-orchestrator",
+        "synthetic-data"
       ]
     },
     "schedule-optimizer": {
@@ -143,6 +266,13 @@
       "tags": [
         "post-beta",
         "scheduling"
+      ],
+      "owns": [
+        "packages/schedule-optimizer/**"
+      ],
+      "dependsOn": [
+        "flow-designer",
+        "synthetic-data"
       ]
     },
     "campus-life": {
@@ -151,6 +281,12 @@
         "messaging",
         "post-beta",
         "ui"
+      ],
+      "owns": [
+        "packages/campus-life/**"
+      ],
+      "dependsOn": [
+        "synthetic-data"
       ]
     },
     "compliance": {
@@ -158,12 +294,24 @@
       "tags": [
         "beta",
         "privacy"
+      ],
+      "owns": [
+        "packages/compliance/**"
+      ],
+      "dependsOn": [
+        "synthetic-data"
       ]
     },
     "reports": {
       "maturity": "pilot-grade",
       "tags": [
         "beta"
+      ],
+      "owns": [
+        "packages/reports/**"
+      ],
+      "dependsOn": [
+        "synthetic-data"
       ]
     },
     "agent-runtime": {
@@ -171,6 +319,20 @@
       "tags": [
         "agents",
         "beta"
+      ],
+      "owns": [
+        "packages/agent-runtime/**"
+      ],
+      "dependsOn": [
+        "admissions",
+        "aid-eligibility",
+        "catalog",
+        "enrollment",
+        "flow-designer",
+        "institution-twin",
+        "programs",
+        "recruiting",
+        "simulation"
       ]
     },
     "policy-engine": {
@@ -178,7 +340,11 @@
       "tags": [
         "beta",
         "policy"
-      ]
+      ],
+      "owns": [
+        "packages/policy-engine/**"
+      ],
+      "dependsOn": []
     },
     "proposals": {
       "maturity": "pilot-grade",
@@ -186,6 +352,13 @@
         "agents",
         "beta",
         "proposals"
+      ],
+      "owns": [
+        "packages/proposals/**"
+      ],
+      "dependsOn": [
+        "demo-state",
+        "policy-engine"
       ]
     },
     "institution-twin": {
@@ -193,6 +366,12 @@
       "tags": [
         "beta",
         "events"
+      ],
+      "owns": [
+        "packages/institution-twin/**"
+      ],
+      "dependsOn": [
+        "demo-state"
       ]
     },
     "intent-experience": {
@@ -202,6 +381,17 @@
         "beta",
         "privacy",
         "ui"
+      ],
+      "owns": [
+        "packages/intent-experience/**"
+      ],
+      "dependsOn": [
+        "agent-runtime",
+        "demo-state",
+        "institution-twin",
+        "policy-engine",
+        "proposals",
+        "simulation"
       ]
     },
     "model-gateway": {
@@ -211,7 +401,11 @@
         "airouter",
         "beta",
         "privacy"
-      ]
+      ],
+      "owns": [
+        "packages/model-gateway/**"
+      ],
+      "dependsOn": []
     },
     "feedback": {
       "maturity": "prototype",
@@ -220,6 +414,12 @@
         "pmo",
         "post-beta",
         "privacy"
+      ],
+      "owns": [
+        "packages/feedback/**"
+      ],
+      "dependsOn": [
+        "model-gateway"
       ]
     },
     "platform-server": {
@@ -230,6 +430,15 @@
         "beta",
         "events",
         "policy"
+      ],
+      "owns": [
+        "packages/platform-server/**"
+      ],
+      "dependsOn": [
+        "demo-state",
+        "model-gateway",
+        "policy-engine",
+        "proposals"
       ]
     },
     "simulation": {
@@ -237,26 +446,42 @@
       "tags": [
         "beta",
         "policy"
-      ]
+      ],
+      "owns": [
+        "packages/simulation/**"
+      ],
+      "dependsOn": []
     },
     "customer-onboarding": {
       "maturity": "prototype",
       "tags": [
         "beta"
-      ]
+      ],
+      "owns": [
+        "packages/customer-onboarding/**"
+      ],
+      "dependsOn": []
     },
     "setup-orchestrator": {
       "maturity": "prototype",
       "tags": [
         "beta"
-      ]
+      ],
+      "owns": [
+        "packages/setup-orchestrator/**"
+      ],
+      "dependsOn": []
     },
     "demo-state": {
       "maturity": "delivered",
       "tags": [
         "backend",
         "beta"
-      ]
+      ],
+      "owns": [
+        "packages/demo-state/**"
+      ],
+      "dependsOn": []
     },
     "file-ingestion-manager": {
       "maturity": "prototype",
@@ -264,27 +489,43 @@
         "beta",
         "dining",
         "ui"
-      ]
+      ],
+      "owns": [
+        "packages/file-ingestion-manager/**"
+      ],
+      "dependsOn": []
     },
     "flow-designer": {
       "maturity": "prototype",
       "tags": [
         "beta",
         "ui"
-      ]
+      ],
+      "owns": [
+        "packages/flow-designer/**"
+      ],
+      "dependsOn": []
     },
     "map-views": {
       "maturity": "prototype",
       "tags": [
         "beta",
         "ui"
-      ]
+      ],
+      "owns": [
+        "packages/map-views/**"
+      ],
+      "dependsOn": []
     },
     "synthetic-data": {
       "maturity": "delivered",
       "tags": [
         "beta"
-      ]
+      ],
+      "owns": [
+        "packages/synthetic-data/**"
+      ],
+      "dependsOn": []
     },
     "student-portal": {
       "maturity": "delivered",
@@ -293,13 +534,23 @@
         "messaging",
         "post-beta",
         "ui"
-      ]
+      ],
+      "owns": [
+        "packages/student-portal/**"
+      ],
+      "dependsOn": []
     },
     "student-shell": {
       "maturity": "prototype",
       "tags": [
         "post-beta",
         "ui"
+      ],
+      "owns": [
+        "packages/student-shell/**"
+      ],
+      "dependsOn": [
+        "demo-state"
       ]
     },
     "suite-showcase": {
@@ -307,6 +558,25 @@
       "tags": [
         "post-beta",
         "ui"
+      ],
+      "owns": [
+        "packages/suite-showcase/**"
+      ],
+      "dependsOn": [
+        "admissions",
+        "compliance",
+        "demo-state",
+        "enrollment",
+        "food-plans",
+        "parking",
+        "people",
+        "programs",
+        "recruiting",
+        "reports",
+        "safety",
+        "shared-personalization",
+        "student-health",
+        "student-id"
       ]
     },
     "shared-ui": {
@@ -314,20 +584,35 @@
       "tags": [
         "beta",
         "ui"
-      ]
+      ],
+      "owns": [
+        "packages/shared-ui/**"
+      ],
+      "dependsOn": []
     },
     "shared-personalization": {
       "maturity": "delivered",
       "tags": [
         "beta",
         "ui"
-      ]
+      ],
+      "owns": [
+        "packages/shared-personalization/**"
+      ],
+      "dependsOn": []
     },
     "pilot-ui": {
       "maturity": "prototype",
       "tags": [
         "post-beta",
         "ui"
+      ],
+      "owns": [
+        "packages/pilot-ui/**"
+      ],
+      "dependsOn": [
+        "shared-personalization",
+        "shared-ui"
       ]
     },
     "pilot-kernel": {
@@ -335,6 +620,13 @@
       "tags": [
         "beta",
         "ui"
+      ],
+      "owns": [
+        "packages/pilot-kernel/**"
+      ],
+      "dependsOn": [
+        "shared-personalization",
+        "shared-ui"
       ]
     },
     "pilot-suite": {
@@ -342,6 +634,31 @@
       "tags": [
         "post-beta",
         "ui"
+      ],
+      "owns": [
+        "packages/pilot-suite/**"
+      ],
+      "dependsOn": [
+        "pilot-admissions",
+        "pilot-advisor",
+        "pilot-aid",
+        "pilot-applicant",
+        "pilot-auditor",
+        "pilot-campus",
+        "pilot-catalog",
+        "pilot-executive",
+        "pilot-kernel",
+        "pilot-money",
+        "pilot-operations",
+        "pilot-policy",
+        "pilot-programs",
+        "pilot-recruiting",
+        "pilot-registrar",
+        "pilot-reports",
+        "pilot-scheduler",
+        "pilot-services",
+        "pilot-student",
+        "shared-ui"
       ]
     },
     "pmo": {
@@ -349,6 +666,14 @@
       "tags": [
         "beta",
         "ui"
+      ],
+      "owns": [
+        "packages/pmo/**"
+      ],
+      "dependsOn": [
+        "feedback",
+        "shared-personalization",
+        "shared-ui"
       ]
     },
     "pilot-advisor": {
@@ -357,6 +682,14 @@
         "beta",
         "lifecycle",
         "ui"
+      ],
+      "owns": [
+        "packages/pilot-advisor/**"
+      ],
+      "dependsOn": [
+        "pilot-kernel",
+        "pilot-requests",
+        "shared-ui"
       ]
     },
     "pilot-catalog": {
@@ -365,6 +698,15 @@
         "beta",
         "lifecycle",
         "ui"
+      ],
+      "owns": [
+        "packages/pilot-catalog/**"
+      ],
+      "dependsOn": [
+        "catalog",
+        "pilot-kernel",
+        "pilot-requests",
+        "shared-ui"
       ]
     },
     "pilot-governance": {
@@ -373,6 +715,13 @@
         "beta",
         "lifecycle",
         "ui"
+      ],
+      "owns": [
+        "packages/pilot-governance/**"
+      ],
+      "dependsOn": [
+        "pilot-kernel",
+        "shared-ui"
       ]
     },
     "pilot-lifecycle": {
@@ -381,6 +730,13 @@
         "beta",
         "lifecycle",
         "ui"
+      ],
+      "owns": [
+        "packages/pilot-lifecycle/**"
+      ],
+      "dependsOn": [
+        "pilot-kernel",
+        "shared-ui"
       ]
     },
     "pilot-registrar": {
@@ -389,6 +745,18 @@
         "beta",
         "lifecycle",
         "ui"
+      ],
+      "owns": [
+        "packages/pilot-registrar/**"
+      ],
+      "dependsOn": [
+        "pilot-catalog",
+        "pilot-governance",
+        "pilot-kernel",
+        "pilot-lifecycle",
+        "pilot-requests",
+        "pilot-scheduler",
+        "shared-ui"
       ]
     },
     "pilot-requests": {
@@ -397,6 +765,13 @@
         "beta",
         "lifecycle",
         "ui"
+      ],
+      "owns": [
+        "packages/pilot-requests/**"
+      ],
+      "dependsOn": [
+        "pilot-kernel",
+        "shared-ui"
       ]
     },
     "pilot-scheduler": {
@@ -405,6 +780,15 @@
         "beta",
         "lifecycle",
         "ui"
+      ],
+      "owns": [
+        "packages/pilot-scheduler/**"
+      ],
+      "dependsOn": [
+        "pilot-kernel",
+        "pilot-requests",
+        "schedule-optimizer",
+        "shared-ui"
       ]
     },
     "pilot-student": {
@@ -413,6 +797,14 @@
         "beta",
         "lifecycle",
         "ui"
+      ],
+      "owns": [
+        "packages/pilot-student/**"
+      ],
+      "dependsOn": [
+        "pilot-kernel",
+        "pilot-requests",
+        "shared-ui"
       ]
     },
     "module-launcher": {
@@ -420,7 +812,268 @@
       "tags": [
         "pmo",
         "post-beta"
+      ],
+      "owns": [
+        "packages/module-launcher/**"
+      ],
+      "dependsOn": []
+    },
+    "pilot-admissions": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "owns": [
+        "packages/pilot-admissions/**"
+      ],
+      "dependsOn": [
+        "pilot-kernel",
+        "pilot-lifecycle",
+        "shared-ui"
       ]
+    },
+    "pilot-aid": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "owns": [
+        "packages/pilot-aid/**"
+      ],
+      "dependsOn": [
+        "pilot-kernel",
+        "pilot-lifecycle",
+        "shared-ui"
+      ]
+    },
+    "pilot-applicant": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "owns": [
+        "packages/pilot-applicant/**"
+      ],
+      "dependsOn": [
+        "pilot-kernel",
+        "pilot-lifecycle",
+        "shared-ui"
+      ]
+    },
+    "pilot-auditor": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "owns": [
+        "packages/pilot-auditor/**"
+      ],
+      "dependsOn": [
+        "pilot-kernel",
+        "shared-ui"
+      ]
+    },
+    "pilot-campus": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "owns": [
+        "packages/pilot-campus/**"
+      ],
+      "dependsOn": [
+        "campus-life",
+        "dorms",
+        "food-plans",
+        "parking",
+        "pilot-kernel",
+        "pilot-requests",
+        "safety",
+        "shared-ui"
+      ]
+    },
+    "pilot-executive": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "owns": [
+        "packages/pilot-executive/**"
+      ],
+      "dependsOn": [
+        "pilot-kernel",
+        "pilot-requests",
+        "shared-ui"
+      ]
+    },
+    "pilot-health": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "owns": [
+        "packages/pilot-health/**"
+      ],
+      "dependsOn": [
+        "pilot-kernel",
+        "shared-personalization",
+        "shared-ui",
+        "student-health"
+      ]
+    },
+    "pilot-money": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "owns": [
+        "packages/pilot-money/**"
+      ],
+      "dependsOn": [
+        "aid-eligibility",
+        "finance-operations",
+        "pilot-kernel",
+        "pilot-requests",
+        "shared-ui"
+      ]
+    },
+    "pilot-operations": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "owns": [
+        "packages/pilot-operations/**"
+      ],
+      "dependsOn": [
+        "pilot-governance",
+        "pilot-kernel",
+        "shared-ui"
+      ]
+    },
+    "pilot-policy": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "owns": [
+        "packages/pilot-policy/**"
+      ],
+      "dependsOn": [
+        "pilot-governance",
+        "pilot-kernel",
+        "shared-ui"
+      ]
+    },
+    "pilot-programs": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "owns": [
+        "packages/pilot-programs/**"
+      ],
+      "dependsOn": [
+        "pilot-kernel",
+        "pilot-requests",
+        "programs",
+        "shared-ui"
+      ]
+    },
+    "pilot-recruiting": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "owns": [
+        "packages/pilot-recruiting/**"
+      ],
+      "dependsOn": [
+        "pilot-kernel",
+        "pilot-requests",
+        "recruiting",
+        "shared-ui"
+      ]
+    },
+    "pilot-reports": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "owns": [
+        "packages/pilot-reports/**"
+      ],
+      "dependsOn": [
+        "pilot-kernel",
+        "pilot-requests",
+        "reports",
+        "shared-ui"
+      ]
+    },
+    "pilot-services": {
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "owns": [
+        "packages/pilot-services/**"
+      ],
+      "dependsOn": [
+        "people",
+        "pilot-kernel",
+        "pilot-requests",
+        "shared-ui",
+        "student-id",
+        "student-support"
+      ]
+    },
+    "root-app": {
+      "maturity": "prototype",
+      "tags": [
+        "lifecycle",
+        "messaging",
+        "post-beta",
+        "ui"
+      ],
+      "owns": [
+        "src/*.js",
+        "src/*.css",
+        "src/integrations/**",
+        "src/services/**",
+        "src/assets/**",
+        "index.html",
+        "vite.config.js",
+        "public/**"
+      ],
+      "dependsOn": []
     }
   },
   "pilotDefaults": {

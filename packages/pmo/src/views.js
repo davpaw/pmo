@@ -21,6 +21,7 @@ const RISK_TONE = { low: 'ok', medium: 'warn', high: 'danger' }
 export const NAV = [
   ['overview', 'Overview'],
   ['modules', 'Modules'],
+  ['architecture', 'Logical architecture'],
   ['capabilities', 'Capabilities'],
   ['roadmap', 'Roadmap'],
   ['beta', 'Beta readiness'],
@@ -368,6 +369,7 @@ export const DEFAULT_UI = () => ({
 export const renderRoute = (route, ctx, ui) => {
   switch (route.name) {
     case 'invalid': return html`<p role="alert">This link has invalid URL encoding. <a href="#/overview">Return to the overview</a>.</p>`
+    case 'architecture': return html`<div id="architecture-view" aria-label="Logical architecture"><h2>Logical architecture</h2><p>Loading the application diagram. Modules and dependencies appear first; select additional layers for services, persistence, integrations and security.</p></div>`
     case 'modules': return route.arg ? moduleDetail(ctx, route.arg) : modulesView(ctx, ui)
     case 'capabilities': return capabilitiesView(ctx, ui)
     case 'roadmap': return roadmapView(ctx, ui)
