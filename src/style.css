@@ -8061,6 +8061,7 @@ select {
 
 .guided-tour-steps {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin: 0;
   padding: 0;
@@ -8068,16 +8069,29 @@ select {
 }
 
 .guided-tour-steps button {
-  display: grid;
-  width: 26px;
-  height: 26px;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 2px 10px 2px 3px;
   border: 1px solid var(--border);
-  border-radius: 50%;
+  border-radius: 999px;
   background: var(--bg-elevated);
   color: var(--text-soft);
   cursor: pointer;
   font-size: 0.72rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.guided-tour-step-number {
+  display: grid;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--panel);
   font-weight: 700;
 }
 
@@ -8092,6 +8106,10 @@ select {
   background: var(--accent);
   color: var(--palette-hex-fff);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, var(--palette-transparent));
+}
+
+.guided-tour-steps .is-current .guided-tour-step-number {
+  background: color-mix(in srgb, var(--palette-hex-fff) 24%, var(--palette-transparent));
 }
 
 .guided-tour-card {

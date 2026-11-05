@@ -310,7 +310,10 @@
             },
             {
               "id": "2.5.2", "title": "Guided stepper that walks the narrative script", "summary": "A visible you-are-here stepper over the narrative beats, with next and back.",
-              "status": "roadmap", "modules": ["root-app"], "dependsOn": ["2.5.1", "2.3.3"],
+              "status": "complete", "modules": ["root-app"], "dependsOn": ["2.5.1", "2.3.3"],
+              "completedAt": "2026-11-05",
+              "evidence": ["src/demo-controls.js", "src/demo-controls.test.js", "src/style.css"],
+              "notes": "The tour bar already had a step counter, next and back. This step makes the stepper list every beat by title with a you-are-here marker, and adds one 'Go to this beat' action that becomes the beat's persona and then opens its surface (a shell route in place, another surface in a new tab). Persona-before-route order matters because the scenario switch resets a route the previous persona could not open. A test found that Mateo (enrollee) could not open student/finances or student/registration, so narrative A beat 2 and narrative B beats 3 and 4 now point at student/enrollment, which he can; a test now fails if any beat names a persona or shell route that persona cannot open. Assumption: the 'smoke test' acceptance is met by render and bind tests in src/demo-controls.test.js that run on every npm test, because test/smoke.test.js is outside this step's scope (needs scope.extra test/smoke/** on a plan branch); the Chrome smoke tests already render the shell with the demo bar.",
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Presentation layer only." },
               "value": { "score": 1, "why": "Makes the narrative repeatable by anyone. Frozen until after the GA beta." },

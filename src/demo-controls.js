@@ -41,8 +41,8 @@ export const GUIDED_TOURS = {
         title: 'Aid explains why the hold fired',
         persona: 'Mateo Brooks · Incoming enrollee',
         personaId: 'enrollee',
-        surface: 'Opening portal · Finances',
-        href: '/#student/finances',
+        surface: 'Opening portal · Enrollment',
+        href: '/#student/enrollment',
         action: 'Review eligibility and aid status behind the hold.',
         proof: 'The financial-aid context matches the student-facing blocker.',
         note: 'Connect the student-visible consequence to the institutional rule that produced it.',
@@ -108,8 +108,8 @@ export const GUIDED_TOURS = {
         title: 'Choose a resilient schedule',
         persona: 'Mateo Brooks · Incoming enrollee',
         personaId: 'enrollee',
-        surface: 'Opening portal · Registration',
-        href: '/#student/registration',
+        surface: 'Opening portal · Enrollment',
+        href: '/#student/enrollment',
         action: 'Run the selection of Schedule B, the balanced fallback-aware option.',
         proof: 'Plan B survives as a stable shared plan ID when another surface renders it.',
         note: 'Call out constraints and fallback before showing submission—the product makes a decision trace visible.',
@@ -119,8 +119,8 @@ export const GUIDED_TOURS = {
         title: 'Submit registration',
         persona: 'Mateo Brooks · Incoming enrollee',
         personaId: 'enrollee',
-        surface: 'Opening portal · Registration',
-        href: '/#student/registration',
+        surface: 'Opening portal · Enrollment',
+        href: '/#student/enrollment',
         action: 'Submit the selected plan through the shared registration action.',
         proof: 'Lifecycle becomes registered and CHEM-201/MATH-140 rosters receive Mateo.',
         note: 'This is a consequential hand-off: registration creates the educator’s roster, not a separate fixture.',
@@ -197,6 +197,35 @@ export const getTourProgress = (tourId, step = 0) => {
   return { current: current + 1, total: tour.beats.length, complete: current === tour.beats.length - 1 }
 }
 
+/**
+ * Where a beat takes the presenter: the persona to be, and either a route inside
+ * this shell (a `/#route` href) or another surface that opens in its own tab.
+ */
+export const getBeatDestination = (beat) => {
+  const href = String(beat?.href || '')
+  const inShell = href.startsWith('/#')
+  return {
+    personaId: beat?.personaId || null,
+    route: inShell ? href.slice(2) : null,
+    href: inShell ? null : href,
+  }
+}
+
+/** Become the beat's persona, then show its surface. Persona first: a route may not exist for the previous user. */
+export const goToBeat = (beat, { doc = globalThis.document, win = globalThis.window } = {}) => {
+  const { personaId, route, href } = getBeatDestination(beat)
+  const selector = doc.querySelector('#scenario-select')
+  if (personaId && selector && selector.value !== personaId) {
+    selector.value = personaId
+    selector.dispatchEvent(new Event('change', { bubbles: true }))
+  }
+  if (route) {
+    if (win.location.hash.replace('#', '') !== route) win.location.hash = route
+  } else if (href) {
+    win.open(href, '_blank', 'noopener')
+  }
+}
+
 const renderGuidedTour = (escapeHtml, scenarioId) => {
   const tour = GUIDED_TOURS[scenarioId]
   if (!tour) return ''
@@ -219,7 +248,10 @@ const renderGuidedTour = (escapeHtml, scenarioId) => {
       <ol class="guided-tour-steps" aria-label="Tour beats">
         ${tour.beats.map((entry, index) => `
           <li class="${index === step ? 'is-current' : index < step ? 'is-complete' : ''}">
-            <button type="button" data-tour-step="${index}" aria-current="${index === step ? 'step' : 'false'}">${index + 1}</button>
+            <button type="button" data-tour-step="${index}" aria-current="${index === step ? 'step' : 'false'}">
+              <span class="guided-tour-step-number">${index + 1}</span>
+              <span class="guided-tour-step-title">${escapeHtml(entry.title)}</span>
+            </button>
           </li>
         `).join('')}
       </ol>
@@ -236,6 +268,7 @@ const renderGuidedTour = (escapeHtml, scenarioId) => {
         <p><strong>On-screen proof:</strong> ${escapeHtml(beat.proof)}</p>
         <p class="guided-tour-note"><strong>Speaker note:</strong> ${escapeHtml(beat.note)}</p>
         <div class="guided-tour-actions">
+          <button type="button" class="primary-button" data-tour-goto>Go to this beat</button>
           <a class="secondary-button" href="${escapeHtml(beat.href)}" target="_blank" rel="noopener">Open surface</a>
           ${beat.personaId ? `<button type="button" class="secondary-button" data-tour-persona="${escapeHtml(beat.personaId)}">Jump to persona</button>` : ''}
           <button type="button" class="secondary-button" data-tour-action="previous" ${step === 0 ? 'disabled' : ''}>Previous</button>
@@ -357,6 +390,15 @@ export const bindDemoControls = (renderApp, { reload = reloadPage, confirmAction
         writeTourState({ tourId: demo.scenario, step: step + 1 })
       }
       renderApp()
+    })
+  })
+
+  document.querySelectorAll('[data-tour-goto]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const demo = readDemoState()
+      const current = readTourState()
+      const beat = GUIDED_TOURS[demo.scenario]?.beats[current.tourId === demo.scenario ? current.step : 0]
+      if (beat) goToBeat(beat)
     })
   })
 
