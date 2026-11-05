@@ -6,6 +6,7 @@ import { createOutboxDestination } from './outbox-destination.js'
 import { NOTIFY_CHANNELS, NOTIFY_CONSENT_SCOPES, NotificationError, createNotifier } from './notifications.js'
 import { createNotificationProvider } from './notification-provider.js'
 import { createAuditLog, createEventLog } from '@highered/demo-state'
+import { LedgerCheckpointError, createLedgerVerifier } from './audit-checkpoint.js'
 import { evaluateThresholdRead } from './threshold-facts.js'
 import { ProposalError, REDACTION_REASONS, createFreeTextStore, createProposalService } from '@highered/proposals'
 import { createModelGateway, resolveModelConfig } from '@highered/model-gateway'
@@ -150,6 +151,8 @@ export const createPlatformApi = ({
   demonstrationPeople = [],
   /** Signs each audit entry (see audit-signer.js). Without one the chain is tamper-evident only against accidents. */
   auditSigner = null,
+  /** Anchors the ledger head outside the data directory (audit-checkpoint.js). With one, a ledger shorter than its last checkpoint refuses to start. */
+  auditCheckpoint = null,
   now = () => new Date().toISOString(),
   sessionLimits = sessionLimitsFromEnvironment(),
   rateLimit = {},
@@ -165,13 +168,32 @@ export const createPlatformApi = ({
     if (raw === null || raw === undefined) return fallback
     try { return JSON.parse(raw) } catch { throw new Error(`The ${key} store is unreadable. Restore it from backup before starting.`) }
   }
-  strictJson(storage.ledger, AUDIT_KEY, [])
+  const storedLedger = strictJson(storage.ledger, AUDIT_KEY, [])
   strictJson(storage.ledger, EVENTS_KEY, [])
+  // Checked before anything can write to the ledger: a ledger cut short or restored from an older copy is not a ledger to build on.
+  if (auditCheckpoint) {
+    const anchored = auditCheckpoint.check(Array.isArray(storedLedger) ? storedLedger : [])
+    if (!anchored.ok) throw new LedgerCheckpointError(anchored.problem)
+  }
   const restoredProposals = strictJson(storage.records, PROPOSALS_KEY, [])
   const restoredFreeText = strictJson(storage.records, FREE_TEXT_KEY, [])
 
   // Durable, segregated stores. Ledger: audit and events. Records: people's data. Policy: rules.
-  const audit = createAuditLog({ storage: storage.ledger, key: AUDIT_KEY, signer: auditSigner })
+  const ledger = createAuditLog({ storage: storage.ledger, key: AUDIT_KEY, signer: auditSigner })
+  // Each entry is checkpointed as it is written, once the start-up check below has anchored the ledger as it stood.
+  let anchoring = false
+  let checkpointFailures = 0
+  const audit = auditCheckpoint ? {
+    ...ledger,
+    append(input) {
+      const entry = ledger.append(input)
+      if (anchoring) {
+        try { auditCheckpoint.record(entry) } catch (error) { checkpointFailures += 1; onError(error) }
+      }
+      return entry
+    },
+  } : ledger
+  const verifyLedger = createLedgerVerifier({ audit: ledger, storage: storage.ledger, key: AUDIT_KEY, checkpoint: auditCheckpoint, failures: () => checkpointFailures })
   const accessSessions = createAccessSessions({ storage: storage.records, audit, now, limits: sessionLimits })
   const events = createEventLog({ storage: storage.ledger, key: EVENTS_KEY })
   const consent = createConsentStore({ storage: storage.records, audit, now })
@@ -213,6 +235,9 @@ export const createPlatformApi = ({
   // auditor, but accept no further changes until a person has looked.
   const ledgerCheck = audit.verify()
   const ledgerIntact = ledgerCheck.valid
+  if (auditCheckpoint && ledgerIntact) {
+    try { anchoring = auditCheckpoint.sync(ledger.entries()).ok } catch (error) { checkpointFailures += 1; onError(error); anchoring = true }
+  }
   const persistProposals = () => storage.records.setItem(PROPOSALS_KEY, JSON.stringify(proposals.snapshot()))
   // An approved outbox proposal becomes exactly one action package per step, delivered, retried and reported (step 7.3.2).
   // Which units are protected is looked up when a package is made, after the workspace helpers below exist.
@@ -668,7 +693,7 @@ export const createPlatformApi = ({
     const protectedCounts = countHidden(shown)
     return respond(200, { entries: shown.map((item) => item.projected), head: audit.head(), ...(Object.keys(protectedCounts).length ? { protectedCounts } : {}) })
   })
-  route('GET', '/v1/platform/audit/verify', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), () => respond(200, audit.verifyStored()))
+  route('GET', '/v1/platform/audit/verify', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), () => respond(200, verifyLedger()))
 
   // free text: kept outside the ledger by reference. A reader gets the text only if they could read what it belongs to;
   // an auditor or administrator gets what the ledger needs (kind, time, hash, whether it was redacted) and whether it still matches.

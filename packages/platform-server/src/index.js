@@ -37,6 +37,9 @@ export { liveReadHandlers } from './live-handlers.js'
 export { demonstrationMode, notLoadedHandlers } from './demonstration-mode.js'
 export { unitServedStatus, workUnitCoverage } from './coverage.js'
 export { MIN_AUDIT_KEY_LENGTH, createAuditSigner } from './audit-signer.js'
+export {
+  CHECKPOINT_RECOVERY, LedgerCheckpointError, createAuditCheckpoint, createFileCheckpointSink, createMemoryCheckpointSink,
+} from './audit-checkpoint.js'
 export { MIN_DOCUMENT_KEY_LENGTH, createDocumentSigner } from './document-signer.js'
 export { DEFAULT_FACT_SOURCES, createServerFactsProvider } from './server-facts.js'
 export {
