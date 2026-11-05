@@ -6,6 +6,7 @@ export { watchStorage } from './storage-watch.js'
 export { createPlatformApi } from './api.js'
 export { LOOPBACK_HOSTS, devTokenAuthenticator, devTokenPolicy } from './dev-tokens.js'
 export { TENANCY, TENANCY_MARKER } from './tenancy.js'
+export { PROXY_IDENTITY } from './proxy-identity.js'
 export { EFFECT_KINDS, PROPOSAL_EFFECTS, WRITE_BACK, approvalNotice, proposalEffect } from './proposal-effects.js'
 export { createPlatformServer } from './server.js'
 export {

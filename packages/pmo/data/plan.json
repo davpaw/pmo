@@ -735,7 +735,10 @@
             },
             {
               "id": "3.4.7", "title": "Decide how a proxy is identified", "summary": "Person matching (7.2.6) links a signed-in person to a student or staff record by verified email. A parent, guardian or sponsor a student authorizes has neither record, so they sign in with no record and a student cannot name them by id. Decide how a proxy is identified (a published proxy record with its own verified email, an invitation the student sends, or a provider-verified address the student types) and what the platform must hold, so the proxy flow works for a real person.",
-              "status": "roadmap", "kind": "decision", "modules": ["platform-server"], "dependsOn": ["7.2.6"],
+              "status": "complete", "kind": "decision", "modules": ["platform-server"], "dependsOn": ["7.2.6"],
+              "evidence": ["packages/platform-server/src/proxy-identity.js", "packages/platform-server/src/proxy-identity.test.js"],
+              "completedAt": "2026-11-04",
+              "notes": "Decided with the plan's default answer (the question was non-blocking): the student invites the proxy by email, and the platform links it at first sign-in when the provider-verified email matches the invited address exactly (the person-match comparison). Nothing is published by the college and the platform sends no email in this build. The invitation is held in the authorization store, not the ledger; the student sees the address they typed, the proxy sees nothing until linked, and staff see no email. The decision is the frozen PROXY_IDENTITY table. The follow-up build step is 3.4.8, proposed in plan PR #204.",
               "effort": { "size": "S" },
               "risk": { "level": "high", "notes": "A proxy sees a student's records; a wrong link shows them to the wrong person." },
               "value": { "score": 3, "why": "Without it the proxy flow works only for the simulated people." },
