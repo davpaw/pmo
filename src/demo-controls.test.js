@@ -1,7 +1,7 @@
 import test, { beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { getEventLog, loadScenario } from '@highered/demo-state'
+import { getEventLog, loadScenario, readState } from '@highered/demo-state'
 import { GUIDED_TOURS, NARRATIVE_B_BEATS, bindDemoControls, getBeatDestination, getTourProgress, goToBeat, renderDemoControls } from './demo-controls.js'
 import { getVisibleProjectTree, sampleUsers } from './portal-data.js'
 
@@ -64,9 +64,11 @@ const makeDocument = () => {
     return element
   }
   const selectorOf = (selector) => selector.match(/^\[data-([a-z-]+)(?:="([^"]*)")?\]$/)
-  return {
+  const doc = {
     make,
-    querySelector: (selector) => (selector === '#scenario-select' ? elements.find((item) => item.id === 'scenario-select') : null) ?? null,
+    querySelector: (selector) => (selector === '#scenario-select'
+      ? elements.find((item) => item.id === 'scenario-select')
+      : doc.querySelectorAll(selector)[0]) ?? null,
     querySelectorAll: (selector) => {
       const match = selectorOf(selector)
       if (!match) return []
@@ -74,6 +76,7 @@ const makeDocument = () => {
       return elements.filter((item) => key in item.dataset && (match[2] === undefined || item.dataset[key] === match[2]))
     },
   }
+  return doc
 }
 
 test('stepper lists every beat of narrative B by title and marks one as current', () => {
@@ -150,4 +153,98 @@ test('stepper next and back walk the narrative and run only named transitions', 
   } finally {
     globalThis.document = original
   }
+})
+
+/* ------------------------------------------------------------ presenter tools */
+
+const NOTE = GUIDED_TOURS['narrative-b'].beats[0].note
+
+const withDocument = (doc, run) => {
+  const original = globalThis.document
+  globalThis.document = doc
+  try {
+    return run()
+  } finally {
+    globalThis.document = original
+  }
+}
+
+test('speaker notes stay out of the markup until the presenter asks, and stay on across beats', () => {
+  loadScenario('narrative-b')
+  const audience = renderDemoControls(escapeHtml)
+  assert.ok(!audience.includes(escapeHtml(NOTE)), 'the note must not be in the audience view')
+  assert.ok(!audience.includes('Speaker note:'))
+  assert.match(audience, /aria-pressed="false"[^>]*>Show speaker notes/)
+
+  const doc = makeDocument()
+  doc.make({ tourNotes: '' })
+  doc.make({ tourAction: 'advance' })
+  withDocument(doc, () => {
+    bindDemoControls(() => {}, { reload: () => {} })
+    doc.querySelectorAll('[data-tour-notes]')[0].click()
+    const presenter = renderDemoControls(escapeHtml)
+    assert.ok(presenter.includes(escapeHtml(NOTE)))
+    assert.match(presenter, /aria-pressed="true"[^>]*>Hide speaker notes/)
+
+    doc.querySelectorAll('[data-tour-action="advance"]')[0].click()
+    assert.ok(renderDemoControls(escapeHtml).includes(escapeHtml(GUIDED_TOURS['narrative-b'].beats[1].note)), 'moving to the next beat keeps notes on')
+
+    doc.querySelectorAll('[data-tour-notes]')[0].click()
+    assert.ok(!renderDemoControls(escapeHtml).includes('Speaker note:'))
+  })
+})
+
+test('scenario and persona jumps are on the bar, so they work from whichever route is open', () => {
+  loadScenario('narrative-a')
+  const markup = renderDemoControls(escapeHtml)
+  const personas = markup.match(/<select data-demo-action="jump-persona"[\s\S]*?<\/select>/)[0]
+  for (const user of sampleUsers) assert.ok(personas.includes(`value="${user.id}"`), `no jump to ${user.id}`)
+  assert.match(markup, /<select data-demo-action="load-scenario"/)
+
+  const doc = makeDocument()
+  const switcher = doc.make({})
+  switcher.id = 'scenario-select'
+  switcher.value = 'guest'
+  const changes = []
+  switcher.addEventListener('change', (event) => changes.push(event.target.value))
+  const scenario = doc.make({ demoAction: 'load-scenario' })
+  const persona = doc.make({ demoAction: 'jump-persona' })
+  withDocument(doc, () => {
+    bindDemoControls(() => {}, { reload: () => {} })
+    assert.equal(persona.value, 'guest', 'the persona jump starts on the current persona')
+    persona.value = 'educator'
+    persona.dispatchEvent({ type: 'change' })
+    assert.deepEqual(changes, ['educator'])
+
+    scenario.value = 'narrative-b'
+    scenario.dispatchEvent({ type: 'change' })
+    assert.equal(getEventLog().at(-1).type, 'scenario.loaded')
+    assert.equal(JSON.parse(globalThis.sessionStorage.getItem('highered-guided-tour-v1')).tourId, 'narrative-b')
+  })
+})
+
+test('reset goes through resetDemo and clears nothing else', () => {
+  loadScenario('narrative-b')
+  const keep = {
+    'highered-theme': 'midnight',                      // preference
+    'highered-audit-log-v1': '[]',                     // system
+    'not-a-registered-key': 'x',                       // not the demo's
+  }
+  for (const [key, value] of Object.entries(keep)) globalThis.localStorage.setItem(key, value)
+  globalThis.localStorage.setItem('highered-schedule-edits', '{}') // hand-off: what a demo run produced
+  globalThis.sessionStorage.setItem('highered-guided-tour-v1', JSON.stringify({ tourId: 'narrative-b', step: 3, notes: true }))
+
+  const doc = makeDocument()
+  const reset = doc.make({ demoAction: 'reset' })
+  let reloads = 0
+  withDocument(doc, () => {
+    bindDemoControls(() => {}, { reload: () => { reloads += 1 } })
+    reset.click()
+  })
+
+  assert.equal(reloads, 1)
+  assert.equal(globalThis.localStorage.getItem('highered-schedule-edits'), null, 'the demo run is cleared')
+  assert.equal(readState().scenario ?? null, null, 'the demo store is cleared')
+  for (const [key, value] of Object.entries(keep)) assert.equal(globalThis.localStorage.getItem(key), value, `${key} must survive a reset`)
+  assert.equal(JSON.parse(globalThis.sessionStorage.getItem('highered-guided-tour-v1')).step, 3, 'the reset button does not reach into other stores')
 })

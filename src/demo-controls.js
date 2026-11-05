@@ -19,6 +19,7 @@ import {
   startTerm,
   submitRegistration,
 } from '@highered/demo-state'
+import { sampleUsers } from './portal-data-core.js'
 
 const TOUR_STORAGE_KEY = 'highered-guided-tour-v1'
 
@@ -169,19 +170,30 @@ export const NARRATIVE_B_BEATS = [
   { id: 'term', label: '5 · Term starts', action: (id, name) => startTerm(id, { name }) },
 ]
 
-const readTourState = () => {
+const readStoredTour = () => {
   try {
-    const stored = JSON.parse(globalThis.sessionStorage?.getItem(TOUR_STORAGE_KEY) || '{}')
-    const tour = GUIDED_TOURS[stored.tourId]
-    if (!tour) return { tourId: null, step: 0 }
-    return { tourId: stored.tourId, step: Math.max(0, Math.min(Number(stored.step) || 0, tour.beats.length - 1)) }
+    return JSON.parse(globalThis.sessionStorage?.getItem(TOUR_STORAGE_KEY) || '{}') || {}
   } catch {
-    return { tourId: null, step: 0 }
+    return {}
   }
 }
 
+/** Speaker notes are for the presenter: hidden until asked for, so the screen the audience sees never carries them. */
+const readNotesVisible = () => readStoredTour().notes === true
+
+const readTourState = () => {
+  const stored = readStoredTour()
+  const tour = GUIDED_TOURS[stored.tourId]
+  if (!tour) return { tourId: null, step: 0 }
+  return { tourId: stored.tourId, step: Math.max(0, Math.min(Number(stored.step) || 0, tour.beats.length - 1)) }
+}
+
 const writeTourState = (next) => {
-  const normalized = { tourId: GUIDED_TOURS[next.tourId] ? next.tourId : null, step: Math.max(0, Number(next.step) || 0) }
+  const normalized = {
+    tourId: GUIDED_TOURS[next.tourId] ? next.tourId : null,
+    step: Math.max(0, Number(next.step) || 0),
+    notes: next.notes === undefined ? readNotesVisible() : next.notes === true,
+  }
   try {
     globalThis.sessionStorage?.setItem(TOUR_STORAGE_KEY, JSON.stringify(normalized))
   } catch {
@@ -211,14 +223,18 @@ export const getBeatDestination = (beat) => {
   }
 }
 
+/** Become another persona through the shell's own session switch; nothing is written here. */
+export const jumpToPersona = (personaId, { doc = globalThis.document } = {}) => {
+  const selector = doc.querySelector('#scenario-select')
+  if (!personaId || !selector || selector.value === personaId) return
+  selector.value = personaId
+  selector.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
 /** Become the beat's persona, then show its surface. Persona first: a route may not exist for the previous user. */
 export const goToBeat = (beat, { doc = globalThis.document, win = globalThis.window } = {}) => {
   const { personaId, route, href } = getBeatDestination(beat)
-  const selector = doc.querySelector('#scenario-select')
-  if (personaId && selector && selector.value !== personaId) {
-    selector.value = personaId
-    selector.dispatchEvent(new Event('change', { bubbles: true }))
-  }
+  jumpToPersona(personaId, { doc })
   if (route) {
     if (win.location.hash.replace('#', '') !== route) win.location.hash = route
   } else if (href) {
@@ -233,6 +249,7 @@ const renderGuidedTour = (escapeHtml, scenarioId) => {
   const step = stored.tourId === scenarioId ? stored.step : 0
   const beat = tour.beats[step]
   const progress = getTourProgress(scenarioId, step)
+  const notesVisible = readNotesVisible()
   const actionLabel = beat.demoAction ? 'Run and continue' : progress.complete ? 'Tour complete' : 'Mark shown and continue'
 
   return `
@@ -266,13 +283,14 @@ const renderGuidedTour = (escapeHtml, scenarioId) => {
         </dl>
         <p><strong>Do:</strong> ${escapeHtml(beat.action)}</p>
         <p><strong>On-screen proof:</strong> ${escapeHtml(beat.proof)}</p>
-        <p class="guided-tour-note"><strong>Speaker note:</strong> ${escapeHtml(beat.note)}</p>
+        ${notesVisible ? `<p class="guided-tour-note"><strong>Speaker note:</strong> ${escapeHtml(beat.note)}</p>` : ''}
         <div class="guided-tour-actions">
           <button type="button" class="primary-button" data-tour-goto>Go to this beat</button>
           <a class="secondary-button" href="${escapeHtml(beat.href)}" target="_blank" rel="noopener">Open surface</a>
           ${beat.personaId ? `<button type="button" class="secondary-button" data-tour-persona="${escapeHtml(beat.personaId)}">Jump to persona</button>` : ''}
           <button type="button" class="secondary-button" data-tour-action="previous" ${step === 0 ? 'disabled' : ''}>Previous</button>
           <button type="button" class="secondary-button" data-tour-action="advance" ${progress.complete ? 'disabled' : ''}>${escapeHtml(actionLabel)}</button>
+          <button type="button" class="secondary-button" data-tour-notes aria-pressed="${notesVisible}">${notesVisible ? 'Hide speaker notes' : 'Show speaker notes'}</button>
           <button type="button" class="secondary-button" data-tour-action="restart">Restart tour</button>
         </div>
       </article>
@@ -297,6 +315,9 @@ export const renderDemoControls = (escapeHtml) => {
           ${SCENARIOS.map((scenario) => `
             <option value="${scenario.id}" ${demo.scenario === scenario.id ? 'selected' : ''}>${escapeHtml(scenario.label)}</option>
           `).join('')}
+        </select>
+        <select data-demo-action="jump-persona" aria-label="Jump to persona">
+          ${sampleUsers.map((user) => `<option value="${escapeHtml(user.id)}">${escapeHtml(user.persona)}</option>`).join('')}
         </select>
         <button type="button" class="secondary-button" data-demo-action="reset" title="Clears what the demo produced. Keeps themes, layout and language.">Reset</button>
         <button type="button" class="secondary-button" data-demo-action="reset-preferences" title="Clears themes, layout and language. Keeps demo progress.">Reset preferences</button>
@@ -403,11 +424,20 @@ export const bindDemoControls = (renderApp, { reload = reloadPage, confirmAction
   })
 
   document.querySelectorAll('[data-tour-persona]').forEach((button) => {
+    button.addEventListener('click', () => jumpToPersona(button.dataset.tourPersona))
+  })
+
+  document.querySelectorAll('[data-tour-notes]').forEach((button) => {
     button.addEventListener('click', () => {
-      const selector = document.querySelector('#scenario-select')
-      if (!selector) return
-      selector.value = button.dataset.tourPersona
-      selector.dispatchEvent(new Event('change', { bubbles: true }))
+      const current = readTourState()
+      writeTourState({ ...current, notes: !readNotesVisible() })
+      renderApp()
     })
   })
+
+  const personaJump = document.querySelector('[data-demo-action="jump-persona"]')
+  if (personaJump) {
+    personaJump.value = document.querySelector('#scenario-select')?.value ?? personaJump.value
+    personaJump.addEventListener('change', (event) => jumpToPersona(event.target.value))
+  }
 }

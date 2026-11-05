@@ -335,7 +335,10 @@
             },
             {
               "id": "2.5.4", "title": "Presenter tools: scenario jump, persona jump, speaker notes", "summary": "Reset, jump to a scenario or persona and show speaker notes without leaving the demo.",
-              "status": "roadmap", "modules": ["root-app"], "dependsOn": ["2.5.2"],
+              "status": "complete", "modules": ["root-app"], "dependsOn": ["2.5.2"],
+              "completedAt": "2026-11-05",
+              "evidence": ["src/demo-controls.js", "src/demo-controls.test.js"],
+              "notes": "The demo bar, which renders above every shell route, now carries a persona jump beside the existing scenario jump; both go through existing named actions (loadScenario, and the shell's own session switch) and write nothing themselves. Speaker notes are left out of the markup until the presenter presses Show speaker notes, so the default screen is the audience view; the choice is kept with the tour state and survives moving between beats. Reset already called resetDemo; a test now proves it clears hand-offs and the demo store and leaves preferences, system keys, unregistered keys and the tour state alone. Assumptions: 'any surface' means any route in the root shell, since the other surfaces are separate packages outside this step's scope; notes default to hidden. Follow-up: highered-guided-tour-v1 is registered in packages/demo-state/src/storage-registry.js as a local preference but the code stores it in sessionStorage, so resetPreferences does not clear it; fix in a step that lists demo-state.",
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Must never alter real state outside resetDemo." },
               "value": { "score": 1, "why": "Cuts rehearsal time and recovers from a wrong click. Frozen until after the GA beta." },
