@@ -935,6 +935,18 @@
               "tags": ["beta"],
               "acceptance": ["Removing the newest entries or restoring an older copy fails verification", "The verification report lists entries that were never signed", "A start with a ledger shorter than its last checkpoint is refused with a recovery instruction"],
               "onboarding": "none"
+            },
+            {
+              "id": "3.5.13", "title": "Wire the audit checkpoint location into the start script and setup", "summary": "Step 3.5.12 added signed ledger-head checkpoints to platform-server but nothing chooses where they are written. Add PLATFORM_AUDIT_CHECKPOINT_FILE to scripts/serve-platform.mjs (a file sink on a location the server account can append to but not rewrite), refuse to start outside local mode without it, and cover it in setup: the location, who may truncate it, how it is backed up apart from the data directory, and how an administrator moves it aside after a deliberate restore.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["3.5.12"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "The start script reads the setting and the setup orchestrator records it, in the same change (G-031)." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changes start-up behaviour in production; a wrong location must refuse to start with a message that says how to recover." },
+              "value": { "score": 4, "why": "The checkpoint only protects the ledger once it is written somewhere the server cannot rewrite." },
+              "tags": ["backend", "beta", "privacy"],
+              "env": { "keys": ["PLATFORM_AUDIT_CHECKPOINT_FILE"], "required": [], "services": ["platform-server"] },
+              "acceptance": ["The start script passes a file checkpoint sink to the platform API when PLATFORM_AUDIT_CHECKPOINT_FILE is set", "Outside local mode the server refuses to start without it", "Setup records the location, who may rewrite it and the recovery step", "A start script test shows a ledger shorter than its checkpoint is refused with the recovery text"],
+              "onboarding": "config"
             }
           ]
         },
