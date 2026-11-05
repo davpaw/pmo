@@ -8,7 +8,7 @@ import { createNotificationProvider } from './notification-provider.js'
 import { createAuditLog, createEventLog } from '@highered/demo-state'
 import { LedgerCheckpointError, createLedgerVerifier } from './audit-checkpoint.js'
 import { evaluateThresholdRead } from './threshold-facts.js'
-import { ProposalError, REDACTION_REASONS, createFreeTextStore, createProposalService } from '@highered/proposals'
+import { ProposalError, REDACTION_REASONS, adjustSteps, createFreeTextStore, createProposalService } from '@highered/proposals'
 import { createModelGateway, resolveModelConfig } from '@highered/model-gateway'
 import { INTERFACE_CHANNELS, authorizeGatewayMcpRequest } from '../../../src/contracts/gw-mcp.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
@@ -74,6 +74,9 @@ const PROPOSAL_STATUS = {
   INTENT_INVALID: 400,
   PROPOSAL_INVALID: 400,
   RATIONALE_REQUIRED: 400,
+  NO_CHANGES: 400,
+  AUTHORIZATION_DENIED: 403,
+  STEP_UP_REQUIRED: 403,
 }
 const POLICY_STATUS = {
   ROLE_REQUIRED: 403,
@@ -836,6 +839,81 @@ export const createPlatformApi = ({
       return respond(200, { proposal: projectProposal(actor, record) })
     }, { writes: true, proposals: true })
   }
+
+  // Revising and running carry the checks approving carries: the revision the caller saw, the caller's role on this
+  // proposal, and the consent the request rests on. Each is answered before anything is changed.
+  const staleRevision = (actor, record, body) => {
+    if (body.baseRevision === undefined) return null
+    if (typeof body.baseRevision !== 'string' || body.baseRevision.length > 64) return failure(400, 'BASE_REVISION_INVALID', 'baseRevision must be the revision string the proposal was read with.')
+    return body.baseRevision === revisionOf(record) ? null : failure(409, 'PROPOSAL_CHANGED', 'This proposal changed after you opened it. Review the current version before going on.', { current: projectProposal(actor, record) })
+  }
+  const consentLost = (record) => {
+    const held = new Set(consent.scopesFor(record.intent.subject.id))
+    return (record.intent.consentScopes || []).filter((scope) => !held.has(scope))
+  }
+
+  // An approver adjusts an awaiting proposal within the limits the proposal contract sets. It keeps its id, earlier approvals
+  // are discarded, and policy is evaluated again on the new steps. The server has no simulator, so the earlier simulation is cleared.
+  route('POST', '/v1/platform/proposals/:id/revise', anyone, async ({ actor, params, body }) => {
+    const found = proposalOr404(actor, params.id)
+    if (found.response) return found.response
+    const stale = staleRevision(actor, found.record, body)
+    if (stale) return stale
+    if (isSubjectOf(actor, found.record) || requesterOf(found.record) === actor.id || !isOnTask(actor, found.record)) return failure(403, 'NOT_AN_APPROVER', 'You are not an approver for this proposal.')
+    if (found.record.status !== 'awaiting_approval') return failure(409, 'NOT_REVISABLE', `A proposal that is ${found.record.status.replace(/_/g, ' ')} cannot be revised; only one awaiting approval can.`)
+    if (!hasRole(actor, ...taskRoles(found.record))) return failure(403, 'NOT_AN_APPROVER', 'You are not an approver for this proposal.')
+    const rationale = text(body.rationale, 2000)
+    if (!rationale) return failure(400, 'RATIONALE_REQUIRED', 'Record a rationale to revise.')
+    const adjusted = adjustSteps(found.record.steps, body.changes, { actorId: actor.id })
+    if (!adjusted.ok) return failure(400, adjusted.code, adjusted.message)
+    const lost = consentLost(found.record)
+    if (lost.length) {
+      proposals.reject(params.id, { actor: { kind: 'system', id: 'consent-store' }, rationale: `Consent withdrawn: ${lost.join(', ')}.` })
+      return failure(409, 'CONSENT_WITHDRAWN', 'The person withdrew consent after this was requested; the request has been closed.', { scopes: lost })
+    }
+    // Evidence is read again first, as for approval; if it changed, the caller reviews the new version before adjusting it.
+    const current = proposals.refreshFacts(params.id, await resolveRecordFacts(found.record, actor))
+    persistProposals()
+    if (body.baseRevision !== undefined && body.baseRevision !== revisionOf(current)) {
+      return failure(409, 'PROPOSAL_CHANGED', 'The proposal or its evidence changed after you opened it. Review the current version before going on.', { current: projectProposal(actor, current) })
+    }
+    if (current.status === 'rejected') return failure(403, 'POLICY_DENIED', 'Current authoritative evidence does not permit this; submit a new request.')
+    const role = actor.roles.find((item) => taskRoles(current).includes(item)) || actor.roles[0]
+    const record = proposals.revise(params.id, { actor: { ...actor, role }, rationale, steps: adjusted.steps, label: 'Adjusted' })
+    return respond(200, { proposal: projectProposal(actor, record) })
+  }, { writes: true, proposals: true })
+
+  // Carry out an approved proposal through the proposal gate, which checks policy again and the gateway's write scope for every
+  // workspace it touches. The person who ran it is recorded on the proposal and in the ledger. It is run by someone who asked for
+  // it or decided it, and only by a role the owning workspace admits. The web channel is the authenticated session; any other channel has no step-up here.
+  route('POST', '/v1/platform/proposals/:id/run', anyone, async ({ actor, params, body, channel }) => {
+    const found = proposalOr404(actor, params.id)
+    if (found.response) return found.response
+    const stale = staleRevision(actor, found.record, body)
+    if (stale) return stale
+    const record = found.record
+    const involved = requesterOf(record) === actor.id || isOnTask(actor, record) || hasRole(actor, ...record.approvals.map((item) => item.role))
+    if (!involved) return failure(403, 'NOT_AN_APPROVER', 'You are not an approver for this proposal.')
+    if (record.status !== 'approved') return failure(409, 'NOT_APPROVED', `The proposal is ${record.status.replace(/_/g, ' ')}; only an approved proposal can run.`)
+    const lost = consentLost(record)
+    if (lost.length) return failure(409, 'CONSENT_WITHDRAWN', 'The person withdrew consent after this was approved; it will not be carried out.', { scopes: lost })
+    try {
+      // A role that reaches a workspace is admitted to write there only through this approved grant; no other route gives the write scope.
+      const held = scopesForRoles(actor.roles)
+      const writable = record.steps.map(workspaceOfStep).filter((workspaceId) => workspaceId && held.includes(`highered:workspace:${workspaceId}:propose`)).map((workspaceId) => `highered:workspace:${workspaceId}:write`)
+      const done = await proposals.execute(params.id, {
+        actor,
+        channel,
+        session: { authenticated: true, subjectId: actor.id, roles: actor.roles, scopes: [...held, ...writable], stepUpVerified: channel === 'web' },
+        executor: ({ proposal, grant }) => createProposalExecutor(actionHandlers, { onExecuted: recordExecution })({ proposal, grant, actor }),
+      })
+      return respond(200, { proposal: projectProposal(actor, done) })
+    } catch (error) {
+      if (error?.code === 'ACTION_HANDLER_MISSING') return failure(501, error.code, 'Nothing is connected to carry this out yet.')
+      if (error?.code === 'GRANT_SCOPE_MISMATCH') return failure(409, error.code, 'The approval does not cover every step; it needs a new review.')
+      throw error
+    }
+  }, { writes: true, proposals: true })
 
   // Action packages (step 7.3.2): what was handed to the owning office after approval, and what is still waiting or failed.
   const OUTBOX_READERS = [PLATFORM_ROLES.ADMIN, PLATFORM_ROLES.AUDITOR]

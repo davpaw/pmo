@@ -1,4 +1,5 @@
 export { ProposalError, createProposalService } from './proposal-service.js'
+export { ADJUSTABLE_FIELDS, MAX_STEP_CHANGES, adjustSteps } from '../../../src/contracts/proposal.js'
 export { FREE_TEXT_KINDS, FREE_TEXT_LIMIT, REDACTED, REDACTION_REASONS, createFreeTextStore } from './free-text.js'
 
 export const proposalsPackage = {

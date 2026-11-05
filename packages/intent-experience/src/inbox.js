@@ -1,4 +1,5 @@
 import { explainDecision } from '@highered/policy-engine'
+import { ADJUSTABLE_FIELDS } from '@highered/proposals'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 
 /**
@@ -9,16 +10,9 @@ import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-un
  */
 const HOUR = 60 * 60 * 1000
 const SOON_MS = 24 * HOUR
-const PLANNING_INPUT = 'highered.schedule-optimizer.planning-input'
 const unitLabel = new Map(GW_MCP_WORK_UNIT_REGISTRY.map((unit) => [unit.id, unit.label]))
 
-/** The only step fields an approver may change when modifying, with their limits. */
-export const ADJUSTABLE_FIELDS = Object.freeze({
-  [PLANNING_INPUT]: Object.freeze({
-    sectionsToOpen: Object.freeze({ min: 0, max: 10, label: 'Sections to open' }),
-    seatsPerSection: Object.freeze({ min: 1, max: 200, label: 'Seats per section' }),
-  }),
-})
+export { ADJUSTABLE_FIELDS }
 
 export const refOf = (proposalId) => String(proposalId).replace(/^proposal-/, '').replace(/-/g, '').slice(0, 6)
 

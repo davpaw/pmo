@@ -19,11 +19,13 @@ const fakePlatform = (proposal) => {
       const waiting = state.proposal.status === 'awaiting_approval'
       return json(200, { queue: waiting ? [state.proposal] : [], recent: waiting ? [] : [state.proposal] })
     }
-    const match = pathname.match(/^\/v1\/platform\/proposals\/([^/]+)\/(approve|reject)$/)
+    const match = pathname.match(/^\/v1\/platform\/proposals\/([^/]+)\/(approve|reject|revise|run)$/)
     if (!match) return json(404, { error: { code: 'NOT_FOUND', message: 'No.' } })
     const body = JSON.parse(init.body)
     if (body.baseRevision !== state.proposal.revision) return json(409, { error: { code: 'PROPOSAL_CHANGED', message: 'Changed.', details: { current: state.proposal } } })
-    state.proposal = { ...state.proposal, status: match[2] === 'approve' ? 'approved' : 'rejected', revision: 'r2' }
+    if (match[2] === 'run' && state.proposal.status !== 'approved') return json(409, { error: { code: 'NOT_APPROVED', message: 'Not approved.' } })
+    const status = { approve: 'approved', reject: 'rejected', revise: 'awaiting_approval', run: 'executed' }[match[2]]
+    state.proposal = { ...state.proposal, status, revision: 'r2' }
     return json(200, { proposal: state.proposal })
   }
   return { state, fetchImpl }
@@ -64,8 +66,8 @@ test('server mode shows the server queue as the same inbox view the local desk p
   assert.deepEqual(inbox.counts, { needsDecision: 1, exceptions: local.counts.exceptions, recent: 0 })
   assert.equal(inbox.items[0].controls.approve.enabled, true)
   assert.equal(inbox.items[0].controls.reject.enabled, true)
-  assert.equal(inbox.items[0].controls.modify.enabled, false)
-  assert.match(inbox.items[0].controls.modify.reason, /platform server/)
+  assert.equal(inbox.items[0].controls.modify.enabled, local.items[0].controls.modify.enabled, 'adjusting is offered where the plan allows it')
+  assert.equal(inbox.items[0].controls.run.enabled, false)
   assert.deepEqual(fake.state.calls[0], { method: 'GET', pathname: '/v1/platform/inbox', headers: { authorization: 'Bearer tok' }, credentials: 'omit', body: null })
 })
 
@@ -106,8 +108,8 @@ test('server mode refuses what it cannot do before calling the server', async ()
   await approver.inbox(registrar)
   const before = fake.state.calls.length
   assert.equal((await approver.decide({ proposalId: proposal.id, action: 'approve', actor: registrar, rationale: '  ' })).code, 'RATIONALE_REQUIRED')
-  assert.equal((await approver.decide({ proposalId: proposal.id, action: 'modify', actor: registrar, rationale: 'Smaller.' })).code, 'NOT_AVAILABLE_ON_SERVER')
-  assert.equal((await approver.decide({ proposalId: proposal.id, action: 'run', actor: registrar })).code, 'NOT_AVAILABLE_ON_SERVER')
+  assert.equal((await approver.decide({ proposalId: proposal.id, action: 'modify', actor: registrar, rationale: 'Smaller.' })).code, 'NO_CHANGES')
+  assert.equal((await approver.decide({ proposalId: proposal.id, action: 'modify', actor: registrar, rationale: ' ', changes: [{ stepIndex: 0, field: 'sectionsToOpen', value: 2 }] })).code, 'RATIONALE_REQUIRED')
   assert.equal((await approver.decide({ proposalId: proposal.id, action: 'shred', actor: registrar, rationale: 'x' })).code, 'UNKNOWN_ACTION')
   assert.equal(fake.state.calls.length, before)
 })
@@ -129,4 +131,41 @@ test('signed out or unreachable gives an empty inbox with the reason, never a st
 
 test('the platform address must be a web address', () => {
   assert.throws(() => createApproverInbox({ platform: { baseUrl: 'ftp://x', getToken: () => 't' } }), /web address/)
+})
+
+test('server mode adjusts an awaiting proposal and runs an approved one, each against the revision it saw', async () => {
+  const { proposal, fake, make } = await setup()
+  const approver = make()
+  await approver.inbox(registrar)
+  const changes = [{ stepIndex: 0, field: 'sectionsToOpen', value: 2 }]
+  const adjusted = await approver.decide({ proposalId: proposal.id, action: 'modify', actor: registrar, rationale: 'Smaller.', changes })
+  assert.equal(adjusted.ok, true)
+  const revise = fake.state.calls.at(-1)
+  assert.equal(revise.pathname, `/v1/platform/proposals/${proposal.id}/revise`)
+  assert.deepEqual(revise.body, { baseRevision: 'r1', rationale: 'Smaller.', changes })
+
+  const early = await approver.decide({ proposalId: proposal.id, action: 'run', actor: registrar })
+  assert.equal(early.code, 'REVISION_UNKNOWN', 'a revision the approver has not reloaded is not run on')
+
+  await approver.inbox(registrar)
+  fake.state.proposal = { ...fake.state.proposal, status: 'approved', revision: 'r3' }
+  const view = await approver.inbox(registrar)
+  assert.equal(view.recent[0].controls.run.enabled, true)
+  assert.equal(view.recent[0].controls.modify.enabled, false)
+  const ran = await approver.decide({ proposalId: proposal.id, action: 'run', actor: registrar })
+  assert.equal(ran.ok, true)
+  const run = fake.state.calls.at(-1)
+  assert.equal(run.pathname, `/v1/platform/proposals/${proposal.id}/run`)
+  assert.deepEqual(run.body, { baseRevision: 'r3' })
+})
+
+test('server mode reports a stale adjustment or run as a conflict and changes nothing', async () => {
+  const { proposal, fake, make } = await setup()
+  const approver = make()
+  await approver.inbox(registrar)
+  fake.state.proposal = { ...fake.state.proposal, revision: 'r9' }
+  const late = await approver.decide({ proposalId: proposal.id, action: 'modify', actor: registrar, rationale: 'Smaller.', changes: [{ stepIndex: 0, field: 'sectionsToOpen', value: 2 }] })
+  assert.equal(late.conflict, true)
+  assert.equal(late.code, 'PROPOSAL_CHANGED')
+  assert.equal(fake.state.proposal.revision, 'r9')
 })

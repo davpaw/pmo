@@ -1,7 +1,7 @@
-import { ProposalError } from '@highered/proposals'
+import { ProposalError, adjustSteps } from '@highered/proposals'
 import { requestCapacityReview, requestProgramChange } from '@highered/agent-runtime'
 import { DEFAULT_PROGRAMS, STAFF_ROLES, interpretUtterance } from './interpret.js'
-import { ADJUSTABLE_FIELDS, buildInbox, buildProposalCard, controlsFor, refOf } from './inbox.js'
+import { buildInbox, buildProposalCard, controlsFor, refOf } from './inbox.js'
 import { STEP_UP_CHANNELS } from './step-up.js'
 
 /**
@@ -164,17 +164,9 @@ export const createIntentDesk = ({
      */
     async modify({ proposalId, actor, rationale, changes = [], channel = 'web' }) {
       const original = proposals.get(proposalId)
-      if (!changes.length) return fail('NO_CHANGES', 'Choose what to change.')
-      const steps = JSON.parse(JSON.stringify(original.steps))
-      for (const { stepIndex, field, value } of changes) {
-        const step = steps[stepIndex]
-        const limits = step && ADJUSTABLE_FIELDS[step.workUnitId]?.[field]
-        if (!limits) return fail('NOT_ADJUSTABLE', `${field} cannot be changed on step ${stepIndex + 1}.`)
-        const number = Number(value)
-        if (!Number.isInteger(number) || number < limits.min || number > limits.max) return fail('INVALID_CHANGE', `${limits.label} must be a whole number from ${limits.min} to ${limits.max}.`)
-        step.payload[field] = number
-        step.summary = `${step.summary || step.workUnitId} (adjusted by ${actor.id}: ${limits.label.toLowerCase()} ${number})`
-      }
+      const adjusted = adjustSteps(original.steps, changes, { actorId: actor.id })
+      if (!adjusted.ok) return fail(adjusted.code, adjusted.message)
+      const { steps } = adjusted
       const revised = proposals.revise(proposalId, {
         actor, rationale, steps, label: 'Adjusted',
         simulate: simulator ? (draft) => simulator.simulate(draft, simulationContext) : null,

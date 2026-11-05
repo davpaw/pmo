@@ -11,11 +11,14 @@ import { buildInbox, buildProposalCard } from './inbox.js'
  *   - a decision names the revision of the proposal the approver was looking at. If somebody else has decided or
  *     revised it since, the server answers 409 and nothing is applied: the result is `{ ok: false, conflict: true,
  *     card }` carrying the proposal as it is now, and the next `inbox()` call reloads the queue;
- *   - approve and reject only. Adjusting a plan and carrying it out still happen on the local desk; the card says so.
+ *   - approve and reject, and also modify (`changes` and a rationale go to `/revise`, which adjusts an awaiting proposal in
+ *     place within the limits of the proposal contract) and run (`/run`, which executes an approved proposal and records
+ *     who ran it). Both name the revision seen and answer a stale one with the same conflict result, applying nothing.
  *
  * Local mode (no platform address, or no token source): the desk is used as it always was.
  */
-const SERVER_UNSUPPORTED = 'Not available against the platform server yet.'
+const NOTHING_TO_ADJUST = 'Nothing in this plan can be adjusted by an approver.'
+const NOT_APPROVED = 'Only an approved proposal can be run.'
 const fail = (code, message, extra = {}) => ({ ok: false, code, message, ...extra })
 
 const originOf = (baseUrl) => {
@@ -94,20 +97,23 @@ export const createApproverInbox = ({ desk = null, platform = null, now = () => 
       })
       // The server only lists what is waiting on this person, so the decision controls are theirs; what it cannot do yet says so.
       for (const card of view.items) Object.assign(card.controls, { approve: open(true), reject: open(true) })
-      for (const card of [...view.items, ...view.recent]) Object.assign(card.controls, { modify: open(false, SERVER_UNSUPPORTED), run: open(false, SERVER_UNSUPPORTED) })
+      for (const card of view.items) Object.assign(card.controls, { modify: open(card.plan.some((step) => step.adjustable.length), NOTHING_TO_ADJUST), run: open(false, NOT_APPROVED) })
+      for (const card of view.recent) Object.assign(card.controls, { modify: open(false, `This proposal is ${card.status.replace(/_/g, ' ')}.`), run: open(card.status === 'approved', NOT_APPROVED) })
       seen.clear()
-      for (const item of queue) if (item.revision) seen.set(item.id, item.revision)
+      for (const item of [...queue, ...recent]) if (item.revision) seen.set(item.id, item.revision)
       return { ...view, source: 'server', ...(got.ok ? {} : { error: { code: got.payload?.error?.code || 'ERROR', message: got.payload?.error?.message || 'The inbox could not be loaded.' } }) }
     },
 
-    async decide({ proposalId, action, actor, rationale = '', baseRevision } = {}) {
+    async decide({ proposalId, action, actor, rationale = '', changes, baseRevision } = {}) {
       if (!['approve', 'reject', 'modify', 'run'].includes(action)) return fail('UNKNOWN_ACTION', `Unknown action ${action}.`)
-      if (action === 'modify' || action === 'run') return fail('NOT_AVAILABLE_ON_SERVER', SERVER_UNSUPPORTED)
-      if (!String(rationale).trim()) return fail('RATIONALE_REQUIRED', `Record a rationale to ${action}.`)
+      if (action !== 'run' && !String(rationale).trim()) return fail('RATIONALE_REQUIRED', `Record a rationale to ${action}.`)
+      if (action === 'modify' && (!Array.isArray(changes) || !changes.length)) return fail('NO_CHANGES', 'Choose what to change.')
       const revision = baseRevision || seen.get(proposalId)
       if (!revision) return fail('REVISION_UNKNOWN', 'Open the inbox before deciding, so the decision is made on what you saw.')
 
-      const got = await call('POST', `/v1/platform/proposals/${encodeURIComponent(proposalId)}/${action}`, { rationale: String(rationale), baseRevision: revision })
+      const route = action === 'modify' ? 'revise' : action
+      const body = { baseRevision: revision, ...(action === 'run' ? {} : { rationale: String(rationale) }), ...(action === 'modify' ? { changes } : {}) }
+      const got = await call('POST', `/v1/platform/proposals/${encodeURIComponent(proposalId)}/${route}`, body)
       if (got.ok) {
         seen.delete(proposalId)
         return { ok: true, action, proposal: got.payload.proposal, card: cardOf(got.payload.proposal, actor) }

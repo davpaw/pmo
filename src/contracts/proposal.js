@@ -88,3 +88,44 @@ export const validateProposal = (proposal = {}, { workUnits = GW_MCP_WORK_UNIT_R
   }
   return errors
 }
+
+/**
+ * The only step fields an approver may change when modifying a proposal, with their limits. The platform server and the
+ * local desk both read this, so the limits hold wherever the change is made and not only in the browser.
+ */
+export const ADJUSTABLE_FIELDS = Object.freeze({
+  'highered.schedule-optimizer.planning-input': Object.freeze({
+    sectionsToOpen: Object.freeze({ min: 0, max: 10, label: 'Sections to open' }),
+    seatsPerSection: Object.freeze({ min: 1, max: 200, label: 'Seats per section' }),
+  }),
+})
+
+export const MAX_STEP_CHANGES = 20
+
+const WHOLE_NUMBER = /^-?\d{1,9}$/
+const INDEX = /^\d{1,3}$/
+const problem = (code, message) => ({ ok: false, code, message })
+
+/**
+ * Apply an approver's changes to a copy of a proposal's steps. Each change is `{ stepIndex, field, value }`; only a field
+ * listed in ADJUSTABLE_FIELDS for that step's work unit can change, and only to a whole number inside its limits.
+ * Returns `{ ok: true, steps }` (the input is not touched) or `{ ok: false, code, message }`; nothing is half applied.
+ */
+export const adjustSteps = (steps, changes, { actorId = '' } = {}) => {
+  if (!Array.isArray(changes) || !changes.length) return problem('NO_CHANGES', 'Choose what to change.')
+  if (changes.length > MAX_STEP_CHANGES) return problem('INVALID_CHANGE', `Change at most ${MAX_STEP_CHANGES} fields at once.`)
+  const next = JSON.parse(JSON.stringify(steps || []))
+  for (const change of changes) {
+    const { stepIndex, field, value } = change && typeof change === 'object' ? change : {}
+    const index = typeof stepIndex === 'number' || (typeof stepIndex === 'string' && INDEX.test(stepIndex)) ? Number(stepIndex) : NaN
+    const step = Number.isInteger(index) ? next[index] : undefined
+    const fields = step && Object.hasOwn(ADJUSTABLE_FIELDS, step.workUnitId) ? ADJUSTABLE_FIELDS[step.workUnitId] : null
+    const limits = fields && typeof field === 'string' && Object.hasOwn(fields, field) ? fields[field] : null
+    if (!limits) return problem('NOT_ADJUSTABLE', `${String(field).slice(0, 60)} cannot be changed on step ${Number.isInteger(index) ? index + 1 : '?'}.`)
+    const number = typeof value === 'number' || (typeof value === 'string' && WHOLE_NUMBER.test(value)) ? Number(value) : NaN
+    if (!Number.isInteger(number) || number < limits.min || number > limits.max) return problem('INVALID_CHANGE', `${limits.label} must be a whole number from ${limits.min} to ${limits.max}.`)
+    step.payload = { ...(step.payload || {}), [field]: number }
+    step.summary = `${step.summary || step.workUnitId} (adjusted by ${actorId}: ${limits.label.toLowerCase()} ${number})`
+  }
+  return { ok: true, steps: next }
+}
