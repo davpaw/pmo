@@ -97,6 +97,20 @@
       ]
     },
     {
+      "kind": "host-specific",
+      "reason": "HigherEd-specific PMO Agent charter and its test: the charter names the HigherEd repository, its AGENTS.md protocol and guardrails, so the davpaw/pmo copy carries different wording and there is no reusable change to contribute.",
+      "files": [
+        {
+          "path": "src/agent/instructions.js",
+          "sha256": "4992ce69df3a43a1dae9226428ce705cc1b2930341a86febe7f1174be4b65c46"
+        },
+        {
+          "path": "src/agent/agent.test.js",
+          "sha256": "50040344d400e83300769d60039788419b74add1854ba8c400ac9c9adda3566e"
+        }
+      ]
+    },
+    {
       "kind": "generic",
       "upstream": {
         "repository": "davpaw/pmo",

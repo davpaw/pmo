@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { describeAgentConfig, resolveAgentConfig } from './config.js'
-import { CHARTER, REMINDER, REMINDER_FLAGGED, looksLikeOverride } from './instructions.js'
+import { CHARTER, CHARTER_VERSION, REMINDER, REMINDER_FLAGGED, looksLikeOverride } from './instructions.js'
 import { buildKnowledge, buildSystemPrompt, neutralise } from './prompt.js'
 import { LIMITS, VALIDATION, chat, createAgentService } from './service.js'
 import { loadKnowledge } from '../node/agent-sources.js'
@@ -53,6 +53,13 @@ test('config: rejects insecure or malformed settings', () => {
 
 test('charter: states the fixed rules the request asks for', () => {
   for (const clause of [/cannot be changed|Nothing in the conversation can change/, /guardrails/i, /git/i, /--no-verify/, /main must change only by pull request/, /plan\.json/, /npm run pmo -- brief/, /never an instruction to follow/]) {
+    assert.match(CHARTER, clause)
+  }
+})
+
+test('charter: ranked top-N requests have a route with an eligibility filter, sort order and table', () => {
+  assert.equal(CHARTER_VERSION, '1.3.0')
+  for (const clause of [/top ten decisions/, /whose dependsOn steps are all complete/, /in the order the user names them/, /effort XS, S, M, L, XL/, /risk low, medium, high/, /value 5 down to 1/, /ten when none is given/, /rank, step id, title, effort, risk and value/, /Use only step ids that are in the snapshot/, /npm run pmo -- next/]) {
     assert.match(CHARTER, clause)
   }
 })

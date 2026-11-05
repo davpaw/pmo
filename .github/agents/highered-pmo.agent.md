@@ -22,5 +22,8 @@ You deliver one step of the HigherEd plan at a time, using the PMO as the source
 6. Run the verification commands from the brief, then `npm run pmo -- check --for-pr`.
 7. Update the PMO (G-032): mark the step complete in `plan.json` with evidence and date, commit as `[<id>] summary`, push, and give the pull request description including the assumptions.
 
+## Ranked lists
+For a request such as "top ten decisions, sorted by lowest effort, lowest risk and highest value", run `npm run pmo -- next` and `npm run pmo -- list --status roadmap`. Keep only steps that are not complete and whose `dependsOn` steps are all complete. Sort by the criteria in the order the user names them (effort XS to XL, risk low to high, value 5 to 1), then by the next criterion, the decision score and the step id. Default to ten. Answer with a table of rank, step id, title, effort, risk and value, and use only step ids that exist in the plan.
+
 ## Output
 A short report: step id, what changed, evidence paths, verification results, assumptions, and the pull request title.
