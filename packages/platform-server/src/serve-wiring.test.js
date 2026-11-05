@@ -15,7 +15,7 @@ import { SESSION_COOKIE } from './sign-in.js'
  */
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)) }) })
-const BLANK = ['HIGHERED_DATABASE_URL', 'PLATFORM_OIDC_ISSUER', 'PLATFORM_OIDC_AUDIENCE', 'PLATFORM_OIDC_JWKS_URI', 'PLATFORM_OIDC_ROLE_MAP_FILE', 'PLATFORM_OIDC_CLIENT_ID', 'PLATFORM_OIDC_REDIRECT_URI', 'PLATFORM_SESSION_SECRET', 'PLATFORM_OIDC_CLIENT_SECRET', 'PLATFORM_OIDC_STUB', 'PLATFORM_OIDC_PROVIDER_PROFILE']
+const BLANK = ['HIGHERED_DATABASE_URL', 'PLATFORM_OIDC_ISSUER', 'PLATFORM_OIDC_AUDIENCE', 'PLATFORM_OIDC_JWKS_URI', 'PLATFORM_OIDC_ROLE_MAP_FILE', 'PLATFORM_OIDC_CLIENT_ID', 'PLATFORM_OIDC_REDIRECT_URI', 'PLATFORM_SESSION_SECRET', 'PLATFORM_OIDC_CLIENT_SECRET', 'PLATFORM_OIDC_STUB', 'PLATFORM_OIDC_PROVIDER_PROFILE', 'PLATFORM_AUDIT_CHECKPOINT_FILE']
 
 const startServer = async (extraEnv = {}) => {
   const port = await freePort()
@@ -31,12 +31,13 @@ const startServer = async (extraEnv = {}) => {
     await new Promise((resolve) => setTimeout(resolve, 50))
   }
   const token = /institution-admin\s+(\S+)/.exec(output)[1]
+  const exited = new Promise((resolve) => child.once('exit', resolve))
   const get = (pathname, query = {}) => fetch(`http://127.0.0.1:${port}${pathname}?${new URLSearchParams(query)}`, { headers: { authorization: `Bearer ${token}` } })
   const tokens = Object.fromEntries([...output.matchAll(/^\s+(\S+-(?:demo|full))\s+\S+\s+(\S+)\s*$/gm)].map((match) => [match[1], match[2]]))
   const call = (actorId, method, pathname, { query = {}, body } = {}) => fetch(`http://127.0.0.1:${port}${pathname}?${new URLSearchParams(query)}`, {
     method, headers: { authorization: `Bearer ${tokens[actorId]}`, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined,
   }).then(async (response) => ({ status: response.status, body: await response.json() }))
-  return { get, call, port, token, stop: () => { child.kill('SIGTERM'); fs.rmSync(dataDir, { recursive: true, force: true }) } }
+  return { get, call, port, token, exited, stop: () => { child.kill('SIGTERM'); fs.rmSync(dataDir, { recursive: true, force: true }) } }
 }
 
 test('the operations reads are wired in the server script and answer from the demonstration timetable', async (t) => {
@@ -226,4 +227,70 @@ test('in local mode a missing audit signing key only warns, and the start goes o
   const server = await startServer({ PLATFORM_AUDIT_HMAC_KEY: '' })
   t.after(server.stop)
   assert.equal((await server.get('/v1/platform/work-units')).status, 200)
+})
+
+test('outside local mode the server does not start without the audit checkpoint location, or with one it cannot trust', async () => {
+  const withKey = { PLATFORM_AUDIT_HMAC_KEY: 'k'.repeat(40), PLATFORM_DEV_TOKENS: '', NODE_ENV: 'production' }
+  const missing = await startRefused({ ...withKey, PLATFORM_AUDIT_CHECKPOINT_FILE: '' })
+  assert.equal(missing.code, 1)
+  assert.match(missing.output, /PLATFORM_AUDIT_CHECKPOINT_FILE is required/)
+  const relative = await startRefused({ ...withKey, PLATFORM_AUDIT_CHECKPOINT_FILE: 'anchor/checkpoints.jsonl' })
+  assert.equal(relative.code, 1)
+  assert.match(relative.output, /must be an absolute path/)
+  const inside = fs.mkdtempSync(path.join(os.tmpdir(), 'highered-inside-'))
+  try {
+    const refused = await startRefused({ ...withKey, PLATFORM_DATA_DIR: inside, PLATFORM_AUDIT_CHECKPOINT_FILE: path.join(inside, 'checkpoints.jsonl') })
+    assert.equal(refused.code, 1)
+    assert.match(refused.output, /inside the data directory/)
+  } finally { fs.rmSync(inside, { recursive: true, force: true }) }
+  const set = await startRefused({ ...withKey, PLATFORM_AUDIT_CHECKPOINT_FILE: path.join(os.tmpdir(), 'highered-anchor-unused', 'checkpoints.jsonl') })
+  assert.equal(set.code, 1, 'with a location it still needs a sign-in provider')
+  assert.doesNotMatch(set.output, /PLATFORM_AUDIT_CHECKPOINT_FILE is required/)
+  fs.rmSync(path.join(os.tmpdir(), 'highered-anchor-unused'), { recursive: true, force: true })
+})
+
+test('in local mode a missing checkpoint location only warns, and the start goes on', async (t) => {
+  const server = await startServer({ PLATFORM_AUDIT_CHECKPOINT_FILE: '' })
+  t.after(server.stop)
+  assert.equal((await server.get('/v1/platform/work-units')).status, 200)
+})
+
+test('with a checkpoint location the server records checkpoints there, and a ledger cut back to before one is refused with the recovery step', async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'highered-data-'))
+  const anchorDir = fs.mkdtempSync(path.join(os.tmpdir(), 'highered-anchor-'))
+  t.after(() => { fs.rmSync(dataDir, { recursive: true, force: true }); fs.rmSync(anchorDir, { recursive: true, force: true }) })
+  const checkpointFile = path.join(anchorDir, 'audit-checkpoints.jsonl')
+  const env = { PLATFORM_DATA_DIR: dataDir, PLATFORM_AUDIT_CHECKPOINT_FILE: checkpointFile, PLATFORM_AUDIT_HMAC_KEY: 'k'.repeat(40) }
+
+  const first = await startServer(env)
+  assert.equal((await first.get('/v1/platform/work-units')).status, 200)
+  first.stop()
+  await first.exited
+  const checkpoints = fs.readFileSync(checkpointFile, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+  assert.ok(checkpoints.length >= 1, 'the server wrote a checkpoint')
+  assert.doesNotMatch(fs.readFileSync(checkpointFile, 'utf8'), /k{40}/, 'the key is not written')
+
+  // The same ledger starts again; the checkpoint file only grows.
+  const again = await startServer(env)
+  assert.equal((await again.get('/v1/platform/work-units')).status, 200)
+  again.stop()
+  await again.exited
+  const afterRestart = fs.readFileSync(checkpointFile, 'utf8').trim().split('\n').length
+  assert.ok(afterRestart >= checkpoints.length)
+
+  // Cut the ledger back to before the newest checkpoint.
+  const ledgerFile = path.join(dataDir, 'ledger', 'audit-v1.json')
+  const entries = JSON.parse(fs.readFileSync(ledgerFile, 'utf8'))
+  assert.ok(Array.isArray(entries) && entries.length > 3, 'the ledger has entries to cut back')
+  fs.writeFileSync(ledgerFile, JSON.stringify(entries.slice(0, entries.length - 3)))
+  const before = fs.readFileSync(checkpointFile, 'utf8')
+
+  const refused = await startRefused(env)
+  assert.equal(refused.code, 1)
+  assert.match(refused.output, /The audit ledger does not match its checkpoint/)
+  assert.match(refused.output, /Restore the audit ledger from a backup that still contains the checkpointed entry/)
+  assert.match(refused.output, /moves the checkpoint file aside/)
+  assert.doesNotMatch(refused.output, /Development tokens/, 'no token is printed when the start is refused')
+  assert.equal(fs.readFileSync(checkpointFile, 'utf8'), before, 'a refused start does not touch the checkpoint file')
+  assert.equal(JSON.parse(fs.readFileSync(ledgerFile, 'utf8')).length, entries.length - 3, 'nor the ledger')
 })

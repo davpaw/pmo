@@ -19,6 +19,10 @@ import { createMarketCircleDelivery, createRecruitingAudienceFeed } from '../pac
 //                                Keep it outside the data directory (a secret store). Required outside local mode (NODE_ENV
 //                                production or a non-loopback PLATFORM_HOST): the server does not start without it. In local
 //                                mode a missing key only warns, and the ledger is hash-chained but not signed.
+//   PLATFORM_AUDIT_CHECKPOINT_FILE  an absolute path outside the data directory where the newest ledger position is
+//                                kept (append only), so a ledger cut back to an earlier state is refused at start.
+//                                The server account should be able to append to it but not rewrite it. Required outside
+//                                local mode: the server does not start without it. In local mode a missing path only warns.
 //   PLATFORM_SESSION_IDLE_SECONDS / PLATFORM_SESSION_MAX_SECONDS  idle and absolute session limits (defaults 1800 and 28800).
 //   HIGHERED_CERTIFICATE_SIGNING_KEY  at least 32 characters; the Records credential used for signed legal documents,
 //                                     including official transcripts. Keep it in the configured secret store.
@@ -54,6 +58,7 @@ import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { createModelGateway, resolveModelConfig, describeModelConfig } from '../packages/model-gateway/src/index.js'
 import {
+  LedgerCheckpointError, auditCheckpointPolicy, createAuditCheckpoint, createFileCheckpointSink,
   combineAuthenticators, createAuditSigner, createDocumentSigner, createPlatformApi, createPlatformServer, openPlatformStorage, watchStorage,
   createThresholdFactsProvider, devTokenAuthenticator, devTokenPolicy, auditKeyPolicy, GOOGLE_SEED_RECORDS,
   issueToken, liveReadHandlers, signInFromEnvironment, demonstrationMode, notLoadedHandlers,
@@ -115,6 +120,12 @@ if (demonstration.on) console.warn('Demonstration data is on (this machine only)
 const auditPolicy = auditKeyPolicy({ env: process.env, host })
 if (auditPolicy.problems.length) {
   for (const problem of auditPolicy.problems) console.error(problem)
+  process.exit(1)
+}
+// Likewise the checkpoint location: outside local mode the server does not start without one.
+const checkpointPolicy = auditCheckpointPolicy({ env: process.env, host, dataDir })
+if (checkpointPolicy.problems.length) {
+  for (const problem of checkpointPolicy.problems) console.error(problem)
   process.exit(1)
 }
 const origins = (process.env.PLATFORM_ORIGINS || '').split(',').map((item) => item.trim()).filter(Boolean)
@@ -228,6 +239,14 @@ if (auditPolicy.set) {
   console.warn(auditPolicy.warning)
 }
 
+// Checkpoints are signed with the audit key when there is one; the server only ever appends to the file.
+let auditCheckpoint = null
+if (checkpointPolicy.set) {
+  try { auditCheckpoint = createAuditCheckpoint({ sink: createFileCheckpointSink({ file: checkpointPolicy.file }), signer: auditSigner }) } catch (error) { console.error(`PLATFORM_AUDIT_CHECKPOINT_FILE cannot be used: ${error.message}`); process.exit(1) }
+} else if (checkpointPolicy.warning) {
+  console.warn(checkpointPolicy.warning)
+}
+
 // Records document signing uses the existing Records credential configured by setup-orchestrator. It is deliberately
 // separate from the audit key; without it the server can verify nothing and cannot issue an unsigned official record.
 let transcriptSigner = null
@@ -303,6 +322,8 @@ const actionHandlers = {
   ...createDiningActionHandlers(),
   ...createCampusLifeActionHandlers(),
 }
+// A ledger shorter than its checkpoint stops the start, before anything is written, with the recovery step.
+try {
 api = createPlatformApi({
   storage,
   authenticator: combineAuthenticators(...[oidc, signIn, devAuthenticator].filter(Boolean)),
@@ -318,6 +339,7 @@ api = createPlatformApi({
   modelGateway,
   allowHandoffDelete: process.env.PLATFORM_ALLOW_STATE_DELETE === 'true',
   auditSigner,
+  auditCheckpoint,
   readHandlers,
   deliveryHandlers,
   actionHandlers,
@@ -340,6 +362,11 @@ api = createPlatformApi({
     onError: (_error, { source }) => console.error(`Could not read server facts for ${source}; the policy check treats them as missing.`) }),
   onError: (error, requestId) => console.error(`[${requestId}] ${error?.name || "Error"} (details withheld from logs; see the ledger and request id)`),
 })
+} catch (error) {
+  if (!(error instanceof LedgerCheckpointError)) throw error
+  console.error(error.message)
+  process.exit(1)
+}
 // A spoken request is sent as base64 in the body, so the body limit has to cover the audio the gateway accepts.
 // Data imports send up to 5,000 rows at a time; PLATFORM_BODY_LIMIT_BYTES raises the limit for them.
 const configuredLimit = Number.parseInt(process.env.PLATFORM_BODY_LIMIT_BYTES || '', 10)
