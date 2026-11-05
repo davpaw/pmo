@@ -652,6 +652,59 @@
               "tags": ["beta", "events", "privacy"],
               "acceptance": ["A role without access receives no events about that student", "Twin projections pass the actor and are unchanged for authorised roles", "Tests cover each role grant"],
               "onboarding": "none"
+            },
+            {
+              "id": "3.3.3", "title": "Events declare the workspace they are private to", "summary": "Step 3.3.2 finds an event's workspace from lookups, the event type prefix and a payload marker; an event with none of these is treated as unprotected. Make the declaration part of the write: a service that reports an event about a student or person must name the workspace it belongs to, validated against the known workspaces, and an event in a private workspace (safety, student-health, support, records, aid, dorms and any other the institution marks private, for example security) is readable only by that workspace's roles. The list of private workspaces becomes data the institution can extend, not only the constant in access-scope.js.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.3.2"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Rejecting undeclared events changes what services must send; a wrong default leaks a private workspace or blocks reporting. Needs the compliance review." },
+              "value": { "score": 5, "why": "Closes the gap where an event about a protected record is readable by everyone because nobody labelled it." },
+              "tags": ["beta", "events", "privacy"],
+              "questions": [{ "id": "private-workspaces", "ask": "Which workspaces keep their events private, beyond those already protected (student-health, support, records, student-aid, aid-eligibility, dorms, safety)? For example a security workspace.", "why": "A private workspace's events are readable only by its own roles; there is no security workspace in the platform today.", "blocking": false, "default": "Only the workspaces already protected; a security workspace is added when it exists as a workspace with its own role." }, { "id": "undeclared-events", "ask": "Should an event about a student with no declared workspace be refused, or accepted and treated as unprotected with a warning?", "why": "Refusing is safer but breaks services that do not yet send a workspace.", "blocking": false, "default": "Refuse it with a message naming the missing field, after a documented transition in which it is accepted and counted." }],
+              "acceptance": ["An event about a student or person with no known workspace is refused (or counted during the stated transition) with a message that names the field", "An event declared in a private workspace is returned only to that workspace's roles, to the student it is about, and to nobody else, in the feed, the store and a subscription", "The set of private workspaces can be extended without editing access-scope.js, and each addition is recorded in the ledger", "Tests cover safety and a newly added private workspace, and an unknown workspace is treated as private"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.3.4", "title": "Limit office roles to the workspaces they work in when reading events", "summary": "Today an office role (parking, dining, housing, ID office and so on) reads every unprotected event about any student, because events carry no workspace of their own. With declared workspaces (3.3.3) an office role reads an event about a student only if the event's workspace is one the role holds in WORKSPACE_ACCESS_BY_ROLE; the administrator and auditor keep their oversight read of unprotected workspaces.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.3.3"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Narrowing reads can hide events a role relies on; each role's workspaces must be checked against what it needs." },
+              "value": { "score": 4, "why": "Matches the stated rule that office roles work inside their own workspace, so a parking manager no longer reads enrolment events." },
+              "tags": ["beta", "events", "privacy"],
+              "acceptance": ["An office role reads events about students only in workspaces it holds", "The administrator and auditor still read unprotected workspaces, and no role gains access it lacked", "A test covers every role in CROSS_SUBJECT_ROLES against an event in its own workspace and in another"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.3.5", "title": "Re-check the actor on event subscriptions", "summary": "A subscription to the event store keeps the actor it was given. When the session expires, the token is revoked or the person's roles change, it should stop, and an ended assignment already takes effect on the next event. Give a subscription an end tied to the session, or ask the actor again before each delivery.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.3.2"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "No server-side subscribers exist yet, so the risk is a future one; a subscription that outlives a revoked session would keep delivering protected events." },
+              "value": { "score": 3, "why": "Keeps the read rule true for as long as a subscription lives, not only when it starts." },
+              "tags": ["beta", "events", "privacy"],
+              "acceptance": ["A subscription stops delivering once its session has expired or its roles no longer allow the event", "A test ends a session and removes a role mid-stream and shows nothing further is delivered"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.3.6", "title": "Apply the event read rule to the audit ledger feed", "summary": "The audit ledger feed still shows an auditor or administrator every entry about any student outside the protected workspaces, with only a stub inside them. Apply the same subject and workspace rule as the event store, so an entry about a student reaches only the people allowed to see that student, and keep a count of what was withheld. The chain must still verify. Owner decision: an auditor reads stubs only (id, type, time and the fact an entry was withheld), never the payload of an entry about a student.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.3.3"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "The ledger is the evidence an audit relies on; hiding entries must not break verification or hide that access happened." },
+              "value": { "score": 4, "why": "The event feed and the ledger feed follow one rule instead of two." },
+              "tags": ["beta", "audit", "privacy"],
+              "questions": [],
+              "acceptance": ["A ledger entry about a student is returned to an auditor as a stub only (id, type, time), with no payload and no subject, in every workspace", "A ledger entry about a student is returned with its payload only to the roles the event store allows, and the rest is counted, not described", "The audit chain still verifies for every reader", "Tests cover each role grant for the ledger feed"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.3.7", "title": "A student reads responses directed to them in safety and support, not the rest of the thread", "summary": "A student currently reads every event about themselves, in every workspace, including safety, support and student-health. Owner decision: in a private workspace a student reads only the responses addressed to them, not the other entries in the same thread that are not directed to them (staff notes, internal discussion, other parties). Enforce it in the event store and the feed. This needs events in a thread to say who they are directed to, which 3.3.3 should carry or this step adds.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.3.3"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Showing a student a safety or counselling event can harm a person or an investigation; hiding their own record can breach their right of access." },
+              "value": { "score": 4, "why": "Settles a rule the compliance review left open before real student data is used." },
+              "tags": ["beta", "events", "privacy", "decision"],
+              "questions": [{ "id": "undirected-entry", "ask": "If a thread entry names no recipient, should the student be refused it?", "why": "The decision covers entries directed to a student; an entry with no recipient is ambiguous and the safe default is to withhold it. Default: refuse.", "default": "Refuse it to the student.", "blocking": false }],
+              "acceptance": ["A student reads an event in a private workspace only when it is addressed to them, and an entry in the same thread addressed to someone else is neither returned nor described", "An entry with no recipient is refused to the student", "The event store applies the rule, with a test for a student in each private workspace", "The student's count of withheld entries is not shown to the student"],
+              "onboarding": "none"
             }
           ]
         },
