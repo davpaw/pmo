@@ -203,3 +203,27 @@ test('demonstration data is refused in production and with a database, and the s
   assert.match(database.output, /refused when HIGHERED_DATABASE_URL is set/)
   assert.doesNotMatch(database.output + production.output, /nobody@|postgres:\/\//, 'the connection string is not printed')
 })
+
+test('outside local mode the server does not start without the audit signing key, and prints no token when it does not start', async () => {
+  const noKey = { PLATFORM_AUDIT_HMAC_KEY: '', PLATFORM_DEV_TOKENS: '' }
+  const production = await startRefused({ ...noKey, NODE_ENV: 'production' })
+  assert.equal(production.code, 1)
+  assert.match(production.output, /PLATFORM_AUDIT_HMAC_KEY is required/)
+  const exposed = await startRefused({ ...noKey, PLATFORM_HOST: '0.0.0.0' })
+  assert.equal(exposed.code, 1)
+  assert.match(exposed.output, /PLATFORM_AUDIT_HMAC_KEY is required/)
+  const withKey = await startRefused({ PLATFORM_AUDIT_HMAC_KEY: 'k'.repeat(40), PLATFORM_DEV_TOKENS: '', NODE_ENV: 'production' })
+  assert.equal(withKey.code, 1, 'with a key it still needs a sign-in provider')
+  assert.doesNotMatch(withKey.output, /PLATFORM_AUDIT_HMAC_KEY is required/)
+  for (const run of [production, exposed, withKey]) {
+    assert.doesNotMatch(run.output, /Development tokens/)
+    assert.doesNotMatch(run.output, /(?:institution-admin|student-full)\s+\S+\s+[A-Za-z0-9_-]{24,}/, 'no token is printed')
+    assert.doesNotMatch(run.output, /k{40}/, 'the key is not printed')
+  }
+})
+
+test('in local mode a missing audit signing key only warns, and the start goes on', async (t) => {
+  const server = await startServer({ PLATFORM_AUDIT_HMAC_KEY: '' })
+  t.after(server.stop)
+  assert.equal((await server.get('/v1/platform/work-units')).status, 200)
+})

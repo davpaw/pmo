@@ -281,6 +281,18 @@ test('the certificate step names both settings and how the key is replaced, and 
   assert.doesNotMatch(how, KEY_LIKE)
 })
 
+test('the audit step names the key and both session limits, says what happens outside local mode and how the key is replaced, and carries no key', () => {
+  const plan = buildOnboardingPlan({})
+  const how = plan.steps.find((item) => item.id === 'deploy.audit').how
+  for (const name of ['PLATFORM_AUDIT_HMAC_KEY', 'PLATFORM_SESSION_IDLE_SECONDS', 'PLATFORM_SESSION_MAX_SECONDS']) assert.ok(how.includes(name), name)
+  assert.match(how, /refuses to start without it/)
+  assert.match(how, /Rotation/)
+  assert.match(how, /never printed or accepted outside local mode/)
+  assert.doesNotMatch(how, KEY_LIKE)
+  assert.ok(plan.steps.find((item) => item.id === 'deploy.platform').dependsOn.includes('deploy.audit'), 'the platform starts after the key is set')
+  assert.deepEqual(validatePlan(plan), [])
+})
+
 test('the database step names the setting and the migration command, says how a credential is replaced, and carries no connection string', () => {
   const plan = buildOnboardingPlan({})
   const how = plan.steps.find((item) => item.id === 'deploy.database').how

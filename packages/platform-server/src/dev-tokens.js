@@ -13,13 +13,16 @@ import { createTokenAuthenticator } from './auth.js'
  */
 export const LOOPBACK_HOSTS = Object.freeze(['127.0.0.1', 'localhost', '::1', '[::1]'])
 
+/** Local mode: NODE_ENV is not "production" and the host is a loopback address. The one definition the start-up checks share. */
+export const isLocalMode = ({ env = {}, host = '127.0.0.1' } = {}) => env.NODE_ENV !== 'production' && LOOPBACK_HOSTS.includes(String(host).trim().toLowerCase())
+
 /**
  * @param {{ env?: object, host?: string, bearerProviderOn?: boolean, anyProviderOn?: boolean }} options
  *   `bearerProviderOn`: a sign-in provider's bearer tokens are accepted; `anyProviderOn`: that, or browser sign-in.
  * @returns {{ local: boolean, on: boolean, problems: string[] }} `problems` are reasons the server must not start.
  */
 export const devTokenPolicy = ({ env = {}, host = '127.0.0.1', bearerProviderOn = false, anyProviderOn = bearerProviderOn } = {}) => {
-  const local = env.NODE_ENV !== 'production' && LOOPBACK_HOSTS.includes(String(host).trim().toLowerCase())
+  const local = isLocalMode({ env, host })
   const asked = env.PLATFORM_DEV_TOKENS === 'true'
   const problems = []
   if (!local && asked) {

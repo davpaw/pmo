@@ -16,7 +16,10 @@ import { createMarketCircleDelivery, createRecruitingAudienceFeed } from '../pac
 //   PLATFORM_ORIGINS   comma-separated browser origins allowed by CORS (default none)
 //   PLATFORM_ALLOW_STATE_DELETE  true lets a person delete their own hand-off records, so a demo reset sticks (default off)
 //   PLATFORM_AUDIT_HMAC_KEY      at least 32 characters; signs every audit entry so a rewritten ledger fails verification.
-//                                Keep it outside the data directory (a secret store). Without it the ledger is hash-chained only.
+//                                Keep it outside the data directory (a secret store). Required outside local mode (NODE_ENV
+//                                production or a non-loopback PLATFORM_HOST): the server does not start without it. In local
+//                                mode a missing key only warns, and the ledger is hash-chained but not signed.
+//   PLATFORM_SESSION_IDLE_SECONDS / PLATFORM_SESSION_MAX_SECONDS  idle and absolute session limits (defaults 1800 and 28800).
 //   HIGHERED_CERTIFICATE_SIGNING_KEY  at least 32 characters; the Records credential used for signed legal documents,
 //                                     including official transcripts. Keep it in the configured secret store.
 //
@@ -52,7 +55,7 @@ import { fileURLToPath } from 'node:url'
 import { createModelGateway, resolveModelConfig, describeModelConfig } from '../packages/model-gateway/src/index.js'
 import {
   combineAuthenticators, createAuditSigner, createDocumentSigner, createPlatformApi, createPlatformServer, openPlatformStorage, watchStorage,
-  createThresholdFactsProvider, devTokenAuthenticator, devTokenPolicy, GOOGLE_SEED_RECORDS,
+  createThresholdFactsProvider, devTokenAuthenticator, devTokenPolicy, auditKeyPolicy, GOOGLE_SEED_RECORDS,
   issueToken, liveReadHandlers, signInFromEnvironment, demonstrationMode, notLoadedHandlers,
 } from '../packages/platform-server/src/index.js'
 import { PROGRAM_CHANGE_POLICIES } from '../packages/agent-runtime/src/index.js'
@@ -108,7 +111,12 @@ if (demonstration.problems.length) {
   process.exit(1)
 }
 if (demonstration.on) console.warn('Demonstration data is on (this machine only): modules with nothing published answer from made-up records. Do not load a real college here.')
-
+// Outside local mode the audit signing key is required, so a missing one stops the start before anything else is set up.
+const auditPolicy = auditKeyPolicy({ env: process.env, host })
+if (auditPolicy.problems.length) {
+  for (const problem of auditPolicy.problems) console.error(problem)
+  process.exit(1)
+}
 const origins = (process.env.PLATFORM_ORIGINS || '').split(',').map((item) => item.trim()).filter(Boolean)
 
 const actors = [
@@ -214,10 +222,10 @@ const liveId = live(ID_PUBLISHED_ENTITIES, createIdReadHandlersFromPublished, ['
 const liveAid = live(AID_PUBLISHED_ENTITIES, createStudentAidReadHandlersFromPublished, ['aid_awards', 'aid_verifications'])
 const auditKey = process.env.PLATFORM_AUDIT_HMAC_KEY
 let auditSigner = null
-if (auditKey) {
+if (auditPolicy.set) {
   try { auditSigner = createAuditSigner(auditKey) } catch (error) { console.error(error.message); process.exit(1) }
-} else {
-  console.warn('PLATFORM_AUDIT_HMAC_KEY is not set: the audit ledger is hash-chained but not signed, so a rewrite of the data directory would not be detected.')
+} else if (auditPolicy.warning) {
+  console.warn(auditPolicy.warning)
 }
 
 // Records document signing uses the existing Records credential configured by setup-orchestrator. It is deliberately

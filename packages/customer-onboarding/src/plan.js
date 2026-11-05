@@ -140,8 +140,12 @@ export const buildOnboardingPlan = (input = {}) => {
       attention: 15, dependsOn: ['deploy.env'], tool: 'setup-orchestrator', support: 'ready',
       how: 'Setup records HIGHERED_CERTIFICATE_ISSUER and a vault reference for HIGHERED_CERTIFICATE_SIGNING_KEY (32 bytes or more, apart from the audit key); never the key itself. Rotation: record the new reference, redeploy, then revoke the old key; documents signed with it stop verifying until Records re-signs them. A document is issued only for a conferred record, and revoking one is a Records event.',
     }),
+    step('deploy.audit', 'deploy', 'Set the audit signing key and the session limits', 'human', [10, 15, 30], {
+      attention: 10, dependsOn: ['deploy.env'], tool: 'setup-orchestrator', support: 'ready',
+      how: 'Setup records a vault reference for PLATFORM_AUDIT_HMAC_KEY (32 bytes or more, apart from the certificate key and outside the data directory); never the key itself. Outside local mode (NODE_ENV production, or a PLATFORM_HOST that is not loopback) the server refuses to start without it; in local mode a missing key only warns. Rotation: record the new reference, redeploy, then revoke the old key; entries already written stop verifying under the new key, so keep the old key to verify earlier history. The idle and absolute session limits (PLATFORM_SESSION_IDLE_SECONDS, default 1800; PLATFORM_SESSION_MAX_SECONDS, default 28800) are recorded in the sign-in setup and enforced for browser sessions and bearer tokens. Development tokens are never printed or accepted outside local mode.',
+    }),
     step('deploy.platform', 'deploy', 'Start the platform API and the portal', 'automated', [1, 2, 5], {
-      dependsOn: ['deploy.build', 'deploy.env', 'deploy.database'], tool: 'platform-server', how: 'npm run platform:serve (8787), ./scripts/start.sh (4170); GET /v1/platform/health',
+      dependsOn: ['deploy.build', 'deploy.env', 'deploy.database', 'deploy.audit'], tool: 'platform-server', how: 'npm run platform:serve (8787), ./scripts/start.sh (4170); GET /v1/platform/health',
     }),
     step('deploy.gwmcp', 'deploy', 'Deploy the GW MCP gateway', 'automated', [8, 15, 30], {
       dependsOn: ['deploy.clone'], tool: 'GW MCP', how: 'pnpm install && pnpm build && pnpm db:init && pnpm start:gateway (3000); AI_CLIENT_AUTH_REQUIRED=true with AI_CLIENT_BEARER_TOKENS; GET /health',

@@ -880,7 +880,10 @@
             },
             {
               "id": "3.5.10", "title": "Require the audit signing key and idle timeout outside local mode", "summary": "A missing audit signing key only logs a warning, sessions have no idle timeout, and dev tokens are printed at startup. Refuse to start in production without the key, add an idle timeout and stop printing tokens outside local mode. From review 3.5.1, findings F-16 and F-18.",
-              "status": "roadmap", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["3.5.1"],
+              "status": "complete", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["3.5.1"],
+              "evidence": ["packages/platform-server/src/audit-key-policy.js", "packages/platform-server/src/audit-key-policy.test.js", "packages/platform-server/src/dev-tokens.js", "packages/platform-server/src/serve-wiring.test.js", "scripts/serve-platform.mjs", "packages/setup-orchestrator/src/audit-adapter.js", "packages/setup-orchestrator/src/audit-adapter.test.js", "packages/customer-onboarding/src/plan.js", "packages/customer-onboarding/src/onboarding.test.js"],
+              "completedAt": "2026-11-04",
+              "notes": "Outside local mode (NODE_ENV production or a non-loopback PLATFORM_HOST) the start script now exits 1 without PLATFORM_AUDIT_HMAC_KEY; local mode only warns. Dev tokens are printed and accepted only in local mode (existing gate, now sharing one isLocalMode). Setup gained an audit-signing adapter (vault reference, rotation guide, startup routine) and onboarding a deploy.audit step. Assumptions: the plan's PLATFORM_SESSION_IDLE_MINUTES does not exist; the idle timeout already ships as PLATFORM_SESSION_IDLE_SECONDS (default 1800) with setup coverage in the sign-in adapter, so no second setting was added. Verified by offline tests and the start-script subprocess tests only; no live production start was run.",
               "scope": { "extra": ["scripts/serve-platform.mjs"], "crossModuleReason": "The idle timeout is a new setting and is recorded in setup in the same change (G-031). The start script prints tokens and warns about the key." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Changes start-up behaviour in production." },
