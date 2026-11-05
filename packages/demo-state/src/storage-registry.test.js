@@ -1,5 +1,6 @@
 import test, { beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
 
 import {
   STORAGE_CLASSES, STORAGE_REGISTRY, STORE_KEY, AUDIT_LOG_KEY, EVENT_LOG_KEY,
@@ -65,6 +66,31 @@ test('resetPreferences reaches session storage as well as local', () => {
   backends.local.setItem('student-portal-locale', 'es')
   assert.deepEqual(resetPreferences({ backends }).sort(), ['highered-workspace-studio-v2', 'student-portal-locale'])
   assert.equal(backends.session.getItem('highered-workspace-studio-v2'), null)
+})
+
+test('the guided-tour key is a session preference, and reset clears it from session storage', () => {
+  assert.equal(getStorageEntry('highered-guided-tour-v1').storage, 'session')
+  backends.session.setItem('highered-guided-tour-v1', '{}')
+  assert.ok(resetPreferences({ backends }).includes('highered-guided-tour-v1'))
+  assert.equal(backends.session.getItem('highered-guided-tour-v1'), null)
+})
+
+test('a root source file that names a registered key uses the storage the registry declares', () => {
+  const srcDir = new URL('../../../src/', import.meta.url)
+  const files = readdirSync(srcDir).filter((name) => name.endsWith('.js') && !name.endsWith('.test.js'))
+  let checked = 0
+  for (const name of files) {
+    const text = readFileSync(new URL(name, srcDir), 'utf8')
+    const usesLocal = /\blocalStorage\b/.test(text)
+    const usesSession = /\bsessionStorage\b/.test(text)
+    if (usesLocal === usesSession) continue
+    for (const entry of STORAGE_REGISTRY) {
+      if (!text.includes(`'${entry.key}'`)) continue
+      checked += 1
+      assert.equal(entry.storage, usesSession ? 'session' : 'local', `${entry.key} in src/${name}`)
+    }
+  }
+  assert.ok(checked > 0, 'at least one root source file names a registered key')
 })
 
 test('resetDemo clears hand-offs and the demo store, and keeps preferences and system keys', () => {

@@ -375,7 +375,10 @@
             },
             {
               "id": "2.5.7", "title": "Register the guided-tour key with its real storage class", "summary": "highered-guided-tour-v1 is registered in packages/demo-state/src/storage-registry.js as local, but src/demo-controls.js keeps it in sessionStorage, so the registry-driven reset and inventory treat it as the wrong kind of key. Register it as a session preference (the registry already has a session helper) and add a test that fails when a registered key is read or written through the other storage.",
-              "status": "roadmap", "kind": "build", "modules": ["demo-state"], "dependsOn": ["2.5.4"],
+              "status": "complete", "kind": "build", "modules": ["demo-state"], "dependsOn": ["2.5.4"],
+              "completedAt": "2026-11-05",
+              "evidence": ["packages/demo-state/src/storage-registry.js", "packages/demo-state/src/storage-registry.test.js"],
+              "notes": "highered-guided-tour-v1 is now registered as a session preference, matching src/demo-controls.js, so resetPreferences clears it from sessionStorage. Two tests added: the key is session and is cleared by resetPreferences; and every root src file that names a registered key and uses only one storage global must match the registry's storage for that key (files that mention both are skipped). Demo-state, root src, and all six dependent package suites pass. No new configuration keys.",
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "One registry entry; the key holds only presenter tour position and the notes toggle, no personal data." },
               "value": { "score": 2, "why": "The registry is the source of truth for what Reset clears and what storage the demo uses; a wrong class hides state from it." },

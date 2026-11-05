@@ -53,7 +53,7 @@ export const STORAGE_REGISTRY = Object.freeze([
   local('highered-global-theme-v1', PREFERENCE, 'shared-personalization'),
   local('highered-theme', PREFERENCE, 'shell'),
   local('highered-custom-theme', PREFERENCE, 'shell'),
-  local('highered-guided-tour-v1', PREFERENCE, 'shell'),
+  session('highered-guided-tour-v1', PREFERENCE, 'shell'),
   local('highered-schedule-preferences', PREFERENCE, 'shell'),
   local('highered-campus-map-state', PREFERENCE, 'shell'),
 
