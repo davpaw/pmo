@@ -1027,14 +1027,14 @@
               "onboarding": "none"
             },
             {
-              "id": "3.6.3", "title": "Browser model calls go through the platform", "summary": "The browser AI client reads a token from the page build (VITE_AIROUTER_API_TOKEN), so the browser path is not a boundary the server enforces: the egress allowlist and the person's consent are applied only where the client chooses to. Route every browser model call through the platform's AI route, which applies the egress allowlist and consent, and remove the browser token.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server", "model-gateway"], "dependsOn": ["3.6.2"],
-              "scope": { "crossModuleReason": "The platform AI route and the model gateway change together so the browser token can be removed." },
-              "effort": { "size": "M" },
-              "risk": { "level": "high", "notes": "Breaking the path breaks every AI feature in the browser; the allowlist must still hold." },
+              "id": "3.6.3", "title": "Browser model calls go through the platform", "summary": "The browser AI client reads a token from the page build (VITE_AIROUTER_API_TOKEN), so the browser path is not a boundary the server enforces: the egress allowlist and the person's consent are applied only where the client chooses to. The platform's existing AI route only picks a service from text or audio; it does not carry the full completion requests the browser sends to AIRouter. Add a platform completion route that holds the AIRouter token, applies the egress allowlist, minimization and the caller's consent on the server, and refuses a restricted field. Point the browser AI client and the catalog query service at it, remove VITE_AIROUTER_API_TOKEN from the browser, and record the server-side token in setup (G-031). This ends the browser-token exception in G-023.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "model-gateway", "root-app", "setup-orchestrator"], "dependsOn": ["3.6.2"],
+              "scope": { "extra": [".env.example", "packages/pmo/data/project.json"], "crossModuleReason": "The server route and model gateway hold the token and enforce consent; the browser AI client and catalog query service (root-app) must call that route and stop reading VITE_AIROUTER_API_TOKEN, and setup-orchestrator records the server-side token (G-031). They change together so no call is left on the old path." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Breaking the path breaks every AI feature in the browser; the allowlist, minimization and consent must still hold, and the browser must keep its mock fallback when the platform is unreachable (G-007)." },
               "value": { "score": 5, "why": "Restricted fields and consent are enforced by the server for every model call, not by good behaviour in the browser." },
               "tags": ["beta"],
-              "acceptance": ["No model token is in any browser build or bundle", "Every browser model call reaches the platform AI route and is subject to the egress allowlist and consent", "A call that includes a restricted field is refused by the server"],
+              "acceptance": ["No model token is in any browser build or bundle: VITE_AIROUTER_API_TOKEN is no longer read by src, and a test fails if it reappears", "Every browser model call reaches the platform completion route and is subject to the egress allowlist and the caller's consent; the browser no longer calls AIRouter directly", "A call that includes a restricted field is refused by the server, and the refusal is audited without the text", "The AIRouter token is read by the platform server only, is recorded in setup as a secret reference with how it is rotated, and .env.example no longer lists a VITE_ token", "The browser keeps its local mock when the platform is unreachable"],
               "onboarding": "none"
             },
             {
