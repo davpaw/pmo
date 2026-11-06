@@ -1613,7 +1613,7 @@
             {
               "id": "4.7.16", "title": "Student services: routing, card lifecycle and access reviews", "summary": "Support cases are not routed to the owning module and have no per-case consent record; card production and credential timestamps are missing; role grants are not written back to the platform and reviews are opened by hand. Closes 6 recorded module gaps.",
               "status": "roadmap", "kind": "build", "modules": ["student-support", "student-id", "people"],
-              "scope": { "crossModuleReason": "Routing hands cases to other modules by event; role grants live in people." },
+              "scope": { "contracts": ["src/contracts/module-designs.js", "src/contracts/module-designs.test.js"], "crossModuleReason": "Routing hands cases to other modules by event; role grants live in people." },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Cases carry personal detail and role grants decide access; hand-offs must pass only what the receiver may see." },
               "value": { "score": 1, "why": "Closes the loop from a request to the module that owns it. Frozen until after the GA beta." },
@@ -1626,7 +1626,7 @@
             {
               "id": "4.7.17", "title": "Campus: designs still missing", "summary": "Roommate matching, maintenance status after a decision, allergen data on menus, gate permit validation, fines and payment, disclosure beyond the responder, reporter-linked incident status, building-tied emergency guidance and review of reported messages and events are not designed. Closes 9 recorded module gaps.",
               "status": "roadmap", "kind": "build", "modules": ["dorms", "food-plans", "parking", "safety", "campus-life"],
-              "scope": { "crossModuleReason": "Each is a separate campus module." },
+              "scope": { "contracts": ["src/contracts/module-designs.js", "src/contracts/module-designs.test.js"], "crossModuleReason": "Each is a separate campus module." },
               "effort": { "size": "XL" },
               "risk": { "level": "medium", "notes": "Safety and discipline content; some of these need a named approver before they exist." },
               "value": { "score": 1, "why": "Finishes the campus cards so they match what students and staff expect. Frozen until after the GA beta." },
@@ -1708,6 +1708,17 @@
               "questions": [{ "id": "audience-source", "ask": "Should a role audience be the people holding the role in published role assignments?", "why": "It decides where the recipient list comes from.", "blocking": false, "default": "Yes: use published role assignments, and skip anyone without channel consent." }],
               "acceptance": ["A report addressed to a role is delivered to each current holder who consented to the channel, once per run, and to nobody else", "A person without channel consent, or who no longer holds the role, receives nothing and the skip is recorded without naming them", "Tests cover role expansion, consent, removal of a role holder and the retry cap"],
               "onboarding": "none"
+            },
+            {
+              "id": "4.7.23", "title": "Finance and aid: work units, pilot screens and settings for the new answers", "summary": "Step 4.7.15 added service answers (plan request check, reconciliation, disbursement dates, multi-year planning, maximum timeframe, award-specific renewal terms, twin finance projection) that nothing reaches yet. Expose them as work units and pilot-money views, take the timeframe, counters and renewal terms from the policy engine and setup, and emit the twin events from the workspaces.",
+              "status": "roadmap", "kind": "build", "modules": ["finance-operations", "student-aid", "aid-eligibility", "pilot-money", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["4.7.15"],
+              "scope": { "contracts": ["src/contracts/gw-mcp-work-units.js", "src/contracts/gw-mcp-work-units.test.js", "src/contracts/money-policies.js", "src/contracts/money-policies.test.js", "src/contracts/module-designs.js", "src/contracts/module-designs.test.js"], "crossModuleReason": "The finance and aid answers are shown in pilot-money, configured through setup and customer onboarding, and read through the work-unit registry." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Money answers shown to staff and students; a date or renewal term shown wrongly misleads. Settings are bounded by the same limits as the existing rules." },
+              "value": { "score": 3, "why": "Makes the closed gaps visible and settable instead of reachable only from code." },
+              "tags": ["beta", "module-gaps"],
+              "acceptance": ["Reconciliation, plan request check, disbursement dates and multi-year planning are work units in the registry and appear in pilot-money for the roles that may see them", "The maximum timeframe, degree-audit counter requirements and per-award renewal terms come from the policy engine with limits, and setup records them without secret values", "Payment, aid-disbursement and plan decision workspaces emit the events the twin finance projection folds, with tests", "Any gap this step finds in the module design is recorded with a step or an out-of-scope reason"],
+              "onboarding": "config"
             }
           ]
         }
