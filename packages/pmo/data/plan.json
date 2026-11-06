@@ -2012,6 +2012,16 @@
               "tags": ["beta", "module-gaps"],
               "acceptance": ["Roommate matches, maintenance status, the gate check, fine balances, disclosure requests, reporter-linked statuses and the moderation queue are work units in the registry and appear in pilot-campus for the roles that may see them", "The roommate rule, fine schedule, disclosure window and review threshold have limits in a policy contract and are recorded by setup without secret values", "The platform emits the roommates-matched, maintenance-scheduled, fine-paid, disclosure-decided and content-decided events, with tests", "Any gap this step finds in the module design is recorded with a step or an out-of-scope reason"],
               "onboarding": "config"
+            },
+            {
+              "id": "4.7.26", "title": "Platform wiring for the 4.7 services: rules, audit events and role tables", "summary": "Steps 4.7.23 to 4.7.25 built the rules, event builders and read handlers in the packages but the platform does not use them yet. Pass the published review cadence and campus rules to the services, give the services an audit sink, and call the record helpers (case routing, consent, card advance, role changes, roommates matched, maintenance scheduled, fine paid, disclosure decided, content decided) when the owning decisions are made.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["4.7.23", "4.7.24", "4.7.25"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Touches the audit path and the services every role reads; a wrong default would change what students and staff see." },
+              "value": { "score": 4, "why": "Without it the new rules cannot be set per college and none of the new events reach the ledger." },
+              "tags": ["platform", "audit"],
+              "acceptance": ["The platform reads the published review cadence and campus rules and passes them to the services; an unpublished rule uses the contract default.", "Each record helper is called when its decision is made, with a deterministic id, and the event appears in the audit log once.", "Role-table and campus tables a college has not published still answer not recorded yet, and no read unit returns 501.", "platform-server tests cover each event and the unpublished defaults."],
+              "onboarding": "none"
             }
           ]
         }
