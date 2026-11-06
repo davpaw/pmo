@@ -1142,7 +1142,7 @@
             },
             {
               "id": "3.7.6", "title": "LTI Names and Role Provisioning: read a course roster", "summary": "Read the roster of a launching course through GW MCP (never direct from the browser), match each member to a HigherEd record by verified identity, and hold the result as a read-only view for the course. The roster is used to show an instructor which of their students the platform knows and which are unmatched; it writes nothing back to the LMS and creates no accounts.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.7.5", "3.8.7"],
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.7.5", "3.8.7", "3.7.12"],
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "A roster is a list of students; it is bounded by the course, minimised and refreshed, not copied into other records." },
               "value": { "score": 4, "why": "Lets instructors see their class in HigherEd without a manual import." },
@@ -1152,7 +1152,7 @@
             },
             {
               "id": "3.7.7", "title": "LTI Assignment and Grade Services: return a score as an approved proposal", "summary": "Create or find a line item in the launching course and post a score for a student through GW MCP. A score is a proposal (G-003): the owning service prepares it, a person with the right role approves it, and only then is it posted, once, with an idempotency key and an audit record. HigherEd never posts a grade on its own authority and never reads grades back into restricted records.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.7.6", "3.8.5", "3.8.7"],
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.7.6", "3.8.5", "3.8.7", "3.7.12"],
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "A wrong or doubled score changes a student's grade; it needs approval, idempotency and an audit trail." },
               "value": { "score": 4, "why": "The platform can return results to the LMS grade book under policy." },
@@ -1183,7 +1183,7 @@
             },
             {
               "id": "3.7.10", "title": "LTI conformance suite against the simulated LMS", "summary": "No LMS sandbox is available yet, so verify against the simulated LTI platform (3.7.3) with synthetic data. Build a conformance suite from the LTI 1.3 and LTI Advantage specification requirements (message and claim validation, security checks, Names and Role Provisioning, Assignment and Grade Services, Deep Linking 2.0) that drives the real routes end to end, plus an LMS-variation layer in the simulator for known vendor differences (claim presence, paging, score ranges, role URIs). It is a self-check that the specification is met, not 1EdTech certification and not proof of behaviour in a real LMS; live verification is step 3.7.11.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.7.4", "3.7.6", "3.7.7", "3.7.8", "3.7.9"],
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.7.4", "3.7.6", "3.7.7", "3.7.8", "3.7.9", "3.7.12"],
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "A simulator can share the author's misreading of the specification; each check cites the requirement it tests, and 3.7.11 stays open until a real LMS has been run." },
               "value": { "score": 4, "why": "Catches specification gaps now, offline, and gives a repeatable regression suite." },
@@ -1201,6 +1201,17 @@
               "tags": ["lms", "backend", "testing"],
               "questions": [{ "id": "lti-sandboxes", "ask": "Which LMS sandboxes and credentials are available for live verification?", "why": "The step cannot run without them.", "blocking": true }],
               "acceptance": ["The certification suite passes for launch, Names and Role Provisioning, Assignment and Grade Services and Deep Linking, or each failure has a plan step", "Each LMS in scope has a recorded live run of launch, roster read, score return and a deep link, with its version", "Tokens from another issuer, audience or deployment are refused in each live run", "Results are recorded in the step notes; no credential or student data is"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.7.12", "title": "LTI service client: scoped access tokens by client credentials", "summary": "The server-to-server half of LTI Advantage needs no person and no browser login. The tool signs a short-lived JWT client assertion with its tool key and exchanges it at the LMS token endpoint (OAuth 2 client credentials) for an access token scoped to the roster, line item or score service. Build that client in the platform: sign the assertion (fresh jti, short expiry, issuer and subject = client id, audience = the token endpoint), request only the scopes a call needs, cache tokens until shortly before expiry, and fail closed. The platform signs; the token alone is passed on to GW MCP for one call (3.8.7) and the tool private key never leaves the platform. Service URLs differ by LMS: the roster and line item addresses normally arrive in a launch's endpoint claims, so they are stored per registration and course context from a prior launch (or entered in the registration) and used for later headless calls; a call for a context with no stored address is refused. Who may trigger a call stays with the roles in 3.7.5, and a score is still only posted as an approved proposal (3.7.7).",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.7.2", "3.7.3"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "A token request authenticates the tool to an LMS; a wrong audience, scope or a leaked assertion lets another party act as the tool." },
+              "value": { "score": 4, "why": "Roster sync and grade return can run without a browser launch, and the LMS service calls no longer wait on the sign-in work." },
+              "tags": ["lms", "backend", "privacy", "security"],
+              "tasks": ["Client assertion signing with the tool key", "Scoped token request and bounded cache", "Failure handling without retry storms", "Per-context service address store", "Tests against the simulated LMS"],
+              "acceptance": ["The client signs an RS256 assertion with the current tool key (kid set), a fresh jti, a lifetime of a few minutes and the registration's token endpoint as audience, and the simulator's token endpoint accepts it", "A token is requested only for the scopes the call needs, a call asking for a scope the registration does not allow is refused before any request is made, and tokens are cached per registration and scope set until shortly before expiry", "A token endpoint error, a token for other scopes, a reused assertion or an unreachable LMS gives a plain failure and no retry storm", "Neither the assertion, the access token nor the private key is written to a log or the audit trail", "Service addresses are held per registration and course context, taken from launch claims or the registration, and a context with none stored is refused", "Tests run with no network against the simulated platform"],
               "onboarding": "none"
             }
           ]
