@@ -10,6 +10,7 @@ import { createLtiRegistrationStore } from './lti-registrations.js'
 import { createLtiToolKeys } from './lti-keys.js'
 import { createLtiServiceAddressStore } from './lti-service-addresses.js'
 import { createLtiLaunch, rolesFor as ltiLaunchRoles } from './lti-launch.js'
+import { createLtiAccess, ltiSessionScope } from './lti-access.js'
 import { LedgerCheckpointError, createLedgerVerifier } from './audit-checkpoint.js'
 import { evaluateThresholdRead } from './threshold-facts.js'
 import { ProposalError, REDACTION_REASONS, adjustSteps, createFreeTextStore, createProposalService } from '@highered/proposals'
@@ -229,6 +230,7 @@ export const createPlatformApi = ({
   const ltiServiceAddresses = createLtiServiceAddressStore({ storage: storage.records, now })
   const ltiKeys = ltiToolKey ? createLtiToolKeys({ storage: storage.records, audit, now, ...ltiToolKey }) : null
   // An LTI launch signs a person in through the same session store as browser sign-in, so it exists only where sign-in does.
+  const ltiAccess = createLtiAccess({ registrations: ltiRegistrations, consent, now })
   const ltiLaunch = signIn?.origin ? createLtiLaunch({ registrations: ltiRegistrations, toolOrigin: signIn.origin, fetchImpl: ltiFetch, now }) : null
   // Which workspaces keep their events private: the built-in ones and any the institution added, held in the ledger.
   const privateWorkspaces = createWorkspaceRegistry({ audit, now })
@@ -335,7 +337,7 @@ export const createPlatformApi = ({
     if (!provider) return actor
     const verdict = people.match(provider.email)
     const person = verdict.status === 'matched' ? { status: 'matched', kind: verdict.kind } : { status: verdict.status === 'ambiguous' ? 'ambiguous' : 'no-record' }
-    const resolved = { id: verdict.status === 'matched' ? verdict.id : `unmatched:${provider.subject}`, subject: provider.subject, kind: actor.kind, roles: actor.roles, person }
+    const resolved = { id: verdict.status === 'matched' ? verdict.id : `unmatched:${provider.subject}`, subject: provider.subject, kind: actor.kind, roles: actor.roles, person, ...(actor.lti ? { lti: actor.lti } : {}) }
     const signature = verdict.status === 'matched' ? `m:${verdict.id}` : `u:${verdict.status}:${verdict.reason ?? verdict.count}`
     if (lastOutcome.get(provider.subject) !== signature) {
       if (verdict.status === 'matched') auditEvent('platform.person_matched', resolved, [{ type: 'person', id: verdict.id }], { kind: verdict.kind, via: 'verified-email' })
@@ -511,12 +513,12 @@ export const createPlatformApi = ({
       auditEvent('platform.sign_in', result.actor, [{ type: 'person', id: result.actor.id }], { roles: result.actor.roles })
       return redirect(result.returnTo, result.cookies)
     }, { public: true })
-    route('GET', '/v1/platform/auth/session', anyone, ({ actor }) => respond(200, { actor: { id: actor.id, roles: actor.roles, ...(actor.person ? { person: actor.person } : {}) }, scopes: scopesForRoles(actor.roles) }))
+    route('GET', '/v1/platform/auth/session', anyone, ({ actor }) => respond(200, { actor: { id: actor.id, roles: actor.roles, ...(actor.person ? { person: actor.person } : {}) }, scopes: actor.lti ? [] : scopesForRoles(actor.roles), ...(actor.lti ? { lti: { course: actor.lti.contextId, roles: [...actor.lti.ltiRoles] } } : {}) }), { lti: { action: 'self' } })
     route('POST', '/v1/platform/auth/logout', anyone, ({ actor, headers }) => {
       const { cookies } = signIn.end(headers)
       auditEvent('platform.sign_out', actor, [{ type: 'person', id: actor.id }], {})
       return respond(200, { signedOut: true }, { 'set-cookie': cookies })
-    })
+    }, { lti: { action: 'self' } })
   }
   if (stubIdentityProvider) {
     // The token endpoint is reached in memory by the platform itself (stubIdentityProvider.fetch), never over HTTP.
@@ -567,8 +569,9 @@ export const createPlatformApi = ({
         const reason = verdict.status === 'ambiguous' ? 'ambiguous' : verdict.reason
         return refuse(ip, `person:${reason}`, { ...page, status: 403, title: 'You were not signed in', message: 'We could not match you to a record at this college, so nothing was opened. Ask your registrar or administrator for help.' })
       }
-      // Roles are none until step 3.7.5 maps them (lti-launch.js rolesFor); a launch alone widens nothing.
-      const { cookies: sessionCookies } = signIn.issueSession({ actor: { id: launch.subject, kind: 'person', roles: ltiLaunchRoles(), provider: { subject: launch.subject, email: launch.email } }, embedded: launch.embedded })
+      // The roles come from the contract's role table for the course this launch named (lti-launch.js rolesFor). The session is marked as an
+      // LMS session: it holds no workspace scopes and reaches only routes that declare an LMS action, each decided by the LMS policies (lti-access.js).
+      const { cookies: sessionCookies } = signIn.issueSession({ actor: { id: launch.subject, kind: 'person', roles: ltiLaunchRoles({ ltiRoles: launch.ltiRoles, context: launch.context }), lti: ltiSessionScope(launch), provider: { subject: launch.subject, email: launch.email } }, embedded: launch.embedded })
       const cookie = sessionCookies.map((value) => value.split(';')[0]).join('; ')
       const browserIdentity = signIn.authenticate({ cookie })
       const browserActor = browserIdentity ? resolvePerson(browserIdentity) : null
@@ -587,6 +590,13 @@ export const createPlatformApi = ({
       return respond(302, undefined, { 'content-type': 'text/plain; charset=utf-8', location: launch.targetPath, 'set-cookie': cookies })
     }, { public: true })
   }
+  // The launching course, and what this person may do in it. The course in the address must be the one the launch named, at the same LMS
+  // registration and deployment; any other is refused by the LMS policies, not by this handler.
+  route('GET', '/v1/platform/lti/courses/:course', anyone, ({ actor }) => !actor.lti ? failure(404, 'NOT_AN_LTI_SESSION', 'This session did not start from a learning management system.') : respond(200, {
+    course: { id: actor.lti.contextId, ...(actor.lti.contextLabel ? { label: actor.lti.contextLabel } : {}) },
+    roles: [...actor.lti.ltiRoles],
+    may: ltiAccess.mayDo(actor, ['view-course', 'read-course', 'read-own', 'deep-link']),
+  }), { lti: { action: 'view-course', course: ({ params }) => params.course } })
   route('GET', '/v1/platform/lti/registrations', requireRole(PLATFORM_ROLES.ADMIN), () => respond(200, { registrations: ltiRegistrations.list(), toolKey: ltiKeys ? ltiKeys.status() : null }))
 
   route('POST', '/v1/platform/auth/revoke', requireRole(PLATFORM_ROLES.ADMIN), ({ actor, body }) => {
@@ -797,8 +807,8 @@ export const createPlatformApi = ({
   }, { writes: true })
 
   // consent: self-service only
-  route('GET', '/v1/platform/consent', anyone, ({ actor }) => respond(200, consent.get(actor.id)))
-  route('PUT', '/v1/platform/consent', anyone, ({ actor, body }) => respond(200, consent.set(actor.id, body.scopes)), { writes: true })
+  route('GET', '/v1/platform/consent', anyone, ({ actor }) => respond(200, consent.get(actor.id)), { lti: { action: 'self' } })
+  route('PUT', '/v1/platform/consent', anyone, ({ actor, body }) => respond(200, consent.set(actor.id, body.scopes)), { writes: true, lti: { action: 'self' } })
 
   // notifications: a person chooses how, where and when to be told (step 7.3.7). Consent for the channel is given through
   // the consent route above; a choice without that consent sends nothing.
@@ -1338,6 +1348,11 @@ export const createPlatformApi = ({
         if (candidate.writes && storage.failed()) return out(failure(503, 'STORAGE_UNAVAILABLE', 'Changes are paused because the record store is unavailable.'))
         if (candidate.writes && !ledgerIntact) return out(failure(503, 'LEDGER_INTEGRITY', 'Changes are paused: the audit ledger failed verification and needs review.'))
 
+        // A session that came from an LMS launch reaches only routes that declare an LMS action, each decided by the LMS policies (lti-access.js).
+        if (actor.lti) {
+          const limited = ltiAccess.gate({ actor, declared: candidate.lti, request: { params, query: isPlain(query) ? query : {} } })
+          if (limited) return out(failure(limited.status, limited.code, limited.message, limited.details))
+        }
         const denied = candidate.authorize(actor)
         if (denied) return out(denied)
         if (candidate.writes && !isPlain(body)) return out(failure(400, 'BODY_INVALID', 'Send a JSON object.'))

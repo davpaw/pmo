@@ -228,7 +228,7 @@ export const createSignIn = ({
       const session = key ? sessions.get(key) : undefined
       if (!session) return null
       if (session.expiresAt <= at()) { sessions.delete(key); return null }
-      return withAuthContext({ id: session.actor.id, kind: 'person', roles: [...session.actor.roles], ...(session.actor.provider ? { provider: { ...session.actor.provider } } : {}) }, { key: credentialHash('cookie', readCookie(headers, SESSION_COOKIE)), kind: 'session', issuedAt: session.createdAt, expiresAt: new Date(session.expiresAt).toISOString() })
+      return withAuthContext({ id: session.actor.id, kind: 'person', roles: [...session.actor.roles], ...(session.actor.provider ? { provider: { ...session.actor.provider } } : {}), ...(session.actor.lti ? { lti: session.actor.lti } : {}) }, { key: credentialHash('cookie', readCookie(headers, SESSION_COOKIE)), kind: 'session', issuedAt: session.createdAt, expiresAt: new Date(session.expiresAt).toISOString() })
     },
 
     /** Ends the session the request carries, if any. */

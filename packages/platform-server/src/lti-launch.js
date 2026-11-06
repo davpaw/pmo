@@ -1,5 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual, verify } from 'node:crypto'
-import { LTI_LAUNCH_CLAIMS, LTI_MESSAGE_TYPES, LTI_VERSION } from '../../../src/contracts/lti.js'
+import { LTI_LAUNCH_CLAIMS, LTI_MESSAGE_TYPES, LTI_VERSION, ltiContextRoles, mapLtiRoles } from '../../../src/contracts/lti.js'
 import { usableKeys } from './oidc.js'
 import { cookieHeader, readCookie, safeReturnTo } from './sign-in.js'
 import { serviceEndpointsFromClaims } from './lti-service-addresses.js'
@@ -41,7 +41,7 @@ const KEYSET_REFRESH_MIN_MS = 60 * 1000
 const NS = 'https://purl.imsglobal.org/spec/lti/claim/'
 const CLAIM = Object.freeze({
   messageType: `${NS}message_type`, version: `${NS}version`, deployment: `${NS}deployment_id`, target: `${NS}target_link_uri`,
-  resourceLink: `${NS}resource_link`, roles: `${NS}roles`, presentation: `${NS}launch_presentation`,
+  resourceLink: `${NS}resource_link`, roles: `${NS}roles`, presentation: `${NS}launch_presentation`, context: `${NS}context`,
 })
 const B64URL = /^[A-Za-z0-9_-]+$/
 
@@ -58,11 +58,13 @@ const text = (value, max = MAX_FIELD_CHARS) => typeof value === 'string' && valu
 export const subjectOf = (issuer, sub) => `lti:${sha256(issuer).toString('hex').slice(0, 12)}:${sha256(sub).toString('hex').slice(0, 32)}`
 
 /**
- * Roles for a verified launch: the seam for step 3.7.5. Until that step maps LTI roles to platform roles through the
- * course-scoped role table and policy, a launch signs a person in with NO roles, so nothing a launch says can widen
- * access. Do not read the roles claim anywhere else.
+ * The platform roles a verified launch reaches, before policy: the contract's role table (src/contracts/lti.js) applied to the
+ * LTI roles the launch named (already reduced to table names by `complete`). Only the roles claim is read, and a launch that
+ * names no course reaches none, because every role in the table is course-scoped authority. An unknown role, an institution or
+ * system role and an LMS administrator reach nothing. What the roles may DO is decided per request by the LMS policies
+ * (lti-access.js, policy-engine/src/lms-policies.js): a launched session carries no workspace scopes of its own.
  */
-export const rolesFor = () => []
+export const rolesFor = ({ ltiRoles = [], context = null } = {}) => (context && typeof context.id === 'string' ? mapLtiRoles(ltiRoles) : [])
 
 const originOf = (address) => {
   try {
@@ -289,10 +291,16 @@ export const createLtiLaunch = ({
       const documentTarget = claims[CLAIM.presentation]?.document_target
       // A person's address counts only when the LMS says it is verified. Most LMSs say nothing, and then no address is offered.
       const email = claims.email_verified === true && typeof claims.email === 'string' ? claims.email : null
+      // The course the LMS says this launch is for, and the LTI roles it names (table names only; anything else is dropped here).
+      const course = claims[CLAIM.context]
+      const context = course && typeof course === 'object' && text(course.id, 255)
+        ? { id: course.id, ...(text(course.label, 200) ? { label: course.label } : {}), ...(text(course.title, 200) ? { title: course.title } : {}) }
+        : null
       return {
         ok: true, subject: subjectOf(registration.issuer, claims.sub), email, messageType, targetPath,
         embedded: documentTarget !== 'window' && documentTarget !== 'popup',
-        frameAncestors, cookies: [clearBinding], registration: { issuer: registration.issuer, clientId: registration.clientId },
+        ltiRoles: ltiContextRoles(claims[CLAIM.roles]), context,
+        frameAncestors, cookies: [clearBinding], registration: { issuer: registration.issuer, clientId: registration.clientId, deploymentId: claims[CLAIM.deployment] },
         // What the LMS offered for this course (roster and grade addresses); the caller keeps it only once the person is signed in (lti-service-addresses.js).
         serviceEndpoints: serviceEndpointsFromClaims(claims),
       }

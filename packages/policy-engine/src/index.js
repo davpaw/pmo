@@ -7,6 +7,13 @@ export {
   policyAppliesToStep,
 } from './evaluate.js'
 export {
+  LMS_ACTIONS,
+  LMS_CONSENT_SCOPE,
+  LMS_COURSE_SCOPED_ACTIONS,
+  LMS_POLICIES,
+  evaluateLmsAccess,
+} from './lms-policies.js'
+export {
   INSTITUTION_ROLES,
   PORTAL_ACCESS_POLICIES,
   ROLE_PROFILES,

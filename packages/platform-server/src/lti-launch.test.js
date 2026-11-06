@@ -59,7 +59,7 @@ const world = ({ simOptions = {}, apiOptions = {}, people = records, signedIn = 
 const ledger = (w) => JSON.stringify(w.h.api.audit.query({}))
 const refusedEvents = (w) => w.h.api.audit.query({ type: 'platform.lti_launch_refused' }).map((item) => item.event.payload.reason)
 
-test('a good launch signs the person in, lands on the target, and the session is the matched person with no roles yet', async () => {
+test('a good launch signs the person in, lands on the target, and the session is the matched person with the learner role, no workspace scopes and the course it came from', async () => {
   const w = world()
   const t = await w.trip({ login: 'learner-1' })
   const { response } = t
@@ -72,8 +72,9 @@ test('a good launch signs the person in, lands on the target, and the session is
   const me = await w.call('GET', '/v1/platform/auth/session', { headers: { cookie: t.session } })
   assert.equal(me.status, 200)
   assert.equal(me.body.actor.id, 'S1000001', 'matched to the student record by verified email')
-  assert.deepEqual(me.body.actor.roles, [], 'a launch grants no role until step 3.7.5')
-  assert.deepEqual(me.body.scopes, [])
+  assert.deepEqual(me.body.actor.roles, ['student'], 'a learner launch reaches the student role through the contract table')
+  assert.deepEqual(me.body.scopes, [], 'an LMS session holds no workspace scopes of its own')
+  assert.deepEqual(me.body.lti, { course: 'course-101', roles: ['Learner'] })
   const events = w.h.api.audit.query({ type: 'platform.lti_launch' })
   assert.equal(events.length, 1)
   assert.deepEqual(events[0].event.payload, { outcome: 'signed-in' })
@@ -89,15 +90,16 @@ test('launched in its own window, the person goes straight to the target with an
   assert.equal((await w.call('GET', '/v1/platform/auth/session', { headers: { cookie: t.session } })).status, 200)
 })
 
-test('an instructor, a teaching assistant and an LMS administrator get a session with no roles: the roles claim grants nothing here', async () => {
+test('an instructor and a teaching assistant reach the staff ceiling and an LMS administrator reaches nothing; the workspace scopes stay empty for all', async () => {
   const w = world()
-  for (const login of ['instructor', 'assistant']) {
+  for (const [login, roles] of [['instructor', ['staff']], ['assistant', ['staff']], ['lms-admin', []]]) {
     const t = await w.trip({ login })
     assert.equal(t.response.status, 200, login)
     const me = await w.call('GET', '/v1/platform/auth/session', { headers: { cookie: t.session } })
-    assert.deepEqual(me.body.actor.roles, [], login)
+    assert.deepEqual(me.body.actor.roles, roles, login)
+    assert.deepEqual(me.body.scopes, [], login)
   }
-  assert.equal(w.h.api.audit.query({ type: 'platform.lti_launch' }).length, 2)
+  assert.equal(w.h.api.audit.query({ type: 'platform.lti_launch' }).length, 3)
 })
 
 test('the login redirect goes only to the registered authorization address, with state, nonce, prompt=none and form_post', async () => {

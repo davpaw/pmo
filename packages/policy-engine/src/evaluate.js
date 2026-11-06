@@ -62,7 +62,7 @@ export const policyAppliesToStep = (policy, unit, facts) => {
 }
 
 /** Decide whether a policy's effect applies for these facts. `indeterminate` fails closed. */
-const resolvePolicy = (policy, facts) => {
+export const resolvePolicy = (policy, facts) => {
   const results = policy.conditions.map((condition) => ({ path: condition.source.path, ...evaluateCondition(condition, facts) }))
   const requirement = policy.appliesWhen === 'conditions_unmet'
   const anyUnmet = results.some((result) => result.status === 'unmet')
