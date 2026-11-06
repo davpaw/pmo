@@ -2,7 +2,8 @@ import { html } from '@highered/shared-ui'
 import { chip, pausedNote } from '@highered/pilot-kernel'
 import { ELIGIBILITY_RULE_LIMITS, IMPACT_GATE_CEILING } from '@highered/aid-eligibility'
 import { DEFAULT_PLAN_TERMS, PLAN_TERM_LIMITS } from '@highered/finance-operations'
-import { STATUS_CHIP, changeStatus, currentRule, eligibilityData, financeData, ruleText } from './data.js'
+import { SAP_TERM_LIMITS } from '../../../src/contracts/money-policies.js'
+import { AID_TERMS, STATUS_CHIP, aidData, changeStatus, currentRule, eligibilityData, financeData, ruleText } from './data.js'
 
 const errorsOf = (list) => list.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${list.map((item) => html`<li>${item}</li>`)}</ul></div>`
 const dollars = (cents) => `$${(cents / 100).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
@@ -136,6 +137,146 @@ export const renderPlanTerms = (state) => {
       <h3>Effect on who qualifies</h3>
       <p>${impact.after} of ${impact.accountsConsidered} accounts without a plan could be offered one under these terms, against ${impact.before} under the starting terms.</p>
       <p class="small muted">Modeled from current balances. A plan is requested by the student and decided by this office.</p>
+    </div>
+  </section>`
+}
+
+const RECONCILIATION_LABEL = Object.freeze({
+  'aid-disbursed-not-posted': 'Aid disbursed but not on the account',
+  'aid-posted-without-award': 'Aid on the account with no disbursed award',
+  'aid-posted-above-award': 'More aid on the account than was disbursed',
+  'plan-payments-differ': 'Plan payments differ from the ledger',
+  'credit-balance': 'Account in credit',
+})
+
+export const renderReconciliation = (state) => {
+  const result = financeData().reconciliation()
+  const { ledger } = result
+  return html`<section aria-labelledby="recon-h">
+    <h2 id="recon-h">Reconciliation</h2>
+    ${pausedNote(state)}
+    <div class="card">
+      <h3>Ledger</h3>
+      <dl class="impact">
+        <div><dt>Accounts</dt><dd>${result.accounts}</dd></div>
+        <div><dt>Accounts with an exception</dt><dd>${result.accountsWithExceptions}</dd></div>
+        <div><dt>Charges</dt><dd>${dollars(ledger.chargesCents)}</dd></div>
+        <div><dt>Aid posted</dt><dd>${dollars(ledger.aidCents)}</dd></div>
+        <div><dt>Payments</dt><dd>${dollars(ledger.paymentsCents)}</dd></div>
+        <div><dt>Balance</dt><dd>${dollars(ledger.balanceCents)}</dd></div>
+      </dl>
+    </div>
+    <div class="card">
+      <h3>Where records do not agree</h3>
+      <ul class="plain">${Object.entries(result.byKind).map(([kind, item]) => html`<li class="row row--between" data-kind="${kind}"><span>${RECONCILIATION_LABEL[kind]}</span><span>${item.accounts} accounts, ${dollars(item.differenceCents)}</span></li>`)}</ul>
+      ${!result.awardsChecked && html`<p class="small muted">Aid awards are not loaded, so the aid checks were skipped.</p>`}
+      <p class="small muted">Counts and totals only. The accounts themselves open in the platform with a stated reason.</p>
+    </div>
+  </section>`
+}
+
+const PLAN_REASON = Object.freeze({
+  'plan-in-place': 'A plan is already in place.',
+  'no-balance': 'There is no balance to spread.',
+  'below-minimum': 'The balance is below the smallest balance offered a plan.',
+  'too-few-installments': 'A plan needs at least two installments.',
+  'too-many-installments': 'That is more installments than the terms allow.',
+})
+
+export const renderPlanCheck = (state) => {
+  const check = state.planCheck
+  return html`<section aria-labelledby="check-h">
+    <h2 id="check-h">Check a plan request</h2>
+    ${pausedNote(state)}
+    ${errorsOf(state.planCheckErrors)}
+    <form class="card" data-form="plan-check">
+      <h3>Would this plan fit the terms?</h3>
+      <div class="fields">
+        <div class="field"><label for="check-balance">Balance, in dollars</label>
+          <input id="check-balance" name="balance" type="number" min="0" max="1000000" step="1" value="${check ? check.balanceCents / 100 : ''}" /></div>
+        <div class="field"><label for="check-count">Installments</label>
+          <input id="check-count" name="installments" type="number" min="0" max="24" step="1" value="${check && check.requested !== null ? check.requested : state.planTerms.maxInstallments}" /></div>
+      </div>
+      <p class="small muted">Under the terms now in force: up to ${state.planTerms.maxInstallments} installments, for a balance of at least ${dollars(state.planTerms.minBalanceCents)}. This decides nothing; a plan is requested by the student and decided by this office.</p>
+      <button type="submit" class="btn btn--primary">Check</button>
+    </form>
+    ${check && html`<div class="card" aria-live="polite">
+      <div class="row row--between"><h3>Result</h3>${chip(check.fits ? 'Fits the terms' : 'Does not fit', check.fits ? 'ok' : 'warn')}</div>
+      ${check.fits
+        ? html`<ol class="plain">${check.schedule.map((item) => html`<li class="row row--between"><span>Installment ${item.number}${item.dueOn ? html`, due ${item.dueOn}` : ''}</span><span>${dollars(item.amountCents)}</span></li>`)}</ol>`
+        : html`<ul class="plain">${check.reasons.map((code) => html`<li>${PLAN_REASON[code] || code}</li>`)}</ul>`}
+    </div>`}
+  </section>`
+}
+
+const DISBURSEMENT_STATE = Object.freeze({ disbursed: 'Paid', ready: 'Ready to disburse', delayed: 'Waiting on documents', 'not-accepted': 'Waiting on the student', declined: 'Declined', unknown: 'Status not recognised' })
+const DISBURSEMENT_BASIS = Object.freeze({ published: 'Date published', posted: 'Date posted to the account', scheduled: 'Scheduled from the term start', 'after-decision': 'After the student decides', 'after-documents': 'After documents arrive', 'no-term': 'No term to schedule from', 'not-recorded': 'Paid, date not recorded', none: 'No date' })
+
+export const renderDisbursement = (state) => {
+  const result = aidData().disbursementOverview()
+  return html`<section aria-labelledby="disb-h">
+    <h2 id="disb-h">Disbursement dates</h2>
+    ${pausedNote(state)}
+    <div class="card">
+      <h3>Where awards stand</h3>
+      <dl class="impact">
+        <div><dt>Awards</dt><dd>${result.awards}</dd></div>
+        <div><dt>Late</dt><dd>${result.late}</dd></div>
+        <div><dt>Next expected</dt><dd>${result.nextExpectedOn || 'None scheduled'}</dd></div>
+        ${Object.entries(result.byState).map(([key, count]) => html`<div><dt>${DISBURSEMENT_STATE[key] || key}</dt><dd>${count}</dd></div>`)}
+      </dl>
+    </div>
+    <div class="card">
+      <h3>How each date is known</h3>
+      <ul class="plain">${Object.entries(result.byDateBasis).map(([key, count]) => html`<li class="row row--between"><span>${DISBURSEMENT_BASIS[key] || key}</span><span>${count}</span></li>`)}</ul>
+      <p class="small muted">As of ${result.asOf}. Counts only; a student sees their own dates, and an award waits on the student or on documents until then.</p>
+    </div>
+  </section>`
+}
+
+export const renderMultiYear = (state) => {
+  const result = aidData().multiYearOverview()
+  return html`<section aria-labelledby="years-h">
+    <h2 id="years-h">Aid across years</h2>
+    ${pausedNote(state)}
+    <div class="card">
+      <h3>By aid year</h3>
+      <ul class="plain">${result.years.map((year) => html`<li class="row row--between" data-year="${year.aidYear}"><span>${year.aidYear}, ${year.awards} awards</span><span>${dollars(year.totalCents)}</span></li>`)}</ul>
+    </div>
+    <div class="card">
+      <h3>Borrowing and the year ahead</h3>
+      <dl class="impact">
+        <div><dt>Students with aid</dt><dd>${result.students}</dd></div>
+        <div><dt>Loans to date</dt><dd>${dollars(result.loanToDateCents)}</dd></div>
+        <div><dt>Students with renewable aid</dt><dd>${result.withOutlook}</dd></div>
+        <div><dt>Next year if all renews</dt><dd>${dollars(result.ifRenewedCents)}</dd></div>
+      </dl>
+      <p class="small muted">Modeled, not promised: renewable aid renews only while a student meets its terms, and loans are not carried forward. Totals only.</p>
+    </div>
+  </section>`
+}
+
+export const renderAidTerms = (state) => {
+  const { timeframe, requirements, renewalTerms } = AID_TERMS
+  const { maxAttemptedCredits: limit } = SAP_TERM_LIMITS
+  const awards = Object.entries(renewalTerms)
+  return html`<section aria-labelledby="terms-aid-h">
+    <h2 id="terms-aid-h">Timeframe and renewal terms</h2>
+    ${pausedNote(state)}
+    <div class="card">
+      <h3>Maximum timeframe</h3>
+      <p>${timeframe ? html`Aid stops at ${timeframe.maxAttemptedCredits} credits attempted.` : 'No maximum timeframe is set, so it is not measured.'}</p>
+      <p class="small muted">It may be set from ${limit.min} to ${limit.max} credits attempted.</p>
+    </div>
+    <div class="card">
+      <h3>Further requirements</h3>
+      ${requirements.length ? html`<ul class="plain">${requirements.map((item) => html`<li>${item.label || item.id}: ${item.operator === 'gte' ? 'at least' : item.operator === 'lte' ? 'at most' : 'exactly'} ${item.value}</li>`)}</ul>` : html`<p class="small muted">None are set.</p>`}
+      <p class="small muted">Up to ${SAP_TERM_LIMITS.requirements.max} counters or tiers from the degree audit. A measure the audit cannot supply for a student is named and skipped, not failed.</p>
+    </div>
+    <div class="card">
+      <h3>Renewal terms by award</h3>
+      ${awards.length ? html`<ul class="plain">${awards.map(([name, terms]) => html`<li>${name}: ${[terms.minGpa !== undefined && `GPA at least ${terms.minGpa}`, terms.minPace !== undefined && `pace at least ${terms.minPace}%`].filter(Boolean).join(' and ')}</li>`)}</ul>` : html`<p class="small muted">No award has its own terms; each uses the institution rule.</p>`}
+      <p class="small muted">An award, or a kind of award such as Scholarship, may have its own thresholds. These are part of the institution policy data set up with the college, not changed here.</p>
     </div>
   </section>`
 }

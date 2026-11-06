@@ -1,6 +1,8 @@
 import { DEFAULT_ELIGIBILITY_RULE, createEligibilityService } from '@highered/aid-eligibility'
 import { createFinanceService } from '@highered/finance-operations'
+import { createStudentAidService } from '@highered/student-aid'
 import { personOf } from '@highered/pilot-kernel'
+import { sapEligibilityOptions } from '../../../src/contracts/money-policies.js'
 
 export const ELIGIBILITY_ERRORS = Object.freeze({
   ELIGIBILITY_RULE_REJECTED: { title: 'Threshold not allowed', message: 'That value is outside what is allowed.', action: 'Use a value within the range shown.' },
@@ -11,13 +13,22 @@ export const ELIGIBILITY_ERRORS = Object.freeze({
 
 export const ACCOUNTS_ERRORS = Object.freeze({
   PLAN_TERMS_REJECTED: { title: 'Setting not allowed', message: 'That value is outside what is allowed.', action: 'Use a value within the range shown.' },
+  PLAN_CHECK_REJECTED: { title: 'Cannot check that request', message: 'The balance or the number of installments is not a usable number.', action: 'Enter a balance up to $1,000,000 and a whole number of installments.' },
 })
 
 let eligibility = null
 let finances = null
+let aid = null
 /** The student records, built the first time a screen needs them. */
 export const eligibilityData = () => (eligibility ||= createEligibilityService())
 export const financeData = () => (finances ||= createFinanceService())
+export const aidData = () => (aid ||= createStudentAidService())
+
+/**
+ * The maximum timeframe, extra counter requirements and award renewal terms in force. They come from the institution
+ * policy data set through setup, not from this screen; until a college sets them the timeframe is off.
+ */
+export const AID_TERMS = sapEligibilityOptions()
 
 /** The thresholds in force: the latest approved change, otherwise where the office started. */
 export const currentRule = (state) => {

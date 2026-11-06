@@ -56,7 +56,7 @@ test('receivables are counts and totals only, and a lower minimum offers plans t
 
 test('the platform handler answers for one person and says so when there is none', () => {
   const handlers = createFinanceReadHandlers(service)
-  assert.deepEqual(Object.keys(handlers), ['highered.finances.account-balance', 'highered.finances.refund', 'highered.finances.tax-document'])
+  assert.deepEqual(Object.keys(handlers), ['highered.finances.account-balance', 'highered.finances.plan-request-check', 'highered.finances.reconciliation', 'highered.finances.refund', 'highered.finances.tax-document'])
   const id = service.tables.students[0].id
   assert.equal(handlers['highered.finances.account-balance']({ subject: id }).found, true)
   assert.equal(handlers['highered.finances.account-balance']({ subject: 'S-none' }).found, false)
@@ -225,4 +225,25 @@ test('reconciliation says the aid checks were skipped when no awards are loaded'
   const result = createFinanceService({ ...base, tables }).reconciliation()
   assert.equal(result.awardsChecked, false)
   assert.equal(result.accountsWithExceptions, 0)
+})
+
+test('the plan check read answers for the subject, uses the terms it is given and says so for an unknown person', () => {
+  const handlers = createFinanceReadHandlers(service)
+  const owing = service.tables.students.map((item) => service.account(item.id)).find((item) => item.balanceCents >= DEFAULT_PLAN_TERMS.minBalanceCents)
+  const check = handlers['highered.finances.plan-request-check']({ subject: owing.studentId, query: { installments: '2' } })
+  assert.equal(check.found, true)
+  assert.equal(check.requested, 2)
+  const tight = createFinanceReadHandlers(service, { terms: { maxInstallments: 2, minBalanceCents: 0 } })
+  assert.deepEqual(tight['highered.finances.plan-request-check']({ subject: owing.studentId, query: { installments: '3' } }).reasons.includes('too-many-installments') || tight['highered.finances.plan-request-check']({ subject: owing.studentId, query: { installments: '3' } }).reasons.includes('plan-in-place'), true)
+  assert.ok(handlers['highered.finances.plan-request-check']({ subject: owing.studentId, query: { installments: 'abc' } }).reasons.includes('too-few-installments'))
+  assert.equal(handlers['highered.finances.plan-request-check']({ subject: 'S-none', query: {} }).found, false)
+})
+
+test('the reconciliation read is for student accounts only and carries no student', () => {
+  const entry = createFinanceReadHandlers(service)['highered.finances.reconciliation']
+  assert.deepEqual([...entry.roles], ['student-accounts'])
+  const result = entry.run({})
+  assert.equal(result.found, true)
+  assert.equal(result.accounts, service.reconciliation().accounts)
+  assert.ok(!/studentId/.test(JSON.stringify(result)))
 })

@@ -177,6 +177,8 @@ const units = [
   work('finances', 'account-balance', 'read', 'Review account balance and charges', ['What do I owe?', 'Explain this charge']),
   work('finances', 'payment', 'propose', 'Make a payment', ['Pay my balance', 'Use a different payment method']),
   work('finances', 'payment-plan', 'propose', 'Create or change a payment plan', ['Set up monthly payments', 'Change my payment plan']),
+  work('finances', 'plan-request-check', 'read', 'Check a payment plan request', ['Could I pay this over four months?', 'What would my installments be?']),
+  work('finances', 'reconciliation', 'read', 'Review where the ledger and aid records disagree', ['Where do the ledger and aid disagree?', 'How many accounts have exceptions?']),
   work('finances', 'refund', 'read', 'Check refund status', ['When will my refund arrive?', 'Where will my refund be sent?']),
   work('finances', 'tax-document', 'read', 'Retrieve a tax document', ['Get my 1098-T', 'Why is my tax form unavailable?']),
 
@@ -184,6 +186,8 @@ const units = [
   work('student-aid', 'aid-document', 'propose', 'Submit aid documentation', ['Upload verification documents', 'Replace my aid form']),
   work('student-aid', 'loan-decision', 'propose', 'Accept, reduce, or decline a loan', ['Accept my loan', 'Reduce this loan amount']),
   work('student-aid', 'aid-appeal', 'propose', 'Request aid reconsideration', ['Appeal my financial-aid award', 'Report a change in circumstances']),
+  work('student-aid', 'disbursement-dates', 'read', 'See when aid is expected', ['When is my aid expected?', 'Is my aid late?']),
+  work('student-aid', 'multi-year-plan', 'read', 'Plan aid across years', ['What aid might I have next year?', 'How much have I borrowed so far?']),
   work('student-aid', 'disbursement', 'read', 'Check aid disbursement', ['When will my aid disburse?', 'Why was my aid delayed?']),
 
   work('aid-eligibility', 'eligibility', 'read', 'Explain aid eligibility', ['Why am I eligible for this grant?', 'What would make me ineligible?']),

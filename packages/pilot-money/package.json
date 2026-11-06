@@ -19,7 +19,8 @@
     "@highered/finance-operations": "file:../finance-operations",
     "@highered/pilot-kernel": "file:../pilot-kernel",
     "@highered/pilot-requests": "file:../pilot-requests",
-    "@highered/shared-ui": "file:../shared-ui"
+    "@highered/shared-ui": "file:../shared-ui",
+    "@highered/student-aid": "file:../student-aid"
   },
   "devDependencies": {
     "vite": "^8.2.2"

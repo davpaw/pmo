@@ -45,7 +45,7 @@ test('the backlog is counts only', () => {
 
 test('platform handlers cover the two read units and report a missing person', () => {
   const handlers = createStudentAidReadHandlers(service)
-  assert.deepEqual(Object.keys(handlers).sort(), ['highered.student-aid.aid-summary', 'highered.student-aid.disbursement'])
+  assert.deepEqual(Object.keys(handlers).sort(), ['highered.student-aid.aid-summary', 'highered.student-aid.disbursement', 'highered.student-aid.disbursement-dates', 'highered.student-aid.multi-year-plan'])
   const id = service.tables.students[0].id
   for (const handler of Object.values(handlers)) {
     assert.equal(handler({ subject: id }).found, true)
@@ -112,4 +112,46 @@ test('multi-year planning groups aid by year, totals the loans and models only r
   assert.equal(fixture([award('1', 'Loan', 'accepted', 100)]).multiYear('A').outlook.length, 0)
   assert.equal(aid.multiYear('S-none'), null)
   assert.deepEqual(fixture([]).multiYear('B').years, [])
+})
+
+test('the disbursement overview and the multi-year overview carry counts and totals, never a student', () => {
+  const dates = service.disbursementOverview()
+  assert.equal(dates.awards, service.tables.aidAwards.length)
+  assert.equal(Object.values(dates.byState).reduce((total, count) => total + count, 0), dates.awards)
+  assert.equal(Object.values(dates.byDateBasis).reduce((total, count) => total + count, 0), dates.awards)
+  const years = service.multiYearOverview()
+  assert.equal(years.basis, 'modeled')
+  const kept = service.tables.aidAwards.filter((award) => award.status !== 'declined')
+  assert.equal(years.years.reduce((total, year) => total + year.totalCents, 0), kept.reduce((total, award) => total + award.amountCents, 0))
+  assert.ok(years.students > 0)
+  assert.ok(!/S-?\d{3,}|studentId/.test(JSON.stringify({ dates, years })), 'no student identifier')
+})
+
+test('the date and multi-year reads answer for the subject and say so when there is no record', () => {
+  const handlers = createStudentAidReadHandlers(service)
+  const studentId = withAward('disbursed').studentId
+  const dates = handlers['highered.student-aid.disbursement-dates']({ subject: studentId })
+  assert.equal(dates.found, true)
+  assert.deepEqual(Object.keys(dates.awards[0]).sort(), ['aidYear', 'dateBasis', 'expectedOn', 'id', 'late', 'name', 'state'])
+  const plan = handlers['highered.student-aid.multi-year-plan']({ subject: studentId })
+  assert.equal(plan.found, true)
+  assert.equal(handlers['highered.student-aid.disbursement-dates']({ subject: 'S-none' }).found, false)
+  assert.equal(handlers['highered.student-aid.multi-year-plan']({ subject: 'S-none' }).found, false)
+})
+
+test('each disbursed award states one aid-disbursed event with its amount, and stating them twice cannot count them twice', async () => {
+  const { aidDisbursedEvents, recordAidDisbursements } = await import('./events.js')
+  const { validateEvent } = await import('../../../src/contracts/event.js')
+  const events = aidDisbursedEvents(service)
+  const disbursed = service.tables.aidAwards.filter((award) => award.status === 'disbursed')
+  assert.equal(events.length, disbursed.length)
+  assert.ok(events.length > 0)
+  assert.deepEqual(events.flatMap(validateEvent), [])
+  assert.ok(events.every((event) => event.type === 'student_aid.aid_disbursed' && event.entityRefs[0].type === 'student' && Number.isInteger(event.payload.amountCents) && event.payload.amountCents > 0))
+  assert.equal(new Set(events.map((event) => event.id)).size, events.length)
+  assert.deepEqual(aidDisbursedEvents(service).map((event) => event.id), events.map((event) => event.id))
+  const sink = []
+  assert.equal(recordAidDisbursements(service, { append: ({ event }) => sink.push(event) }), events.length)
+  assert.equal(sink.length, events.length)
+  assert.throws(() => recordAidDisbursements(service, null), TypeError)
 })

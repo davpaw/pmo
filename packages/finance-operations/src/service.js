@@ -222,12 +222,26 @@ export const createFinanceService = (dataset = defaultDataset()) => {
 }
 
 /** Read handlers for the platform API; the platform resolves `subject` to the person asked about. */
-export const createFinanceReadHandlers = (service = createFinanceService()) => Object.freeze({
+export const createFinanceReadHandlers = (service = createFinanceService(), { terms = DEFAULT_PLAN_TERMS } = {}) => Object.freeze({
   'highered.finances.account-balance': ({ subject }) => {
     const account = service.account(subject)
     if (!account) return { found: false, message: 'No student account is on file for this person.' }
     return { found: true, ...account, offer: service.offerFor(subject) }
   },
+  /**
+   * Whether the plan a person asks about fits the terms, with its dates and amounts. It decides nothing: student
+   * accounts decides a plan through the platform. `query.installments` is optional; without it the longest plan is shown.
+   */
+  'highered.finances.plan-request-check': ({ subject, query }) => {
+    const raw = String(query?.installments ?? '').trim()
+    const result = service.planRequestFor(subject, raw === '' ? {} : { installments: /^\d{1,3}$/.test(raw) ? Number(raw) : Number.NaN }, terms)
+    return result ? { found: true, ...result } : { found: false, message: 'No student account is on file for this person.' }
+  },
+  /** Counts and totals for student accounts. Never about one person, and no names. */
+  'highered.finances.reconciliation': Object.freeze({
+    roles: Object.freeze(['student-accounts']),
+    run: () => ({ found: true, ...service.reconciliation() }),
+  }),
   /** A student sees their own; the platform resolves `subject` and decides who else may ask. Reads only. */
   'highered.finances.refund': ({ subject }) => {
     if (!service.account(subject)) return { found: false, message: 'No student account is on file for this person.' }

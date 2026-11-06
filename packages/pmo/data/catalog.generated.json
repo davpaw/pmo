@@ -17,8 +17,8 @@
       "shared": 16,
       "tooling": 2
     },
-    "capabilities": 126,
-    "read": 52,
+    "capabilities": 130,
+    "read": 56,
     "propose": 74,
     "agents": 13,
     "agentsDefined": 13,
@@ -1731,7 +1731,8 @@
         "finance-operations",
         "pilot-kernel",
         "pilot-requests",
-        "shared-ui"
+        "shared-ui",
+        "student-aid"
       ],
       "dependents": [
         "pilot-suite"
@@ -3029,7 +3030,9 @@
       "dependsOn": [
         "synthetic-data"
       ],
-      "dependents": [],
+      "dependents": [
+        "pilot-money"
+      ],
       "policies": [
         "Aid status should come from the integration contract and not be duplicated as local business logic.",
         "A pending or blocked aid state can affect next-step guidance without changing the core student lifecycle stage."
@@ -4169,6 +4172,32 @@
       "agentDefined": true
     },
     {
+      "id": "highered.finances.plan-request-check",
+      "module": "finance-operations",
+      "phase": "beta",
+      "label": "Check a payment plan request",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/finances/plan-request-check",
+      "proposalPath": null,
+      "agent": "student-accounts-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.finances.reconciliation",
+      "module": "finance-operations",
+      "phase": "beta",
+      "label": "Review where the ledger and aid records disagree",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/finances/reconciliation",
+      "proposalPath": null,
+      "agent": "student-accounts-agent",
+      "agentDefined": true
+    },
+    {
       "id": "highered.finances.refund",
       "module": "finance-operations",
       "phase": "beta",
@@ -5066,6 +5095,19 @@
       "agentDefined": true
     },
     {
+      "id": "highered.student-aid.disbursement-dates",
+      "module": "student-aid",
+      "phase": "beta",
+      "label": "See when aid is expected",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/student-aid/disbursement-dates",
+      "proposalPath": null,
+      "agent": "financial-aid-agent",
+      "agentDefined": true
+    },
+    {
       "id": "highered.student-aid.loan-decision",
       "module": "student-aid",
       "phase": "beta",
@@ -5075,6 +5117,19 @@
       "method": "POST",
       "path": "/v1/student-aid/loan-decision",
       "proposalPath": "/v1/student-aid/loan-decision/proposals",
+      "agent": "financial-aid-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.student-aid.multi-year-plan",
+      "module": "student-aid",
+      "phase": "beta",
+      "label": "Plan aid across years",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/student-aid/multi-year-plan",
+      "proposalPath": null,
       "agent": "financial-aid-agent",
       "agentDefined": true
     },

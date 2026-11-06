@@ -141,3 +141,51 @@ test('the package writes nothing to the page directly and holds no colour values
     assert.ok(!/#[0-9a-f]{3,8}\b/i.test(src.replace(/\/\/.*$/gm, '')), `${name} holds a colour value`)
   }
 })
+
+test('reconciliation shows counts and totals to student accounts only, never a name', () => {
+  const store = as(standalone(), 'student-accounts')
+  store.navigate('reconciliation')
+  assert.match(page(store), /Where records do not agree/)
+  assert.match(page(store), /Accounts with an exception/)
+  assert.ok(!/\bstu-\d|S-\d{3}/.test(page(store)), 'no student identifier on the page')
+  for (const role of ['aid-reviewer', 'aid-director']) {
+    assert.ok(!as(store, role) || !store.meta.routes[role].some((route) => route.id === 'reconciliation'), role)
+  }
+})
+
+test('a plan request is checked against the terms in force and nothing is sent', () => {
+  const store = as(standalone(), 'student-accounts')
+  const proposals = store.getState().proposals.length
+  const fits = store.checkPlanRequest({ balanceCents: 120000, installments: 4 })
+  assert.deepEqual(fits, { ok: true, fits: true })
+  const schedule = store.getState().planCheck.schedule
+  assert.equal(schedule.length, 4)
+  assert.equal(schedule.reduce((total, item) => total + item.amountCents, 0), 120000)
+  store.navigate('plan-check')
+  assert.match(page(store), /Fits the terms/)
+  assert.equal(store.checkPlanRequest({ balanceCents: 120000, installments: 12 }).fits, false)
+  assert.match(page(store), /more installments than the terms allow/)
+  assert.equal(store.checkPlanRequest({ balanceCents: 20000, installments: 4 }).fits, false)
+  assert.match(page(store), /below the smallest balance/)
+  for (const bad of [{ balanceCents: Number.NaN, installments: 4 }, { balanceCents: -1, installments: 4 }, { balanceCents: 200_000_000, installments: 4 }, { balanceCents: 1000, installments: 2.5 }, { balanceCents: 1000, installments: 25 }]) {
+    assert.equal(store.checkPlanRequest(bad).code, 'PLAN_CHECK_REJECTED', JSON.stringify(bad))
+  }
+  assert.equal(store.getState().proposals.length, proposals)
+  assert.equal(as(store, 'aid-reviewer').checkPlanRequest({ balanceCents: 120000, installments: 4 }).code, 'POLICY_DENIED')
+})
+
+test('the reviewer sees disbursement dates and aid across years, and the aid terms are shown without a way to change them here', () => {
+  const store = standalone()
+  store.navigate('aid-disbursement')
+  assert.match(page(store), /Where awards stand/)
+  assert.match(page(store), /How each date is known/)
+  store.navigate('aid-multi-year')
+  assert.match(page(store), /Modeled, not promised/)
+  store.navigate('aid-terms')
+  assert.match(page(store), /No maximum timeframe is set/)
+  assert.ok(!/<form|<input/.test(store.getState().route === 'aid-terms' ? page(store).split('id="terms-aid-h"')[1].split('</section>')[0] : ''), 'read only')
+  const director = as(store, 'aid-director')
+  director.navigate('aid-terms')
+  assert.match(page(director), /Timeframe and renewal terms/)
+  for (const role of ['student-accounts']) assert.ok(!store.meta.routes[role].some((route) => route.id === 'aid-terms'))
+})

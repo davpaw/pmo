@@ -33,3 +33,21 @@ test('invalid policy JSON, unknown fields and missing owner approval prevent ins
     assert.ok(adapter.install(run).errors.length)
   }
 })
+
+test('the maximum timeframe, counter requirements and renewal terms are recorded as policy data with their limits and no secret', () => {
+  const sap = { minGpa: 2, minPace: 67, maxAttemptedCredits: 150, requirements: [{ id: 'major-gpa', label: 'Major GPA', source: { kind: 'counter', metric: 'gpa', counterId: 'major-gpa' }, operator: 'gte', value: 2 }], renewalTerms: { Scholarship: { minGpa: 3 } } }
+  let run = fresh()
+  for (const [promptId, value] of Object.entries({ ...answers, institution_policy_json: JSON.stringify({ sap }) })) run = answerSetupPrompt(run, { promptId, value }).run
+  assert.deepEqual(adapter.validate(run), [])
+  const { resources } = adapter.install(run)
+  assert.equal(resources.policyData.sap.maxAttemptedCredits, 150)
+  assert.equal(resources.policyData.sap.requirements[0].id, 'major-gpa')
+  assert.equal(resources.policyData.sap.renewalTerms.Scholarship.minGpa, 3)
+  assert.deepEqual(resources.limits.sap.maxAttemptedCredits, { min: 1, max: 1000 })
+  assert.match(resources.credentials, /No credential is required/)
+  for (const bad of [{ ...sap, maxAttemptedCredits: 0 }, { ...sap, maxAttemptedCredits: 5000 }, { ...sap, requirements: [{ ...sap.requirements[0], id: 'gpa' }] }, { ...sap, renewalTerms: { __proto__: null, constructor: { minGpa: 1 } } }]) {
+    let attempt = fresh()
+    for (const [promptId, value] of Object.entries({ ...answers, institution_policy_json: JSON.stringify({ sap: bad }) })) attempt = answerSetupPrompt(attempt, { promptId, value }).run
+    assert.notDeepEqual(adapter.validate(attempt), [], JSON.stringify(bad))
+  }
+})

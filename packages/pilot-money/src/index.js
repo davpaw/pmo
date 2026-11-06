@@ -1,13 +1,13 @@
 import { definePart, defineModule, roleOf, routeAssistant } from '@highered/pilot-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/pilot-requests'
 import { DEFAULT_IMPACT_GATE, applyImpactGateChange, applyEligibilityRuleChange } from '@highered/aid-eligibility'
-import { DEFAULT_PLAN_TERMS, applyPlanTermsChange } from '@highered/finance-operations'
+import { DEFAULT_PLAN_TERMS, applyPlanTermsChange, evaluatePlanRequest } from '@highered/finance-operations'
 import { ACCOUNTS_ERRORS, ELIGIBILITY_ERRORS, changeStatus, currentRule, eligibilityData, ruleProposal } from './data.js'
-import { renderAccounts, renderEligibility, renderImpactGate, renderPlanTerms } from './views.js'
+import { renderAccounts, renderAidTerms, renderDisbursement, renderEligibility, renderImpactGate, renderMultiYear, renderPlanCheck, renderPlanTerms, renderReconciliation } from './views.js'
 import { renderAidExceptions } from './exception-view.js'
 
 export * from './data.js'
-export { renderAccounts, renderEligibility, renderImpactGate, renderPlanTerms } from './views.js'
+export { renderAccounts, renderAidTerms, renderDisbursement, renderEligibility, renderImpactGate, renderMultiYear, renderPlanCheck, renderPlanTerms, renderReconciliation } from './views.js'
 
 const withinGate = (simulation, gate) => simulation.newlyAtRiskShare * 100 <= gate.maxNewlyAtRiskPct
 
@@ -102,8 +102,8 @@ export const accountsPart = definePart({
   id: 'money-accounts',
   errors: ACCOUNTS_ERRORS,
 
-  state: () => ({ planTerms: DEFAULT_PLAN_TERMS, planTermsErrors: [] }),
-  onRoleChange: () => ({ planTermsErrors: [] }),
+  state: () => ({ planTerms: DEFAULT_PLAN_TERMS, planTermsErrors: [], planCheck: null, planCheckErrors: [] }),
+  onRoleChange: () => ({ planTermsErrors: [], planCheck: null, planCheckErrors: [] }),
 
   actions: (ctx) => ({
     setPlanTerms(patch) {
@@ -124,10 +124,27 @@ export const accountsPart = definePart({
       })
       return { ok: true, changed: true }
     },
+
+    /** Would a plan of this many installments fit the terms now in force? It decides nothing and sends nothing. */
+    checkPlanRequest({ balanceCents, installments }) {
+      if (!ctx.can('rules.plans')) return ctx.denied()
+      const bad = !Number.isInteger(balanceCents) || balanceCents < 0 || balanceCents > 100_000_000
+        || !Number.isInteger(installments) || installments < 0 || installments > 24
+      if (bad) return ctx.fail('PLAN_CHECK_REJECTED', { planCheck: null, planCheckErrors: ['Enter a balance up to $1,000,000 and a whole number of installments.'] })
+      const result = evaluatePlanRequest({ balanceCents, installments, terms: ctx.get().planTerms, asOf: ctx.nowIso() })
+      ctx.set({ planCheck: { ...result, balanceCents }, planCheckErrors: [] })
+      return { ok: true, fits: result.fits }
+    },
   }),
 
   bindings: {
     submit: {
+      'plan-check': (store, form) => {
+        const data = new FormData(form)
+        const number = (name) => { const raw = String(data.get(name) ?? '').trim(); return raw === '' ? Number.NaN : Number(raw) }
+        const dollars = number('balance')
+        return store.checkPlanRequest({ balanceCents: Number.isFinite(dollars) ? Math.round(dollars * 100) : Number.NaN, installments: number('installments') })
+      },
       'plan-terms': (store, form) => {
         const data = new FormData(form)
         const number = (name) => { const raw = String(data.get(name) ?? '').trim(); return raw === '' ? Number.NaN : Number(raw) }
@@ -144,6 +161,11 @@ export const MONEY_ROUTES = Object.freeze({
   accounts: Object.freeze({ id: 'accounts', label: 'Accounts', icon: '$' }),
   terms: Object.freeze({ id: 'plan-terms', label: 'Plan terms', icon: '⚙' }),
   exceptions: Object.freeze({ id: 'aid-exceptions', label: 'Exceptions', icon: '!' }),
+  reconciliation: Object.freeze({ id: 'reconciliation', label: 'Reconciliation', icon: '≠' }),
+  planCheck: Object.freeze({ id: 'plan-check', label: 'Plan check', icon: '?' }),
+  disbursement: Object.freeze({ id: 'aid-disbursement', label: 'Disbursement', icon: '→' }),
+  multiYear: Object.freeze({ id: 'aid-multi-year', label: 'Aid by year', icon: '≡' }),
+  aidTerms: Object.freeze({ id: 'aid-terms', label: 'Timeframe and renewal', icon: '⌛' }),
 })
 
 const ruleIntent = { id: 'impact-gate', match: /gate|limit|newly at risk|who decides|setting/, route: 'impact-gate' }
@@ -153,13 +175,13 @@ export const aidReviewerModule = defineModule({
   id: 'aid-review',
   requires: [eligibilityPart],
   role: roleOf('aid-reviewer', 'eligibility'),
-  routes: [MONEY_ROUTES.eligibility, MONEY_ROUTES.exceptions, MONEY_ROUTES.gate],
-  views: { eligibility: renderEligibility, 'aid-exceptions': renderAidExceptions, 'impact-gate': renderImpactGate },
+  routes: [MONEY_ROUTES.eligibility, MONEY_ROUTES.exceptions, MONEY_ROUTES.disbursement, MONEY_ROUTES.multiYear, MONEY_ROUTES.aidTerms, MONEY_ROUTES.gate],
+  views: { eligibility: renderEligibility, 'aid-exceptions': renderAidExceptions, 'aid-disbursement': renderDisbursement, 'aid-multi-year': renderMultiYear, 'aid-terms': renderAidTerms, 'impact-gate': renderImpactGate },
   grants: ['eligibility.propose'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What happens if the GPA threshold changes?”',
     hint: 'For example: show eligibility, preview a threshold, or what the limit allows.',
-    intents: [{ id: 'eligibility', match: /eligib|threshold|gpa|pace|sap|rule|preview|risk/, route: 'eligibility' }, { id: 'aid-exceptions', match: /exception|appeal|override/, route: 'aid-exceptions' }, ruleIntent],
+    intents: [{ id: 'aid-disbursement', match: /disburs|expected date|late aid|paid out/, route: 'aid-disbursement' }, { id: 'aid-multi-year', match: /multi-?year|borrow|loan|next year|aid year/, route: 'aid-multi-year' }, { id: 'aid-terms', match: /timeframe|credits attempted|renewal term|requirement|counter/, route: 'aid-terms' }, { id: 'eligibility', match: /eligib|threshold|gpa|pace|sap|rule|preview|risk/, route: 'eligibility' }, { id: 'aid-exceptions', match: /exception|appeal|override/, route: 'aid-exceptions' }, ruleIntent],
   }),
   tour: [
     'Enter new thresholds and preview the modeled effect. Counts under five are shown as a floor.',
@@ -173,13 +195,13 @@ export const aidDirectorModule = defineModule({
   id: 'aid-director',
   requires: [eligibilityPart],
   role: roleOf('aid-director', 'inbox'),
-  routes: [decisionInboxRoute, MONEY_ROUTES.gate, MONEY_ROUTES.eligibility],
-  views: { inbox: renderDecisionInbox, 'impact-gate': renderImpactGate, eligibility: renderEligibility },
+  routes: [decisionInboxRoute, MONEY_ROUTES.gate, MONEY_ROUTES.eligibility, MONEY_ROUTES.aidTerms],
+  views: { inbox: renderDecisionInbox, 'impact-gate': renderImpactGate, eligibility: renderEligibility, 'aid-terms': renderAidTerms },
   grants: ['rules.eligibility'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What needs my decision?”',
     hint: 'For example: what needs my decision, or set the impact limit.',
-    intents: [decisionQueueIntent, ruleIntent, { id: 'eligibility', match: /eligib|threshold|gpa|pace|sap|rule|risk/, route: 'eligibility' }],
+    intents: [decisionQueueIntent, { id: 'aid-terms', match: /timeframe|credits attempted|renewal term|requirement|counter/, route: 'aid-terms' }, ruleIntent, { id: 'eligibility', match: /eligib|threshold|gpa|pace|sap|rule|risk/, route: 'eligibility' }],
   }),
   tour: [
     'Approve or decline a threshold change with a reason. The modeled effect is on the request.',
@@ -192,14 +214,16 @@ export const accountsModule = defineModule({
   id: 'student-accounts',
   requires: [accountsPart],
   role: roleOf('student-accounts', 'accounts'),
-  routes: [MONEY_ROUTES.accounts, MONEY_ROUTES.terms],
-  views: { accounts: renderAccounts, 'plan-terms': renderPlanTerms },
+  routes: [MONEY_ROUTES.accounts, MONEY_ROUTES.reconciliation, MONEY_ROUTES.planCheck, MONEY_ROUTES.terms],
+  views: { accounts: renderAccounts, reconciliation: renderReconciliation, 'plan-check': renderPlanCheck, 'plan-terms': renderPlanTerms },
   grants: ['rules.plans'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “How many accounts owe?”',
     hint: 'For example: who owes, or set the payment-plan terms.',
     intents: [
       { id: 'accounts', match: /owe|balance|account|receivable|outstanding/, route: 'accounts' },
+      { id: 'reconciliation', match: /reconcil|disagree|mismatch|exception/, route: 'reconciliation' },
+      { id: 'plan-check', match: /check|fit|would|could/, route: 'plan-check' },
       { id: 'plan-terms', match: /plan|installment|terms|minimum|setting/, route: 'plan-terms' },
     ],
   }),

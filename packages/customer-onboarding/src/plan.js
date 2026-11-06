@@ -175,7 +175,7 @@ export const buildOnboardingPlan = (input = {}) => {
     step('identity.roles', 'identity', 'Assign staff to roles', 'human', [30, 60, 120], { attention: 40, dependsOn: ['identity.idp', 'deploy.platform'], tool: 'platform-server', support: 'manual', how: 'PLATFORM_ROLES and the role-to-workspace access table (auth.js)' }),
     step('identity.policy', 'identity', 'Review and publish the starting policies', 'human', [60, 120, 240], {
       attention: 90, gate: true, dependsOn: ['deploy.platform'], tool: 'platform-server',
-      how: 'POST /v1/platform/policies/drafts, then simulate, submit, two reviewers, publish; the seeded policies are the starting point',
+      how: 'POST /v1/platform/policies/drafts, then simulate, submit, two reviewers, publish; the seeded policies are the starting point. The satisfactory-progress extras (maximum timeframe in credits attempted, counter or tier requirements, renewal terms by award) are recorded with the Institution policy rules setup module as non-secret policy data within fixed limits; the timeframe stays off until the college sets it',
     }),
   )
 

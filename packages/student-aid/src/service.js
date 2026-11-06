@@ -78,7 +78,7 @@ export const createStudentAidService = (dataset = defaultDataset(), { leadDays =
     return { expectedOn: upcoming ?? scheduled[scheduled.length - 1], dateBasis: 'scheduled', late: !upcoming }
   }
 
-  return Object.freeze({
+  const service = Object.freeze({
     ...base,
     awardsFor: (studentId) => aidAwards.filter((award) => award.studentId === studentId).map(pub),
     verificationsFor: (studentId) => openVerification(studentId).map((item) => ({ aidYear: item.aidYear, documents: [...item.documents], requestedAt: item.requestedAt })),
@@ -137,6 +137,44 @@ export const createStudentAidService = (dataset = defaultDataset(), { leadDays =
         }] : [],
       }
     },
+    /** Counts only: where awards stand and when they are expected, across every student. No names. */
+    disbursementOverview: () => {
+      const verificationOpen = new Set(aidVerifications.filter((item) => item.status === 'pending').map((item) => item.studentId))
+      const byState = {}
+      const byDateBasis = {}
+      let late = 0
+      let next = null
+      for (const award of aidAwards) {
+        const state = awardState(award, verificationOpen.has(award.studentId))
+        const dated = dateFor(award, state.state)
+        byState[state.state] = (byState[state.state] || 0) + 1
+        byDateBasis[dated.dateBasis] = (byDateBasis[dated.dateBasis] || 0) + 1
+        if (dated.late) late += 1
+        if (state.state !== 'disbursed' && dated.expectedOn && dated.expectedOn >= today && (!next || dated.expectedOn < next)) next = dated.expectedOn
+      }
+      return { asOf: today, awards: aidAwards.length, byState, byDateBasis, late, nextExpectedOn: next }
+    },
+    /** Counts and totals only: aid by aid year, loans to date, and what one year ahead would be if renewable aid renews. */
+    multiYearOverview: () => {
+      const byYear = new Map()
+      let loanToDateCents = 0
+      let ifRenewedCents = 0
+      let withOutlook = 0
+      const students = new Set(aidAwards.map((award) => award.studentId))
+      for (const award of aidAwards.filter((item) => item.status !== 'declined')) {
+        const row = byYear.get(award.aidYear) || { aidYear: award.aidYear, awards: 0, totalCents: 0 }
+        row.awards += 1
+        row.totalCents += award.amountCents
+        byYear.set(award.aidYear, row)
+        if (award.type === 'Loan') loanToDateCents += award.amountCents
+      }
+      for (const studentId of students) {
+        const plan = service.multiYear(studentId)
+        const outlook = plan.outlook[0]
+        if (outlook) { withOutlook += 1; ifRenewedCents += outlook.ifRenewedCents }
+      }
+      return { students: students.size, years: [...byYear.values()].sort((a, b) => a.aidYear.localeCompare(b.aidYear)), loanToDateCents, withOutlook, ifRenewedCents, basis: 'modeled' }
+    },
     awardOf: (studentId, awardId) => aidAwards.find((award) => award.studentId === studentId && award.id === awardId) || null,
     /** Counts only: what is waiting, and how long the oldest verification has waited. */
     backlog: () => {
@@ -147,6 +185,7 @@ export const createStudentAidService = (dataset = defaultDataset(), { leadDays =
       return { verificationsPending: pending.length, oldestVerificationDays: oldest, awardsByStatus: byStatus }
     },
   })
+  return service
 }
 
 /** Read handlers for the platform API; a student reaches only their own aid. */
@@ -157,6 +196,17 @@ export const createStudentAidReadHandlers = (service = createStudentAidService()
   },
   'highered.student-aid.disbursement': ({ subject }) => {
     const result = service.disbursement(subject)
+    return result ? { found: true, ...result } : { found: false, message: 'No aid record is on file for this person.' }
+  },
+  /** The same answer as `disbursement`, reduced to when each award is expected and whether it is late. */
+  'highered.student-aid.disbursement-dates': ({ subject }) => {
+    const result = service.disbursement(subject)
+    if (!result) return { found: false, message: 'No aid record is on file for this person.' }
+    return { found: true, studentId: result.studentId, awards: result.awards.map((award) => ({ id: award.id, name: award.name, aidYear: award.aidYear, state: award.state, expectedOn: award.expectedOn, dateBasis: award.dateBasis, late: award.late })) }
+  },
+  /** Aid by aid year and one year modeled ahead. The year ahead is never a promise. */
+  'highered.student-aid.multi-year-plan': ({ subject }) => {
+    const result = service.multiYear(subject)
     return result ? { found: true, ...result } : { found: false, message: 'No aid record is on file for this person.' }
   },
 })

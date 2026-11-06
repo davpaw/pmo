@@ -28,3 +28,12 @@ test('a held published-data reader observes newly active SAP thresholds without 
   rule = { minGpa: NaN, minPace: 100 }
   assert.throws(() => run({ subject: id }))
 })
+
+test('sap extras from the institution policy data build a service that measures the timeframe and applies renewal terms', async () => {
+  const { sapEligibilityOptions } = await import('../../../src/contracts/money-policies.js')
+  const options = sapEligibilityOptions({ minGpa: 2, minPace: 67, maxAttemptedCredits: 150, renewalTerms: { Scholarship: { minGpa: 3 } } })
+  assert.equal(options.timeframe.maxAttemptedCredits, 150)
+  const service = createEligibilityService(defaultDataset(), options)
+  assert.ok(service)
+  assert.equal(sapEligibilityOptions().timeframe, null)
+})

@@ -863,7 +863,7 @@ const finances = freezeDeep({
       simulation: null,
     },
   ],
-  workspace: { views: ['Account', 'Charges and credits', 'Payment plan', 'Plan terms', 'Receivables'] },
+  workspace: { views: ['Account', 'Charges and credits', 'Payment plan', 'Plan check', 'Plan terms', 'Receivables', 'Reconciliation'] },
   privacy: {
     tier: 'person-level',
     rules: [
@@ -942,7 +942,7 @@ const studentAid = freezeDeep({
       simulation: null,
     },
   ],
-  workspace: { views: ['Aid summary', 'Awards', 'Verification', 'Disbursement', 'Appeals'] },
+  workspace: { views: ['Aid summary', 'Awards', 'Verification', 'Disbursement', 'Aid by year', 'Appeals'] },
   privacy: {
     tier: 'person-level',
     rules: [
@@ -956,7 +956,7 @@ const studentAid = freezeDeep({
     emits: ['student_aid.award_accepted', 'student_aid.loan_reduced', 'student_aid.appeal_proposed', 'student_aid.appeal_decided', 'student_aid.aid_disbursed'],
     consumes: ['enrollment.offer_accepted', 'registration.schedule_changed', 'aid_eligibility.review_decided'],
   },
-  service: { packageName: '@highered/student-aid', methods: ['awardsFor', 'verificationsFor', 'summary', 'disbursement', 'multiYear', 'awardOf', 'backlog'] },
+  service: { packageName: '@highered/student-aid', methods: ['awardsFor', 'verificationsFor', 'summary', 'disbursement', 'disbursementOverview', 'multiYear', 'multiYearOverview', 'awardOf', 'backlog'] },
   agent: { id: 'financial-aid-agent', runtime: 'defined' },
   acceptance: [
     { persona: 'student', task: 'Ask what aid they received and what is still pending', via: 'intent' },
@@ -1012,7 +1012,7 @@ const aidEligibility = freezeDeep({
       simulation: { basis: 'modeled', measures: ['Students at risk now', 'Students at risk under the change', 'Students newly at risk', 'Students newly clear'] },
     },
   ],
-  workspace: { views: ['Eligibility', 'Renewal', 'SAP reviews', 'Threshold proposal', 'Impact gate'] },
+  workspace: { views: ['Eligibility', 'Renewal', 'SAP reviews', 'Threshold proposal', 'Impact gate', 'Timeframe and renewal terms'] },
   privacy: {
     tier: 'person-level',
     rules: [

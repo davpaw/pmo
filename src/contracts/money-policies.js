@@ -135,11 +135,74 @@ export const validateMoneyPolicies = (policies = MONEY_POLICIES) => {
 
 /** GPA and pace are policy data, shared by the SAP service and platform seeding. */
 export const DEFAULT_SAP_THRESHOLDS = Object.freeze({ minGpa: 2.0, minPace: 67 })
+
+/**
+ * What an institution may set beyond GPA and pace, and how far. A value outside these limits is refused, so a
+ * policy file cannot turn a measure off by setting it to something unreachable.
+ */
+export const SAP_TERM_LIMITS = Object.freeze({
+  maxAttemptedCredits: Object.freeze({ min: 1, max: 1000 }),
+  requirements: Object.freeze({ max: 12 }),
+  renewalTerms: Object.freeze({ max: 20 }),
+})
+const SAP_OPERATORS = Object.freeze(['gte', 'lte', 'equals'])
+const SAP_SOURCE_KINDS = Object.freeze(['counter', 'tier', 'progress'])
+const RESERVED_REQUIREMENT_IDS = Object.freeze(['gpa', 'pace', 'timeframe'])
+const UNSAFE_KEYS = Object.freeze(['__proto__', 'constructor', 'prototype'])
+const NAME = /^[A-Za-z][A-Za-z0-9_.-]{0,39}$/
+const plain = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+const inRange = (value, { min, max }) => Number.isFinite(value) && value >= min && value <= max
+
+const resolveRequirement = (item) => {
+  if (!plain(item) || Object.keys(item).some((key) => !['id', 'label', 'source', 'operator', 'value'].includes(key))) throw new TypeError('A SAP requirement must contain only id, label, source, operator and value.')
+  if (typeof item.id !== 'string' || !/^[a-z][a-z0-9-]{0,39}$/.test(item.id) || RESERVED_REQUIREMENT_IDS.includes(item.id)) throw new TypeError('A SAP requirement needs its own short id (lower case letters, digits and hyphens).')
+  if (item.label !== undefined && (typeof item.label !== 'string' || !item.label.trim() || item.label.length > 80)) throw new TypeError('A SAP requirement label must be from 1 to 80 characters.')
+  if (!SAP_OPERATORS.includes(item.operator)) throw new TypeError('A SAP requirement operator must be gte, lte or equals.')
+  if (!Number.isFinite(item.value)) throw new TypeError('A SAP requirement value must be a number.')
+  const source = item.source
+  if (!plain(source) || !SAP_SOURCE_KINDS.includes(source.kind) || typeof source.metric !== 'string' || !NAME.test(source.metric)) throw new TypeError('A SAP requirement source must name a counter, tier or progress measure.')
+  const named = source.kind === 'counter' ? 'counterId' : source.kind === 'tier' ? 'tier' : null
+  const allowed = ['kind', 'metric', ...(named ? [named] : [])]
+  if (Object.keys(source).some((key) => !allowed.includes(key)) || (named && (typeof source[named] !== 'string' || !NAME.test(source[named])))) throw new TypeError('A SAP requirement source has a field it does not use, or lacks the one it needs.')
+  return Object.freeze({ id: item.id, ...(item.label ? { label: item.label.trim() } : {}), source: Object.freeze({ ...source }), operator: item.operator, value: item.value })
+}
+
+const resolveRenewalTerms = (input) => {
+  if (!plain(input) || Object.keys(input).length > SAP_TERM_LIMITS.renewalTerms.max) throw new TypeError(`Renewal terms must be an object of at most ${SAP_TERM_LIMITS.renewalTerms.max} awards or kinds of award.`)
+  return Object.freeze(Object.fromEntries(Object.entries(input).map(([key, terms]) => {
+    if (!key.trim() || key.length > 80 || UNSAFE_KEYS.includes(key)) throw new TypeError('A renewal term must be named by an award or a kind of award.')
+    if (!plain(terms) || !Object.keys(terms).length || Object.keys(terms).some((field) => !['minGpa', 'minPace'].includes(field))) throw new TypeError(`Renewal terms for ${key} must set minGpa or minPace only.`)
+    if ((terms.minGpa !== undefined && !inRange(terms.minGpa, { min: 0, max: 4 })) || (terms.minPace !== undefined && !inRange(terms.minPace, { min: 0, max: 100 }))) throw new TypeError(`Renewal terms for ${key} must keep GPA within 0 to 4 and pace within 0 to 100.`)
+    return [key, Object.freeze({ ...terms })]
+  })))
+}
+
 export const resolveSapThresholds = (input = {}) => {
-  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some((key) => !['minGpa', 'minPace'].includes(key))) throw new TypeError('SAP thresholds must contain only minGpa and minPace.')
-  const rule = { ...DEFAULT_SAP_THRESHOLDS, ...input }
+  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some((key) => !['minGpa', 'minPace', 'maxAttemptedCredits', 'requirements', 'renewalTerms'].includes(key))) throw new TypeError('SAP thresholds must contain only minGpa, minPace, maxAttemptedCredits, requirements and renewalTerms.')
+  const { maxAttemptedCredits, requirements, renewalTerms, ...gates } = input
+  const rule = { ...DEFAULT_SAP_THRESHOLDS, ...gates }
   if (!Number.isFinite(rule.minGpa) || rule.minGpa < 0 || rule.minGpa > 4 || !Number.isFinite(rule.minPace) || rule.minPace < 0 || rule.minPace > 100) throw new TypeError('SAP GPA must be from 0 to 4 and pace from 0 to 100.')
+  if (maxAttemptedCredits !== undefined) {
+    if (!inRange(maxAttemptedCredits, SAP_TERM_LIMITS.maxAttemptedCredits)) throw new TypeError(`The maximum timeframe must be a number of credits from ${SAP_TERM_LIMITS.maxAttemptedCredits.min} to ${SAP_TERM_LIMITS.maxAttemptedCredits.max}.`)
+    rule.maxAttemptedCredits = maxAttemptedCredits
+  }
+  if (requirements !== undefined) {
+    if (!Array.isArray(requirements) || requirements.length > SAP_TERM_LIMITS.requirements.max) throw new TypeError(`SAP requirements must be a list of at most ${SAP_TERM_LIMITS.requirements.max}.`)
+    const list = requirements.map(resolveRequirement)
+    if (new Set(list.map((item) => item.id)).size !== list.length) throw new TypeError('SAP requirement ids must be unique.')
+    rule.requirements = Object.freeze(list)
+  }
+  if (renewalTerms !== undefined) rule.renewalTerms = resolveRenewalTerms(renewalTerms)
   return Object.freeze(rule)
+}
+
+/**
+ * Split a resolved institution SAP rule into what the eligibility service takes: the GPA and pace rule, the maximum
+ * timeframe (off until set), further counter or tier requirements, and per-award renewal terms.
+ */
+export const sapEligibilityOptions = (input = {}) => {
+  const { maxAttemptedCredits, requirements = [], renewalTerms = {}, ...rule } = resolveSapThresholds(input)
+  return Object.freeze({ rule: Object.freeze(rule), timeframe: maxAttemptedCredits === undefined ? null : Object.freeze({ maxAttemptedCredits }), requirements, renewalTerms })
 }
 
 /** Use server-held standing, never a GPA or pace supplied by a proposal's author. */
