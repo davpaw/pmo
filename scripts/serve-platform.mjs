@@ -27,6 +27,14 @@ import { createMarketCircleDelivery, createRecruitingAudienceFeed } from '../pac
 //   HIGHERED_CERTIFICATE_SIGNING_KEY  at least 32 characters; the Records credential used for signed legal documents,
 //                                     including official transcripts. Keep it in the configured secret store.
 //
+// LTI 1.3 (a learning management system launches the platform as a tool). Both are optional and off until set:
+//   PLATFORM_LTI_TOOL_PRIVATE_KEY  the tool's RSA private key (PEM, at least 2048 bits), filled from the secret store; never
+//                                  stored by the platform. PLATFORM_LTI_TOOL_KEY_ID names it; give a new id for a new key and the
+//                                  old public key stays published for an overlap. Both are needed, and the key set is at
+//                                  /v1/platform/lti/jwks.
+//   PLATFORM_LTI_REGISTRATIONS_FILE  a JSON file of LMS registrations (issuer, clientId, deploymentIds, three https addresses),
+//                                  loaded into the records store at start: added or replaced, never deleted.
+//
 // Sign-in with the college's identity provider (OpenID Connect). Set all of these to turn it on:
 //   PLATFORM_OIDC_ISSUER         the provider's issuer address (https)
 //   PLATFORM_OIDC_AUDIENCE       the audience this platform is registered as
@@ -62,6 +70,7 @@ import {
   combineAuthenticators, createAuditSigner, createDocumentSigner, createPlatformApi, createPlatformServer, openPlatformStorage, watchStorage,
   createThresholdFactsProvider, devTokenAuthenticator, devTokenPolicy, auditKeyPolicy, GOOGLE_SEED_RECORDS,
   issueToken, liveReadHandlers, signInFromEnvironment, demonstrationMode, notLoadedHandlers,
+  ltiToolKeySettingsFromEnvironment, parseLtiRegistrationsFile,
   createReportHost, createReportActionHandlers, ReportHostError,
 } from '../packages/platform-server/src/index.js'
 import { NOTIFY_CONSENT_SCOPES } from '../packages/platform-server/src/notifications.js'
@@ -376,6 +385,8 @@ const actionHandlers = {
 try {
 api = createPlatformApi({
   storage,
+  ltiToolKey: ltiToolKeySettingsFromEnvironment(process.env),
+  ltiRegistrationSeed: process.env.PLATFORM_LTI_REGISTRATIONS_FILE ? parseLtiRegistrationsFile(fs.readFileSync(process.env.PLATFORM_LTI_REGISTRATIONS_FILE, 'utf8')) : [],
   authenticator: combineAuthenticators(...[oidc, signIn, devAuthenticator].filter(Boolean)),
   signIn,
   stubIdentityProvider,

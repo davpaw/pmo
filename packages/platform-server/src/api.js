@@ -6,6 +6,8 @@ import { createOutboxDestination } from './outbox-destination.js'
 import { NOTIFY_CHANNELS, NOTIFY_CONSENT_SCOPES, NotificationError, createNotifier } from './notifications.js'
 import { createNotificationProvider } from './notification-provider.js'
 import { createAuditLog, createEventLog } from '@highered/demo-state'
+import { createLtiRegistrationStore } from './lti-registrations.js'
+import { createLtiToolKeys } from './lti-keys.js'
 import { LedgerCheckpointError, createLedgerVerifier } from './audit-checkpoint.js'
 import { evaluateThresholdRead } from './threshold-facts.js'
 import { ProposalError, REDACTION_REASONS, adjustSteps, createFreeTextStore, createProposalService } from '@highered/proposals'
@@ -153,6 +155,9 @@ export const createPlatformApi = ({
   signIn = null,
   /** The local stand-in provider (stub-idp.js); its authorize and key routes are mounted only when given. */
   stubIdentityProvider = null,
+  /** LTI 1.3 (lti-registrations.js, lti-keys.js): registrations loaded at startup, and the tool signing key { privateKeyPem, keyId }. Without a key there is no key-set route. */
+  ltiRegistrationSeed = [],
+  ltiToolKey = null,
   /** Server-side source of facts for policy checks (may be async). Request bodies are never a source of facts. */
   factsProvider = () => ({}),
   /** People the demonstration data knows, as { kind, id, email }, matched alongside the published records (never with a database). */
@@ -215,6 +220,9 @@ export const createPlatformApi = ({
     return programIndex.byStudent.get(studentId) ?? null
   }
   const assignments = createAssignmentStore({ storage: storage.records, audit, now, programOf })
+  const ltiRegistrations = createLtiRegistrationStore({ storage: storage.records, audit, now })
+  ltiRegistrations.sync(ltiRegistrationSeed)
+  const ltiKeys = ltiToolKey ? createLtiToolKeys({ storage: storage.records, audit, now, ...ltiToolKey }) : null
   // Which workspaces keep their events private: the built-in ones and any the institution added, held in the ledger.
   const privateWorkspaces = createWorkspaceRegistry({ audit, now })
   const viewersOf = privateWorkspaces.viewersOf
@@ -513,6 +521,10 @@ export const createPlatformApi = ({
     route('GET', `${prefix}/.well-known/openid-configuration`, null, () => respond(200, stubIdentityProvider.discovery()), { public: true })
     route('GET', `${prefix}/jwks`, null, () => respond(200, stubIdentityProvider.jwks()), { public: true })
   }
+
+  // LTI 1.3: the tool's public key set, which an LMS fetches to verify what the tool signs, and the registrations (addresses only).
+  if (ltiKeys) route('GET', '/v1/platform/lti/jwks', null, () => respond(200, ltiKeys.jwks(), { 'cache-control': 'public, max-age=300' }), { public: true })
+  route('GET', '/v1/platform/lti/registrations', requireRole(PLATFORM_ROLES.ADMIN), () => respond(200, { registrations: ltiRegistrations.list(), toolKey: ltiKeys ? ltiKeys.status() : null }))
 
   route('POST', '/v1/platform/auth/revoke', requireRole(PLATFORM_ROLES.ADMIN), ({ actor, body }) => {
     if (typeof body.personId !== 'string' || !/^[A-Za-z0-9_.:|+-]{1,200}$/.test(body.personId) || !REVOCATION_REASONS.includes(body.reason)) return failure(400, 'REVOCATION_INVALID', 'Use a person id and offboarding, lost-device, compromised-account or credential-rotation as the reason.')
