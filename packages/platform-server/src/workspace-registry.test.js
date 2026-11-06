@@ -11,8 +11,25 @@ const post = (h, body) => h.call('service-1', 'POST', '/v1/platform/events', { b
 const about = (workspace, extra = {}) => ({ type: 'enrollment.confirmed', entityRefs: [{ type: 'student', id: 'student-1' }], payload: { term: 'F26' }, ...(workspace !== undefined ? { workspace } : {}), ...extra })
 const readers = (h, ids) => Object.fromEntries(ids.map((id) => [id, h.api.eventStore.all({ actor: actorOf(id) }).length]))
 
-test('an event about a student that names no workspace is accepted and counted until declaration is required', async () => {
+test('declaration is required by default: an event about a student with no workspace is refused, naming the field', async () => {
   const h = createHarness()
+  const refused = await post(h, about())
+  assert.equal(refused.status, 400)
+  assert.equal(refused.body.error.code, 'EVENT_WORKSPACE_REQUIRED')
+  assert.deepEqual(refused.body.error.details.fields, ['workspace'])
+  const state = await h.call('auditor-1', 'GET', '/v1/platform/workspaces/private')
+  assert.equal(state.body.declarationRequired, true)
+  assert.equal(state.body.declarationDecided, false)
+  assert.equal((await post(h, about('enrollment'))).status, 201)
+  // the first explicit decision is recorded even when it keeps the default, and a restart keeps what was decided
+  await h.call('admin-1', 'PUT', '/v1/platform/workspaces/declaration', { body: { required: true } })
+  assert.equal(h.api.audit.entries().filter((entry) => entry.event.type === WORKSPACE_DECLARATION_SET).length, 1)
+  assert.equal(h.restart().privateWorkspaces.declarationRequired(), true)
+})
+
+test('an administrator can turn the requirement off, and an event with no workspace is then accepted and counted', async () => {
+  const h = createHarness()
+  assert.equal((await h.call('admin-1', 'PUT', '/v1/platform/workspaces/declaration', { body: { required: false } })).body.declarationRequired, false)
   const written = await post(h, about())
   assert.equal(written.status, 201)
   assert.equal(written.body.undeclared, true)

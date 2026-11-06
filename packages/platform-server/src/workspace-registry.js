@@ -14,12 +14,11 @@ import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, WORKSPACE_ACCESS_BY_ROLE } from '.
  * A workspace nobody knows is treated as every private workspace at once (event-read-access.js), so a mistyped or
  * invented name closes an event rather than opening it.
  *
- * Declaration, and the transition to it. A service reporting an event about a student or person names the workspace in
- * `workspace` (or the older `payload.workspaceId`), validated against the known workspaces. Services written before this
- * step do not send it, so until an administrator turns the requirement on, an event with no declaration is accepted,
- * treated as unprotected, and counted (`undeclaredEvents`). Once the requirement is on, such an event is refused with
- * a message that names the field. The change is itself an entry in the ledger. The default is the transition, so nothing
- * that reports today stops; turning the requirement on is a decision, taken when the count is zero.
+ * Declaration. A service reporting an event about a student or person names the workspace in
+ * `workspace` (or the older `payload.workspaceId`), validated against the known workspaces. The requirement is on by
+ * default: an event about a person with no declaration is refused with a message that names the field. An administrator can
+ * set it off to let a service that has not been changed keep reporting; while it is off such an event is accepted, treated
+ * as unprotected, and counted (`undeclaredEvents`). Each change, and the first explicit decision, is an entry in the ledger.
  */
 
 export const PRIVATE_WORKSPACE_ADDED = 'platform.private_workspace_added'
@@ -62,7 +61,8 @@ export class WorkspaceError extends Error {
 export const createWorkspaceRegistry = ({ audit = null, now = () => new Date().toISOString() } = {}) => {
   const known = new Set(KNOWN_WORKSPACE_IDS)
   const added = new Map()
-  let required = false
+  let required = true
+  let decided = false
 
   for (const entry of audit?.entries?.() ?? []) {
     const event = entry?.event
@@ -72,7 +72,10 @@ export const createWorkspaceRegistry = ({ audit = null, now = () => new Date().t
       if (!added.has(privateWorkspace) && !problemWith(privateWorkspace, roles)) {
         added.set(privateWorkspace, { roles: Object.freeze([...new Set(roles)]), addedAt: event.at, addedBy: event.actor?.id ?? null })
       }
-    } else if (event?.type === WORKSPACE_DECLARATION_SET) required = event.payload?.required === true
+    } else if (event?.type === WORKSPACE_DECLARATION_SET) {
+      required = event.payload?.required === true
+      decided = true
+    }
   }
 
   const viewersOf = (workspaceId) => (Object.hasOwn(PROTECTED_WORKSPACES, workspaceId) ? PROTECTED_WORKSPACES[workspaceId] : added.get(workspaceId)?.roles ?? null)
@@ -94,6 +97,7 @@ export const createWorkspaceRegistry = ({ audit = null, now = () => new Date().t
       builtIn: Object.entries(PROTECTED_WORKSPACES).map(([workspaceId, roles]) => ({ workspaceId, roles: [...roles] })),
       added: [...added].map(([workspaceId, item]) => ({ workspaceId, roles: [...item.roles], addedAt: item.addedAt, addedBy: item.addedBy })),
       declarationRequired: required,
+      declarationDecided: decided,
     }),
 
     /**
@@ -112,12 +116,13 @@ export const createWorkspaceRegistry = ({ audit = null, now = () => new Date().t
       return { workspaceId, roles: [...readers], addedAt: item.addedAt, addedBy: item.addedBy }
     },
 
-    /** Turn the declaration requirement on or off. Recorded in the ledger. */
+    /** Turn the declaration requirement on or off. The first decision, and every change, is recorded in the ledger. */
     setDeclarationRequired({ actor, required: value } = {}) {
       if (!actor?.id) throw new WorkspaceError('The requirement is changed by a signed-in person.')
       if (typeof value !== 'boolean') throw new WorkspaceError('required must be true or false.', 'WORKSPACE_INVALID', 400, { field: 'required' })
-      if (value !== required) record(WORKSPACE_DECLARATION_SET, actor, [{ type: 'platform', id: 'event-workspace' }], { required: value })
+      if (value !== required || !decided) record(WORKSPACE_DECLARATION_SET, actor, [{ type: 'platform', id: 'event-workspace' }], { required: value })
       required = value
+      decided = true
       return required
     },
 

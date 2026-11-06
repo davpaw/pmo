@@ -96,9 +96,9 @@ test('redacting free text removes it everywhere and leaves the audit chain verif
 
 test('an auditor or administrator reading the feeds sees no content from a protected workspace', async () => {
   const { h } = await healthCase()
-  const posted = await h.call('service-1', 'POST', '/v1/platform/events', { body: { type: 'student_health.visit_logged', entityRefs: [{ type: 'person', id: STUDENT }], payload: { workUnitId: HEALTH_UNIT, term: 'F26' } } })
+  const posted = await h.call('service-1', 'POST', '/v1/platform/events', { body: { type: 'student_health.visit_logged', workspace: 'student-health', entityRefs: [{ type: 'person', id: STUDENT }], payload: { workUnitId: HEALTH_UNIT, term: 'F26' } } })
   assert.equal(posted.status, 201)
-  await h.call('service-1', 'POST', '/v1/platform/events', { body: { type: 'enrollment.confirmed', entityRefs: [{ type: 'student', id: 'student-1' }], payload: { term: 'F26' } } })
+  await h.call('service-1', 'POST', '/v1/platform/events', { body: { type: 'enrollment.confirmed', workspace: 'enrollment', entityRefs: [{ type: 'student', id: 'student-1' }], payload: { term: 'F26' } } })
 
   for (const who of ['auditor-1', 'admin-1']) {
     const feed = await h.call(who, 'GET', '/v1/platform/audit', { query: { limit: 500 } })
@@ -169,7 +169,7 @@ test('an audit reader can check an unprotected entry still matches its hash with
 
 test('a posted event payload with free text or nested data is refused, naming fields and never values', async () => {
   const h = world()
-  const post = (payload, entityRefs = [], type = 'enrollment.confirmed') => h.call('service-1', 'POST', '/v1/platform/events', { body: { type, entityRefs, payload } })
+  const post = (payload, entityRefs = [], type = 'enrollment.confirmed') => h.call('service-1', 'POST', '/v1/platform/events', { body: { type, workspace: 'enrollment', entityRefs, payload } })
   assert.equal((await post({ term: 'F26', studentId: 'S1000001', creditCount: 12, confirmedAt: '2026-10-18T12:00:00.000Z', flagCodes: ['A', 'B'] })).status, 201)
 
   const prose = await post({ note: 'Student told us about a panic disorder' })

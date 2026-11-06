@@ -692,8 +692,17 @@ export const createPlatformApi = ({
     assignments,
     workspaces: privateWorkspaces,
     lookups: () => {
-      const subjects = new Map(proposals.snapshot().map((record) => [record.id, record.intent?.subject?.id]))
-      return { scopeOf: feedScope(), unitKnown: (id) => Boolean(workspaceOfUnit(id)), subjectOfProposal: (id) => subjects.get(id) }
+      const records = new Map(proposals.snapshot().map((record) => [record.id, record]))
+      return {
+        scopeOf: feedScope(),
+        unitKnown: (id) => Boolean(workspaceOfUnit(id)),
+        subjectOfProposal: (id) => records.get(id)?.intent?.subject?.id,
+        workspaceOfUnit,
+        workspacesOfProposal: (id) => (records.has(id) ? records.get(id).steps.map(workspaceOfStep) : []),
+        approvalWorkspaces: (id, actor) => (records.has(id)
+          ? records.get(id).approvalTasks.filter((task) => hasRole(actor, task.role, task.escalatedTo)).map((task) => workspaceOfUnit(task.workUnitId))
+          : []),
+      }
     },
   })
   route('POST', '/v1/platform/events', requireRole(PLATFORM_ROLES.SERVICE), ({ actor, body }) => {

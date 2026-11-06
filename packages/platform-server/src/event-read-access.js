@@ -1,6 +1,6 @@
 import { matchesEventType } from '@highered/demo-state'
 import { crossSubjectAccess } from './access-scope.js'
-import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, hasRole } from './auth.js'
+import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, WORKSPACE_ACCESS_BY_ROLE, hasRole } from './auth.js'
 import { createWorkspaceRegistry } from './workspace-registry.js'
 
 /**
@@ -20,6 +20,10 @@ import { createWorkspaceRegistry } from './workspace-registry.js'
  *   - the student, for events about themselves;
  *   - a staff role that holds a cross-student role, inside the workspace the event belongs to when that workspace
  *     is protected (access-scope.js);
+ *     and, whatever the workspace, only a role that works in a workspace the event is in (WORKSPACE_ACCESS_BY_ROLE; the
+ *     spanning workspace rule below), so a parking manager does not read an enrolment event; an approver reads the events
+ *     about a proposal for the workspace of their own task; an event that names no workspace is not narrowed, and the
+ *     administrator keeps the oversight read of unprotected workspaces;
  *   - a caseload role (advisor, support coach, clinician) only while an assignment covers the student;
  *   - an auditor, for events outside the protected workspaces (the feed's long-standing oversight read, with payloads).
  *     In a protected workspace an auditor has no access, and a service holds no cross-student role at all.
@@ -108,20 +112,69 @@ const workspacesOf = (event, { scopeOf, unitKnown }, registry) => {
   return [...found]
 }
 
+/**
+ * The workspaces an event says it belongs to, protected or not: the ones declared in its payload, those of the work units
+ * it names and those of the steps of a proposal it references. An unknown name is left out here; workspacesOf has already
+ * closed the event to everyone but the roles of every private workspace.
+ */
+const declaredWorkspacesOf = (event, { workspaceOfUnit, workspacesOfProposal }, registry) => {
+  const payload = event?.payload && typeof event.payload === 'object' ? event.payload : {}
+  const found = new Set([payload.workspaceId, ...listOf(payload.workspaceIds)])
+  for (const id of [payload.workUnitId, ...listOf(payload.workUnitIds)]) if (typeof id === 'string') found.add(workspaceOfUnit?.(id))
+  for (const ref of listOf(event?.entityRefs)) if (ref?.type === 'proposal') for (const workspaceId of workspacesOfProposal?.(ref.id) ?? []) found.add(workspaceId)
+  return [...found].filter((workspaceId) => registry.isKnown(workspaceId))
+}
+
+/**
+ * The workspaces in which this actor is an approver of a proposal the event references: the workspace of each work unit
+ * of a task whose role (or escalation role) the actor holds. An approver reads the events about that proposal for their own
+ * workspace, whether or not their office role is listed for it. This covers the workspace for the narrowing below only;
+ * the rules of the protected workspaces and of assignment still decide whether the person may see the student.
+ */
+const approverWorkspacesOf = (event, actor, { approvalWorkspaces }, registry) => {
+  const found = new Set()
+  for (const ref of listOf(event?.entityRefs)) {
+    if (ref?.type !== 'proposal') continue
+    for (const workspaceId of approvalWorkspaces?.(ref.id, actor) ?? []) if (registry.isKnown(workspaceId)) found.add(workspaceId)
+  }
+  return found
+}
+
+/**
+ * The roles an actor may use to read an event about a person in these workspaces: the one rule for who reads an event that
+ * belongs to a workspace, named here so it can be found and changed in one place.
+ *
+ *   workspace rule: an office role works inside its own workspaces (WORKSPACE_ACCESS_BY_ROLE), so it reads an event only if
+ *   it works in at least one workspace the event is in. For an event in one workspace that is the workspace; for an event
+ *   that spans several, the role must work in one of them and, for each private workspace the event is in, also be one of
+ *   that workspace's named readers (access-scope.js decides that after this), so a role that works in a single workspace
+ *   cannot read a private workspace it is not named for by sharing an event with another. A workspace in which the actor
+ *   approves a task of a referenced proposal counts as one they work in.
+ *
+ * The administrator keeps the oversight read of unprotected workspaces; in a protected one the workspace's own list decides.
+ */
+export const SPANNING_WORKSPACE_RULE = 'works-in-one-and-named-for-each-private'
+
+const rolesWorkingIn = (roles, declared, covered = new Set()) => (declared.length
+  ? roles.filter((role) => role === PLATFORM_ROLES.ADMIN || declared.some((workspaceId) => covered.has(workspaceId)
+    || (Object.hasOwn(WORKSPACE_ACCESS_BY_ROLE, role) && WORKSPACE_ACCESS_BY_ROLE[role].includes(workspaceId))))
+  : roles)
+
 export const createEventReadAccess = ({ log, assignments, lookups, workspaces: registry = createWorkspaceRegistry() } = {}) => {
   if (!log) throw new TypeError('createEventReadAccess needs an event log.')
   if (!assignments) throw new TypeError('createEventReadAccess needs assignments.')
   if (typeof lookups !== 'function') throw new TypeError('createEventReadAccess needs lookups, so an event can be placed in a workspace.')
   const subscriptions = new Set()
 
-  const maySee = (actor, subject, workspaces) => {
+  const maySee = (actor, subject, workspaces, declared, covered) => {
     if (!actor) return false
     if (actor.id && actor.id === subject) return true
     if (!workspaces.length && hasRole(actor, PLATFORM_ROLES.AUDITOR)) return true
     if (!hasRole(actor, ...CROSS_SUBJECT_ROLES)) return false
     const assigned = assignments.covers(actor.id, subject).ok
     const places = workspaces.length ? workspaces : [undefined]
-    return places.every((workspaceId) => crossSubjectAccess({ roles: actor.roles, workspaceId, assigned, lookup: registry.viewersOf }).allowed)
+    const roles = rolesWorkingIn(actor.roles || [], declared, covered)
+    return places.every((workspaceId) => crossSubjectAccess({ roles, workspaceId, assigned, lookup: registry.viewersOf }).allowed)
   }
 
   const mayReadWith = (context, actor, event) => {
@@ -130,7 +183,9 @@ export const createEventReadAccess = ({ log, assignments, lookups, workspaces: r
     const places = workspacesOf(event, context, registry)
     // Nobody is named: a protected workspace's own roles may read it, everyone else only what is in no protected workspace.
     if (!subjects.length) return places.every((workspaceId) => hasRole(actor, ...(registry.viewersOf(workspaceId) || [])))
-    return subjects.every((subject) => maySee(actor, subject, places))
+    const declared = declaredWorkspacesOf(event, context, registry)
+    const covered = approverWorkspacesOf(event, actor, context, registry)
+    return subjects.every((subject) => maySee(actor, subject, places, declared, covered))
   }
 
   const read = ({ actor, type, entity, until } = {}) => {

@@ -15,6 +15,8 @@ const BOTH = { type: 'enrollment.swapped', entityRefs: [{ type: 'student', id: '
 
 const world = async (assignments) => {
   const h = createHarness(assignments ? { assignments } : {})
+  // These tests are about who reads what once an event is placed; declaration is off so events can be written without one.
+  assert.equal((await h.call('admin-1', 'PUT', '/v1/platform/workspaces/declaration', { body: { required: false } })).status, 200)
   const ids = {}
   for (const [name, body] of Object.entries({ OPEN, OTHER, HEALTH, RECORDS, NOBODY, BOTH })) {
     const posted = await h.call('service-1', 'POST', '/v1/platform/events', { body })

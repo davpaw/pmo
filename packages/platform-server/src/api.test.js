@@ -172,7 +172,7 @@ test('a student can withdraw their own proposal; nobody else unrelated can rejec
 
 test('events: only services write, platform event types are reserved, only auditors and admins read', async () => {
   const h = createHarness()
-  const event = { type: 'enrollment.confirmed', entityRefs: [{ type: 'student', id: 'student-1' }], payload: { term: 'F26' } }
+  const event = { type: 'enrollment.confirmed', workspace: 'enrollment', entityRefs: [{ type: 'student', id: 'student-1' }], payload: { term: 'F26' } }
   assert.equal((await h.call('student-1', 'POST', '/v1/platform/events', { body: event })).status, 403)
   const written = await h.call('service-1', 'POST', '/v1/platform/events', { body: { ...event, at: '1999-01-01T00:00:00.000Z', actor: { id: 'forged' } } })
   assert.equal(written.status, 201)
