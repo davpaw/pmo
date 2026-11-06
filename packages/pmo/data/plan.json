@@ -1061,6 +1061,226 @@
               "onboarding": "none"
             }
           ]
+        },
+        {
+          "id": "3.7",
+          "title": "LMS integration with LTI 1.3",
+          "summary": "HigherEd is an LTI 1.3 and LTI Advantage tool that a learning management system launches: sign-in, roles, roster, grade return and deep linking, each governed by policy and consent.",
+          "steps": [
+            {
+              "id": "3.7.1", "title": "LTI 1.3 contract and the decisions it rests on", "summary": "HigherEd is an LTI 1.3 tool; the LMS (Canvas, Moodle, Brightspace, Blackboard and others) is the platform. Define the contract before any route: registration record, launch claims, the LTI-role-to-platform-role table, the services in scope (Core launch, Names and Role Provisioning, Assignment and Grade Services, Deep Linking 2.0) and what each is allowed to read or write. Records the decisions about which LMSs and services come first, and that grade and roster writes are proposals (G-003) and student data is consented and minimised (G-006).",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"],
+              "scope": { "contracts": ["src/contracts/lti.js", "src/contracts/lti.test.js"], "extra": ["scripts/validate-lti.mjs", "package.json"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "A contract only; the risk is deciding the data boundary wrongly, so each LMS-supplied field is classified." },
+              "value": { "score": 4, "why": "Everything after this step builds to one agreed shape (G-001)." },
+              "tags": ["lms", "backend"],
+              "questions": [{ "id": "lti-name", "ask": "Does \"LTS 1.3\" mean LTI 1.3 (1EdTech Learning Tools Interoperability)?", "why": "It sets the whole standard this epic builds.", "blocking": false, "default": "Yes. LTI 1.3 with LTI Advantage, HigherEd as the tool and the LMS as the platform." }, { "id": "lti-lms", "ask": "Which LMSs must work at launch?", "why": "Each needs registration steps and a live test.", "blocking": false, "default": "Canvas, Moodle, Brightspace and Blackboard Learn Ultra, through the standard only; no vendor-specific extensions beyond the Canvas and Moodle custom-parameter substitutions." }, { "id": "lti-services", "ask": "Which LTI Advantage services come first?", "why": "Each service that writes needs approval and audit.", "blocking": false, "default": "Core launch, Names and Role Provisioning (read), Assignment and Grade Services (score return as an approved proposal) and Deep Linking 2.0. Dynamic Registration and Caliper are later steps." }],
+              "tasks": ["Write src/contracts/lti.js and its tests", "Classify each launch claim and service field", "Add scripts/validate-lti.mjs and a package.json script", "State the role table, the write rules and the key-custody rule in the contract"],
+              "acceptance": ["src/contracts/lti.js defines the registration, launch-claim, role, service and message-type shapes with tests", "Every claim and service field is classified as identity, restricted or none; restricted fields never reach a model (G-006)", "The contract states that tool private keys stay in the platform vault and that grade and roster writes are proposals, not direct writes", "A validator script checks the contract; npm test stays green"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.7.2", "title": "LTI registrations, tool keys and setup coverage", "summary": "A registration store for each LMS deployment (issuer, client id, deployment ids, the platform authorization, token and key-set addresses), the tool key pair with a published key set and rotation, and the setup orchestrator adapter that records addresses and vault references and says how each key is rotated (G-031). Private keys never leave the vault and never enter the repo or browser (G-023).",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "setup-orchestrator"], "dependsOn": ["3.7.1"],
+              "scope": { "crossModuleReason": "G-031: the registration settings, key references and rotation guide belong in the setup orchestrator in the same change.", "onboardingReason": "Per-LMS console instructions are written in step 3.7.9; this step adds the setup adapter that records the settings.", "extra": ["scripts/serve-platform.mjs", ".env.example"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Keys and registrations decide who may launch into the platform; a wrong registration lets another tenant in." },
+              "value": { "score": 4, "why": "Without registrations and keys no LMS can be trusted." },
+              "tags": ["lms", "backend", "privacy"],
+              "tasks": ["Registration store and lookup", "Key pair, key-set route and rotation", "Setup adapter, vault references and rotation guide", "Env keys in .env.example"],
+              "env": { "keys": ["PLATFORM_LTI_TOOL_PRIVATE_KEY", "PLATFORM_LTI_TOOL_KEY_ID", "PLATFORM_LTI_REGISTRATIONS_FILE"], "required": [], "services": ["platform-server"] },
+              "acceptance": ["A registration is accepted only with an https issuer and addresses, and is looked up by issuer plus client id plus deployment id", "The tool key set is published at a stable address with a key id; a new key is added before the old one is retired, and a test shows both verify during the overlap", "Setup records vault references for the tool private key and any client secret, never values, and states how each is rotated (G-031)", "A registration for another issuer, an unknown deployment or a non-https address is refused", "Registration data is stored in the durable records store, not memory", "Tests run with no network"],
+              "onboarding": "config"
+            },
+            {
+              "id": "3.7.3", "title": "A simulated LTI platform for offline launch and service tests", "summary": "A loopback-only stand-in LMS, like the simulated Google sign-in, that issues the third-party login initiation, signs launch id tokens with realistic claims for each role and message type, serves its key set and token endpoint, and hosts a mock roster and grade book. Lets every later step be tested end to end with no network and no real LMS; it is refused in production and off loopback.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.7.1"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "A test double; it must not be able to run in production." },
+              "value": { "score": 3, "why": "Makes the launch, roster and grade steps testable offline, and gives demos a working LMS." },
+              "tags": ["lms", "backend", "testing"],
+              "tasks": ["Platform simulator with seed people and courses", "Token endpoint and key set", "Mock roster and grade book", "Guards and tests"],
+              "acceptance": ["The simulator signs RS256 launch tokens for learner, instructor and administrator with the claims the contract lists, plus resource-link, deep-linking and submission-review message types", "It serves a key set, a token endpoint (client credentials with a signed assertion), a roster and a grade book", "It refuses to start in production, off loopback, or beside a real registration", "It carries no real addresses or people (reserved example domains only)", "Tests need no network"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.7.4", "title": "LTI login initiation, launch validation and sign-in", "summary": "The two browser routes of an LTI 1.3 launch: third-party-initiated login (state and nonce) and the launch itself, with full id token validation (RS256 signature from the registered key set, issuer, audience, deployment id, nonce, expiry, message type, version 1.3.0 and a required resource-link or deep-linking claim), replay protection, and sign-in through the existing access sessions. Matches the launching person to a record by the verified claim, never by an unverified email (existing person matching). Landing pages are served with a Content-Security-Policy frame-ancestors limited to the registered LMS, and do not rely on third-party cookies.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.7.2", "3.7.3"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"] },
+              "effort": { "size": "XL" },
+              "risk": { "level": "high", "notes": "This is a new sign-in path; a validation gap is an authentication bypass." },
+              "value": { "score": 5, "why": "It is the door every LTI feature goes through." },
+              "tags": ["lms", "backend", "privacy", "security"],
+              "tasks": ["Login initiation route", "Launch route and id token validation", "Replay and state protection", "Person matching and session", "Frame and cookie policy", "Refusal tests"],
+              "acceptance": ["A valid launch from the simulator signs the person in and lands on the requested resource", "A token with the wrong issuer, audience, deployment id, nonce, signature, algorithm (including none and HS256), version or message type is refused, and so is a replayed nonce or token", "A launch for a person who matches no record, or matches more than one, gets no session and a plain message", "Login state is bound to the browser that started it", "Responses carry frame-ancestors for the registered LMS only, and the session works when the LMS blocks third-party cookies", "No launch claim or token is written to a log or the audit trail beyond the person id and outcome", "Tests for each refusal run offline against the simulator"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.7.5", "title": "LTI roles and course context to platform roles, with consent and FERPA policy", "summary": "Map LTI roles (Learner, Instructor, TeachingAssistant, ContentDeveloper, Administrator and the institution and system role URIs) to platform roles through a role table kept as data, never from the token as written. A course context carries no authority by itself: an instructor of a course reads only what a policy says an instructor may read for that course. Express what LMS data the platform stores and what it sends back as policies in the policy engine (G-004, G-006), with consent for student data.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "policy-engine"], "dependsOn": ["3.7.4"],
+              "scope": { "crossModuleReason": "The policies are evaluated by the policy engine, which owns the decision point (G-004); platform-server supplies the role table and the enforcement." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Role mistakes grant access to student records; each LTI role needs a test for what it gets and what it does not." },
+              "value": { "score": 5, "why": "FERPA exposure is decided here." },
+              "tags": ["lms", "backend", "privacy", "compliance"],
+              "tasks": ["Role table as data", "Course-scoped authority", "LMS data policies and consent", "Tests per role and per refusal"],
+              "acceptance": ["Each LTI role maps to exactly the intended platform roles, with a test per role, and an unknown role gets none", "A launch from an instructor grants nothing outside the launching course", "The data the LMS may receive and the data the platform may keep are policies that explain their decisions, with effective dates", "A learner who has not consented sees what the policy allows and nothing more", "Restricted fields in claims are dropped before storage and never sent to a model"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.7.6", "title": "LTI Names and Role Provisioning: read a course roster", "summary": "Read the roster of a launching course through GW MCP (never direct from the browser), match each member to a HigherEd record by verified identity, and hold the result as a read-only view for the course. The roster is used to show an instructor which of their students the platform knows and which are unmatched; it writes nothing back to the LMS and creates no accounts.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.7.5", "3.8.7"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "A roster is a list of students; it is bounded by the course, minimised and refreshed, not copied into other records." },
+              "value": { "score": 4, "why": "Lets instructors see their class in HigherEd without a manual import." },
+              "tags": ["lms", "backend", "privacy"],
+              "acceptance": ["A roster read for the launching course returns members matched, unmatched and ambiguous without creating records", "Only the course's instructor roles may read it, and only for that course", "Only the fields the policy allows are kept, and the stored roster expires", "An LMS or GW MCP failure shows a plain failure and no partial roster", "Paging is bounded and tested with the simulator"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.7.7", "title": "LTI Assignment and Grade Services: return a score as an approved proposal", "summary": "Create or find a line item in the launching course and post a score for a student through GW MCP. A score is a proposal (G-003): the owning service prepares it, a person with the right role approves it, and only then is it posted, once, with an idempotency key and an audit record. HigherEd never posts a grade on its own authority and never reads grades back into restricted records.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.7.6", "3.8.5", "3.8.7"],
+              "effort": { "size": "XL" },
+              "risk": { "level": "high", "notes": "A wrong or doubled score changes a student's grade; it needs approval, idempotency and an audit trail." },
+              "value": { "score": 4, "why": "The platform can return results to the LMS grade book under policy." },
+              "tags": ["lms", "backend", "privacy"],
+              "acceptance": ["A score is prepared as a proposal and posted only after approval by a role the policy names", "Approving the same score twice posts it once", "A score for a student who is not in the course, or outside the line item's range, is refused", "The post and its outcome are in the audit trail with the approver, and no score is retried blindly after an LMS failure", "The LMS grade book in the simulator shows exactly the approved score"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.7.8", "title": "LTI Deep Linking 2.0: let an instructor place HigherEd content in a course", "summary": "Handle the deep-linking launch: show an instructor a choice of HigherEd items they are allowed to link (for example a degree-audit page, a support contact or an advising booking), and return signed content items to the LMS. A content item is a link only; it carries no student data, and following it later goes through the normal launch and its checks.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.7.5"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "The return message is signed with the tool key; a wrong audience or return address would send a choice to the wrong place." },
+              "value": { "score": 3, "why": "Instructors put HigherEd where students already are." },
+              "tags": ["lms", "backend"],
+              "acceptance": ["A deep-linking launch lists only items the instructor's role may link", "The response is a signed message with the registration's audience and the return address from the launch, and refuses a changed return address", "A content item contains no personal data and opens through the ordinary launch", "Tests with the simulator for list, choice and the refused cases"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.7.9", "title": "Onboarding: register HigherEd with Canvas, Moodle, Brightspace and Blackboard", "summary": "Show the person setting up a college the exact registration steps for each supported LMS (developer key or external tool, the three addresses and key set to enter, deployment ids, the services and scopes to enable, placements), and have setup check the answers. Reads the registration settings recorded in 3.7.2 and the GW MCP connection from 3.8.7.",
+              "status": "roadmap", "kind": "build", "modules": ["customer-onboarding", "setup-orchestrator"], "dependsOn": ["3.7.2", "3.8.7"],
+              "scope": { "crossModuleReason": "The onboarding text and the setup validation describe and check the same registration." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Instructions drift as vendors change screens; each cites the standard's names, not a button path." },
+              "value": { "score": 3, "why": "A college admin can connect an LMS without a call to us." },
+              "tags": ["lms", "onboarding"],
+              "acceptance": ["Onboarding lists the supported LMSs and shows the registration steps for the one chosen in setup", "Setup refuses a registration with a non-https address, a missing deployment id or an unrecognised issuer for the chosen LMS", "No secret value is asked for or shown; only vault references", "The onboarding page names the services and scopes to enable, and nothing broader"],
+              "onboarding": "config"
+            },
+            {
+              "id": "3.7.10", "title": "LTI conformance suite against the simulated LMS", "summary": "No LMS sandbox is available yet, so verify against the simulated LTI platform (3.7.3) with synthetic data. Build a conformance suite from the LTI 1.3 and LTI Advantage specification requirements (message and claim validation, security checks, Names and Role Provisioning, Assignment and Grade Services, Deep Linking 2.0) that drives the real routes end to end, plus an LMS-variation layer in the simulator for known vendor differences (claim presence, paging, score ranges, role URIs). It is a self-check that the specification is met, not 1EdTech certification and not proof of behaviour in a real LMS; live verification is step 3.7.11.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.7.4", "3.7.6", "3.7.7", "3.7.8", "3.7.9"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "A simulator can share the author's misreading of the specification; each check cites the requirement it tests, and 3.7.11 stays open until a real LMS has been run." },
+              "value": { "score": 4, "why": "Catches specification gaps now, offline, and gives a repeatable regression suite." },
+              "tags": ["lms", "backend", "testing"],
+              "acceptance": ["Every check cites the LTI 1.3 or LTI Advantage requirement it covers, and the suite covers launch, Names and Role Provisioning, Assignment and Grade Services and Deep Linking", "The suite drives the real routes against the simulator and runs with no network", "Tokens from another issuer, audience, deployment or key, and replays, are refused in every message type", "The simulator can imitate vendor differences (missing optional claims, paged rosters, score maximums, role URI variants) and the tool still behaves correctly", "All data is synthetic, on reserved example domains; no real student or institution data", "The step notes say plainly that this is not certification and not live-LMS verification"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.7.11", "title": "Live LMS and 1EdTech certification verification", "summary": "Run the 1EdTech LTI Advantage certification suite against the tool and verify launch, roster read, score return and deep linking against a real sandbox of each LMS in scope. Deferred: no LMS sandbox is available at this point. Records the LMS versions tested and the result and files gaps as steps. Needs an LMS tenant for each LMS, 1EdTech certification access and credentials the owner supplies.",
+              "status": "roadmap", "kind": "external", "modules": ["platform-server"], "dependsOn": ["3.7.10"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Live tenants and certification cost time and can reveal vendor differences late." },
+              "value": { "score": 4, "why": "Proves the integration works in the products colleges run." },
+              "externalDeps": ["An LMS sandbox tenant for each LMS in scope", "1EdTech certification access"],
+              "tags": ["lms", "backend", "testing"],
+              "questions": [{ "id": "lti-sandboxes", "ask": "Which LMS sandboxes and credentials are available for live verification?", "why": "The step cannot run without them.", "blocking": true }],
+              "acceptance": ["The certification suite passes for launch, Names and Role Provisioning, Assignment and Grade Services and Deep Linking, or each failure has a plan step", "Each LMS in scope has a recorded live run of launch, roster read, score return and a deep link, with its version", "Tokens from another issuer, audience or deployment are refused in each live run", "Results are recorded in the step notes; no credential or student data is"],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "3.8",
+          "title": "API management in GW MCP",
+          "summary": "What the GW MCP repository must provide to manage the APIs the platform and the LMS calls rely on: lifecycle, consumers and credentials, limits and metering, registered LTI workflows and generated documentation. Built in davpaw/GW-MCP and recorded here.",
+          "steps": [
+            {
+              "id": "3.8.1", "title": "GW MCP API management: handoff contract and how the work is tracked", "summary": "GW MCP (davpaw/GW-MCP) is a separate repository: a registry-driven gateway with a DMZ proxy and an MCP surface, today with seed records and install-time endpoint bindings. Define in HigherEd, as a contract, what API management GW MCP must provide for the platform and for LMS traffic: API product records with versions and a lifecycle, consumer applications and credentials, per-consumer scopes, rate limits and quotas, usage metering and audit, egress allowlists, and an exported API description. The GW MCP steps that follow are external: they are built and merged in the GW MCP repository, and each is completed here by recording the merged pull request and a passing conformance check against this contract.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"],
+              "scope": { "contracts": ["src/contracts/gw-mcp-api-management.js", "src/contracts/gw-mcp-api-management.test.js"], "extra": ["scripts/validate-gw-mcp-api-management.mjs", "package.json"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "The contract is the only link between two repositories; if it drifts, the gateway and the platform disagree about who may call what." },
+              "value": { "score": 4, "why": "Gives the GW MCP work a testable definition of done and keeps the two repositories honest." },
+              "externalDeps": ["GW MCP repository (https://github.com/davpaw/GW-MCP)"],
+              "tags": ["gw-mcp", "backend", "lms"],
+              "questions": [{ "id": "gw-tracking", "ask": "Where is the GW MCP repository work tracked?", "why": "HigherEd's PMO guards this repository only.", "blocking": false, "default": "In HigherEd as external steps, each completed by recording the merged GW MCP pull request and a passing conformance check; the GW MCP repository keeps its own branches and reviews and is not changed from here." }, { "id": "gw-token-custody", "ask": "Where is the LMS access token minted for service calls?", "why": "It decides whether a signing key ever leaves the platform.", "blocking": false, "default": "In the platform: it signs the client assertion with the tool key and gets a short-lived LMS token, passing only that token to GW MCP for the one call. GW MCP never holds the tool private key." }],
+              "tasks": ["Write the contract and tests", "Write the conformance validator", "List the LTI workflows and scopes", "Record the tracking rule"],
+              "acceptance": ["src/contracts/gw-mcp-api-management.js defines the API record, version, lifecycle state, consumer, credential reference, scope grant, quota, usage record and egress rule shapes, with tests", "It lists the workflows HigherEd needs registered for LTI (roster read, line item read and write, score post) with the scope each requires", "A conformance validator can check a registry export against the contract and reports each missing or extra item", "The step states where GW MCP work is tracked and how a merged GW MCP pull request is recorded as evidence", "It states that GW MCP never holds tool private keys or consent decisions; HigherEd authorises and GW MCP enforces"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.8.2", "title": "GW MCP: API lifecycle, versions and curation", "summary": "In the GW MCP repository: registry records gain a version, an owner and a lifecycle (draft, in review, approved, deprecated, retired), a changelog and a deprecation date. Design-time curation is separate from run-time use: only approved versions are invoked, an approval needs two people, and a deprecated version answers with notice headers until it is retired. Completed here by the merged GW MCP pull request and a passing conformance check.",
+              "status": "roadmap", "kind": "external", "modules": ["platform-server"], "dependsOn": ["3.8.1"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "A bad registry change reaches every caller; approval and rollback must be tested." },
+              "value": { "score": 4, "why": "API management starts with knowing which version of which API is live and who approved it." },
+              "externalDeps": ["GW MCP repository (https://github.com/davpaw/GW-MCP)"],
+              "tags": ["gw-mcp", "backend", "lms"],
+              "acceptance": ["Only an approved version can be invoked; draft, in-review and retired versions are refused", "A change to an approved record needs a second approver and is recorded in the audit trail", "A deprecated version still works and returns deprecation and sunset notice headers, then is refused after its retirement date", "A bad version can be rolled back to the previous approved one in one step", "The conformance validator passes against an export of the registry"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.8.3", "title": "GW MCP: consumer applications, credentials and scopes", "summary": "In the GW MCP repository: each calling application (the HigherEd platform first) is a registered consumer with credentials (OAuth 2 client credentials or mutual TLS), scopes that grant it specific registered workflows, a rotation procedure and revocation that takes effect at once. Credentials are stored as references or hashes, never as values. Setup in HigherEd records the references (G-031) in step 3.8.7.",
+              "status": "roadmap", "kind": "external", "modules": ["platform-server"], "dependsOn": ["3.8.1"],
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "A consumer credential is the way into every registered API; scope grants must be least privilege and revocable." },
+              "value": { "score": 5, "why": "Lets the gateway tell who is calling and limit them to what they were granted." },
+              "externalDeps": ["GW MCP repository (https://github.com/davpaw/GW-MCP)"],
+              "tags": ["gw-mcp", "backend", "privacy", "security"],
+              "acceptance": ["A call without a valid consumer credential is refused; a call for a workflow the consumer was not granted is refused", "Credentials are stored hashed or by reference and never logged", "A credential can be rotated with an overlap and revoked with immediate effect, each tested", "Each consumer's scopes are listed by an admin call and match the contract", "The conformance validator passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.8.4", "title": "GW MCP: rate limits, quotas, usage metering and egress allowlists", "summary": "In the GW MCP repository: per-consumer and per-workflow rate limits and daily quotas, usage records (who, which workflow and version, outcome, size, time; no payloads), an alert when a consumer nears its quota, and an egress allowlist so the DMZ proxy only reaches the hosts registered for a workflow, which for LTI means the LMS hosts of each registration.",
+              "status": "roadmap", "kind": "external", "modules": ["platform-server"], "dependsOn": ["3.8.3"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "A shared gateway needs limits so one caller or a runaway job cannot exhaust it; the allowlist is also a data-exfiltration control." },
+              "value": { "score": 4, "why": "Protects the gateway and every downstream LMS from overload and misuse." },
+              "externalDeps": ["GW MCP repository (https://github.com/davpaw/GW-MCP)"],
+              "tags": ["gw-mcp", "backend", "lms"],
+              "acceptance": ["A consumer over its rate limit gets 429 with a retry time; over its daily quota it is refused until reset", "A usage record exists for every call with no request or response body", "A workflow can reach only its registered hosts; any other host is refused even if the request asks for it", "Limits and quotas are set per consumer and per workflow as data and take effect without a restart", "The conformance validator passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.8.5", "title": "GW MCP: register the LTI Advantage workflows", "summary": "In the GW MCP repository: register as approved registry workflows the LMS calls HigherEd needs, each as a POST workflow with an install-time endpoint binding per LMS registration: roster read (Names and Role Provisioning, with paging), line item list, create and read, and score post (Assignment and Grade Services). Each carries the scope it needs, an idempotency key rule for score posts, a failure mode that sends nothing on an error, and distinguishes accepted by GW MCP from accepted by the LMS.",
+              "status": "roadmap", "kind": "external", "modules": ["platform-server"], "dependsOn": ["3.8.2", "3.8.3", "3.8.4"],
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Score posts change a student's grade book; they must be idempotent, scoped and never retried blindly." },
+              "value": { "score": 5, "why": "The LMS read and write calls reach the LMS only through governed, audited workflows." },
+              "externalDeps": ["GW MCP repository (https://github.com/davpaw/GW-MCP)"],
+              "tags": ["gw-mcp", "backend", "lms"],
+              "acceptance": ["The registry lists the workflows named in the contract, each approved, versioned and bound per LMS registration", "A score post with a repeated idempotency key does not post twice", "A failure from the LMS returns a failure and sends nothing further; GW MCP never reports delivery it did not see", "Roster paging follows the LMS Link header and stops at a bounded page count", "Each workflow accepts only the scope it needs; the platform consumer is granted just these", "The conformance validator passes against a registry export"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.8.6", "title": "GW MCP: developer documentation, API description export and change notices", "summary": "In the GW MCP repository: export the approved registry as an OpenAPI description and an MCP tool list generated from the same records, serve it to authorised consumers, and send change notices (new version, deprecation, retirement) to each consumer's registered contact before a version is retired. Replaces hand-written API docs that drift.",
+              "status": "roadmap", "kind": "external", "modules": ["platform-server"], "dependsOn": ["3.8.2", "3.8.3"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Documentation generated from the registry cannot drift, but must not expose workflows a consumer is not granted." },
+              "value": { "score": 3, "why": "Consumers can see what they may call and are warned before it changes." },
+              "externalDeps": ["GW MCP repository (https://github.com/davpaw/GW-MCP)"],
+              "tags": ["gw-mcp", "backend", "lms"],
+              "acceptance": ["The OpenAPI export validates and lists only the workflows the asking consumer is granted", "The MCP tool list is generated from the same records and matches the export", "A deprecation produces a notice to each affected consumer contact before the sunset date", "The conformance validator passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.8.7", "title": "Connect the platform to GW MCP as a registered consumer", "summary": "In HigherEd: platform-server calls GW MCP with its consumer credential for the LTI workflows, reads the registered workflow list and refuses to call a workflow that is not approved in the registry. The setup orchestrator records the GW MCP address, the consumer credential as a vault reference and how it is rotated (G-031). Fails closed when GW MCP is unreachable and distinguishes accepted by GW MCP from delivered to the LMS.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "setup-orchestrator"], "dependsOn": ["3.8.1", "3.8.3", "3.8.5"],
+              "scope": { "crossModuleReason": "G-031: the GW MCP address and the consumer credential reference belong in the setup orchestrator in the same change.", "onboardingReason": "The onboarding page for LMS and gateway connections is written in step 3.7.9.", "extra": ["scripts/serve-platform.mjs", ".env.example"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Outbound LMS writes go through this connection; it must fail closed and never leak a credential." },
+              "value": { "score": 4, "why": "Connects the two repositories so LMS reads and grade returns can flow." },
+              "externalDeps": ["GW MCP repository (https://github.com/davpaw/GW-MCP)"],
+              "tags": ["gw-mcp", "backend", "privacy"],
+              "env": { "keys": ["PLATFORM_GW_MCP_URL", "PLATFORM_GW_MCP_CONSUMER_ID", "PLATFORM_GW_MCP_CONSUMER_SECRET"], "required": [], "services": ["platform-server"] },
+              "acceptance": ["The platform invokes only workflows the registry lists as approved for its consumer", "With GW MCP down or the credential revoked, no LMS call is made and the caller gets a plain failure", "Setup records the address and a vault reference for the consumer credential, never a value, with a rotation guide", "The platform reports GW MCP acceptance and LMS acceptance as separate states", "Tests run against a stand-in GW MCP with no network"],
+              "onboarding": "config"
+            }
+          ]
         }
       ]
     },
