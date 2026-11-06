@@ -1647,6 +1647,19 @@
               "tasks": ["Close or restate: operations: No KPI and exception dashboard.", "Close or restate: compliance: No role shell."],
               "acceptance": ["Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision", "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"],
               "onboarding": "none"
+            },
+            {
+              "id": "4.7.20", "title": "Name the approvers for compliance consent, incident and evidence-export actions as policy data", "summary": "Consent and disclosure, incident and hold, and evidence-export proposals have no named policy, so the engine falls back to a default approval that any person approver can satisfy. Add versioned policy data saying who approves each, then close the compliance module gap that step 4.7.9 restates.",
+              "status": "roadmap", "kind": "build", "modules": ["compliance"], "dependsOn": ["4.7.9"],
+              "scope": { "contracts": ["src/contracts/compliance-policies.js", "src/contracts/compliance-policies.test.js", "src/contracts/module-designs.js", "src/contracts/module-designs.test.js"], "extra": ["scripts/validate-module-designs.mjs"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Naming an approver changes who may disclose or export student data; the rule must fail closed and never widen the people who can approve today." },
+              "value": { "score": 4, "why": "FERPA and HIPAA actions then have a stated, versioned, explainable approver instead of whoever approves first (G-004, G-006)." },
+              "tags": ["beta", "module-gaps"],
+              "questions": [{ "id": "compliance-approvers", "ask": "Which role approves a consent or disclosure, an incident or hold, and an evidence export?", "why": "The default fallback lets any approver clear them; the institution decides who is accountable.", "blocking": false, "default": "Use roles that already exist: the registrar approves consent and disclosure, the compliance officer approves incidents, holds and evidence exports, and none may approve a proposal about themselves." }],
+              "tasks": ["Add versioned, effective-dated policies in src/contracts/compliance-policies.js for highered.compliance.consent, highered.compliance.incident and highered.compliance.evidence-export, each with an objective, an explanation and the approver role.", "Include them in DESIGN_POLICIES and validate them in scripts/validate-module-designs.mjs like the other policy families.", "Show in a test that an approval by any other role no longer clears each action and that the policy read unit finds them.", "Remove the restated gap from the compliance module design."],
+              "acceptance": ["A consent, disclosure, incident, hold or evidence-export proposal is cleared only by the named role, and an approval by another role leaves it awaiting approval", "The named policies are versioned, effective-dated and returned by the compliance policy read unit", "The compliance module design no longer lists the restated gap, and npm run validate:module-designs passes"],
+              "onboarding": "none"
             }
           ]
         }
