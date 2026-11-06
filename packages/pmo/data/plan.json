@@ -1737,6 +1737,17 @@
               "tags": ["beta", "module-gaps"],
               "acceptance": ["Case routing, the card production queue and wait times, and the access review schedule are work units in the registry and appear in pilot-services for the roles that may see them", "The review cadence has limits in the policy contract and is recorded by setup without secret values", "A role decision or certification in the pilot is written to the platform's role table as the change records the people service returns, and the platform emits the routed, consent, card and role-change events, with tests", "Any gap this step finds in the module design is recorded with a step or an out-of-scope reason"],
               "onboarding": "config"
+            },
+            {
+              "id": "4.7.25", "title": "Campus: work units, pilot screens and settings for roommate matching, maintenance, gate checks, fines, disclosure and report review", "summary": "Step 4.7.17 added campus answers (roommate matching rule, maintenance schedule and status, allergen-filtered menus, gate permit check, fine schedule and payment posting, named-approver disclosure, reporter-linked incident status, building-tied guidance, report review) that nothing reaches yet. Expose them as work units and pilot-campus views, record the rules in policy and setup, and emit the matched, scheduled, fine-paid, disclosure and moderation events from the platform.",
+              "status": "roadmap", "kind": "build", "modules": ["dorms", "food-plans", "parking", "safety", "campus-life", "pilot-campus", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["4.7.17"],
+              "scope": { "contracts": ["src/contracts/gw-mcp-work-units.js", "src/contracts/gw-mcp-work-units.test.js", "src/contracts/campus-policies.js", "src/contracts/campus-policies.test.js", "src/contracts/module-designs.js", "src/contracts/module-designs.test.js"], "crossModuleReason": "The answers are shown in pilot-campus, configured through setup and onboarding, and read through the work-unit registry." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Disclosure, fines and reported content are sensitive; the approver, reviewer and consent checks stay in the services and are covered by tests." },
+              "value": { "score": 3, "why": "Makes the closed campus gaps visible and settable instead of reachable only from code." },
+              "tags": ["beta", "module-gaps"],
+              "acceptance": ["Roommate matches, maintenance status, the gate check, fine balances, disclosure requests, reporter-linked statuses and the moderation queue are work units in the registry and appear in pilot-campus for the roles that may see them", "The roommate rule, fine schedule, disclosure window and review threshold have limits in a policy contract and are recorded by setup without secret values", "The platform emits the roommates-matched, maintenance-scheduled, fine-paid, disclosure-decided and content-decided events, with tests", "Any gap this step finds in the module design is recorded with a step or an out-of-scope reason"],
+              "onboarding": "config"
             }
           ]
         }
