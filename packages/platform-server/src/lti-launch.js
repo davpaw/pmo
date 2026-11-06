@@ -2,6 +2,7 @@ import { createHash, randomBytes, timingSafeEqual, verify } from 'node:crypto'
 import { LTI_LAUNCH_CLAIMS, LTI_MESSAGE_TYPES, LTI_VERSION } from '../../../src/contracts/lti.js'
 import { usableKeys } from './oidc.js'
 import { cookieHeader, readCookie, safeReturnTo } from './sign-in.js'
+import { serviceEndpointsFromClaims } from './lti-service-addresses.js'
 
 /**
  * LTI 1.3 launch (step 3.7.4): the two browser steps of a launch from a learning management system, and the checks
@@ -292,6 +293,8 @@ export const createLtiLaunch = ({
         ok: true, subject: subjectOf(registration.issuer, claims.sub), email, messageType, targetPath,
         embedded: documentTarget !== 'window' && documentTarget !== 'popup',
         frameAncestors, cookies: [clearBinding], registration: { issuer: registration.issuer, clientId: registration.clientId },
+        // What the LMS offered for this course (roster and grade addresses); the caller keeps it only once the person is signed in (lti-service-addresses.js).
+        serviceEndpoints: serviceEndpointsFromClaims(claims),
       }
     },
   })

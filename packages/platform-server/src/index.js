@@ -75,6 +75,8 @@ export default platformServerPackage
 export { GOOGLE_SEED_RECORDS } from './simulated-google.js'
 export { comparableEmail, createPersonMatcher } from './person-match.js'
 export { LTI_BINDING_COOKIE, createLtiLaunch, toolTarget } from './lti-launch.js'
+export { LTI_SERVICE_ADDRESSES_KEY, LtiServiceAddressError, acceptableAddress, createLtiServiceAddressStore, serviceEndpointsFromClaims } from './lti-service-addresses.js'
+export { ASSERTION_TYPE, createLtiServiceClient } from './lti-service-client.js'
 
 export { loadInstitutionPolicyData } from './institution-policy-data.js'
 

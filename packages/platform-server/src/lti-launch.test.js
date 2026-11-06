@@ -6,6 +6,7 @@ import { createPlatformServer } from './server.js'
 import { createHarness, START } from './test-harness.js'
 import { LTI_BINDING_COOKIE, createLtiLaunch, subjectOf, toolTarget } from './lti-launch.js'
 import { createLtiRegistrationStore } from './lti-registrations.js'
+import { createPlatformStorage } from './file-storage.js'
 import { LTI_SIM_PEOPLE, LTI_SIM_TOOL_LAUNCH_URL, createSimulatedLtiPlatform } from './simulated-lti-platform.js'
 
 // The launch, end to end, through the real routes, against the simulated LMS (3.7.3). No network.
@@ -494,4 +495,46 @@ test('a login whose fields are not text is refused, whatever the content type ca
     const response = await w.call('POST', '/v1/platform/lti/login', { body: { ...init.params, target_link_uri: WORKSPACE, ...edit } })
     assert.equal(response.status, 400, JSON.stringify(edit))
   }
+})
+
+// ---- service addresses kept from a launch (3.7.12) ------------------------------------------------------------
+
+const keptAddresses = (w) => JSON.parse(createPlatformStorage({ root: w.h.dir }).records.getItem('lti-service-addresses-v1') || '[]')
+
+test('a signed-in launch keeps the roster and grade addresses the LMS offered for the course, and nothing about the person', async () => {
+  const w = world()
+  assert.deepEqual(keptAddresses(w), [])
+  const t = await w.trip({ login: 'learner-1' })
+  assert.equal(t.response.status, 200)
+  const [entry] = keptAddresses(w)
+  assert.equal(keptAddresses(w).length, 1)
+  assert.equal(entry.issuer, w.lms.registration().issuer)
+  assert.equal(entry.clientId, w.lms.registration().clientId)
+  assert.equal(entry.contextId, claimsOf(t.idToken)[`${NS}context`].id)
+  assert.equal(entry.nrps, claimsOf(t.idToken)['https://purl.imsglobal.org/spec/lti-nrps/claim/namesroleservice'].context_memberships_url)
+  assert.equal(entry.lineitems, claimsOf(t.idToken)['https://purl.imsglobal.org/spec/lti-ags/claim/endpoint'].lineitems)
+  assert.deepEqual(Object.keys(entry).sort(), ['clientId', 'contextId', 'issuer', 'lineitem', 'lineitems', 'nrps', 'recordedAt', 'scopes'])
+  assert.equal(JSON.stringify(keptAddresses(w)).includes('S1000001'), false)
+  assert.equal(JSON.stringify(keptAddresses(w)).includes('maya'), false)
+  // The same course again replaces the entry rather than adding another.
+  await w.trip({ login: 'learner-2' })
+  assert.equal(keptAddresses(w).length, 1)
+})
+
+test('a launch that is refused, or whose person is not matched, keeps nothing', async () => {
+  const w = world()
+  const refused = await w.trip({ login: 'learner-1' }, { claims: { nonce: 'wrong' } })
+  assert.notEqual(refused.response.status, 200)
+  const unmatched = await w.trip({ login: 'nobody' })
+  assert.equal(unmatched.response.status, 403)
+  assert.deepEqual(keptAddresses(w), [])
+})
+
+test('an address on another host in the claims is not kept, and the launch itself still works', async () => {
+  const w = world()
+  const ags = 'https://purl.imsglobal.org/spec/lti-ags/claim/endpoint'
+  const nrps = 'https://purl.imsglobal.org/spec/lti-nrps/claim/namesroleservice'
+  const t = await w.trip({ login: 'learner-1' }, { claims: { [nrps]: { context_memberships_url: 'https://evil.example.com/steal', service_versions: ['2.0'] }, [ags]: { scope: [], lineitems: 'http://lms.northstar.example.edu/insecure' } } })
+  assert.equal(t.response.status, 200)
+  assert.deepEqual(keptAddresses(w), [])
 })

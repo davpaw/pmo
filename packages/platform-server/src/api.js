@@ -8,6 +8,7 @@ import { createNotificationProvider } from './notification-provider.js'
 import { createAuditLog, createEventLog } from '@highered/demo-state'
 import { createLtiRegistrationStore } from './lti-registrations.js'
 import { createLtiToolKeys } from './lti-keys.js'
+import { createLtiServiceAddressStore } from './lti-service-addresses.js'
 import { createLtiLaunch, rolesFor as ltiLaunchRoles } from './lti-launch.js'
 import { LedgerCheckpointError, createLedgerVerifier } from './audit-checkpoint.js'
 import { evaluateThresholdRead } from './threshold-facts.js'
@@ -225,6 +226,7 @@ export const createPlatformApi = ({
   const assignments = createAssignmentStore({ storage: storage.records, audit, now, programOf })
   const ltiRegistrations = createLtiRegistrationStore({ storage: storage.records, audit, now })
   ltiRegistrations.sync(ltiRegistrationSeed)
+  const ltiServiceAddresses = createLtiServiceAddressStore({ storage: storage.records, now })
   const ltiKeys = ltiToolKey ? createLtiToolKeys({ storage: storage.records, audit, now, ...ltiToolKey }) : null
   // An LTI launch signs a person in through the same session store as browser sign-in, so it exists only where sign-in does.
   const ltiLaunch = signIn?.origin ? createLtiLaunch({ registrations: ltiRegistrations, toolOrigin: signIn.origin, fetchImpl: ltiFetch, now }) : null
@@ -576,6 +578,9 @@ export const createPlatformApi = ({
       }
       // The launch is recorded under the person's record id and the outcome only; no claim, address or token goes with it.
       auditEvent('platform.lti_launch', { id: browserActor.id }, [{ type: 'person', id: browserActor.id }], { outcome: 'signed-in' })
+      // Keep the roster and grade addresses the LMS offered for this course, for later calls that have no browser (lti-service-client.js).
+      const launched = ltiRegistrations.list().find((item) => item.issuer === launch.registration.issuer && item.clientId === launch.registration.clientId)
+      if (launched) ltiServiceAddresses.record(launched, launch.serviceEndpoints)
       const cookies = [...sessionCookies, ...launch.cookies]
       // Framed by the LMS: a page to continue from, since the next response may not be framed. In its own window: straight to the resource.
       if (launch.embedded) return ltiPage(200, 'Signed in', 'You are signed in. Continue to open the tool.', { frameAncestors: launch.frameAncestors, cookies, link: { href: launch.targetPath, text: 'Continue' } })
