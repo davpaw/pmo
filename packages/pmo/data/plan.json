@@ -1647,8 +1647,8 @@
             },
             {
               "id": "4.7.19", "title": "Operations dashboard and compliance role shell", "summary": "There is no KPI and exception dashboard for operations and no role shell for compliance. Closes 2 recorded module gaps.",
-              "status": "roadmap", "kind": "build", "modules": ["business-operations", "compliance"],
-              "scope": { "crossModuleReason": "Two separate modules, one dashboard pattern." },
+              "status": "roadmap", "kind": "build", "modules": ["business-operations", "compliance", "pilot-operations"],
+              "scope": { "contracts": ["src/contracts/module-designs.js", "src/contracts/module-designs.test.js"], "extra": ["package-lock.json"], "crossModuleReason": "Two separate modules, one dashboard pattern. The operations dashboard is shown on the existing operations pilot, which gains a dependency on business-operations (so package-lock.json is in scope); the compliance role shell is a package-level definition because no compliance pilot exists. The module-design record closes both gaps." },
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Read-only views." },
               "value": { "score": 1, "why": "Gives the two outline modules a screen. Frozen until after the GA beta." },
@@ -1685,6 +1685,18 @@
               "questions": [{ "id": "metric-screen-gap", "ask": "Is the metric proposal screen still wanted, or should the product owner mark it out of scope with a reason?", "why": "Step 4.7.12 builds the governed proposal and approval but not a screen.", "blocking": false, "default": "Treat the screen as wanted and build it; the product owner can drop it by recording a decision." }],
               "tasks": ["Add a proposal form and a steward review list to the reports pilot, using the proposal and approval functions of @highered/reports.", "Show the proposer's pending proposals and the approver's reason, and show that a proposer cannot approve their own.", "Remove the restated gap from the reports module design."],
               "acceptance": ["An analyst can propose a metric from the pilot, and a different data steward can approve or reject it there", "The reports module design no longer lists the restated gap, and npm run validate:module-designs passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.7.22", "title": "Reports: deliver to a role audience", "summary": "A report can name a role as its audience, but delivery needs a person who consented to the channel, so a role audience is held back (consent_required) and given up after ten tries. The platform needs a way to turn a role into the people who hold it, and to honour each person's channel consent.",
+              "status": "roadmap", "kind": "build", "modules": ["reports", "platform-server"],
+              "scope": { "extra": ["scripts/serve-platform.mjs", "test/report-host.test.js"], "crossModuleReason": "Reports expands a role audience through a resolver the platform host passes in; the platform reads who holds a role from published staff and role assignments." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A report goes to more people than its owner; recipients must be current role holders and must have agreed to the channel." },
+              "value": { "score": 2, "why": "Lets a scheduled report reach a team, not only its owner." },
+              "tags": ["beta", "reports"],
+              "questions": [{ "id": "audience-source", "ask": "Should a role audience be the people holding the role in published role assignments?", "why": "It decides where the recipient list comes from.", "blocking": false, "default": "Yes: use published role assignments, and skip anyone without channel consent." }],
+              "acceptance": ["A report addressed to a role is delivered to each current holder who consented to the channel, once per run, and to nobody else", "A person without channel consent, or who no longer holds the role, receives nothing and the skip is recorded without naming them", "Tests cover role expansion, consent, removal of a role holder and the retry cap"],
               "onboarding": "none"
             }
           ]
