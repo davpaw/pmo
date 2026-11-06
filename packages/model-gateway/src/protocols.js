@@ -110,6 +110,16 @@ const airouter = {
     if (typeof body?.text !== 'string' || !body.text.trim()) throw new ProviderError('bad_response')
     return { text: body.text }
   },
+
+  /** A complete AIRouter request, already minimized by the caller, sent as it is; the reply comes back as JSON. */
+  async relay(connection, { body: request }, io) {
+    const body = await call(io, `${connection.baseUrl}${connection.endpointPath}`, {
+      headers: { 'content-type': 'application/json', ...authHeader(connection, connection.authScheme) },
+      body: JSON.stringify(request),
+    }, readJson)
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw new ProviderError('bad_response')
+    return { body }
+  },
 }
 
 export const ADAPTERS = Object.freeze({ direct: openai, airouter })

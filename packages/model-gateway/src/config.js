@@ -15,7 +15,7 @@
  * A key is held behind a function, so a connection can be logged, serialized or
  * spread without carrying it.
  */
-export const OPERATIONS = Object.freeze(['transcribe', 'speak', 'understand', 'complete'])
+export const OPERATIONS = Object.freeze(['transcribe', 'speak', 'understand', 'complete', 'relay'])
 export const CONNECTION_ROLES = Object.freeze(['primary', 'backup', 'airouter'])
 export const DEFAULT_ORDER = Object.freeze(['primary', 'backup', 'airouter'])
 export const DEFAULT_TIMEOUT_MS = 15_000
@@ -92,7 +92,7 @@ export const resolveModelConfig = (env = {}) => {
     return Object.freeze({
       role: 'airouter', kind: 'airouter', baseUrl: parsed.url, endpointPath: path, authScheme: scheme,
       model: 'chosen-by-airouter', speechModel: '', voiceModel: '', voice: '',
-      operations: Object.freeze(['understand', 'complete']), secret: hold(read('HIGHERED_AI_AIROUTER_TOKEN')),
+      operations: Object.freeze(['understand', 'complete', 'relay']), secret: hold(read('HIGHERED_AI_AIROUTER_TOKEN')),
     })
   }
 

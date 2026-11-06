@@ -33,7 +33,7 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/
 
 /** https, or http on this machine; no credentials, query or fragment. Returns a problem, or null. */
-const addressProblem = (value) => {
+export const addressProblem = (value) => {
   let url
   try { url = new URL(String(value).trim()) } catch { return 'is not an address' }
   if (url.username || url.password) return 'must not carry a user name or password'

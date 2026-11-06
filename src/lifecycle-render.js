@@ -304,7 +304,7 @@ export const renderServiceContractSummary = (model) => {
       <div class="contract-connection-summary">
         <p><strong>Connection mode</strong> ${getFriendlyContractLabel(model.clientConfig.mode)}</p>
         <p><strong>Service destination</strong> ${model.clientConfig.endpoint}</p>
-        <p><strong>Access setup</strong> ${model.clientConfig.authConfigured ? 'Configured' : 'Not configured'}</p>
+        <p><strong>Access setup</strong> Held by the platform, not by this page</p>
       </div>
     `
     : ''

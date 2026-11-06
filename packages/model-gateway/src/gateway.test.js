@@ -241,6 +241,44 @@ test('AIRouter, when enabled and first, is asked with its own contract fields', 
   assert.deepEqual([done.route.connection, done.data.workUnitId], ['airouter', 'highered.finances.balance'])
 })
 
+test('relay sends a whole request to AIRouter only, with the token held here, and returns its reply', async () => {
+  const env = { ...ENV, HIGHERED_AI_AIROUTER_ENABLED: 'true', HIGHERED_AI_AIROUTER_BASE_URL: 'https://router.example', HIGHERED_AI_AIROUTER_TOKEN: 'router-token' }
+  const request = { operation: 'student_guidance_complete', history: [{ role: 'user', content: 'What should I do next?' }], context: {} }
+  const fetch = fakeFetch({
+    'router.example': ({ path, init }) => {
+      assert.equal(path, '/ai/complete')
+      assert.equal(init.headers.authorization, 'Bearer router-token')
+      assert.deepEqual(JSON.parse(init.body), request)
+      return json({ answer: 'ok' })
+    },
+  })
+  const gateway = createModelGateway({ config: resolveModelConfig(env), fetch })
+  const done = await gateway.relay({ request })
+  assert.deepEqual([done.ok, done.data, done.route.connection], [true, { answer: 'ok' }, 'airouter'])
+  assert.deepEqual(resolveModelConfig(env).coverage.relay, ['airouter'])
+  assert.doesNotMatch(JSON.stringify(gateway.status()), /router-token/)
+  assert.equal(fetch.calls.length, 1, 'a direct connection is never sent a relayed request')
+})
+
+test('relay without AIRouter, or with a malformed request, sends nothing and says why', async () => {
+  const fetch = fakeFetch({})
+  const direct = createModelGateway({ config: resolveModelConfig(ENV), fetch })
+  assert.equal((await direct.relay({ request: { history: [] } })).code, 'AI_NOT_CONFIGURED')
+  const env = { ...ENV, HIGHERED_AI_AIROUTER_ENABLED: 'true', HIGHERED_AI_AIROUTER_BASE_URL: 'https://router.example', HIGHERED_AI_AIROUTER_TOKEN: 'router-token' }
+  const gateway = createModelGateway({ config: resolveModelConfig(env), fetch })
+  for (const request of [undefined, null, 'text', ['a']]) assert.equal((await gateway.relay({ request })).code, 'AI_INPUT_INVALID')
+  assert.equal(fetch.calls.length, 0)
+})
+
+test('relay reports a refused token or an unreadable reply without echoing the provider', async () => {
+  const env = { ...ENV, HIGHERED_AI_AIROUTER_ENABLED: 'true', HIGHERED_AI_AIROUTER_BASE_URL: 'https://router.example', HIGHERED_AI_AIROUTER_TOKEN: 'router-token' }
+  const refused = await createModelGateway({ config: resolveModelConfig(env), fetch: fakeFetch({ 'router.example': () => json({ detail: 'bad token router-token' }, 401) }) }).relay({ request: { history: [] } })
+  assert.deepEqual([refused.ok, refused.code, refused.route.attempts[0].code], [false, 'AI_UNAVAILABLE', 'auth'])
+  assert.doesNotMatch(JSON.stringify(refused), /router-token/)
+  const junk = await createModelGateway({ config: resolveModelConfig(env), fetch: fakeFetch({ 'router.example': () => json(['not', 'an', 'object']) }) }).relay({ request: { history: [] } })
+  assert.equal(junk.route.attempts[0].code, 'bad_response')
+})
+
 test('without consent to send text out, the model is not used', async () => {
   const fetch = fakeFetch({})
   const done = await createModelGateway({ config: resolveModelConfig(ENV), fetch }).understand({ text: 'show my classes', catalog: CATALOG, useModel: false })

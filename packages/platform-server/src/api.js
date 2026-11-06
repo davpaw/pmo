@@ -13,6 +13,7 @@ import { createModelGateway, resolveModelConfig } from '@highered/model-gateway'
 import { INTERFACE_CHANNELS, authorizeGatewayMcpRequest } from '../../../src/contracts/gw-mcp.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { getAgentForWorkUnit } from '../../../src/contracts/agent.js'
+import { minimizeAIRouterRequest } from '../../../src/contracts/ai-context.js'
 import { createEvent, validateEvent } from '../../../src/contracts/event.js'
 import { createIntent } from '../../../src/contracts/intent.js'
 import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, hasRole, scopesForRoles } from './auth.js'
@@ -614,6 +615,39 @@ export const createPlatformApi = ({
       clarify: reading.clarify,
       modelUsed: reading.source === 'model',
     })
+  }, { writes: true })
+
+  // A browser's whole AIRouter request, posted as the body and answered with AIRouter's reply as it is. The token is held here,
+  // never by the page. The request is cut down to the allowlist and to the consent this person holds on the server (what the page
+  // says it holds is ignored); a request that carries a protected record is refused outright rather than trimmed. What was said
+  // is not recorded, only which fields were sent or withheld.
+  const MAX_AUDITED_PATHS = 25
+  const auditedPath = (path) => String(path).slice(0, 80)
+  route('POST', '/v1/platform/ai/complete', anyone, async ({ actor, body }) => {
+    if (!body || typeof body !== 'object' || Array.isArray(body) || !Object.keys(body).length) return failure(400, 'AI_INPUT_INVALID', 'Send the AIRouter request as the body.')
+    const { request: outbound, withheld, consentApplied } = minimizeAIRouterRequest(body, { consentScopes: consent.scopesFor(actor.id) })
+    const restricted = withheld.filter((item) => item.reason === 'protected_record').map((item) => auditedPath(item.path))
+    if (restricted.length) {
+      auditEvent('platform.ai_refused', actor, [{ type: 'person', id: actor.id }], { reason: 'restricted_field', paths: restricted.slice(0, MAX_AUDITED_PATHS), pathCount: restricted.length })
+      return failure(422, 'RESTRICTED_FIELD', 'The request names a protected record, so nothing was sent.', { paths: restricted.slice(0, MAX_AUDITED_PATHS) })
+    }
+    // Who the request is about is the signed-in person, not whoever the page claims to be.
+    if (outbound.clientProfile && outbound.clientProfile.id !== 'withheld') outbound.clientProfile = { ...outbound.clientProfile, id: actor.id }
+    const done = await modelGateway.relay({ request: outbound })
+    const reached = Boolean(done.route?.attempts?.some((attempt) => !attempt.skipped))
+    if (done.ok || reached) {
+      auditEvent('platform.ai_completed', actor, [{ type: 'person', id: actor.id }], {
+        operation: typeof outbound.operation === 'string' ? outbound.operation.slice(0, 60) : null,
+        task: typeof outbound.task === 'string' ? outbound.task.slice(0, 60) : null,
+        outcome: done.ok ? 'answered' : 'failed',
+        connection: done.route?.connection ?? null,
+        egress: { sent: ['text'], consentScopes: [...consentApplied].sort() },
+        withheld: withheld.slice(0, MAX_AUDITED_PATHS).map((item) => ({ path: auditedPath(item.path), reason: item.reason })),
+        withheldCount: withheld.length,
+      })
+    }
+    if (!done.ok) return failure(done.code === 'AI_INPUT_INVALID' ? 400 : done.code === 'AI_NOT_CONFIGURED' ? 501 : 503, done.code, done.message)
+    return respond(200, done.data)
   }, { writes: true })
 
   // state: a person's own preferences and hand-offs, kept across devices; the key must be in the storage registry

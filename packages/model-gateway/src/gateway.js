@@ -61,6 +61,16 @@ export const createModelGateway = ({ config, fetch = globalThis.fetch, now = () 
     return run('complete', (connection) => ADAPTERS[connection.kind].complete(connection, { system, user, task, preferredModel }, io))
   }
 
+  /**
+   * A complete AIRouter request, minimized by the caller, to AIRouter itself. Only an AIRouter connection can do this,
+   * so a server without one answers AI_NOT_CONFIGURED and the caller keeps its local answer. The token stays here.
+   */
+  const relay = async ({ request } = {}) => {
+    if (!request || typeof request !== 'object' || Array.isArray(request)) return fail('AI_INPUT_INVALID', 'Send the request as an object.')
+    const done = await run('relay', (connection) => ADAPTERS[connection.kind].relay(connection, { body: request }, io))
+    return done.ok ? { ...done, data: done.data.body } : done
+  }
+
   const transcribe = async ({ audio, mime, language } = {}) => {
     if (!AUDIO_MIME_TYPES.includes(mime)) return fail('AI_INPUT_INVALID', `Audio must be one of ${AUDIO_MIME_TYPES.join(', ')}.`)
     const bytes = toBytes(audio)
@@ -119,7 +129,7 @@ export const createModelGateway = ({ config, fetch = globalThis.fetch, now = () 
   }
 
   return Object.freeze({
-    transcribe, speak, understand, complete, route,
+    transcribe, speak, understand, complete, relay, route,
     /** What an operator may see: the connections, what each can do, and which are resting and why. */
     status: () => ({
       ...describeModelConfig(config),

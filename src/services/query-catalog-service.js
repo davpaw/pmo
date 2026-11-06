@@ -22,7 +22,6 @@ export const getQueryCatalogRuntimeConfig = (environment = import.meta.env || {}
     || readEnv('VITE_QUERY_AI_PROXY_URL', environment),
   )
   const accessToken = readEnv('VITE_QUERY_ACCESS_TOKEN', environment)
-    || readEnv('VITE_AIROUTER_API_TOKEN', environment)
   const configured = Boolean(apiBaseUrl)
 
   return {

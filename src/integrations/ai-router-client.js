@@ -160,31 +160,25 @@ const mapStudentTaskToRouterTask = (task = 'general_guidance') => {
   return 'text_analysis'
 }
 
-export const getAIRouterRuntimeConfig = () => {
-  const rawApiBaseUrl = import.meta.env.VITE_AIROUTER_API_BASE_URL || ''
-  const enabled = import.meta.env.VITE_AIROUTER_ENABLED === 'true'
-  const rawEndpointPath = import.meta.env.VITE_AIROUTER_ENDPOINT_PATH || '/ai/complete'
-  const authScheme = import.meta.env.VITE_AIROUTER_AUTH_SCHEME || 'Bearer'
-  const authToken = import.meta.env.VITE_AIROUTER_API_TOKEN || ''
-  const apiBaseUrl = String(rawApiBaseUrl).trim().replace(/\/$/, '')
-  const endpointPath = String(rawEndpointPath).trim().startsWith('/')
-    ? String(rawEndpointPath).trim()
-    : `/${String(rawEndpointPath).trim()}`
-  const endpoint = !apiBaseUrl
-    ? endpointPath
-    : apiBaseUrl.endsWith(endpointPath)
-      ? apiBaseUrl
-      : `${apiBaseUrl}${endpointPath}`
+export const AI_COMPLETE_PATH = '/v1/platform/ai/complete'
 
+/**
+ * The browser never talks to AIRouter and never holds its token. A model call goes to the platform's completion route, which
+ * applies the egress allowlist and the person's consent, adds the token, and refuses a restricted field. The platform address
+ * and the person's session come from the same hook the other platform calls use.
+ */
+export const getAIRouterRuntimeConfig = () => {
+  const hook = globalThis.HIGHERED_PLATFORM || {}
+  const env = import.meta.env || {}
+  const apiBaseUrl = String(hook.baseUrl || env.VITE_PLATFORM_API_URL || '').trim().replace(/\/$/, '')
+  const enabled = env.VITE_AIROUTER_ENABLED === 'true'
   return {
     enabled,
     apiBaseUrl,
-    endpointPath,
-    authScheme,
-    authToken,
-    endpoint,
+    endpointPath: AI_COMPLETE_PATH,
+    endpoint: `${apiBaseUrl}${AI_COMPLETE_PATH}`,
+    getToken: typeof hook.getToken === 'function' ? hook.getToken : () => (env.DEV ? env.VITE_PLATFORM_DEV_TOKEN : null),
     mode: enabled && apiBaseUrl ? 'live' : 'mock',
-    authConfigured: Boolean(authToken),
   }
 }
 
@@ -1026,7 +1020,7 @@ export const invokeAIRouterTurn = async ({
   requestBody,
   user = {},
   signal,
-  fetchImpl = globalThis.fetch,
+  fetchImpl = globalThis.HIGHERED_PLATFORM?.fetchImpl || globalThis.fetch,
   fallbackToMock = true,
   consentScopes = [],
   config = null,
@@ -1048,8 +1042,10 @@ export const invokeAIRouterTurn = async ({
     'Content-Type': 'application/json',
   }
 
-  if (clientConfig.authConfigured) {
-    headers.Authorization = `${clientConfig.authScheme} ${clientConfig.authToken}`
+  // The only credential the browser sends is the person's own platform session, never a model token.
+  const session = typeof clientConfig.getToken === 'function' ? clientConfig.getToken() : null
+  if (session) {
+    headers.Authorization = `Bearer ${session}`
   }
 
   try {

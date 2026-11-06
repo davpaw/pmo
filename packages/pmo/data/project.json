@@ -42,7 +42,7 @@
   "services": {
     "platform-server": { "command": "npm run platform:serve", "port": 8787, "env": ["HIGHERED_AI_PRIMARY_BASE_URL", "HIGHERED_AI_PRIMARY_API_KEY", "HIGHERED_AI_PRIMARY_MODEL"] },
     "demo-server": { "command": "npm run demo", "port": 4180, "env": [] },
-    "airouter": { "command": null, "port": null, "env": ["VITE_AIROUTER_API_BASE_URL", "VITE_AIROUTER_API_TOKEN"] }
+    "airouter": { "command": null, "port": null, "env": ["HIGHERED_AI_AIROUTER_BASE_URL", "HIGHERED_AI_AIROUTER_TOKEN"] }
   },
   "tests": {
     "root": "npm test",
