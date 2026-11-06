@@ -1,7 +1,7 @@
 import { html } from '@highered/shared-ui'
 import { chip, pausedNote } from '@highered/pilot-kernel'
-import { REPORT_CATALOG, describeDefinition, describeSchedule, formatCell, nextOccurrence } from '@highered/reports'
-import { STATE_CHIP, libraryFor, reportsData } from './data.js'
+import { DIMENSIONS, METRIC_SOURCES, describeDefinition, describeSchedule, formatCell, nextOccurrence } from '@highered/reports'
+import { METRIC_CHIP, METRIC_OPS, METRIC_TABLES, STATE_CHIP, catalogFor, libraryFor, registryFor, reportsFor } from './data.js'
 
 const errorsOf = (list) => list.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${list.map((item) => html`<li>${item}</li>`)}</ul></div>`
 const BASIS_TEXT = Object.freeze({ observed: 'observed', modeled: 'modeled', mixed: 'part modeled' })
@@ -27,7 +27,8 @@ export const renderDesigner = (state) => {
   const design = state.design
   const outcome = design?.outcome
   const problems = outcome?.status === 'refused' ? outcome.refusals.map((item) => item.reason) : outcome?.status === 'needs_review' ? outcome.problems : []
-  const preview = outcome?.status === 'ok' ? reportsData().run(outcome.definition) : null
+  const catalog = catalogFor(state)
+  const preview = outcome?.status === 'ok' ? reportsFor(catalog).run(outcome.definition) : null
   return html`<section aria-labelledby="design-h">
     <h2 id="design-h">Design a report</h2>
     ${pausedNote(state)}
@@ -38,7 +39,7 @@ export const renderDesigner = (state) => {
         <div class="field"><label for="report-question">What should the report show, how often, and when should someone be told?</label>
           <textarea id="report-question" name="question" rows="3" maxlength="500" placeholder="Alert me when housing occupancy by building goes above 95%, checked daily">${design?.question || ''}</textarea></div>
       </div>
-      <p class="small muted">The designer sees only the names of ${REPORT_CATALOG.metrics.length} governed metrics, never a row. It cannot list or describe a person.</p>
+      <p class="small muted">The designer sees only the names of ${catalog.metrics.length} governed metrics, never a row. It cannot list or describe a person.</p>
       <button type="submit" class="btn btn--primary">Design</button>
     </form>
     ${problems.length > 0 ? html`<div class="notice notice--warn" role="status"><p><strong>${outcome.status === 'refused' ? 'Not something a report can show.' : 'The draft needs changes.'}</strong></p><ul class="plain">${problems.map((item) => html`<li>${item}</li>`)}</ul></div>` : ''}
@@ -53,7 +54,7 @@ export const renderDesigner = (state) => {
       <button type="button" class="btn btn--primary" data-action="report-send">Save and send to the data steward</button>
     </div>` : ''}
     <div class="card"><h3>What you can build from</h3>
-      <ul class="plain">${REPORT_CATALOG.metrics.map((item) => html`<li class="row row--between"><span>${item.label}${item.dimensions.length ? html` · by ${item.dimensions.map((id) => REPORT_CATALOG.dimensions[id].label.toLowerCase()).join(', ')}` : ''}</span>${item.basis === 'observed' ? '' : chip(BASIS_TEXT[item.basis], 'warn')}</li>`)}</ul>
+      <ul class="plain">${catalog.metrics.map((item) => html`<li class="row row--between"><span>${item.label}${item.dimensions.length ? html` · by ${item.dimensions.map((id) => catalog.dimensions[id].label.toLowerCase()).join(', ')}` : ''}</span>${item.basis === 'observed' ? '' : chip(BASIS_TEXT[item.basis], 'warn')}</li>`)}</ul>
     </div>
   </section>`
 }
@@ -86,11 +87,70 @@ export const renderLibrary = (state) => {
       <p class="small muted">${report.id} · version ${report.version} · ${report.fingerprint}${report.approvedBy ? html` · published by ${report.approvedBy}` : ''}</p>
       ${definitionCard(report.definition)}
       ${next ? html`<p class="small muted">Next scheduled run: ${next.toISOString().slice(0, 16).replace('T', ' ')} UTC (${describeSchedule(report.definition.schedule)}).</p>` : ''}
-      ${published ? resultTable(reportsData().run(report.definition)) : ''}
+      ${published ? resultTable(reportsFor(catalogFor(state)).run(report.definition)) : ''}
       ${published ? html`<div class="row row--between"><span class="small muted">${subscribed ? 'You get this report.' : 'Get this report from the agents.'}</span>${subscribed ? '' : html`<button type="button" class="btn" data-action="report-subscribe" data-id="${report.id}">Send me this report</button>`}</div>` : ''}
       ${analyst && report.state === 'rejected' ? html`<p class="notice notice--warn">Declined${report.decisionNote ? `: ${report.decisionNote}` : ''}. Design it again to change it.</p>` : ''}
       ${library.runs(report.id).length ? html`<h4>Recent runs</h4><ul class="plain">${library.runs(report.id).slice(0, 5).map((run) => html`<li class="small">${runLine(run)}</li>`)}</ul>` : ''}
     </div>`
   })}
+  </section>`
+}
+
+const field = (id, label, control, hint = '') => html`<div class="field"><label for="${id}">${label}</label>${control}${hint ? html`<span class="small muted">${hint}</span>` : ''}</div>`
+const clauseFields = (prefix, legend) => html`<fieldset><legend>${legend}</legend>
+  <div class="fields">
+    ${field(`metric-${prefix}-field`, 'Field', html`<input id="metric-${prefix}-field" name="${prefix}-field" maxlength="40" autocomplete="off" />`, 'Leave blank for no condition.')}
+    ${field(`metric-${prefix}-op`, 'Test', html`<select id="metric-${prefix}-op" name="${prefix}-op">${METRIC_OPS.map((op) => html`<option value="${op}">${op}</option>`)}</select>`)}
+    ${field(`metric-${prefix}-value`, 'Value', html`<input id="metric-${prefix}-value" name="${prefix}-value" maxlength="80" autocomplete="off" />`, 'Separate several values with commas for in and not_in.')}
+  </div>
+</fieldset>`
+
+const sourceLine = (table) => {
+  const source = METRIC_SOURCES[table]
+  return html`<li><strong>${table}</strong> · fields ${[...source.fields, ...source.numeric].join(', ')}${source.numeric.length ? html` · adds up ${source.numeric.join(', ')}` : ''} · splits ${Object.keys(source.dimensions).join(', ') || 'none'}</li>`
+}
+
+/** Propose a metric (analyst) and see every proposal with the steward's decision. */
+export const renderMetrics = (state) => {
+  const registry = registryFor(state)
+  const records = registry.list()
+  const analyst = state.role === 'institutional-research'
+  const added = registry.catalog().metrics.filter((item) => item.governed?.proposalId)
+  return html`<section aria-labelledby="metrics-h">
+    <h2 id="metrics-h">Metrics</h2>
+    ${pausedNote(state)}
+    ${errorsOf(state.reportErrors)}
+    ${analyst ? html`<form class="card" data-form="metric-propose">
+      <h3>Propose a metric</h3>
+      <p class="small muted">A metric reads one table and counts, adds up or rates it. It cannot reach a name, an id or a contact field. A data steward decides it; you cannot approve your own.</p>
+      <div class="fields">
+        ${field('metric-id', 'Metric id', html`<input id="metric-id" name="id" required maxlength="80" autocomplete="off" placeholder="housing.accessible_rooms" />`, 'domain.name, in lower case.')}
+        ${field('metric-label', 'Label', html`<input id="metric-label" name="label" required maxlength="80" autocomplete="off" />`)}
+        ${field('metric-measure', 'How to total', html`<select id="metric-measure" name="measure"><option value="count">Count rows</option><option value="sum">Add up a number field</option><option value="ratio">Rate of rows meeting a condition</option></select>`)}
+        ${field('metric-table', 'Table', html`<select id="metric-table" name="table">${METRIC_TABLES.map((table) => html`<option value="${table}">${table}</option>`)}</select>`)}
+        ${field('metric-valueField', 'Number field to add up', html`<input id="metric-valueField" name="valueField" maxlength="40" autocomplete="off" />`, 'Only for adding up.')}
+      </div>
+      ${clauseFields('where', 'Only rows where')}
+      ${clauseFields('numerator', 'Counts toward the rate when (rates only)')}
+      <fieldset><legend>Split by (at most two)</legend>
+        <div class="row">${Object.entries(DIMENSIONS).map(([id, item]) => html`<label class="small"><input type="checkbox" name="dimensions" value="${id}" /> ${item.label}</label>`)}</div>
+      </fieldset>
+      <div class="fields">
+        ${field('metric-synonyms', 'Other words for it', html`<input id="metric-synonyms" name="synonyms" maxlength="200" autocomplete="off" />`, 'Separate with commas.')}
+        ${field('metric-rationale', 'Why it is needed', html`<textarea id="metric-rationale" name="rationale" rows="3" maxlength="500" required></textarea>`)}
+      </div>
+      <button type="submit" class="btn btn--primary">Send to the data steward</button>
+    </form>
+    <div class="card"><h3>What a metric can read</h3><ul class="plain">${METRIC_TABLES.map(sourceLine)}</ul></div>` : html`<p class="notice" role="status">Only an analyst proposes a metric. You decide it in the inbox, with a reason, and you cannot decide one you proposed.</p>`}
+    ${records.length === 0 ? html`<div class="card"><p class="small muted">No metric has been proposed yet.</p></div>` : records.map((record) => {
+    const [text, tone] = METRIC_CHIP[record.state]
+    return html`<div class="card" data-metric="${record.id}">
+      <div class="row row--between"><h3>${record.proposal.label}</h3>${chip(text, tone)}</div>
+      <p class="small muted">${record.id} · ${record.proposal.id} · reads ${record.proposal.source.table} · proposed by ${record.proposer}</p>
+      <p class="small">${record.proposal.rationale}</p>
+      ${record.decidedBy ? html`<p class="small ${record.state === 'rejected' ? 'notice notice--warn' : 'muted'}">${record.state === 'approved' ? 'Approved' : 'Declined'} by ${record.decidedBy}${record.decisionNote ? `: ${record.decisionNote}` : ''}.</p>` : html`<p class="small muted">Waiting for a data steward. ${record.proposer} cannot decide it.</p>`}
+    </div>`
+  })}
+    ${added.length > 0 ? html`<div class="card"><h3>Added to the catalog</h3><ul class="plain">${added.map((item) => html`<li>${item.label} · ${item.id} · from ${item.governed.proposalId}, approved by ${item.governed.approvedBy}</li>`)}</ul></div>` : ''}
   </section>`
 }

@@ -2583,15 +2583,8 @@
           "id": "operations-agent",
           "runtime": "declared"
         },
-        "gaps": [
-          "A new metric can be proposed and approved by a data steward in the service, but no screen offers it yet; the pilot cannot propose or review one."
-        ],
-        "gapRecords": [
-          {
-            "text": "A new metric can be proposed and approved by a data steward in the service, but no screen offers it yet; the pilot cannot propose or review one.",
-            "step": "4.7.21"
-          }
-        ]
+        "gaps": [],
+        "gapRecords": []
       },
       "pilot": {
         "package": "pilot-reports",

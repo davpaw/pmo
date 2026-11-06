@@ -1,11 +1,11 @@
 import { definePart, defineModule, roleOf, routeAssistant } from '@highered/pilot-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/pilot-requests'
 import { designReportOffline } from '@highered/reports'
-import { AGENT_STEP_HOURS, AUTHOR, OUTBOX_LIMIT, REPORT_ERRORS, libraryFor, reportProposal, reportsData } from './data.js'
-import { renderDesigner, renderLibrary } from './views.js'
+import { AGENT_STEP_HOURS, AUTHOR, OUTBOX_LIMIT, REPORT_ERRORS, catalogFor, libraryFor, metricProposalFromForm, metricRequest, registryFor, reportProposal, reportsFor } from './data.js'
+import { renderDesigner, renderLibrary, renderMetrics } from './views.js'
 
 export * from './data.js'
-export { renderDesigner, renderLibrary } from './views.js'
+export { renderDesigner, renderLibrary, renderMetrics } from './views.js'
 
 const HOUR = 3600000
 const keyOf = (id, version) => `${id}:${version}`
@@ -23,7 +23,7 @@ export const reportsPart = definePart({
   requires: [requestsPart],
   errors: REPORT_ERRORS,
 
-  state: () => ({ library: null, design: null, reportProposals: {}, reportErrors: [], agentNow: null, agentLog: [], outbox: [] }),
+  state: () => ({ library: null, design: null, reportProposals: {}, metricRegistry: null, metricProposals: {}, reportErrors: [], agentNow: null, agentLog: [], outbox: [] }),
   onRoleChange: () => ({ reportErrors: [] }),
 
   actions: (ctx) => ({
@@ -31,7 +31,7 @@ export const reportsPart = definePart({
       if (!ctx.can('reports.design')) return ctx.denied()
       if (ctx.degraded()) return ctx.paused()
       const asked = String(question ?? '').trim()
-      const outcome = designReportOffline({ question: asked })
+      const outcome = designReportOffline({ question: asked, catalog: catalogFor(ctx.get(), ctx.nowIso()) })
       if (outcome.status === 'ok') {
         ctx.set({ design: { question: asked, outcome }, reportErrors: [], ...ctx.record('report.designed', 'report', `Drafted a ${outcome.kind} report from a sentence`), ...ctx.flash('Report drafted') })
         return { ok: true, kind: outcome.kind }
@@ -52,7 +52,7 @@ export const reportsPart = definePart({
       const waiting = library.list().some((item) => item.id !== saved.report.id && item.fingerprint === saved.report.fingerprint && item.state === 'pending_approval')
       if (waiting) return ctx.refuse('REPORT_REQUESTED')
       library.requestPublish({ id: saved.report.id, version: saved.report.version, requester: AUTHOR })
-      const proposal = reportProposal({ id: ctx.newId('prop'), report: saved.report, now: ctx.nowIso() })
+      const proposal = reportProposal({ id: ctx.newId('prop'), report: saved.report, now: ctx.nowIso(), catalog: catalogFor(state, ctx.nowIso()) })
       ctx.set({
         library: library.snapshot(),
         design: null,
@@ -63,6 +63,26 @@ export const reportsPart = definePart({
         ...ctx.flash('Sent to the data steward'),
       })
       return { ok: true, reportId: saved.report.id, proposalId: proposal.id }
+    },
+
+    /** An analyst proposes a metric as plain data; a data steward decides it in the inbox. */
+    proposeMetric(input = {}) {
+      if (!ctx.can('reports.propose-metric')) return ctx.denied()
+      if (ctx.degraded()) return ctx.paused()
+      const state = ctx.get()
+      const registry = registryFor(state, ctx.nowIso())
+      const made = registry.propose({ proposer: AUTHOR, proposal: input })
+      if (!made.ok) return ctx.fail('METRIC_NOT_VALID', { reportErrors: made.errors, ...ctx.flash(made.errors[0], 'warn') })
+      const request = metricRequest({ id: ctx.newId('prop'), record: made.proposal, now: ctx.nowIso() })
+      ctx.set({
+        metricRegistry: registry.snapshot(),
+        reportErrors: [],
+        metricProposals: { ...state.metricProposals, [made.proposal.id]: request.id },
+        ...ctx.services.requests.propose(request),
+        ...ctx.record('metric.proposed', made.proposal.id, `Proposed metric ${made.proposal.proposal.id}`),
+        ...ctx.flash('Sent to the data steward'),
+      })
+      return { ok: true, metricProposalId: made.proposal.id, proposalId: request.id }
     },
 
     subscribeToReport(id) {
@@ -86,7 +106,7 @@ export const reportsPart = definePart({
       const now = new Date(base + step * HOUR).toISOString()
       const library = libraryFor(state, ctx.nowIso())
       const queued = []
-      const outcomes = reportsData().runner(library, (intent) => queued.push(intent)).tick(now)
+      const outcomes = reportsFor(catalogFor(state, ctx.nowIso())).runner(library, (intent) => queued.push(intent)).tick(now)
       const lines = outcomes.length === 0 ? ['Nothing was due.'] : outcomes.map((item) => `${item.reportId}: ${item.trigger} run, ${item.status.replace(/_/g, ' ')}`)
       const outbox = [...queued.map((intent) => ({
         title: intent.summary.title, to: intent.to.id, channel: intent.channel, reason: intent.reason.replace('-', ' '), alerts: intent.summary.alerts,
@@ -103,6 +123,10 @@ export const reportsPart = definePart({
   bindings: {
     submit: {
       'report-design': (store, formElement) => store.designReport({ question: String(new FormData(formElement).get('question') ?? '') }),
+      'metric-propose': (store, formElement) => {
+        const data = new FormData(formElement)
+        return store.proposeMetric(metricProposalFromForm((name) => data.get(name), (name) => data.getAll(name)))
+      },
     },
     click: {
       'report-send': (store) => store.sendReport(),
@@ -115,6 +139,7 @@ export const reportsPart = definePart({
 export const REPORT_ROUTES = Object.freeze({
   designer: Object.freeze({ id: 'designer', label: 'Design', icon: '✎' }),
   library: Object.freeze({ id: 'library', label: 'Reports', icon: '▦' }),
+  metrics: Object.freeze({ id: 'metrics', label: 'Metrics', icon: '∑' }),
 })
 
 /** Institutional research: describes a report, previews it, and sends it for publication. */
@@ -122,18 +147,19 @@ export const institutionalResearchModule = defineModule({
   id: 'institutional-research',
   requires: [reportsPart],
   role: roleOf('institutional-research', 'designer'),
-  routes: [REPORT_ROUTES.designer, REPORT_ROUTES.library],
-  views: { designer: renderDesigner, library: renderLibrary },
-  grants: ['reports.design', 'reports.run', 'reports.subscribe'],
+  routes: [REPORT_ROUTES.designer, REPORT_ROUTES.library, REPORT_ROUTES.metrics],
+  views: { designer: renderDesigner, library: renderLibrary, metrics: renderMetrics },
+  grants: ['reports.design', 'reports.run', 'reports.subscribe', 'reports.propose-metric'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “Alert me when occupancy changes”',
     hint: 'For example: design a report, or show my reports.',
-    intents: [{ id: 'library', match: /my reports|library|published|agents|queued|subscribe/, route: 'library' }, { id: 'designer', match: /report|design|alert|metric|dashboard|weekly|daily|occupancy|enrollment/, route: 'designer' }],
+    intents: [{ id: 'metrics', match: /new metric|propose a metric|metrics/, route: 'metrics' }, { id: 'library', match: /my reports|library|published|agents|queued|subscribe/, route: 'library' }, { id: 'designer', match: /report|design|alert|metric|dashboard|weekly|daily|occupancy|enrollment/, route: 'designer' }],
   }),
   tour: [
     'Describe a report in a sentence. The designer drafts it from the governed metric list and shows today’s numbers. It cannot list or describe a person.',
     'Save sends the definition to a data steward. Once published, agents re-run it on its schedule or when its condition is met.',
     'Run the agents here to see what is due and what they queue. Nothing is sent from this screen.',
+    'If the list lacks a number you need, propose a metric. A data steward decides it; you cannot approve your own.',
   ],
 })
 
@@ -142,8 +168,8 @@ export const dataStewardModule = defineModule({
   id: 'data-steward',
   requires: [reportsPart],
   role: roleOf('data-steward', 'inbox'),
-  routes: [decisionInboxRoute, REPORT_ROUTES.library],
-  views: { inbox: renderDecisionInbox, library: renderLibrary },
+  routes: [decisionInboxRoute, REPORT_ROUTES.library, REPORT_ROUTES.metrics],
+  views: { inbox: renderDecisionInbox, library: renderLibrary, metrics: renderMetrics },
   grants: ['reports.run', 'reports.subscribe'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What needs my decision?”',
@@ -153,5 +179,6 @@ export const dataStewardModule = defineModule({
   tour: [
     'Read the plain-language definition: what it shows, when it runs, who is told and whether any figure is modeled.',
     'Approve or decline with a reason. The author cannot approve their own report, and agents run only published versions.',
+    'A proposed metric is decided the same way. It reads one table and cannot reach a name or an id; approving it adds it to the catalog.',
   ],
 })

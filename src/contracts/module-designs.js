@@ -1758,7 +1758,6 @@ const reports = freezeDeep({
   ],
   integrations: Object.freeze(["The host calls runner.tickAndDeliver with createReportDelivery and the configured GW MCP transport. Pending jobs survive a library snapshot, publication and consent are rechecked on retry, and provider acceptance is separate from delivery. The platform keeps the saved library and the approved metrics in its own store, refuses to start on a library it cannot read, wakes the runner once a minute while it is running, and sends through the GW MCP only to a named person who agreed to that channel. A report is drafted by a consented model through the gateway, with identifiers masked, and by the rules reader without consent; the fast, balanced or careful hint maps to a configured model on a direct connection too. Schedules follow the calendar of their time zone, including the skipped and repeated hour. A definition’s fingerprint is a SHA-256 digest, and a host that holds a key also keeps a keyed seal on each version, so a hand edit of stored text fails the check. A change condition can compare with the last run, a named baseline the owner pins, or the same season a year earlier. A data steward who is not the proposer approves a new metric, which is compiled from an allowlist of tables and fields."]),
   gaps: [
-    planned('4.7.21', 'A new metric can be proposed and approved by a data steward in the service, but no screen offers it yet; the pilot cannot propose or review one.'),
   ],
 })
 

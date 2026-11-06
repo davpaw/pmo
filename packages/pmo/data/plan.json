@@ -1693,7 +1693,10 @@
             },
             {
               "id": "4.7.21", "title": "Reports pilot: a screen to propose a governed metric and a data steward's review of it", "summary": "Step 4.7.12 adds a governed way to propose and approve a new report metric in the reports package, with no screen. Add the screen in the reports pilot where an analyst proposes a metric and a data steward approves or rejects it, then close the module gap that step 4.7.12 restates.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-reports"], "dependsOn": ["4.7.12"],
+              "status": "complete", "kind": "build", "modules": ["pilot-reports"], "dependsOn": ["4.7.12"],
+              "evidence": ["packages/pilot-reports/src/data.js", "packages/pilot-reports/src/index.js", "packages/pilot-reports/src/views.js", "packages/pilot-reports/src/reports.test.js", "src/contracts/module-designs.js"],
+              "completedAt": "2026-11-06",
+              "notes": "Added a Metrics screen to the reports pilot. An analyst proposes a metric from plain fields; the registry refuses a table, field or topic a metric may not read; a data steward decides it in the inbox with a reason, and the proposer cannot. An approved metric joins the catalog the designer, preview and agents use. The restated gap is removed from the reports module design.",
               "scope": { "contracts": ["src/contracts/module-designs.js", "src/contracts/module-designs.test.js"] },
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "The screen only calls the governed proposal and approval functions; it must not let a proposer approve their own metric or show a person-level field." },
