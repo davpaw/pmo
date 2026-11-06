@@ -1635,7 +1635,10 @@
             },
             {
               "id": "4.7.18", "title": "Schedule optimizer: hard constraints beyond double-booking and capacity", "summary": "Hard violations are room and instructor double-booking and over-capacity only. Closes 1 recorded module gap.",
-              "status": "roadmap", "kind": "build", "modules": ["schedule-optimizer"],
+              "status": "complete", "kind": "build", "modules": ["schedule-optimizer"],
+              "evidence": ["packages/schedule-optimizer/src/service.js", "packages/schedule-optimizer/src/service.test.js", "src/contracts/module-designs.js"],
+              "completedAt": "2026-11-05",
+              "notes": "The schedule service now checks ten hard rules: room and instructor double-booking (an instructor now counts even when a section has no room yet), room capacity (enrolled and planned capacity over the room), enrolment over the section capacity, meetings outside teaching hours, instructor travel time between buildings, an instructor section limit, a meeting that cannot be read, and a room that is not on file. Cancelled sections hold nothing and online sections hold no room. The scenario answer adds violationCounts by kind; ids and counts only, no person. Assumptions: teaching hours 07:00 to 22:00, ten minutes between buildings, and no instructor load limit until a number is set; all are SCHEDULE_HARD_RULES defaults passed through createScheduleService options, and none is wired to a registrar setting yet. The approval gate still keeps maximum hard violations at zero, so any new kind blocks approval. Residuals: the heuristic and CP-SAT engines still build candidates with their own constraints (4.4.7); this step makes the observed and what-if checks stricter, and a registrar screen to set the rules is not built.",
               "scope": { "contracts": ["src/contracts/module-designs.js", "src/contracts/module-designs.test.js"] },
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "A schedule that passes the check but breaks a real rule would be shown as valid." },

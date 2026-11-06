@@ -724,7 +724,6 @@ const scheduleOptimizer = freezeDeep({
   ],
   gaps: [
     planned('4.4.7', 'The constraint solver is not wired to the schedule-optimizer contract; the scenario is the existing assignment, not a fresh optimization.'),
-    planned('4.7.18', 'Hard violations are room and instructor double-booking and over-capacity only.'),
     planned('4.4.7', 'Engine phases one to four (global optimizer, demand forecast, scenario evaluation, shadow mode) have not started.'),
   ],
 })

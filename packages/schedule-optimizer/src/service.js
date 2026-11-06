@@ -28,27 +28,74 @@ export const applyScenarioGateChange = (gate, patch = {}) => {
   return errors.length ? { ok: false, gate, errors } : { ok: true, gate: next, errors: [] }
 }
 
-const share = (part, whole) => (whole ? Math.round((part / whole) * 1000) / 10 : 0)
-const overlaps = (a, b) => a.meeting.days.some((day) => b.meeting.days.includes(day)) && a.meeting.start < b.meeting.end && b.meeting.start < a.meeting.end
+/**
+ * The hard rules a section must meet, beyond a room or an instructor in two places at once. The registrar owns these
+ * values; they are minutes after midnight. `maxSectionsPerInstructor` is off until a number is given.
+ */
+export const SCHEDULE_HARD_RULES = Object.freeze({
+  teachingHours: Object.freeze({ start: 7 * 60, end: 22 * 60 }),
+  minTravelMinutes: 10,
+  maxSectionsPerInstructor: null,
+})
 
-export const createScheduleService = (dataset = defaultDataset()) => {
+export const HARD_VIOLATION_KINDS = Object.freeze([
+  'room-double-booked', 'instructor-double-booked', 'over-room-capacity', 'capacity-over-room', 'over-section-capacity',
+  'outside-teaching-hours', 'instructor-travel-gap', 'instructor-overloaded', 'invalid-meeting', 'unknown-room',
+])
+
+const share = (part, whole) => (whole ? Math.round((part / whole) * 1000) / 10 : 0)
+const hasMeeting = (item) => Array.isArray(item.meeting?.days) && item.meeting.days.length > 0 && Number.isFinite(item.meeting.start) && Number.isFinite(item.meeting.end) && item.meeting.start < item.meeting.end
+const sameDay = (a, b) => a.meeting.days.some((day) => b.meeting.days.includes(day))
+const overlaps = (a, b) => sameDay(a, b) && a.meeting.start < b.meeting.end && b.meeting.start < a.meeting.end
+const gapBetween = (a, b) => (a.meeting.end <= b.meeting.start ? b.meeting.start - a.meeting.end : a.meeting.start - b.meeting.end)
+
+export const createScheduleService = (dataset = defaultDataset(), { rules = {} } = {}) => {
+  const limits = Object.freeze({ ...SCHEDULE_HARD_RULES, ...rules, teachingHours: { ...SCHEDULE_HARD_RULES.teachingHours, ...rules.teachingHours } })
   const base = createServiceFacade(SCHEDULE_WORKSPACE_ID, dataset)
   const { sections, rooms } = base.tables
   const room = (id) => rooms.find((item) => item.id === id) || null
   const inTerm = (term) => sections.filter((item) => item.term === term)
 
-  /** Pairs sharing a room or an instructor at the same time, and sections larger than their room. */
+  /**
+   * Every hard rule a section breaks, as a kind and the section ids involved. A cancelled section holds nothing; an
+   * online section holds no room, so room rules skip it, but its instructor and its hours still count.
+   */
   const hardViolations = (list, withdrawnRooms = new Set()) => {
     const violations = []
-    const placed = list.filter((item) => item.roomId && !withdrawnRooms.has(item.roomId))
-    for (let i = 0; i < placed.length; i += 1) {
-      for (let j = i + 1; j < placed.length; j += 1) {
-        if (!overlaps(placed[i], placed[j])) continue
-        if (placed[i].roomId === placed[j].roomId) violations.push({ kind: 'room-double-booked', sections: [placed[i].id, placed[j].id], roomId: placed[i].roomId })
-        if (placed[i].instructorId && placed[i].instructorId === placed[j].instructorId) violations.push({ kind: 'instructor-double-booked', sections: [placed[i].id, placed[j].id] })
+    const live = list.filter((item) => item.status !== 'cancelled')
+    for (const item of live.filter((candidate) => !hasMeeting(candidate))) violations.push({ kind: 'invalid-meeting', sections: [item.id] })
+    const timed = live.filter(hasMeeting)
+    const physical = (item) => item.roomId && item.modality !== 'Online' && !withdrawnRooms.has(item.roomId)
+    const placed = timed.filter(physical)
+    for (let i = 0; i < timed.length; i += 1) {
+      for (let j = i + 1; j < timed.length; j += 1) {
+        const a = timed[i]
+        const b = timed[j]
+        if (overlaps(a, b) && a.instructorId && a.instructorId === b.instructorId) violations.push({ kind: 'instructor-double-booked', sections: [a.id, b.id] })
+        if (overlaps(a, b) && physical(a) && physical(b) && a.roomId === b.roomId) violations.push({ kind: 'room-double-booked', sections: [a.id, b.id], roomId: a.roomId })
+        else if (!overlaps(a, b) && sameDay(a, b) && physical(a) && physical(b) && a.instructorId && a.instructorId === b.instructorId
+          && room(a.roomId) && room(b.roomId) && room(a.roomId).building !== room(b.roomId).building && gapBetween(a, b) < limits.minTravelMinutes) {
+          violations.push({ kind: 'instructor-travel-gap', sections: [a.id, b.id] })
+        }
       }
     }
-    for (const item of placed) if (room(item.roomId) && item.enrolled > room(item.roomId).capacity) violations.push({ kind: 'over-room-capacity', sections: [item.id], roomId: item.roomId })
+    for (const item of placed) {
+      const place = room(item.roomId)
+      if (!place) violations.push({ kind: 'unknown-room', sections: [item.id], roomId: item.roomId })
+      else {
+        if (item.enrolled > place.capacity) violations.push({ kind: 'over-room-capacity', sections: [item.id], roomId: item.roomId })
+        if (item.capacity > place.capacity) violations.push({ kind: 'capacity-over-room', sections: [item.id], roomId: item.roomId })
+      }
+    }
+    for (const item of timed) {
+      if (item.enrolled > item.capacity) violations.push({ kind: 'over-section-capacity', sections: [item.id] })
+      if (item.meeting.start < limits.teachingHours.start || item.meeting.end > limits.teachingHours.end) violations.push({ kind: 'outside-teaching-hours', sections: [item.id] })
+    }
+    if (Number.isInteger(limits.maxSectionsPerInstructor)) {
+      const byInstructor = new Map()
+      for (const item of live.filter((candidate) => candidate.instructorId)) byInstructor.set(item.instructorId, [...(byInstructor.get(item.instructorId) || []), item.id])
+      for (const ids of byInstructor.values()) if (ids.length > limits.maxSectionsPerInstructor) violations.push({ kind: 'instructor-overloaded', sections: ids })
+    }
     return violations
   }
 
@@ -65,6 +112,7 @@ export const createScheduleService = (dataset = defaultDataset()) => {
       assigned: list.length - unassigned.length, unassigned: unassigned.length, unassignedPct: share(unassigned.length, list.length),
       unassignedSections: unassigned.slice(0, 25).map((item) => ({ id: item.id, courseId: item.courseId, reason: item.roomId ? 'room-unavailable' : 'no-room' })),
       hardViolations: violations.length, violationKinds: [...new Set(violations.map((item) => item.kind))],
+      violationCounts: Object.fromEntries(HARD_VIOLATION_KINDS.filter((kind) => violations.some((item) => item.kind === kind)).map((kind) => [kind, violations.filter((item) => item.kind === kind).length])),
       seatUtilisationPct: share(list.reduce((total, item) => total + Math.min(item.capacity, Math.ceil(item.enrolled * multiplier)), 0), list.reduce((total, item) => total + item.capacity, 0)),
       sectionsOverCapacity: short.length, seatsShort,
     }
