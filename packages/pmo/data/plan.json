@@ -1596,8 +1596,8 @@
             },
             {
               "id": "4.7.15", "title": "Finance and aid: reconciliation, disbursement dates and SAP completeness", "summary": "No reconciliation view or finance projection for the twin; plan requests are decided in the platform but terms sit in the pilot; disbursement dates and multi-year planning are missing; the maximum-timeframe counters and scholarship renewal terms are not wired to SAP. Closes 7 recorded module gaps.",
-              "status": "roadmap", "kind": "build", "modules": ["finance-operations", "student-aid", "aid-eligibility"],
-              "scope": { "crossModuleReason": "Aid and finance share the account and the SAP result." },
+              "status": "roadmap", "kind": "build", "modules": ["finance-operations", "student-aid", "aid-eligibility", "institution-twin"],
+              "scope": { "crossModuleReason": "Aid and finance share the account and the SAP result; the twin projection folds the finance and aid events.", "contracts": ["src/contracts/module-designs.js", "src/contracts/module-designs.test.js"] },
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "Money and aid eligibility; a wrong figure misstates what a student owes or receives." },
               "value": { "score": 4, "why": "Makes the money answers say when, not only whether." },
