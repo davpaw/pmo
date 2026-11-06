@@ -23,6 +23,132 @@ export const applyHousingRuleChange = (current, patch = {}) => {
   return errors.length ? { ok: false, errors } : { ok: true, rule: Object.freeze(next) }
 }
 
+/**
+ * Roommate matching as a rule, not a guess. Two students are compatible when no hard condition is broken and their
+ * weighted score reaches `minScore`. The weights say how much each habit counts; they are limited so no habit can be
+ * switched off or made to decide alone.
+ */
+export const DEFAULT_ROOMMATE_RULE = Object.freeze({ sleepWeight: 3, cleanlinessWeight: 2, guestsWeight: 1, minScore: 60 })
+export const ROOMMATE_RULE_LIMITS = Object.freeze({
+  sleepWeight: Object.freeze({ min: 1, max: 5 }), cleanlinessWeight: Object.freeze({ min: 1, max: 5 }), guestsWeight: Object.freeze({ min: 1, max: 5 }), minScore: Object.freeze({ min: 40, max: 90 }),
+})
+export const SLEEP_HABITS = Object.freeze(['early', 'flexible', 'late'])
+export const GUEST_HABITS = Object.freeze(['rarely', 'sometimes', 'often'])
+
+export const validateRoommateRule = (rule) => Object.entries(ROOMMATE_RULE_LIMITS)
+  .filter(([key, { min, max }]) => !Number.isInteger(rule?.[key]) || rule[key] < min || rule[key] > max)
+  .map(([key, { min, max }]) => `${key} is a whole number from ${min} to ${max}.`)
+
+export const applyRoommateRuleChange = (current, patch = {}) => {
+  const next = { ...current, ...Object.fromEntries(Object.entries(patch).filter(([key]) => key in current)) }
+  const errors = validateRoommateRule(next)
+  return errors.length ? { ok: false, errors } : { ok: true, rule: Object.freeze(next) }
+}
+
+const closeness = (first, second, order) => {
+  if (first === 'flexible' || second === 'flexible') return 0.75
+  return 1 - Math.abs(order.indexOf(first) - order.indexOf(second)) / (order.length - 1)
+}
+
+/**
+ * A preference is { studentId, sleep, cleanliness (1 to 5), guests, smokes, needsAccessibleRoom }. A mismatch on smoking
+ * is a hard condition and no score outweighs it. The answer carries a score and the names of broken conditions, never the
+ * other student's answers.
+ */
+export const compatibility = (first, second, rule = DEFAULT_ROOMMATE_RULE) => {
+  const hard = []
+  if (Boolean(first.smokes) !== Boolean(second.smokes)) hard.push('smoking')
+  const total = rule.sleepWeight + rule.cleanlinessWeight + rule.guestsWeight
+  const sleep = closeness(first.sleep, second.sleep, SLEEP_HABITS)
+  const guests = closeness(first.guests, second.guests, GUEST_HABITS)
+  const clean = 1 - Math.abs(first.cleanliness - second.cleanliness) / 4
+  const score = Math.round(100 * (sleep * rule.sleepWeight + clean * rule.cleanlinessWeight + guests * rule.guestsWeight) / total)
+  return { score, hard, compatible: hard.length === 0 && score >= rule.minScore }
+}
+
+export const validatePreference = (pref) => {
+  const errors = []
+  if (!pref?.studentId) errors.push('A preference belongs to a student.')
+  if (!SLEEP_HABITS.includes(pref?.sleep)) errors.push(`Sleep is one of ${SLEEP_HABITS.join(', ')}.`)
+  if (!GUEST_HABITS.includes(pref?.guests)) errors.push(`Guests is one of ${GUEST_HABITS.join(', ')}.`)
+  if (!Number.isInteger(pref?.cleanliness) || pref.cleanliness < 1 || pref.cleanliness > 5) errors.push('Cleanliness is a whole number from 1 to 5.')
+  return errors
+}
+
+/**
+ * Pairs students for double rooms, best score first, each student at most once. Students who need an accessible room are
+ * paired among themselves only when both do; otherwise they are left for the housing office. Ties break by student id so
+ * the same input always gives the same pairs. A pair is a proposal for the office, not an assignment.
+ */
+export const matchRoommates = (preferences, rule = DEFAULT_ROOMMATE_RULE) => {
+  const valid = preferences.filter((pref) => validatePreference(pref).length === 0).sort((a, b) => String(a.studentId).localeCompare(String(b.studentId)))
+  const candidates = []
+  for (let i = 0; i < valid.length; i += 1) {
+    for (let j = i + 1; j < valid.length; j += 1) {
+      const [a, b] = [valid[i], valid[j]]
+      if (Boolean(a.needsAccessibleRoom) !== Boolean(b.needsAccessibleRoom)) continue
+      const fit = compatibility(a, b, rule)
+      if (fit.compatible) candidates.push({ a: a.studentId, b: b.studentId, score: fit.score })
+    }
+  }
+  candidates.sort((x, y) => y.score - x.score || String(x.a).localeCompare(String(y.a)) || String(x.b).localeCompare(String(y.b)))
+  const used = new Set()
+  const pairs = []
+  for (const pair of candidates) {
+    if (used.has(pair.a) || used.has(pair.b)) continue
+    used.add(pair.a)
+    used.add(pair.b)
+    pairs.push(pair)
+  }
+  return { pairs, unmatched: valid.filter((pref) => !used.has(pref.studentId)).map((pref) => pref.studentId), skipped: preferences.length - valid.length }
+}
+
+/**
+ * A maintenance request after it is decided: a crew, a day and a status. Work moves one step at a time, a crew takes only
+ * its own trade and no more than its daily capacity, and every change is kept in the request's history.
+ */
+export const MAINTENANCE_STATUSES = Object.freeze(['approved', 'scheduled', 'in-progress', 'completed', 'cancelled'])
+const MAINTENANCE_NEXT = Object.freeze({ approved: ['scheduled', 'cancelled'], scheduled: ['in-progress', 'scheduled', 'cancelled'], 'in-progress': ['completed'], completed: [], cancelled: [] })
+const isDay = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value)) && Number.isFinite(Date.parse(value))
+
+export const scheduleMaintenance = (request, { crewId, day, at, by } = {}, crews = [], scheduled = []) => {
+  const errors = []
+  const crew = crews.find((item) => item.id === crewId)
+  if (!MAINTENANCE_NEXT[request?.status]?.includes('scheduled')) errors.push('Only an approved or scheduled request can be given a day.')
+  if (!crew) errors.push('Choose a crew.')
+  else {
+    if (crew.trade !== request?.trade) errors.push(`${crew.name ?? crew.id} does not take ${request?.trade} work.`)
+    const sameDay = scheduled.filter((item) => item.id !== request?.id && item.crewId === crewId && item.scheduledFor === day).length
+    if (isDay(day) && sameDay >= crew.dailyCapacity) errors.push('That crew is full that day.')
+  }
+  if (!isDay(day)) errors.push('Choose a day.')
+  else if (Number.isFinite(Date.parse(at)) && day < String(at).slice(0, 10)) errors.push('A job is not scheduled in the past.')
+  if (!by) errors.push('Name who scheduled it.')
+  if (!Number.isFinite(Date.parse(at))) errors.push('A change has a date.')
+  if (errors.length) return { ok: false, errors }
+  const history = [...(request.history ?? []), { status: 'scheduled', at, by, crewId, day }]
+  return { ok: true, request: Object.freeze({ ...request, status: 'scheduled', crewId, scheduledFor: day, history: Object.freeze(history) }) }
+}
+
+export const advanceMaintenance = (request, { to, at, by } = {}) => {
+  const errors = []
+  if (!MAINTENANCE_STATUSES.includes(to)) errors.push(`Status is one of ${MAINTENANCE_STATUSES.join(', ')}.`)
+  else if (!MAINTENANCE_NEXT[request?.status]?.includes(to) || to === 'scheduled') errors.push(`A request that is ${request?.status} does not move to ${to} here.`)
+  if (!by) errors.push('Name who changed it.')
+  if (!Number.isFinite(Date.parse(at))) errors.push('A change has a date.')
+  if (errors.length) return { ok: false, errors }
+  return { ok: true, request: Object.freeze({ ...request, status: to, history: Object.freeze([...(request.history ?? []), { status: to, at, by }]) }) }
+}
+
+/** What the student sees after a decision: the status and the day, no crew member and no other student's request. */
+export const maintenanceStatusView = (request) => ({ id: request.id, status: request.status, scheduledFor: request.scheduledFor ?? null, lastChangedAt: request.history?.at(-1)?.at ?? null })
+
+/** Jobs per crew for one day, against capacity. A crew is a team, so it is named. */
+export const crewLoad = (requests, crews, day) => crews.map((crew) => {
+  const booked = requests.filter((item) => item.crewId === crew.id && item.scheduledFor === day && ['scheduled', 'in-progress'].includes(item.status)).length
+  return { crewId: crew.id, trade: crew.trade, booked, capacity: crew.dailyCapacity, full: booked >= crew.dailyCapacity }
+})
+
 export const createHousingService = (dataset = defaultDataset()) => {
   const base = createServiceFacade(HOUSING_WORKSPACE_ID, dataset)
   const { housingBuildings, housingRooms, housingAssignments } = base.tables

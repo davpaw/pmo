@@ -36,8 +36,30 @@ const menuView = (record, locations) => ({
     id: item.item_id, name: item.name, description: item.description ?? null, status: item.status,
     price: Number.isFinite(item.price) ? item.price : null, currency: item.currency ?? null,
     dietaryTags: [...(item.dietary_tags ?? [])], allergens: [...(item.allergens ?? [])],
+    // A provider that sent no allergen list has not said the item is free of allergens; it has said nothing.
+    allergensKnown: Array.isArray(item.allergens),
   })),
 })
+
+const labels = (list) => (Array.isArray(list) ? [...new Set(list.map((value) => String(value).trim().toLowerCase()).filter(Boolean))].slice(0, 20) : [])
+
+/**
+ * Narrow menus to a student's accommodation. `avoid` names allergens to keep away from and `diet` names dietary tags every
+ * item must carry. An item that lists an allergen to avoid is dropped. An item whose provider gave no allergen list is kept
+ * and marked `unknown`, never `avoids`, because silence is not a guarantee. Labels are the provider's and informational.
+ */
+export const filterMenusForAccommodation = (menus, { avoid, diet } = {}) => {
+  const keepAway = labels(avoid)
+  const needed = labels(diet)
+  if (!keepAway.length && !needed.length) return menus
+  return menus.map((menu) => ({
+    ...menu,
+    items: menu.items
+      .filter((item) => needed.every((tag) => item.dietaryTags.map((value) => value.toLowerCase()).includes(tag)))
+      .filter((item) => !item.allergensKnown || !keepAway.some((allergen) => item.allergens.map((value) => value.toLowerCase()).includes(allergen)))
+      .map((item) => ({ ...item, allergenFit: !keepAway.length ? 'not-asked' : item.allergensKnown ? 'avoids' : 'unknown' })),
+  }))
+}
 
 export const createDiningService = (dataset = defaultDataset()) => {
   const base = createServiceFacade(DINING_WORKSPACE_ID, dataset)
@@ -81,17 +103,17 @@ export const createDiningService = (dataset = defaultDataset()) => {
      * names, a `diningLocations` table of { location_id, name }. A record the contract rejects is left out. `date`
      * defaults to the data's as-of day; `meal` and `location` narrow. Null until a college publishes menus.
      */
-    menus: ({ date, meal, location } = {}) => {
+    menus: ({ date, meal, location, avoid, diet } = {}) => {
       const records = base.tables.diningMenus
       if (!Array.isArray(records)) return null
       const locations = new Map((base.tables.diningLocations ?? []).map((row) => [row.location_id, row.name]))
       const day = /^\d{4}-\d{2}-\d{2}$/.test(String(date ?? '')) ? String(date) : String(dataset.meta?.asOf ?? '').slice(0, 10)
       const period = DINING_MEAL_PERIODS.includes(meal) ? meal : null
       const place = typeof location === 'string' && location ? location.slice(0, 80) : null
-      return records.filter((record) => validateDiningMenuImport(record).valid)
+      return filterMenusForAccommodation(records.filter((record) => validateDiningMenuImport(record).valid)
         .filter((record) => record.service_date === day && (!period || record.meal_period === period) && (!place || record.location_id === place))
         .sort((a, b) => Date.parse(a.service_start) - Date.parse(b.service_start))
-        .map((record) => menuView(record, locations))
+        .map((record) => menuView(record, locations)), { avoid, diet })
     },
     /** Exact count, for the pilot's own tests. */
     runningLowCount: (rule = DEFAULT_DINING_RULE) => diningAccounts.filter((account) => stateOf(account, rule) === 'running-low').length,
@@ -104,7 +126,7 @@ export const createDiningReadHandlers = (service = createDiningService()) => Obj
    * the answer says so each time.
    */
   'highered.dining.menu': ({ query }) => {
-    const menus = service.menus({ date: query?.date, meal: query?.meal, location: query?.location })
+    const menus = service.menus({ date: query?.date, meal: query?.meal, location: query?.location, avoid: query?.avoid, diet: query?.diet })
     if (menus === null) return { found: false, message: 'Menus are not recorded in the data yet, so there is nothing to show.' }
     if (!menus.length) return { found: false, message: 'No menu is published for that day, meal or place.' }
     return { found: true, menus: menus.slice(0, 20), notice: 'Allergen and dietary labels come from the dining provider and are for information only; ask the dining location about a food allergy.' }

@@ -25,6 +25,96 @@ export const screenAnnouncement = ({ title = '', body = '' } = {}, config = DEFA
   return { hits, risk: hits.length > standard.highRiskTermCount ? 'high' : hits.length ? 'low' : 'none' }
 }
 
+/**
+ * Reports on a published message or event. A report is one person's one flag with a reason; a target goes to a reviewer
+ * once enough different people flagged it, or at once when the reason is safety. A reviewer who is not the author keeps,
+ * removes or escalates it, and the decision closes the reports it covers. Reports never name the reporter to anyone but
+ * the reviewer, and the counts the office sees name nobody.
+ */
+export const REPORT_TARGETS = Object.freeze(['message', 'event'])
+export const REPORT_REASONS = Object.freeze(['spam', 'harassment', 'misinformation', 'safety', 'other'])
+export const MODERATION_DECISIONS = Object.freeze(['keep', 'remove', 'escalate'])
+export const DEFAULT_MODERATION_RULE = Object.freeze({ reviewAfterReports: 3 })
+export const MODERATION_RULE_LIMITS = Object.freeze({ reviewAfterReports: Object.freeze({ min: 1, max: 10 }) })
+export const ESCALATED_EVENT = 'campus_life.content_escalated'
+
+export const validateModerationRule = (rule) => {
+  const { min, max } = MODERATION_RULE_LIMITS.reviewAfterReports
+  return !Number.isInteger(rule?.reviewAfterReports) || rule.reviewAfterReports < min || rule.reviewAfterReports > max ? [`A review starts after ${min} to ${max} reports.`] : []
+}
+
+export const applyModerationRuleChange = (current, patch = {}) => {
+  const next = { ...current, ...Object.fromEntries(Object.entries(patch).filter(([key]) => key in current)) }
+  const errors = validateModerationRule(next)
+  return errors.length ? { ok: false, errors } : { ok: true, rule: Object.freeze(next) }
+}
+
+const sameTarget = (report, kind, id) => report.targetKind === kind && report.targetId === id
+
+export const reportContent = (reports, { targetKind, targetId, reporterId, reason, at } = {}, { authorOf = () => null } = {}) => {
+  const errors = []
+  if (!REPORT_TARGETS.includes(targetKind)) errors.push(`Report a ${REPORT_TARGETS.join(' or ')}.`)
+  if (!targetId) errors.push('Name what is reported.')
+  if (!reporterId) errors.push('Name who is reporting.')
+  else if (targetId && authorOf(targetKind, targetId) === reporterId) errors.push('You cannot report your own post.')
+  if (!REPORT_REASONS.includes(reason)) errors.push(`Reason is one of ${REPORT_REASONS.join(', ')}.`)
+  if (!Number.isFinite(Date.parse(at))) errors.push('A report has a date.')
+  if (!errors.length && reports.some((item) => sameTarget(item, targetKind, targetId) && item.reporterId === reporterId && !item.decision)) errors.push('You have already reported this.')
+  if (errors.length) return { ok: false, errors }
+  const report = Object.freeze({ id: `RPT-${reports.length + 1}`, targetKind, targetId, reporterId, reason, at })
+  return { ok: true, report, reports: Object.freeze([...reports, report]) }
+}
+
+const openTargets = (reports) => {
+  const targets = new Map()
+  for (const report of reports.filter((item) => !item.decision)) {
+    const key = `${report.targetKind}:${report.targetId}`
+    const entry = targets.get(key) ?? { targetKind: report.targetKind, targetId: report.targetId, reporters: new Set(), reasons: new Set() }
+    entry.reporters.add(report.reporterId)
+    entry.reasons.add(report.reason)
+    targets.set(key, entry)
+  }
+  return [...targets.values()]
+}
+
+/** What waits for a reviewer, oldest target first. Ids go to the reviewer only. */
+export const moderationQueue = (reports, rule = DEFAULT_MODERATION_RULE) => openTargets(reports)
+  .map((entry) => ({ targetKind: entry.targetKind, targetId: entry.targetId, reports: entry.reporters.size, reasons: [...entry.reasons].sort(), urgent: entry.reasons.has('safety') }))
+  .filter((entry) => entry.urgent || entry.reports >= rule.reviewAfterReports)
+  .sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.reports - a.reports || a.targetId.localeCompare(b.targetId))
+
+/** Counts for the office: nothing names a post or a person. */
+export const moderationSummary = (reports, rule = DEFAULT_MODERATION_RULE) => {
+  const queue = moderationQueue(reports, rule)
+  const small = (count) => (count > 0 && count < 5 ? 'fewer than 5' : count)
+  return { waiting: small(queue.length), urgent: small(queue.filter((item) => item.urgent).length), messages: small(queue.filter((item) => item.targetKind === 'message').length), events: small(queue.filter((item) => item.targetKind === 'event').length), reviewAfterReports: rule.reviewAfterReports }
+}
+
+export const decideModeration = (reports, { targetKind, targetId, decision, by, at } = {}, { authorOf = () => null } = {}) => {
+  const errors = []
+  const open = reports.filter((item) => sameTarget(item, targetKind, targetId) && !item.decision)
+  if (!open.length) errors.push('Nothing is waiting on this.')
+  if (!MODERATION_DECISIONS.includes(decision)) errors.push(`Decide ${MODERATION_DECISIONS.join(', ')}.`)
+  if (!by) errors.push('Name the reviewer.')
+  else if (authorOf(targetKind, targetId) === by) errors.push('A reviewer does not decide on their own post.')
+  else if (open.some((item) => item.reporterId === by)) errors.push('A reviewer does not decide on what they reported.')
+  if (!Number.isFinite(Date.parse(at))) errors.push('A decision has a date.')
+  if (errors.length) return { ok: false, errors }
+  const visibility = decision === 'remove' ? 'hidden' : 'visible'
+  const next = reports.map((item) => (open.includes(item) ? Object.freeze({ ...item, decision, decidedBy: by, decidedAt: at }) : item))
+  return {
+    ok: true,
+    reports: Object.freeze(next),
+    outcome: Object.freeze({ targetKind, targetId, decision, visibility, ...(decision === 'escalate' ? { handoff: { event: ESCALATED_EVENT, to: 'safety', targetKind, targetId } } : {}) }),
+  }
+}
+
+/** Events and messages that must not be listed: removed ones, and ones held at once for a safety report. */
+export const withheldTargets = (reports, targetKind) => new Set([
+  ...reports.filter((item) => item.targetKind === targetKind && item.decision === 'remove').map((item) => item.targetId),
+  ...openTargets(reports).filter((entry) => entry.targetKind === targetKind && entry.reasons.has('safety')).map((entry) => entry.targetId),
+])
+
 export const createCampusLifeService = (dataset = defaultDataset(), { conductStandard = {} } = {}) => {
   const standard = resolveConductStandard(conductStandard)
   const base = createServiceFacade(CAMPUS_LIFE_WORKSPACE_ID, dataset)
@@ -36,8 +126,8 @@ export const createCampusLifeService = (dataset = defaultDataset(), { conductSta
     ...base,
     screenAnnouncement: (message) => screenAnnouncement(message, standard),
     /** Events a student may see: drafts are internal and never listed. */
-    publicEvents: (query = '') => events
-      .filter((event) => event.status !== 'draft' && event.name.toLowerCase().includes(String(query).toLowerCase()))
+    publicEvents: (query = '', { reports = [] } = {}) => events
+      .filter((event) => event.status !== 'draft' && !withheldTargets(reports, 'event').has(event.id) && event.name.toLowerCase().includes(String(query).toLowerCase()))
       .map((event) => ({ id: event.id, name: event.name, startsAt: event.startsAt, capacity: event.capacity, full: event.status === 'full' })),
     /**
      * The club and organization directory, from a `clubs` table of { id, name, category, description, status, meets,

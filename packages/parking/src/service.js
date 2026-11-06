@@ -28,9 +28,79 @@ export const lotAvailability = (lots, rule = DEFAULT_PARKING_RULE) => {
   return { lots: rows, crowded: rows.filter((row) => row.crowded).length, crowdedPct: rule.crowdedPct }
 }
 
+/**
+ * Whether a permit opens the gate of a lot at a moment. The answer is a reason code and, for a closure, its name; it never
+ * carries the holder. A permit works in its own lot and in any lot of the same permit type; a pending or waitlisted permit
+ * does not work; a lot named by a restriction that is in force is closed to permits.
+ */
+export const GATE_REASONS = Object.freeze(['ok', 'no-permit', 'not-active', 'wrong-lot', 'restricted', 'unknown-lot'])
+
+export const gateDecision = ({ permit, lotId, at }, { lots = [], restrictions = [] } = {}) => {
+  const lot = lots.find((item) => item.id === lotId)
+  if (!lot) return { allowed: false, reason: 'unknown-lot' }
+  if (!permit) return { allowed: false, reason: 'no-permit' }
+  if (permit.status !== 'active') return { allowed: false, reason: 'not-active' }
+  const own = lots.find((item) => item.id === permit.lotId)
+  if (permit.lotId !== lotId && (!own || own.permitType !== lot.permitType)) return { allowed: false, reason: 'wrong-lot' }
+  const now = Date.parse(at)
+  const closure = restrictions.find((item) => item.lotIds.includes(lotId) && Date.parse(item.startsAt) <= now && now < Date.parse(item.endsAt))
+  if (closure) return { allowed: false, reason: 'restricted', restriction: closure.name }
+  return { allowed: true, reason: 'ok' }
+}
+
+/**
+ * Citations carry a fine from a schedule, a late fee after a grace period, and the payments made. All amounts are whole
+ * cents. A payment is recorded here and handed to Finance as a posting; Parking does not write to the student account.
+ */
+export const FINE_SCHEDULE = Object.freeze({ 'no-permit': 7500, 'expired-permit': 5000, 'wrong-lot': 4000, 'restricted-area': 10000 })
+export const DEFAULT_FINE_RULE = Object.freeze({ lateAfterDays: 30, lateFeePct: 25 })
+export const FINE_RULE_LIMITS = Object.freeze({ lateAfterDays: Object.freeze({ min: 7, max: 90 }), lateFeePct: Object.freeze({ min: 0, max: 100 }) })
+export const FINE_POSTING_EVENT = 'parking.fine_paid'
+
+export const validateFineRule = (rule) => Object.entries(FINE_RULE_LIMITS)
+  .filter(([key, { min, max }]) => !Number.isInteger(rule?.[key]) || rule[key] < min || rule[key] > max)
+  .map(([key, { min, max }]) => `${key} is a whole number from ${min} to ${max}.`)
+
+export const applyFineRuleChange = (current, patch = {}) => {
+  const next = { ...current, ...Object.fromEntries(Object.entries(patch).filter(([key]) => key in current)) }
+  const errors = validateFineRule(next)
+  return errors.length ? { ok: false, errors } : { ok: true, rule: Object.freeze(next) }
+}
+
+const DAY = 86400000
+
+/** What is owed on a citation at a date: the fine, any late fee, what was paid, and the balance. A waived citation owes nothing. */
+export const fineBalance = (citation, asOf, rule = DEFAULT_FINE_RULE) => {
+  const fine = FINE_SCHEDULE[citation.violation]
+  if (!Number.isInteger(fine)) return null
+  const paid = (citation.payments ?? []).reduce((sum, item) => sum + item.amountCents, 0)
+  if (citation.status === 'waived') return { fineCents: fine, lateFeeCents: 0, paidCents: paid, balanceCents: 0, late: false }
+  const late = Date.parse(asOf) - Date.parse(citation.issuedAt) > rule.lateAfterDays * DAY
+  const lateFeeCents = late ? Math.round(fine * rule.lateFeePct / 100) : 0
+  return { fineCents: fine, lateFeeCents, paidCents: paid, balanceCents: Math.max(0, fine + lateFeeCents - paid), late }
+}
+
+export const recordFinePayment = (citation, { amountCents, at, by } = {}, rule = DEFAULT_FINE_RULE) => {
+  const errors = []
+  const owed = fineBalance(citation, at, rule)
+  if (!owed) errors.push('This violation has no fine on the schedule.')
+  else if (citation.status === 'waived') errors.push('A waived citation owes nothing.')
+  else if (owed.balanceCents === 0) errors.push('Nothing is owed.')
+  if (!Number.isInteger(amountCents) || amountCents <= 0) errors.push('Pay a whole number of cents above zero.')
+  else if (owed && amountCents > owed.balanceCents) errors.push('A payment is not more than the balance.')
+  if (!by) errors.push('Name who took the payment.')
+  if (!Number.isFinite(Date.parse(at))) errors.push('A payment has a date.')
+  if (errors.length) return { ok: false, errors }
+  const payment = Object.freeze({ amountCents, at, by })
+  const balanceCents = owed.balanceCents - amountCents
+  const next = { ...citation, payments: Object.freeze([...(citation.payments ?? []), payment]), status: balanceCents === 0 ? 'paid' : citation.status }
+  return { ok: true, citation: Object.freeze(next), balanceCents, posting: Object.freeze({ event: FINE_POSTING_EVENT, citationId: citation.id, amountCents, at }) }
+}
+
 export const createParkingPermitView = (dataset = defaultDataset()) => {
   const base = createServiceFacade(PARKING_WORKSPACE_ID, dataset)
   const { parkingLots, parkingPermits } = base.tables
+  const parkingRestrictions = base.tables.parkingRestrictions ?? []
   return Object.freeze({
     ...base,
     availability: (rule = DEFAULT_PARKING_RULE) => lotAvailability(parkingLots, rule),
@@ -39,6 +109,12 @@ export const createParkingPermitView = (dataset = defaultDataset()) => {
       const lot = parkingLots.find((entry) => entry.id === item.lotId)
       return { id: item.id, status: item.status, lot: lot?.name || 'Unknown', permitType: lot?.permitType || null }
     }),
+    /** Whether a permit opens a lot's gate now; the answer holds a reason and no person. */
+    gateCheck: ({ permitId, studentId, lotId, at }) => {
+      const mine = parkingPermits.filter((item) => (permitId ? item.id === permitId : item.studentId === studentId))
+      const permit = mine.find((item) => item.status === 'active' && gateDecision({ permit: item, lotId, at }, { lots: parkingLots, restrictions: parkingRestrictions }).allowed) ?? mine[0]
+      return gateDecision({ permit, lotId, at }, { lots: parkingLots, restrictions: parkingRestrictions })
+    },
     /** Counts only, by status. */
     permitSummary: () => {
       const byStatus = {}

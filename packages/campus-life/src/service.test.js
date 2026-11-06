@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { defaultDataset } from '@highered/synthetic-data'
-import { ANNOUNCEMENT_LIMITS, createCampusLifeReadHandlers, createCampusLifeService, screenAnnouncement, validateAnnouncement } from './index.js'
+import { ANNOUNCEMENT_LIMITS, DEFAULT_MODERATION_RULE, ESCALATED_EVENT, applyModerationRuleChange, createCampusLifeReadHandlers, createCampusLifeService, decideModeration, moderationQueue, moderationSummary, reportContent, screenAnnouncement, validateAnnouncement, withheldTargets } from './index.js'
 
 const service = createCampusLifeService()
 
@@ -94,4 +94,76 @@ test('reading the directory changes nothing', () => {
   answer.clubs.length = 0
   answer.categories.push('forged')
   assert.equal(JSON.stringify(rows), before)
+})
+
+const T = '2026-10-20T00:00:00Z'
+const authors = { 'message:M1': 'S9', 'event:EV1': 'S9' }
+const authorOf = (kind, id) => authors[`${kind}:${id}`] ?? null
+const flag = (reports, over) => reportContent(reports, { targetKind: 'message', targetId: 'M1', reporterId: 'S1', reason: 'spam', at: T, ...over }, { authorOf })
+const flagged = (n, over = {}) => Array.from({ length: n }).reduce((reports, _, index) => flag(reports, { reporterId: `R${index}`, ...over }).reports, [])
+
+test('a report names a message or event, a reason and a reporter, and one person reports a post once', () => {
+  assert.equal(flag([]).ok, true)
+  assert.equal(flag([], { targetKind: 'club' }).ok, false)
+  assert.equal(flag([], { reason: 'dislike' }).ok, false)
+  assert.equal(flag([], { reporterId: 'S9' }).ok, false)
+  assert.equal(flag([], { targetId: '' }).ok, false)
+  assert.equal(flag([], { at: 'soon' }).ok, false)
+  assert.equal(flag(flag([]).reports).ok, false)
+  assert.equal(flag(flag([]).reports, { reporterId: 'S2' }).ok, true)
+})
+
+test('a post goes to a reviewer after enough different people flag it, or at once for safety', () => {
+  assert.equal(moderationQueue(flagged(2)).length, 0)
+  assert.deepEqual(moderationQueue(flagged(3)).map((item) => [item.targetId, item.reports, item.urgent]), [['M1', 3, false]])
+  assert.deepEqual(moderationQueue(flag([], { reason: 'safety' }).reports).map((item) => item.urgent), [true])
+  assert.equal(moderationQueue(flagged(2), { reviewAfterReports: 2 }).length, 1)
+  const mixed = [...flagged(3), ...flag([], { targetKind: 'event', targetId: 'EV1', reason: 'safety', reporterId: 'S5' }).reports]
+  assert.deepEqual(moderationQueue(mixed).map((item) => item.targetKind), ['event', 'message'])
+})
+
+test('the office sees counts that name no post and no person', () => {
+  const summary = moderationSummary(flagged(3))
+  assert.equal(summary.waiting, 'fewer than 5')
+  assert.doesNotMatch(JSON.stringify(summary), /M1|R0|S1/)
+  assert.equal(moderationSummary([]).waiting, 0)
+})
+
+test('a reviewer who is not the author or a reporter keeps, removes or escalates, and the decision closes the reports', () => {
+  const reports = flagged(3)
+  const decide = (over, list = reports) => decideModeration(list, { targetKind: 'message', targetId: 'M1', decision: 'remove', by: 'E1', at: T, ...over }, { authorOf })
+  const removed = decide()
+  assert.equal(removed.ok, true)
+  assert.equal(removed.outcome.visibility, 'hidden')
+  assert.ok(removed.reports.every((item) => item.decision === 'remove' && item.decidedBy === 'E1'))
+  assert.equal(reports[0].decision, undefined)
+  assert.equal(moderationQueue(removed.reports).length, 0)
+  assert.equal(decide({ decision: 'keep' }).outcome.visibility, 'visible')
+  assert.deepEqual(decide({ decision: 'escalate' }).outcome.handoff, { event: ESCALATED_EVENT, to: 'safety', targetKind: 'message', targetId: 'M1' })
+  assert.equal(decide({ by: 'S9' }).ok, false)
+  assert.equal(decide({ by: 'R1' }).ok, false)
+  assert.equal(decide({ decision: 'ban' }).ok, false)
+  assert.equal(decide({ by: '' }).ok, false)
+  assert.equal(decide({ at: 'soon' }).ok, false)
+  assert.equal(decide({}, []).ok, false)
+  assert.equal(decide({}, removed.reports).ok, false)
+})
+
+test('a removed event, or one held for a safety report, is not listed', () => {
+  const [first] = service.publicEvents()
+  const held = reportContent([], { targetKind: 'event', targetId: first.id, reporterId: 'S1', reason: 'safety', at: T }).reports
+  assert.ok(withheldTargets(held, 'event').has(first.id))
+  assert.ok(!service.publicEvents('', { reports: held }).some((event) => event.id === first.id))
+  const removed = decideModeration(held, { targetKind: 'event', targetId: first.id, decision: 'remove', by: 'E1', at: T }).reports
+  assert.ok(!service.publicEvents('', { reports: removed }).some((event) => event.id === first.id))
+  const kept = decideModeration(held, { targetKind: 'event', targetId: first.id, decision: 'keep', by: 'E1', at: T }).reports
+  assert.ok(service.publicEvents('', { reports: kept }).some((event) => event.id === first.id))
+  assert.equal(service.publicEvents().length, service.publicEvents('', { reports: flagged(2) }).length)
+})
+
+test('the review threshold stays inside its limits', () => {
+  assert.equal(applyModerationRuleChange(DEFAULT_MODERATION_RULE, { reviewAfterReports: 0 }).ok, false)
+  assert.equal(applyModerationRuleChange(DEFAULT_MODERATION_RULE, { reviewAfterReports: 11 }).ok, false)
+  assert.equal(applyModerationRuleChange(DEFAULT_MODERATION_RULE, { reviewAfterReports: 2.5 }).ok, false)
+  assert.equal(applyModerationRuleChange(DEFAULT_MODERATION_RULE, { reviewAfterReports: 5 }).rule.reviewAfterReports, 5)
 })

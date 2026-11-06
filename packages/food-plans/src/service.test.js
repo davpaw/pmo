@@ -65,7 +65,7 @@ test('today\\u2019s menus come back by start time with item status, price and la
   assert.equal(answer.found, true)
   assert.deepEqual(answer.menus.map((item) => item.menuId), ['M1', 'M2'])
   assert.equal(answer.menus[0].location, 'Market Hall')
-  assert.deepEqual(answer.menus[0].items[0], { id: 'I1', name: 'Veggie wrap', description: null, status: 'available', price: 7.5, currency: 'USD', dietaryTags: ['vegetarian'], allergens: ['wheat'] })
+  assert.deepEqual(answer.menus[0].items[0], { id: 'I1', name: 'Veggie wrap', description: null, status: 'available', price: 7.5, currency: 'USD', dietaryTags: ['vegetarian'], allergens: ['wheat'], allergensKnown: true })
   assert.match(answer.notice, /for information only/)
   assert.equal(JSON.stringify(answer).includes('source_url'), false)
   assert.equal(JSON.stringify(answer).includes('ingredients'), false, 'no link out and no source record')
@@ -94,4 +94,31 @@ test('reading menus changes nothing', () => {
   answer.menus[0].items[0].allergens.push('forged')
   answer.menus.length = 0
   assert.equal(JSON.stringify(rows), before)
+})
+
+const itemOf = (id, over) => ({ item_id: id, name: id, status: 'available', ...over })
+const mixed = () => menu({ items: [
+  itemOf('Pasta', { allergens: ['wheat', 'egg'], dietary_tags: ['vegetarian'] }),
+  itemOf('Rice bowl', { allergens: [], dietary_tags: ['vegetarian', 'vegan'] }),
+  itemOf('Special', { dietary_tags: ['vegetarian'] }),
+] })
+
+test('an item with no allergen list is marked unknown, not free of allergens', () => {
+  const answer = menuHandler([mixed()])({ query: {} })
+  assert.deepEqual(answer.menus[0].items.map((item) => item.allergensKnown), [true, true, false])
+})
+
+test('a menu is narrowed by the allergens to avoid; a provider that said nothing is kept and marked unknown', () => {
+  const answer = menuHandler([mixed()])({ query: { avoid: ['Wheat'] } })
+  assert.deepEqual(answer.menus[0].items.map((item) => [item.id, item.allergenFit]), [['Rice bowl', 'avoids'], ['Special', 'unknown']])
+  assert.match(answer.notice, /ask the dining location/)
+})
+
+test('a dietary need keeps only items that carry every tag, and no filter changes nothing', () => {
+  const run = menuHandler([mixed()])
+  assert.deepEqual(run({ query: { diet: ['vegan'] } }).menus[0].items.map((item) => item.id), ['Rice bowl'])
+  assert.deepEqual(run({ query: { diet: ['vegan', 'vegetarian'], avoid: ['egg'] } }).menus[0].items.map((item) => item.id), ['Rice bowl'])
+  assert.equal(run({ query: {} }).menus[0].items.length, 3)
+  assert.equal(run({ query: { avoid: 'wheat' } }).menus[0].items.length, 3)
+  assert.equal(run({ query: { avoid: [] } }).menus[0].items[0].allergenFit, undefined)
 })

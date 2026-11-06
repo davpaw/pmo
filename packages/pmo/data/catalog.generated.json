@@ -292,14 +292,9 @@
           "runtime": "defined"
         },
         "gaps": [
-          "Moderation is in the inbox only for announcements; reported messages and events have no review path.",
           "Club and message decisions are in the platform API, not in the pilot inbox."
         ],
         "gapRecords": [
-          {
-            "text": "Moderation is in the inbox only for announcements; reported messages and events have no review path.",
-            "step": "4.7.17"
-          },
           {
             "text": "Club and message decisions are in the platform API, not in the pilot inbox.",
             "step": "5.2.2"
@@ -572,23 +567,13 @@
           "runtime": "declared"
         },
         "gaps": [
-          "Roommate matching is not designed; the match studio shows what exists, not a rule.",
           "Service and visitor decisions are in the platform API, not in the pilot inbox.",
-          "Maintenance has no crew, no schedule and no status after the decision.",
           "Package status has no data, so highered.housing.package-status answers that nothing is recorded."
         ],
         "gapRecords": [
           {
-            "text": "Roommate matching is not designed; the match studio shows what exists, not a rule.",
-            "step": "4.7.17"
-          },
-          {
             "text": "Service and visitor decisions are in the platform API, not in the pilot inbox.",
             "step": "5.2.2"
-          },
-          {
-            "text": "Maintenance has no crew, no schedule and no status after the decision.",
-            "step": "4.7.17"
           },
           {
             "text": "Package status has no data, so highered.housing.package-status answers that nothing is recorded.",
@@ -886,17 +871,12 @@
           "runtime": "declared"
         },
         "gaps": [
-          "Plan decisions are in the platform API, not in the pilot inbox.",
-          "Menus carry no allergen data, so the menu cannot be filtered by an accommodation."
+          "Plan decisions are in the platform API, not in the pilot inbox."
         ],
         "gapRecords": [
           {
             "text": "Plan decisions are in the platform API, not in the pilot inbox.",
             "step": "5.2.2"
-          },
-          {
-            "text": "Menus carry no allergen data, so the menu cannot be filtered by an accommodation.",
-            "step": "4.7.17"
           }
         ]
       },
@@ -1130,22 +1110,12 @@
           "runtime": "declared"
         },
         "gaps": [
-          "Permit validation at the gate is not designed.",
-          "Permit and citation decisions are in the platform API, not in the pilot inbox.",
-          "Fines and payment are not designed; the citation proposal decides a waiver only."
+          "Permit and citation decisions are in the platform API, not in the pilot inbox."
         ],
         "gapRecords": [
           {
-            "text": "Permit validation at the gate is not designed.",
-            "step": "4.7.17"
-          },
-          {
             "text": "Permit and citation decisions are in the platform API, not in the pilot inbox.",
             "step": "5.2.2"
-          },
-          {
-            "text": "Fines and payment are not designed; the citation proposal decides a waiver only.",
-            "step": "4.7.17"
           }
         ]
       },
@@ -2721,24 +2691,13 @@
           "runtime": "declared"
         },
         "gaps": [
-          "Disclosure beyond the responder needs a named approver and is not designed.",
           "Triage decisions are in the platform API, not in the pilot inbox.",
-          "Reports are not linked to the reporter, so incident-status cannot tell a student what became of their own report.",
-          "This card is not a dispatch or emergency system: it never replaces calling campus safety or emergency services.",
-          "Emergency guidance is fixed text, not tied to a building or a campus alert feed."
+          "This card is not a dispatch or emergency system: it never replaces calling campus safety or emergency services."
         ],
         "gapRecords": [
           {
-            "text": "Disclosure beyond the responder needs a named approver and is not designed.",
-            "step": "4.7.17"
-          },
-          {
             "text": "Triage decisions are in the platform API, not in the pilot inbox.",
             "step": "5.2.2"
-          },
-          {
-            "text": "Reports are not linked to the reporter, so incident-status cannot tell a student what became of their own report.",
-            "step": "4.7.17"
           },
           {
             "text": "This card is not a dispatch or emergency system: it never replaces calling campus safety or emergency services.",
@@ -2746,10 +2705,6 @@
               "reason": "By design: this is not a dispatch or emergency system and will not become one.",
               "owner": "product owner"
             }
-          },
-          {
-            "text": "Emergency guidance is fixed text, not tied to a building or a campus alert feed.",
-            "step": "4.7.17"
           }
         ]
       },

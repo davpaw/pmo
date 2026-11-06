@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { defaultDataset } from '@highered/synthetic-data'
-import { DEFAULT_HOUSING_RULE, applyHousingRuleChange, createHousingReadHandlers, createHousingService, maskSmallHousing } from './index.js'
+import { DEFAULT_HOUSING_RULE, DEFAULT_ROOMMATE_RULE, advanceMaintenance, applyHousingRuleChange, applyRoommateRuleChange, compatibility, createHousingReadHandlers, createHousingService, crewLoad, maintenanceStatusView, maskSmallHousing, matchRoommates, scheduleMaintenance } from './index.js'
 
 const service = createHousingService()
 const [placed] = service.tables.housingAssignments
@@ -111,4 +111,80 @@ test('reading changes nothing', () => {
   handlers[RA]({ subject: resident }).assistants.push({ name: 'forged' })
   handlers[PKG]({ subject: resident }).packages.length = 0
   assert.equal(JSON.stringify([residentAssistants, packages]), before)
+})
+
+const pref = (studentId, over = {}) => ({ studentId, sleep: 'early', cleanliness: 4, guests: 'rarely', smokes: false, ...over })
+
+test('a smoking mismatch is a hard condition no score outweighs', () => {
+  const fit = compatibility(pref('S1'), pref('S2', { smokes: true }))
+  assert.deepEqual(fit.hard, ['smoking'])
+  assert.equal(fit.compatible, false)
+  assert.equal(compatibility(pref('S1'), pref('S2')).score, 100)
+})
+
+test('the score weighs sleep, cleanliness and guests as the rule says', () => {
+  const different = compatibility(pref('S1'), pref('S2', { sleep: 'late', cleanliness: 1, guests: 'often' }))
+  assert.equal(different.score, 8)
+  assert.equal(different.compatible, false)
+  const sleepMatters = { ...DEFAULT_ROOMMATE_RULE, sleepWeight: 5, cleanlinessWeight: 1, guestsWeight: 1 }
+  assert.ok(compatibility(pref('S1'), pref('S2', { sleep: 'late' }), sleepMatters).score < compatibility(pref('S1'), pref('S2', { sleep: 'late' })).score)
+  assert.equal(compatibility(pref('S1'), pref('S2', { sleep: 'flexible' })).score > 80, true)
+})
+
+test('matching pairs each student once, best first, and leaves the rest for the office', () => {
+  const result = matchRoommates([pref('S3', { sleep: 'late' }), pref('S1'), pref('S2'), pref('S4', { smokes: true }), pref('S5', { needsAccessibleRoom: true }), { studentId: 'S6' }])
+  assert.deepEqual(result.pairs.map((pair) => [pair.a, pair.b]), [['S1', 'S2']])
+  assert.deepEqual(result.unmatched.sort(), ['S3', 'S4', 'S5'])
+  assert.equal(result.skipped, 1)
+  assert.deepEqual(matchRoommates([pref('S1'), pref('S2')]), matchRoommates([pref('S2'), pref('S1')]))
+  assert.deepEqual(matchRoommates([pref('S1', { needsAccessibleRoom: true }), pref('S2', { needsAccessibleRoom: true })]).pairs.length, 1)
+})
+
+test('the matching rule stays inside its limits', () => {
+  assert.equal(applyRoommateRuleChange(DEFAULT_ROOMMATE_RULE, { sleepWeight: 0 }).ok, false)
+  assert.equal(applyRoommateRuleChange(DEFAULT_ROOMMATE_RULE, { minScore: 95 }).ok, false)
+  assert.equal(applyRoommateRuleChange(DEFAULT_ROOMMATE_RULE, { minScore: 40.5 }).ok, false)
+  assert.equal(applyRoommateRuleChange(DEFAULT_ROOMMATE_RULE, { minScore: 80 }).rule.minScore, 80)
+})
+
+const crews = [{ id: 'C1', name: 'Plumbing A', trade: 'plumbing', dailyCapacity: 1 }, { id: 'C2', name: 'Electric', trade: 'electrical', dailyCapacity: 2 }]
+const request = (over = {}) => ({ id: 'M1', trade: 'plumbing', status: 'approved', ...over })
+const when = { at: '2026-10-20T08:00:00Z', by: 'E1' }
+
+test('an approved request gets a crew and a day, and the history keeps the change', () => {
+  const result = scheduleMaintenance(request(), { crewId: 'C1', day: '2026-10-22', ...when }, crews)
+  assert.equal(result.ok, true)
+  assert.equal(result.request.status, 'scheduled')
+  assert.equal(result.request.history.length, 1)
+  assert.deepEqual(maintenanceStatusView(result.request), { id: 'M1', status: 'scheduled', scheduledFor: '2026-10-22', lastChangedAt: '2026-10-20T08:00:00Z' })
+})
+
+test('a crew takes its own trade, within capacity, on a day that is not past', () => {
+  const schedule = (crewId, day = '2026-10-22', booked = []) => scheduleMaintenance(request(), { crewId, day, ...when }, crews, booked)
+  assert.match(schedule('C2').errors[0], /does not take plumbing/)
+  assert.match(schedule('C1', '2026-10-22', [{ id: 'M2', crewId: 'C1', scheduledFor: '2026-10-22' }]).errors.join(' '), /full/)
+  assert.equal(schedule('C1', '2026-10-23', [{ id: 'M2', crewId: 'C1', scheduledFor: '2026-10-22' }]).ok, true)
+  assert.equal(schedule('C1', '2026-10-01').ok, false)
+  assert.equal(schedule('C9').ok, false)
+  assert.equal(schedule('C1', 'tomorrow').ok, false)
+  assert.equal(scheduleMaintenance(request({ status: 'completed' }), { crewId: 'C1', day: '2026-10-22', ...when }, crews).ok, false)
+  assert.equal(scheduleMaintenance(request(), { crewId: 'C1', day: '2026-10-22', at: when.at }, crews).ok, false)
+})
+
+test('work moves one step at a time and a finished job does not reopen', () => {
+  const scheduled = scheduleMaintenance(request(), { crewId: 'C1', day: '2026-10-22', ...when }, crews).request
+  const started = advanceMaintenance(scheduled, { to: 'in-progress', ...when })
+  assert.equal(started.ok, true)
+  assert.equal(advanceMaintenance(scheduled, { to: 'completed', ...when }).ok, false)
+  const done = advanceMaintenance(started.request, { to: 'completed', ...when }).request
+  assert.equal(done.history.length, 3)
+  assert.equal(advanceMaintenance(done, { to: 'in-progress', ...when }).ok, false)
+  assert.equal(advanceMaintenance(scheduled, { to: 'unknown', ...when }).ok, false)
+  assert.equal(advanceMaintenance(request(), { to: 'scheduled', ...when }).ok, false)
+  assert.equal(advanceMaintenance(scheduled, { to: 'cancelled', at: when.at }).ok, false)
+})
+
+test('crew load counts booked jobs for a day against capacity', () => {
+  const jobs = [{ crewId: 'C1', scheduledFor: '2026-10-22', status: 'scheduled' }, { crewId: 'C1', scheduledFor: '2026-10-22', status: 'completed' }, { crewId: 'C2', scheduledFor: '2026-10-22', status: 'in-progress' }]
+  assert.deepEqual(crewLoad(jobs, crews, '2026-10-22'), [{ crewId: 'C1', trade: 'plumbing', booked: 1, capacity: 1, full: true }, { crewId: 'C2', trade: 'electrical', booked: 1, capacity: 2, full: false }])
 })
