@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { defaultDataset } from '@highered/synthetic-data'
 import { createReportLibrary, createReportRunner, normalizeDefinition } from './index.js'
 import { createReportDelivery } from './delivery.js'
+import { MAX_ROLE_AUDIENCE } from './runner.js'
 const now = '2026-10-19T12:00:00.000Z'
 const setup = () => {
   const library = createReportLibrary({ now: () => '2026-10-18T00:00:00.000Z' })
@@ -82,4 +83,89 @@ test('a report whose records were not published is not run on empty tables', () 
   assert.equal(outcome.intents.length, 0)
   assert.equal(library.pendingDeliveries().length, 0)
   assert.ok(id)
+})
+
+const roleSetup = () => {
+  const library = createReportLibrary({ now: () => '2026-10-18T00:00:00.000Z' })
+  const definition = normalizeDefinition({ title: 'Occupancy', metrics: ['housing.occupancy'], dimensions: ['building'], schedule: { cadence: 'daily', at: '08:00', timezone: 'America/New_York' }, delivery: { channel: 'email', audience: 'registrar' } })
+  const { id, version } = library.saveDraft({ definition, author: 'author' }).report
+  library.requestPublish({ id, version, requester: 'author' })
+  library.approvePublish({ id, version, approver: 'steward' })
+  return { library, id }
+}
+const stamp = () => Date.parse(now)
+
+test('a role audience is delivered to each current holder who agreed, once per run, and to nobody else', async () => {
+  const { library } = roleSetup()
+  let holders = ['E1', 'E2', 'E3', 'E1']
+  const consenting = new Set(['E1', 'E3'])
+  const sentTo = []
+  const send = async (_channel, payload) => { sentTo.push(payload.to.id); return { ok: true } }
+  const runner = createReportRunner({ persist: async () => {}, library, dataset: defaultDataset(), resolveRole: () => holders })
+  const dispatch = createReportDelivery({ now: stamp, library, send, consentFor: (to) => consenting.has(to.id), holdsRole: (_role, person) => holders.includes(person) })
+  const first = await runner.tickAndDeliver(now, dispatch)
+  assert.deepEqual(first.outcomes[0].intents.map((item) => item.to.id), ['E1', 'E2', 'E3'], 'a person who appears twice is told once, and no role-kind intent is queued')
+  assert.deepEqual(sentTo.sort(), ['E1', 'E3'])
+  assert.deepEqual(first.deliveries.map((item) => item.status).sort(), ['accepted', 'accepted', 'skipped'])
+  await runner.tickAndDeliver(now, dispatch)
+  assert.deepEqual(sentTo.sort(), ['E1', 'E3'], 'the same run is not sent again')
+  assert.equal(library.pendingDeliveries().length, 0, 'a skip is final, not retried')
+  assert.ok(first.deliveries.every((item) => !('to' in item)))
+})
+
+test('a skipped send is recorded by reason without naming the person', async () => {
+  const { library, id } = roleSetup()
+  const runner = createReportRunner({ persist: async () => {}, library, dataset: defaultDataset(), resolveRole: () => ['E1', 'E2'] })
+  const dispatch = createReportDelivery({ now: stamp, library, send: async () => ({ ok: true }), consentFor: (to) => to.id === 'E1', holdsRole: () => true })
+  const result = await runner.tickAndDeliver(now, dispatch)
+  assert.deepEqual(result.deliveries.find((item) => item.status === 'skipped'), { reportId: id, status: 'skipped', code: 'consent_required' })
+  assert.deepEqual(library.skippedDeliveries(id), { consent_required: 1 })
+  const stored = JSON.stringify(library.snapshot().deliveries.filter((job) => job.status === 'skipped'))
+  assert.doesNotMatch(stored, /E2|Occupancy|summary/)
+})
+
+test('someone who no longer holds the role when the send leaves receives nothing', async () => {
+  const { library, id } = roleSetup()
+  let holders = ['E1', 'E2']
+  const sentTo = []
+  const runner = createReportRunner({ persist: async () => {}, library, dataset: defaultDataset(), resolveRole: () => holders })
+  const intents = runner.tick(now)[0].intents
+  holders = ['E1']
+  const dispatch = createReportDelivery({ now: stamp, library, send: async (_c, payload) => { sentTo.push(payload.to.id); return { ok: true } }, consentFor: () => true, holdsRole: (_role, person) => holders.includes(person) })
+  assert.equal((await dispatch(intents.find((item) => item.to.id === 'E2'))).code, 'not_role_holder')
+  assert.equal((await dispatch(intents.find((item) => item.to.id === 'E1'))).ok, true)
+  assert.deepEqual(sentTo, ['E1'])
+  assert.equal(await createReportDelivery({ now: stamp, library, send: async () => ({ ok: true }), consentFor: () => true })(intents[0]).then((r) => r.code), 'not_role_holder', 'without a way to check the role nothing goes out')
+  assert.ok(id)
+})
+
+test('a role audience nobody holds queues nothing, and without a resolver it stays held back as before', async () => {
+  const empty = roleSetup()
+  const none = createReportRunner({ persist: async () => {}, library: empty.library, dataset: defaultDataset(), resolveRole: () => [] }).tick(now)[0]
+  assert.equal(none.intents.length, 0)
+  assert.equal(none.status, 'no_delivery')
+  const plain = roleSetup()
+  const outcome = createReportRunner({ persist: async () => {}, library: plain.library, dataset: defaultDataset() }).tick(now)[0]
+  assert.deepEqual(outcome.intents.map((item) => item.to), [{ kind: 'role', id: 'registrar' }])
+  const dispatch = createReportDelivery({ now: stamp, library: plain.library, send: async () => ({ ok: true }), consentFor: (to) => to.kind === 'person', holdsRole: () => true })
+  assert.equal((await dispatch(outcome.intents[0])).code, 'consent_required')
+})
+
+test('a person who is both a role holder and a subscriber is told once, and a very long role is cut', async () => {
+  const { library, id } = roleSetup()
+  library.subscribe({ id, subscriber: 'E1', channel: 'email' })
+  const holders = Array.from({ length: 300 }, (_, index) => `E${index + 1}`)
+  const outcome = createReportRunner({ persist: async () => {}, library, dataset: defaultDataset(), resolveRole: () => holders }).tick(now)[0]
+  assert.equal(outcome.intents.filter((item) => item.to.id === 'E1').length, 1)
+  assert.equal(outcome.intents.length, MAX_ROLE_AUDIENCE)
+})
+
+test('a send that keeps failing to a role member is still given up after ten tries', async () => {
+  const { library } = roleSetup()
+  const runner = createReportRunner({ persist: async () => {}, library, dataset: defaultDataset(), resolveRole: () => ['E1'] })
+  let sent = 0
+  const dispatch = createReportDelivery({ now: stamp, library, send: async () => { sent += 1; return { ok: false } }, consentFor: () => true, holdsRole: () => true })
+  for (let pass = 0; pass < 13; pass += 1) await runner.tickAndDeliver(now, dispatch)
+  assert.equal(sent, 10)
+  assert.equal(library.pendingDeliveries().length, 0)
 })

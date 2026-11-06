@@ -62,7 +62,7 @@ const load = (storage, key) => {
 }
 
 export const createReportHost = ({
-  reports, storage, key = REPORTS_STATE_KEY, dataset = () => null, sealKey = null, now = () => new Date().toISOString(), log = () => {},
+  reports, storage, key = REPORTS_STATE_KEY, dataset = () => null, sealKey = null, now = () => new Date().toISOString(), log = () => {}, roleHolders = null,
 } = {}) => {
   if (!reports || typeof reports.createReportLibrary !== 'function') throw new ReportHostError('The report host needs the reports module.')
   if (!storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function') throw new ReportHostError('The report host needs storage.')
@@ -111,6 +111,8 @@ export const createReportHost = ({
     get: (id, version = null) => run(() => ({ ok: true, report: library.get(id, version) })),
     list: (filter = {}) => library.list(filter),
     runs: (id) => run(() => ({ ok: true, runs: library.runs(id) })),
+    /** How many sends to a report's role audience were skipped, by reason. */
+    skippedDeliveries: (id) => library.skippedDeliveries(id),
 
     /** One published report run on request: shown to the person, never delivered, and recorded as a manual run. */
     runNow: ({ id }) => {
@@ -128,7 +130,7 @@ export const createReportHost = ({
     listMetrics: (filter = {}) => metrics.list(filter),
 
     /** The delivery function for the runner: it re-checks that the report is still published and the recipient still consents before sending. */
-    deliveryFor: ({ send, consentFor = () => false, now: clock } = {}) => reports.createReportDelivery({ library, send, consentFor, ...(clock ? { now: clock } : {}) }),
+    deliveryFor: ({ send, consentFor = () => false, now: clock } = {}) => reports.createReportDelivery({ library, send, consentFor, ...(roleHolders ? { holdsRole: (role, person) => roleHolders(role, now()).includes(person) } : {}), ...(clock ? { now: clock } : {}) }),
 
     /**
      * One pass: run what is due, save the queue, then deliver with stable idempotency keys. A pass with no data to run on
@@ -137,7 +139,7 @@ export const createReportHost = ({
     tick: async ({ dispatch, at = now() } = {}) => {
       const data = dataset()
       if (!data) return { skipped: 'dataset_unavailable', outcomes: [], deliveries: [] }
-      return reports.createReportRunner({ library, dataset: data, catalog: catalogNow, persist: async () => { save() } }).tickAndDeliver(at, dispatch)
+      return reports.createReportRunner({ library, dataset: data, catalog: catalogNow, ...(roleHolders ? { resolveRole: (role) => roleHolders(role, at) } : {}), persist: async () => { save() } }).tickAndDeliver(at, dispatch)
     },
 
     /** Start waking the runner. One pass at a time: a slow delivery is not overlapped by the next timer. Errors are logged, never thrown. */

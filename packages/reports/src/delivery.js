@@ -1,9 +1,21 @@
 /** A report must still be published and its recipient still subscribed when its queued intent leaves. */
-export const createReportDelivery = ({ library, send, consentFor = () => false, now = Date.now } = {}) => async (intent) => {
+export const createReportDelivery = ({ library, send, consentFor = () => false, holdsRole = null, now = Date.now } = {}) => async (intent) => {
   const report = library.published().find((r) => r.id === intent?.reportId && r.version === intent.version && r.fingerprint === intent.fingerprint && r.intact)
   if (!report || !report.approvedBy || intent.via !== 'gw-mcp' || intent.kind !== 'report-delivery') return { ok: false, code: 'publication_required' }
   const asOf = Date.parse(intent.summary?.asOf)
   if (!Number.isFinite(asOf) || asOf > now() + 60000 || now() - asOf > report.definition.freshness.maxAgeHours * 3600000) return { ok: false, code: 'withheld_stale' }
+  const audience = report.definition.delivery.audience
+  // A person reached through a role audience must hold the role now and must have agreed to the channel. Either miss is
+  // final: nothing is sent and the job keeps the reason, not the person.
+  if (audience !== 'owner' && intent.to?.kind === 'person' && intent.audienceRole === audience && intent.channel === report.definition.delivery.channel) {
+    const subscribed = report.subscribers.some((s) => s.subscriber === intent.to.id && s.channel === intent.channel)
+    if (!subscribed) {
+      if (typeof holdsRole !== 'function' || await holdsRole(audience, intent.to.id) !== true) return { ok: false, skipped: true, code: 'not_role_holder' }
+      if (await consentFor(intent.to, intent.channel) !== true) return { ok: false, skipped: true, code: 'consent_required' }
+      const key = `${intent.reportId}:${intent.version}:${intent.queuedAt}:${intent.to.kind}:${intent.to.id}:${intent.channel}`
+      return send('reports', { schema: 'highered.reports.delivery.v1', ...intent, approvedBy: report.approvedBy }, key)
+    }
+  }
   const primary = report.definition.delivery.audience === 'owner' ? { kind: 'person', id: report.owner } : { kind: 'role', id: report.definition.delivery.audience }
   const isPrimary = intent.to?.id === primary.id && intent.to?.kind === primary.kind && intent.channel === report.definition.delivery.channel
   const subscriber = report.subscribers.some((s) => intent.to?.kind === 'person' && s.subscriber === intent.to.id && s.channel === intent.channel)

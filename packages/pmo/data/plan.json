@@ -1709,7 +1709,10 @@
             },
             {
               "id": "4.7.22", "title": "Reports: deliver to a role audience", "summary": "A report can name a role as its audience, but delivery needs a person who consented to the channel, so a role audience is held back (consent_required) and given up after ten tries. The platform needs a way to turn a role into the people who hold it, and to honour each person's channel consent.",
-              "status": "roadmap", "kind": "build", "modules": ["reports", "platform-server"],
+              "status": "complete", "kind": "build", "modules": ["reports", "platform-server"],
+              "evidence": ["packages/reports/src/runner.js", "packages/reports/src/delivery.js", "packages/reports/src/library.js", "packages/reports/src/delivery.test.js", "packages/platform-server/src/report-host.js", "scripts/serve-platform.mjs", "test/report-host.test.js"],
+              "completedAt": "2026-11-06",
+              "notes": "A role audience expands to the current holders in the published role assignments (active, granted, not expired), de-duplicated against subscribers and capped at 200. Each is checked for channel consent and that they still hold the role at send time; a skip is final, recorded by reason only, never naming the person. Assumption: published role assignments, and anyone without channel consent is skipped.",
               "scope": { "extra": ["scripts/serve-platform.mjs", "test/report-host.test.js"], "crossModuleReason": "Reports expands a role audience through a resolver the platform host passes in; the platform reads who holds a role from published staff and role assignments." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "A report goes to more people than its owner; recipients must be current role holders and must have agreed to the channel." },

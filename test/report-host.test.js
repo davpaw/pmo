@@ -183,3 +183,34 @@ test('reports are saved and listed per owner; a steward sees all, and a student 
   const bad = await h.call('research-1', 'POST', '/v1/platform/reports', { body: { definition: { title: '', metrics: ['nope'] } } })
   assert.equal(bad.status, 422)
 })
+
+test('a report to a role goes to its current holders who agreed, and the host records skips without naming anyone', async () => {
+  const storage = memory()
+  let holders = ['E1', 'E2', 'E3']
+  const host = hostOn(storage, { roleHolders: (role) => (role === 'registrar' ? holders : []) })
+  const roleDefinition = reports.normalizeDefinition({ title: 'Occupancy', metrics: ['housing.occupancy'], dimensions: ['building'], schedule: { cadence: 'daily', at: '08:00', timezone: 'America/New_York' }, delivery: { channel: 'email', audience: 'registrar' } })
+  const { report } = host.saveDraft({ definition: roleDefinition, author: 'author' })
+  assert.equal(host.publish({ id: report.id, version: report.version, approver: 'steward' }).ok, true)
+  const sent = []
+  const dispatch = host.deliveryFor({ now: clock, send: async (...args) => { sent.push(args[1].to.id); return { ok: true } }, consentFor: (to) => to.id !== 'E2' })
+  holders = ['E1', 'E2']
+  const result = await host.tick({ at: DAY, dispatch })
+  assert.deepEqual(sent, ['E1'], 'E3 left the role, E2 did not agree')
+  assert.deepEqual(result.deliveries.map((item) => item.status).sort(), ['accepted', 'skipped'])
+  assert.deepEqual(host.skippedDeliveries(report.id), { consent_required: 1 })
+  assert.doesNotMatch(storage.map.get('reports-library-v1'), /"status":"skipped"[^}]*E2|E2[^}]*"status":"skipped"/)
+  await host.tick({ at: DAY, dispatch })
+  assert.deepEqual(sent, ['E1'])
+})
+
+test('without a way to find role holders a role audience is held back as before', async () => {
+  const host = hostOn(memory())
+  const roleDefinition = reports.normalizeDefinition({ title: 'Occupancy', metrics: ['housing.occupancy'], dimensions: ['building'], schedule: { cadence: 'daily', at: '08:00', timezone: 'America/New_York' }, delivery: { channel: 'email', audience: 'registrar' } })
+  const { report } = host.saveDraft({ definition: roleDefinition, author: 'author' })
+  host.publish({ id: report.id, version: report.version, approver: 'steward' })
+  const sent = []
+  const dispatch = host.deliveryFor({ now: clock, send: async (...args) => { sent.push(args); return { ok: true } }, consentFor: (to) => to.kind === 'person' })
+  const result = await host.tick({ at: DAY, dispatch })
+  assert.equal(sent.length, 0)
+  assert.equal(result.deliveries[0].status, 'failed')
+})

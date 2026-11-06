@@ -26,10 +26,28 @@ export const summarizeResult = (result) => {
   return { title: result.title, asOf: result.asOf, lines, alerts, suppressedCells: result.suppressedCells }
 }
 
-const recipients = (report) => {
-  const first = report.definition.delivery.audience === 'owner' ? { kind: 'person', id: report.owner } : { kind: 'role', id: report.definition.delivery.audience }
+/** At most this many people hold one role audience; a longer list is cut, never sent in full. */
+export const MAX_ROLE_AUDIENCE = 200
+
+/**
+ * Who a run is for. A role audience is expanded to the people who hold the role now, through `resolveRole` (the host
+ * reads published role assignments); without one it stays a role, which delivery holds back. A person who is also the
+ * owner or a subscriber is told once.
+ */
+const recipients = (report, resolveRole) => {
+  const audience = report.definition.delivery.audience
+  const channel = report.definition.delivery.channel
   const extra = report.subscribers.map((item) => ({ kind: 'person', id: item.subscriber, channel: item.channel }))
-  return [{ ...first, channel: report.definition.delivery.channel }, ...extra]
+  if (audience === 'owner') return [{ kind: 'person', id: report.owner, channel }, ...extra]
+  if (typeof resolveRole !== 'function') return [{ kind: 'role', id: audience, channel }, ...extra]
+  const holders = [...new Set((resolveRole(audience) || []).map(String).filter(Boolean))].slice(0, MAX_ROLE_AUDIENCE)
+  const seen = new Set()
+  return [...holders.map((id) => ({ kind: 'person', id, channel, audienceRole: audience })), ...extra].filter((item) => {
+    const key = `${item.id}:${item.channel}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
 
 const intentFor = (report, result, to, reason) => ({
@@ -41,11 +59,12 @@ const intentFor = (report, result, to, reason) => ({
   reason,
   channel: to.channel,
   to: { kind: to.kind, id: to.id },
+  ...(to.audienceRole ? { audienceRole: to.audienceRole } : {}),
   summary: summarizeResult(result),
   queuedAt: result.ranAt,
 })
 
-export const createReportRunner = ({ library, dataset, deliver = null, persist = null, catalog: catalogSource = REPORT_CATALOG }) => {
+export const createReportRunner = ({ library, dataset, deliver = null, persist = null, catalog: catalogSource = REPORT_CATALOG, resolveRole = null }) => {
   // A host that approves metrics passes a function, so a run always sees the catalog as it is now.
   const catalog = () => (typeof catalogSource === 'function' ? catalogSource() : catalogSource)
   const run = ({ report, now, trigger, ranFor = null }) => {
@@ -60,7 +79,7 @@ export const createReportRunner = ({ library, dataset, deliver = null, persist =
       if (wantsAlways || conditionMet) {
         fired = conditionMet
         const reason = conditionMet ? 'condition-met' : 'scheduled'
-        for (const to of recipients(report)) intents.push(intentFor(report, result, to, reason))
+        for (const to of recipients(report, resolveRole)) intents.push(intentFor(report, result, to, reason))
       }
     }
     const status = !result.ok ? 'invalid' : result.stale ? 'withheld_stale' : intents.length ? 'queued' : 'no_delivery'
@@ -84,10 +103,10 @@ export const createReportRunner = ({ library, dataset, deliver = null, persist =
       for (const job of library.pendingDeliveries()) {
         let result
         try { result = await dispatch(job.intent) } catch { result = { ok: false, code: 'connection_failed' } }
-        library.deliveryResult(job.key, result?.ok === true)
+        library.deliveryResult(job.key, result?.ok === true, result?.ok !== true && result?.skipped ? { skipped: result.code } : {})
         try { await persist(library.snapshot()) }
         catch { deliveries.push({ reportId: job.intent.reportId, status: 'receipt_not_saved' }); break }
-        deliveries.push({ reportId: job.intent.reportId, status: result?.ok ? 'accepted' : 'failed' })
+        deliveries.push({ reportId: job.intent.reportId, ...(result?.ok ? { status: 'accepted' } : result?.skipped ? { status: 'skipped', code: result.code } : { status: 'failed' }) })
       }
       return { outcomes, deliveries }
     },

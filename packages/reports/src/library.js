@@ -59,17 +59,32 @@ export const createReportLibrary = ({ now = () => new Date().toISOString(), cata
       if (!deliveries.some((job) => job.key === key)) deliveries.push({ key, intent: clone(intent), status: 'pending', attempts: 0 })
       // A finished job (accepted, or out of attempts) is dropped, oldest first, once the queue is long.
       while (deliveries.length > MAX_DELIVERIES) {
-        const done = deliveries.findIndex((job) => job.status === 'accepted' || job.attempts >= MAX_DELIVERY_ATTEMPTS)
+        const done = deliveries.findIndex((job) => job.status === 'accepted' || job.status === 'skipped' || job.attempts >= MAX_DELIVERY_ATTEMPTS)
         if (done < 0) break
         deliveries.splice(done, 1)
       }
     },
     /** Jobs still to send. A job that has failed too many times waits no longer; the report's next run queues a fresh one. */
-    pendingDeliveries: () => clone(deliveries.filter((job) => job.status !== 'accepted' && job.attempts < MAX_DELIVERY_ATTEMPTS)),
-    deliveryResult: (key, accepted) => {
-      const job = deliveries.find((item) => item.key === key)
-      if (job) { job.status = accepted ? 'accepted' : 'failed'; job.attempts += 1 }
+    pendingDeliveries: () => clone(deliveries.filter((job) => job.status !== 'accepted' && job.status !== 'skipped' && job.attempts < MAX_DELIVERY_ATTEMPTS)),
+    /**
+     * Record how a send went. A skip is final (a role member who did not agree to the channel, or who no longer holds
+     * the role): it is not retried, and it keeps the reason but not the person.
+     */
+    deliveryResult: (key, accepted, { skipped = null } = {}) => {
+      const index = deliveries.findIndex((item) => item.key === key)
+      const job = deliveries[index]
+      if (!job) return
+      if (skipped && !accepted) {
+        const { summary, ...intent } = job.intent
+        Object.assign(job, { key: JSON.stringify(['skipped', intent.reportId, intent.version, intent.queuedAt, index]), status: 'skipped', code: String(skipped).slice(0, 40), intent: { ...intent, to: { kind: 'person', id: null } } })
+        job.attempts += 1
+        return
+      }
+      job.status = accepted ? 'accepted' : 'failed'
+      job.attempts += 1
     },
+    /** How many sends to a report's role audience were skipped, by reason. No person is named. */
+    skippedDeliveries: (id) => deliveries.filter((job) => job.status === 'skipped' && job.intent.reportId === id).reduce((counts, job) => ({ ...counts, [job.code]: (counts[job.code] || 0) + 1 }), {}),
 
     /** Save a definition as a draft: a new report, or a new version of one the author owns. */
     saveDraft: ({ definition, author, designer = null, id = null }) => {

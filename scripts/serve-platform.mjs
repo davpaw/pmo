@@ -95,7 +95,7 @@ import { ELIGIBILITY_PUBLISHED_ENTITIES, createEligibilityReadHandlersFromPublis
 import { createSupportActionHandlers, createSupportReadHandlers } from '../packages/student-support/src/index.js'
 import { createHealthActionHandlers, createStudentHealthReadHandlers, createStudentHealthService, createHealthPilotDataset } from '../packages/student-health/src/index.js'
 import { ID_PUBLISHED_ENTITIES, createStudentIdActionHandlers, createIdReadHandlersFromPublished } from '../packages/student-id/src/index.js'
-import { PEOPLE_PUBLISHED_ENTITIES, createPeopleReadHandlersFromPublished } from '../packages/people/src/index.js'
+import { PEOPLE_PUBLISHED_ENTITIES, createPeopleReadHandlersFromPublished, roleAssignmentsFromPublished } from '../packages/people/src/index.js'
 import { createOperationsReadHandlers, createOperationsService } from '../packages/business-operations/src/index.js'
 import { defaultDataset } from '../packages/synthetic-data/src/index.js'
 import { COMPLIANCE_PUBLISHED_ENTITIES, complianceTablesFromPublished, createComplianceReadHandlersFromPublished } from '../packages/compliance/src/index.js'
@@ -333,15 +333,26 @@ const reportDataset = () => {
   reportBase ||= defaultDataset()
   return { ...reportBase, meta: { ...reportBase.meta, asOf, id: 'published-by-the-college' }, tables: available }
 }
+// A report addressed to a role goes to the people who hold it in the published role assignments: active, granted by now
+// and not yet expired. Nothing is read from demonstration data.
+const reportRoleHolders = (role, at) => {
+  const imports = api?.imports
+  if (!imports) return []
+  const when = Date.parse(at)
+  const wanted = String(role).toLowerCase()
+  return [...new Set(roleAssignmentsFromPublished(imports)
+    .filter((item) => item.role.toLowerCase() === wanted && item.status === 'active' && (!item.grantedAt || Date.parse(item.grantedAt) <= when) && (!item.expiresAt || Date.parse(item.expiresAt) > when))
+    .map((item) => item.staffId))]
+}
 let reportHost
 try {
-  reportHost = createReportHost({ reports: reportsModule, storage: storage.records, sealKey: reportSealKey, dataset: reportDataset, log: (line) => console.error(line) })
+  reportHost = createReportHost({ reports: reportsModule, storage: storage.records, sealKey: reportSealKey, dataset: reportDataset, roleHolders: reportRoleHolders, log: (line) => console.error(line) })
 } catch (error) {
   if (!(error instanceof ReportHostError)) throw error
   console.error(error.message)
   process.exit(1)
 }
-// A report goes out only to a named person who agreed to that channel. Role audiences wait until a recipient list is resolved for them.
+// A report goes out only to a named person who agreed to that channel. A role audience is expanded to its current holders first, and each one is checked here.
 const reportRecipientConsent = (to, channel) => {
   if (to?.kind !== 'person') return false
   if (channel === 'inbox') return true
