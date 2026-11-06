@@ -1,3 +1,4 @@
+import { AUTH_CONTEXT } from './auth-context.js'
 import { HEALTH_READ_CONSENT } from '../../../src/contracts/services-policies.js'
 import { createAccessSessions, sessionLimitsFromEnvironment, REVOCATION_REASONS } from './access-sessions.js'
 import { createApprovedDelivery } from './approved-delivery.js'
@@ -11,6 +12,8 @@ import { createLtiToolKeys } from './lti-keys.js'
 import { createLtiServiceAddressStore } from './lti-service-addresses.js'
 import { createLtiLaunch, rolesFor as ltiLaunchRoles } from './lti-launch.js'
 import { createLtiAccess, ltiSessionScope } from './lti-access.js'
+import { createLtiLinks, LtiLinkError } from './lti-links.js'
+import { CONFIRM_PATH, LINK_PATH, confirmHtml, noticeHtml, offerHtml } from './lti-link-pages.js'
 import { LedgerCheckpointError, createLedgerVerifier } from './audit-checkpoint.js'
 import { evaluateThresholdRead } from './threshold-facts.js'
 import { ProposalError, REDACTION_REASONS, adjustSteps, createFreeTextStore, createProposalService } from '@highered/proposals'
@@ -326,6 +329,8 @@ export const createPlatformApi = ({
 
   // ---- who a signed-in person is -------------------------------------------------
   const people = createPersonMatcher({ getImports: () => imports, extraRecords: () => demonstrationPeople })
+  // Linking an LMS person to their record where the LMS does not verify email (lti-links.js).
+  const ltiLinks = createLtiLinks({ storage: storage.records, people, registrations: ltiRegistrations, now })
   const lastOutcome = new Map()
   /**
    * A provider's actor becomes a person: matched to one record by verified email, their id is that record's id; otherwise they
@@ -335,12 +340,13 @@ export const createPlatformApi = ({
   const resolvePerson = (actor) => {
     const provider = actor.provider
     if (!provider) return actor
-    const verdict = people.match(provider.email)
+    // A session that began at an LMS is first what its link says (checked on every request, so a revoked link ends it at once); otherwise the verified email.
+    const verdict = (actor.lti ? ltiLinks.sessionVerdict(provider.subject) : null) ?? people.match(provider.email)
     const person = verdict.status === 'matched' ? { status: 'matched', kind: verdict.kind } : { status: verdict.status === 'ambiguous' ? 'ambiguous' : 'no-record' }
     const resolved = { id: verdict.status === 'matched' ? verdict.id : `unmatched:${provider.subject}`, subject: provider.subject, kind: actor.kind, roles: actor.roles, person, ...(actor.lti ? { lti: actor.lti } : {}) }
     const signature = verdict.status === 'matched' ? `m:${verdict.id}` : `u:${verdict.status}:${verdict.reason ?? verdict.count}`
     if (lastOutcome.get(provider.subject) !== signature) {
-      if (verdict.status === 'matched') auditEvent('platform.person_matched', resolved, [{ type: 'person', id: verdict.id }], { kind: verdict.kind, via: 'verified-email' })
+      if (verdict.status === 'matched') auditEvent('platform.person_matched', resolved, [{ type: 'person', id: verdict.id }], { kind: verdict.kind, via: verdict.via ?? 'verified-email' })
       else auditEvent('platform.person_unmatched', resolved, [{ type: 'person', id: provider.subject }], { reason: verdict.status === 'ambiguous' ? 'ambiguous' : verdict.reason, records: verdict.count ?? 0 })
       if (lastOutcome.size > 10000) lastOutcome.clear()
       lastOutcome.set(provider.subject, signature)
@@ -539,8 +545,8 @@ export const createPlatformApi = ({
   if (ltiLaunch) {
     const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
     /** A small page the platform builds. It may be framed only by the LMS origins it is given, and by none when there are none. */
-    const ltiPage = (status, title, message, { frameAncestors = [], cookies = [], link = null } = {}) => respond(status, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title></head><body><h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p>${link ? `<p><a href="${escapeHtml(link.href)}">${escapeHtml(link.text)}</a></p>` : ''}</body></html>`, {
-      'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store',
+    const ltiPage = (status, title, message, { frameAncestors = [], cookies = [], link = null, extra = '' } = {}) => respond(status, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title></head><body><h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p>${link ? `<p><a href="${escapeHtml(link.href)}">${escapeHtml(link.text)}</a></p>` : ''}${extra}</body></html>`, {
+      'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer',
       'content-security-policy': `default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors ${frameAncestors.length ? frameAncestors.join(' ') : "'none'"}`,
       ...(frameAncestors.length ? { 'x-frame-options': undefined } : {}),
       ...(cookies.length ? { 'set-cookie': cookies } : {}),
@@ -563,12 +569,17 @@ export const createPlatformApi = ({
       const launch = await ltiLaunch.complete({ form: isPlain(body) ? body : {}, headers })
       if (!launch.ok) return refuse(ip, launch.reason, { frameAncestors: launch.frameAncestors, cookies: launch.cookies })
       const page = { frameAncestors: launch.frameAncestors, cookies: launch.cookies }
-      // Only a record the person's verified address matches exactly once signs them in. No record, or two, is no session.
-      const verdict = people.match(launch.email)
+      // Only a record the person is linked to, or the verified address matches exactly once, signs them in (lti-links.js). No record, or two, is no session.
+      const launched = ltiRegistrations.list().find((item) => item.issuer === launch.registration.issuer && item.clientId === launch.registration.clientId)
+      const verdict = ltiLinks.resolveLaunch({ subject: launch.subject, registration: launched, email: launch.email, claimedEmail: launch.claimedEmail, emailDeniedByLms: launch.emailDeniedByLms })
       if (verdict.status !== 'matched') {
         const reason = verdict.status === 'ambiguous' ? 'ambiguous' : verdict.reason
-        return refuse(ip, `person:${reason}`, { ...page, status: 403, title: 'You were not signed in', message: 'We could not match you to a record at this college, so nothing was opened. Ask your registrar or administrator for help.' })
+        // A person with no record and no way to be matched is offered a one-time link through the college's own sign-in.
+        const offer = verdict.status === 'none' && verdict.offer && launched ? ltiLinks.offer({ subject: launch.subject, registration: launched, displayName: launch.displayName, reason }) : null
+        if (!offer) ltiLinks.wait({ subject: launch.subject, registration: launched, reason })
+        return refuse(ip, `person:${reason}`, { ...page, status: 403, title: 'You were not signed in', message: 'We could not match you to a record at this college, so nothing was opened. Ask your registrar or administrator for help.', ...(offer ? { extra: offerHtml(offer) } : {}) })
       }
+      if (verdict.created) auditEvent('platform.lti_link_created', { id: launch.subject }, [{ type: 'person', id: verdict.id }], { via: 'trusted-email', kind: verdict.kind })
       // The roles come from the contract's role table for the course this launch named (lti-launch.js rolesFor). The session is marked as an
       // LMS session: it holds no workspace scopes and reaches only routes that declare an LMS action, each decided by the LMS policies (lti-access.js).
       const { cookies: sessionCookies } = signIn.issueSession({ actor: { id: launch.subject, kind: 'person', roles: ltiLaunchRoles({ ltiRoles: launch.ltiRoles, context: launch.context }), lti: ltiSessionScope(launch), provider: { subject: launch.subject, email: launch.email } }, embedded: launch.embedded })
@@ -582,13 +593,55 @@ export const createPlatformApi = ({
       // The launch is recorded under the person's record id and the outcome only; no claim, address or token goes with it.
       auditEvent('platform.lti_launch', { id: browserActor.id }, [{ type: 'person', id: browserActor.id }], { outcome: 'signed-in' })
       // Keep the roster and grade addresses the LMS offered for this course, for later calls that have no browser (lti-service-client.js).
-      const launched = ltiRegistrations.list().find((item) => item.issuer === launch.registration.issuer && item.clientId === launch.registration.clientId)
       if (launched) ltiServiceAddresses.record(launched, launch.serviceEndpoints)
       const cookies = [...sessionCookies, ...launch.cookies]
       // Framed by the LMS: a page to continue from, since the next response may not be framed. In its own window: straight to the resource.
       if (launch.embedded) return ltiPage(200, 'Signed in', 'You are signed in. Continue to open the tool.', { frameAncestors: launch.frameAncestors, cookies, link: { href: launch.targetPath, text: 'Continue' } })
       return respond(302, undefined, { 'content-type': 'text/plain; charset=utf-8', location: launch.targetPath, 'set-cookie': cookies })
     }, { public: true })
+
+    // Linking an LMS person to their record through the college's own sign-in (lti-links.js). The launch page offered a one-time link and a code.
+    // The link signs the person in with the college, shows them whose LMS account and which record, and links only when they type the code from
+    // their course, from a form this session was given. The LMS session itself is never what confirms: a session from an LMS is refused here.
+    const linkPage = (status, html) => respond(status, html, {
+      'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer',
+      'content-security-policy': "default-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    })
+    const expired = () => linkPage(410, noticeHtml('This link has expired', 'Open the tool again from your course to get a new one.'))
+    route('GET', LINK_PATH, null, ({ query }) => {
+      const ticket = typeof query?.ticket === 'string' ? query.ticket : ''
+      if (!ltiLinks.ticketInfo(ticket)) return expired()
+      const back = `${CONFIRM_PATH}?ticket=${encodeURIComponent(ticket)}`
+      return respond(302, undefined, { 'content-type': 'text/plain; charset=utf-8', location: `/v1/platform/auth/login?returnTo=${encodeURIComponent(back)}`, 'referrer-policy': 'no-referrer' })
+    }, { public: true })
+    route('GET', CONFIRM_PATH, anyone, ({ actor, query, headers }) => {
+      const identity = signIn.authenticate(headers)
+      if (!identity?.provider || identity.lti) return linkPage(403, noticeHtml('College sign-in required', 'Sign in through your college to link accounts.'))
+      const ticket = typeof query?.ticket === 'string' ? query.ticket : ''
+      const info = ltiLinks.ticketInfo(ticket)
+      if (!info) return expired()
+      if (actor.person?.status !== 'matched') return linkPage(403, noticeHtml('Nothing to link', 'Your college sign-in is not matched to a student or staff record, so your accounts cannot be linked. Ask your registrar or administrator for help.'))
+      const begun = ltiLinks.beginConfirm({ ticket, personId: actor.id, sessionKey: identity[AUTH_CONTEXT]?.key })
+      return begun ? linkPage(200, confirmHtml({ lms: info.lms, displayName: info.displayName, kind: actor.person.kind, id: actor.id, ticket, csrf: begun.csrf })) : expired()
+    })
+    route('POST', CONFIRM_PATH, anyone, ({ actor, body, headers }) => {
+      const identity = signIn.authenticate(headers)
+      if (!identity?.provider || identity.lti) return linkPage(403, noticeHtml('College sign-in required', 'Sign in through your college to link accounts.'))
+      const ticket = typeof body.ticket === 'string' ? body.ticket : ''
+      if (actor.person?.status !== 'matched') return linkPage(403, noticeHtml('Nothing to link', 'Your college sign-in is not matched to a student or staff record, so your accounts cannot be linked.'))
+      try {
+        const link = ltiLinks.complete({ ticket, code: body.code, csrf: body.csrf, sessionKey: identity[AUTH_CONTEXT]?.key, person: { kind: actor.person.kind, id: actor.id } })
+        auditEvent('platform.lti_link_created', actor, [{ type: 'person', id: actor.id }], { via: link.via, kind: link.kind })
+        return linkPage(200, noticeHtml('Accounts linked', 'Your course account is now linked to your college record. Open the tool again from your course.'))
+      } catch (error) {
+        if (!(error instanceof LtiLinkError)) throw error
+        auditEvent('platform.lti_link_refused', actor, [{ type: 'person', id: actor.id }], { via: 'first-launch', reason: error.code })
+        // A wrong code leaves the form open for another try (the offer is spent after five); anything else ends it.
+        const info = error.code === 'LTI_LINK_CODE_WRONG' ? ltiLinks.ticketInfo(ticket) : null
+        if (info) return linkPage(403, confirmHtml({ lms: info.lms, displayName: info.displayName, kind: actor.person.kind, id: actor.id, ticket, csrf: typeof body.csrf === 'string' ? body.csrf : '', error: error.message }))
+        return linkPage(error.status, noticeHtml('Nothing was linked', error.message))
+      }
+    }, { writes: true })
   }
   // The launching course, and what this person may do in it. The course in the address must be the one the launch named, at the same LMS
   // registration and deployment; any other is refused by the LMS policies, not by this handler.
@@ -598,6 +651,32 @@ export const createPlatformApi = ({
     may: ltiAccess.mayDo(actor, ['view-course', 'read-course', 'read-own', 'deep-link']),
   }), { lti: { action: 'view-course', course: ({ params }) => params.course } })
   route('GET', '/v1/platform/lti/registrations', requireRole(PLATFORM_ROLES.ADMIN), () => respond(200, { registrations: ltiRegistrations.list(), toolKey: ltiKeys ? ltiKeys.status() : null }))
+
+  // LMS people and their records (lti-links.js), for an institution administrator: who is linked, who is waiting, the trust setting per LMS.
+  // Reasons are a fixed list, as for revoking a session, so no free text reaches the ledger. A link is by LMS subject, never by an address.
+  const linkAdmin = (action) => {
+    try { return action() } catch (error) {
+      if (error instanceof LtiLinkError) return failure(error.status, error.code, error.message)
+      throw error
+    }
+  }
+  route('GET', '/v1/platform/lti/links', requireRole(PLATFORM_ROLES.ADMIN), () => respond(200, ltiLinks.list()))
+  route('POST', '/v1/platform/lti/links', requireRole(PLATFORM_ROLES.ADMIN), ({ actor, body }) => linkAdmin(() => {
+    const link = ltiLinks.approve({ subject: body.subject, kind: body.kind, id: body.id, reason: body.reason, actorId: actor.id })
+    auditEvent('platform.lti_link_created', actor, [{ type: 'person', id: link.id }], { via: 'admin', kind: link.kind, reason: link.reason })
+    return respond(201, { link })
+  }), { writes: true })
+  route('POST', '/v1/platform/lti/links/revoke', requireRole(PLATFORM_ROLES.ADMIN), ({ actor, body }) => linkAdmin(() => {
+    const link = ltiLinks.revoke({ subject: body.subject, reason: body.reason, actorId: actor.id })
+    auditEvent('platform.lti_link_revoked', actor, [{ type: 'person', id: link.id }], { kind: link.kind, reason: link.revokedReason })
+    accessSessions.revoke(link.id, { actorId: actor.id, reason: 'compromised-account' })
+    return respond(200, { link })
+  }), { writes: true })
+  route('PUT', '/v1/platform/lti/registrations/email-trust', requireRole(PLATFORM_ROLES.ADMIN), ({ actor, body }) => linkAdmin(() => {
+    const setting = ltiLinks.setTrust({ issuer: body.issuer, clientId: body.clientId, enabled: body.enabled, domains: body.domains, emailOwnershipConfirmed: body.emailOwnershipConfirmed, actorId: actor.id })
+    auditEvent('platform.lti_email_trust_changed', actor, [{ type: 'lti-registration', id: `${setting.issuer}#${setting.clientId}` }], { enabled: setting.enabled, domains: setting.domains.length })
+    return respond(200, { trust: setting })
+  }), { writes: true })
 
   route('POST', '/v1/platform/auth/revoke', requireRole(PLATFORM_ROLES.ADMIN), ({ actor, body }) => {
     if (typeof body.personId !== 'string' || !/^[A-Za-z0-9_.:|+-]{1,200}$/.test(body.personId) || !REVOCATION_REASONS.includes(body.reason)) return failure(400, 'REVOCATION_INVALID', 'Use a person id and offboarding, lost-device, compromised-account or credential-rotation as the reason.')

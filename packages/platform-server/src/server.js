@@ -18,8 +18,8 @@ const SECURITY_HEADERS = Object.freeze({
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
 })
 
-/** The only browser form posts accepted (an LMS posts the login initiation and the launch as a form, as LTI 1.3 requires). Everything else is JSON. */
-const FORM_PATHS = Object.freeze(['/v1/platform/lti/login', '/v1/platform/lti/launch'])
+/** The only browser form posts accepted (an LMS posts the login initiation and the launch as a form, as LTI 1.3 requires; the page that links an LMS person to their record posts one back to this site). Everything else is JSON. */
+const FORM_PATHS = Object.freeze(['/v1/platform/lti/login', '/v1/platform/lti/launch', '/v1/platform/lti/link/confirm'])
 const MAX_FORM_FIELDS = 30
 
 /** A form body as a plain object of strings. A repeated field, too many fields or a field that is not text is refused. */

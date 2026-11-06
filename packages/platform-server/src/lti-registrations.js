@@ -1,3 +1,4 @@
+import { checkTrustDomains } from './lti-links.js'
 import { createEvent } from '../../../src/contracts/event.js'
 import { validateLtiRegistration } from '../../../src/contracts/lti.js'
 
@@ -32,6 +33,7 @@ const clean = (registration) => ({
   tokenEndpoint: registration.tokenEndpoint,
   jwksUri: registration.jwksUri,
   lmsProduct: registration.lmsProduct,
+  ...(registration.emailDomains?.length ? { emailDomains: checkTrustDomains(registration.emailDomains) } : {}),
   ...(registration.keyReference ? { keyReference: registration.keyReference } : {}),
   ...(typeof registration.label === 'string' && registration.label.trim() ? { label: registration.label.trim().slice(0, 120) } : {}),
 })
@@ -66,7 +68,7 @@ export const createLtiRegistrationStore = ({ storage, key = LTI_REGISTRATIONS_KE
   }
 
   return {
-    list: () => items.map((item) => ({ ...item, deploymentIds: [...item.deploymentIds] })),
+    list: () => items.map((item) => ({ ...item, deploymentIds: [...item.deploymentIds], ...(item.emailDomains ? { emailDomains: [...item.emailDomains] } : {}) })),
     count: () => items.length,
 
     /** Add one registration. The same issuer and client id twice is refused rather than merged. */

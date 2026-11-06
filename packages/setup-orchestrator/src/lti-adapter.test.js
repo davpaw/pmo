@@ -18,6 +18,7 @@ const ANSWERS = {
   lti_tool_private_key_reference: 'vault://northstar/lti/tool-private-key',
   lti_registrations_file: '/etc/highered/lti-registrations.json',
   lti_client_secret_issued: 'no',
+  lti_email_trust: 'off',
 }
 const fresh = () => selectSetupModule(createSetupRun({ selectedModules: ['lti'], createdAt: AT }), { moduleId: 'lti' }).run
 const answer = (run, promptId, value) => {
@@ -38,7 +39,7 @@ test('setup asks for the LMS, its registration, the tool key and the registratio
     asked.push(prompt.id)
     run = answer(run, prompt.id, ANSWERS[prompt.id])
   }
-  assert.deepEqual(asked, ['lti_lms_product', 'lti_issuer', 'lti_client_id', 'lti_deployment_ids', 'lti_authorization_endpoint', 'lti_token_endpoint', 'lti_jwks_uri', 'lti_tool_key_id', 'lti_tool_private_key_reference', 'lti_registrations_file', 'lti_client_secret_issued'])
+  assert.deepEqual(asked, ['lti_lms_product', 'lti_issuer', 'lti_client_id', 'lti_deployment_ids', 'lti_authorization_endpoint', 'lti_token_endpoint', 'lti_jwks_uri', 'lti_tool_key_id', 'lti_tool_private_key_reference', 'lti_registrations_file', 'lti_client_secret_issued', 'lti_email_trust'])
 })
 
 test('a client secret reference is asked for only when the LMS issued a secret', () => {
@@ -108,4 +109,20 @@ test('detection reports key names only', () => {
   assert.deepEqual(found.detections.ltiEnvKeysPresent, ['PLATFORM_LTI_TOOL_PRIVATE_KEY', 'PLATFORM_LTI_TOOL_KEY_ID'])
   assert.equal(JSON.stringify(found).includes('never-reported'), false)
   assert.deepEqual(Object.keys(LTI_ENV_PROMPTS), ['PLATFORM_LTI_TOOL_PRIVATE_KEY', 'PLATFORM_LTI_TOOL_KEY_ID', 'PLATFORM_LTI_REGISTRATIONS_FILE'])
+})
+
+
+test('email trust defaults off; requesting activation requires college domains and ownership controls', () => {
+  const off = ltiSetupAdapter.install(configured()).resources
+  assert.equal(off.personLinking.emailTrustRequested, false)
+  assert.match(off.personLinking.warning, /user-editable/i)
+  for (const answers of [
+    { lti_email_trust: 'on' },
+    { lti_email_trust: 'on', lti_email_domains: 'college.edu', lti_email_ownership: 'no' },
+    { lti_email_trust: 'on', lti_email_domains: '*.college.edu', lti_email_ownership: 'yes' },
+  ]) assert.ok(ltiSetupAdapter.validate(configured({ ...ANSWERS, ...answers })).length)
+  const on = ltiSetupAdapter.install(configured({ ...ANSWERS, lti_email_trust: 'on', lti_email_domains: 'college.edu', lti_email_ownership: 'yes' })).resources
+  assert.deepEqual(on.registration.emailDomains, ['college.edu'])
+  assert.equal(on.personLinking.emailTrustRequested, true)
+  assert.equal(on.connectionState, 'configured_not_activated')
 })

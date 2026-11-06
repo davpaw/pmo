@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { generateKeyPairSync, sign } from 'node:crypto'
+import { createStubIdentityProvider } from './stub-idp.js'
+import { createOidcAuthenticator } from './oidc.js'
 import { createSignIn } from './sign-in.js'
 import { createPlatformServer } from './server.js'
 import { createHarness, START } from './test-harness.js'
@@ -25,10 +27,19 @@ const world = ({ simOptions = {}, apiOptions = {}, people = records, signedIn = 
   const lms = createSimulatedLtiPlatform({ env: {}, now, options: simOptions })
   let fetches = 0
   const countingFetch = (...args) => { fetches += 1; return lms.fetch(...args) }
+  const idpBase = `${TOOL}/idp`
+  // The college's own sign-in, as Google-style tokens that carry the person's verified address (the generic stand-in carries none).
+  const users = [
+    { login: 'student', sub: 'college-student', name: 'Maya Student', email: records[0].email, email_verified: true, hd: 'students.northstar.example.edu' },
+    { login: 'admin', sub: 'college-admin', name: 'Ada Admin', email: 'ada.admin@northstar.example.edu', email_verified: true, hd: 'northstar.example.edu' },
+    { login: 'outsider', sub: 'college-outsider', name: 'Out Sider', email: 'out.sider@elsewhere.example.com', email_verified: true },
+  ]
+  const idp = createStubIdentityProvider({ issuer: 'https://college.example.edu', baseUrl: idpBase, users, flavor: 'google', now, clients: [{ clientId: 'college', redirectUris: [`${TOOL}/v1/platform/auth/callback`] }] })
+  const collegeAuth = createOidcAuthenticator({ issuer: 'https://college.example.edu', audience: ['college'], jwks: idp.jwks(), roleMapStyle: 'email-or-domain', roleMap: { 'domain:students.northstar.example.edu': 'student', 'ada.admin@northstar.example.edu': 'institution-admin' }, now })
   const signIn = createSignIn({
-    issuer: 'https://unused.example.edu', clientId: 'unused', redirectUri: `${TOOL}/v1/platform/auth/callback`,
-    authorizationEndpoint: 'https://unused.example.edu/authorize', tokenEndpoint: 'https://unused.example.edu/token',
-    authenticator: { inspect: () => ({ ok: false, reason: 'unused' }) }, sessionSecret: SECRET, now,
+    issuer: 'https://college.example.edu', clientId: 'college', redirectUri: `${TOOL}/v1/platform/auth/callback`,
+    authorizationEndpoint: `${idpBase}/authorize`, tokenEndpoint: `${idpBase}/token`, fetchImpl: idp.fetch,
+    authenticator: collegeAuth, sessionSecret: SECRET, now,
   })
   const h = createHarness({ apiOptions: { now, authenticator: signIn, ...(signedIn ? { signIn } : {}), ltiRegistrationSeed: [lms.registration()], ltiFetch: countingFetch, demonstrationPeople: people, rateLimit: { failedAuthLimit: 1000 }, ...apiOptions } })
   const call = (method, path, { query, body, headers = {} } = {}) => h.api.handle({ method, path, query, headers, body: body ?? null, ip: 'browser' })
@@ -54,7 +65,14 @@ const world = ({ simOptions = {}, apiOptions = {}, people = records, signedIn = 
     const response = await call('POST', '/v1/platform/lti/launch', { body: { id_token: idToken, state: started.query.state, ...form }, headers: { cookie: cookie ?? started.cookie } })
     return { ...started, response, idToken, session: pairs(response.headers?.['set-cookie']) }
   }
-  return { clock, now, lms, signIn, h, call, login, trip, fetches: () => fetches }
+  const college = async (loginHint = 'student', returnTo = '/workspace') => {
+    const start = await call('GET', '/v1/platform/auth/login', { query: { login_hint: loginHint, returnTo } })
+    const provider = idp.authorize(Object.fromEntries(new URL(start.headers.location).searchParams))
+    const done = await call('GET', '/v1/platform/auth/callback', { query: Object.fromEntries(new URL(provider.headers.location).searchParams), headers: { cookie: pairs(start.headers['set-cookie']) } })
+    assert.equal(done.status, 302)
+    return pairs(done.headers['set-cookie'])
+  }
+  return { clock, now, lms, signIn, h, call, login, trip, college, fetches: () => fetches }
 }
 const ledger = (w) => JSON.stringify(w.h.api.audit.query({}))
 const refusedEvents = (w) => w.h.api.audit.query({ type: 'platform.lti_launch_refused' }).map((item) => item.event.payload.reason)
@@ -539,4 +557,67 @@ test('an address on another host in the claims is not kept, and the launch itsel
   const t = await w.trip({ login: 'learner-1' }, { claims: { [nrps]: { context_memberships_url: 'https://evil.example.com/steal', service_versions: ['2.0'] }, [ags]: { scope: [], lineitems: 'http://lms.northstar.example.edu/insecure' } } })
   assert.equal(t.response.status, 200)
   assert.deepEqual(keptAddresses(w), [])
+})
+
+
+const linkOffer = (response) => ({ ticket: /ticket=([A-Za-z0-9_-]+)/.exec(response.body)?.[1], code: /<strong>([A-Z2-9]{8})<\/strong>/.exec(response.body)?.[1] })
+const confirmPath = '/v1/platform/lti/link/confirm'
+
+test('an unverified LMS launch links through real college sign-in, then launches as that record; forgery and replay offer no link', async () => {
+  const w = world()
+  const unverified = { email_verified: undefined }
+  const t = await w.trip({}, { claims: unverified })
+  assert.equal(t.response.status, 403)
+  assert.ok(!t.session.includes('__Host-he_session'))
+  const offer = linkOffer(t.response)
+  assert.ok(offer.ticket && offer.code)
+  const begin = await w.call('GET', '/v1/platform/lti/link', { query: { ticket: offer.ticket } })
+  assert.match(begin.headers.location, /auth\/login\?returnTo=/)
+  const cookie = await w.college('student', `${confirmPath}?ticket=${offer.ticket}`)
+  const headers = { cookie }
+  const page = await w.call('GET', confirmPath, { query: { ticket: offer.ticket }, headers })
+  assert.equal(page.status, 200)
+  const csrf = /name="csrf" value="([^"]+)"/.exec(page.body)[1]
+  const body = { ...offer, csrf }
+  assert.equal((await w.call('POST', confirmPath, { body: { ...body, csrf: 'forged' }, headers })).status, 400)
+  const secondCookie = await w.college()
+  assert.equal((await w.call('POST', confirmPath, { body, headers: { cookie: secondCookie } })).status, 400)
+  assert.equal((await w.call('POST', confirmPath, { body, headers })).status, 200)
+  assert.equal((await w.call('POST', confirmPath, { body, headers })).status, 410)
+  const later = await w.trip({}, { claims: { ...unverified, email: 'someone-else@northstar.example.edu' } })
+  assert.equal(later.response.status, 200)
+  const me = await w.call('GET', '/v1/platform/auth/session', { headers: { cookie: later.session } })
+  assert.equal(me.body.actor.id, records[0].id)
+  assert.equal((await w.call('GET', confirmPath, { query: { ticket: offer.ticket }, headers: { cookie: later.session } })).status, 403)
+  const replay = await w.call('POST', '/v1/platform/lti/launch', { body: { state: t.query.state, id_token: t.idToken }, headers: { cookie: t.cookie } })
+  assert.equal(linkOffer(replay).ticket, undefined)
+  const forged = await w.trip({}, { claims: unverified, header: { alg: 'none' } })
+  assert.equal(linkOffer(forged.response).ticket, undefined)
+  const events = w.h.api.audit.query({ type: 'platform.lti_link_created' })
+  assert.equal(events.length, 1)
+  assert.equal(events[0].event.payload.via, 'first-launch')
+  assert.ok(!ledger(w).includes(offer.ticket) && !ledger(w).includes(offer.code))
+})
+
+test('admin approval and revocation are audited; ordinary and LMS sessions cannot administer links', async () => {
+  const w = world(); const t = await w.trip({}, { claims: { email_verified: undefined } })
+  const admin = { cookie: await w.college('admin') }
+  const student = { cookie: await w.college() }
+  const list = await w.call('GET', '/v1/platform/lti/links', { headers: admin })
+  const subject = list.body.waiting[0].subject
+  const body = { subject, kind: 'student', id: records[0].id, reason: 'registrar-confirmed' }
+  assert.equal((await w.call('POST', '/v1/platform/lti/links', { headers: student, body })).status, 403)
+  assert.equal((await w.call('POST', '/v1/platform/lti/links', { headers: admin, body })).status, 201)
+  const launched = await w.trip({}, { claims: { email_verified: undefined } })
+  assert.equal(launched.response.status, 200)
+  assert.equal((await w.call('POST', '/v1/platform/lti/links', { headers: { cookie: launched.session }, body })).status, 403)
+  const revoked = await w.call('POST', '/v1/platform/lti/links/revoke', { headers: admin, body: { subject, reason: 'wrong-person' } })
+  assert.equal(revoked.status, 200)
+  assert.equal((await w.call('GET', '/v1/platform/auth/session', { headers: { cookie: launched.session } })).status, 401)
+  assert.equal((await w.trip()).response.status, 403, 'even verified email cannot bypass revocation')
+  w.clock.time += 1
+  assert.equal((await w.call('POST', '/v1/platform/lti/links', { headers: admin, body })).status, 201)
+  assert.equal((await w.trip({}, { claims: { email_verified: undefined } })).response.status, 200)
+  assert.equal(w.h.api.audit.query({ type: 'platform.lti_link_revoked' }).length, 1)
+  assert.equal(w.h.api.audit.query({ type: 'platform.lti_link_created' }).length, 2)
 })

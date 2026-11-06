@@ -10,6 +10,8 @@
 import { LTI_LMS_PRODUCTS, validateLtiRegistration } from '../../../src/contracts/lti.js'
 import { checkCredentialReference, revocationFindings, revocationPrompts, rotationSummary } from './credential-references.js'
 
+export const LTI_EMAIL_TRUST_WARNING = 'Leave email trust off unless the LMS prevents users from claiming an address they do not own. A user-editable address can give someone another person’s records. First-launch college sign-in and administrator-approved links work without email trust. An institution administrator must activate trust through PUT /v1/platform/lti/registrations/email-trust with issuer, clientId, enabled, domains and emailOwnershipConfirmed; setup records the requested setting only. Turn it off through the same route; existing links must be revoked separately.'
+
 export const LTI_KEY_SET_PATH = '/v1/platform/lti/jwks'
 
 /** Each environment key of LTI and the prompt that sets it. */
@@ -73,6 +75,9 @@ export const ltiSetupAdapter = {
       ...(answers[LTI_CLIENT_SECRET_ISSUED_PROMPT] === 'yes'
         ? text(LTI_CLIENT_SECRET_PROMPT, 'What vault reference holds the client secret?', 'vault://institution/lti/client-secret')
         : []),
+      ...(answers.lti_email_trust ? [] : [{ id: 'lti_email_trust', label: LTI_EMAIL_TRUST_WARNING, kind: 'choice', required: true, options: [{ value: 'off', label: 'Off (recommended)' }, { value: 'on', label: 'Request administrator activation' }] }]),
+      ...(answers.lti_email_trust === 'on' ? text('lti_email_domains', 'Which college-owned email domains must this registration name?', 'college.edu') : []),
+      ...(answers.lti_email_trust === 'on' && !answers.lti_email_ownership ? [{ id: 'lti_email_ownership', label: 'Does the LMS prevent users from claiming email addresses they do not own?', kind: 'choice', required: true, options: [{ value: 'yes', label: 'Yes, confirmed with the LMS administrator' }, { value: 'no', label: 'No or unknown; keep trust off' }] }] : []),
       ...revocationPrompts(run, CREDENTIALS.filter(({ id }) => id !== LTI_CLIENT_SECRET_PROMPT || answers[LTI_CLIENT_SECRET_ISSUED_PROMPT] === 'yes')),
     ]
   },
@@ -91,6 +96,9 @@ export const ltiSetupAdapter = {
       toolKeyId: value(LTI_ENV_PROMPTS.PLATFORM_LTI_TOOL_KEY_ID),
       toolKeyReference: value(LTI_ENV_PROMPTS.PLATFORM_LTI_TOOL_PRIVATE_KEY),
       registrationsFile: value(LTI_ENV_PROMPTS.PLATFORM_LTI_REGISTRATIONS_FILE),
+      emailTrust: answers.lti_email_trust === 'on',
+      emailDomains: splitIds(answers.lti_email_domains).map((domain) => domain.toLowerCase()),
+      emailOwnershipConfirmed: answers.lti_email_ownership === 'yes',
       hasClientSecret,
       clientSecretReference: hasClientSecret ? value(LTI_CLIENT_SECRET_PROMPT) : '',
     }
@@ -105,6 +113,8 @@ export const ltiSetupAdapter = {
     if (checkCredentialReference(config.toolKeyReference)) findings.push('Tool private key must be a vault reference')
     if (!FILE.test(config.registrationsFile || '')) findings.push('Registrations file must be a path ending .json')
     if (config.hasClientSecret && checkCredentialReference(config.clientSecretReference)) findings.push('Client secret must be a vault reference')
+    if (config.emailTrust && (!config.emailDomains?.length || config.emailDomains.some((domain) => !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(domain)))) findings.push('Email trust needs college email domains on the registration')
+    if (config.emailTrust && !config.emailOwnershipConfirmed) findings.push('Email trust requires confirmed LMS email ownership controls')
     const used = CREDENTIALS.filter(({ id }) => id !== LTI_CLIENT_SECRET_PROMPT || config.hasClientSecret)
     return [...findings, ...revocationFindings(run, used)]
   },
@@ -119,7 +129,9 @@ export const ltiSetupAdapter = {
         registration: {
           lmsProduct: config.lmsProduct, issuer: config.issuer, clientId: config.clientId, deploymentIds: [...config.deploymentIds],
           authorizationEndpoint: config.authorizationEndpoint, tokenEndpoint: config.tokenEndpoint, jwksUri: config.jwksUri,
+          ...(config.emailDomains?.length ? { emailDomains: [...config.emailDomains] } : {}),
         },
+        personLinking: { methods: ['first-launch', 'admin'], emailTrustRequested: config.emailTrust === true, emailOwnershipConfirmed: config.emailOwnershipConfirmed === true, activation: 'institution-admin-api', warning: LTI_EMAIL_TRUST_WARNING },
         toolKeyId: config.toolKeyId,
         keySetPath: LTI_KEY_SET_PATH,
         registrationsFile: config.registrationsFile,

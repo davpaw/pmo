@@ -291,13 +291,19 @@ export const createLtiLaunch = ({
       const documentTarget = claims[CLAIM.presentation]?.document_target
       // A person's address counts only when the LMS says it is verified. Most LMSs say nothing, and then no address is offered.
       const email = claims.email_verified === true && typeof claims.email === 'string' ? claims.email : null
+      // For person linking (lti-links.js): the address as the LMS wrote it when it did NOT verify it, and whether it said so outright. These are
+      // used only where a college has chosen to trust that LMS's addresses, and never when the LMS said the address is not verified.
+      const claimedEmail = email === null && claims.email_verified === undefined && typeof claims.email === 'string' && claims.email.length <= 254 ? claims.email : null
+      const emailDeniedByLms = claims.email_verified === false
+      // What the LMS calls the person, shown back to them on the page that links their account so they can see whose launch it is. Never stored.
+      const displayName = typeof claims.name === 'string' ? claims.name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 120) : ''
       // The course the LMS says this launch is for, and the LTI roles it names (table names only; anything else is dropped here).
       const course = claims[CLAIM.context]
       const context = course && typeof course === 'object' && text(course.id, 255)
         ? { id: course.id, ...(text(course.label, 200) ? { label: course.label } : {}), ...(text(course.title, 200) ? { title: course.title } : {}) }
         : null
       return {
-        ok: true, subject: subjectOf(registration.issuer, claims.sub), email, messageType, targetPath,
+        ok: true, subject: subjectOf(registration.issuer, claims.sub), email, claimedEmail, emailDeniedByLms, displayName, messageType, targetPath,
         embedded: documentTarget !== 'window' && documentTarget !== 'popup',
         ltiRoles: ltiContextRoles(claims[CLAIM.roles]), context,
         frameAncestors, cookies: [clearBinding], registration: { issuer: registration.issuer, clientId: registration.clientId, deploymentId: claims[CLAIM.deployment] },

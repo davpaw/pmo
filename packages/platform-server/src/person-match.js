@@ -26,10 +26,12 @@ export const comparableEmail = (value, { trim = false } = {}) => {
 }
 
 export const createPersonMatcher = ({ getImports, extraRecords = () => [] } = {}) => {
-  let held = { version: null, index: null }
+  let held = { version: null, index: null, ids: null }
   const build = (imports) => {
     const index = new Map()
+    const ids = new Set()
     const add = (kind, id, email) => {
+      if (id) ids.add(`${kind}:${id}`)
       const key = comparableEmail(email, { trim: true })
       if (!key || !id) return
       const list = index.get(key) || []
@@ -41,15 +43,20 @@ export const createPersonMatcher = ({ getImports, extraRecords = () => [] } = {}
       for (const row of imports.datasetRows('staff')) add('staff', String(row.staff_id), row.email)
     }
     for (const row of extraRecords()) add(row.kind, row.id, row.email)
-    return index
+    return { index, ids }
   }
   const current = () => {
     const imports = getImports?.() ?? null
     const version = `${imports ? imports.datasetVersion('students', 'staff') : 'none'}|${extraRecords().length}`
-    if (version !== held.version) held = { version, index: build(imports) }
+    if (version !== held.version) held = { version, ...build(imports) }
     return held.index
   }
   return Object.freeze({
+    /** Whether a published student or staff record with this kind and id exists now (a link to one that has gone must stop matching). */
+    has(kind, id) {
+      current()
+      return held.ids.has(`${kind}:${id}`)
+    },
     /** @returns {{ status: 'matched', kind: 'student' | 'staff', id: string } | { status: 'none', reason: string } | { status: 'ambiguous', count: number }} */
     match(email) {
       const key = comparableEmail(email)
