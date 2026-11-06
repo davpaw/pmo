@@ -217,7 +217,9 @@
       "hasTests": true,
       "dev": null,
       "dependsOn": [],
-      "dependents": [],
+      "dependents": [
+        "pilot-operations"
+      ],
       "policies": [
         "Business operations should coordinate work without becoming the source of truth for academic or student-record decisions.",
         "Service requests should include clear ownership, SLA expectations, and escalation paths.",
@@ -236,15 +238,8 @@
         "headline": "What is broken or at risk across campus operations?",
         "primaryPersona": "operations-manager",
         "agent": null,
-        "gaps": [
-          "No KPI and exception dashboard."
-        ],
-        "gapRecords": [
-          {
-            "text": "No KPI and exception dashboard.",
-            "step": "4.7.19"
-          }
-        ]
+        "gaps": [],
+        "gapRecords": []
       },
       "pilot": {
         "package": "pilot-operations",
@@ -464,15 +459,8 @@
         "headline": "Which obligations are due, and who has not completed them?",
         "primaryPersona": "compliance-officer",
         "agent": null,
-        "gaps": [
-          "No role shell."
-        ],
-        "gapRecords": [
-          {
-            "text": "No role shell.",
-            "step": "4.7.19"
-          }
-        ]
+        "gaps": [],
+        "gapRecords": []
       },
       "pilot": null
     },
@@ -1854,6 +1842,7 @@
         "base": "/"
       },
       "dependsOn": [
+        "business-operations",
         "pilot-governance",
         "pilot-kernel",
         "shared-ui"

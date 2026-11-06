@@ -1,6 +1,9 @@
 import { createEvent } from '../../../src/contracts/event.js'
 import { DESIGN_POLICIES } from '../../../src/contracts/module-designs.js'
 import { createComplianceService } from './index.js'
+import { COMPLIANCE_OVERSIGHT_ROLES, COMPLIANCE_WORK_UNITS } from './work-units.js'
+
+export { COMPLIANCE_OVERSIGHT_ROLES, COMPLIANCE_WORK_UNITS }
 
 /**
  * Behaviour behind the compliance work units.
@@ -16,15 +19,8 @@ import { createComplianceService } from './index.js'
  * events carry ids, codes and counts, not the free text of an incident or the
  * name of a recipient's contact (findings F-01, F-05, F-23).
  */
-export const COMPLIANCE_WORK_UNITS = Object.freeze({
-  policy: 'highered.compliance.policy',
-  obligation: 'highered.compliance.obligation',
-  consent: 'highered.compliance.consent',
-  incident: 'highered.compliance.incident',
-  evidenceExport: 'highered.compliance.evidence-export',
-})
 
-const COMPLETION_ROLES = Object.freeze(['institution-admin', 'auditor'])
+const COMPLETION_ROLES = COMPLIANCE_OVERSIGHT_ROLES
 const MAX_POLICIES = 10
 
 const inEffect = (policy, at) => policy.effectiveFrom <= at.slice(0, 10) && (!policy.effectiveUntil || policy.effectiveUntil > at.slice(0, 10))

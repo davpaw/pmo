@@ -127,3 +127,73 @@ test('reading changes nothing', () => {
   facility.buildings.length = 0
   assert.equal(JSON.stringify(data), before)
 })
+
+const BOARD_TABLES = {
+  facilityStatus: [
+    { building: 'Alpha Hall', status: 'open' },
+    { building: 'Beta Hall', status: 'closed', note: 'Water main' },
+    { building: 'Gamma Hall', status: 'limited' },
+  ],
+  maintenanceWork: [
+    { building: 'Alpha Hall', kind: 'Elevator service', status: 'active', startsAt: '2026-10-18T08:00:00Z', endsAt: '2026-10-20T08:00:00Z', impact: 'Ground floor only', crew: 'E-SECRET' },
+    { building: 'Beta Hall', kind: 'Pipe repair', status: 'active', startsAt: '2026-10-10T08:00:00Z', endsAt: '2026-10-17T08:00:00Z' },
+    { building: 'Gamma Hall', kind: 'Painting', status: 'done', startsAt: '2026-10-01T08:00:00Z', endsAt: '2026-10-02T08:00:00Z', impact: 'None' },
+  ],
+}
+const NOW = '2026-10-18T14:00:00Z'
+
+test('the dashboard counts space and room use at the chosen time', () => {
+  const board = createOperationsService(dataset()).dashboard({ now: NOW, day: 'Tu', time: '10:00' })
+  assert.equal(board.term, '2026-fall')
+  assert.equal(board.kpis.rooms, 3)
+  assert.equal(board.kpis.seats, 115)
+  assert.equal(board.kpis.inPersonSections, 3, 'online, cancelled and other-term sections are not counted')
+  assert.equal(board.kpis.roomsInUse, 1, 'only A-101 has a class from 10:00 to 11:00 on Tuesday')
+  assert.equal(board.kpis.roomsFree, 2)
+})
+
+test('without a time the room-use figures are null, not zero', () => {
+  const board = createOperationsService(dataset()).dashboard({ now: NOW })
+  assert.equal(board.kpis.roomsInUse, null)
+  assert.equal(board.kpis.roomsFree, null)
+  assert.equal(createOperationsService(dataset()).dashboard({ day: 'Xx', time: '10:00' }).kpis.roomsFree, null)
+})
+
+test('without facility tables the dashboard says what is not recorded and shows no building figures', () => {
+  const board = createOperationsService(dataset()).dashboard({ now: NOW })
+  assert.deepEqual(board.notRecorded, ['facilityStatus', 'maintenanceWork'])
+  assert.equal(board.kpis.buildings, null)
+  assert.equal(board.kpis.activeWork, null)
+  assert.deepEqual(board.exceptions, [])
+})
+
+test('closed and limited buildings, late and impactful maintenance become exceptions, worst first', () => {
+  const board = createOperationsService(dataset(BOARD_TABLES)).dashboard({ now: NOW })
+  assert.deepEqual(board.notRecorded, [])
+  assert.deepEqual(board.kpis.buildings, { open: 1, limited: 1, closed: 1 })
+  assert.equal(board.kpis.activeWork, 2)
+  assert.deepEqual(board.exceptions.map((item) => [item.kind, item.severity, item.building]), [
+    ['building-closed', 'high', 'Beta Hall'],
+    ['maintenance-overdue', 'high', 'Beta Hall'],
+    ['building-limited', 'review', 'Gamma Hall'],
+    ['maintenance-impact', 'review', 'Alpha Hall'],
+  ])
+})
+
+test('a room booked twice, or a section in an unlisted room, is an exception', () => {
+  const tables = { sections: [
+    section('S1', 'A-101', meeting(['Tu'], 600, 690)),
+    section('S2', 'A-101', meeting(['Tu'], 660, 720)),
+    section('S3', 'A-102', meeting(['Tu'], 600, 660)),
+    section('S4', 'A-102', meeting(['Tu'], 660, 720)),
+    section('S5', 'Z-999', meeting(['M'], 600, 660)),
+  ] }
+  const board = createOperationsService(dataset(tables)).dashboard({ now: NOW })
+  assert.deepEqual(board.exceptions.map((item) => item.kind), ['double-booked', 'unknown-room'])
+  assert.match(board.exceptions[0].message, /A-101/)
+})
+
+test('the dashboard never names a person, instructor or course', () => {
+  const text = JSON.stringify(createOperationsService(dataset(BOARD_TABLES)).dashboard({ now: NOW, day: 'Tu', time: '10:00' }))
+  assert.doesNotMatch(text, /E-SECRET|SECRET101/)
+})

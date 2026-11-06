@@ -1,9 +1,33 @@
 import { html, raw } from '@highered/shared-ui'
 import { chip, pausedNote, when } from '@highered/pilot-kernel'
-import { PLATFORM_FACTS, serviceHealth } from './data.js'
+import { PLATFORM_FACTS, campusDashboard, serviceHealth } from './data.js'
 
 const number = (value) => new Intl.NumberFormat('en-US').format(value)
 const isDegraded = (state) => state.platform.mode === 'degraded'
+
+const SEVERITY_CHIP = Object.freeze({ high: ['Act now', 'danger'], review: ['Review', 'warn'] })
+
+const renderCampus = () => {
+  const board = campusDashboard()
+  const { kpis } = board
+  const buildings = kpis.buildings
+  return html`<section class="card" aria-labelledby="campus-title">
+    <h2 id="campus-title">Campus space</h2>
+    <p class="muted">From the class timetable and the building status. Events and one-off bookings are not included.</p>
+    <dl class="stats">
+      <div class="stat"><dt>Rooms</dt><dd>${kpis.rooms}</dd><small>${number(kpis.seats)} seats</small></div>
+      <div class="stat"><dt>In-person sections</dt><dd>${kpis.inPersonSections}</dd></div>
+      <div class="stat"><dt>Rooms in use</dt><dd>${kpis.roomsInUse ?? 'Not shown'}</dd>${kpis.roomsFree === null ? '' : html`<small>${kpis.roomsFree} free</small>`}</div>
+      <div class="stat ${buildings && buildings.closed ? 'stat--danger' : ''}"><dt>Buildings not fully open</dt><dd>${buildings ? buildings.limited + buildings.closed : 'Not recorded'}</dd></div>
+    </dl>
+    ${board.notRecorded.length ? html`<p class="muted" role="note">Not recorded in the data yet: ${board.notRecorded.join(', ')}.</p>` : ''}
+    <div class="table-wrap"><table class="data">
+      <caption class="sr-only">Exceptions</caption>
+      <thead><tr><th scope="col">Level</th><th scope="col">Building</th><th scope="col">What needs attention</th></tr></thead>
+      <tbody>${board.exceptions.length ? board.exceptions.map((item) => html`<tr><td>${chip(...SEVERITY_CHIP[item.severity])}</td><td>${item.building ?? ''}</td><td>${item.message}</td></tr>`) : html`<tr><td colspan="3">No exceptions.</td></tr>`}</tbody>
+    </table></div>
+  </section>`
+}
 
 const SERVICE_CHIP = Object.freeze({ up: ['Up', 'ok'], failed: ['Failed', 'danger'], 'read-only': ['Read-only', 'warn'] })
 
@@ -39,6 +63,7 @@ export const renderOps = (state) => {
       </table></div>
       <div class="row"><button type="button" class="btn" data-action="verify-ledger">Run integrity check</button></div>
     </section>
+    ${renderCampus()}
     <section class="card" aria-labelledby="reg-title">
       <h2 id="reg-title">What the assistant can do</h2>
       <dl class="stats">

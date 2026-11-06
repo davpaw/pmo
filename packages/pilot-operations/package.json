@@ -15,6 +15,7 @@
     "test": "node --test src/*.test.js"
   },
   "dependencies": {
+    "@highered/business-operations": "file:../business-operations",
     "@highered/pilot-kernel": "file:../pilot-kernel",
     "@highered/pilot-governance": "file:../pilot-governance",
     "@highered/shared-ui": "file:../shared-ui"

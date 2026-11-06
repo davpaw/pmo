@@ -3,6 +3,7 @@ import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
 export * from './review.js'
 export * from './records.js'
 export * from './handlers.js'
+export * from './shell.js'
 
 export const WORKSPACE_ID = 'compliance'
 

@@ -1789,8 +1789,8 @@ const reports = freezeDeep({
 })
 
 const OUTLINES = [
-  outline('operations', { persona: 'operations-manager', headline: 'What is broken or at risk across campus operations?', pilot: 'pilot-operations', tier: 'aggregate', gaps: [planned('4.7.19', 'No KPI and exception dashboard.')] }),
-  outline('compliance', { persona: 'compliance-officer', headline: 'Which obligations are due, and who has not completed them?', tier: 'aggregate', wave: 2, gaps: [planned('4.7.19', 'No role shell.')] }),
+  outline('operations', { persona: 'operations-manager', headline: 'What is broken or at risk across campus operations?', pilot: 'pilot-operations', tier: 'aggregate', gaps: [] }),
+  outline('compliance', { persona: 'compliance-officer', headline: 'Which obligations are due, and who has not completed them?', tier: 'aggregate', wave: 2, gaps: [] }),
 ]
 
 /** `gaps` stays the list of sentences the panel shows; `gapRecords` keeps what each one is. */

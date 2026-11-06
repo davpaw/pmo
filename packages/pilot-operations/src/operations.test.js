@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHost, renderAppHtml, verifyLedger } from '@highered/pilot-kernel'
-import { operationsModule, serviceHealth } from './index.js'
+import { campusDashboard, operationsModule, serviceHealth } from './index.js'
 
 const clock = () => new Date('2026-10-18T14:00:00Z')
 const standalone = () => createHost({ modules: [operationsModule], clock })
@@ -52,4 +52,19 @@ test('Operations can review policy but cannot author it', () => {
   assert.equal(store.can('policy.review'), true)
   assert.equal(store.can('policy.author'), false)
   assert.equal(store.createDraft('pol-overload', 20).code, 'POLICY_DENIED')
+})
+
+test('the operations screen shows campus space, with the exceptions that need attention', () => {
+  const html = page(standalone())
+  assert.match(html, /Campus space/)
+  assert.match(html, /Gamma Hall is closed/)
+  assert.match(html, /Second floor rooms unavailable/)
+  assert.match(html, /Buildings not fully open/)
+})
+
+test('the campus dashboard puts the closed building, the double booking and the late repair first', () => {
+  const board = campusDashboard()
+  assert.deepEqual(board.exceptions.map((item) => item.kind).slice(0, 3), ['building-closed', 'double-booked', 'maintenance-overdue'])
+  assert.deepEqual(board.notRecorded, [])
+  assert.equal(board.kpis.roomsInUse, 2, 'AH-101 and BH-201 have a class from 10:00 to 11:00')
 })

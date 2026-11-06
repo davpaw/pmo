@@ -17,7 +17,7 @@ export const createOperationsService = (dataset) => {
   const { rooms = [], sections = [] } = dataset.tables
   const term = dataset.meta?.catalog?.academicPeriod ?? null
 
-  return Object.freeze({
+  const service = Object.freeze({
     days: DAYS,
     /**
      * Rooms with no class meeting at that time, from the class timetable of the current term. Events and one-off bookings
@@ -61,7 +61,75 @@ export const createOperationsService = (dataset) => {
           .map((item) => ({ kind: clip(item.kind, 80), status: item.status, startsAt: item.startsAt ?? null, endsAt: item.endsAt ?? null, impact: clip(item.impact, 200) })),
       }))
     },
+    /**
+     * The numbers and the exceptions an operations lead looks at first: how much space there is and how much is in use
+     * at a time, which buildings are not fully open, which maintenance is running late or affecting classes, and which
+     * rooms are booked twice. `now` (an ISO time) dates the maintenance checks; `day` and `time` (campus-local) pick
+     * the moment for room use and may be left out. What the data does not record is named in `notRecorded`, never
+     * shown as zero. No person, instructor or course is ever in the answer.
+     * @returns {{ term: string|null, kpis: object, exceptions: object[], notRecorded: string[] }}
+     */
+    dashboard: ({ now, day, time } = {}) => {
+      const current = sections.filter((item) => (!term || item.term === term) && item.modality === 'In person' && item.status !== 'cancelled' && item.roomId)
+      const from = minutes(time)
+      const until = from === null ? null : Math.min(from + 60, 23 * 60 + 59)
+      const clockText = (value) => `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`
+      const answer = DAYS.includes(day) && from !== null && until > from ? service.freeRooms({ day, start: time, end: clockText(until) }) : null
+      const moment = answer?.ok ? answer : null
+      const statuses = Array.isArray(dataset.tables.facilityStatus) ? dataset.tables.facilityStatus : null
+      const work = Array.isArray(dataset.tables.maintenanceWork) ? dataset.tables.maintenanceWork : null
+      const notRecorded = [...(statuses ? [] : ['facilityStatus']), ...(work ? [] : ['maintenanceWork'])]
+      const exceptions = []
+      const known = new Set(rooms.map((room) => room.id))
+      const seen = new Map()
+      for (const item of current) {
+        if (!known.has(item.roomId)) { exceptions.push({ kind: 'unknown-room', severity: 'review', building: null, message: `Section ${item.id} is placed in a room that is not in the room list.` }); continue }
+        for (const meetingDay of item.meeting?.days ?? []) {
+          const key = `${item.roomId}|${meetingDay}`
+          seen.set(key, [...(seen.get(key) ?? []), item])
+        }
+      }
+      for (const [key, list] of seen) {
+        const ordered = [...list].sort((a, b) => a.meeting.start - b.meeting.start)
+        for (let index = 1; index < ordered.length; index += 1) {
+          if (ordered[index].meeting.start < ordered[index - 1].meeting.end) {
+            const [roomId, meetingDay] = key.split('|')
+            const room = rooms.find((candidate) => candidate.id === roomId)
+            exceptions.push({ kind: 'double-booked', severity: 'high', building: room?.building ?? null, message: `${roomId} is booked twice on ${meetingDay}: sections ${ordered[index - 1].id} and ${ordered[index].id} overlap.` })
+          }
+        }
+      }
+      for (const row of statuses ?? []) {
+        if (row.status === 'closed') exceptions.push({ kind: 'building-closed', severity: 'high', building: String(row.building), message: `${row.building} is closed.` })
+        else if (row.status !== 'open') exceptions.push({ kind: 'building-limited', severity: 'review', building: String(row.building), message: `${row.building} is open with limits.` })
+      }
+      const clock = Date.parse(now)
+      for (const item of work ?? []) {
+        if (!WORK_STATES.includes(item.status)) continue
+        const late = Number.isFinite(clock) && Number.isFinite(Date.parse(item.endsAt)) && Date.parse(item.endsAt) < clock
+        if (late) exceptions.push({ kind: 'maintenance-overdue', severity: 'high', building: String(item.building), message: `${clip(item.kind, 80) ?? 'Work'} at ${item.building} was due to end ${item.endsAt} and is still ${item.status}.` })
+        else if (item.status === 'active' && item.impact) exceptions.push({ kind: 'maintenance-impact', severity: 'review', building: String(item.building), message: `${clip(item.kind, 80) ?? 'Work'} at ${item.building} is under way: ${clip(item.impact, 200)}` })
+      }
+      const order = { high: 0, review: 1 }
+      exceptions.sort((a, b) => order[a.severity] - order[b.severity] || a.kind.localeCompare(b.kind) || String(a.building).localeCompare(String(b.building)))
+      const count = (state) => (statuses ?? []).filter((row) => (FACILITY_STATES.includes(row.status) ? row.status : 'limited') === state).length
+      return {
+        term,
+        kpis: {
+          rooms: rooms.length,
+          seats: rooms.reduce((total, room) => total + (Number(room.capacity) || 0), 0),
+          inPersonSections: current.length,
+          roomsInUse: moment ? moment.busy : null,
+          roomsFree: moment ? moment.free : null,
+          buildings: statuses ? { open: count('open'), limited: count('limited'), closed: count('closed') } : null,
+          activeWork: work ? work.filter((item) => item.status === 'active').length : null,
+        },
+        exceptions,
+        notRecorded,
+      }
+    },
   })
+  return service
 }
 
 /** Space answers for the platform API. Reads only. */
