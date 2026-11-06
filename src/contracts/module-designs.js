@@ -817,7 +817,6 @@ const records = freezeDeep({
   ],
   gaps: [
     outOfScope('Attendance has no data, so the attendance unit answers that nothing is recorded.', 'Step 7.2.1 explicitly excludes attendance from the beta import entities; records answers not loaded until a later scope decision.', 'Registrar'),
-    planned('4.7.9', 'Certificate records are not on the proposal state machine.'),
   ],
 })
 
@@ -1797,7 +1796,7 @@ const reports = freezeDeep({
 
 const OUTLINES = [
   outline('operations', { persona: 'operations-manager', headline: 'What is broken or at risk across campus operations?', pilot: 'pilot-operations', tier: 'aggregate', gaps: [planned('4.7.19', 'No KPI and exception dashboard.')] }),
-  outline('compliance', { persona: 'compliance-officer', headline: 'Which obligations are due, and who has not completed them?', tier: 'aggregate', wave: 2, gaps: [planned('4.7.19', 'No role shell.'), planned('4.7.9', 'FERPA and HIPAA rules are not yet policy data.')] }),
+  outline('compliance', { persona: 'compliance-officer', headline: 'Which obligations are due, and who has not completed them?', tier: 'aggregate', wave: 2, gaps: [planned('4.7.19', 'No role shell.'), planned('4.7.20', 'Consent, incident and evidence-export actions have no named approver policy, so any person approver clears them.')] }),
 ]
 
 /** `gaps` stays the list of sentences the panel shows; `gapRecords` keeps what each one is. */

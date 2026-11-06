@@ -117,6 +117,15 @@ test('every gap is planned (names a step) or out of scope (a reason and an owner
   assert.ok(MODULE_DESIGNS.flatMap((card) => card.gapRecords).some((gap) => gap.step), 'some gaps point at a step')
 })
 
+test('step 4.7.9: certificate records leave the gap list; the compliance gap is restated onto 4.7.20', () => {
+  const gapsOf = (moduleId) => MODULE_DESIGNS.find((card) => card.moduleId === moduleId).gapRecords
+  assert.ok(!gapsOf('records').some((gap) => /proposal state machine/.test(gap.text)), 'conferral is gated by an approved proposal')
+  assert.ok(MODULE_DESIGNS.every((card) => card.gapRecords.every((gap) => gap.step !== '4.7.9')), 'nothing waits on a finished decision')
+  const restated = gapsOf('compliance').find((gap) => /approver policy/.test(gap.text))
+  assert.equal(restated?.step, '4.7.20')
+  assert.ok(!gapsOf('compliance').some((gap) => /not yet policy data/.test(gap.text)), 'the vague wording is gone')
+})
+
 test('a gap with neither a step nor a reason and owner, or with both, is rejected', () => {
   const designs = structuredClone(MODULE_DESIGNS)
   const records = designs.find((card) => card.moduleId === 'admissions').gapRecords

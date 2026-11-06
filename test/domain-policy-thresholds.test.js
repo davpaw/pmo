@@ -80,5 +80,5 @@ test('report author separation uses trusted version ownership even when someone 
 })
 
 test('all thirteen step 4.7.2 gaps are removed from the module design record', () => {
-  assert.equal(JSON.stringify(MODULE_DESIGNS).includes('4.7.2'), false)
+  assert.equal(JSON.stringify(MODULE_DESIGNS).includes('"4.7.2"'), false)
 })

@@ -466,7 +466,7 @@
         "agent": null,
         "gaps": [
           "No role shell.",
-          "FERPA and HIPAA rules are not yet policy data."
+          "Consent, incident and evidence-export actions have no named approver policy, so any person approver clears them."
         ],
         "gapRecords": [
           {
@@ -474,8 +474,8 @@
             "step": "4.7.19"
           },
           {
-            "text": "FERPA and HIPAA rules are not yet policy data.",
-            "step": "4.7.9"
+            "text": "Consent, incident and evidence-export actions have no named approver policy, so any person approver clears them.",
+            "step": "4.7.20"
           }
         ]
       },
@@ -3446,8 +3446,7 @@
           "runtime": "defined"
         },
         "gaps": [
-          "Attendance has no data, so the attendance unit answers that nothing is recorded.",
-          "Certificate records are not on the proposal state machine."
+          "Attendance has no data, so the attendance unit answers that nothing is recorded."
         ],
         "gapRecords": [
           {
@@ -3456,10 +3455,6 @@
               "reason": "Step 7.2.1 explicitly excludes attendance from the beta import entities; records answers not loaded until a later scope decision.",
               "owner": "Registrar"
             }
-          },
-          {
-            "text": "Certificate records are not on the proposal state machine.",
-            "step": "4.7.9"
           }
         ]
       },
