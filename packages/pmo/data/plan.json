@@ -659,6 +659,7 @@
             {
               "id": "3.3.3", "title": "Events declare the workspace they are private to", "summary": "Step 3.3.2 finds an event's workspace from lookups, the event type prefix and a payload marker; an event with none of these is treated as unprotected. Make the declaration part of the write: a service that reports an event about a student or person must name the workspace it belongs to, validated against the known workspaces, and an event in a private workspace (safety, student-health, support, records, aid, dorms and any other the institution marks private, for example security) is readable only by that workspace's roles. The list of private workspaces becomes data the institution can extend, not only the constant in access-scope.js.",
               "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.3.2"],
+              "dismissedPullRequests": [{ "number": 219, "reason": "Superseded: PR 219 was an abandoned duplicate for step 3.3.2, which was delivered by merged PRs 216 and 221 on the same branch." }],
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "Rejecting undeclared events changes what services must send; a wrong default leaks a private workspace or blocks reporting. Needs the compliance review." },
               "value": { "score": 5, "why": "Closes the gap where an event about a protected record is readable by everyone because nobody labelled it." },
