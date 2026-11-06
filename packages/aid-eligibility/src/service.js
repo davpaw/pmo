@@ -25,21 +25,40 @@ export const validateEligibilityRule = (rule = {}) => {
   return errors
 }
 
+/** The widest the maximum timeframe may be set, in credits attempted. A value outside these limits is refused. */
+export const TIMEFRAME_LIMITS = Object.freeze({ maxAttemptedCredits: Object.freeze({ min: 1, max: 1000 }) })
+
+export const validateTimeframe = (timeframe = {}) => {
+  const { min, max } = TIMEFRAME_LIMITS.maxAttemptedCredits
+  return Number.isFinite(timeframe.maxAttemptedCredits) && timeframe.maxAttemptedCredits >= min && timeframe.maxAttemptedCredits <= max
+    ? [] : [`The maximum timeframe must be a number of credits from ${min} to ${max}.`]
+}
+
 export const applyEligibilityRuleChange = (rule, patch = {}) => {
   const next = { ...rule, ...patch }
   const errors = validateEligibilityRule(next)
   return errors.length ? { ok: false, rule, errors } : { ok: true, rule: Object.freeze(next), errors: [] }
 }
 
-/** The rule as a SAP policy, so the existing SAP engine does the evaluating. */
-export const ruleAsSapPolicy = (rule = DEFAULT_ELIGIBILITY_RULE) => createSapPolicy({
+/**
+ * The rule as a SAP policy, so the existing SAP engine does the evaluating. `extra` adds requirements the engine can
+ * read from the academic-progress snapshot: the maximum timeframe, or any degree-audit counter or tier measure.
+ */
+export const ruleAsSapPolicy = (rule = DEFAULT_ELIGIBILITY_RULE, extra = []) => createSapPolicy({
   id: 'eligibility-rule',
   title: 'Institution aid eligibility thresholds',
   effectiveFrom: '2026-08-01',
   requirements: [
     { id: 'gpa', label: 'Cumulative GPA', source: { kind: 'progress', metric: 'cumulativeGpa' }, operator: 'gte', value: rule.minGpa },
     { id: 'pace', label: 'Pace of completion', source: { kind: 'progress', metric: 'paceCompletionPercent' }, operator: 'gte', value: rule.minPace },
+    ...extra,
   ],
+})
+
+/** The maximum timeframe as a SAP requirement over the attempted-credits counter this service supplies. */
+export const timeframeRequirement = (timeframe) => ({
+  id: 'timeframe', label: 'Credits attempted, against the maximum timeframe',
+  source: { kind: 'counter', counterId: 'attempted', metric: 'credits' }, operator: 'lte', value: timeframe.maxAttemptedCredits,
 })
 
 const standingOf = (rows) => {
@@ -70,10 +89,25 @@ export const maskSmall = (count) => (count > 0 && count < SMALL_COUNT ? `fewer t
 
 const RENEWABLE = ['Scholarship', 'Grant']
 
-export const createEligibilityService = (dataset = defaultDataset(), { rule = DEFAULT_ELIGIBILITY_RULE } = {}) => {
+/**
+ * `timeframe` ({ maxAttemptedCredits }) turns on the maximum-timeframe measure. `requirements` are further SAP
+ * requirements over counters or tiers, and `progressSource(studentId)` supplies the degree-audit snapshot they read
+ * (see `createSapAcademicProgressSnapshot`); a measure that snapshot cannot supply is skipped and named, never failed.
+ * `renewalTerms` sets thresholds for one award name or one kind of award ({ 'Merit Scholarship': { minGpa: 3.2 } });
+ * anything it leaves out falls back to the institution rule.
+ */
+export const createEligibilityService = (dataset = defaultDataset(), { rule = DEFAULT_ELIGIBILITY_RULE, timeframe = null, requirements = [], progressSource = null, renewalTerms = {} } = {}) => {
   const source = typeof rule === 'function' ? rule : resolveSapThresholds(rule)
   const institutionRule = () => typeof source === 'function' ? resolveSapThresholds(source()) : source
   institutionRule() // Validate once at construction, and again when an active policy changes.
+  if (timeframe) {
+    const errors = validateTimeframe(timeframe)
+    if (errors.length) throw new Error(errors[0])
+  }
+  for (const [key, terms] of Object.entries(renewalTerms)) {
+    const errors = validateEligibilityRule({ ...institutionRule(), ...terms })
+    if (errors.length) throw new Error(`Renewal terms for ${key}: ${errors[0]}`)
+  }
   const base = createServiceFacade(ELIGIBILITY_WORKSPACE_ID, dataset)
   const { transcripts, students, sapReviews, aidAwards } = base.tables
   const rowsBy = new Map()
@@ -82,18 +116,39 @@ export const createEligibilityService = (dataset = defaultDataset(), { rule = DE
     rowsBy.get(row.studentId).push(row)
   }
   const known = (id) => students.some((student) => student.id === id)
+  const extraRequirements = [...(timeframe ? [timeframeRequirement(timeframe)] : []), ...requirements]
 
   /** Evaluate one student against a rule. A missing measure (no coursework yet) does not count against them. */
   const evaluate = (studentId, rule = institutionRule()) => {
-    const standing = standingOf(rowsBy.get(studentId) || [])
+    const rows = rowsBy.get(studentId) || []
+    const standing = standingOf(rows)
     const progress = {}
     if (standing.gpa !== null) progress.cumulativeGpa = standing.gpa
     if (standing.pace !== null) progress.paceCompletionPercent = standing.pace
-    if (!Object.keys(progress).length) return { standing, status: 'no-coursework', evaluations: [] }
-    const policy = ruleAsSapPolicy(rule)
-    policy.requirements = policy.requirements.filter((item) => (item.id === 'gpa' ? standing.gpa !== null : standing.pace !== null))
-    const result = calculateSatisfactoryAcademicProgress({ policy, academicProgress: { tiers: {}, counters: {}, progress } })
-    return { standing, status: result.status === 'meets_policy' ? 'meets' : 'at-risk', evaluations: result.evaluations }
+    if (!Object.keys(progress).length) return { standing, status: 'no-coursework', evaluations: [], skipped: [] }
+    const snapshot = progressSource ? progressSource(studentId) : null
+    const academicProgress = {
+      tiers: snapshot?.tiers || {},
+      counters: { attempted: { courses: rows.length, credits: standing.attempted }, ...(snapshot?.counters || {}) },
+      progress: { ...(snapshot?.progress || {}), ...progress },
+    }
+    const policy = ruleAsSapPolicy(rule, extraRequirements)
+    const measured = (item) => {
+      const { kind, tier, counterId, metric } = item.source
+      const value = kind === 'tier' ? academicProgress.tiers[tier]?.[metric] : kind === 'counter' ? academicProgress.counters[counterId]?.[metric] : academicProgress.progress[metric]
+      return Number.isFinite(Number(value)) && value !== null && value !== undefined
+    }
+    const skipped = policy.requirements.filter((item) => !measured(item)).map((item) => item.id)
+    policy.requirements = policy.requirements.filter((item) => !skipped.includes(item.id))
+    const result = calculateSatisfactoryAcademicProgress({ policy, academicProgress })
+    return { standing, status: result.status === 'meets_policy' ? 'meets' : 'at-risk', evaluations: result.evaluations, skipped }
+  }
+
+  const termsFor = (award, rule) => {
+    const byName = renewalTerms[award.name]
+    const byType = renewalTerms[award.type]
+    const own = byName || byType || null
+    return { rule: own ? { ...rule, ...own } : rule, source: byName ? 'award' : byType ? 'kind' : 'institution' }
   }
 
   return Object.freeze({
@@ -105,12 +160,15 @@ export const createEligibilityService = (dataset = defaultDataset(), { rule = DE
       const result = evaluate(studentId, rule)
       const review = sapReviews.find((item) => item.studentId === studentId) || null
       return {
-        studentId, rule, status: result.status, standing: result.standing,
+        studentId, rule, status: result.status, standing: result.standing, skipped: result.skipped,
         measures: result.evaluations.map((item) => ({ id: item.requirementId, label: item.label, expected: item.expected, actual: item.actual, met: item.satisfied })),
         review: review && { status: review.status, term: review.term },
       }
     },
-    /** What the student needs to keep each renewable award: the margin on every measure. */
+    /**
+     * What the student needs to keep each renewable award: the margin on every measure, against that award's own
+     * terms where the college set them and the institution rule where it did not.
+     */
     renewalFor: (studentId, rule = institutionRule()) => {
       if (!known(studentId)) return null
       const { standing, status } = evaluate(studentId, rule)
@@ -118,7 +176,16 @@ export const createEligibilityService = (dataset = defaultDataset(), { rule = DE
       return {
         studentId, rule, status,
         awards: aidAwards.filter((award) => award.studentId === studentId && RENEWABLE.includes(award.type) && award.status !== 'declined')
-          .map((award) => ({ id: award.id, name: award.name, type: award.type, aidYear: award.aidYear })),
+          .map((award) => {
+            const own = termsFor(award, rule)
+            const result = evaluate(studentId, own.rule)
+            return {
+              id: award.id, name: award.name, type: award.type, aidYear: award.aidYear,
+              terms: { minGpa: own.rule.minGpa, minPace: own.rule.minPace, source: own.source },
+              status: result.status,
+              margins: { gpa: margin(standing.gpa, own.rule.minGpa), pace: margin(standing.pace, own.rule.minPace) },
+            }
+          }),
         margins: { gpa: margin(standing.gpa, rule.minGpa), pace: margin(standing.pace, rule.minPace) },
         standing,
       }

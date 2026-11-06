@@ -228,6 +228,54 @@ test('program changes survive a rebuild', () => {
   assert.deepEqual(live.rebuild().projection('program'), live.projection('program'))
 })
 
+/* --------------------------------------------------- finance */
+
+const money = (type, studentId, at, payload) => createEvent({ type, at, entityRefs: [{ type: 'student', id: studentId }], payload })
+
+test('finance folds payments, aid and plan decisions per student and shows counts and totals overall', () => {
+  const twin = createInstitutionTwin({ seed: buildDemoTwinSeed() })
+  assert.equal(twin.projection('finance').students, 0)
+  assert.equal(twin.getEntity({ type: 'student', id: 'student-full' }).derived.finance, undefined)
+  twin.applyAll([
+    money('finances.payment_posted', 'student-full', '2026-10-17T12:00:00.000Z', { amountCents: 40000 }),
+    money('finances.payment_posted', 'student-full', '2026-10-18T12:00:00.000Z', { amountCents: 10000 }),
+    money('student_aid.aid_disbursed', 'student-full', '2026-10-18T13:00:00.000Z', { amountCents: 250000 }),
+    money('finances.payment_plan_proposed', 'enrollee', '2026-10-18T14:00:00.000Z', {}),
+    createEvent({ type: 'finances.plan_terms_changed', at: '2026-10-19T00:00:00.000Z', payload: { maxInstallments: 6 } }),
+  ])
+  const full = twin.getEntity({ type: 'student', id: 'student-full' }).derived.finance
+  assert.deepEqual([full.paymentsCents, full.aidDisbursedCents, full.planStatus, full.since], [50000, 250000, null, '2026-10-17T12:00:00.000Z'])
+  assert.equal(twin.getEntity({ type: 'student', id: 'enrollee' }).derived.finance.planStatus, 'proposed')
+  twin.apply(money('finances.payment_plan_decided', 'enrollee', '2026-10-19T09:00:00.000Z', { decision: 'approved' }))
+  const overall = twin.projection('finance')
+  assert.deepEqual([overall.basis, overall.students, overall.paymentsCents, overall.aidDisbursedCents, overall.termsChanges], ['events', 2, 50000, 250000, 1])
+  assert.deepEqual(overall.plans, { proposed: 0, approved: 1, declined: 0 })
+  assert.equal(JSON.stringify(overall).includes('student-full'), false)
+})
+
+test('finance ignores an amount that is not a whole number above zero, an unknown decision and a student the twin does not know', () => {
+  const twin = createInstitutionTwin({ seed: buildDemoTwinSeed() })
+  twin.applyAll([
+    money('finances.payment_posted', 'student-full', '2026-10-17T12:00:00.000Z', { amountCents: -500 }),
+    money('finances.payment_posted', 'student-full', '2026-10-17T12:01:00.000Z', { amountCents: 12.5 }),
+    money('finances.payment_posted', 'student-full', '2026-10-17T12:02:00.000Z', { amountCents: '100' }),
+    money('finances.payment_plan_decided', 'student-full', '2026-10-17T12:03:00.000Z', { decision: 'maybe' }),
+    money('finances.payment_posted', 'nobody', '2026-10-17T12:04:00.000Z', { amountCents: 100 }),
+  ])
+  const overall = twin.projection('finance')
+  assert.deepEqual([overall.paymentsCents, overall.plans.approved, overall.plans.declined], [0, 0, 0])
+  assert.equal(twin.getEntity({ type: 'student', id: 'student-full' }).derived.finance.planStatus, null)
+})
+
+test('a scenario reset clears finance activity, and a rebuild gives the same finance state', () => {
+  const twin = createInstitutionTwin({ seed: buildDemoTwinSeed() })
+  twin.apply(money('student_aid.aid_disbursed', 'student-full', '2026-10-17T12:00:00.000Z', { amountCents: 5000 }))
+  assert.deepEqual(twin.rebuild().projection('finance'), twin.projection('finance'))
+  twin.apply(createEvent({ type: 'scenario.reset', at: '2026-10-18T00:00:00.000Z' }))
+  assert.equal(twin.projection('finance').aidDisbursedCents, 0)
+  assert.equal(twin.projection('finance').students, 0)
+})
+
 /* --------------------------------------------------- rebuild and asOf */
 
 test('applying the same event twice changes nothing', () => {

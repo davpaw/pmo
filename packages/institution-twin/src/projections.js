@@ -219,4 +219,56 @@ export const programProjection = {
   view: (state, ref) => (ref.type === 'student' && state.students[ref.id] ? clone(state.students[ref.id]) : undefined),
 }
 
-export const DEFAULT_PROJECTIONS = Object.freeze([lifecycleProjection, aidRiskProjection, sectionDemandProjection, programProjection])
+/* ------------------------------------------------------------- finance */
+
+const wholeCents = (value) => (Number.isInteger(value) && value > 0 ? value : 0)
+const blankFinance = () => ({ paymentsCents: 0, aidDisbursedCents: 0, planStatus: null, since: null })
+
+/**
+ * Money that moved since the timeline began, folded from events: payments posted, aid disbursed and where a payment
+ * plan request stands. It starts at zero and never reads a ledger, so it shows activity, not a balance; the balance is
+ * the finance service's answer. Payloads carry `amountCents` (a whole number above zero) or `decision`; an amount
+ * that is not is ignored. The overall view is counts and totals only.
+ */
+export const financeProjection = {
+  name: 'finance',
+  initial: () => ({ students: {}, termsChanges: 0, lastTermsChangeAt: null }),
+  reduce(state, event, ctx) {
+    if (RESET_EVENTS.includes(event.type)) return financeProjection.initial()
+    if (event.type === 'finances.plan_terms_changed') {
+      state.termsChanges += 1
+      state.lastTermsChangeAt = event.at
+      return state
+    }
+    const known = ctx.get('lifecycle').students
+    const change = {
+      'finances.payment_posted': (row) => { row.paymentsCents += wholeCents(event.payload?.amountCents) },
+      'student_aid.aid_disbursed': (row) => { row.aidDisbursedCents += wholeCents(event.payload?.amountCents) },
+      'finances.payment_plan_proposed': (row) => { row.planStatus = 'proposed' },
+      'finances.payment_plan_decided': (row) => { row.planStatus = event.payload?.decision === 'approved' ? 'approved' : event.payload?.decision === 'declined' ? 'declined' : row.planStatus },
+    }[event.type]
+    if (!change) return state
+    for (const id of studentIdsOf(event)) {
+      if (!known[id]) continue
+      const row = (state.students[id] ||= blankFinance())
+      change(row)
+      row.since ??= event.at
+    }
+    return state
+  },
+  view: (state, ref) => (ref.type === 'student' && state.students[ref.id] ? clone(state.students[ref.id]) : undefined),
+  present: (state) => {
+    const rows = Object.values(state.students)
+    return {
+      basis: 'events',
+      students: rows.length,
+      paymentsCents: rows.reduce((total, row) => total + row.paymentsCents, 0),
+      aidDisbursedCents: rows.reduce((total, row) => total + row.aidDisbursedCents, 0),
+      plans: { proposed: rows.filter((row) => row.planStatus === 'proposed').length, approved: rows.filter((row) => row.planStatus === 'approved').length, declined: rows.filter((row) => row.planStatus === 'declined').length },
+      termsChanges: state.termsChanges,
+      lastTermsChangeAt: state.lastTermsChangeAt,
+    }
+  },
+}
+
+export const DEFAULT_PROJECTIONS = Object.freeze([lifecycleProjection, aidRiskProjection, sectionDemandProjection, programProjection, financeProjection])

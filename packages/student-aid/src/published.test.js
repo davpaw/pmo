@@ -70,3 +70,15 @@ test('with nothing published the aid reads are the demonstration data, or "not l
   const off = createStudentAidReadHandlersFromPublished(source({}), { demonstration: false })
   for (const id of ['highered.student-aid.aid-summary', 'highered.student-aid.disbursement']) assert.deepEqual(off[id]({ subject: 'S1' }), { found: false, notLoaded: true, message: 'Student aid records are not loaded yet.' }, id)
 })
+
+test('a published disbursement date is kept when it is a date and left out when it is not', () => {
+  const tables = aidTablesFromPublished(source({
+    students: [STUDENT], terms: [TERM],
+    aid_awards: [
+      { student_id: 'S1', term_code: 'F26', award_type: 'Pell Grant', amount: 100, status: 'accepted', disbursement_date: '2026-09-01' },
+      { student_id: 'S1', term_code: 'F26', award_type: 'Merit Scholarship', amount: 100, status: 'accepted', disbursement_date: 'soon' },
+      { student_id: 'S1', term_code: 'F26', award_type: 'Direct Loan', amount: 100, status: 'accepted' },
+    ],
+  }))
+  assert.deepEqual(tables.aidAwards.map((item) => item.disbursesOn), ['2026-09-01', null, null])
+})

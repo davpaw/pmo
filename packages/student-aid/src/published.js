@@ -54,6 +54,7 @@ export const aidTablesFromPublished = (source) => {
     name: String(row.award_type),
     amountCents: Math.round(Number(row.amount) * 100),
     status: STATUS_ALIASES[String(row.status).trim().toLowerCase()] || 'unknown',
+    disbursesOn: /^\d{4}-\d{2}-\d{2}/.test(String(row.disbursement_date ?? '')) ? String(row.disbursement_date).slice(0, 10) : null,
   }))
   const students = source.datasetRows('students').map((row) => ({
     id: String(row.student_id), name: { first: row.first_name, last: row.last_name, preferred: row.first_name },

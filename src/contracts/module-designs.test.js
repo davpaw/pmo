@@ -159,9 +159,9 @@ test('an out-of-scope gap needs a real reason: the old placeholder and a one-wor
   for (const card of MODULE_DESIGNS) for (const gap of card.gapRecords.filter((item) => item.outOfScope)) assert.ok(!REFUSED_REASONS.includes(gap.outOfScope.reason), gap.text)
 })
 
-test('almost every gap points at a step, and the few out of scope say why', () => {
+test('every gap points at a step or says why it is out of scope, and few are out of scope', () => {
   const records = MODULE_DESIGNS.flatMap((card) => card.gapRecords)
-  assert.ok(records.filter((gap) => gap.step).length > records.length * 0.85)
+  for (const gap of records) assert.ok(gap.step || gap.outOfScope, gap.text)
   assert.ok(records.filter((gap) => gap.outOfScope).length <= 8, 'only a few gaps are out of scope')
   for (const gap of records.filter((item) => item.outOfScope)) assert.ok(gap.outOfScope.reason.length >= 12, gap.text)
 })

@@ -174,20 +174,8 @@
           "id": "financial-aid-agent",
           "runtime": "defined"
         },
-        "gaps": [
-          "The service evaluates GPA and pace from transcripts; the maximum timeframe and degree-audit counters are in the SAP engine but not wired to it.",
-          "Renewal uses the same thresholds for every award; scholarship-specific renewal terms are not modeled."
-        ],
-        "gapRecords": [
-          {
-            "text": "The service evaluates GPA and pace from transcripts; the maximum timeframe and degree-audit counters are in the SAP engine but not wired to it.",
-            "step": "4.7.15"
-          },
-          {
-            "text": "Renewal uses the same thresholds for every award; scholarship-specific renewal terms are not modeled.",
-            "step": "4.7.15"
-          }
-        ]
+        "gaps": [],
+        "gapRecords": []
       },
       "pilot": {
         "package": "pilot-money",
@@ -797,10 +785,7 @@
           "runtime": "defined"
         },
         "gaps": [
-          "The 1098-T has no data, so the tax-document unit answers that nothing is recorded.",
-          "Plans requested by students are decided through the platform; the pilot holds the terms, not the decision.",
-          "No reconciliation view.",
-          "The finance projection for the twin is open."
+          "The 1098-T has no data, so the tax-document unit answers that nothing is recorded."
         ],
         "gapRecords": [
           {
@@ -809,18 +794,6 @@
               "reason": "Step 7.2.1 explicitly excludes tax documents from the beta import entities. Refunds were loaded by step 7.2.2 and are no longer part of this gap.",
               "owner": "Student accounts"
             }
-          },
-          {
-            "text": "Plans requested by students are decided through the platform; the pilot holds the terms, not the decision.",
-            "step": "4.7.15"
-          },
-          {
-            "text": "No reconciliation view.",
-            "step": "4.7.15"
-          },
-          {
-            "text": "The finance projection for the twin is open.",
-            "step": "4.7.15"
           }
         ]
       },
@@ -3141,20 +3114,8 @@
           "id": "financial-aid-agent",
           "runtime": "defined"
         },
-        "gaps": [
-          "Disbursement dates are not in the data; the answer says whether an award is paid, ready, delayed or waiting, not when.",
-          "Multi-year planning is not designed."
-        ],
-        "gapRecords": [
-          {
-            "text": "Disbursement dates are not in the data; the answer says whether an award is paid, ready, delayed or waiting, not when.",
-            "step": "4.7.15"
-          },
-          {
-            "text": "Multi-year planning is not designed.",
-            "step": "4.7.15"
-          }
-        ]
+        "gaps": [],
+        "gapRecords": []
       },
       "pilot": {
         "package": "pilot-aid",

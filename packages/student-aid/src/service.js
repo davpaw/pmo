@@ -4,6 +4,25 @@ export const STUDENT_AID_WORKSPACE_ID = 'student-aid'
 
 const DAY = 86400000
 
+/** Aid is scheduled to reach the account this many days before a term starts, unless the college publishes a date. */
+export const DISBURSEMENT_LEAD_DAYS = 10
+
+/** July to June, the usual aid year: a term starting in October 2026 is in 2026-27. */
+const aidYearOfDate = (start) => {
+  const date = new Date(`${start}T00:00:00Z`)
+  if (Number.isNaN(date.getTime())) return null
+  const first = date.getUTCMonth() >= 6 ? date.getUTCFullYear() : date.getUTCFullYear() - 1
+  return `${first}-${String(first + 1).slice(-2)}`
+}
+const nextAidYear = (year) => {
+  const first = Number(String(year).slice(0, 4))
+  return Number.isInteger(first) ? `${first + 1}-${String(first + 2).slice(-2)}` : null
+}
+const day = (ms) => new Date(ms).toISOString().slice(0, 10)
+
+/** Aid a student must keep earning, and so the only aid a later year can be modeled from. */
+const RENEWABLE = ['Scholarship', 'Grant']
+
 /**
  * Where an award stands for the student. Disbursement waits on acceptance and,
  * while a verification is open, on the documents it asks for.
@@ -27,13 +46,37 @@ export const validateLoanReduction = (award, amountCents) => {
   return errors
 }
 
-export const createStudentAidService = (dataset = defaultDataset()) => {
+export const createStudentAidService = (dataset = defaultDataset(), { leadDays = DISBURSEMENT_LEAD_DAYS } = {}) => {
   const base = createServiceFacade(STUDENT_AID_WORKSPACE_ID, dataset)
   const { aidAwards, aidVerifications, students } = base.tables
   const asOf = Date.parse(dataset.meta.asOf)
   const known = (id) => students.some((student) => student.id === id)
   const openVerification = (studentId) => aidVerifications.filter((item) => item.studentId === studentId && item.status === 'pending')
   const pub = (award) => ({ id: award.id, aidYear: award.aidYear, type: award.type, name: award.name, amountCents: award.amountCents, status: award.status })
+  const terms = Array.isArray(base.tables.terms) ? base.tables.terms : []
+  const ledger = Array.isArray(base.tables.accountLedger) ? base.tables.accountLedger : []
+  const today = day(asOf)
+
+  /**
+   * When the award reaches, or reached, the account, and how that is known. A date the college published wins; a
+   * paid award shows the day the ledger posted the aid; otherwise the date is scheduled from the next term start
+   * in the award's aid year, and is null (with the reason) while the award waits on the student or on documents.
+   */
+  const dateFor = (award, state) => {
+    if (award.disbursesOn) return { expectedOn: award.disbursesOn, dateBasis: 'published', late: state !== 'disbursed' && award.disbursesOn < today }
+    if (state === 'disbursed') {
+      const posted = ledger.filter((row) => row.studentId === award.studentId && row.kind === 'aid').map((row) => String(row.postedAt).slice(0, 10)).sort().pop()
+      return posted ? { expectedOn: posted, dateBasis: 'posted', late: false } : { expectedOn: null, dateBasis: 'not-recorded', late: false }
+    }
+    if (state === 'not-accepted') return { expectedOn: null, dateBasis: 'after-decision', late: false }
+    if (state === 'delayed') return { expectedOn: null, dateBasis: 'after-documents', late: false }
+    if (state !== 'ready') return { expectedOn: null, dateBasis: 'none', late: false }
+    const scheduled = terms.filter((term) => aidYearOfDate(term.start) === award.aidYear)
+      .map((term) => day(Date.parse(`${term.start}T00:00:00Z`) - leadDays * DAY)).sort()
+    if (!scheduled.length) return { expectedOn: null, dateBasis: 'no-term', late: false }
+    const upcoming = scheduled.find((date) => date >= today)
+    return { expectedOn: upcoming ?? scheduled[scheduled.length - 1], dateBasis: 'scheduled', late: !upcoming }
+  }
 
   return Object.freeze({
     ...base,
@@ -62,7 +105,36 @@ export const createStudentAidService = (dataset = defaultDataset()) => {
       const open = openVerification(studentId).length > 0
       return {
         studentId, verificationOpen: open,
-        awards: aidAwards.filter((award) => award.studentId === studentId).map((award) => ({ ...pub(award), ...awardState(award, open) })),
+        awards: aidAwards.filter((award) => award.studentId === studentId).map((award) => {
+          const state = awardState(award, open)
+          return { ...pub(award), ...state, ...dateFor(award, state.state) }
+        }),
+      }
+    },
+    /**
+     * Aid by aid year, what is borrowed to date, and one year ahead modeled from the awards that renew. The year ahead
+     * is never a promise: renewal depends on the student's academic progress, and loans are not carried forward.
+     */
+    multiYear: (studentId) => {
+      if (!known(studentId)) return null
+      const awards = aidAwards.filter((award) => award.studentId === studentId)
+      const years = [...new Set(awards.map((award) => award.aidYear))].sort().map((aidYear) => {
+        const list = awards.filter((award) => award.aidYear === aidYear)
+        const byKind = {}
+        for (const award of list.filter((item) => item.status !== 'declined')) byKind[award.type] = (byKind[award.type] || 0) + award.amountCents
+        return { aidYear, totalCents: Object.values(byKind).reduce((total, cents) => total + cents, 0), byKind, awards: list.map(pub) }
+      })
+      const latest = years[years.length - 1]
+      const renewable = latest ? latest.awards.filter((award) => RENEWABLE.includes(award.type) && award.status !== 'declined') : []
+      return {
+        studentId, years,
+        loanToDateCents: years.reduce((total, year) => total + (year.byKind.Loan || 0), 0),
+        outlook: renewable.length ? [{
+          aidYear: nextAidYear(latest.aidYear), basis: 'modeled',
+          ifRenewedCents: renewable.reduce((total, award) => total + award.amountCents, 0),
+          renewableAwards: renewable.map((award) => ({ id: award.id, name: award.name, type: award.type, amountCents: award.amountCents })),
+          condition: 'Each award renews only while the student meets its renewal terms.',
+        }] : [],
       }
     },
     awardOf: (studentId, awardId) => aidAwards.find((award) => award.studentId === studentId && award.id === awardId) || null,

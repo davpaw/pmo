@@ -564,8 +564,7 @@ const academics = freezeDeep({
     { persona: 'advisor', task: 'Review a student’s plan with the projection in front of them and agree or decline', via: 'inbox' },
     { persona: 'advisor', task: 'See which students on the caseload are off track', via: 'studio' },
   ],
-  gaps: [
-  ],
+  gaps: [],
 })
 
 const catalog = freezeDeep({
@@ -878,7 +877,7 @@ const finances = freezeDeep({
     emits: ['finances.payment_posted', 'finances.payment_plan_proposed', 'finances.payment_plan_decided', 'finances.plan_terms_changed'],
     consumes: ['registration.section_dropped', 'student_aid.aid_disbursed', 'enrollment.deposit_paid'],
   },
-  service: { packageName: '@highered/finance-operations', methods: ['balanceCents', 'account', 'explainCharge', 'offerFor', 'receivables', 'termsImpact'] },
+  service: { packageName: '@highered/finance-operations', methods: ['balanceCents', 'account', 'explainCharge', 'offerFor', 'receivables', 'termsImpact', 'planRequestFor', 'reconciliation', 'reconciliationExceptions'] },
   agent: { id: 'student-accounts-agent', runtime: 'defined' },
   acceptance: [
     { persona: 'student', task: 'Ask what they owe and see each charge and credit behind the number', via: 'intent' },
@@ -888,9 +887,6 @@ const finances = freezeDeep({
   ],
   gaps: [
     outOfScope('The 1098-T has no data, so the tax-document unit answers that nothing is recorded.', 'Step 7.2.1 explicitly excludes tax documents from the beta import entities. Refunds were loaded by step 7.2.2 and are no longer part of this gap.', 'Student accounts'),
-    planned('4.7.15', 'Plans requested by students are decided through the platform; the pilot holds the terms, not the decision.'),
-    planned('4.7.15', 'No reconciliation view.'),
-    planned('4.7.15', 'The finance projection for the twin is open.'),
   ],
 })
 
@@ -960,7 +956,7 @@ const studentAid = freezeDeep({
     emits: ['student_aid.award_accepted', 'student_aid.loan_reduced', 'student_aid.appeal_proposed', 'student_aid.appeal_decided', 'student_aid.aid_disbursed'],
     consumes: ['enrollment.offer_accepted', 'registration.schedule_changed', 'aid_eligibility.review_decided'],
   },
-  service: { packageName: '@highered/student-aid', methods: ['awardsFor', 'verificationsFor', 'summary', 'disbursement', 'awardOf', 'backlog'] },
+  service: { packageName: '@highered/student-aid', methods: ['awardsFor', 'verificationsFor', 'summary', 'disbursement', 'multiYear', 'awardOf', 'backlog'] },
   agent: { id: 'financial-aid-agent', runtime: 'defined' },
   acceptance: [
     { persona: 'student', task: 'Ask what aid they received and what is still pending', via: 'intent' },
@@ -968,10 +964,7 @@ const studentAid = freezeDeep({
     { persona: 'financial_aid_reviewer', task: 'Decide an appeal with the award and the reported circumstances in front of them', via: 'inbox' },
     { persona: 'financial_aid_reviewer', task: 'See how many verifications are open and how long the oldest has waited', via: 'studio' },
   ],
-  gaps: [
-    planned('4.7.15', 'Disbursement dates are not in the data; the answer says whether an award is paid, ready, delayed or waiting, not when.'),
-    planned('4.7.15', 'Multi-year planning is not designed.'),
-  ],
+  gaps: [],
 })
 
 const aidEligibility = freezeDeep({
@@ -1042,10 +1035,7 @@ const aidEligibility = freezeDeep({
     { persona: 'financial_aid_reviewer', task: 'Preview a new GPA threshold and send it within the director’s limit', via: 'studio' },
     { persona: 'aid-director', task: 'Set how many students a change may newly put at risk, and decide a proposal', via: 'inbox' },
   ],
-  gaps: [
-    planned('4.7.15', 'The service evaluates GPA and pace from transcripts; the maximum timeframe and degree-audit counters are in the SAP engine but not wired to it.'),
-    planned('4.7.15', 'Renewal uses the same thresholds for every award; scholarship-specific renewal terms are not modeled.'),
-  ],
+  gaps: [],
 })
 
 const support = freezeDeep({

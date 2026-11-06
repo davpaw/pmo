@@ -43,6 +43,39 @@ export const planOffer = (balanceCents, terms = DEFAULT_PLAN_TERMS) => {
   return { installments, installmentCents: Math.ceil(balanceCents / installments), totalCents: balanceCents }
 }
 
+const DAY = 86400000
+const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10)
+
+/** Days between the installments of a plan a student asks for. */
+export const INSTALLMENT_INTERVAL_DAYS = 30
+
+/**
+ * Whether a plan a student asked for fits the terms, and the dates and amounts if it does. The decision itself
+ * stays with student accounts through the platform; this puts the balance and the terms in front of them, and
+ * says in codes why a request does not fit. The last installment takes the cents left over.
+ */
+export const evaluatePlanRequest = ({ balanceCents, hasPlan = false, installments, terms = DEFAULT_PLAN_TERMS, asOf }) => {
+  const reasons = []
+  const requested = installments ?? terms.maxInstallments
+  if (hasPlan) reasons.push('plan-in-place')
+  if (!Number.isFinite(balanceCents) || balanceCents <= 0) reasons.push('no-balance')
+  else if (balanceCents < terms.minBalanceCents) reasons.push('below-minimum')
+  if (!Number.isInteger(requested) || requested < 2) reasons.push('too-few-installments')
+  else if (requested > terms.maxInstallments) reasons.push('too-many-installments')
+  if (reasons.length) return { fits: false, reasons, requested: Number.isInteger(requested) ? requested : null, schedule: [] }
+  const each = Math.floor(balanceCents / requested)
+  const start = Date.parse(asOf)
+  const schedule = Array.from({ length: requested }, (_, index) => ({
+    number: index + 1,
+    dueOn: Number.isNaN(start) ? null : isoDay(start + (index + 1) * INSTALLMENT_INTERVAL_DAYS * DAY),
+    amountCents: index === requested - 1 ? balanceCents - each * (requested - 1) : each,
+  }))
+  return { fits: true, reasons: [], requested, totalCents: balanceCents, schedule }
+}
+
+/** What the ledger and the other records say that does not agree. */
+export const RECONCILIATION_KINDS = Object.freeze(['aid-disbursed-not-posted', 'aid-posted-without-award', 'aid-posted-above-award', 'plan-payments-differ', 'credit-balance'])
+
 export const createFinanceService = (dataset = defaultDataset()) => {
   const base = createServiceFacade(FINANCES_WORKSPACE_ID, dataset)
   const { accountLedger, paymentPlans, aidVerifications, students } = base.tables
@@ -56,9 +89,68 @@ export const createFinanceService = (dataset = defaultDataset()) => {
     return map
   }
 
+  /** Every exception between the ledger, the awards and the plans, one row each. */
+  const reconcile = () => {
+    const awards = Array.isArray(base.tables.aidAwards) ? base.tables.aidAwards : null
+    const rows = []
+    const withAccount = new Set(accountLedger.map((row) => row.studentId))
+    const sum = (list) => list.reduce((total, row) => total + row.amountCents, 0)
+    for (const studentId of withAccount) {
+      const ledger = ledgerFor(studentId)
+      if (awards) {
+        const posted = sum(ledger.filter((row) => row.kind === 'aid'))
+        const disbursed = sum(awards.filter((award) => award.studentId === studentId && award.status === 'disbursed'))
+        if (disbursed > 0 && posted === 0) rows.push({ studentId, kind: 'aid-disbursed-not-posted', differenceCents: disbursed })
+        else if (posted > 0 && disbursed === 0) rows.push({ studentId, kind: 'aid-posted-without-award', differenceCents: posted })
+        else if (posted > disbursed) rows.push({ studentId, kind: 'aid-posted-above-award', differenceCents: posted - disbursed })
+      }
+      const plan = paymentPlans.find((item) => item.studentId === studentId)
+      if (plan) {
+        const paid = sum(ledger.filter((row) => row.category === 'payment-plan'))
+        const expected = plan.paid * plan.installmentCents
+        if (paid !== expected) rows.push({ studentId, kind: 'plan-payments-differ', differenceCents: paid - expected })
+      }
+      if (balanceCents(studentId) < 0) rows.push({ studentId, kind: 'credit-balance', differenceCents: -balanceCents(studentId) })
+    }
+    return { rows, accounts: withAccount.size, awardsKnown: awards !== null }
+  }
+
   return Object.freeze({
     ...base,
     balanceCents,
+    /** A plan request checked against the terms, with the dates and amounts if it fits; null for an unknown student. */
+    planRequestFor: (studentId, { installments } = {}, terms = DEFAULT_PLAN_TERMS) => {
+      if (!known(studentId)) return null
+      const hasPlan = paymentPlans.some((item) => item.studentId === studentId)
+      return { studentId, balanceCents: balanceCents(studentId), terms, ...evaluatePlanRequest({ balanceCents: balanceCents(studentId), hasPlan, installments, terms, asOf: base.asOf }) }
+    },
+    /**
+     * Counts and totals of what does not agree between the ledger, disbursed awards and payment plans. No names: the
+     * exceptions themselves are in `reconciliationExceptions`, for student accounts only. Aid checks are skipped,
+     * and say so, when no awards are loaded.
+     */
+    reconciliation: () => {
+      const { rows, accounts, awardsKnown } = reconcile()
+      const ledgerTotals = { chargesCents: 0, aidCents: 0, paymentsCents: 0, otherCreditsCents: 0 }
+      for (const row of accountLedger) {
+        if (row.kind === 'charge') ledgerTotals.chargesCents += row.amountCents
+        else if (row.kind === 'aid') ledgerTotals.aidCents += row.amountCents
+        else if (row.kind === 'payment') ledgerTotals.paymentsCents += row.amountCents
+        else ledgerTotals.otherCreditsCents += row.amountCents
+      }
+      const byKind = Object.fromEntries(RECONCILIATION_KINDS.map((kind) => [kind, { accounts: 0, differenceCents: 0 }]))
+      for (const row of rows) {
+        byKind[row.kind].accounts += 1
+        byKind[row.kind].differenceCents += row.differenceCents
+      }
+      return {
+        asOf: base.asOf, accounts, accountsWithExceptions: new Set(rows.map((row) => row.studentId)).size, awardsChecked: awardsKnown,
+        ledger: { ...ledgerTotals, balanceCents: ledgerTotals.chargesCents - ledgerTotals.aidCents - ledgerTotals.paymentsCents - ledgerTotals.otherCreditsCents },
+        byKind,
+      }
+    },
+    /** One row per exception, for student accounts to work through; optionally one kind only. */
+    reconciliationExceptions: (kind = null) => reconcile().rows.filter((row) => !kind || row.kind === kind),
     /**
      * Refunds for one student, from a `refunds` table of { id, studentId, amountCents, status, method, requestedAt,
      * expectedBy, sentAt } rows (status requested, approved or sent; method original-payment, bank-transfer or check).
