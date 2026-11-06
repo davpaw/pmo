@@ -835,6 +835,7 @@
             {
               "id": "3.4.8", "title": "Invite a proxy by email and link them at first sign-in", "summary": "Build what step 3.4.7 decided. A student authorizes a parent, guardian or sponsor by typing their email address instead of a sign-in id. The platform holds the invitation as pending in the authorization store; when a person signs in whose provider-verified email matches the invited address exactly (the person-match comparison, nothing trimmed, tag-stripped or folded further), their sign-in id is bound to that one authorization and the invitation is spent. Until then the proxy can read nothing and nobody can tell from any response that an invitation exists. The college publishes no proxy records. The simulated people keep working by sign-in id so the local demo does not change.",
               "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.4.7"],
+              "dismissedPullRequests": [{ "number": 206, "reason": "PR 206 duplicated the 3.4.7 branch and was closed unmerged; step 3.4.7 was delivered by merged PR 205 (8bb9a06), so nothing is withdrawn or unapproved." }],
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "A wrong link shows a student's records to the wrong person. Linking must need a verified, exactly matching email, bind once, and fail closed." },
               "value": { "score": 3, "why": "Without it a real parent cannot be authorized, because a student cannot know a provider's opaque sign-in id." },
