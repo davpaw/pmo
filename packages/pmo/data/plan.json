@@ -1546,6 +1546,7 @@
             {
               "id": "4.7.12", "title": "Reports: metric governance and privacy", "summary": "The metric list is fixed in code with no way to propose one, a change condition only compares with the last run, hiding one small cell does not stop a total being subtracted, and the definition fingerprint is not a cryptographic seal. Closes 4 recorded module gaps.",
               "status": "roadmap", "kind": "build", "modules": ["reports"],
+              "scope": { "contracts": ["src/contracts/module-designs.js", "src/contracts/module-designs.test.js"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Small-cell and subtraction attacks can reveal a person; a weak seal lets a definition change unseen." },
               "value": { "score": 3, "why": "Closes the ways an aggregate report can disclose a person." },
@@ -1665,6 +1666,19 @@
               "questions": [{ "id": "compliance-approvers", "ask": "Which role approves a consent or disclosure, an incident or hold, and an evidence export?", "why": "The default fallback lets any approver clear them; the institution decides who is accountable.", "blocking": false, "default": "Use roles that already exist: the registrar approves consent and disclosure, the compliance officer approves incidents, holds and evidence exports, and none may approve a proposal about themselves." }],
               "tasks": ["Add versioned, effective-dated policies in src/contracts/compliance-policies.js for highered.compliance.consent, highered.compliance.incident and highered.compliance.evidence-export, each with an objective, an explanation and the approver role.", "Include them in DESIGN_POLICIES and validate them in scripts/validate-module-designs.mjs like the other policy families.", "Show in a test that an approval by any other role no longer clears each action and that the policy read unit finds them.", "Remove the restated gap from the compliance module design."],
               "acceptance": ["A consent, disclosure, incident, hold or evidence-export proposal is cleared only by the named role, and an approval by another role leaves it awaiting approval", "The named policies are versioned, effective-dated and returned by the compliance policy read unit", "The compliance module design no longer lists the restated gap, and npm run validate:module-designs passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "4.7.21", "title": "Reports pilot: a screen to propose a governed metric and a data steward's review of it", "summary": "Step 4.7.12 adds a governed way to propose and approve a new report metric in the reports package, with no screen. Add the screen in the reports pilot where an analyst proposes a metric and a data steward approves or rejects it, then close the module gap that step 4.7.12 restates.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-reports"], "dependsOn": ["4.7.12"],
+              "scope": { "contracts": ["src/contracts/module-designs.js", "src/contracts/module-designs.test.js"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "The screen only calls the governed proposal and approval functions; it must not let a proposer approve their own metric or show a person-level field." },
+              "value": { "score": 3, "why": "Analysts can ask for a metric the catalog lacks without a code change, and a steward decides it in the pilot." },
+              "tags": ["beta", "module-gaps"],
+              "questions": [{ "id": "metric-screen-gap", "ask": "Is the metric proposal screen still wanted, or should the product owner mark it out of scope with a reason?", "why": "Step 4.7.12 builds the governed proposal and approval but not a screen.", "blocking": false, "default": "Treat the screen as wanted and build it; the product owner can drop it by recording a decision." }],
+              "tasks": ["Add a proposal form and a steward review list to the reports pilot, using the proposal and approval functions of @highered/reports.", "Show the proposer's pending proposals and the approver's reason, and show that a proposer cannot approve their own.", "Remove the restated gap from the reports module design."],
+              "acceptance": ["An analyst can propose a metric from the pilot, and a different data steward can approve or reject it there", "The reports module design no longer lists the restated gap, and npm run validate:module-designs passes"],
               "onboarding": "none"
             }
           ]
