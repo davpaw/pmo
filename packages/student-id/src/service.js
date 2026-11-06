@@ -59,6 +59,96 @@ export const issueReadiness = (service = createStudentIdService(), rule = DEFAUL
   }
 }
 
+/**
+ * Card production, from a photo to a card that opens doors. The office moves a card one stage at a time; activation also
+ * needs an accepted photo and every required access system in sync, so a card is never live before the doors know it.
+ */
+export const CARD_STAGES = Object.freeze(['awaiting-photo', 'requested', 'printing', 'ready-for-pickup', 'activated'])
+const STAGE_BY_STATUS = Object.freeze({ 'photo-pending': 'awaiting-photo', 'replacement-pending': 'requested', 'ready-for-issue': 'ready-for-pickup', active: 'activated' })
+const NEXT_STAGE = Object.freeze({ 'awaiting-photo': 'requested', requested: 'printing', printing: 'ready-for-pickup', 'ready-for-pickup': 'activated' })
+const STAGE_EVENT = Object.freeze({ requested: 'requested', printing: 'printed', 'ready-for-pickup': 'ready', activated: 'activated' })
+
+/** Where a credential stands in production; a suspended or unknown card is outside the line. */
+export const cardStage = (row) => STAGE_BY_STATUS[row?.status] || null
+
+export const advanceCard = (row, { to, at, by, rule = DEFAULT_ISSUE_RULE } = {}) => {
+  const errors = []
+  const stage = cardStage(row)
+  if (!stage) errors.push('This card is not in production.')
+  else if (NEXT_STAGE[stage] !== to) errors.push(`A card at ${stage} moves to ${NEXT_STAGE[stage] ?? 'nothing further'}, not ${to}.`)
+  if (!Number.isFinite(Date.parse(at))) errors.push('A step has a date.')
+  if (!by) errors.push('Name who moved the card.')
+  if (!errors.length && to === 'requested' && row.photoStatus !== 'accepted') errors.push('A card is requested once the photo is accepted.')
+  if (!errors.length && to === 'activated') {
+    if (!row.accessSystems) errors.push('Access sync is not loaded, so the card cannot be activated yet.')
+    else {
+      const behind = rule.requiredSystems.filter((system) => row.accessSystems.find((entry) => entry.system === system)?.sync !== 'ok')
+      if (behind.length) errors.push(`These systems are not in sync yet: ${behind.join(', ')}.`)
+    }
+  }
+  return errors.length ? { ok: false, errors } : { ok: true, event: Object.freeze({ studentId: row.studentId, kind: STAGE_EVENT[to], at, by }) }
+}
+
+/** Counts of cards by stage for the office; a small group is a floor. */
+export const productionQueue = (service = createStudentIdService()) => {
+  const counts = {}
+  for (const row of service.tables.credentials) {
+    const stage = cardStage(row)
+    if (stage) counts[stage] = (counts[stage] || 0) + 1
+  }
+  return Object.fromEntries(CARD_STAGES.map((stage) => [stage, mask(counts[stage] || 0)]))
+}
+
+const DAY = 86400000
+const median = (values) => {
+  const sorted = [...values].sort((a, b) => a - b)
+  return sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : null
+}
+
+/**
+ * The events a credential's own timestamps imply. A published credential carries when the card was issued and last
+ * synchronised, which is enough to measure how long a card waited for its first sync; nothing is invented for a card
+ * that carries neither.
+ */
+export const eventsFromCredentials = (rows) => rows.flatMap((row) => [
+  ...(row.issuedAt ? [{ studentId: row.studentId, kind: 'activated', at: row.issuedAt }] : []),
+  ...(row.lastSyncedAt ? [{ studentId: row.studentId, kind: 'synced', at: row.lastSyncedAt }] : []),
+])
+
+/** Each measure runs from one event to another for the same student. */
+export const WAIT_MEASURES = Object.freeze({
+  photo: Object.freeze({ from: 'photo_submitted', to: 'photo_decided' }),
+  production: Object.freeze({ from: 'requested', to: 'ready' }),
+  pickup: Object.freeze({ from: 'ready', to: 'picked_up' }),
+  sync: Object.freeze({ from: 'activated', to: 'synced' }),
+})
+
+/**
+ * How long people wait, in whole days. Finished waits give a median; waits still open count up to `asOf`. Counts below
+ * the small-group floor are masked, and a measure with no events is reported as not recorded, never as zero.
+ */
+export const waitTimes = (events, asOf) => {
+  const now = Date.parse(asOf)
+  const result = {}
+  for (const [name, { from, to }] of Object.entries(WAIT_MEASURES)) {
+    const starts = new Map()
+    const ends = new Map()
+    for (const event of events) {
+      if (event.kind === from) starts.set(event.studentId, Date.parse(event.at))
+      if (event.kind === to) ends.set(event.studentId, Date.parse(event.at))
+    }
+    if (!starts.size) { result[name] = { recorded: false }; continue }
+    const done = []
+    const open = []
+    for (const [studentId, start] of starts) {
+      if (ends.has(studentId) && ends.get(studentId) >= start) done.push(Math.floor((ends.get(studentId) - start) / DAY))
+      else if (!ends.has(studentId)) open.push(Math.max(0, Math.floor((now - start) / DAY)))
+    }
+    result[name] = { recorded: true, finished: mask(done.length), medianDays: done.length >= SMALL_ID_COUNT ? median(done) : null, stillWaiting: mask(open.length), oldestWaitingDays: open.length >= SMALL_ID_COUNT ? Math.max(...open) : null }
+  }
+  return result
+}
+
 /** A student reads only their own credential; staff need a stated reason, enforced by the platform. */
 export const createIdReadHandlers = (service = createStudentIdService()) => Object.freeze({
   'highered.identity.credential-status': ({ subject }) => {

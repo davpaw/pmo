@@ -1203,20 +1203,8 @@
           "id": "operations-agent",
           "runtime": "declared"
         },
-        "gaps": [
-          "Role grants and access reviews are decided in the pilot inbox, but the pilot does not write them back to the platform’s role tables.",
-          "Reviews are opened by hand; no schedule or expiry is modeled."
-        ],
-        "gapRecords": [
-          {
-            "text": "Role grants and access reviews are decided in the pilot inbox, but the pilot does not write them back to the platform’s role tables.",
-            "step": "4.7.16"
-          },
-          {
-            "text": "Reviews are opened by hand; no schedule or expiry is modeled.",
-            "step": "4.7.16"
-          }
-        ]
+        "gaps": [],
+        "gapRecords": []
       },
       "pilot": {
         "package": "pilot-services",
@@ -3238,19 +3226,9 @@
           "runtime": "declared"
         },
         "gaps": [
-          "Card production (printing, pickup, activation) is not designed.",
-          "Credentials carry no timestamps, so photo and sync wait times cannot be measured.",
           "Replacement and access-fix decisions are in the platform API, not in the pilot inbox."
         ],
         "gapRecords": [
-          {
-            "text": "Card production (printing, pickup, activation) is not designed.",
-            "step": "4.7.16"
-          },
-          {
-            "text": "Credentials carry no timestamps, so photo and sync wait times cannot be measured.",
-            "step": "4.7.16"
-          },
           {
             "text": "Replacement and access-fix decisions are in the platform API, not in the pilot inbox.",
             "step": "5.2.2"
@@ -3521,19 +3499,9 @@
           "runtime": "defined"
         },
         "gaps": [
-          "Routing a request to the module that owns it is not designed; the service lists cases but does not hand them on.",
-          "The platform holds a support-referral consent scope but no per-case consent record; the caseload counts cases that need a consent check.",
           "Referral decisions are in the platform API, not in the pilot inbox."
         ],
         "gapRecords": [
-          {
-            "text": "Routing a request to the module that owns it is not designed; the service lists cases but does not hand them on.",
-            "step": "4.7.16"
-          },
-          {
-            "text": "The platform holds a support-referral consent scope but no per-case consent record; the caseload counts cases that need a consent check.",
-            "step": "4.7.16"
-          },
           {
             "text": "Referral decisions are in the platform API, not in the pilot inbox.",
             "step": "5.2.2"

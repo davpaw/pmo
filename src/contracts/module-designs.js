@@ -1087,10 +1087,10 @@ const support = freezeDeep({
     ],
   },
   events: {
-    emits: ['support.case_opened', 'support.referral_proposed', 'support.referral_decided', 'support.wait_rule_changed'],
+    emits: ['support.case_opened', 'support.referral_proposed', 'support.referral_decided', 'support.case_routed', 'support.consent_recorded', 'support.wait_rule_changed'],
     consumes: ['student_health.accommodation_decided', 'identity.access_fix_decided', 'registration.request_decided'],
   },
-  service: { packageName: '@highered/student-support', methods: ['casesFor', 'sharing', 'openSlots', 'nextSlot', 'caseload', 'staleCount'] },
+  service: { packageName: '@highered/student-support', methods: ['casesFor', 'sharing', 'consentRecords', 'routeFor', 'routing', 'openSlots', 'nextSlot', 'caseload', 'staleCount'] },
   agent: { id: 'student-success-agent', runtime: 'defined' },
   acceptance: [
     { persona: 'student', task: 'Ask what is happening with a case and who owns it', via: 'intent' },
@@ -1099,8 +1099,6 @@ const support = freezeDeep({
     { persona: 'support-coach', task: 'Set how many days a case may wait, and decide a referral', via: 'inbox' },
   ],
   gaps: [
-    planned('4.7.16', 'Routing a request to the module that owns it is not designed; the service lists cases but does not hand them on.'),
-    planned('4.7.16', 'The platform holds a support-referral consent scope but no per-case consent record; the caseload counts cases that need a consent check.'),
     planned('5.2.2', 'Referral decisions are in the platform API, not in the pilot inbox.'),
   ],
 })
@@ -1222,7 +1220,7 @@ const studentId = freezeDeep({
     ],
   },
   events: {
-    emits: ['identity.replacement_proposed', 'identity.replacement_decided', 'identity.access_fix_decided', 'identity.card_suspended', 'identity.issue_rule_changed'],
+    emits: ['identity.replacement_proposed', 'identity.replacement_decided', 'identity.access_fix_decided', 'identity.card_suspended', 'identity.card_advanced', 'identity.issue_rule_changed'],
     consumes: ['housing.assignment_changed', 'dining.plan_changed'],
   },
   service: { packageName: '@highered/student-id', methods: ['credential', 'photoQueue', 'syncExceptions'] },
@@ -1234,8 +1232,6 @@ const studentId = freezeDeep({
     { persona: 'id-office', task: 'Choose which systems must be in sync before issue, and decide a replacement', via: 'inbox' },
   ],
   gaps: [
-    planned('4.7.16', 'Card production (printing, pickup, activation) is not designed.'),
-    planned('4.7.16', 'Credentials carry no timestamps, so photo and sync wait times cannot be measured.'),
     planned('5.2.2', 'Replacement and access-fix decisions are in the platform API, not in the pilot inbox.'),
   ],
 })
@@ -1295,7 +1291,7 @@ const people = freezeDeep({
     ],
   },
   events: {
-    emits: ['people.role_requested', 'people.role_request_decided', 'people.access_review_opened', 'people.access_review_certified', 'people.separation_rules_changed'],
+    emits: ['people.role_requested', 'people.role_request_decided', 'people.access_review_opened', 'people.access_review_certified', 'people.role_assignment_changed', 'people.separation_rules_changed'],
     consumes: ['registration.advisor_assigned', 'identity.card_suspended'],
   },
   service: { packageName: '@highered/people', methods: ['assignments', 'pendingApprovals', 'expiringAdvisorRelationships', 'separationConflicts'] },
@@ -1307,8 +1303,6 @@ const people = freezeDeep({
     { persona: 'department-admin', task: 'Certify the access a review asks about', via: 'inbox' },
   ],
   gaps: [
-    planned('4.7.16', 'Role grants and access reviews are decided in the pilot inbox, but the pilot does not write them back to the platform’s role tables.'),
-    planned('4.7.16', 'Reviews are opened by hand; no schedule or expiry is modeled.'),
   ],
 })
 
