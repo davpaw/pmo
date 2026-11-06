@@ -1,6 +1,6 @@
 import { resolveSapThresholds } from './money-policies.js'
-import { resolveDutyMatrix } from './services-policies.js'
-import { resolveConductStandard } from './campus-policies.js'
+import { resolveDutyMatrix, resolveReviewRule } from './services-policies.js'
+import { resolveConductStandard, resolveCampusRules } from './campus-policies.js'
 import { createPolicy, validatePolicy } from './policy.js'
 
 /**
@@ -156,7 +156,7 @@ export const resolveAdmissionsCriteria = (input = {}) => {
 
 /** Non-secret institution bootstrap data. Updates to published SAP policies use the policy lifecycle. */
 export const resolveInstitutionPolicyData = (input = {}) => {
-  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some((key) => !['version', 'admissions', 'sap', 'dutyMatrix', 'conduct'].includes(key))) throw new TypeError('Unknown institution policy data field.')
+  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some((key) => !['version', 'admissions', 'sap', 'dutyMatrix', 'conduct', 'reviewCadence', 'campusRules'].includes(key))) throw new TypeError('Unknown institution policy data field.')
   if (input.version !== undefined && input.version !== 1) throw new TypeError('Institution policy data version must be 1.')
   return Object.freeze({
     version: 1,
@@ -164,5 +164,7 @@ export const resolveInstitutionPolicyData = (input = {}) => {
     sap: resolveSapThresholds(input.sap),
     dutyMatrix: resolveDutyMatrix(input.dutyMatrix),
     conduct: resolveConductStandard(input.conduct),
+    reviewCadence: resolveReviewRule(input.reviewCadence),
+    campusRules: resolveCampusRules(input.campusRules),
   })
 }

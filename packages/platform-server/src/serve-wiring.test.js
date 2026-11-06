@@ -7,6 +7,8 @@ import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { SESSION_COOKIE } from './sign-in.js'
+import { DEFAULT_REVIEW_RULE } from '../../../src/contracts/services-policies.js'
+import { DEFAULT_CAMPUS_RULES } from '../../../src/contracts/campus-policies.js'
 
 /**
  * Starts the real server script and calls it, so what is tested is what is wired in scripts/serve-platform.mjs and not a
@@ -17,17 +19,28 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)) }) })
 const BLANK = ['HIGHERED_DATABASE_URL', 'PLATFORM_OIDC_ISSUER', 'PLATFORM_OIDC_AUDIENCE', 'PLATFORM_OIDC_JWKS_URI', 'PLATFORM_OIDC_ROLE_MAP_FILE', 'PLATFORM_OIDC_CLIENT_ID', 'PLATFORM_OIDC_REDIRECT_URI', 'PLATFORM_SESSION_SECRET', 'PLATFORM_OIDC_CLIENT_SECRET', 'PLATFORM_OIDC_STUB', 'PLATFORM_OIDC_PROVIDER_PROFILE', 'PLATFORM_AUDIT_CHECKPOINT_FILE']
 
-const startServer = async (extraEnv = {}) => {
+const startServer = async (extraEnv = {}, policyData) => {
   const port = await freePort()
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'highered-serve-'))
   const env = { ...process.env, ...Object.fromEntries(BLANK.map((name) => [name, ''])), PLATFORM_PORT: String(port), PLATFORM_HOST: '127.0.0.1', PLATFORM_DATA_DIR: dataDir, PLATFORM_DEV_TOKENS: 'true', ...extraEnv }
+  // Isolated non-secret approved rules; never read or modify a developer's private configuration.
+  env.HIGHERED_INSTITUTION_POLICY_FILE = ''
+  if (policyData !== undefined) {
+    env.HIGHERED_INSTITUTION_POLICY_FILE = path.join(dataDir, 'institution-rules.json')
+    fs.writeFileSync(env.HIGHERED_INSTITUTION_POLICY_FILE, JSON.stringify(policyData))
+  }
   const child = spawn(process.execPath, [path.join(root, 'scripts', 'serve-platform.mjs')], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] })
   let output = ''
   child.stdout.on('data', (chunk) => { output += chunk })
   child.stderr.on('data', (chunk) => { output += chunk })
   const end = Date.now() + 30_000
-  while (!/Development tokens/.test(output) || !/institution-admin\s+\S+/.test(output)) {
-    if (Date.now() > end || child.exitCode !== null) { child.kill(); throw new Error(`the server did not start: ${output.replace(/[A-Za-z0-9_-]{24,}/g, '[token]').slice(0, 300)}`) }
+  // stdout arrives in chunks: the first actor is not proof that all role tokens have arrived.
+  while (!/Development tokens/.test(output) || !/^\s+exec-demo[^\S\r\n]+\S+[^\S\r\n]+\S+\r?\n/m.test(output)) {
+    if (Date.now() > end || child.exitCode !== null) {
+      child.kill()
+      fs.rmSync(dataDir, { recursive: true, force: true })
+      throw new Error(`the server did not start: ${output.replace(/[A-Za-z0-9_-]{24,}/g, '[token]').slice(0, 300)}`)
+    }
     await new Promise((resolve) => setTimeout(resolve, 50))
   }
   const token = /institution-admin\s+(\S+)/.exec(output)[1]
@@ -93,6 +106,94 @@ test('no read unit the server lists returns 501', async (t) => {
     if (response.status === 501) planned.push(unit.id)
   }
   assert.deepEqual(planned, [], 'a read unit returned 501: it has no handler wired in scripts/serve-platform.mjs')
+})
+
+for (const custom of [false, true]) {
+  test(`4.7.26 real launcher: ${custom ? 'approved' : 'default'} rules reach role-gated reads without inventing absent tables`, async (t) => {
+    const reviewCadence = custom ? { intervalDays: 180, graceDays: 7 } : DEFAULT_REVIEW_RULE
+    const campusRules = custom ? { ...DEFAULT_CAMPUS_RULES, roommate: { ...DEFAULT_CAMPUS_RULES.roommate, minScore: 70 }, fine: { lateAfterDays: 14, lateFeePct: 10 }, disclosure: { validHours: 24 }, moderation: { reviewAfterReports: 5 } } : DEFAULT_CAMPUS_RULES
+    const server = await startServer({}, custom ? { reviewCadence, campusRules, sap: { maxAttemptedCredits: 150, renewalTerms: { Scholarship: { minGpa: 3 } } } } : undefined)
+    t.after(server.stop)
+    const review = await server.call('admin-demo', 'GET', '/v1/people/review-schedule')
+    assert.equal(review.status, 200)
+    assert.deepEqual(review.body.data.rule, reviewCadence)
+    assert.equal(review.body.data.notRecorded, true)
+    assert.equal(review.body.data.schedule, undefined, 'an unpublished role table is not a certified empty schedule')
+    assert.equal((await server.call('student-full', 'GET', '/v1/people/review-schedule')).status, 403)
+    for (const [actor, pathname, rule] of [
+      ['housing-demo', '/v1/housing/roommate-matches', campusRules.roommate],
+      ['student-full', '/v1/parking/fine-balance', campusRules.fine],
+      ['safety-demo', '/v1/safety/disclosure-requests', campusRules.disclosure],
+      ['moderator-demo', '/v1/campus-life/moderation-queue', campusRules.moderation],
+    ]) {
+      const result = await server.call(actor, 'GET', pathname)
+      assert.equal(result.status, 200, JSON.stringify(result.body))
+      assert.deepEqual(result.body.data.rule, rule)
+      assert.equal(result.body.data.found, false)
+      assert.equal(result.body.data.notLoaded, true)
+      assert.doesNotMatch(JSON.stringify(result.body), /S1\d{6}|event-owner-|pairCount|owedCents/)
+      if (actor !== 'student-full') assert.equal((await server.call('student-full', 'GET', pathname)).status, 403, pathname)
+    }
+    const maintenance = await server.call('student-full', 'GET', '/v1/housing/maintenance-status')
+    assert.equal(maintenance.body.data.notLoaded, true)
+    const stage = await server.call('admin-demo', 'POST', '/v1/platform/imports', { body: { entity: 'staff', rows: [{ staff_id: 'EMP-1', name: 'Ada Nguyen', email: 'ada@college.edu', role: 'advisor', department: 'arts' }] } })
+    assert.equal(stage.status, 201, JSON.stringify(stage.body))
+    assert.equal((await server.call('steward-demo', 'POST', `/v1/platform/imports/${stage.body.import.id}/publish`, { body: { rationale: 'Staff file reviewed.' } })).status, 200)
+    assert.equal((await server.call('admin-demo', 'GET', '/v1/people/review-schedule')).body.data.notRecorded, true, 'publishing staff alone does not publish role assignments')
+    const roles = await server.call('admin-demo', 'POST', '/v1/platform/imports', { body: { entity: 'role_assignments', rows: [{ staff_id: 'EMP-1', role: 'advisor', scope: 'arts', status: 'active', granted_date: '2026-01-01' }] } })
+    assert.equal(roles.status, 201, JSON.stringify(roles.body))
+    assert.equal((await server.call('steward-demo', 'POST', `/v1/platform/imports/${roles.body.import.id}/publish`, { body: { rationale: 'Access owner approved the file.' } })).status, 200)
+    const schedule = (await server.call('admin-demo', 'GET', '/v1/people/review-schedule')).body.data
+    assert.deepEqual(schedule.rule, reviewCadence)
+    assert.equal(schedule.schedule.length, 1)
+    assert.equal(schedule.schedule[0].dueOn, custom ? '2026-06-30' : '2026-04-01')
+    assert.doesNotMatch(JSON.stringify(schedule), /EMP-1|Ada|Nguyen/)
+  })
+}
+
+test('4.7.26 real launcher: SAP extras measure published grades and renewal terms, not just exported configuration', async (t) => {
+  const sap = { minGpa: 2, minPace: 67, maxAttemptedCredits: 2,
+    requirements: [{ id: 'course-count', label: 'Courses attempted', source: { kind: 'counter', counterId: 'attempted', metric: 'courses' }, operator: 'gte', value: 2 }],
+    renewalTerms: { Scholarship: { minGpa: 4 } },
+  }
+  const server = await startServer({}, { sap })
+  t.after(server.stop)
+  const publish = async (entity, rows) => {
+    const staged = await server.call('admin-demo', 'POST', '/v1/platform/imports', { body: { entity, rows } })
+    assert.equal(staged.status, 201, JSON.stringify(staged.body))
+    const published = await server.call('steward-demo', 'POST', `/v1/platform/imports/${staged.body.import.id}/publish`, { body: { rationale: 'Owning office reviewed the source rows.' } })
+    assert.equal(published.status, 200, JSON.stringify(published.body))
+  }
+  await publish('terms', [{ term_code: 'F26', name: 'Fall 2026', start_date: '2026-08-24', end_date: '2026-12-18' }])
+  await publish('programs', [{ program_code: 'CS', title: 'Computer Science' }])
+  await publish('courses', [{ course_code: 'CS101', title: 'Introduction to Computer Science', credits: 3 }])
+  await publish('students', [{ student_id: 'student-full', first_name: 'Ana', last_name: 'Ng', email: 'ana@college.edu', program_code: 'CS', term_code: 'F26', status: 'active' }])
+  await publish('grades', [{ student_id: 'student-full', term_code: 'F26', course_code: 'CS101', credits: 3, grade: 'B' }])
+  await publish('aid_awards', [{ student_id: 'student-full', term_code: 'F26', award_type: 'Merit Scholarship', amount: 2000, status: 'accepted' }])
+  const eligibility = await server.call('student-full', 'GET', '/v1/aid-eligibility/eligibility')
+  assert.equal(eligibility.status, 200, JSON.stringify(eligibility.body))
+  assert.equal(eligibility.body.data.status, 'at-risk')
+  assert.deepEqual(eligibility.body.data.measures.filter((item) => ['timeframe', 'course-count'].includes(item.id)).map(({ id, expected, actual, met }) => ({ id, expected, actual, met })), [
+    { id: 'timeframe', expected: 2, actual: 3, met: false },
+    { id: 'course-count', expected: 2, actual: 1, met: false },
+  ])
+  const renewal = await server.call('student-full', 'GET', '/v1/aid-eligibility/renewal')
+  assert.equal(renewal.status, 200)
+  assert.deepEqual(renewal.body.data.awards[0].terms, { minGpa: 4, minPace: 67, source: 'kind' })
+  assert.equal(renewal.body.data.awards[0].margins.gpa, -1)
+  // The timeframe already puts this student at risk. Raising GPA creates no newly-at-risk student;
+  // a facts service missing the extras would report 100% and the shared impact policy would refuse.
+  const simulation = await server.call('aid-demo', 'POST', '/v1/aid-eligibility/rule-simulation', { body: {
+    summary: 'Review the proposed SAP thresholds.', payload: { rule: { minGpa: 4, minPace: 67 }, newlyAtRiskPct: 100 },
+  } })
+  assert.equal(simulation.status, 202, JSON.stringify(simulation.body))
+  assert.equal((await server.call('moderator-demo', 'GET', '/v1/aid-eligibility/eligibility')).status, 403)
+})
+
+test('the real launcher refuses invalid institution cadence, campus rules and SAP extras at startup', async () => {
+  for (const data of [{ reviewCadence: { intervalDays: 10 } }, { campusRules: { fine: { lateFeePct: 101 } } }, { sap: { maxAttemptedCredits: 0 } }]) {
+    await assert.rejects(startServer({}, data), /server did not start/)
+  }
 })
 
 const unescape = (value) => value.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>')

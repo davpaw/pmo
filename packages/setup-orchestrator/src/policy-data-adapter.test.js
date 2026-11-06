@@ -7,6 +7,20 @@ import { answerSetupPrompt, createSetupRun, assessSetupReadiness, installSetupMo
 const answers = { institution_policy_file: '/srv/highered/policy-rules.json', institution_policy_json: '{"admissions":{"minGpa":3.4},"sap":{"minGpa":2.5},"dutyMatrix":[["advisor","registrar"]],"conduct":{"riskTerms":["hazing"]}}', institution_policy_approved: 'yes' }
 const fresh = () => createSetupRun({ selectedModules: [adapter.id] })
 
+test('installation keeps flattened legacy settings and canonical policy data in agreement', () => {
+  const data = { reviewCadence: { intervalDays: 180, graceDays: 7 }, campusRules: { fine: { lateAfterDays: 14, lateFeePct: 10 } } }
+  for (const config of [
+    { reference: '/srv/policy.json', approved: true, data },
+    { reference: '/srv/policy.json', approved: true, data: {}, ...data },
+  ]) {
+    const { resources } = adapter.install({ moduleConfig: { [adapter.id]: config } })
+    assert.deepEqual(resources.reviewCadence, data.reviewCadence)
+    assert.deepEqual(resources.campusRules.fine, data.campusRules.fine)
+    assert.deepEqual(resources.reviewCadence, resources.policyData.reviewCadence)
+    assert.deepEqual(resources.campusRules, resources.policyData.campusRules)
+  }
+})
+
 test('setup asks for location, policy data and office approval; it validates and exports installation instructions', () => {
   let run = fresh()
   const asked = []
@@ -52,13 +66,14 @@ test('the maximum timeframe, counter requirements and renewal terms are recorded
   }
 })
 
-test('the access review cadence is recorded inside its limits, apart from the server policy file, with no secret', () => {
+test('the access review cadence is recorded inside its limits in the server policy file, with no secret', () => {
   let run = fresh()
   for (const [promptId, value] of Object.entries({ ...answers, institution_policy_json: JSON.stringify({ reviewCadence: { intervalDays: 180, graceDays: 7 } }) })) run = answerSetupPrompt(run, { promptId, value }).run
   assert.deepEqual(adapter.validate(run), [])
   const { resources } = adapter.install(run)
   assert.deepEqual(resources.reviewCadence, { intervalDays: 180, graceDays: 7 })
-  assert.equal('reviewCadence' in resources.policyData, false, 'the server file holds policy rules only')
+  assert.deepEqual(resources.policyData.reviewCadence, resources.reviewCadence)
+  assert.match(resources.deployment, /including reviewCadence and campusRules/)
   assert.deepEqual(resources.limits.review.intervalDays, { min: 30, max: 365 })
   assert.deepEqual(resources.limits.review.graceDays, { min: 0, max: 30 })
   assert.match(resources.credentials, /No credential is required/)
@@ -72,7 +87,7 @@ test('the access review cadence is recorded inside its limits, apart from the se
   }
 })
 
-test('the campus rules are recorded inside their limits, apart from the server policy file, with no secret', () => {
+test('the campus rules are recorded inside their limits in the server policy file, with no secret', () => {
   let run = fresh()
   const campusRules = { roommate: { minScore: 70 }, fine: { lateAfterDays: 14, lateFeePct: 10 }, disclosure: { validHours: 24 }, moderation: { reviewAfterReports: 5 } }
   for (const [promptId, value] of Object.entries({ ...answers, institution_policy_json: JSON.stringify({ campusRules }) })) run = answerSetupPrompt(run, { promptId, value }).run
@@ -83,7 +98,7 @@ test('the campus rules are recorded inside their limits, apart from the server p
   assert.deepEqual(resources.campusRules.fine, { lateAfterDays: 14, lateFeePct: 10 })
   assert.deepEqual(resources.campusRules.disclosure, { validHours: 24 })
   assert.deepEqual(resources.campusRules.moderation, { reviewAfterReports: 5 })
-  assert.equal('campusRules' in resources.policyData, false, 'the server file holds policy rules only')
+  assert.deepEqual(resources.policyData.campusRules, resources.campusRules)
   assert.deepEqual(resources.limits.campus.fine.lateAfterDays, { min: 7, max: 90 })
   assert.deepEqual(resources.limits.campus.moderation.reviewAfterReports, { min: 1, max: 10 })
   assert.match(resources.credentials, /No credential is required/)

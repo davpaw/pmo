@@ -1,3 +1,4 @@
+export { createServiceEventDispatcher, SERVICE_EVENT_DECISIONS } from './service-events.js'
 export { STORAGE_KEY_PATTERN, createFileStorage, createPlatformStorage } from './file-storage.js'
 export { MIGRATIONS, createPlatformPostgresStorage, migratePostgres } from './postgres-storage.js'
 export { createSyncConnection } from './sync-connection.js'

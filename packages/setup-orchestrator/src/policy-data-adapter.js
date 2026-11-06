@@ -3,10 +3,10 @@ import { SAP_TERM_LIMITS } from '../../../src/contracts/money-policies.js'
 import { CAMPUS_RULE_LIMITS, resolveCampusRules } from '../../../src/contracts/campus-policies.js'
 import { REVIEW_RULE_LIMITS, resolveReviewRule } from '../../../src/contracts/services-policies.js'
 
-// The review cadence and the campus rules are set by the offices that own them, not fields of the server policy file, so they are split off here.
+// Keep the legacy installation fields, but also include these office-approved rules in the server file.
 const split = (json) => {
-  const { reviewCadence, campusRules, ...policy } = JSON.parse(json || '{}')
-  return { policy, reviewCadence: resolveReviewRule(reviewCadence), campusRules: resolveCampusRules(campusRules) }
+  const policy = resolveInstitutionPolicyData(JSON.parse(json || '{}'))
+  return { policy, reviewCadence: policy.reviewCadence, campusRules: policy.campusRules }
 }
 
 export const policyDataSetupAdapter = {
@@ -40,14 +40,15 @@ export const policyDataSetupAdapter = {
     const errors = this.validate(run)
     if (errors.length) return { errors }
     const config = run.moduleConfig?.[this.id] || this.buildConfig(run)
+    const policyData = resolveInstitutionPolicyData({ ...config.data, reviewCadence: config.reviewCadence ?? config.data.reviewCadence, campusRules: config.campusRules ?? config.data.campusRules })
     return { resources: {
       connectionState: 'configured_not_activated',
       env: { HIGHERED_INSTITUTION_POLICY_FILE: config.reference },
-      policyData: config.data,
-      reviewCadence: resolveReviewRule(config.reviewCadence),
-      campusRules: resolveCampusRules(config.campusRules),
+      policyData,
+      reviewCadence: policyData.reviewCadence,
+      campusRules: policyData.campusRules,
       limits: { sap: SAP_TERM_LIMITS, review: REVIEW_RULE_LIMITS, campus: CAMPUS_RULE_LIMITS },
-      deployment: 'Install policyData as JSON at the referenced server path (reviewCadence and campusRules are not part of that file; the access administrator sets the cadence in the Access settings of the services pilot, and housing, parking, safety and student affairs set the campus rules in the Campus settings of the campus pilot), set HIGHERED_INSTITUTION_POLICY_FILE, then restart the server. Use the same environment variable when building or starting the Admissions and Campus Life standalone surfaces; each bundles only its own rules. Setup does not write a server file or activate policy itself.',
+      deployment: 'Install policyData as JSON at the referenced server path, including reviewCadence and campusRules approved by access management, housing, parking, safety and student affairs; set HIGHERED_INSTITUTION_POLICY_FILE, then restart the server. Pilot settings are local demonstrations and do not publish server rules. Use the same environment variable when building or starting the Admissions and Campus Life standalone surfaces; each bundles only its own rules. Setup does not write a server file or activate policy itself.',
       changes: 'SAP bootstrap seeds missing ids only. Existing SAP policies change through the reviewed policy lifecycle; new published thresholds govern eligibility reads. Other rules change through a newly approved setup configuration.',
       credentials: 'No credential is required, so nothing is rotated; the file contains policy rules only.',
     } }

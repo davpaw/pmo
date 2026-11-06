@@ -2,6 +2,7 @@ import { AUTH_CONTEXT } from './auth-context.js'
 import { HEALTH_READ_CONSENT } from '../../../src/contracts/services-policies.js'
 import { createAccessSessions, sessionLimitsFromEnvironment, REVOCATION_REASONS } from './access-sessions.js'
 import { createApprovedDelivery } from './approved-delivery.js'
+import { createServiceEventDispatcher } from './service-events.js'
 import { createActionOutbox, OUTBOX_PROPOSAL_STATUSES } from './action-outbox.js'
 import { createOutboxDestination } from './outbox-destination.js'
 import { NOTIFY_CHANNELS, NOTIFY_CONSENT_SCOPES, NotificationError, createNotifier } from './notifications.js'
@@ -151,6 +152,9 @@ export const createPlatformApi = ({
   notificationProvider = createNotificationProvider(),
   /** Domain write handlers keyed by work-unit id. They are called only from proposals.execute after approval and authorization. */
   actionHandlers = {},
+  /** Public domain helpers and trusted owning-store read-back callbacks, injected by the launcher; never request data. */
+  serviceEventHelpers = {},
+  ownerDecisionReaders = {},
   /** Public, document-only transcript verification. It must return no academic record content. */
   transcriptVerificationHandler = null,
   /** Reaches the configured AI models for speech and text. Without one, requests are read by the built-in rules. */
@@ -270,6 +274,12 @@ export const createPlatformApi = ({
     try { anchoring = auditCheckpoint.sync(ledger.entries()).ok } catch (error) { checkpointFailures += 1; onError(error); anchoring = true }
   }
   const persistProposals = () => storage.records.setItem(PROPOSALS_KEY, JSON.stringify(proposals.snapshot()))
+  const serviceEvents = createServiceEventDispatcher({
+    audit, helpers: serviceEventHelpers, readers: ownerDecisionReaders,
+    readEntries: () => strictJson(storage.ledger, AUDIT_KEY, []),
+    failed: () => storage.failed() || !ledgerIntact,
+    withLock: (key, run) => storage.ledger.withLock ? storage.ledger.withLock(key, run) : run(),
+  })
   // An approved outbox proposal becomes exactly one action package per step, delivered, retried and reported (step 7.3.2).
   // Which units are protected is looked up when a package is made, after the workspace helpers below exist.
   const outbox = createActionOutbox({
@@ -1386,6 +1396,8 @@ export const createPlatformApi = ({
 
   const api = {
     audit, eventStore, consent, authorizations, assignments, privateWorkspaces, policies, proposals, imports, state, freeText, retention, notifications: notifier,
+    /** An owner calls after its successful decision is persisted. Disconnected owners are refused, not simulated. */
+    recordOwnerDecision: (owner, id) => serviceEvents.record(owner, id),
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */
     consentFor: (subjectId) => consent.scopesFor(subjectId),
     /** Trusted gateway seam for an approved action; the proposal service records execution or failure in the audit chain. */

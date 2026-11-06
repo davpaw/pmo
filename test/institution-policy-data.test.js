@@ -6,6 +6,21 @@ import { PROTECTED_DUTY_PAIRS, resolveDutyMatrix } from '../src/contracts/servic
 import { resolveConductStandard } from '../src/contracts/campus-policies.js'
 import { validatePolicy } from '../src/contracts/policy.js'
 import { MODULE_DESIGNS } from '../src/contracts/module-designs.js'
+import { DEFAULT_REVIEW_RULE } from '../src/contracts/services-policies.js'
+import { DEFAULT_CAMPUS_RULES } from '../src/contracts/campus-policies.js'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { createAuditLog } from '../packages/demo-state/src/index.js'
+import { createFileStorage } from '../packages/platform-server/src/file-storage.js'
+import { createServiceEventDispatcher, SERVICE_EVENT_DECISIONS } from '../packages/platform-server/src/service-events.js'
+import { recordCaseRouting, recordConsentEvent } from '../packages/student-support/src/index.js'
+import { recordCardAdvance } from '../packages/student-id/src/index.js'
+import { recordRoleChanges } from '../packages/people/src/index.js'
+import { recordRoommatesMatched, recordMaintenanceScheduled } from '../packages/dorms/src/index.js'
+import { recordFinePaid } from '../packages/parking/src/index.js'
+import { recordDisclosureDecided } from '../packages/safety/src/index.js'
+import { recordContentDecided } from '../packages/campus-life/src/index.js'
 
 test('institution bootstrap defaults preserve the existing admissions, SAP, duty and conduct decisions', () => {
   const data = resolveInstitutionPolicyData()
@@ -15,6 +30,8 @@ test('institution bootstrap defaults preserve the existing admissions, SAP, duty
   assert.equal(data.conduct.highRiskTermCount, 1)
   assert.ok(data.conduct.riskTerms.includes('unsafe'))
   assert.ok(Object.isFrozen(data) && Object.isFrozen(data.conduct.riskTerms))
+  assert.deepEqual(data.reviewCadence, DEFAULT_REVIEW_RULE)
+  assert.deepEqual(data.campusRules, DEFAULT_CAMPUS_RULES)
 })
 
 test('malformed and unknown policy settings are refused rather than ignored or coerced', () => {
@@ -24,6 +41,14 @@ test('malformed and unknown policy settings are refused rather than ignored or c
   assert.deepEqual(resolveSapThresholds({ minGpa: 0, minPace: 0 }), { minGpa: 0, minPace: 0 })
   assert.throws(() => resolveConductStandard({ highRiskTermCount: 0.5 }))
   assert.deepEqual(resolveConductStandard({ riskTerms: ['  Hazing ', 'hazing'] }).riskTerms, ['hazing'])
+})
+
+test('the existing institution file accepts bounded cadence and campus rules without changing the default floor', () => {
+  const data = resolveInstitutionPolicyData({ reviewCadence: { intervalDays: 180, graceDays: 7 }, campusRules: { roommate: { minScore: 70 }, fine: { lateAfterDays: 14, lateFeePct: 10 }, disclosure: { validHours: 24 }, moderation: { reviewAfterReports: 5 } } })
+  assert.deepEqual(data.reviewCadence, { intervalDays: 180, graceDays: 7 })
+  assert.equal(data.campusRules.roommate.minScore, 70)
+  assert.deepEqual(data.campusRules.disclosure, { validHours: 24 })
+  for (const input of [{ reviewCadence: { intervalDays: 10 } }, { reviewCadence: { surprise: 1 } }, { campusRules: { disclosure: { validHours: 500 } } }, { campusRules: { fine: { lateFeePct: 101 } } }, { campusRules: { unknown: {} } }]) assert.throws(() => resolveInstitutionPolicyData(input))
 })
 
 test('an institution duty matrix retains the protected floor and snapshots additional pairs', () => {
@@ -50,4 +75,62 @@ test('SAP bootstrap produces valid shared policies using trusted standing and cu
 
 test('the module design records no longer claim the five implemented policy data gaps', () => {
   assert.equal(JSON.stringify(MODULE_DESIGNS).includes('4.7.10'), false)
+})
+
+// Root integration: compose public owners here, not as domain dependencies of the shared platform package.
+test('4.7.26: all real owner helpers re-read file-backed results and audit exactly once after restart', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'highered-owner-events-'))
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  const at = '2026-11-06T12:00:00.000Z'
+  const helpers = { recordCaseRouting, recordConsentEvent, recordCardAdvance, recordRoleChanges, recordRoommatesMatched, recordMaintenanceScheduled, recordFinePaid, recordDisclosureDecided, recordContentDecided }
+  const outcomes = {
+    'case-routing': { studentId: 'S1', answer: { caseId: 'C1', category: 'academic', handoff: { to: 'academics', workUnit: 'highered.academics.academic-plan' } } },
+    'case-consent': { record: { caseId: 'C1', studentId: 'S1', recordedBy: 'owner', recordedAt: at, source: 'student', scope: 'support-referral', granted: true } },
+    'card-advance': { event: { studentId: 'S1', kind: 'printed', by: 'owner', at } },
+    'role-changes': { changes: ['R1', 'R2'].map((assignmentId) => ({ assignmentId, staffId: 'E1', role: 'advisor', scope: 'arts', from: 'pending-approval', to: 'active', by: 'owner', at })) },
+    'roommates-matched': { match: { a: 'S1', b: 'S2', score: 80 } },
+    'maintenance-scheduled': { request: { id: 'M1', studentId: 'S1', crewId: 'crew', scheduledFor: '2026-11-07' } },
+    'fine-paid': { studentId: 'S1', posting: { citationId: 'F1', amountCents: 1000, at } },
+    'disclosure-decided': { request: { incidentId: 'I1', to: 'conduct-office', status: 'approved', decidedBy: 'owner', decidedAt: at, expiresAt: '2026-11-07T12:00:00.000Z' } },
+    'content-decided': { outcome: { targetKind: 'event', targetId: 'EV1', decision: 'remove', visibility: 'hidden' } },
+  }
+  const records = createFileStorage({ dir: path.join(root, 'owner') })
+  for (const [kind, result] of Object.entries(outcomes)) records.setItem(kind, JSON.stringify({
+    id: kind, kind, status: 'succeeded', actor: { kind: 'person', id: 'owner' }, at,
+    causedBy: { proposalId: 'P1' }, policyVersions: [{ policyId: 'owner-rule', version: 2 }], result: { ok: true, ...result },
+  }))
+  const build = () => {
+    const storage = createFileStorage({ dir: path.join(root, 'ledger') })
+    const audit = createAuditLog({ storage, key: 'audit' })
+    const ownerStore = createFileStorage({ dir: path.join(root, 'owner') })
+    const readers = Object.fromEntries(Object.values(SERVICE_EVENT_DECISIONS).map(({ owner }) => [owner, (id) => JSON.parse(ownerStore.getItem(id) || 'null')]))
+    const dispatcher = createServiceEventDispatcher({ audit, helpers, readers, failed: () => Boolean(storage.failed), withLock: (key, run) => storage.withLock(key, run) })
+    return { audit, dispatcher }
+  }
+  let rig = build()
+  for (const [kind, spec] of Object.entries(SERVICE_EVENT_DECISIONS)) {
+    const count = kind === 'role-changes' ? 2 : 1
+    assert.deepEqual(rig.dispatcher.record(spec.owner, kind), { appended: count, events: count })
+    assert.deepEqual(rig.dispatcher.record(spec.owner, kind), { appended: 0, events: count })
+  }
+  const before = rig.audit.entries()
+  rig = build()
+  for (const [kind, spec] of Object.entries(SERVICE_EVENT_DECISIONS)) assert.equal(rig.dispatcher.record(spec.owner, kind).appended, 0)
+  assert.deepEqual(rig.audit.entries(), before)
+  assert.equal(before.length, 10)
+  assert.equal(rig.audit.verifyStored().valid, true)
+  for (const { event } of before) {
+    const spec = SERVICE_EVENT_DECISIONS[event.payload.ownerDecisionId]
+    assert.equal(event.type, spec.type)
+    assert.equal(event.payload.workspaceId, spec.workspace)
+    assert.deepEqual(event.actor, { kind: 'person', id: 'owner' })
+    assert.deepEqual(event.policyVersions, [{ policyId: 'owner-rule', version: 2 }])
+    assert.equal(event.causedBy.proposalId, 'P1')
+  }
+  // Even a change that alters a helper's natural event id cannot become a second fact under one decision id.
+  const changed = JSON.parse(records.getItem('card-advance'))
+  changed.result.event.kind = 'ready'
+  records.setItem('card-advance', JSON.stringify(changed))
+  assert.throws(() => rig.dispatcher.record('student-id', 'card-advance'), { code: 'OWNER_EVENT_CONFLICT' })
+  assert.deepEqual(rig.audit.entries(), before)
 })

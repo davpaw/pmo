@@ -88,11 +88,11 @@ import { CAMPUS_POLICIES } from '../src/contracts/campus-policies.js'
 import { REPORTS_POLICIES } from '../src/contracts/reports-policies.js'
 import { COMPLIANCE_POLICIES } from '../src/contracts/compliance-policies.js'
 import { REPORTS_PUBLISHED_ENTITIES, createReportsReadHandlersFromPublished } from '../packages/reports/src/index.js'
-import { createHousingActionHandlers, createHousingReadHandlers, createHousingService } from '../packages/dorms/src/index.js'
+import { createHousingActionHandlers, createHousingReadHandlers, createHousingService, recordRoommatesMatched, recordMaintenanceScheduled } from '../packages/dorms/src/index.js'
 import { createDiningActionHandlers, createDiningReadHandlers, createDiningService } from '../packages/food-plans/src/index.js'
-import { createParkingReadHandlers } from '../packages/parking/src/index.js'
-import { createSafetyReadHandlers, createSafetyService } from '../packages/safety/src/index.js'
-import { createCampusLifeActionHandlers, createCampusLifeReadHandlers } from '../packages/campus-life/src/index.js'
+import { createParkingReadHandlers, createParkingPermitView, recordFinePaid } from '../packages/parking/src/index.js'
+import { createSafetyReadHandlers, createSafetyService, recordDisclosureDecided } from '../packages/safety/src/index.js'
+import { createCampusLifeActionHandlers, createCampusLifeReadHandlers, recordContentDecided } from '../packages/campus-life/src/index.js'
 import { createAdmissionsReadHandlers } from '../packages/admissions/src/index.js'
 import { createRecruitingReadHandlers } from '../packages/recruiting/src/index.js'
 import { createEnrollmentReadHandlers } from '../packages/enrollment/src/index.js'
@@ -104,17 +104,17 @@ import { createScheduleReadHandlers } from '../packages/schedule-optimizer/src/i
 import { RECORDS_PUBLISHED_ENTITIES, createRecordsActionHandlers, createRecordsReadHandlersFromPublished, createRecordsService, createTranscriptExporter, createTranscriptVerificationHandler, recordsTablesFromPublished } from '../packages/student-records/src/index.js'
 import { FINANCE_PUBLISHED_ENTITIES, createFinanceActionHandlers, createFinanceReadHandlersFromPublished, financeTablesFromPublished } from '../packages/finance-operations/src/index.js'
 import { AID_PUBLISHED_ENTITIES, createStudentAidActionHandlers, createStudentAidReadHandlersFromPublished } from '../packages/student-aid/src/index.js'
-import { ELIGIBILITY_PUBLISHED_ENTITIES, createEligibilityReadHandlersFromPublished, sapReviewsFromPublished, eligibilityTablesFromPublished, createEligibilityService } from '../packages/aid-eligibility/src/index.js'
-import { createSupportActionHandlers, createSupportReadHandlers } from '../packages/student-support/src/index.js'
+import { ELIGIBILITY_PUBLISHED_ENTITIES, createEligibilityReadHandlers, createEligibilityReadHandlersFromPublished, sapReviewsFromPublished, eligibilityTablesFromPublished, createEligibilityService } from '../packages/aid-eligibility/src/index.js'
+import { createSupportActionHandlers, createSupportReadHandlers, recordCaseRouting, recordConsentEvent } from '../packages/student-support/src/index.js'
 import { createHealthActionHandlers, createStudentHealthReadHandlers, createStudentHealthService, createHealthPilotDataset } from '../packages/student-health/src/index.js'
-import { ID_PUBLISHED_ENTITIES, createStudentIdActionHandlers, createIdReadHandlersFromPublished } from '../packages/student-id/src/index.js'
-import { PEOPLE_PUBLISHED_ENTITIES, createPeopleReadHandlersFromPublished, roleAssignmentsFromPublished } from '../packages/people/src/index.js'
+import { ID_PUBLISHED_ENTITIES, createStudentIdActionHandlers, createIdReadHandlersFromPublished, recordCardAdvance } from '../packages/student-id/src/index.js'
+import { PEOPLE_PUBLISHED_ENTITIES, createPeopleReadHandlersFromPublished, createPeopleService, createPeopleDirectory, createPeopleReadHandlers, peopleTablesFromPublished, roleAssignmentsFromPublished, recordRoleChanges } from '../packages/people/src/index.js'
 import { createOperationsReadHandlers, createOperationsService } from '../packages/business-operations/src/index.js'
 import { defaultDataset } from '../packages/synthetic-data/src/index.js'
 import { COMPLIANCE_PUBLISHED_ENTITIES, complianceTablesFromPublished, createComplianceReadHandlersFromPublished } from '../packages/compliance/src/index.js'
 
 import { loadInstitutionPolicyData } from '../packages/platform-server/src/institution-policy-data.js'
-import { createInstitutionSapPolicies } from '../src/contracts/money-policies.js'
+import { createInstitutionSapPolicies, sapEligibilityOptions } from '../src/contracts/money-policies.js'
 import { createAdmissionsService } from '../packages/admissions/src/index.js'
 import { createCampusLifeService } from '../packages/campus-life/src/index.js'
 
@@ -231,11 +231,34 @@ const liveFinance = live(FINANCE_PUBLISHED_ENTITIES, createFinanceReadHandlersFr
 const currentSapRule = () => {
   const active = api?.policies.active() || []
   const threshold = (id, fallback) => active.find((item) => item.id === `institution.sap.${id}`)?.conditions[0]?.value ?? fallback
-  return { minGpa: threshold('gpa', institutionPolicyData.sap.minGpa), minPace: threshold('pace', institutionPolicyData.sap.minPace) }
+  return { ...institutionPolicyData.sap, minGpa: threshold('gpa', institutionPolicyData.sap.minGpa), minPace: threshold('pace', institutionPolicyData.sap.minPace) }
 }
-const liveEligibility = live(ELIGIBILITY_PUBLISHED_ENTITIES, (source, options) => createEligibilityReadHandlersFromPublished(source, { ...options, rule: currentSapRule }), ['grades', 'aid_awards', 'sap_reviews'])
+const eligibilityOptions = { ...sapEligibilityOptions(institutionPolicyData.sap), rule: currentSapRule }
+const currentEligibilityService = (source) => {
+  const tables = source ? eligibilityTablesFromPublished(source) : null
+  if (!tables && !demonstration.on) return null
+  const base = defaultDataset()
+  return createEligibilityService(tables ? { ...base, tables: { ...base.tables, ...tables } } : base, eligibilityOptions)
+}
+const liveEligibility = live(ELIGIBILITY_PUBLISHED_ENTITIES, (source, options) => {
+  const service = currentEligibilityService(source)
+  return service ? createEligibilityReadHandlers(service) : createEligibilityReadHandlersFromPublished(source, { ...options, demonstration: false })
+}, ['grades', 'aid_awards', 'sap_reviews'])
 const liveAcademics = live(ACADEMICS_PUBLISHED_ENTITIES, createAcademicsReadHandlersFromPublished, ['students', 'grades'])
-const livePeople = live(PEOPLE_PUBLISHED_ENTITIES, (source, options) => createPeopleReadHandlersFromPublished(source, { ...options, dutyMatrix: institutionPolicyData.dutyMatrix }), ['staff', 'role_assignments', 'advising_relationships'])
+const peopleReads = (source, options) => {
+  const reads = createPeopleReadHandlersFromPublished(source, { ...options, dutyMatrix: institutionPolicyData.dutyMatrix })
+  const base = defaultDataset()
+  const tables = source ? peopleTablesFromPublished(source) : null
+  const dataset = tables ? { ...base, meta: { ...base.meta, asOf: new Date().toISOString() }, tables: { ...base.tables, ...tables } } : base
+  const directory = createPeopleDirectory(createPeopleService(dataset, { dutyMatrix: institutionPolicyData.dutyMatrix }), { dutyMatrix: institutionPolicyData.dutyMatrix, reviewRule: institutionPolicyData.reviewCadence })
+  const schedule = createPeopleReadHandlers(directory)['highered.people.review-schedule']
+  return { ...reads, 'highered.people.review-schedule': { ...schedule, run: (context) => {
+    if (!options.demonstration && !source?.datasetRows('role_assignments').length) return { found: false, notRecorded: true, rule: institutionPolicyData.reviewCadence, message: 'Role assignments are not recorded yet, so there is no access review schedule to show.' }
+    return schedule.run(context)
+  } } }
+}
+// The rule is available even before staff is loaded; absence of a role table is not an empty, certified schedule.
+const livePeople = live(PEOPLE_PUBLISHED_ENTITIES, peopleReads, ['staff', 'role_assignments', 'advising_relationships'], ['highered.people.review-schedule'])
 const liveCompliance = live(COMPLIANCE_PUBLISHED_ENTITIES, createComplianceReadHandlersFromPublished, ['compliance_obligations', 'compliance_attestations'], ['highered.compliance.policy'])
 // Reports reads tables owned by other packages; each owner builds its own from the published rows and reports only composes them.
 const liveReports = live(
@@ -287,6 +310,28 @@ const transcriptExporter = createTranscriptExporter({
   newId: (prefix) => `${prefix}-${randomUUID()}`,
 })
 
+const housingService = createHousingService(defaultDataset(), { roommateRule: institutionPolicyData.campusRules.roommate })
+const parkingService = createParkingPermitView(defaultDataset(), { fineRule: institutionPolicyData.campusRules.fine })
+const campusReads = {
+  ...createHousingReadHandlers(housingService),
+  ...createParkingReadHandlers(parkingService),
+  ...createSafetyReadHandlers(),
+  ...createCampusLifeReadHandlers(createCampusLifeService(defaultDataset(), { conductStandard: institutionPolicyData.conduct }), { rule: institutionPolicyData.campusRules.moderation }),
+}
+const configuredCampusReads = { ...demonstrationOnly(campusReads) }
+// Optional outcome tables have no publication path yet (4.7.27). Expose the approved rule, never sample outcomes or zeros.
+for (const [id, rule] of Object.entries({
+  'highered.housing.roommate-matches': institutionPolicyData.campusRules.roommate,
+  'highered.parking.fine-balance': institutionPolicyData.campusRules.fine,
+  'highered.safety.disclosure-requests': institutionPolicyData.campusRules.disclosure,
+  'highered.campus-life.moderation-queue': institutionPolicyData.campusRules.moderation,
+})) {
+  const entry = configuredCampusReads[id]
+  const run = typeof entry === 'function' ? entry : entry.run
+  const wrapped = (context) => ({ ...run(context), rule })
+  if (entry.loaded) wrapped.loaded = entry.loaded
+  configuredCampusReads[id] = typeof entry === 'function' ? wrapped : { ...entry, run: wrapped }
+}
 const readHandlers = {
   ...demonstrationOnly(createAdmissionsReadHandlers(createAdmissionsService(defaultDataset(), { criteria: institutionPolicyData.admissions }))),
   ...demonstrationOnly(createRecruitingReadHandlers()),
@@ -304,11 +349,8 @@ const readHandlers = {
   ...demonstrationOnly(createStudentHealthReadHandlers(createStudentHealthService(demonstration.on ? createHealthPilotDataset() : undefined))),
   ...liveId,
   ...livePeople,
-  ...demonstrationOnly(createHousingReadHandlers()),
+  ...configuredCampusReads,
   ...demonstrationOnly(createDiningReadHandlers()),
-  ...demonstrationOnly(createParkingReadHandlers()),
-  ...demonstrationOnly(createSafetyReadHandlers()),
-  ...demonstrationOnly(createCampusLifeReadHandlers(createCampusLifeService(defaultDataset(), { conductStandard: institutionPolicyData.conduct }))),
   ...liveReports,
   // Space answers come from the class timetable in the demonstration data; a college has no way to publish its own yet.
   ...demonstrationOnly(createOperationsReadHandlers(createOperationsService(defaultDataset()))),
@@ -408,6 +450,9 @@ api = createPlatformApi({
   readHandlers,
   deliveryHandlers,
   actionHandlers,
+  serviceEventHelpers: { recordCaseRouting, recordConsentEvent, recordCardAdvance, recordRoleChanges, recordRoommatesMatched, recordMaintenanceScheduled, recordFinePaid, recordDisclosureDecided, recordContentDecided },
+  // Existing executors record requests only. 4.7.27 supplies owning persisted outcomes and role write-back before connecting readers.
+  ownerDecisionReaders: {},
   reportHost,
   transcriptVerificationHandler: createTranscriptVerificationHandler(transcriptExporter),
   // Policy checks read their figures from the same handlers as the read paths, never from the request.
@@ -416,14 +461,10 @@ api = createPlatformApi({
     eligibilityRule: currentSapRule,
     services: {
       catalog: () => demonstration.on && !api?.imports.datasetRows('courses').length ? createCatalogService() : null,
-      housing: () => demonstration.on ? createHousingService() : null,
+      housing: () => demonstration.on ? housingService : null,
       dining: () => demonstration.on ? createDiningService() : null,
       safety: () => demonstration.on ? createSafetyService() : null,
-      eligibility: () => {
-        const tables = api ? eligibilityTablesFromPublished(api.imports) : null
-        const base = defaultDataset()
-        return tables ? createEligibilityService({ ...base, tables: { ...base.tables, ...tables } }, { rule: currentSapRule }) : demonstration.on ? createEligibilityService(base, { rule: currentSapRule }) : null
-      },
+      eligibility: () => currentEligibilityService(api?.imports),
     },
     onError: (_error, { source }) => console.error(`Could not read server facts for ${source}; the policy check treats them as missing.`) }),
   onError: (error, requestId) => console.error(`[${requestId}] ${error?.name || "Error"} (details withheld from logs; see the ledger and request id)`),
