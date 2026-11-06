@@ -56,3 +56,30 @@ test('report delivery stops before network I/O if a host cannot save the pending
     assert.equal(sent, 0)
   }
 })
+
+test('a delivery that keeps failing is given up after ten attempts, and finished jobs do not pile up', async () => {
+  const { library } = setup()
+  const runner = createReportRunner({ persist: async () => {}, library, dataset: defaultDataset() })
+  let sent = 0
+  const refuse = async () => { sent++; return { ok: false } }
+  await runner.tickAndDeliver(now, refuse)
+  for (let pass = 0; pass < 12; pass += 1) await runner.tickAndDeliver(now, refuse)
+  assert.equal(sent, 10)
+  assert.equal(library.pendingDeliveries().length, 0)
+  for (let index = 0; index < 600; index += 1) {
+    const intent = { reportId: 'RPT-0001', version: 1, queuedAt: `2026-10-19T12:${String(index).padStart(4, '0')}`, to: { kind: 'person', id: 'p' }, channel: 'inbox' }
+    library.queueDelivery(intent)
+    library.deliveryResult(JSON.stringify([intent.reportId, intent.version, intent.queuedAt, intent.to, intent.channel]), true)
+  }
+  assert.ok(library.snapshot().deliveries.length <= 501)
+})
+
+test('a report whose records were not published is not run on empty tables', () => {
+  const { library, id } = setup()
+  const runner = createReportRunner({ persist: async () => {}, library, dataset: { ...defaultDataset(), tables: {} } })
+  const [outcome] = runner.tick(now)
+  assert.equal(outcome.status, 'invalid')
+  assert.equal(outcome.intents.length, 0)
+  assert.equal(library.pendingDeliveries().length, 0)
+  assert.ok(id)
+})

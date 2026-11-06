@@ -17,12 +17,16 @@ import { fingerprint, fingerprintMatches, sealDefinition, validateDefinition, ve
 export const BUNDLE_SCHEMA = 'highered.report-bundle.v1'
 export const VERSION_STATES = Object.freeze(['draft', 'pending_approval', 'published', 'rejected', 'superseded', 'retired'])
 const MAX_RUNS = 50
+const MAX_DELIVERIES = 500
+const MAX_DELIVERY_ATTEMPTS = 10
 const MAX_BASELINES = 5
 const BASELINE_NAME = /^[a-z][a-z0-9_]{0,39}$/
 
 const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)))
 
-export const createReportLibrary = ({ now = () => new Date().toISOString(), catalog = REPORT_CATALOG, snapshot = null, sealKey = null } = {}) => {
+export const createReportLibrary = ({ now = () => new Date().toISOString(), catalog: catalogSource = REPORT_CATALOG, snapshot = null, sealKey = null } = {}) => {
+  // A host that approves metrics passes a function, so a draft is always checked against the catalog as it is now.
+  const currentCatalog = () => (typeof catalogSource === 'function' ? catalogSource() : catalogSource)
   const reports = new Map((snapshot?.reports || []).map((report) => [report.id, clone(report)]))
   const deliveries = clone(snapshot?.deliveries || [])
   let counter = snapshot?.counter || 0
@@ -53,8 +57,15 @@ export const createReportLibrary = ({ now = () => new Date().toISOString(), cata
     queueDelivery: (intent) => {
       const key = JSON.stringify([intent.reportId, intent.version, intent.queuedAt, intent.to, intent.channel])
       if (!deliveries.some((job) => job.key === key)) deliveries.push({ key, intent: clone(intent), status: 'pending', attempts: 0 })
+      // A finished job (accepted, or out of attempts) is dropped, oldest first, once the queue is long.
+      while (deliveries.length > MAX_DELIVERIES) {
+        const done = deliveries.findIndex((job) => job.status === 'accepted' || job.attempts >= MAX_DELIVERY_ATTEMPTS)
+        if (done < 0) break
+        deliveries.splice(done, 1)
+      }
     },
-    pendingDeliveries: () => clone(deliveries.filter((job) => job.status !== 'accepted')),
+    /** Jobs still to send. A job that has failed too many times waits no longer; the report's next run queues a fresh one. */
+    pendingDeliveries: () => clone(deliveries.filter((job) => job.status !== 'accepted' && job.attempts < MAX_DELIVERY_ATTEMPTS)),
     deliveryResult: (key, accepted) => {
       const job = deliveries.find((item) => item.key === key)
       if (job) { job.status = accepted ? 'accepted' : 'failed'; job.attempts += 1 }
@@ -62,7 +73,7 @@ export const createReportLibrary = ({ now = () => new Date().toISOString(), cata
 
     /** Save a definition as a draft: a new report, or a new version of one the author owns. */
     saveDraft: ({ definition, author, designer = null, id = null }) => {
-      const errors = validateDefinition(definition, { catalog })
+      const errors = validateDefinition(definition, { catalog: currentCatalog() })
       if (errors.length) return { ok: false, errors }
       if (!author) return { ok: false, errors: ['an author is required'] }
       let report = id ? find(id) : null

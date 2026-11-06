@@ -55,10 +55,10 @@ const AUDIO_EXTENSIONS = Object.freeze({
 export const AUDIO_MIME_TYPES = Object.freeze(Object.keys(AUDIO_EXTENSIONS))
 
 const openai = {
-  async complete(connection, { system, user }, io) {
+  async complete(connection, { system, user, preferredModel }, io) {
     const body = await call(io, `${connection.baseUrl}/chat/completions`, {
       headers: { 'content-type': 'application/json', ...authHeader(connection) },
-      body: JSON.stringify({ model: connection.model, temperature: 0, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
+      body: JSON.stringify({ model: connection.tiers?.[preferredModel] || connection.model, temperature: 0, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
     }, readJson)
     const content = body?.choices?.[0]?.message?.content
     if (typeof content !== 'string' || !content.trim()) throw new ProviderError('bad_response')

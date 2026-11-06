@@ -91,6 +91,14 @@ const hideComplements = (definition, rows, catalog) => {
   }
 }
 
+/** The tables a metric reads, found by running it over a table set that records what it touches. */
+export const metricNeeds = (spec) => {
+  const touched = new Set()
+  const tables = new Proxy({}, { get: (_, name) => { touched.add(String(name)); return [] } })
+  spec.from(tables)
+  return [...touched]
+}
+
 const tableRows = (definition, dataset, catalog) => {
   const tables = dataset.tables
   const merged = new Map()
@@ -203,6 +211,9 @@ const evaluate = (condition, rows, context) => {
 export const runReport = (definition, { dataset, now, previous = null, baselines = {}, catalog = REPORT_CATALOG }) => {
   const errors = validateDefinition(definition, { catalog })
   if (errors.length) return { ok: false, errors }
+  // A table nothing was published for is never read as empty: that would show a zero as a fact about the college.
+  const missing = [...new Set(definition.metrics.flatMap((item) => metricNeeds(getMetric(item.id, catalog))))].filter((name) => !dataset.tables[name])
+  if (missing.length) return { ok: false, notLoaded: true, errors: [`These records are not loaded yet: ${missing.join(', ')}.`] }
   const asOf = dataset.meta.asOf
   const ageHours = Math.max(0, Math.round(((new Date(now).getTime() - new Date(asOf).getTime()) / 3600000) * 10) / 10)
   const stale = ageHours > definition.freshness.maxAgeHours

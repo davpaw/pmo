@@ -2664,32 +2664,12 @@
           "runtime": "declared"
         },
         "gaps": [
-          "The AI designer is not connected yet: the model gateway can send a report question to a keyed model, but no route does that, so the pilot still drafts from a rules reader; the model hint (fast, balanced or careful) only reaches AIRouter, and a direct connection ignores it.",
-          "The saved library is a snapshot held by the pilot and the service; the platform does not store it, so definitions do not survive a restart of the server.",
-          "There is no scheduler host: the pilot advances a simulated clock and the runner is called by hand, so nothing wakes on its own.",
-          "A new metric can be proposed and approved by a data steward in the service, but no screen offers it yet; the pilot cannot propose or review one.",
-          "Schedules run in the stated time zone with basic daylight-saving handling; a skipped or repeated hour is not tested against a calendar."
+          "A new metric can be proposed and approved by a data steward in the service, but no screen offers it yet; the pilot cannot propose or review one."
         ],
         "gapRecords": [
           {
-            "text": "The AI designer is not connected yet: the model gateway can send a report question to a keyed model, but no route does that, so the pilot still drafts from a rules reader; the model hint (fast, balanced or careful) only reaches AIRouter, and a direct connection ignores it.",
-            "step": "4.7.11"
-          },
-          {
-            "text": "The saved library is a snapshot held by the pilot and the service; the platform does not store it, so definitions do not survive a restart of the server.",
-            "step": "4.7.11"
-          },
-          {
-            "text": "There is no scheduler host: the pilot advances a simulated clock and the runner is called by hand, so nothing wakes on its own.",
-            "step": "4.7.11"
-          },
-          {
             "text": "A new metric can be proposed and approved by a data steward in the service, but no screen offers it yet; the pilot cannot propose or review one.",
             "step": "4.7.21"
-          },
-          {
-            "text": "Schedules run in the stated time zone with basic daylight-saving handling; a skipped or repeated hour is not tested against a calendar.",
-            "step": "4.7.11"
           }
         ]
       },

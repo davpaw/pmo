@@ -9,7 +9,7 @@ import { createAuditLog, createEventLog } from '@highered/demo-state'
 import { LedgerCheckpointError, createLedgerVerifier } from './audit-checkpoint.js'
 import { evaluateThresholdRead } from './threshold-facts.js'
 import { ProposalError, REDACTION_REASONS, adjustSteps, createFreeTextStore, createProposalService } from '@highered/proposals'
-import { createModelGateway, resolveModelConfig } from '@highered/model-gateway'
+import { asProposer, createModelGateway, redactText, resolveModelConfig } from '@highered/model-gateway'
 import { INTERFACE_CHANNELS, authorizeGatewayMcpRequest } from '../../../src/contracts/gw-mcp.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { getAgentForWorkUnit } from '../../../src/contracts/agent.js'
@@ -147,6 +147,8 @@ export const createPlatformApi = ({
   transcriptVerificationHandler = null,
   /** Reaches the configured AI models for speech and text. Without one, requests are read by the built-in rules. */
   modelGateway = createModelGateway({ config: resolveModelConfig({}) }),
+  /** Keeps saved reports across restarts and wakes the report runner (report-host.js). Without one there are no report routes. */
+  reportHost = null,
   /** Browser sign-in with the college's provider (sign-in.js). Without one there are no sign-in routes. */
   signIn = null,
   /** The local stand-in provider (stub-idp.js); its authorize and key routes are mounted only when given. */
@@ -653,6 +655,64 @@ export const createPlatformApi = ({
     if (!done.ok) return failure(done.code === 'AI_INPUT_INVALID' ? 400 : done.code === 'AI_NOT_CONFIGURED' ? 501 : 503, done.code, done.message)
     return respond(200, done.data)
   }, { writes: true })
+
+  // reports: design, save and run a report. A model may draft the definition only with the author's guidance consent and only from
+  // the sentence (identifiers masked); publishing and subscribing are work-unit proposals, executed by the report action handlers
+  // after the policy and a data steward's approval, never by a route here.
+  if (reportHost) {
+    const REPORT_AUTHORS = ['institutional-research', PLATFORM_ROLES.ADMIN]
+    const REPORT_VIEWERS = [...REPORT_AUTHORS, PLATFORM_ROLES.DATA_STEWARD]
+    const MAX_QUESTION = 600
+    const seesAll = (actor) => hasRole(actor, PLATFORM_ROLES.DATA_STEWARD, PLATFORM_ROLES.ADMIN)
+    const reportFailure = (result) => failure(
+      result.code === 'storage_unavailable' ? 503 : result.code === 'dataset_unavailable' ? 409 : 422,
+      result.code === 'storage_unavailable' ? 'REPORT_STORE_UNAVAILABLE' : result.code === 'dataset_unavailable' ? 'REPORT_DATA_NOT_LOADED' : 'REPORT_INVALID',
+      result.errors?.[0] || 'The report could not be used.', { problems: result.errors || [] },
+    )
+    const visibleTo = (actor, id) => {
+      const found = reportHost.get(id)
+      return found.ok && (found.report.owner === actor.id || seesAll(actor)) ? found.report : null
+    }
+
+    route('POST', '/v1/platform/reports/design', requireRole(...REPORT_AUTHORS), async ({ actor, body }) => {
+      const question = text(body.question, MAX_QUESTION)
+      if (question.length < 8) return failure(400, 'REPORT_QUESTION_INVALID', 'Describe the report in a sentence.')
+      const held = new Set(consent.scopesFor(actor.id))
+      const useModel = held.has('ai-context:guidance') && (modelGateway.status().coverage?.complete?.length ?? 0) > 0
+      const designed = await reportHost.design({
+        question: redactText(question),
+        propose: useModel ? asProposer(modelGateway) : null,
+        timezone: typeof body.timezone === 'string' ? body.timezone : undefined,
+      })
+      auditEvent('platform.report_designed', actor, [{ type: 'person', id: actor.id }], {
+        status: designed.status, source: designed.source ?? 'rules', attempts: designed.attempts ?? 0, kind: designed.kind ?? null, preferredModel: designed.preferredModel ?? null,
+        egress: { sent: useModel ? ['text'] : [], consentScopes: [...held].filter((scope) => scope.startsWith('ai-context:')).sort() },
+      })
+      return respond(200, { design: designed, modelUsed: designed.source === 'model' })
+    }, { writes: true })
+
+    route('GET', '/v1/platform/reports', requireRole(...REPORT_VIEWERS), ({ actor }) => respond(200, { reports: reportHost.list({ owner: seesAll(actor) ? null : actor.id }) }))
+    route('GET', '/v1/platform/reports/:id', requireRole(...REPORT_VIEWERS), ({ actor, params }) => {
+      const report = visibleTo(actor, params.id)
+      return report ? respond(200, { report }) : failure(404, 'REPORT_NOT_FOUND', 'No such report.')
+    })
+    route('POST', '/v1/platform/reports', requireRole(...REPORT_AUTHORS), ({ actor, body }) => {
+      const source = ['model', 'rules', 'manual'].includes(body.designer?.source) ? body.designer.source : 'manual'
+      const saved = reportHost.saveDraft({
+        definition: body.definition, author: actor.id, designer: { source }, id: typeof body.id === 'string' ? body.id : null,
+      })
+      if (!saved.ok) return reportFailure(saved)
+      auditEvent('platform.report_saved', actor, [{ type: 'report', id: saved.report.id }], { version: saved.report.version, fingerprint: saved.report.fingerprint, source })
+      return respond(201, { report: saved.report })
+    }, { writes: true })
+    route('POST', '/v1/platform/reports/:id/run', requireRole(...REPORT_VIEWERS), ({ actor, params }) => {
+      if (!visibleTo(actor, params.id)) return failure(404, 'REPORT_NOT_FOUND', 'No such report.')
+      const result = reportHost.runNow({ id: params.id })
+      if (!result.ok) return reportFailure(result)
+      auditEvent('platform.report_run', actor, [{ type: 'report', id: params.id }], { trigger: 'manual', stale: Boolean(result.stale) })
+      return respond(200, { result })
+    }, { writes: true })
+  }
 
   // state: a person's own preferences and hand-offs, kept across devices; the key must be in the storage registry
   route('GET', '/v1/platform/state', anyone, ({ actor }) => respond(200, { actorId: actor.id, entries: state.list(actor.id) }))

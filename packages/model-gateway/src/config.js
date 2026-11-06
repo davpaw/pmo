@@ -41,6 +41,10 @@ const positiveInt = (value, fallback) => {
 
 const hold = (value) => () => value
 
+/** What a caller may ask for: a fast, balanced or careful answer. A direct connection maps each to a model by name. */
+export const MODEL_TIERS = Object.freeze(['fast', 'balanced', 'careful'])
+const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/
+
 export const resolveModelConfig = (env = {}) => {
   const issues = []
   const read = (name) => (typeof env[name] === 'string' ? env[name].trim() : '')
@@ -65,6 +69,14 @@ export const resolveModelConfig = (env = {}) => {
       issues.push(`${role}: ${problems.join('; ')}, so it is not used.`)
       return null
     }
+    // A caller asks for a tier (fast, balanced, careful); a connection may map each to its own model. Names are not secrets.
+    const tiers = {}
+    for (const tier of MODEL_TIERS) {
+      const name = read(`${prefix}MODEL_${tier.toUpperCase()}`)
+      if (!name) continue
+      if (MODEL_NAME.test(name)) tiers[tier] = name
+      else issues.push(`${role}: the ${tier} model name is not a plain model name, so the main model is used for it.`)
+    }
     const operations = [
       ...(raw.model ? ['understand', 'complete'] : []),
       ...(raw.speechModel ? ['transcribe'] : []),
@@ -72,7 +84,7 @@ export const resolveModelConfig = (env = {}) => {
     ]
     return Object.freeze({
       role, kind: 'direct', baseUrl: parsed.url, model: raw.model, speechModel: raw.speechModel,
-      voiceModel: raw.voiceModel, voice: raw.voice, operations: Object.freeze(operations), secret: hold(raw.apiKey),
+      voiceModel: raw.voiceModel, voice: raw.voice, tiers: Object.freeze(tiers), operations: Object.freeze(operations), secret: hold(raw.apiKey),
     })
   }
 
@@ -140,6 +152,7 @@ export const describeModelConfig = (config) => ({
     kind: item.kind,
     host: new URL(item.baseUrl).host,
     model: item.kind === 'airouter' ? 'chosen by AIRouter' : item.model || null,
+    tiers: { ...(item.tiers || {}) },
     speechModel: item.speechModel || null,
     voiceModel: item.voiceModel || null,
     operations: [...item.operations],

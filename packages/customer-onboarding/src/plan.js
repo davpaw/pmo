@@ -127,7 +127,7 @@ export const buildOnboardingPlan = (input = {}) => {
     step('deploy.install', 'deploy', 'Install dependencies', 'automated', [2, 4, 8], { dependsOn: ['deploy.clone'], tool: 'npm', how: 'npm install (workspaces)' }),
     step('deploy.env', 'deploy', 'Write server settings and model keys', 'human', [5, 10, 20], {
       attention: 10, dependsOn: ['deploy.clone'], tool: 'model-gateway',
-      how: '.env.local: HIGHERED_AI_PRIMARY_* and HIGHERED_AI_BACKUP_* (keyed, direct), optional HIGHERED_AI_AIROUTER_*; PLATFORM_DATA_DIR, PLATFORM_ORIGINS. Keys stay on the server and out of git.',
+      how: '.env.local: HIGHERED_AI_PRIMARY_* and HIGHERED_AI_BACKUP_* (keyed, direct), optional HIGHERED_AI_AIROUTER_*; optional HIGHERED_AI_<PRIMARY|BACKUP>_MODEL_FAST, _BALANCED and _CAREFUL name the model for fast, balanced and careful report-designer requests (names, not secrets; an empty tier uses the main model); PLATFORM_DATA_DIR, PLATFORM_ORIGINS. Keys stay on the server and out of git.',
     }),
     step('deploy.verify', 'deploy', 'Run the validators', 'automated', [1, 2, 4], { dependsOn: ['deploy.install'], tool: 'npm', how: 'npm run validate:module-designs, validate:agent-registry, validate:gw-mcp-work-units, validate:workspace-studios' }),
     step('deploy.tests', 'deploy', 'Run package tests', 'automated', [2, 4, 8], { dependsOn: ['deploy.install'], tool: 'npm', how: 'npm run test:packages' }),
@@ -139,6 +139,10 @@ export const buildOnboardingPlan = (input = {}) => {
     step('deploy.certificates', 'deploy', 'Set the certificate issuer and signing key', 'human', [10, 20, 40], {
       attention: 15, dependsOn: ['deploy.env'], tool: 'setup-orchestrator', support: 'ready',
       how: 'Setup records HIGHERED_CERTIFICATE_ISSUER and a vault reference for HIGHERED_CERTIFICATE_SIGNING_KEY (32 bytes or more, apart from the audit key); never the key itself. Rotation: record the new reference, redeploy, then revoke the old key; documents signed with it stop verifying until Records re-signs them. A document is issued only for a conferred record, and revoking one is a Records event.',
+    }),
+    step('deploy.reports', 'deploy', 'Set the key that seals saved reports', 'human', [10, 15, 30], {
+      attention: 10, dependsOn: ['deploy.env'], tool: 'setup-orchestrator', support: 'ready',
+      how: 'Setup records a vault reference for HIGHERED_REPORTS_SEAL_KEY (32 bytes or more, apart from the audit and certificate keys); never the key itself. The platform server keeps saved reports in its own store (a store it cannot read stops the server) and wakes the report runner every minute; the runner needs published data, or demonstration data, to run on. Rotation: record the new reference, redeploy at a quiet time, then revoke the old key; saved reports sealed with it stop running until their owners save them again and a data steward publishes them.',
     }),
     step('deploy.audit', 'deploy', 'Set the audit signing key and the session limits', 'human', [10, 15, 30], {
       attention: 10, dependsOn: ['deploy.env'], tool: 'setup-orchestrator', support: 'ready',

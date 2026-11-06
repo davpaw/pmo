@@ -62,7 +62,10 @@ import {
   combineAuthenticators, createAuditSigner, createDocumentSigner, createPlatformApi, createPlatformServer, openPlatformStorage, watchStorage,
   createThresholdFactsProvider, devTokenAuthenticator, devTokenPolicy, auditKeyPolicy, GOOGLE_SEED_RECORDS,
   issueToken, liveReadHandlers, signInFromEnvironment, demonstrationMode, notLoadedHandlers,
+  createReportHost, createReportActionHandlers, ReportHostError,
 } from '../packages/platform-server/src/index.js'
+import { NOTIFY_CONSENT_SCOPES } from '../packages/platform-server/src/notifications.js'
+import * as reportsModule from '../packages/reports/src/index.js'
 import { PROGRAM_CHANGE_POLICIES } from '../packages/agent-runtime/src/index.js'
 import { FRONT_DOOR_POLICIES } from '../src/contracts/front-door-policies.js'
 import { ACADEMIC_POLICIES, SUPERSEDED_DEMO_POLICY_IDS } from '../src/contracts/academic-policies.js'
@@ -311,7 +314,42 @@ const deliveryHandlers = {
   'highered.campus-life.campus-message': createCampusMessageDelivery({ send: campusConnections.send }),
   'highered.recruiting.campaign': createMarketCircleDelivery({ service: recruitingService, send: campusConnections.send }),
 }
+// Saved reports live in the platform store. The key that seals them is separate from the audit and certificate keys; an unreadable
+// saved library stops the start, so reports are never silently replaced by an empty one.
+const reportSealKey = process.env.HIGHERED_REPORTS_SEAL_KEY || null
+if (reportSealKey && Buffer.byteLength(reportSealKey) < 32) { console.error('HIGHERED_REPORTS_SEAL_KEY must be at least 32 bytes.'); process.exit(1) }
+if (!reportSealKey) console.warn('HIGHERED_REPORTS_SEAL_KEY is not set: saved reports are checked for accidental change but not sealed against edits to the store.')
+let reportBase
+const reportDataset = () => {
+  const imports = api?.imports
+  const available = imports ? reportsModule.reportTablesFromPublished(imports, { ...registrationTablesFromPublished(imports), ...financeTablesFromPublished(imports), ...complianceTablesFromPublished(imports), sapReviews: sapReviewsFromPublished(imports) }) : {}
+  const asOf = new Date().toISOString()
+  if (demonstration.on) {
+    reportBase ||= defaultDataset()
+    return { ...reportBase, meta: { ...reportBase.meta, asOf }, tables: { ...reportBase.tables, ...available } }
+  }
+  // A college's reports run only on what it published; a table nothing was published for is reported as not loaded, never read as empty.
+  if (!Object.keys(available).length) return null
+  reportBase ||= defaultDataset()
+  return { ...reportBase, meta: { ...reportBase.meta, asOf, id: 'published-by-the-college' }, tables: available }
+}
+let reportHost
+try {
+  reportHost = createReportHost({ reports: reportsModule, storage: storage.records, sealKey: reportSealKey, dataset: reportDataset, log: (line) => console.error(line) })
+} catch (error) {
+  if (!(error instanceof ReportHostError)) throw error
+  console.error(error.message)
+  process.exit(1)
+}
+// A report goes out only to a named person who agreed to that channel. Role audiences wait until a recipient list is resolved for them.
+const reportRecipientConsent = (to, channel) => {
+  if (to?.kind !== 'person') return false
+  if (channel === 'inbox') return true
+  const scope = NOTIFY_CONSENT_SCOPES[channel]
+  return Boolean(scope) && (api?.consentFor(to.id) || []).includes(scope)
+}
 const actionHandlers = {
+  ...createReportActionHandlers({ host: reportHost }),
   ...createRegistrationActionHandlers(),
   ...createRecordsActionHandlers(),
   ...createFinanceActionHandlers(),
@@ -344,6 +382,7 @@ api = createPlatformApi({
   readHandlers,
   deliveryHandlers,
   actionHandlers,
+  reportHost,
   transcriptVerificationHandler: createTranscriptVerificationHandler(transcriptExporter),
   // Policy checks read their figures from the same handlers as the read paths, never from the request.
   factsProvider: createThresholdFactsProvider({
@@ -380,9 +419,10 @@ server.listen(port, host, () => {
   console.log(`AI models: ${ai.connections.length ? ai.connections.map((item) => `${item.role} (${item.host})`).join(', ') : 'none configured; requests are read by built-in rules'}`)
   for (const line of [...ai.issues, ...ai.warnings]) console.log(`  note: ${line}`)
   if (oidc) console.log(`Sign-in: ${process.env.PLATFORM_OIDC_ISSUER} (${oidc.keyCount()} signing keys${signIn ? '; browser sign-in on' : ''})`)
+  reportHost.startScheduler({ dispatch: reportHost.deliveryFor({ send: campusConnections.send, consentFor: reportRecipientConsent }) })
   if (!devTokensOn) return
   console.log('Development tokens (valid 8 hours, shown once):')
   for (const item of issued) console.log(`  ${item.actor.id.padEnd(14)} ${item.actor.roles.join(',').padEnd(24)} ${item.token}`)
 })
 
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.close(() => process.exit(0)))
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { reportHost.stopScheduler(); server.close(() => process.exit(0)) })

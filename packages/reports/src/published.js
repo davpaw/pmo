@@ -1,6 +1,7 @@
 import { defaultDataset } from '@highered/synthetic-data'
 import { DASHBOARDS, createReportsReadHandlers, createReportsService } from './index.js'
 import { REPORT_METRICS, getMetric } from './catalog.js'
+import { metricNeeds } from './engine.js'
 
 /**
  * Reports over what a college published.
@@ -28,13 +29,7 @@ export const termSummariesFromPublished = (source) => {
     .map((term) => ({ term: String(term.term_code), headcount: students.get(String(term.term_code)).size, basis: 'current enrollments' }))
 }
 
-/** The tables a metric reads, found by running it over a table set that records what it touches. */
-export const metricNeeds = (spec) => {
-  const touched = new Set()
-  const tables = new Proxy({}, { get: (_, name) => { touched.add(String(name)); return [] } })
-  spec.from(tables)
-  return [...touched]
-}
+export { metricNeeds }
 
 /** The tables available: those handed in, plus the term summaries derived here. Empty tables count as not published. */
 export const reportTablesFromPublished = (source, composed = {}) => {

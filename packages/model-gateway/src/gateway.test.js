@@ -98,6 +98,18 @@ test('the primary answers, with the key in the header and the model in the body'
   assert.deepEqual([done.route.connection, done.route.fallbackUsed], ['primary', false])
 })
 
+test('a caller\'s fast, balanced or careful request uses the model the connection maps to it, else the main model', async () => {
+  const env = { ...ENV, HIGHERED_AI_PRIMARY_MODEL_FAST: 'text-a-mini', HIGHERED_AI_PRIMARY_MODEL_CAREFUL: 'text-a-large', HIGHERED_AI_PRIMARY_MODEL_BALANCED: 'bad name!' }
+  const config = resolveModelConfig(env)
+  assert.match(config.issues.join(' '), /balanced model name is not a plain model name/)
+  assert.deepEqual(describeModelConfig(config).connections[0].tiers, { fast: 'text-a-mini', careful: 'text-a-large' })
+  const seen = []
+  const fetch = fakeFetch({ 'primary.example': ({ init }) => { seen.push(JSON.parse(init.body).model); return chat('ok') } })
+  const gateway = createModelGateway({ config, fetch })
+  for (const preferredModel of ['fast', 'balanced', 'careful', undefined]) await gateway.complete({ system: 's', user: 'u', preferredModel })
+  assert.deepEqual(seen, ['text-a-mini', 'text-a', 'text-a-large', 'text-a'])
+})
+
 test('when the primary fails the backup answers, the failure is rested, and the next request skips it', async () => {
   let primaryCalls = 0
   const fetch = fakeFetch({

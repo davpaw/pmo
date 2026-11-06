@@ -281,6 +281,17 @@ test('the certificate step names both settings and how the key is replaced, and 
   assert.doesNotMatch(how, KEY_LIKE)
 })
 
+test('the reports step names the seal key and how it is replaced, and the model tiers are named in the settings step', () => {
+  const plan = buildOnboardingPlan({})
+  const how = plan.steps.find((item) => item.id === 'deploy.reports').how
+  assert.ok(how.includes('HIGHERED_REPORTS_SEAL_KEY'))
+  assert.match(how, /Rotation/)
+  assert.match(how, /cannot read stops the server/)
+  assert.doesNotMatch(how, KEY_LIKE)
+  const settings = plan.steps.find((item) => item.id === 'deploy.env').how
+  for (const tier of ['_MODEL_FAST', '_BALANCED', '_CAREFUL']) assert.ok(settings.includes(tier), tier)
+})
+
 test('the audit step names the key and both session limits, says what happens outside local mode and how the key is replaced, and carries no key', () => {
   const plan = buildOnboardingPlan({})
   const how = plan.steps.find((item) => item.id === 'deploy.audit').how

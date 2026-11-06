@@ -32,15 +32,26 @@ const localParts = (date, timeZone) => {
   return { y: parts.year, m: parts.month, d: parts.day, hh: parts.hour, mm: parts.minute }
 }
 
-/** The instant at which a wall-clock time occurs in a zone. */
+const MINUTE_MS = 60000
+const HOUR_MS = 3600000
+
+/** A zone's offset from UTC at an instant, in milliseconds. */
+const offsetAt = (instant, timeZone) => {
+  const seen = localParts(instant, timeZone)
+  return Date.UTC(seen.y, seen.m - 1, seen.d, seen.hh, seen.mm) - Math.floor(instant.getTime() / MINUTE_MS) * MINUTE_MS
+}
+
+/**
+ * The instant at which a wall-clock time occurs in a zone. When clocks go back the time occurs twice and the first
+ * occurrence is used, so a schedule runs once. When clocks go forward the time does not exist and the run happens
+ * at the same moment as the first real wall-clock time after the gap, so a 02:30 report still runs that day.
+ */
 const zonedToUtc = ({ y, m, d, hh, mm }, timeZone) => {
   const wanted = Date.UTC(y, m - 1, d, hh, mm)
-  let guess = wanted
-  for (let pass = 0; pass < 2; pass += 1) {
-    const seen = localParts(new Date(guess), timeZone)
-    guess += wanted - Date.UTC(seen.y, seen.m - 1, seen.d, seen.hh, seen.mm)
-  }
-  return new Date(guess)
+  const offsets = new Set([offsetAt(new Date(wanted - 24 * HOUR_MS), timeZone), offsetAt(new Date(wanted + 24 * HOUR_MS), timeZone)])
+  const candidates = [...offsets].map((offset) => ({ offset, at: wanted - offset }))
+  const real = candidates.filter((item) => offsetAt(new Date(item.at), timeZone) === item.offset).map((item) => item.at)
+  return new Date(real.length ? Math.min(...real) : Math.max(...candidates.map((item) => item.at)))
 }
 
 const calendarDay = (y, m, d, offsetDays) => {
@@ -54,7 +65,13 @@ const occurrencesOn = (schedule, day) => {
   if (schedule.cadence === 'weekly' && day.weekday !== schedule.weekday) return []
   if (schedule.cadence === 'monthly' && day.d !== schedule.dayOfMonth) return []
   if (schedule.cadence === 'hourly') {
-    return Array.from({ length: 24 }, (_, hour) => zonedToUtc({ y: day.y, m: day.m, d: day.d, hh: hour, mm }, schedule.timezone))
+    // Real hours from the day's first minute-mark to the next local midnight: 23 on the day clocks go forward, 25 when they go back.
+    const next = calendarDay(day.y, day.m, day.d, 1)
+    const start = zonedToUtc({ y: day.y, m: day.m, d: day.d, hh: 0, mm }, schedule.timezone).getTime()
+    const end = zonedToUtc({ y: next.y, m: next.m, d: next.d, hh: 0, mm }, schedule.timezone).getTime()
+    const moments = []
+    for (let at = start; at < end; at += HOUR_MS) moments.push(new Date(at))
+    return moments
   }
   return [zonedToUtc({ y: day.y, m: day.m, d: day.d, hh, mm }, schedule.timezone)]
 }
