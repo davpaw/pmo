@@ -25,15 +25,16 @@ export const PROTECTED_WORKSPACES = Object.freeze({
 export const ASSIGNED_ROLES = Object.freeze(['advisor', 'support-coach', 'health-staff'])
 
 /** Roles that may see another person's records or proposals in this workspace; `null` where it is not protected. */
-export const viewersOf = (workspaceId) => PROTECTED_WORKSPACES[workspaceId] ?? null
+export const viewersOf = (workspaceId) => (Object.hasOwn(PROTECTED_WORKSPACES, workspaceId) ? PROTECTED_WORKSPACES[workspaceId] : null)
 
 /**
  * May a person holding these roles read another person's record in this workspace?
- * `assigned` is whether they are assigned to that person.
+ * `assigned` is whether they are assigned to that person. `lookup` answers who reads a workspace; it defaults to the
+ * built-in list, and the workspace registry passes one that also knows the workspaces an institution marked private.
  * @returns {{ allowed: boolean, basis?: 'office' | 'assignment', code?: 'WORKSPACE_ROLE' | 'NOT_ASSIGNED' }}
  */
-export const crossSubjectAccess = ({ roles = [], workspaceId, assigned = false }) => {
-  const viewers = viewersOf(workspaceId)
+export const crossSubjectAccess = ({ roles = [], workspaceId, assigned = false, lookup = viewersOf }) => {
+  const viewers = lookup(workspaceId)
   const eligible = roles.filter((role) => CROSS_SUBJECT_ROLES.includes(role) && (!viewers || viewers.includes(role)))
   if (!eligible.length) return { allowed: false, code: 'WORKSPACE_ROLE' }
   if (eligible.some((role) => !ASSIGNED_ROLES.includes(role))) return { allowed: true, basis: 'office' }

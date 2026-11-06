@@ -32,9 +32,9 @@ export const withoutLegacyText = (event) => {
  * @param {object} event
  * @param {{ proposalWorkspaces: (id: string) => string[], workspaceOfUnit: (id: string) => string | undefined }} lookups
  */
-export const protectedWorkspacesOfEvent = (event, { proposalWorkspaces, workspaceOfUnit }) => {
+export const protectedWorkspacesOfEvent = (event, { proposalWorkspaces, workspaceOfUnit, viewersOf: lookup = viewersOf }) => {
   const found = new Set()
-  const add = (workspaceId) => { if (typeof workspaceId === 'string' && viewersOf(workspaceId)) found.add(workspaceId) }
+  const add = (workspaceId) => { if (typeof workspaceId === 'string' && lookup(workspaceId)) found.add(workspaceId) }
   const payload = event?.payload || {}
   // Health consent identifies a protected relationship even before a record is opened.
   if (['consent.granted', 'consent.withdrawn'].includes(event?.type) && Array.isArray(payload.scopes) && payload.scopes.includes(HEALTH_CONSENT_SCOPE)) add('student-health')
@@ -45,13 +45,13 @@ export const protectedWorkspacesOfEvent = (event, { proposalWorkspaces, workspac
 }
 
 /** May this reader see an entry that concerns these workspaces? Only by holding a role of every one of them. */
-export const mayView = (actor, workspaces) => workspaces.every((workspaceId) => hasRole(actor, ...(viewersOf(workspaceId) || [])))
+export const mayView = (actor, workspaces, lookup = viewersOf) => workspaces.every((workspaceId) => hasRole(actor, ...(lookup(workspaceId) || [])))
 
 const stubOf = (event) => ({ id: event.id, type: event.type, at: event.at })
 
 /** An audit entry as the reader may see it: whole, without legacy free text, or a stub that still lets the chain be counted. */
-export const projectAuditEntry = (entry, { actor, workspaces }) => {
-  if (!mayView(actor, workspaces)) {
+export const projectAuditEntry = (entry, { actor, workspaces, viewersOf: lookup }) => {
+  if (!mayView(actor, workspaces, lookup)) {
     const { seq, prevHash, hash, mac } = entry
     return { seq, prevHash, hash, ...(mac === undefined ? {} : { mac }), restricted: true, event: stubOf(entry.event) }
   }
@@ -60,7 +60,7 @@ export const projectAuditEntry = (entry, { actor, workspaces }) => {
 }
 
 /** A feed event as the reader may see it. */
-export const projectFeedEvent = (event, { actor, workspaces }) => (mayView(actor, workspaces) ? withoutLegacyText(event) : { ...stubOf(event), restricted: true })
+export const projectFeedEvent = (event, { actor, workspaces, viewersOf: lookup }) => (mayView(actor, workspaces, lookup) ? withoutLegacyText(event) : { ...stubOf(event), restricted: true })
 
 /** How many hidden entries concern each protected workspace, for the reader to know the feed is not the whole picture. */
 export const countHidden = (items) => {

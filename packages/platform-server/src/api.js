@@ -17,8 +17,9 @@ import { minimizeAIRouterRequest } from '../../../src/contracts/ai-context.js'
 import { createEvent, validateEvent } from '../../../src/contracts/event.js'
 import { createIntent } from '../../../src/contracts/intent.js'
 import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, hasRole, scopesForRoles } from './auth.js'
-import { createEventReadAccess } from './event-read-access.js'
-import { crossSubjectAccess, viewersOf, PROTECTED_WORKSPACES } from './access-scope.js'
+import { createEventReadAccess, isUndeclared, subjectsOf } from './event-read-access.js'
+import { crossSubjectAccess } from './access-scope.js'
+import { WorkspaceError, createWorkspaceRegistry } from './workspace-registry.js'
 import { AssignmentError, createAssignmentStore } from './assignment-store.js'
 import { AuthorizationError, createAuthorizationStore } from './authorization-store.js'
 import { ConsentError, createConsentStore } from './consent-store.js'
@@ -212,6 +213,9 @@ export const createPlatformApi = ({
     return programIndex.byStudent.get(studentId) ?? null
   }
   const assignments = createAssignmentStore({ storage: storage.records, audit, now, programOf })
+  // Which workspaces keep their events private: the built-in ones and any the institution added, held in the ledger.
+  const privateWorkspaces = createWorkspaceRegistry({ audit, now })
+  const viewersOf = privateWorkspaces.viewersOf
   let retention
   const state = createStateStore({ storage: storage.records, audit, now, allowHandoffDelete,
     canDeleteHandoff: (personId, key) => retention.canDeleteHandoff(personId, key),
@@ -357,7 +361,7 @@ export const createPlatformApi = ({
     // Holding a staff role is not a legitimate educational interest: protected areas name their roles, and
     // a caseload role reaches only the students assigned to it. The refusal is recorded against the caller.
     const assigned = assignments.covers(actor.id, subject)
-    const access = crossSubjectAccess({ roles: actor.roles, workspaceId: unit.workspaceId, assigned: assigned.ok })
+    const access = crossSubjectAccess({ roles: actor.roles, workspaceId: unit.workspaceId, assigned: assigned.ok, lookup: viewersOf })
     if (!access.allowed) {
       auditEvent('access.denied', actor, [{ type: 'person', id: actor.id }], { workUnitId: unit.id, attemptedSubject: subject, via: 'staff', code: access.code })
       return { response: failure(403, 'CROSS_SUBJECT_DENIED', access.code === 'NOT_ASSIGNED' ? 'This student is not assigned to you.' : 'Your role does not permit reading other people\'s records in this area.') }
@@ -397,7 +401,7 @@ export const createPlatformApi = ({
    */
   const feedScope = () => {
     const byId = new Map(proposals.snapshot().map((record) => [record.id, record]))
-    const lookups = { proposalWorkspaces: (id) => (byId.has(id) ? protectedWorkspacesOf(byId.get(id)) : Object.keys(PROTECTED_WORKSPACES)), workspaceOfUnit }
+    const lookups = { proposalWorkspaces: (id) => (byId.has(id) ? protectedWorkspacesOf(byId.get(id)) : privateWorkspaces.privateIds()), workspaceOfUnit, viewersOf }
     return (event) => protectedWorkspacesOfEvent(event, lookups)
   }
   const canSeeProposal = (actor, record) => {
@@ -686,6 +690,7 @@ export const createPlatformApi = ({
   const eventStore = createEventReadAccess({
     log: events,
     assignments,
+    workspaces: privateWorkspaces,
     lookups: () => {
       const subjects = new Map(proposals.snapshot().map((record) => [record.id, record.intent?.subject?.id]))
       return { scopeOf: feedScope(), unitKnown: (id) => Boolean(workspaceOfUnit(id)), subjectOfProposal: (id) => subjects.get(id) }
@@ -702,17 +707,32 @@ export const createPlatformApi = ({
     if (!checked.ok) return failure(400, 'EVENT_PAYLOAD_REJECTED', 'An event payload carries identifiers, codes, counts and hashes, not free text or nested data.', { fields: checked.fields })
     const refs = cleanEntityRefs(body.entityRefs)
     if (!refs.ok) return failure(400, 'EVENT_INVALID', 'entityRefs must be a short list of { type, id } with plain identifiers.')
+    // The service names the workspace the event belongs to; it is kept with the event as its workspace marker, which the
+    // store reads to decide who may see it. Until declaration is required, an event about a person with none is counted.
+    const about = subjectsOf({ entityRefs: refs.refs, payload: body.payload })
+    const declared = privateWorkspaces.declare({ workspace: body.workspace, payload: body.payload, aboutSomeone: about.subjects.length > 0 || about.unresolved })
+    if (!declared.ok) return failure(400, declared.code, declared.message, { fields: declared.fields })
     const event = createEvent({
       type,
       entityRefs: refs.refs,
       actor: { kind: 'system', id: actor.id }, // the reporting service, from the token
       at: now(), // server time, not the sender's
-      payload: body.payload ?? {},
+      payload: declared.payload,
     })
     const problems = validateEvent(event)
     if (problems.length) return failure(400, 'EVENT_INVALID', problems.join('; '))
-    return respond(201, { seq: eventStore.append(event).seq, id: event.id })
+    return respond(201, { seq: eventStore.append(event).seq, id: event.id, ...(declared.undeclared ? { undeclared: true, warning: { code: 'EVENT_WORKSPACE_UNDECLARED', field: 'workspace' } } : {}) })
   }, { writes: true })
+  // Which workspaces are private, and whether an event about a person must name its workspace (workspace-registry.js).
+  route('GET', '/v1/platform/workspaces/private', requireRole(PLATFORM_ROLES.ADMIN, PLATFORM_ROLES.AUDITOR), () => respond(200, {
+    ...privateWorkspaces.describe(), undeclaredEvents: events.all({}).filter(isUndeclared).length,
+  }))
+  route('POST', '/v1/platform/workspaces/private', requireRole(PLATFORM_ROLES.ADMIN), ({ actor, body }) => respond(201, {
+    workspace: privateWorkspaces.addPrivate({ actor, workspaceId: body.workspaceId, roles: body.roles }),
+  }), { writes: true })
+  route('PUT', '/v1/platform/workspaces/declaration', requireRole(PLATFORM_ROLES.ADMIN), ({ actor, body }) => respond(200, {
+    declarationRequired: privateWorkspaces.setDeclarationRequired({ actor, required: body.required }),
+  }), { writes: true })
   route('GET', '/v1/platform/events', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), ({ actor, query }) => {
     const entity = query.entityType && query.entityId ? { type: query.entityType, id: query.entityId } : undefined
     // Events about a student the reader may not see are not in the list at all; they are counted, not described.
@@ -721,7 +741,7 @@ export const createPlatformApi = ({
     const scopeOf = feedScope()
     const shown = list.slice(-intParam(query.limit, 100, MAX_PAGE)).map((event) => {
       const workspaces = scopeOf(event)
-      const projected = projectFeedEvent(event, { actor, workspaces })
+      const projected = projectFeedEvent(event, { actor, workspaces, viewersOf })
       return { projected, workspaces, hidden: projected.restricted === true }
     })
     const protectedCounts = countHidden(shown)
@@ -736,7 +756,7 @@ export const createPlatformApi = ({
     const scopeOf = feedScope()
     const shown = audit.entries().filter((entry) => entry.seq > after).slice(0, intParam(query.limit, 100, MAX_PAGE)).map((entry) => {
       const workspaces = scopeOf(entry.event)
-      const projected = projectAuditEntry(entry, { actor, workspaces })
+      const projected = projectAuditEntry(entry, { actor, workspaces, viewersOf })
       return { projected, workspaces, hidden: projected.restricted === true }
     })
     const protectedCounts = countHidden(shown)
@@ -768,7 +788,7 @@ export const createPlatformApi = ({
       return respond(200, { entry: { ...rest, text: freeText.read(params.ref) } })
     }
     // Not the owner's reader: the audit readers see the entry's standing (not its owner or text), unless it belongs to a protected workspace.
-    if (hasRole(actor, PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN) && mayView(actor, ownerWorkspaces(held.owner))) {
+    if (hasRole(actor, PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN) && mayView(actor, ownerWorkspaces(held.owner), viewersOf)) {
       const { owner, ...rest } = held
       return respond(200, { entry: { ...rest, integrity: freeText.verify(params.ref, held.hash).status } })
     }
@@ -1124,6 +1144,7 @@ export const createPlatformApi = ({
     if (error instanceof NotificationError) return failure(400, error.code, error.message)
     if (error instanceof AuthorizationError) return failure(error.status, error.code, error.message)
     if (error instanceof AssignmentError) return failure(error.status, error.code, error.message)
+    if (error instanceof WorkspaceError) return failure(error.status, error.code, error.message, error.details)
     if (error instanceof StateError) return failure(error.status, error.code, error.message, error.details)
     if (error instanceof ImportError) return failure(IMPORT_STATUS[error.code] || 409, error.code, error.message, error.details)
     onError(error, requestId)
@@ -1131,7 +1152,7 @@ export const createPlatformApi = ({
   }
 
   const api = {
-    audit, eventStore, consent, authorizations, assignments, policies, proposals, imports, state, freeText, retention, notifications: notifier,
+    audit, eventStore, consent, authorizations, assignments, privateWorkspaces, policies, proposals, imports, state, freeText, retention, notifications: notifier,
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */
     consentFor: (subjectId) => consent.scopesFor(subjectId),
     /** Trusted gateway seam for an approved action; the proposal service records execution or failure in the audit chain. */

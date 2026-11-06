@@ -1,6 +1,7 @@
 import { matchesEventType } from '@highered/demo-state'
-import { PROTECTED_WORKSPACES, crossSubjectAccess, viewersOf } from './access-scope.js'
-import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, WORKSPACE_ACCESS_BY_ROLE, hasRole } from './auth.js'
+import { crossSubjectAccess } from './access-scope.js'
+import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, hasRole } from './auth.js'
+import { createWorkspaceRegistry } from './workspace-registry.js'
 
 /**
  * Read access to the event store.
@@ -28,7 +29,8 @@ import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, WORKSPACE_ACCESS_BY_ROLE, hasRole 
  * Which protected workspace an event belongs to: the lookups in `lookups()` (a proposal, a work unit, a payload
  * marker), the event type's own prefix (`student_health.*`), and, when a payload names a workspace or work unit that is
  * not known, all of them. An event that carries none of these is not classified, and is treated as unprotected: a
- * service reporting an event about a protected record must say so.
+ * service reporting an event about a protected record must say so, and the write route asks it to (workspace-registry.js).
+ * Which workspaces are private is the registry's to say, so an institution can add one without a code change.
  *
  * @param {{
  *   log: { append(event: object): object, all(filter?: object): object[] },
@@ -38,6 +40,7 @@ import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, WORKSPACE_ACCESS_BY_ROLE, hasRole 
  *     unitKnown: (workUnitId: string) => boolean,
  *     subjectOfProposal: (proposalId: string) => string | null | undefined,
  *   },
+ *   workspaces?: ReturnType<typeof createWorkspaceRegistry>,
  * }} options `lookups` is called once per read or write, so each sees one consistent view.
  */
 export const SUBJECT_REF_TYPES = Object.freeze(['student', 'person'])
@@ -45,7 +48,6 @@ export const SUBJECT_REF_TYPES = Object.freeze(['student', 'person'])
 const ONE_KEYS = ['studentId', 'personId', 'subjectId']
 const LIST_KEYS = ['studentIds', 'personIds', 'subjectIds']
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:|@+-]{0,199}$/
-const KNOWN_WORKSPACES = new Set([...Object.values(WORKSPACE_ACCESS_BY_ROLE).flat(), ...Object.keys(PROTECTED_WORKSPACES)])
 
 /**
  * The people an event is about.
@@ -81,22 +83,32 @@ export const subjectsOf = (event, { subjectOfProposal = () => null } = {}) => {
 
 const listOf = (value) => (Array.isArray(value) ? value : [])
 
-/** The protected workspaces an event belongs to. */
-const workspacesOf = (event, { scopeOf, unitKnown }) => {
+/**
+ * Is this event about a student or person without naming the workspace it belongs to? Used to count what was accepted
+ * while declaration was not yet required.
+ */
+export const isUndeclared = (event) => {
+  const { subjects, unresolved } = subjectsOf(event)
+  const payload = event?.payload && typeof event.payload === 'object' ? event.payload : {}
+  return (subjects.length > 0 || unresolved) && payload.workspaceId === undefined && !listOf(payload.workspaceIds).length
+}
+
+/** The protected workspaces an event belongs to. An unknown workspace or work unit counts as all of them. */
+const workspacesOf = (event, { scopeOf, unitKnown }, registry) => {
   const payload = event?.payload && typeof event.payload === 'object' ? event.payload : {}
   const markers = [payload.workspaceId, ...listOf(payload.workspaceIds)].filter((value) => value !== undefined)
   const units = [payload.workUnitId, ...listOf(payload.workUnitIds)].filter((value) => value !== undefined)
-  const unknown = markers.some((value) => typeof value !== 'string' || !KNOWN_WORKSPACES.has(value))
+  const unknown = markers.some((value) => !registry.isKnown(value))
     || units.some((value) => typeof value !== 'string' || !unitKnown(value))
-  if (unknown) return Object.keys(PROTECTED_WORKSPACES)
+  if (unknown) return registry.privateIds()
   const found = new Set(scopeOf(event))
-  for (const value of markers) if (viewersOf(value)) found.add(value)
+  for (const value of markers) if (registry.viewersOf(value)) found.add(value)
   const prefix = String(event?.type ?? '').split('.')[0].replace(/_/g, '-')
-  if (viewersOf(prefix)) found.add(prefix)
+  if (registry.viewersOf(prefix)) found.add(prefix)
   return [...found]
 }
 
-export const createEventReadAccess = ({ log, assignments, lookups } = {}) => {
+export const createEventReadAccess = ({ log, assignments, lookups, workspaces: registry = createWorkspaceRegistry() } = {}) => {
   if (!log) throw new TypeError('createEventReadAccess needs an event log.')
   if (!assignments) throw new TypeError('createEventReadAccess needs assignments.')
   if (typeof lookups !== 'function') throw new TypeError('createEventReadAccess needs lookups, so an event can be placed in a workspace.')
@@ -109,16 +121,16 @@ export const createEventReadAccess = ({ log, assignments, lookups } = {}) => {
     if (!hasRole(actor, ...CROSS_SUBJECT_ROLES)) return false
     const assigned = assignments.covers(actor.id, subject).ok
     const places = workspaces.length ? workspaces : [undefined]
-    return places.every((workspaceId) => crossSubjectAccess({ roles: actor.roles, workspaceId, assigned }).allowed)
+    return places.every((workspaceId) => crossSubjectAccess({ roles: actor.roles, workspaceId, assigned, lookup: registry.viewersOf }).allowed)
   }
 
   const mayReadWith = (context, actor, event) => {
     const { subjects, unresolved } = subjectsOf(event, context)
     if (unresolved) return false
-    const workspaces = workspacesOf(event, context)
+    const places = workspacesOf(event, context, registry)
     // Nobody is named: a protected workspace's own roles may read it, everyone else only what is in no protected workspace.
-    if (!subjects.length) return workspaces.every((workspaceId) => hasRole(actor, ...(viewersOf(workspaceId) || [])))
-    return subjects.every((subject) => maySee(actor, subject, workspaces))
+    if (!subjects.length) return places.every((workspaceId) => hasRole(actor, ...(registry.viewersOf(workspaceId) || [])))
+    return subjects.every((subject) => maySee(actor, subject, places))
   }
 
   const read = ({ actor, type, entity, until } = {}) => {
