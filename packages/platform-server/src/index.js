@@ -25,6 +25,7 @@ export { AuthorizationError, createAuthorizationStore } from './authorization-st
 export { AssignmentError, createAssignmentStore } from './assignment-store.js'
 export { CERTIFICATE_DOCUMENTS_KEY, CERTIFICATE_ISSUED_EVENT, CERTIFICATE_REVOKED_EVENT, CertificateDocumentError, createCertificateDocumentStore } from './certificate-documents.js'
 export { ASSIGNED_ROLES, PROTECTED_WORKSPACES, crossSubjectAccess, viewersOf } from './access-scope.js'
+export { SUBJECT_REF_TYPES, createEventReadAccess, subjectsOf } from './event-read-access.js'
 export { MAX_STATE_VALUE_BYTES, STATE_KEY, StateError, createStateStore } from './state-store.js'
 export { ImportError, MAX_ROWS_PER_BATCH, createImportStore } from './data-import.js'
 export { IDP_PROFILES, ROLE_MAP_STYLES, idpProfile } from './idp-profiles.js'

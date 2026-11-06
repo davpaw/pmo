@@ -304,6 +304,61 @@ test('a twin connected to a backbone replays the log and then follows it', () =>
   assert.equal(twin.info().eventCount, 2)
 })
 
+// A backbone that, like the platform's event store, hands each reader only the events about students it may see.
+const readerBackbone = (inner, calls = []) => {
+  const allowed = (options, event) => !options?.actor
+    || event.entityRefs.every((ref) => ref.type !== 'student' || options.actor.students.includes(ref.id))
+  return {
+    filtersByActor: true,
+    events: (...args) => { calls.push(['events', ...args]); return inner.events().filter((event) => allowed(args[0], event)) },
+    subscribe: (pattern, listener, ...rest) => {
+      calls.push(['subscribe', pattern, ...rest])
+      return inner.subscribe(pattern, (event) => { if (allowed(rest[0], event)) listener(event) })
+    },
+  }
+}
+
+test('a twin built for an actor passes the actor to the store and holds only what that actor may see', () => {
+  const inner = createEventBackbone({ log: createEventLog({ storage: createMemoryStorage() }) })
+  inner.publish(ev('aid.hold_placed', 'enrollee', { activeHolds: 1, holdSeverity: 'high' }, '2026-09-01T00:00:00.000Z'))
+  const calls = []
+  const backbone = readerBackbone(inner, calls)
+  const build = (actor) => connectTwin({ twin: createInstitutionTwin({ seed: buildDemoTwinSeed() }), backbone, actor })
+
+  const everyone = { id: 'registrar-1', students: ['enrollee'] }
+  const nobody = { id: 'advisor-2', students: [] }
+  const permitted = build(everyone)
+  const refused = build(nobody)
+  const plain = connectTwin({ twin: createInstitutionTwin({ seed: buildDemoTwinSeed() }), backbone: inner })
+
+  // the actor reaches the store on the replay and on the subscription
+  assert.deepEqual(calls.filter(([, ...rest]) => rest.some((item) => item?.actor)).map(([kind]) => kind).sort(), ['events', 'events', 'subscribe', 'subscribe'])
+
+  // an authorised actor's twin is the twin it would have been without the filter
+  assert.deepEqual(permitted.twin.getEntity(MATEO).derived, plain.twin.getEntity(MATEO).derived)
+  assert.equal(permitted.twin.info().eventCount, 1)
+
+  // an actor without access gets no events about the student, replayed or live
+  assert.equal(refused.twin.info().eventCount, 0)
+  inner.publish(ev('aid.confirmed', 'enrollee', { activeHolds: 0, holdSeverity: 'none', holds: [] }, '2026-09-02T00:00:00.000Z'))
+  assert.equal(refused.twin.info().eventCount, 0)
+  assert.equal(permitted.twin.info().eventCount, 2)
+  assert.equal(permitted.twin.getEntity(MATEO).derived.aidRisk.blockingHold, false)
+  for (const connection of [permitted, refused, plain]) connection.disconnect()
+})
+
+test('a twin cannot be built for an actor on a backbone that does not filter by actor', () => {
+  const inner = createEventBackbone({ log: createEventLog({ storage: createMemoryStorage() }) })
+  assert.throws(() => connectTwin({ twin: createInstitutionTwin({ seed: buildDemoTwinSeed() }), backbone: inner, actor: { id: 'advisor-2' } }), /does not filter/)
+})
+
+test('a twin built with no actor calls the backbone exactly as before', () => {
+  const inner = createEventBackbone({ log: createEventLog({ storage: createMemoryStorage() }) })
+  const calls = []
+  connectTwin({ twin: createInstitutionTwin({ seed: buildDemoTwinSeed() }), backbone: readerBackbone(inner, calls) }).disconnect()
+  assert.deepEqual(calls, [['subscribe', '*'], ['events']])
+})
+
 test('exit: a hold placed in one workspace is visible in another through the twin alone', () => {
   // The aid workspace observes the twin. It imports nothing from the workspace
   // that places the hold, and the workspace that places it knows nothing of the twin.

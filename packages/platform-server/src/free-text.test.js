@@ -116,12 +116,13 @@ test('an auditor or administrator reading the feeds sees no content from a prote
     assert.equal(shown.includes(HEALTH_UNIT), false, who)
     assert.equal(shown.includes(STUDENT), false, who)
 
+    // An event about the student in the protected workspace is not returned at all: it is counted, not described.
     const events = await h.call(who, 'GET', '/v1/platform/events')
-    assert.equal(events.body.events.length, 2)
-    const stub = events.body.events.find((event) => event.restricted)
-    assert.deepEqual(Object.keys(stub).sort(), ['at', 'id', 'restricted', 'type'])
-    assert.deepEqual(events.body.protectedCounts, { 'student-health': 1 })
-    assert.equal(events.body.events.find((event) => !event.restricted).payload.term, 'F26')
+    assert.equal(events.body.events.length, 1)
+    assert.equal(events.body.events.some((event) => event.restricted), false)
+    assert.equal(events.body.withheld, 1)
+    assert.equal(events.body.events[0].payload.term, 'F26')
+    assert.equal(JSON.stringify(events.body).includes(STUDENT), false, who)
   }
   // the chain a reader sees as stubs still verifies on the server
   assert.equal((await h.call('auditor-1', 'GET', '/v1/platform/audit/verify')).body.valid, true)
@@ -184,11 +185,11 @@ test('a posted event payload with free text or nested data is refused, naming fi
     assert.equal((await post(payload)).status, 400, JSON.stringify(payload))
   }
   assert.equal((await post({ cohortCode: 'x'.repeat(500) })).status, 400)
-  assert.equal(h.api.events.all().length, 1, 'only the valid event was written')
+  assert.equal(h.api.eventStore.all({ actor: { id: 'auditor-1', roles: ['auditor'] } }).length, 1, 'only the valid event was written')
 
   // an entity ref carries a type and an id and nothing else
   assert.equal((await post({}, [{ type: 'student', id: 'S1', note: 'prose' }])).status, 201)
-  assert.deepEqual(h.api.events.all().at(-1).entityRefs, [{ type: 'student', id: 'S1' }])
+  assert.deepEqual(h.api.eventStore.all({ actor: { id: 'auditor-1', roles: ['auditor'] } }).at(-1).entityRefs, [{ type: 'student', id: 'S1' }])
   assert.equal((await post({}, [{ type: 'student', id: 'a name with spaces' }])).status, 400)
   assert.equal((await post({}, 'student-1')).status, 400)
 })

@@ -16,6 +16,7 @@ import { getAgentForWorkUnit } from '../../../src/contracts/agent.js'
 import { createEvent, validateEvent } from '../../../src/contracts/event.js'
 import { createIntent } from '../../../src/contracts/intent.js'
 import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, hasRole, scopesForRoles } from './auth.js'
+import { createEventReadAccess } from './event-read-access.js'
 import { crossSubjectAccess, viewersOf, PROTECTED_WORKSPACES } from './access-scope.js'
 import { AssignmentError, createAssignmentStore } from './assignment-store.js'
 import { AuthorizationError, createAuthorizationStore } from './authorization-store.js'
@@ -647,7 +648,15 @@ export const createPlatformApi = ({
     return respond(200, { notifications: await notifier.runDue(), counts: notifier.counts() })
   }, { writes: true })
 
-  // events
+  // events: the store answers who may read an event about a student (event-read-access.js)
+  const eventStore = createEventReadAccess({
+    log: events,
+    assignments,
+    lookups: () => {
+      const subjects = new Map(proposals.snapshot().map((record) => [record.id, record.intent?.subject?.id]))
+      return { scopeOf: feedScope(), unitKnown: (id) => Boolean(workspaceOfUnit(id)), subjectOfProposal: (id) => subjects.get(id) }
+    },
+  })
   route('POST', '/v1/platform/events', requireRole(PLATFORM_ROLES.SERVICE), ({ actor, body }) => {
     // Event types the platform itself writes cannot be reported by a service.
     const type = typeof body.type === 'string' ? body.type.trim() : ''
@@ -668,11 +677,12 @@ export const createPlatformApi = ({
     })
     const problems = validateEvent(event)
     if (problems.length) return failure(400, 'EVENT_INVALID', problems.join('; '))
-    return respond(201, { seq: events.append(event).seq, id: event.id })
+    return respond(201, { seq: eventStore.append(event).seq, id: event.id })
   }, { writes: true })
   route('GET', '/v1/platform/events', requireRole(PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN), ({ actor, query }) => {
     const entity = query.entityType && query.entityId ? { type: query.entityType, id: query.entityId } : undefined
-    const list = events.all({ type: query.type || undefined, entity, until: query.until || undefined })
+    // Events about a student the reader may not see are not in the list at all; they are counted, not described.
+    const { events: list, withheld } = eventStore.read({ actor, type: query.type || undefined, entity, until: query.until || undefined })
     // Events about a protected workspace are stubs unless the reader holds one of that workspace's roles.
     const scopeOf = feedScope()
     const shown = list.slice(-intParam(query.limit, 100, MAX_PAGE)).map((event) => {
@@ -681,7 +691,9 @@ export const createPlatformApi = ({
       return { projected, workspaces, hidden: projected.restricted === true }
     })
     const protectedCounts = countHidden(shown)
-    return respond(200, { events: shown.map((item) => item.projected), total: list.length, ...(Object.keys(protectedCounts).length ? { protectedCounts } : {}) })
+    // The read is recorded as counts only, in the reader's own access log: who read the feed, how much, how much was withheld.
+    auditEvent('access.event_feed_read', actor, [{ type: 'person', id: actor.id }], { returnedCount: shown.length, withheldCount: withheld, filtered: Boolean(entity || query.type || query.until) })
+    return respond(200, { events: shown.map((item) => item.projected), total: list.length, ...(withheld && !entity ? { withheld } : {}), ...(Object.keys(protectedCounts).length ? { protectedCounts } : {}) })
   })
 
   // audit ledger
@@ -1085,7 +1097,7 @@ export const createPlatformApi = ({
   }
 
   const api = {
-    audit, events, consent, authorizations, assignments, policies, proposals, imports, state, freeText, retention, notifications: notifier,
+    audit, eventStore, consent, authorizations, assignments, policies, proposals, imports, state, freeText, retention, notifications: notifier,
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */
     consentFor: (subjectId) => consent.scopesFor(subjectId),
     /** Trusted gateway seam for an approved action; the proposal service records execution or failure in the audit chain. */
