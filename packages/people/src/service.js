@@ -1,5 +1,6 @@
 import { createPeopleService } from './index.js'
-import { PROTECTED_DUTY_PAIRS, resolveDutyMatrix } from '../../../src/contracts/services-policies.js'
+import { DEFAULT_REVIEW_RULE, PROTECTED_DUTY_PAIRS, REVIEW_RULE_LIMITS, resolveDutyMatrix, reviewRuleErrors } from '../../../src/contracts/services-policies.js'
+export { DEFAULT_REVIEW_RULE, REVIEW_RULE_LIMITS }
 
 /**
  * Role pairs one person should not hold together. They were prose in the portal
@@ -31,17 +32,7 @@ export const applySeparationChange = (current, { add = [], remove = [] } = {}, k
   return errors.length ? { ok: false, errors } : { ok: true, rules: Object.freeze(next.map((pair) => Object.freeze(pair))) }
 }
 
-/** How often a scope's access is reviewed, and how long after the due date it counts as overdue. */
-export const DEFAULT_REVIEW_RULE = Object.freeze({ intervalDays: 90, graceDays: 14 })
-export const REVIEW_RULE_LIMITS = Object.freeze({ intervalDays: Object.freeze({ min: 30, max: 365 }), graceDays: Object.freeze({ min: 0, max: 30 }) })
-
-export const validateReviewRule = (rule) => {
-  const errors = []
-  for (const [key, { min, max }] of Object.entries(REVIEW_RULE_LIMITS)) {
-    if (!Number.isInteger(rule?.[key]) || rule[key] < min || rule[key] > max) errors.push(`${key} is a whole number of days from ${min} to ${max}.`)
-  }
-  return errors
-}
+export const validateReviewRule = reviewRuleErrors
 
 export const applyReviewRuleChange = (current, patch = {}) => {
   const next = { ...current, ...Object.fromEntries(Object.entries(patch).filter(([key]) => key in current)) }
@@ -140,13 +131,15 @@ export const certifyReview = (assignments, { scope, keep = [], revoke = [], by, 
   return { ok: true, assignments: Object.freeze(next), changes: Object.freeze(changes) }
 }
 
-export const createPeopleDirectory = (service = createPeopleService(), { dutyMatrix = service.dutyMatrix || DEFAULT_SEPARATION_RULES } = {}) => {
+export const createPeopleDirectory = (service = createPeopleService(), { dutyMatrix = service.dutyMatrix || DEFAULT_SEPARATION_RULES, reviewRule = DEFAULT_REVIEW_RULE } = {}) => {
   const institutionRules = resolveDutyMatrix(dutyMatrix)
   const { roleAssignments, staff } = service.tables
   const nameOf = (member) => `${member.name.first} ${member.name.last}`
   const rolesOf = (staffId) => roleAssignments.filter((item) => item.staffId === staffId).map((item) => item.role)
   return Object.freeze({
     dutyMatrix: institutionRules,
+    reviewRule,
+    asOf: service.asOf,
     knownRoles: () => [...new Set(roleAssignments.map((item) => item.role))].sort(),
     rolesOf,
     isStaff: (staffId) => staff.some((member) => member.id === staffId),
@@ -186,8 +179,8 @@ export const createPeopleDirectory = (service = createPeopleService(), { dutyMat
       separationConflicts: staff.filter((member) => rules.some((pair) => pair.every((role) => rolesOf(member.id).includes(role)))).length,
     }),
     /** When each scope is next reviewed, and which assignments have ended or are about to. */
-    schedule: (asOf, rule = DEFAULT_REVIEW_RULE) => reviewSchedule(roleAssignments, asOf, rule),
-    expiry: (asOf, withinDays) => assignmentExpiry(roleAssignments, asOf, withinDays),
+    schedule: (asOf = service.asOf, rule = reviewRule) => reviewSchedule(roleAssignments, asOf, rule),
+    expiry: (asOf = service.asOf, withinDays) => assignmentExpiry(roleAssignments, asOf, withinDays),
     /** What a department head certifies: the roles held within one scope. */
     reviewQueue: (scope) => roleAssignments
       .filter((item) => item.scope === scope && item.status === 'active')
@@ -203,6 +196,14 @@ export const createPeopleReadHandlers = (directory = createPeopleDirectory()) =>
   'highered.people.directory': {
     roles: ['institution-admin', 'department-admin'],
     run: ({ query }) => ({ entries: directory.directory({ role: typeof query?.role === 'string' ? query.role.slice(0, 60) : undefined }).slice(0, 50) }),
+  },
+  /** When each scope is reviewed next, and how many assignments have ended or are about to. Counts and scopes; no person is named. */
+  'highered.people.review-schedule': {
+    roles: ['institution-admin', 'department-admin'],
+    run: () => {
+      const expiry = directory.expiry()
+      return { rule: { ...directory.reviewRule }, asOf: directory.asOf, schedule: directory.schedule(), expired: expiry.expired.length, expiring: expiry.expiring.length }
+    },
   },
   'highered.people.profile': ({ actor, subject }) => {
     const profile = directory.profile(String(subject ?? ''), { own: Boolean(actor?.id) && actor.id === subject })

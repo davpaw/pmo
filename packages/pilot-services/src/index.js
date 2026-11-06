@@ -2,14 +2,14 @@ import { definePart, defineModule, roleOf, routeAssistant } from '@highered/pilo
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/pilot-requests'
 import { DEFAULT_SUPPORT_RULE, applySupportRuleChange } from '@highered/student-support'
 import { DEFAULT_ISSUE_RULE, applyIssueRuleChange } from '@highered/student-id'
-import { DEFAULT_SEPARATION_RULES, applySeparationChange } from '@highered/people'
+import { DEFAULT_REVIEW_RULE, DEFAULT_SEPARATION_RULES, applyReviewRuleChange, applySeparationChange } from '@highered/people'
 import {
   ACCESS_ERRORS, ID_ERRORS, SUPPORT_ERRORS, clashWith, departments, effectiveRoles, peopleData, reviewProposal, roleRequestProposal,
 } from './data.js'
-import { renderAccess, renderCaseload, renderCredentials, renderSeparation } from './views.js'
+import { renderAccess, renderCaseload, renderCredentials, renderProduction, renderReviewSchedule, renderRouting, renderSeparation } from './views.js'
 
 export * from './data.js'
-export { renderAccess, renderCaseload, renderCredentials, renderSeparation } from './views.js'
+export { renderAccess, renderCaseload, renderCredentials, renderProduction, renderReviewSchedule, renderRouting, renderSeparation } from './views.js'
 
 /**
  * Support domain: the support coach sets how long a case may wait before it is
@@ -105,8 +105,8 @@ export const accessPart = definePart({
   requires: [requestsPart],
   errors: ACCESS_ERRORS,
 
-  state: () => ({ separationRules: DEFAULT_SEPARATION_RULES, roleRequests: [], accessReviews: [], accessErrors: [] }),
-  onRoleChange: () => ({ accessErrors: [] }),
+  state: () => ({ separationRules: DEFAULT_SEPARATION_RULES, roleRequests: [], accessReviews: [], accessErrors: [], reviewRule: DEFAULT_REVIEW_RULE, reviewRuleErrors: [] }),
+  onRoleChange: () => ({ accessErrors: [], reviewRuleErrors: [] }),
 
   actions: (ctx) => ({
     requestRole({ staffId, role, action = 'grant' } = {}) {
@@ -163,10 +163,34 @@ export const accessPart = definePart({
       })
       return { ok: true }
     },
+
+    /** Only the access administrator sets how often access is reviewed; the limits are fixed in the policy contract. */
+    setReviewRule(patch) {
+      if (!ctx.can('rules.review')) return ctx.denied()
+      if (ctx.degraded()) return ctx.paused()
+      const state = ctx.get()
+      const result = applyReviewRuleChange(state.reviewRule, patch)
+      if (!result.ok) return ctx.fail('REVIEW_RULE_REJECTED', { reviewRuleErrors: result.errors, ...ctx.flash(result.errors[0], 'warn') })
+      if (result.rule.intervalDays === state.reviewRule.intervalDays && result.rule.graceDays === state.reviewRule.graceDays) {
+        ctx.set({ reviewRuleErrors: [], ...ctx.flash('Nothing changed') })
+        return { ok: true, changed: false }
+      }
+      ctx.set({
+        reviewRule: result.rule, reviewRuleErrors: [],
+        ...ctx.record('policy.review_rule_changed', 'reviewRule', `Review cadence changed from ${state.reviewRule.intervalDays} to ${result.rule.intervalDays} days, grace from ${state.reviewRule.graceDays} to ${result.rule.graceDays} days`),
+        ...ctx.flash('Setting saved'),
+      })
+      return { ok: true, changed: true }
+    },
   }),
 
   bindings: {
     submit: {
+      'review-rule': (store, form) => {
+        const data = new FormData(form)
+        const number = (name) => { const raw = String(data.get(name) ?? '').trim(); return raw === '' ? Number.NaN : Number(raw) }
+        return store.setReviewRule({ intervalDays: number('intervalDays'), graceDays: number('graceDays') })
+      },
       'role-request': (store, form) => {
         const data = new FormData(form)
         return store.requestRole({ staffId: String(data.get('staffId') ?? ''), role: String(data.get('role') ?? ''), action: String(data.get('action') ?? 'grant') })
@@ -186,6 +210,9 @@ export const SERVICES_ROUTES = Object.freeze({
   credentials: Object.freeze({ id: 'credentials', label: 'Credentials', icon: '▣' }),
   access: Object.freeze({ id: 'access', label: 'Access', icon: '⚿' }),
   separation: Object.freeze({ id: 'separation', label: 'Separation of duties', icon: '⚙' }),
+  routing: Object.freeze({ id: 'routing', label: 'Case routing', icon: '⇄' }),
+  production: Object.freeze({ id: 'production', label: 'Card production', icon: '▤' }),
+  reviews: Object.freeze({ id: 'reviews', label: 'Review schedule', icon: '◷' }),
 })
 
 /** Support coach: how many cases are open and waiting, and how long a case may wait. */
@@ -193,17 +220,18 @@ export const supportCoachModule = defineModule({
   id: 'support-coach',
   requires: [supportPart],
   role: roleOf('support-coach', 'caseload'),
-  routes: [SERVICES_ROUTES.caseload],
-  views: { caseload: renderCaseload },
+  routes: [SERVICES_ROUTES.caseload, SERVICES_ROUTES.routing],
+  views: { caseload: renderCaseload, routing: renderRouting },
   grants: ['rules.support'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “How many cases are waiting?”',
     hint: 'For example: show the caseload, or change how long a case may wait.',
-    intents: [{ id: 'caseload', match: /case|wait|consent|referral|coach|setting|stale/, route: 'caseload' }],
+    intents: [{ id: 'routing', match: /rout|hand.?off|where.*go/, route: 'routing' }, { id: 'caseload', match: /case|wait|consent|referral|coach|setting|stale/, route: 'caseload' }],
   }),
   tour: [
     'See how many cases are open, waiting too long, or need a consent check. Counts only, no names.',
     'Set how many days a case may wait before it is flagged. Each change is recorded.',
+    'See how many open cases can go on to the office that owns them and how many wait for the student’s consent.',
   ],
 })
 
@@ -212,17 +240,18 @@ export const idOfficeModule = defineModule({
   id: 'id-office',
   requires: [idPart],
   role: roleOf('id-office', 'credentials'),
-  routes: [SERVICES_ROUTES.credentials],
-  views: { credentials: renderCredentials },
+  routes: [SERVICES_ROUTES.credentials, SERVICES_ROUTES.production],
+  views: { credentials: renderCredentials, production: renderProduction },
   grants: ['rules.issue'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “How many cards are held?”',
     hint: 'For example: show cards ready to issue, or which systems must be in sync.',
-    intents: [{ id: 'credentials', match: /card|credential|photo|sync|issue|access|system|setting/, route: 'credentials' }],
+    intents: [{ id: 'production', match: /produc|print|queue|pickup|pick.?up|wait/, route: 'production' }, { id: 'credentials', match: /card|credential|photo|sync|issue|access|system|setting/, route: 'credentials' }],
   }),
   tour: [
     'See how many cards are ready, held by an access sync, or waiting on a photo. Counts only, no card numbers.',
     'Choose which access systems must be in sync before a card is issued.',
+    'See how many cards are at each production stage and how long photos, printing, pickup and the first sync take.',
   ],
 })
 
@@ -231,13 +260,13 @@ export const departmentAdminModule = defineModule({
   id: 'department-admin',
   requires: [accessPart],
   role: roleOf('department-admin', 'access'),
-  routes: [SERVICES_ROUTES.access, decisionInboxRoute, SERVICES_ROUTES.separation],
-  views: { access: renderAccess, inbox: renderDecisionInbox, separation: renderSeparation },
+  routes: [SERVICES_ROUTES.access, decisionInboxRoute, SERVICES_ROUTES.separation, SERVICES_ROUTES.reviews],
+  views: { access: renderAccess, inbox: renderDecisionInbox, separation: renderSeparation, reviews: renderReviewSchedule },
   grants: ['access.request'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What needs my decision?”',
     hint: 'For example: ask for a role, what needs certifying, or which roles are kept apart.',
-    intents: [decisionQueueIntent, { id: 'access', match: /role|access|request|grant|remove|staff/, route: 'access' }, { id: 'separation', match: /separat|apart|conflict|duties/, route: 'separation' }],
+    intents: [decisionQueueIntent, { id: 'access', match: /role|access|request|grant|remove|staff/, route: 'access' }, { id: 'reviews', match: /schedule|due|overdue|cadence|expir/, route: 'reviews' }, { id: 'separation', match: /separat|apart|conflict|duties/, route: 'separation' }],
   }),
   tour: [
     'Ask for a role to be granted or removed. A request that would pair two separated roles is stopped before it is sent.',
@@ -250,17 +279,18 @@ export const accessAdminModule = defineModule({
   id: 'access-admin',
   requires: [accessPart],
   role: roleOf('access-admin', 'inbox'),
-  routes: [decisionInboxRoute, SERVICES_ROUTES.access, SERVICES_ROUTES.separation],
-  views: { inbox: renderDecisionInbox, access: renderAccess, separation: renderSeparation },
-  grants: ['rules.separation', 'access.review'],
+  routes: [decisionInboxRoute, SERVICES_ROUTES.access, SERVICES_ROUTES.separation, SERVICES_ROUTES.reviews],
+  views: { inbox: renderDecisionInbox, access: renderAccess, separation: renderSeparation, reviews: renderReviewSchedule },
+  grants: ['rules.separation', 'access.review', 'rules.review'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What needs my decision?”',
     hint: 'For example: what needs my decision, open a review, or change the separation rules.',
-    intents: [decisionQueueIntent, { id: 'separation', match: /separat|apart|conflict|duties|rule/, route: 'separation' }, { id: 'access', match: /role|access|review|staff/, route: 'access' }],
+    intents: [decisionQueueIntent, { id: 'reviews', match: /schedule|due|overdue|cadence|expir/, route: 'reviews' }, { id: 'separation', match: /separat|apart|conflict|duties|rule/, route: 'separation' }, { id: 'access', match: /role|access|review|staff/, route: 'access' }],
   }),
   tour: [
     'Approve or decline a role request with a reason. The separation check is on the request.',
     'Keep the rules for roles that must stay apart. The protected rules stay.',
     'Open an access review for a department; its administrator certifies it.',
+    'See when each department’s access is next due for review, and set how often that is.',
   ],
 })

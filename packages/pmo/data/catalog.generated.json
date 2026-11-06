@@ -17,8 +17,8 @@
       "shared": 16,
       "tooling": 2
     },
-    "capabilities": 130,
-    "read": 56,
+    "capabilities": 133,
+    "read": 59,
     "propose": 74,
     "agents": 13,
     "agentsDefined": 13,
@@ -4341,6 +4341,19 @@
       "agentDefined": true
     },
     {
+      "id": "highered.identity.card-production",
+      "module": "student-id",
+      "phase": "beta",
+      "label": "See the card production queue and wait times",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/identity/card-production",
+      "proposalPath": null,
+      "agent": "campus-services-agent",
+      "agentDefined": true
+    },
+    {
       "id": "highered.identity.credential-status",
       "module": "student-id",
       "phase": "beta",
@@ -4544,6 +4557,19 @@
       "registryStatus": "mounted",
       "method": "GET",
       "path": "/v1/people/profile",
+      "proposalPath": null,
+      "agent": "operations-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.people.review-schedule",
+      "module": "people",
+      "phase": "beta",
+      "label": "See when access reviews are due",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/people/review-schedule",
       "proposalPath": null,
       "agent": "operations-agent",
       "agentDefined": true
@@ -5221,6 +5247,19 @@
       "method": "POST",
       "path": "/v1/support/case-message",
       "proposalPath": "/v1/support/case-message/proposals",
+      "agent": "student-success-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.support.case-routing",
+      "module": "student-support",
+      "phase": "post-beta",
+      "label": "See where open cases go and what holds them",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/support/case-routing",
+      "proposalPath": null,
       "agent": "student-success-agent",
       "agentDefined": true
     },

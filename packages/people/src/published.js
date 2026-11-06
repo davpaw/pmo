@@ -50,6 +50,7 @@ export const createPeopleReadHandlersFromPublished = (source, { demonstration = 
     return Object.freeze({
       'highered.people.directory': { roles: shape['highered.people.directory'].roles, run: () => ({ ...NOT_LOADED, entries: [] }) },
       'highered.people.profile': () => ({ ...NOT_LOADED }),
+      'highered.people.review-schedule': { roles: shape['highered.people.review-schedule'].roles, run: () => ({ ...NOT_LOADED, schedule: [], expired: [], expiring: [] }) },
     })
   }
   const base = demonstrationDataset()

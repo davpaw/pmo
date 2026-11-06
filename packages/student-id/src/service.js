@@ -151,6 +151,11 @@ export const waitTimes = (events, asOf) => {
 
 /** A student reads only their own credential; staff need a stated reason, enforced by the platform. */
 export const createIdReadHandlers = (service = createStudentIdService()) => Object.freeze({
+  /** The production line and how long people wait; counts and days, no card number or person. */
+  'highered.identity.card-production': {
+    roles: ['id-office'],
+    run: () => ({ stages: CARD_STAGES, queue: productionQueue(service), waits: waitTimes(eventsFromCredentials(service.tables.credentials), service.asOf) }),
+  },
   'highered.identity.credential-status': ({ subject }) => {
     const row = service.credential(subject)
     return row ? { found: true, ...credentialView(row) } : { found: false, message: 'No student ID is on file for this person.' }

@@ -1,9 +1,9 @@
 import { html } from '@highered/shared-ui'
 import { chip, pausedNote } from '@highered/pilot-kernel'
 import { SUPPORT_RULE_LIMITS } from '@highered/student-support'
-import { ACCESS_SYSTEMS, issueReadiness } from '@highered/student-id'
-import { PROTECTED_SEPARATIONS } from '@highered/people'
-import { STATUS_CHIP, departments, idData, peopleData, requestStatus, supportData } from './data.js'
+import { ACCESS_SYSTEMS, CARD_STAGES, eventsFromCredentials, issueReadiness, productionQueue, waitTimes } from '@highered/student-id'
+import { PROTECTED_SEPARATIONS, REVIEW_RULE_LIMITS } from '@highered/people'
+import { STATUS_CHIP, departments, idData, peopleData, requestStatus, roleTableChanges, supportData } from './data.js'
 
 const errorsOf = (list) => list.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${list.map((item) => html`<li>${item}</li>`)}</ul></div>`
 const label = (value) => String(value).replace(/-/g, ' ')
@@ -153,5 +153,98 @@ export const renderSeparation = (state) => {
         <select id="sep-remove" name="pair">${removable.map((pair) => html`<option value="${pair.join('|')}">${label(pair[0])} and ${label(pair[1])}</option>`)}</select></div>
       <button type="submit" class="btn">Remove the rule</button>
     </form>` : ''}` : html`<div class="card"><p class="small muted">Only the access administrator changes these rules, so the department that asks for a role cannot loosen the check on its own request.</p></div>`}
+  </section>`
+}
+
+const WAIT_LABELS = Object.freeze({ photo: 'Photo review', production: 'Printing', pickup: 'Waiting for pickup', sync: 'First access sync' })
+const STATE_CHIP = Object.freeze({ current: ['Current', 'ok'], due: ['Due', 'warn'], overdue: ['Overdue', 'danger'], unscheduled: ['Not scheduled', 'warn'] })
+
+/** Support coach: where open cases go, and how many are held for the student's consent. Counts only. */
+export const renderRouting = (state) => {
+  const routing = supportData().routing()
+  return html`<section aria-labelledby="route-h">
+    <h2 id="route-h">Case routing</h2>
+    ${pausedNote(state)}
+    <div class="card">
+      <h3>Open cases</h3>
+      <dl class="impact">
+        <div><dt>Open</dt><dd>${routing.open}</dd></div>
+        <div><dt>Ready to go to the owning office</dt><dd>${routing.readyToRoute}</dd></div>
+        <div><dt>Waiting for the student’s consent</dt><dd>${routing.awaitingConsent}</dd></div>
+        <div><dt>Staying with the coach</dt><dd>${routing.staysWithCoach}</dd></div>
+        ${Object.entries(routing.byModule).map(([module, count]) => html`<div><dt>Going to ${label(module)}</dt><dd>${count}</dd></div>`)}
+      </dl>
+      <p class="small muted">Counts only. Groups under five are shown as a floor. A case is handed on only while it is open and the student’s latest consent is a yes; nothing the student told the coach goes with it.</p>
+    </div>
+  </section>`
+}
+
+/** ID office: cards at each production stage and how long people wait. Counts and days only. */
+export const renderProduction = (state) => {
+  const queue = productionQueue(idData())
+  const waits = waitTimes(eventsFromCredentials(idData().tables.credentials), idData().asOf)
+  return html`<section aria-labelledby="prod-h">
+    <h2 id="prod-h">Card production</h2>
+    ${pausedNote(state)}
+    <div class="card">
+      <h3>Cards by stage</h3>
+      <dl class="impact">
+        ${CARD_STAGES.map((stage) => html`<div><dt>${label(stage)}</dt><dd>${queue[stage]}</dd></div>`)}
+      </dl>
+    </div>
+    <div class="card">
+      <h3>How long people wait</h3>
+      <dl class="impact">
+        ${Object.entries(waits).map(([name, wait]) => (wait.recorded
+    ? html`<div><dt>${WAIT_LABELS[name]}</dt><dd>${wait.medianDays === null ? 'median not shown' : `median ${wait.medianDays} days`}; ${wait.stillWaiting} still waiting</dd></div>`
+    : html`<div><dt>${WAIT_LABELS[name]}</dt><dd>Not recorded</dd></div>`))}
+      </dl>
+      <p class="small muted">Counts and whole days only. Groups under five are shown as a floor, a wait with no events is shown as not recorded rather than zero, and no card number or person is named.</p>
+    </div>
+  </section>`
+}
+
+const renderRoleChanges = (state) => {
+  const { changes, refused, certified } = roleTableChanges(state)
+  if (changes.length === 0 && refused.length === 0) return html`<p class="small muted">No decision has produced a role-table change yet.</p>`
+  return html`<ul class="plain">
+    ${changes.map((change) => html`<li class="row row--between" data-change="${change.assignmentId}"><span>${label(change.role)} · ${change.scope} · ${change.staffId}</span>${chip(`${label(change.from)} to ${label(change.to)}`, change.to === 'revoked' ? 'danger' : 'ok')}</li>`)}
+    ${refused.map((item) => html`<li class="row row--between"><span>${item.errors[0]}</span>${chip('Refused', 'danger')}</li>`)}
+  </ul>
+  ${certified.length > 0 ? html`<p class="small muted">${certified.length} certification${certified.length === 1 ? '' : 's'} stamp every kept assignment with its certification date.</p>` : ''}`
+}
+
+/** Access owner and department administrator: when each scope is next reviewed, the cadence, and what decisions write to the role table. */
+export const renderReviewSchedule = (state) => {
+  const people = peopleData()
+  const schedule = people.schedule(undefined, state.reviewRule)
+  const expiry = people.expiry()
+  const { min: intervalMin, max: intervalMax } = REVIEW_RULE_LIMITS.intervalDays
+  const { min: graceMin, max: graceMax } = REVIEW_RULE_LIMITS.graceDays
+  return html`<section aria-labelledby="rev-h">
+    <h2 id="rev-h">Review schedule</h2>
+    ${pausedNote(state)}
+    ${errorsOf(state.reviewRuleErrors)}
+    <div class="card">
+      <h3>When each department is next reviewed</h3>
+      <ul class="plain">${schedule.map((item) => html`<li class="row row--between" data-scope="${item.scope}"><span>${item.scope}${item.dueOn ? ` · due ${item.dueOn}` : ''}</span>${chip(...STATE_CHIP[item.state])}</li>`)}</ul>
+      <dl class="impact">
+        <div><dt>Assignments that have ended</dt><dd>${expiry.expired.length}</dd></div>
+        <div><dt>Ending within 30 days</dt><dd>${expiry.expiring.length}</dd></div>
+      </dl>
+      <p class="small muted">Reviewed every ${state.reviewRule.intervalDays} days, overdue after ${state.reviewRule.graceDays} more. Scopes and dates only; no person is named.</p>
+    </div>
+    ${state.role === 'access-admin' ? html`<form class="card" data-form="review-rule">
+      <h3>How often access is reviewed</h3>
+      <div class="fields">
+        <div class="field"><label for="review-days">Days between reviews</label>
+          <input id="review-days" name="intervalDays" type="number" min="${intervalMin}" max="${intervalMax}" step="1" value="${state.reviewRule.intervalDays}" /></div>
+        <div class="field"><label for="review-grace">Grace days before overdue</label>
+          <input id="review-grace" name="graceDays" type="number" min="${graceMin}" max="${graceMax}" step="1" value="${state.reviewRule.graceDays}" /></div>
+      </div>
+      <p class="small muted">Between ${intervalMin} and ${intervalMax} days, with ${graceMin} to ${graceMax} grace days. Each change is recorded.</p>
+      <button type="submit" class="btn btn--primary">Save</button>
+    </form>` : ''}
+    <div class="card"><h3>Ready for the role table</h3>${renderRoleChanges(state)}</div>
   </section>`
 }

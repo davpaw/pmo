@@ -159,6 +159,7 @@ const units = [
 
   work('people', 'directory', 'read', 'Find an authorized person or office', ['Who is the dean of students?', 'Find the registrar’s office']),
   work('people', 'profile', 'read', 'Review an authorized profile', ['Show my employee profile', 'Who is assigned to this case?']),
+  work('people', 'review-schedule', 'read', 'See when access reviews are due', ['When is the next access review due?', 'Which departments are overdue for review?']),
   work('people', 'role-request', 'propose', 'Request a role or access change', ['Request advisor access', 'Remove an old employee role']),
   work('people', 'access-review', 'propose', 'Conduct an access review', ['Review access for this department', 'Certify these role assignments']),
 
@@ -196,6 +197,7 @@ const units = [
   work('aid-eligibility', 'rule-simulation', 'propose', 'Simulate an eligibility rule change', ['Test this new scholarship rule', 'What happens if the GPA threshold changes?']),
 
   work('support', 'case-status', 'read', 'Review support case status', ['What is happening with my case?', 'Who owns my request?']),
+  work('support', 'case-routing', 'read', 'See where open cases go and what holds them', ['How many cases are waiting for consent?', 'Where are open cases routed?']),
   work('support', 'service-request', 'propose', 'Create a support request', ['I need help with registration', 'Open a service request']),
   work('support', 'appointment', 'propose', 'Schedule a support appointment', ['Meet with student support', 'Reschedule my appointment']),
   work('support', 'case-message', 'propose', 'Send a message on a support case', ['Message my case manager', 'Add this information to my case']),
@@ -223,6 +225,7 @@ const units = [
   work('food-plans', 'dining-feedback', 'propose', 'Send dining feedback', ['Report a dining issue', 'Give feedback on this meal']),
 
   work('student-id', 'credential-status', 'read', 'Check student credential status', ['Is my student ID active?', 'What access does my ID have?']),
+  work('student-id', 'card-production', 'read', 'See the card production queue and wait times', ['How many cards are printing?', 'How long do cards wait for pickup?']),
   work('student-id', 'replacement', 'propose', 'Request ID replacement', ['Replace my student ID', 'My ID card is damaged']),
   work('student-id', 'lost-card', 'propose', 'Report a lost ID', ['My ID is lost', 'Suspend my card']),
   work('student-id', 'access-issue', 'propose', 'Report credential access issue', ['My ID will not open the dorm', 'My dining access failed']),

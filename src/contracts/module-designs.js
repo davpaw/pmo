@@ -1075,7 +1075,7 @@ const support = freezeDeep({
     { workUnitId: A('support', 'appointment'), plan: 'Book or move a meeting in an open slot.', evidence: [{ kind: 'record', source: 'Open slots for the student’s coach' }], policyIds: [], selfService: true, simulation: null },
     { workUnitId: A('support', 'case-message'), plan: 'Add a message or document to the student’s own case.', evidence: [{ kind: 'record', source: 'The student’s own case' }], policyIds: [], selfService: true, simulation: null },
   ],
-  workspace: { views: ['Caseload', 'Wait rule', 'Case status', 'Referral', 'Consent'] },
+  workspace: { views: ['Caseload', 'Wait rule', 'Case routing', 'Case status', 'Referral', 'Consent'] },
   privacy: {
     tier: 'person-level',
     rules: [
@@ -1208,7 +1208,7 @@ const studentId = freezeDeep({
     },
     { workUnitId: A('student-id', 'lost-card'), plan: 'Suspend the card at once; the student does not wait for an approver.', evidence: [{ kind: 'record', source: 'The student’s own credential' }], policyIds: [], selfService: true, simulation: null },
   ],
-  workspace: { views: ['Credentials', 'Issue rule', 'Photo queue', 'Sync exceptions'] },
+  workspace: { views: ['Credentials', 'Issue rule', 'Card production', 'Wait times', 'Photo queue', 'Sync exceptions'] },
   privacy: {
     tier: 'person-level',
     rules: [
@@ -1280,7 +1280,7 @@ const people = freezeDeep({
       simulation: null,
     },
   ],
-  workspace: { views: ['Role assignments', 'Role request', 'Access review', 'Separation of duties'] },
+  workspace: { views: ['Role assignments', 'Role request', 'Access review', 'Review schedule', 'Review cadence', 'Separation of duties'] },
   privacy: {
     tier: 'person-level',
     rules: [

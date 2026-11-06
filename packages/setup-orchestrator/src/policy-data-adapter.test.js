@@ -51,3 +51,23 @@ test('the maximum timeframe, counter requirements and renewal terms are recorded
     assert.notDeepEqual(adapter.validate(attempt), [], JSON.stringify(bad))
   }
 })
+
+test('the access review cadence is recorded inside its limits, apart from the server policy file, with no secret', () => {
+  let run = fresh()
+  for (const [promptId, value] of Object.entries({ ...answers, institution_policy_json: JSON.stringify({ reviewCadence: { intervalDays: 180, graceDays: 7 } }) })) run = answerSetupPrompt(run, { promptId, value }).run
+  assert.deepEqual(adapter.validate(run), [])
+  const { resources } = adapter.install(run)
+  assert.deepEqual(resources.reviewCadence, { intervalDays: 180, graceDays: 7 })
+  assert.equal('reviewCadence' in resources.policyData, false, 'the server file holds policy rules only')
+  assert.deepEqual(resources.limits.review.intervalDays, { min: 30, max: 365 })
+  assert.deepEqual(resources.limits.review.graceDays, { min: 0, max: 30 })
+  assert.match(resources.credentials, /No credential is required/)
+  // The cadence is optional: leaving it out records the defaults.
+  const plain = answerSetupPrompt(answerSetupPrompt(answerSetupPrompt(fresh(), { promptId: 'institution_policy_file', value: answers.institution_policy_file }).run, { promptId: 'institution_policy_json', value: '{}' }).run, { promptId: 'institution_policy_approved', value: 'yes' }).run
+  assert.deepEqual(adapter.install(plain).resources.reviewCadence, { intervalDays: 90, graceDays: 14 })
+  for (const bad of [{ intervalDays: 10 }, { intervalDays: 400 }, { graceDays: -1 }, { graceDays: 31 }, { intervalDays: 60.5 }, { surprise: 1 }]) {
+    let attempt = fresh()
+    for (const [promptId, value] of Object.entries({ ...answers, institution_policy_json: JSON.stringify({ reviewCadence: bad }) })) attempt = answerSetupPrompt(attempt, { promptId, value }).run
+    assert.notDeepEqual(adapter.validate(attempt), [], JSON.stringify(bad))
+  }
+})

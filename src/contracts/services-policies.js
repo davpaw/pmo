@@ -166,3 +166,34 @@ export const resolveDutyMatrix = (pairs = PROTECTED_DUTY_PAIRS) => {
   }
   return Object.freeze(result.map((pair) => Object.freeze(pair)))
 }
+
+/**
+ * How often a scope's access is reviewed, and how long after the due date it counts as overdue. The limits are
+ * fixed here; an institution chooses values inside them, so a cadence cannot be loosened away.
+ */
+export const DEFAULT_REVIEW_RULE = Object.freeze({ intervalDays: 90, graceDays: 14 })
+export const REVIEW_RULE_LIMITS = Object.freeze({
+  intervalDays: Object.freeze({ min: 30, max: 365 }),
+  graceDays: Object.freeze({ min: 0, max: 30 }),
+})
+
+/** Whole days inside the limits, or the reasons they are not. */
+export const reviewRuleErrors = (rule) => {
+  const errors = []
+  for (const [key, { min, max }] of Object.entries(REVIEW_RULE_LIMITS)) {
+    if (!Number.isInteger(rule?.[key]) || rule[key] < min || rule[key] > max) errors.push(`${key} is a whole number of days from ${min} to ${max}.`)
+  }
+  return errors
+}
+
+/** The cadence in force: the defaults, with any named field replaced. Unknown fields and values outside the limits are refused. */
+export const resolveReviewRule = (input) => {
+  if (input === undefined || input === null) return DEFAULT_REVIEW_RULE
+  if (typeof input !== 'object' || Array.isArray(input)) throw new TypeError('The review cadence must be an object.')
+  const unknown = Object.keys(input).filter((key) => !(key in DEFAULT_REVIEW_RULE))
+  if (unknown.length) throw new TypeError(`Unknown review cadence field: ${unknown[0]}.`)
+  const rule = { ...DEFAULT_REVIEW_RULE, ...input }
+  const errors = reviewRuleErrors(rule)
+  if (errors.length) throw new TypeError(errors[0])
+  return Object.freeze(rule)
+}

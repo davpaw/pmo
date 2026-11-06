@@ -35,3 +35,4 @@ export const studentIdPackage = Object.freeze({
 
 export default studentIdPackage
 export * from './actions.js'
+export * from './events.js'

@@ -140,6 +140,8 @@ export const createSupportService = (dataset = defaultDataset()) => {
 
 /** A student reads only their own cases; staff need a stated reason, enforced by the platform. */
 export const createSupportReadHandlers = (service = createSupportService()) => Object.freeze({
+  /** Counts of open cases by where they go and what holds them; no case, student or coach is named. */
+  'highered.support.case-routing': { roles: ['support-coach'], run: () => ({ routing: service.routing() }) },
   'highered.support.case-status': ({ subject }) => {
     const cases = service.casesFor(subject)
     return cases.length
