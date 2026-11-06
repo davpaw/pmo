@@ -1,0 +1,41 @@
+{
+  "student": [
+    "student"
+  ],
+  "advisor": [
+    "advisor"
+  ],
+  "registrar": [
+    "registrar"
+  ],
+  "student-accounts": [
+    "student-accounts"
+  ],
+  "financial_aid_reviewer": [
+    "financial_aid_reviewer"
+  ],
+  "aid-director": [
+    "aid-director"
+  ],
+  "department-admin": [
+    "department-admin"
+  ],
+  "institution-admin": [
+    "institution-admin"
+  ],
+  "auditor": [
+    "auditor"
+  ],
+  "data-steward": [
+    "data-steward"
+  ],
+  "policy-author": [
+    "policy-author"
+  ],
+  "policy-reviewer": [
+    "policy-reviewer"
+  ],
+  "proxy": [
+    "proxy"
+  ]
+}

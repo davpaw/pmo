@@ -1,0 +1,132 @@
+# authentik blueprint for local sign-in checks (step 3.4.1): the OIDC application the platform signs in
+# through, one group per platform role (the group name is the role map key in ../roles.json), and seed people.
+# Seed people share the password in AUTHENTIK_SEED_PASSWORD (.env.local); they exist on a developer machine only.
+version: 1
+metadata:
+  name: HigherEd local sign-in
+  labels:
+    blueprints.goauthentik.io/instantiate: "true"
+entries:
+  - model: authentik_core.group
+    id: group-student
+    identifiers: {name: student}
+  - model: authentik_core.group
+    id: group-advisor
+    identifiers: {name: advisor}
+  - model: authentik_core.group
+    id: group-registrar
+    identifiers: {name: registrar}
+  - model: authentik_core.group
+    id: group-student-accounts
+    identifiers: {name: student-accounts}
+  - model: authentik_core.group
+    id: group-financial_aid_reviewer
+    identifiers: {name: financial_aid_reviewer}
+  - model: authentik_core.group
+    id: group-aid-director
+    identifiers: {name: aid-director}
+  - model: authentik_core.group
+    id: group-department-admin
+    identifiers: {name: department-admin}
+  - model: authentik_core.group
+    id: group-institution-admin
+    identifiers: {name: institution-admin}
+  - model: authentik_core.group
+    id: group-auditor
+    identifiers: {name: auditor}
+  - model: authentik_core.group
+    id: group-data-steward
+    identifiers: {name: data-steward}
+  - model: authentik_core.group
+    id: group-policy-author
+    identifiers: {name: policy-author}
+  - model: authentik_core.group
+    id: group-policy-reviewer
+    identifiers: {name: policy-reviewer}
+  - model: authentik_core.group
+    id: group-proxy
+    identifiers: {name: proxy}
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider
+    identifiers: {name: HigherEd platform}
+    attrs:
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      client_type: public
+      client_id: highered-platform
+      # Authentik 2026 allows no grant type unless listed. Authorization code with PKCE (public client) and refresh only.
+      grant_types: [authorization_code, refresh_token]
+      issuer_mode: per_provider
+      # RS256: without a signing key authentik signs with the client secret (HS256), which the platform refuses.
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+      access_code_validity: minutes=1
+      access_token_validity: minutes=5
+      refresh_token_validity: hours=8
+      redirect_uris:
+        - {matching_mode: strict, url: "http://localhost:8787/v1/platform/auth/callback"}
+        - {matching_mode: strict, url: "https://localhost:8787/v1/platform/auth/callback"}
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+  - model: authentik_core.application
+    identifiers: {slug: highered}
+    attrs:
+      name: HigherEd platform
+      provider: !KeyOf provider
+  - model: authentik_core.user
+    identifiers: {username: student1}
+    attrs:
+      name: Seed student1
+      email: student1@northstar.example.edu
+      password: !Env AUTHENTIK_SEED_PASSWORD
+      groups: [!KeyOf group-student]
+  - model: authentik_core.user
+    identifiers: {username: advisor1}
+    attrs:
+      name: Seed advisor1
+      email: advisor1@northstar.example.edu
+      password: !Env AUTHENTIK_SEED_PASSWORD
+      groups: [!KeyOf group-advisor]
+  - model: authentik_core.user
+    identifiers: {username: registrar1}
+    attrs:
+      name: Seed registrar1
+      email: registrar1@northstar.example.edu
+      password: !Env AUTHENTIK_SEED_PASSWORD
+      groups: [!KeyOf group-registrar]
+  - model: authentik_core.user
+    identifiers: {username: aid-director1}
+    attrs:
+      name: Seed aid-director1
+      email: aid-director1@northstar.example.edu
+      password: !Env AUTHENTIK_SEED_PASSWORD
+      groups: [!KeyOf group-aid-director]
+  - model: authentik_core.user
+    identifiers: {username: admin1}
+    attrs:
+      name: Seed admin1
+      email: admin1@northstar.example.edu
+      password: !Env AUTHENTIK_SEED_PASSWORD
+      groups: [!KeyOf group-institution-admin]
+  - model: authentik_core.user
+    identifiers: {username: auditor1}
+    attrs:
+      name: Seed auditor1
+      email: auditor1@northstar.example.edu
+      password: !Env AUTHENTIK_SEED_PASSWORD
+      groups: [!KeyOf group-auditor]
+  - model: authentik_core.user
+    identifiers: {username: advisor-student1}
+    attrs:
+      name: Seed advisor-student1
+      email: advisor-student1@northstar.example.edu
+      password: !Env AUTHENTIK_SEED_PASSWORD
+      groups: [!KeyOf group-advisor,!KeyOf group-student]
+  - model: authentik_core.user
+    identifiers: {username: nogroup1}
+    attrs:
+      name: Seed nogroup1
+      email: nogroup1@northstar.example.edu
+      password: !Env AUTHENTIK_SEED_PASSWORD
+      groups: []

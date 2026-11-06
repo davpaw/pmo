@@ -1,0 +1,9 @@
+{
+	admin off
+	local_certs
+}
+
+localhost:9443 {
+	tls internal
+	reverse_proxy server:9000
+}

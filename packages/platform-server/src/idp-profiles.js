@@ -18,7 +18,7 @@ export const IDP_PROFILES = Object.freeze([
   { id: 'okta', issuerPattern: /^https:\/\/[a-z0-9-]+\.(okta|oktapreview|okta-emea)\.com(\/oauth2\/[A-Za-z0-9_-]+)?$/, roleClaim: 'groups', roleMapStyle: 'group-name' },
   { id: 'google-workspace', issuerPattern: /^https:\/\/accounts\.google\.com$/, roleClaim: null, roleMapStyle: 'email-or-domain' },
   { id: 'keycloak', issuerPattern: /^https:\/\/[A-Za-z0-9.-]+(:\d+)?(\/auth)?\/realms\/[A-Za-z0-9_.-]+$/, roleClaim: 'groups', roleMapStyle: 'group-path' },
-  { id: 'oidc', issuerPattern: /^https:\/\/[A-Za-z0-9.-]+(:\d+)?(\/[A-Za-z0-9._~%-]+)*$/, roleClaim: 'groups', roleMapStyle: 'group-name' },
+  { id: 'oidc', issuerPattern: /^https:\/\/[A-Za-z0-9.-]+(:\d+)?(\/[A-Za-z0-9._~%-]+)*\/?$/, roleClaim: 'groups', roleMapStyle: 'group-name' },
 ])
 
 export const idpProfile = (id) => IDP_PROFILES.find((profile) => profile.id === id) || null

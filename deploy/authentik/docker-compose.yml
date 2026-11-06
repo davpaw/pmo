@@ -1,0 +1,66 @@
+# A local authentik (https://goauthentik.io) to develop and verify role-mapped sign-in against (step 3.4.1).
+# Developer machines only: never deploy this stack. Secrets come from ../../.env.local (git-ignored); run
+# ./local.sh up, which creates them. Nothing here is published beyond 127.0.0.1.
+#
+#   issuer    https://localhost:9443/application/o/highered/
+#   jwks      https://localhost:9443/application/o/highered/jwks/
+#   audience  highered-platform
+#
+# Caddy gives authentik the https address the platform requires; its local CA is exported by ./local.sh trust.
+name: highered-authentik
+
+x-authentik: &authentik
+  image: ghcr.io/goauthentik/server:2026.8.5
+  restart: unless-stopped
+  environment:
+    AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?run ./local.sh up}
+    AUTHENTIK_POSTGRESQL__HOST: postgres
+    AUTHENTIK_POSTGRESQL__USER: authentik
+    AUTHENTIK_POSTGRESQL__NAME: authentik
+    AUTHENTIK_POSTGRESQL__PASSWORD: ${AUTHENTIK_PG_PASS:?run ./local.sh up}
+    AUTHENTIK_BOOTSTRAP_PASSWORD: ${AUTHENTIK_BOOTSTRAP_PASSWORD:?run ./local.sh up}
+    AUTHENTIK_BOOTSTRAP_TOKEN: ${AUTHENTIK_BOOTSTRAP_TOKEN:?run ./local.sh up}
+    AUTHENTIK_BOOTSTRAP_EMAIL: admin@northstar.example.edu
+    AUTHENTIK_DISABLE_STARTUP_ANALYTICS: "true"
+    AUTHENTIK_DISABLE_UPDATE_CHECK: "true"
+    AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
+    AUTHENTIK_SEED_PASSWORD: ${AUTHENTIK_SEED_PASSWORD:?run ./local.sh up}
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: docker.io/library/postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: authentik
+      POSTGRES_DB: authentik
+      POSTGRES_PASSWORD: ${AUTHENTIK_PG_PASS:?run ./local.sh up}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d authentik -U authentik"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  server:
+    <<: *authentik
+    command: server
+    volumes: [./blueprints:/blueprints/custom:ro]
+
+  worker:
+    <<: *authentik
+    command: worker
+    volumes: [./blueprints:/blueprints/custom:ro]
+
+  tls:
+    image: docker.io/library/caddy:2-alpine
+    restart: unless-stopped
+    ports: ["127.0.0.1:9443:9443"]
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddy-data:/data]
+    depends_on: [server]
+
+volumes:
+  database:
+  caddy-data:

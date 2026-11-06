@@ -37,6 +37,26 @@ export const SIGN_IN_SIMULATOR = Object.freeze({
   people: 'seed people for each beta role, plus four that must be refused; the chooser page at /v1/platform/auth/login lists them',
   swapAtDelivery: 'Unset PLATFORM_OIDC_STUB and answer the prompts here: the identity provider profile (google-workspace or another), its issuer, role claim and role map file. The simulation already uses the google-workspace profile and its email-or-domain role map, so nothing else changes.',
 })
+/**
+ * A local authentik (https://goauthentik.io) in Docker, for developing and verifying role-mapped sign-in before the
+ * college's provider is chosen (deploy/authentik). A developer-machine stack: its secrets are generated into the
+ * git-ignored .env.local by deploy/authentik/local.sh and are never recorded here as values, nor for a deployment.
+ * It signs in through the generic oidc profile (group names in the groups claim).
+ */
+export const SIGN_IN_LOCAL_AUTHENTIK = Object.freeze({
+  start: 'deploy/authentik/local.sh up, then local.sh trust and local.sh env; verify each seed person with npm run check:oidc (--expect-roles)',
+  profile: 'oidc',
+  issuer: 'https://localhost:9443/application/o/highered/',
+  roleMapFile: 'deploy/authentik/roles.json',
+  secrets: Object.freeze({
+    AUTHENTIK_SECRET_KEY: 'Generated into .env.local. Authentik signs sessions with it at first start; to rotate, delete the line, run local.sh up, and recreate the stack with local.sh down --volumes.',
+    AUTHENTIK_PG_PASS: 'Generated into .env.local. The database is created with it at first start; rotate by recreating the stack with local.sh down --volumes.',
+    AUTHENTIK_BOOTSTRAP_PASSWORD: 'Generated into .env.local. It is the akadmin password only at first start; change it in authentik afterwards, or recreate the stack.',
+    AUTHENTIK_BOOTSTRAP_TOKEN: 'Generated into .env.local. It is the initial API token only at first start; revoke it in authentik afterwards, or recreate the stack.',
+    AUTHENTIK_SEED_PASSWORD: 'Generated into .env.local. It is the shared password of the seed people; delete the line, run local.sh up, and recreate the stack to change it.',
+  }),
+  swapAtDelivery: 'Stop the stack and answer the prompts here for the college\'s own provider; nothing in the platform changes. Never deploy this stack.',
+})
 export const SIGN_IN_CALLBACK_PATH = '/v1/platform/auth/callback'
 
 const CREDENTIALS = [
@@ -151,6 +171,8 @@ export const signInSetupAdapter = {
         envKeys: Object.keys(SIGN_IN_ENV_PROMPTS).filter((key) => (key !== 'PLATFORM_OIDC_CLIENT_SECRET' || config.hasClientSecret) && (key !== 'PLATFORM_OIDC_ROLE_CLAIM' || config.roleClaim)),
         localOnlyEnvKeys: [...SIGN_IN_LOCAL_ONLY_ENV_KEYS],
         simulator: { ...SIGN_IN_SIMULATOR, values: { ...SIGN_IN_SIMULATOR.values } },
+        localAuthentik: { ...SIGN_IN_LOCAL_AUTHENTIK, secrets: { ...SIGN_IN_LOCAL_AUTHENTIK.secrets } },
+        localAuthentikEnvKeys: Object.keys(SIGN_IN_LOCAL_AUTHENTIK.secrets),
       },
     }
   },

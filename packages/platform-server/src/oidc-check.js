@@ -86,7 +86,7 @@ export const checkOidc = async ({ issuer, audience, jwksUri, roleMap, roleClaim 
     const verdict = authenticator.inspect({ authorization: `Bearer ${token}` })
     const claims = claimsOf(token)
     if (verdict.ok) {
-      checks.push(pass('token', `The token is accepted. It carries ${verdict.groups} groups and maps to the roles: ${verdict.actor.roles.join(', ')}.`))
+      checks.push(pass('token', `The token is accepted. It carries ${verdict.groups} groups and maps to the roles: ${verdict.actor.roles.join(', ')}.`, { roles: [...verdict.actor.roles] }))
     } else {
       let message = REASONS[verdict.reason] || 'The token was refused.'
       if (verdict.reason === 'no_mapped_group' && claims) {

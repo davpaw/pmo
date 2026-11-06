@@ -2,8 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
-  SIGN_IN_CALLBACK_PATH, SIGN_IN_ENV_PROMPTS, SIGN_IN_LOCAL_ONLY_ENV_KEYS, SIGN_IN_ROTATION, SIGN_IN_SIMULATOR, signInSetupAdapter,
+  SIGN_IN_CALLBACK_PATH, SIGN_IN_ENV_PROMPTS, SIGN_IN_LOCAL_AUTHENTIK, SIGN_IN_LOCAL_ONLY_ENV_KEYS, SIGN_IN_ROTATION, SIGN_IN_SIMULATOR, signInSetupAdapter,
 } from './sign-in-adapter.js'
+import { idpProfile } from './idp-profiles.js'
 import { getNextSetupPrompt } from './catalog-adapter.js'
 import { answerSetupPrompt, assessSetupReadiness, createSetupRun, installSetupModules, selectSetupModule, setModuleConfiguration } from './setup-run.js'
 
@@ -191,4 +192,15 @@ test('setup records the enforced idle and absolute limits plus offboarding and r
   assert.deepEqual(resources.sessionLimits, { idleSeconds: 900, maxSeconds: 14400 })
   for (const term of ['auth/revoke', 'personId', 'refresh tokens', 'new vault reference', 'after the cutoff', 'never use an email']) assert.ok(resources.sessionSecurityRoutine.toLowerCase().includes(term.toLowerCase()), term)
   for (const values of [{ sign_in_idle_seconds: '0' }, { sign_in_max_seconds: '600' }, { sign_in_max_seconds: '999999999' }, { sign_in_idle_seconds: 'NaN' }]) assert.ok(signInSetupAdapter.validate({ answers: { ...ANSWERS, ...values } }).length)
+})
+
+test('the local authentik stack is recorded with references to nothing but how each secret is made and rotated', () => {
+  const run = configured()
+  const { resources } = signInSetupAdapter.install(run)
+  assert.equal(resources.localAuthentik.profile, 'oidc')
+  assert.deepEqual(resources.localAuthentikEnvKeys, ['AUTHENTIK_SECRET_KEY', 'AUTHENTIK_PG_PASS', 'AUTHENTIK_BOOTSTRAP_PASSWORD', 'AUTHENTIK_BOOTSTRAP_TOKEN', 'AUTHENTIK_SEED_PASSWORD'])
+  for (const [key, how] of Object.entries(resources.localAuthentik.secrets)) assert.match(how, /\.env\.local/, key)
+  assert.match(resources.localAuthentik.swapAtDelivery, /Never deploy/)
+  assert.ok(idpProfile(SIGN_IN_LOCAL_AUTHENTIK.profile).issuerPattern.test(SIGN_IN_LOCAL_AUTHENTIK.issuer))
+  assert.deepEqual(resources.localOnlyEnvKeys, ['PLATFORM_OIDC_STUB'])
 })

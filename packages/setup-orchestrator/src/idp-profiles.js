@@ -20,7 +20,7 @@ export const IDP_PROFILES = Object.freeze([
   { id: 'okta', title: 'Okta', issuerPattern: /^https:\/\/[a-z0-9-]+\.(okta|oktapreview|okta-emea)\.com(\/oauth2\/[A-Za-z0-9_-]+)?$/, issuerExample: 'https://college.okta.com/oauth2/default', roleClaim: 'groups', roleMapStyle: 'group-name' },
   { id: 'google-workspace', title: 'Google Workspace', issuerPattern: /^https:\/\/accounts\.google\.com$/, issuerExample: 'https://accounts.google.com', roleClaim: '', roleMapStyle: 'email-or-domain' },
   { id: 'keycloak', title: 'Keycloak', issuerPattern: /^https:\/\/[A-Za-z0-9.-]+(:\d+)?(\/auth)?\/realms\/[A-Za-z0-9_.-]+$/, issuerExample: 'https://sso.college.edu/realms/college', roleClaim: 'groups', roleMapStyle: 'group-path' },
-  { id: 'oidc', title: 'Another OpenID Connect provider (Shibboleth or CAS with OIDC, and others)', issuerPattern: /^https:\/\/[A-Za-z0-9.-]+(:\d+)?(\/[A-Za-z0-9._~%-]+)*$/, issuerExample: 'https://idp.college.edu', roleClaim: 'groups', roleMapStyle: 'group-name' },
+  { id: 'oidc', title: 'Another OpenID Connect provider (Shibboleth or CAS with OIDC, and others)', issuerPattern: /^https:\/\/[A-Za-z0-9.-]+(:\d+)?(\/[A-Za-z0-9._~%-]+)*\/?$/, issuerExample: 'https://idp.college.edu', roleClaim: 'groups', roleMapStyle: 'group-name' },
 ])
 
 export const idpProfile = (id) => IDP_PROFILES.find((profile) => profile.id === id) || null
