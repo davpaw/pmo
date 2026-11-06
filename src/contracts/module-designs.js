@@ -6,9 +6,10 @@ import { SERVICES_POLICIES } from './services-policies.js'
 import { CAMPUS_POLICIES } from './campus-policies.js'
 import { FRONT_DOOR_POLICIES } from './front-door-policies.js'
 import { REPORTS_POLICIES } from './reports-policies.js'
+import { COMPLIANCE_POLICIES } from './compliance-policies.js'
 
 /** Every approval policy a design card may cite. */
-export const DESIGN_POLICIES = Object.freeze([...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES, ...SERVICES_POLICIES, ...CAMPUS_POLICIES, ...REPORTS_POLICIES])
+export const DESIGN_POLICIES = Object.freeze([...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES, ...SERVICES_POLICIES, ...CAMPUS_POLICIES, ...REPORTS_POLICIES, ...COMPLIANCE_POLICIES])
 
 /**
  * Module design cards: one per GW MCP module.
@@ -1796,7 +1797,7 @@ const reports = freezeDeep({
 
 const OUTLINES = [
   outline('operations', { persona: 'operations-manager', headline: 'What is broken or at risk across campus operations?', pilot: 'pilot-operations', tier: 'aggregate', gaps: [planned('4.7.19', 'No KPI and exception dashboard.')] }),
-  outline('compliance', { persona: 'compliance-officer', headline: 'Which obligations are due, and who has not completed them?', tier: 'aggregate', wave: 2, gaps: [planned('4.7.19', 'No role shell.'), planned('4.7.20', 'Consent, incident and evidence-export actions have no named approver policy, so any person approver clears them.')] }),
+  outline('compliance', { persona: 'compliance-officer', headline: 'Which obligations are due, and who has not completed them?', tier: 'aggregate', wave: 2, gaps: [planned('4.7.19', 'No role shell.')] }),
 ]
 
 /** `gaps` stays the list of sentences the panel shows; `gapRecords` keeps what each one is. */

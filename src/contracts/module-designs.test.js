@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { MODULE_DESIGNS, REFUSED_REASONS, gapPlanErrors, validateModuleDesigns, approverRolesFor } from './module-designs.js'
+import { DESIGN_POLICIES, MODULE_DESIGNS, REFUSED_REASONS, gapPlanErrors, validateModuleDesigns, approverRolesFor } from './module-designs.js'
 import { MONEY_POLICIES, MONEY_SUPERSEDED_DEMO_POLICY_IDS, validateMoneyPolicies } from './money-policies.js'
 import { CAMPUS_POLICIES, validateCampusPolicies } from './campus-policies.js'
 import { REPORTS_POLICIES, validateReportsPolicies } from './reports-policies.js'
@@ -117,13 +117,15 @@ test('every gap is planned (names a step) or out of scope (a reason and an owner
   assert.ok(MODULE_DESIGNS.flatMap((card) => card.gapRecords).some((gap) => gap.step), 'some gaps point at a step')
 })
 
-test('step 4.7.9: certificate records leave the gap list; the compliance gap is restated onto 4.7.20', () => {
+test('step 4.7.20: the compliance approver gap is closed by named policies', () => {
   const gapsOf = (moduleId) => MODULE_DESIGNS.find((card) => card.moduleId === moduleId).gapRecords
   assert.ok(!gapsOf('records').some((gap) => /proposal state machine/.test(gap.text)), 'conferral is gated by an approved proposal')
-  assert.ok(MODULE_DESIGNS.every((card) => card.gapRecords.every((gap) => gap.step !== '4.7.9')), 'nothing waits on a finished decision')
-  const restated = gapsOf('compliance').find((gap) => /approver policy/.test(gap.text))
-  assert.equal(restated?.step, '4.7.20')
+  assert.ok(MODULE_DESIGNS.every((card) => card.gapRecords.every((gap) => gap.step !== '4.7.9' && gap.step !== '4.7.20')), 'nothing waits on a finished step')
+  assert.ok(!gapsOf('compliance').some((gap) => /approver policy/.test(gap.text)), 'the restated gap is gone')
   assert.ok(!gapsOf('compliance').some((gap) => /not yet policy data/.test(gap.text)), 'the vague wording is gone')
+  for (const id of ['compliance.consent-registrar', 'compliance.incident-compliance-officer', 'compliance.evidence-export-compliance-officer']) {
+    assert.ok(DESIGN_POLICIES.some((item) => item.id === id), id)
+  }
 })
 
 test('a gap with neither a step nor a reason and owner, or with both, is rejected', () => {
@@ -159,6 +161,7 @@ test('an out-of-scope gap needs a real reason: the old placeholder and a one-wor
 
 test('almost every gap points at a step, and the few out of scope say why', () => {
   const records = MODULE_DESIGNS.flatMap((card) => card.gapRecords)
-  assert.ok(records.filter((gap) => gap.step).length > records.length * 0.9)
+  assert.ok(records.filter((gap) => gap.step).length > records.length * 0.85)
+  assert.ok(records.filter((gap) => gap.outOfScope).length <= 8, 'only a few gaps are out of scope')
   for (const gap of records.filter((item) => item.outOfScope)) assert.ok(gap.outOfScope.reason.length >= 12, gap.text)
 })

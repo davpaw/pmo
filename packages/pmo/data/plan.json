@@ -1653,7 +1653,10 @@
             },
             {
               "id": "4.7.20", "title": "Name the approvers for compliance consent, incident and evidence-export actions as policy data", "summary": "Consent and disclosure, incident and hold, and evidence-export proposals have no named policy, so the engine falls back to a default approval that any person approver can satisfy. Add versioned policy data saying who approves each, then close the compliance module gap that step 4.7.9 restates.",
-              "status": "roadmap", "kind": "build", "modules": ["compliance"], "dependsOn": ["4.7.9"],
+              "status": "complete", "kind": "build", "modules": ["compliance"], "dependsOn": ["4.7.9"],
+              "evidence": ["src/contracts/compliance-policies.js", "src/contracts/compliance-policies.test.js", "src/contracts/module-designs.js", "scripts/validate-module-designs.mjs", "scripts/serve-platform.mjs"],
+              "completedAt": "2026-11-05",
+              "notes": "Assumption: the default of the compliance-approvers question. The registrar approves consent and disclosure; the compliance officer approves incidents, holds and evidence exports; a separation-of-duties rule denies an approval by the person the action is about (the trusted subject fact). The policies are in DESIGN_POLICIES, validated by validate:module-designs and seeded by scripts/serve-platform.mjs. The compliance outline no longer lists the restated gap. Residuals: the demo stand-ins in packages/agent-runtime/src/agents/compliance-policies.js name different approvers (compliance officer for consent, institution admin for exports) and are outside this step; the live platform wires only compliance read handlers, so no live compliance proposal is executed yet; propose work stays recommend-only until an autonomy policy raises it, which this step does not add.",
               "scope": { "contracts": ["src/contracts/compliance-policies.js", "src/contracts/compliance-policies.test.js", "src/contracts/module-designs.js", "src/contracts/module-designs.test.js"], "extra": ["scripts/validate-module-designs.mjs", "scripts/serve-platform.mjs"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Naming an approver changes who may disclose or export student data; the rule must fail closed and never widen the people who can approve today." },

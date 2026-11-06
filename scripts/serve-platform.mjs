@@ -70,6 +70,7 @@ import { MONEY_POLICIES, MONEY_SUPERSEDED_DEMO_POLICY_IDS } from '../src/contrac
 import { SERVICES_POLICIES } from '../src/contracts/services-policies.js'
 import { CAMPUS_POLICIES } from '../src/contracts/campus-policies.js'
 import { REPORTS_POLICIES } from '../src/contracts/reports-policies.js'
+import { COMPLIANCE_POLICIES } from '../src/contracts/compliance-policies.js'
 import { REPORTS_PUBLISHED_ENTITIES, createReportsReadHandlersFromPublished } from '../packages/reports/src/index.js'
 import { createHousingActionHandlers, createHousingReadHandlers, createHousingService } from '../packages/dorms/src/index.js'
 import { createDiningActionHandlers, createDiningReadHandlers, createDiningService } from '../packages/food-plans/src/index.js'
@@ -334,7 +335,7 @@ api = createPlatformApi({
   additionalSeedPolicies: createInstitutionSapPolicies(institutionPolicyData.sap),
   seedPolicies: [
     ...PROGRAM_CHANGE_POLICIES.filter((item) => ![...SUPERSEDED_DEMO_POLICY_IDS, ...MONEY_SUPERSEDED_DEMO_POLICY_IDS].includes(item.id)),
-    ...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES, ...SERVICES_POLICIES, ...CAMPUS_POLICIES, ...REPORTS_POLICIES,
+    ...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES, ...SERVICES_POLICIES, ...CAMPUS_POLICIES, ...REPORTS_POLICIES, ...COMPLIANCE_POLICIES,
   ],
   modelGateway,
   allowHandoffDelete: process.env.PLATFORM_ALLOW_STATE_DELETE === 'true',

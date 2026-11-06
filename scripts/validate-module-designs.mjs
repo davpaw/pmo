@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { MODULE_DESIGNS, gapPlanErrors, validateModuleDesigns } from '../src/contracts/module-designs.js'
 import { validateFrontDoorPolicies } from '../src/contracts/front-door-policies.js'
 import { validateAcademicPolicies } from '../src/contracts/academic-policies.js'
+import { validateCompliancePolicies } from '../src/contracts/compliance-policies.js'
 import { WIDGET_REGISTRY } from '../packages/student-portal/src/constants.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -24,7 +25,7 @@ const collectSteps = (node) => {
 }
 collectSteps(JSON.parse(await readFile(join(root, 'packages', 'pmo', 'data', 'plan.json'), 'utf8')))
 
-const errors = [...gapPlanErrors({ steps: planSteps }), ...validateFrontDoorPolicies(), ...validateAcademicPolicies(), ...validateModuleDesigns({
+const errors = [...gapPlanErrors({ steps: planSteps }), ...validateFrontDoorPolicies(), ...validateAcademicPolicies(), ...validateCompliancePolicies(), ...validateModuleDesigns({
   knownWidgets: WIDGET_REGISTRY.map((widget) => widget.id),
   knownStudios,
   knownPilots,

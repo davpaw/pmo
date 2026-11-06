@@ -465,17 +465,12 @@
         "primaryPersona": "compliance-officer",
         "agent": null,
         "gaps": [
-          "No role shell.",
-          "Consent, incident and evidence-export actions have no named approver policy, so any person approver clears them."
+          "No role shell."
         ],
         "gapRecords": [
           {
             "text": "No role shell.",
             "step": "4.7.19"
-          },
-          {
-            "text": "Consent, incident and evidence-export actions have no named approver policy, so any person approver clears them.",
-            "step": "4.7.20"
           }
         ]
       },
