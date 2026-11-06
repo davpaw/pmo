@@ -1,12 +1,15 @@
 import { REPORT_CATALOG } from './catalog.js'
-import { fingerprint, validateDefinition } from './definition.js'
+import { fingerprint, fingerprintMatches, sealDefinition, validateDefinition, verifySeal } from './definition.js'
 
 /**
  * The report library: saved definitions, their versions and their run history.
  * A definition an agent will run on its own is published, and publishing is a
  * second person's decision: the author drafts, a data steward approves, and
- * the same person cannot do both. Each version keeps its fingerprint, so an
- * edit made outside the library is caught before an agent runs it.
+ * the same person cannot do both. Each version keeps its fingerprint (a
+ * SHA-256 digest of the definition), so an edit made outside the library is
+ * caught before an agent runs it. A host that passes `sealKey` also keeps a
+ * keyed seal on each version; an edit made by someone without the key cannot
+ * be re-sealed, so it fails the check even if the fingerprint was recomputed.
  *
  * The library is held in memory; persistence belongs to the platform and is a
  * named gap on the card.
@@ -14,10 +17,12 @@ import { fingerprint, validateDefinition } from './definition.js'
 export const BUNDLE_SCHEMA = 'highered.report-bundle.v1'
 export const VERSION_STATES = Object.freeze(['draft', 'pending_approval', 'published', 'rejected', 'superseded', 'retired'])
 const MAX_RUNS = 50
+const MAX_BASELINES = 5
+const BASELINE_NAME = /^[a-z][a-z0-9_]{0,39}$/
 
 const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)))
 
-export const createReportLibrary = ({ now = () => new Date().toISOString(), catalog = REPORT_CATALOG, snapshot = null } = {}) => {
+export const createReportLibrary = ({ now = () => new Date().toISOString(), catalog = REPORT_CATALOG, snapshot = null, sealKey = null } = {}) => {
   const reports = new Map((snapshot?.reports || []).map((report) => [report.id, clone(report)]))
   const deliveries = clone(snapshot?.deliveries || [])
   let counter = snapshot?.counter || 0
@@ -32,6 +37,8 @@ export const createReportLibrary = ({ now = () => new Date().toISOString(), cata
     if (!version) throw new Error(`report ${report.id} has no version ${number}`)
     return version
   }
+  /** Does a stored version still match its fingerprint and, when the host keeps a key, its seal? */
+  const intact = (version) => fingerprintMatches(version.definition, version.fingerprint) && (!sealKey || verifySeal(version.definition, version.seal, sealKey))
   const view = (report, version) => ({
     id: report.id, owner: report.owner, version: version.version, state: version.state, title: version.definition.title,
     definition: clone(version.definition), fingerprint: version.fingerprint, author: version.author, savedAt: version.savedAt,
@@ -65,7 +72,7 @@ export const createReportLibrary = ({ now = () => new Date().toISOString(), cata
         report = { id: `RPT-${String(counter).padStart(4, '0')}`, owner: author, versions: [], subscribers: [], runs: [], lastResult: null, lastRanFor: null, lastCheckedAt: null, lastFiredAt: null, lastWatchResult: null }
         reports.set(report.id, report)
       }
-      const version = { version: report.versions.length + 1, definition: clone(definition), fingerprint: fingerprint(definition), author, savedAt: now(), designer: clone(designer), state: 'draft' }
+      const version = { version: report.versions.length + 1, definition: clone(definition), fingerprint: fingerprint(definition), ...(sealKey ? { seal: sealDefinition(definition, sealKey) } : {}), author, savedAt: now(), designer: clone(designer), state: 'draft' }
       report.versions.push(version)
       return { ok: true, report: view(report, version) }
     },
@@ -86,7 +93,7 @@ export const createReportLibrary = ({ now = () => new Date().toISOString(), cata
       const target = versionOf(report, version)
       if (target.state !== 'pending_approval') return { ok: false, errors: ['this version is not waiting for approval'] }
       if (approver === target.author) return { ok: false, errors: ['the author cannot approve their own report'] }
-      if (fingerprint(target.definition) !== target.fingerprint) return { ok: false, errors: ['the saved definition no longer matches its fingerprint'] }
+      if (!intact(target)) return { ok: false, errors: ['the saved definition no longer matches its fingerprint'] }
       for (const earlier of report.versions) if (earlier.state === 'published') earlier.state = 'superseded'
       Object.assign(target, { state: 'published', approvedBy: approver, publishedAt: now(), decisionNote: String(note).slice(0, 300) })
       return { ok: true, report: view(report, target) }
@@ -118,7 +125,7 @@ export const createReportLibrary = ({ now = () => new Date().toISOString(), cata
     published: () => [...reports.values()].flatMap((report) => {
       const live = report.versions.find((item) => item.state === 'published')
       if (!live) return []
-      return [{ ...view(report, live), intact: fingerprint(live.definition) === live.fingerprint, subscribers: clone(report.subscribers), state: clone({ lastRanFor: report.lastRanFor, lastCheckedAt: report.lastCheckedAt, lastFiredAt: report.lastFiredAt }) }]
+      return [{ ...view(report, live), intact: intact(live), subscribers: clone(report.subscribers), state: clone({ lastRanFor: report.lastRanFor, lastCheckedAt: report.lastCheckedAt, lastFiredAt: report.lastFiredAt }) }]
     }),
 
     /** Subscribing is the person's own act and needs no approver. */
@@ -150,6 +157,29 @@ export const createReportLibrary = ({ now = () => new Date().toISOString(), cata
     runs: (id) => clone(find(id).runs),
     lastResult: (id) => clone(find(id).lastResult),
 
+    /**
+     * Keep the last result under a name, so a change condition can compare with
+     * it instead of with the last run. Only the owner pins one, and pinning a
+     * name again replaces it.
+     */
+    pinBaseline: ({ id, name, actor }) => {
+      const report = find(id)
+      if (actor !== report.owner) return { ok: false, errors: ['only the owner can pin a baseline'] }
+      if (!BASELINE_NAME.test(String(name))) return { ok: false, errors: ['a baseline name is lower_snake'] }
+      if (!report.lastResult) return { ok: false, errors: ['run the report once before pinning a baseline'] }
+      report.baselines = report.baselines || {}
+      if (!(name in report.baselines) && Object.keys(report.baselines).length >= MAX_BASELINES) return { ok: false, errors: [`a report keeps at most ${MAX_BASELINES} baselines`] }
+      report.baselines[name] = { name, pinnedAt: now(), pinnedBy: actor, rows: clone(report.lastResult.rows), asOf: report.lastResult.asOf }
+      return { ok: true, baseline: { name, pinnedAt: report.baselines[name].pinnedAt, asOf: report.baselines[name].asOf } }
+    },
+    unpinBaseline: ({ id, name, actor }) => {
+      const report = find(id)
+      if (actor !== report.owner) return { ok: false, errors: ['only the owner can remove a baseline'] }
+      if (report.baselines) delete report.baselines[name]
+      return { ok: true }
+    },
+    baselines: (id) => clone(find(id).baselines || {}),
+
     /** A definition and its fingerprint, to move between environments. It carries no data. */
     exportBundle: (id, number = null) => {
       const report = find(id)
@@ -158,7 +188,7 @@ export const createReportLibrary = ({ now = () => new Date().toISOString(), cata
     },
     importBundle: ({ bundle, importer }) => {
       if (bundle?.schema !== BUNDLE_SCHEMA) return { ok: false, errors: ['this is not a report bundle'] }
-      if (fingerprint(bundle.definition) !== bundle.fingerprint) return { ok: false, errors: ['the bundle was changed after it was exported'] }
+      if (!fingerprintMatches(bundle.definition, bundle.fingerprint)) return { ok: false, errors: ['the bundle was changed after it was exported'] }
       return api.saveDraft({ definition: bundle.definition, author: importer, designer: { source: 'import' } })
     },
   }

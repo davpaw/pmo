@@ -1763,7 +1763,7 @@ const reports = freezeDeep({
     rules: [
       'A report shows counts and rates only. A request to list or describe a person is refused with the reason.',
       'The designer sees the metric list and nothing else: no records, no names, no numbers from the data.',
-      'A group under five is hidden, and an alert condition never sees a hidden value.',
+      'A group under five is hidden, and an alert condition never sees a hidden value. When one cell of a split is hidden, the smallest other cell of that split is hidden too, so the total cannot be subtracted to find it.',
       'Every figure says whether it is observed, modeled or mixed.',
       'The registrar, deans, the admissions director and the enrollment manager may view reports and dashboards; only the analyst, data steward, executive and administrator roles build, export or subscribe.',
       'An agent holds back a report whose data is older than the report allows, and says so.',
@@ -1782,15 +1782,12 @@ const reports = freezeDeep({
     { persona: 'executive', task: 'Ask how many students are registered and get a number marked observed or modeled', via: 'intent' },
     { persona: 'institutional-research', task: 'Run the agents and see which published reports were due, held back for old data, or queued for delivery', via: 'studio' },
   ],
-  integrations: Object.freeze(["The host calls runner.tickAndDeliver with createReportDelivery and the configured GW MCP transport. Pending jobs survive a library snapshot, publication and consent are rechecked on retry, and provider acceptance is separate from delivery. Hosting and scheduling remain in 4.7.11."]),
+  integrations: Object.freeze(["The host calls runner.tickAndDeliver with createReportDelivery and the configured GW MCP transport. Pending jobs survive a library snapshot, publication and consent are rechecked on retry, and provider acceptance is separate from delivery. Hosting and scheduling remain in 4.7.11. A definition’s fingerprint is a SHA-256 digest, and a host that holds a key also keeps a keyed seal on each version, so a hand edit of stored text fails the check. A change condition can compare with the last run, a named baseline the owner pins, or the same season a year earlier. A data steward who is not the proposer approves a new metric, which is compiled from an allowlist of tables and fields."]),
   gaps: [
     planned('4.7.11', 'The AI designer is not connected yet: the model gateway can send a report question to a keyed model, but no route does that, so the pilot still drafts from a rules reader; the model hint (fast, balanced or careful) only reaches AIRouter, and a direct connection ignores it.'),
     planned('4.7.11', 'The saved library is a snapshot held by the pilot and the service; the platform does not store it, so definitions do not survive a restart of the server.'),
-    planned('4.7.12', 'The fingerprint of a definition is a fast hash for spotting change, not a cryptographic seal.'),
     planned('4.7.11', 'There is no scheduler host: the pilot advances a simulated clock and the runner is called by hand, so nothing wakes on its own.'),
-    planned('4.7.12', 'The metric list is fixed in code; a new metric needs a governed entry, and there is no screen to propose one.'),
-    planned('4.7.12', 'A change condition compares with the last run only, not with a named baseline or a season.'),
-    planned('4.7.12', 'Small-group hiding covers each cell alone; hiding a second cell so a total cannot be subtracted is not done.'),
+    planned('4.7.21', 'A new metric can be proposed and approved by a data steward in the service, but no screen offers it yet; the pilot cannot propose or review one.'),
     planned('4.7.11', 'Schedules run in the stated time zone with basic daylight-saving handling; a skipped or repeated hour is not tested against a calendar.'),
   ],
 })

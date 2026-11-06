@@ -10,8 +10,10 @@ export * from './definition.js'
 export * from './designer.js'
 export * from './engine.js'
 export * from './library.js'
+export * from './metric-governance.js'
 export * from './runner.js'
 export * from './schedule.js'
+export * from './seal.js'
 
 export const WORKSPACE_ID = 'reports'
 
@@ -22,7 +24,7 @@ export const DASHBOARDS = Object.freeze({
   operations: { title: 'Operations dashboard', metrics: ['operations.open_exceptions'], dimensions: ['exception_type'], visual: 'bar' },
 })
 
-export const createReportsService = (dataset = defaultDataset()) => {
+export const createReportsService = (dataset = defaultDataset(), { catalog = () => REPORT_CATALOG } = {}) => {
   const base = createServiceFacade(WORKSPACE_ID, dataset)
   const { termSummaries } = base.tables
   const now = () => dataset.meta.asOf
@@ -35,13 +37,13 @@ export const createReportsService = (dataset = defaultDataset()) => {
     headcountChange: () => termSummaries.slice(1).map((row, index) => ({ term: row.term, change: row.headcount - termSummaries[index].headcount })),
     freshness: () => ({ asOf: base.asOf, dataset: base.dataset }),
     /** The metrics a report can be built from: names, units and splits only. */
-    catalog: () => catalogForDesigner(REPORT_CATALOG),
+    catalog: () => catalogForDesigner(catalog()),
     /** Draft a report definition from a sentence; `propose` is the AIRouter call, if any. */
     design: (question, options = {}) => designReport({ question, ...options }),
     /** Run a saved definition against the dataset. */
-    run: (definition, options = {}) => runReport(definition, { dataset, now: options.now || now(), previous: options.previous || null }),
+    run: (definition, options = {}) => runReport(definition, { dataset, now: options.now || now(), previous: options.previous || null, baselines: options.baselines || {}, catalog: catalog() }),
     /** The agent side: a runner over a library, against this dataset. */
-    runner: (library, deliver = null, persist = null) => createReportRunner({ library, dataset, deliver, persist }),
+    runner: (library, deliver = null, persist = null) => createReportRunner({ library, dataset, deliver, persist, catalog }),
     /** A named dashboard, run now. */
     dashboard: (name) => {
       const found = DASHBOARDS[name]

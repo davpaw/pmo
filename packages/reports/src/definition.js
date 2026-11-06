@@ -1,5 +1,6 @@
 import { REPORT_CATALOG, getMetric } from './catalog.js'
 import { DEFAULT_TIMEZONE, describeSchedule, validateSchedule } from './schedule.js'
+import { hmacSha256Hex, safeEqual, sha256Hex } from './seal.js'
 
 /**
  * The report definition: the final, declarative metadata an agent re-executes.
@@ -11,6 +12,8 @@ export const REPORT_SCHEMA = 'highered.report-definition.v1'
 export const VISUALS = Object.freeze(['table', 'bar', 'line', 'number'])
 export const COMPARES = Object.freeze(['none', 'previous_run'])
 export const OPERATORS = Object.freeze(['gt', 'gte', 'lt', 'lte', 'eq', 'ne'])
+/** What a change condition compares with: the last run (the default), a result a steward pinned by name, or the same season a year earlier. */
+export const BASELINES = Object.freeze(['previous_run', 'named', 'season'])
 export const OPERATOR_LABEL = Object.freeze({ gt: 'is above', gte: 'is at least', lt: 'is below', lte: 'is at most', eq: 'equals', ne: 'changes from' })
 export const FILTER_OPS = Object.freeze(['eq', 'in', 'not_in'])
 export const CHANNELS = Object.freeze(['inbox', 'email'])
@@ -56,6 +59,8 @@ export const normalizeDefinition = (input = {}, { catalog = REPORT_CATALOG, time
       op: text(item?.op, 5),
       threshold: number(item?.threshold, Number.NaN),
       scope: text(item?.scope, 5) || 'any',
+      // Only a non-default baseline is written, so a definition saved before baselines existed keeps its seal.
+      ...(text(item?.baseline, 20) && text(item?.baseline, 20) !== 'previous_run' ? { baseline: text(item.baseline, 20), ...(item.baseline === 'named' ? { baselineName: text(item.baselineName, 40) } : {}) } : {}),
     })),
   } : null
   return {
@@ -136,6 +141,12 @@ export const validateDefinition = (definition, { catalog = REPORT_CATALOG } = {}
       if (!Number.isFinite(condition.threshold)) errors.push(`condition ${condition.id} needs a numeric threshold`)
       if (!['any', 'all'].includes(condition.scope)) errors.push(`condition ${condition.id} scope is any or all`)
       if (condition.op === 'ne' && condition.test !== 'change') errors.push(`condition ${condition.id}: "changes from" applies to a change test`)
+      if (condition.baseline !== undefined) {
+        if (!BASELINES.includes(condition.baseline)) errors.push(`condition ${condition.id} baseline must be one of ${BASELINES.join(', ')}`)
+        else if (condition.test !== 'change') errors.push(`condition ${condition.id}: a baseline applies to a change test`)
+        if (condition.baseline === 'named' && !slug.test(condition.baselineName || '')) errors.push(`condition ${condition.id} names a baseline that must be lower_snake`)
+        if (condition.baseline === 'season' && !dimensions.includes('term')) errors.push(`condition ${condition.id}: a season baseline needs the report split by term`)
+      }
     }
   }
   if (!CHANNELS.includes(definition.delivery?.channel)) errors.push(`delivery channel must be one of ${CHANNELS.join(', ')}`)
@@ -157,10 +168,15 @@ const canonical = (value) => {
 }
 
 /**
- * A short, stable identity for a definition. It catches an edit made outside
- * the library; it is not a signature, and does not stop a deliberate change.
+ * The identity of a definition: SHA-256 over its canonical form, so two
+ * different definitions cannot be made to share one. It is a digest, not a
+ * signature; a host that holds a key adds a seal (`sealDefinition`) that nobody
+ * without the key can recompute.
  */
-export const fingerprint = (definition) => {
+export const fingerprint = (definition) => `fp2-${sha256Hex(canonical(definition))}`
+
+/** The fast hash earlier versions stored. Kept only to read a definition saved before the SHA-256 fingerprint. */
+const legacyFingerprint = (definition) => {
   let hash = 0xcbf29ce484222325n
   for (const byte of new TextEncoder().encode(canonical(definition))) {
     hash ^= BigInt(byte)
@@ -169,9 +185,21 @@ export const fingerprint = (definition) => {
   return `fp1-${hash.toString(16).padStart(16, '0')}`
 }
 
+/** Does the stored fingerprint still describe this definition? A stored legacy value is accepted once and replaced on the next save. */
+export const fingerprintMatches = (definition, stored) => (String(stored).startsWith('fp1-') ? safeEqual(legacyFingerprint(definition), stored) : safeEqual(fingerprint(definition), stored))
+
+/** A keyed seal over a definition: HMAC-SHA-256 of its fingerprint. Without the key it cannot be recomputed after an edit. */
+export const sealDefinition = (definition, key) => {
+  if (!key) throw new Error('a seal key is required')
+  return `seal1-${hmacSha256Hex(key, fingerprint(definition))}`
+}
+
+export const verifySeal = (definition, seal, key) => Boolean(key && seal) && safeEqual(sealDefinition(definition, key), seal)
+
 const conditionText = (condition) => {
   const alias = condition.metric
-  if (condition.test === 'change') return condition.op === 'ne' ? `${alias} changes since the last check` : `the change in ${alias} since the last check ${OPERATOR_LABEL[condition.op]} ${condition.threshold}`
+  const since = condition.baseline === 'named' ? `the baseline ${condition.baselineName}` : condition.baseline === 'season' ? 'the same season a year earlier' : 'the last check'
+  if (condition.test === 'change') return condition.op === 'ne' ? `${alias} changes since ${since}` : `the change in ${alias} since ${since} ${OPERATOR_LABEL[condition.op]} ${condition.threshold}`
   return `${alias} ${OPERATOR_LABEL[condition.op]} ${condition.threshold}${condition.scope === 'all' ? ' in every row' : ' in any row'}`
 }
 

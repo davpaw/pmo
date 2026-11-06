@@ -2666,11 +2666,8 @@
         "gaps": [
           "The AI designer is not connected yet: the model gateway can send a report question to a keyed model, but no route does that, so the pilot still drafts from a rules reader; the model hint (fast, balanced or careful) only reaches AIRouter, and a direct connection ignores it.",
           "The saved library is a snapshot held by the pilot and the service; the platform does not store it, so definitions do not survive a restart of the server.",
-          "The fingerprint of a definition is a fast hash for spotting change, not a cryptographic seal.",
           "There is no scheduler host: the pilot advances a simulated clock and the runner is called by hand, so nothing wakes on its own.",
-          "The metric list is fixed in code; a new metric needs a governed entry, and there is no screen to propose one.",
-          "A change condition compares with the last run only, not with a named baseline or a season.",
-          "Small-group hiding covers each cell alone; hiding a second cell so a total cannot be subtracted is not done.",
+          "A new metric can be proposed and approved by a data steward in the service, but no screen offers it yet; the pilot cannot propose or review one.",
           "Schedules run in the stated time zone with basic daylight-saving handling; a skipped or repeated hour is not tested against a calendar."
         ],
         "gapRecords": [
@@ -2683,24 +2680,12 @@
             "step": "4.7.11"
           },
           {
-            "text": "The fingerprint of a definition is a fast hash for spotting change, not a cryptographic seal.",
-            "step": "4.7.12"
-          },
-          {
             "text": "There is no scheduler host: the pilot advances a simulated clock and the runner is called by hand, so nothing wakes on its own.",
             "step": "4.7.11"
           },
           {
-            "text": "The metric list is fixed in code; a new metric needs a governed entry, and there is no screen to propose one.",
-            "step": "4.7.12"
-          },
-          {
-            "text": "A change condition compares with the last run only, not with a named baseline or a season.",
-            "step": "4.7.12"
-          },
-          {
-            "text": "Small-group hiding covers each cell alone; hiding a second cell so a total cannot be subtracted is not done.",
-            "step": "4.7.12"
+            "text": "A new metric can be proposed and approved by a data steward in the service, but no screen offers it yet; the pilot cannot propose or review one.",
+            "step": "4.7.21"
           },
           {
             "text": "Schedules run in the stated time zone with basic daylight-saving handling; a skipped or repeated hour is not tested against a calendar.",

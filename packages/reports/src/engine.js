@@ -38,13 +38,57 @@ const measureGroup = (spec, rows) => {
     size = den
   }
   const suppressed = size > 0 && size < MIN_CELL
-  return { value: suppressed ? null : value, suppressed }
+  return { value: suppressed ? null : value, suppressed, size }
 }
 
 const basisOf = (spec, rows) => {
   if (spec.basis !== 'mixed') return spec.basis
   const seen = new Set(rows.map((row) => row.basis))
   return seen.size === 1 ? [...seen][0] : 'mixed'
+}
+
+/**
+ * Hiding one small cell is not enough when the cells of a group add up to a
+ * total a reader can learn elsewhere (the same count without the split, or
+ * from another report): the total minus every visible cell gives the hidden
+ * one. So when exactly one cell of an additive metric is hidden in a group, the
+ * smallest visible cell of that group is hidden too, and a reader learns only
+ * the sum of the two. A group is the cells that differ in one split and agree
+ * on the others. Ratios are not additive and are left as they are. Hiding one
+ * cell can leave another group with a single hidden cell, so this repeats until
+ * nothing changes.
+ */
+const hideComplements = (definition, rows, catalog) => {
+  if (!definition.dimensions.length) return
+  for (const item of definition.metrics) {
+    const agg = getMetric(item.id, catalog).measure.agg
+    if (agg !== 'count' && agg !== 'sum') continue
+    let changed = true
+    while (changed) {
+      changed = false
+      for (const dimension of definition.dimensions) {
+        const groups = new Map()
+        for (const row of rows) {
+          const key = definition.dimensions.filter((id) => id !== dimension).map((id) => row.dims[id]).join(' | ')
+          if (!groups.has(key)) groups.set(key, [])
+          groups.get(key).push(row)
+        }
+        for (const cells of groups.values()) {
+          if (cells.filter((row) => row.suppressed[item.as]).length !== 1) continue
+          const visible = cells.filter((row) => !row.suppressed[item.as] && row.values[item.as] !== null)
+          if (!visible.length) continue
+          // A zero is hidden only when no other cell can be, since a zero beside the hidden cell would leave it equal to the total.
+          const positive = visible.filter((row) => row.sizes[item.as] > 0)
+          const pool = positive.length ? positive : visible
+          const smallest = pool.reduce((least, row) => (row.sizes[item.as] < least.sizes[item.as] ? row : least))
+          smallest.values[item.as] = null
+          smallest.suppressed[item.as] = true
+          smallest.secondary = { ...(smallest.secondary || {}), [item.as]: true }
+          changed = true
+        }
+      }
+    }
+  }
 }
 
 const tableRows = (definition, dataset, catalog) => {
@@ -58,20 +102,24 @@ const tableRows = (definition, dataset, catalog) => {
       rows = rows.filter((row) => (filter.op === 'not_in' ? !wanted.has(String(row[filter.dimension])) : wanted.has(String(row[filter.dimension]))))
     }
     for (const group of groupRows(rows, definition.dimensions).values()) {
-      const target = merged.get(group.key) || { key: group.key, dims: group.dims, values: {}, suppressed: {}, basis: {} }
+      const target = merged.get(group.key) || { key: group.key, dims: group.dims, values: {}, suppressed: {}, sizes: {}, basis: {} }
       const measured = measureGroup(spec, group.rows)
       target.values[item.as] = measured.value
       target.suppressed[item.as] = measured.suppressed
+      target.sizes[item.as] = measured.size
       target.basis[item.as] = basisOf(spec, group.rows)
       merged.set(group.key, target)
     }
   }
-  return [...merged.values()].map((row) => {
+  const rows = [...merged.values()].map((row) => {
     for (const item of definition.metrics) {
-      if (!(item.as in row.values)) { row.values[item.as] = null; row.suppressed[item.as] = false; row.basis[item.as] = getMetric(item.id, catalog).basis }
+      if (!(item.as in row.values)) { row.values[item.as] = null; row.suppressed[item.as] = false; row.sizes[item.as] = 0; row.basis[item.as] = getMetric(item.id, catalog).basis }
     }
     return row
   })
+  hideComplements(definition, rows, catalog)
+  for (const row of rows) delete row.sizes
+  return rows
 }
 
 const sortRows = (rows, definition) => {
@@ -102,7 +150,27 @@ const changeOf = (row, previous) => {
   }))
 }
 
-const evaluate = (condition, rows, previous) => {
+/** The year of a term id such as 2026-fall, moved back one, so a row is compared with the same season a year earlier. */
+const yearEarlier = (key, dimensions) => {
+  const index = dimensions.indexOf('term')
+  const parts = key.split(' | ')
+  const match = /^(\d{4})-(.+)$/.exec(parts[index] || '')
+  if (!match) return null
+  parts[index] = `${Number(match[1]) - 1}-${match[2]}`
+  return parts.join(' | ')
+}
+
+/** The earlier value a change condition compares a row with, or why there is none. */
+const earlierValue = (condition, row, { previous, baselines, rows, dimensions }) => {
+  if (condition.baseline === 'named') return baselines?.[condition.baselineName]?.rows.find((item) => item.key === row.key)?.values[condition.metric]
+  if (condition.baseline === 'season') {
+    const key = yearEarlier(row.key, dimensions)
+    return key === null ? undefined : rows.find((item) => item.key === key)?.values[condition.metric]
+  }
+  return previous?.rows.find((item) => item.key === row.key)?.values[condition.metric]
+}
+
+const evaluate = (condition, rows, context) => {
   const matching = []
   let comparable = 0
   for (const row of rows) {
@@ -110,7 +178,7 @@ const evaluate = (condition, rows, previous) => {
     if (now === null || now === undefined) continue
     let measured = now
     if (condition.test === 'change') {
-      const earlier = previous?.rows.find((item) => item.key === row.key)?.values[condition.metric]
+      const earlier = earlierValue(condition, row, { ...context, rows })
       if (earlier === null || earlier === undefined) continue
       measured = round(now - earlier)
     }
@@ -119,16 +187,20 @@ const evaluate = (condition, rows, previous) => {
     if (COMPARE[condition.op](measured, threshold)) matching.push({ key: row.key, value: measured })
   }
   const met = condition.scope === 'all' ? comparable > 0 && matching.length === comparable : matching.length > 0
-  const reason = comparable === 0 ? (condition.test === 'change' ? 'nothing earlier to compare with yet' : 'no row has a visible value') : ''
-  return { id: condition.id, metric: condition.metric, test: condition.test, met, matching, checked: comparable, reason }
+  const missing = condition.baseline === 'named' ? `no baseline named ${condition.baselineName} yet` : condition.baseline === 'season' ? 'no matching season a year earlier' : 'nothing earlier to compare with yet'
+  const reason = comparable === 0 ? (condition.test === 'change' ? missing : 'no row has a visible value') : ''
+  return { id: condition.id, metric: condition.metric, test: condition.test, ...(condition.baseline ? { baseline: condition.baseline } : {}), met, matching, checked: comparable, reason }
 }
 
 /**
  * Run a definition against a dataset. `previous` is the last result for the
  * same definition, used for "change since last run" and change conditions.
- * `now` is passed in, never read, so runs are reproducible.
+ * `baselines` holds results a steward pinned by name, for a change condition
+ * that names one; a season baseline needs no stored result, because the
+ * earlier season is a row of the same run. `now` is passed in, never read, so
+ * runs are reproducible.
  */
-export const runReport = (definition, { dataset, now, previous = null, catalog = REPORT_CATALOG }) => {
+export const runReport = (definition, { dataset, now, previous = null, baselines = {}, catalog = REPORT_CATALOG }) => {
   const errors = validateDefinition(definition, { catalog })
   if (errors.length) return { ok: false, errors }
   const asOf = dataset.meta.asOf
@@ -136,7 +208,7 @@ export const runReport = (definition, { dataset, now, previous = null, catalog =
   const stale = ageHours > definition.freshness.maxAgeHours
   const all = tableRows(definition, dataset, catalog)
   const rows = sortRows(all, definition).map((row) => ({ ...row, change: definition.compare === 'previous_run' ? changeOf(row, previous) : null }))
-  const conditions = (definition.watch?.conditions || []).map((condition) => evaluate(condition, all, previous))
+  const conditions = (definition.watch?.conditions || []).map((condition) => evaluate(condition, all, { previous, baselines, dimensions: definition.dimensions }))
   return {
     ok: true,
     fingerprint: fingerprint(definition),
@@ -152,6 +224,7 @@ export const runReport = (definition, { dataset, now, previous = null, catalog =
     ],
     rows,
     suppressedCells: all.reduce((sum, row) => sum + Object.values(row.suppressed).filter(Boolean).length, 0),
+    secondarySuppressedCells: all.reduce((sum, row) => sum + Object.keys(row.secondary || {}).length, 0),
     conditions,
     met: conditions.length > 0 && conditions.some((item) => item.met),
     minCell: MIN_CELL,

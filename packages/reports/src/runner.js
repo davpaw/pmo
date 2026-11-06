@@ -1,4 +1,5 @@
 import { formatCell, runReport } from './engine.js'
+import { REPORT_CATALOG } from './catalog.js'
 import { dueOccurrence } from './schedule.js'
 
 /**
@@ -44,10 +45,12 @@ const intentFor = (report, result, to, reason) => ({
   queuedAt: result.ranAt,
 })
 
-export const createReportRunner = ({ library, dataset, deliver = null, persist = null }) => {
+export const createReportRunner = ({ library, dataset, deliver = null, persist = null, catalog: catalogSource = REPORT_CATALOG }) => {
+  // A host that approves metrics passes a function, so a run always sees the catalog as it is now.
+  const catalog = () => (typeof catalogSource === 'function' ? catalogSource() : catalogSource)
   const run = ({ report, now, trigger, ranFor = null }) => {
     const previous = library.lastResult(report.id)
-    const result = runReport(report.definition, { dataset, now, previous })
+    const result = runReport(report.definition, { dataset, now, previous, baselines: library.baselines(report.id), catalog: catalog() })
     const intents = []
     let fired = false
     if (result.ok && !result.stale) {
@@ -113,7 +116,7 @@ export const createReportRunner = ({ library, dataset, deliver = null, persist =
       const report = library.published().find((item) => item.id === id)
       if (!report) return { ok: false, errors: ['that report is not published'] }
       if (!report.intact) return { ok: false, errors: ['the saved definition no longer matches its fingerprint'] }
-      const result = runReport(report.definition, { dataset, now, previous: library.lastResult(id) })
+      const result = runReport(report.definition, { dataset, now, previous: library.lastResult(id), baselines: library.baselines(id), catalog: catalog() })
       library.recordRun({ id, version: report.version, trigger: 'manual', result, at: now })
       return result
     },
