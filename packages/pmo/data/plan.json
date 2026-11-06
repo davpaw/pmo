@@ -687,6 +687,7 @@
             {
               "id": "3.3.5", "title": "Re-check the actor on event subscriptions", "summary": "A subscription to the event store keeps the actor it was given. When the session expires, the token is revoked or the person's roles change, it should stop, and an ended assignment already takes effect on the next event. Give a subscription an end tied to the session, or ask the actor again before each delivery.",
               "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.3.2"],
+              "dismissedPullRequests": [{ "number": 219, "reason": "Superseded: PR 219 was an abandoned duplicate for step 3.3.2, which was delivered by merged PRs 216 and 221 on the same branch. This records the same prerequisite resolution already approved for step 3.3.3 in PR 223." }],
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "No server-side subscribers exist yet, so the risk is a future one; a subscription that outlives a revoked session would keep delivering protected events." },
               "value": { "score": 3, "why": "Keeps the read rule true for as long as a subscription lives, not only when it starts." },
