@@ -8,6 +8,7 @@ import { createNotificationProvider } from './notification-provider.js'
 import { createAuditLog, createEventLog } from '@highered/demo-state'
 import { createLtiRegistrationStore } from './lti-registrations.js'
 import { createLtiToolKeys } from './lti-keys.js'
+import { createLtiLaunch, rolesFor as ltiLaunchRoles } from './lti-launch.js'
 import { LedgerCheckpointError, createLedgerVerifier } from './audit-checkpoint.js'
 import { evaluateThresholdRead } from './threshold-facts.js'
 import { ProposalError, REDACTION_REASONS, adjustSteps, createFreeTextStore, createProposalService } from '@highered/proposals'
@@ -158,6 +159,8 @@ export const createPlatformApi = ({
   /** LTI 1.3 (lti-registrations.js, lti-keys.js): registrations loaded at startup, and the tool signing key { privateKeyPem, keyId }. Without a key there is no key-set route. */
   ltiRegistrationSeed = [],
   ltiToolKey = null,
+  /** Reaches an LMS's published key set during a launch. A test passes the simulated LMS's in-memory fetch; nothing else needs it. */
+  ltiFetch = globalThis.fetch,
   /** Server-side source of facts for policy checks (may be async). Request bodies are never a source of facts. */
   factsProvider = () => ({}),
   /** People the demonstration data knows, as { kind, id, email }, matched alongside the published records (never with a database). */
@@ -223,6 +226,8 @@ export const createPlatformApi = ({
   const ltiRegistrations = createLtiRegistrationStore({ storage: storage.records, audit, now })
   ltiRegistrations.sync(ltiRegistrationSeed)
   const ltiKeys = ltiToolKey ? createLtiToolKeys({ storage: storage.records, audit, now, ...ltiToolKey }) : null
+  // An LTI launch signs a person in through the same session store as browser sign-in, so it exists only where sign-in does.
+  const ltiLaunch = signIn?.origin ? createLtiLaunch({ registrations: ltiRegistrations, toolOrigin: signIn.origin, fetchImpl: ltiFetch, now }) : null
   // Which workspaces keep their events private: the built-in ones and any the institution added, held in the ledger.
   const privateWorkspaces = createWorkspaceRegistry({ audit, now })
   const viewersOf = privateWorkspaces.viewersOf
@@ -524,6 +529,59 @@ export const createPlatformApi = ({
 
   // LTI 1.3: the tool's public key set, which an LMS fetches to verify what the tool signs, and the registrations (addresses only).
   if (ltiKeys) route('GET', '/v1/platform/lti/jwks', null, () => respond(200, ltiKeys.jwks(), { 'cache-control': 'public, max-age=300' }), { public: true })
+  // LTI 1.3 launch (lti-launch.js): the LMS starts a login, then posts the signed id token. Neither route is behind a session, since
+  // they create one. A refusal says only that the launch could not be completed; the check that failed is written to the ledger as a
+  // name, never a value from the request or the token, and the person's address never appears in either.
+  if (ltiLaunch) {
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
+    /** A small page the platform builds. It may be framed only by the LMS origins it is given, and by none when there are none. */
+    const ltiPage = (status, title, message, { frameAncestors = [], cookies = [], link = null } = {}) => respond(status, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title></head><body><h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p>${link ? `<p><a href="${escapeHtml(link.href)}">${escapeHtml(link.text)}</a></p>` : ''}</body></html>`, {
+      'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store',
+      'content-security-policy': `default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors ${frameAncestors.length ? frameAncestors.join(' ') : "'none'"}`,
+      ...(frameAncestors.length ? { 'x-frame-options': undefined } : {}),
+      ...(cookies.length ? { 'set-cookie': cookies } : {}),
+    })
+    const system = { kind: 'system', id: 'platform' }
+    const refuse = (ip, reason, { status = 401, title = 'This could not be opened', message = 'The launch could not be completed. Open the tool again from your course.', ...page } = {}) => {
+      if (overLimit(failedAuth, ip, limits.failedAuthLimit, limits.windowMs)) return failure(429, 'RATE_LIMITED', 'Too many failed attempts.', undefined, { 'retry-after': '60' })
+      audit.append({ event: createEvent({ type: 'platform.lti_launch_refused', entityRefs: [{ type: 'platform', id: 'lti' }], actor: system, at: now(), payload: { reason } }) })
+      return ltiPage(status, title, message, page)
+    }
+    const login = (params, ip) => {
+      const result = ltiLaunch.begin(params)
+      if (!result.ok) return refuse(ip, `login:${result.reason}`, { status: 400 })
+      return respond(302, undefined, { 'content-type': 'text/plain; charset=utf-8', location: result.location, 'set-cookie': result.cookies })
+    }
+    route('GET', '/v1/platform/lti/login', null, ({ query, ip }) => login(query, ip), { public: true })
+    route('POST', '/v1/platform/lti/login', null, ({ body, ip }) => login(body, ip), { public: true })
+    route('POST', '/v1/platform/lti/launch', null, async ({ body, headers, ip }) => {
+      if (storage.failed() || !ledgerIntact) return ltiPage(503, 'Paused', 'Sign-in is paused because the record store or audit ledger is not available.')
+      const launch = await ltiLaunch.complete({ form: isPlain(body) ? body : {}, headers })
+      if (!launch.ok) return refuse(ip, launch.reason, { frameAncestors: launch.frameAncestors, cookies: launch.cookies })
+      const page = { frameAncestors: launch.frameAncestors, cookies: launch.cookies }
+      // Only a record the person's verified address matches exactly once signs them in. No record, or two, is no session.
+      const verdict = people.match(launch.email)
+      if (verdict.status !== 'matched') {
+        const reason = verdict.status === 'ambiguous' ? 'ambiguous' : verdict.reason
+        return refuse(ip, `person:${reason}`, { ...page, status: 403, title: 'You were not signed in', message: 'We could not match you to a record at this college, so nothing was opened. Ask your registrar or administrator for help.' })
+      }
+      // Roles are none until step 3.7.5 maps them (lti-launch.js rolesFor); a launch alone widens nothing.
+      const { cookies: sessionCookies } = signIn.issueSession({ actor: { id: launch.subject, kind: 'person', roles: ltiLaunchRoles(), provider: { subject: launch.subject, email: launch.email } }, embedded: launch.embedded })
+      const cookie = sessionCookies.map((value) => value.split(';')[0]).join('; ')
+      const browserIdentity = signIn.authenticate({ cookie })
+      const browserActor = browserIdentity ? resolvePerson(browserIdentity) : null
+      if (!browserActor || !accessSessions.check(browserActor, browserIdentity).allowed || storage.failed()) {
+        signIn.end({ cookie })
+        return refuse(ip, 'session', page)
+      }
+      // The launch is recorded under the person's record id and the outcome only; no claim, address or token goes with it.
+      auditEvent('platform.lti_launch', { id: browserActor.id }, [{ type: 'person', id: browserActor.id }], { outcome: 'signed-in' })
+      const cookies = [...sessionCookies, ...launch.cookies]
+      // Framed by the LMS: a page to continue from, since the next response may not be framed. In its own window: straight to the resource.
+      if (launch.embedded) return ltiPage(200, 'Signed in', 'You are signed in. Continue to open the tool.', { frameAncestors: launch.frameAncestors, cookies, link: { href: launch.targetPath, text: 'Continue' } })
+      return respond(302, undefined, { 'content-type': 'text/plain; charset=utf-8', location: launch.targetPath, 'set-cookie': cookies })
+    }, { public: true })
+  }
   route('GET', '/v1/platform/lti/registrations', requireRole(PLATFORM_ROLES.ADMIN), () => respond(200, { registrations: ltiRegistrations.list(), toolKey: ltiKeys ? ltiKeys.status() : null }))
 
   route('POST', '/v1/platform/auth/revoke', requireRole(PLATFORM_ROLES.ADMIN), ({ actor, body }) => {

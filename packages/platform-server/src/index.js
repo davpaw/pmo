@@ -74,6 +74,7 @@ export const platformServerPackage = {
 export default platformServerPackage
 export { GOOGLE_SEED_RECORDS } from './simulated-google.js'
 export { comparableEmail, createPersonMatcher } from './person-match.js'
+export { LTI_BINDING_COOKIE, createLtiLaunch, toolTarget } from './lti-launch.js'
 
 export { loadInstitutionPolicyData } from './institution-policy-data.js'
 

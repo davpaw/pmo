@@ -56,9 +56,10 @@ export const safeReturnTo = (value) => {
   return value
 }
 
-const cookieHeader = (name, value, maxAgeSeconds) => `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSeconds}`
+/** `embedded` is for a page an LMS frames (LTI): SameSite=None, and Partitioned so it is kept per top-level site where the browser supports it. */
+export const cookieHeader = (name, value, maxAgeSeconds, { embedded = false } = {}) => `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=${embedded ? 'None; Partitioned' : 'Lax'}; Max-Age=${maxAgeSeconds}`
 
-const readCookie = (headers, name) => {
+export const readCookie = (headers, name) => {
   const found = String(headers?.cookie || '').split(';').map((part) => part.trim()).filter((part) => part.startsWith(`${name}=`))
   // Two cookies of one name is a sign of tampering; trust neither.
   return found.length === 1 ? found[0].slice(name.length + 1) : undefined
@@ -204,6 +205,22 @@ export const createSignIn = ({
       sessions.set(sha256(id).toString('hex'), { actor: verdict.actor, createdAt: now(), expiresAt: at() + sessionTtlSeconds * 1000 })
       return { ok: true, actor: verdict.actor, returnTo: attempt.returnTo, cookies: [cookieHeader(SESSION_COOKIE, `${id}.${sign(id)}`, sessionTtlSeconds), clearLogin] }
     },
+
+    /**
+     * Starts a session for a person another verified path has already identified (an LTI launch). The caller has
+     * decided who the person is and what roles they hold; this only keeps the session, the same way `complete` does.
+     * @returns {{ cookies: string[] }}
+     */
+    issueSession({ actor, embedded = false } = {}) {
+      if (!actor || typeof actor.id !== 'string' || !Array.isArray(actor.roles)) throw new TypeError('A session needs an actor with an id and roles.')
+      bounded(sessions, MAX_SESSIONS)
+      const id = randomBytes(32).toString('base64url')
+      sessions.set(sha256(id).toString('hex'), { actor, createdAt: now(), expiresAt: at() + sessionTtlSeconds * 1000 })
+      return { cookies: [cookieHeader(SESSION_COOKIE, `${id}.${sign(id)}`, sessionTtlSeconds, { embedded })] }
+    },
+
+    /** The origin this platform is served from, as its registered return address says. */
+    origin: new URL(redirectUri).origin,
 
     /** @returns {{ id: string, kind: 'person', roles: string[] } | null} */
     authenticate(headers = {}) {

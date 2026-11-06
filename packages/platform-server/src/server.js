@@ -18,11 +18,31 @@ const SECURITY_HEADERS = Object.freeze({
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
 })
 
+/** The only browser form posts accepted (an LMS posts the login initiation and the launch as a form, as LTI 1.3 requires). Everything else is JSON. */
+const FORM_PATHS = Object.freeze(['/v1/platform/lti/login', '/v1/platform/lti/launch'])
+const MAX_FORM_FIELDS = 30
+
+/** A form body as a plain object of strings. A repeated field, too many fields or a field that is not text is refused. */
+const parseForm = (raw) => {
+  const params = new URLSearchParams(raw)
+  const out = {}
+  let count = 0
+  for (const [name, value] of params) {
+    count += 1
+    if (count > MAX_FORM_FIELDS || Object.hasOwn(out, name) || name === '__proto__') return null
+    out[name] = value
+  }
+  return out
+}
+
 const send = (res, status, headers, body) => {
   // A page the platform itself builds (the stand-in sign-in's account chooser) goes out as HTML; everything else is JSON.
   const html = typeof body === 'string' && /^text\/html\b/i.test(String(headers?.['content-type'] ?? ''))
   const payload = body === undefined ? '' : html ? body : JSON.stringify(body)
-  res.writeHead(status, { ...SECURITY_HEADERS, ...headers, 'content-length': Buffer.byteLength(payload) })
+  // A route may drop a default header by naming it with no value (a page an LMS frames cannot carry x-frame-options: DENY).
+  const merged = { ...SECURITY_HEADERS, ...headers, 'content-length': Buffer.byteLength(payload) }
+  for (const name of Object.keys(merged)) if (merged[name] === undefined || merged[name] === null) delete merged[name]
+  res.writeHead(status, merged)
   res.end(payload)
 }
 
@@ -62,9 +82,15 @@ export const createPlatformServer = ({ api, bodyLimit = 64 * 1024, allowedOrigin
       if (['POST', 'PUT'].includes(req.method)) {
         const declared = Number(req.headers['content-length'] || 0)
         if (declared > bodyLimit) return problem(res, 413, 'BODY_TOO_LARGE', 'The request body is too large.')
-        if (!/^application\/json(;|$)/i.test(String(req.headers['content-type'] || ''))) return problem(res, 415, 'JSON_REQUIRED', 'Send application/json.')
-        const raw = await readBody(req, bodyLimit)
-        try { body = raw ? JSON.parse(raw) : {} } catch { return problem(res, 400, 'BODY_INVALID', 'The body is not valid JSON.') }
+        const type = String(req.headers['content-type'] || '')
+        if (FORM_PATHS.includes(url.pathname) && /^application\/x-www-form-urlencoded(;|$)/i.test(type)) {
+          body = parseForm(await readBody(req, bodyLimit))
+          if (!body) return problem(res, 400, 'BODY_INVALID', 'The form is not valid.')
+        } else {
+          if (!/^application\/json(;|$)/i.test(type)) return problem(res, 415, 'JSON_REQUIRED', 'Send application/json.')
+          const raw = await readBody(req, bodyLimit)
+          try { body = raw ? JSON.parse(raw) : {} } catch { return problem(res, 400, 'BODY_INVALID', 'The body is not valid JSON.') }
+        }
       }
 
       // The last hop is the one the trusted proxy appended; earlier entries are client-supplied.

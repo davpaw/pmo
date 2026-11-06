@@ -34,6 +34,10 @@ import { createMarketCircleDelivery, createRecruitingAudienceFeed } from '../pac
 //                                  /v1/platform/lti/jwks.
 //   PLATFORM_LTI_REGISTRATIONS_FILE  a JSON file of LMS registrations (issuer, clientId, deploymentIds, three https addresses),
 //                                  loaded into the records store at start: added or replaced, never deleted.
+//   The launch itself (login at /v1/platform/lti/login, launch at /v1/platform/lti/launch) is served whenever browser sign-in
+//   below is on, because it signs people in through the same sessions; it needs no further setting. Give the LMS these two
+//   addresses at this platform's own origin (the one in PLATFORM_OIDC_REDIRECT_URI). A launch signs a person in only when the
+//   LMS sends a verified email that matches exactly one student or staff record, and grants no role (step 3.7.5 maps roles).
 //
 // Sign-in with the college's identity provider (OpenID Connect). Set all of these to turn it on:
 //   PLATFORM_OIDC_ISSUER         the provider's issuer address (https)
