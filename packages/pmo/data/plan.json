@@ -1654,7 +1654,7 @@
             {
               "id": "4.7.20", "title": "Name the approvers for compliance consent, incident and evidence-export actions as policy data", "summary": "Consent and disclosure, incident and hold, and evidence-export proposals have no named policy, so the engine falls back to a default approval that any person approver can satisfy. Add versioned policy data saying who approves each, then close the compliance module gap that step 4.7.9 restates.",
               "status": "roadmap", "kind": "build", "modules": ["compliance"], "dependsOn": ["4.7.9"],
-              "scope": { "contracts": ["src/contracts/compliance-policies.js", "src/contracts/compliance-policies.test.js", "src/contracts/module-designs.js", "src/contracts/module-designs.test.js"], "extra": ["scripts/validate-module-designs.mjs"] },
+              "scope": { "contracts": ["src/contracts/compliance-policies.js", "src/contracts/compliance-policies.test.js", "src/contracts/module-designs.js", "src/contracts/module-designs.test.js"], "extra": ["scripts/validate-module-designs.mjs", "scripts/serve-platform.mjs"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Naming an approver changes who may disclose or export student data; the rule must fail closed and never widen the people who can approve today." },
               "value": { "score": 4, "why": "FERPA and HIPAA actions then have a stated, versioned, explainable approver instead of whoever approves first (G-004, G-006)." },
