@@ -1723,6 +1723,17 @@
               "tags": ["beta", "module-gaps"],
               "acceptance": ["Reconciliation, plan request check, disbursement dates and multi-year planning are work units in the registry and appear in pilot-money for the roles that may see them", "The maximum timeframe, degree-audit counter requirements and per-award renewal terms come from the policy engine with limits, and setup records them without secret values", "Payment, aid-disbursement and plan decision workspaces emit the events the twin finance projection folds, with tests", "Any gap this step finds in the module design is recorded with a step or an out-of-scope reason"],
               "onboarding": "config"
+            },
+            {
+              "id": "4.7.24", "title": "Student services: work units, pilot screens and settings for routing, card production and access reviews", "summary": "Step 4.7.16 added service answers (case routing with per-case consent, card production stages and wait times, role decisions and certifications as write-back rows, a review schedule and expiry) that nothing reaches yet. Expose them as work units and pilot-services views, record the review cadence in policy and setup, and write the change records back to the platform's role table.",
+              "status": "roadmap", "kind": "build", "modules": ["student-support", "student-id", "people", "pilot-services", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["4.7.16"],
+              "scope": { "contracts": ["src/contracts/gw-mcp-work-units.js", "src/contracts/gw-mcp-work-units.test.js", "src/contracts/services-policies.js", "src/contracts/services-policies.test.js", "src/contracts/module-designs.js", "src/contracts/module-designs.test.js"], "crossModuleReason": "The answers are shown in pilot-services, configured through setup and onboarding, and read through the work-unit registry." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Role grants and shared case detail are sensitive; a decision written back wrongly changes access. Consent and separation checks stay in the service and are covered by tests." },
+              "value": { "score": 3, "why": "Makes the closed gaps visible and settable instead of reachable only from code." },
+              "tags": ["beta", "module-gaps"],
+              "acceptance": ["Case routing, the card production queue and wait times, and the access review schedule are work units in the registry and appear in pilot-services for the roles that may see them", "The review cadence has limits in the policy contract and is recorded by setup without secret values", "A role decision or certification in the pilot is written to the platform's role table as the change records the people service returns, and the platform emits the routed, consent, card and role-change events, with tests", "Any gap this step finds in the module design is recorded with a step or an out-of-scope reason"],
+              "onboarding": "config"
             }
           ]
         }
