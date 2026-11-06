@@ -1,4 +1,5 @@
 import { createSafetyService } from './index.js'
+import { CAMPUS_RULE_LIMITS, DEFAULT_CAMPUS_RULES } from '../../../src/contracts/campus-policies.js'
 
 /** A follow-up this many hours past due is escalated to the on-call lead. */
 export const DEFAULT_SAFETY_RULE = Object.freeze({ escalateAfterHours: 24 })
@@ -69,8 +70,8 @@ export const DISCLOSURE_RECIPIENTS = Object.freeze({
   'law-enforcement': Object.freeze(['severity', 'status', 'followUpDueAt', 'category', 'building']),
 })
 export const DISCLOSURE_APPROVER_ROLE = 'safety-lead'
-export const DEFAULT_DISCLOSURE_RULE = Object.freeze({ validHours: 72 })
-export const DISCLOSURE_RULE_LIMITS = Object.freeze({ validHours: Object.freeze({ min: 1, max: 168 }) })
+export const DEFAULT_DISCLOSURE_RULE = DEFAULT_CAMPUS_RULES.disclosure
+export const DISCLOSURE_RULE_LIMITS = CAMPUS_RULE_LIMITS.disclosure
 const HOURS = 3600000
 
 export const validateDisclosureRule = (rule) => {
@@ -160,12 +161,30 @@ export const guidanceFor = ({ buildingId, at } = {}, { shelters = [], alerts = [
  * a report's status is not available yet, because reports are not linked to the
  * person who made them. Emergency guidance is open to everyone signed in.
  */
-export const createSafetyReadHandlers = (service = createSafetyService(), safetyBrief = createSafetyBrief(service), { reportLinks, guidanceSources } = {}) => Object.freeze({
+export const createSafetyReadHandlers = (service = createSafetyService(), safetyBrief = createSafetyBrief(service), { reportLinks = service.tables.incidentReportLinks, disclosures = service.tables.disclosureRequests, guidanceSources } = {}) => Object.freeze({
   'highered.safety.incident-status': ({ actor, subject }) => {
     if (actor?.roles?.includes('safety-responder')) return { found: true, ...safetyBrief.brief() }
     const own = Array.isArray(reportLinks) && actor?.id && subject === actor.id ? reportStatusFor(reportLinks, service.tables.incidents, subject) : []
     if (own.length) return { found: true, reports: own }
     return { found: false, message: 'The status of a report is not available here yet. Call the campus emergency number for anything urgent.' }
+  },
+  /** What is waiting for the safety lead, and what is shared and until when. No reason text and no incident detail leave here. */
+  'highered.safety.disclosure-requests': {
+    roles: ['safety-lead', 'safety-responder'],
+    run: () => {
+      if (!Array.isArray(disclosures)) return { found: false, message: 'Disclosure requests are not recorded in the data yet, so there is nothing to show.' }
+      const byStatus = {}
+      for (const item of disclosures) byStatus[item.status] = (byStatus[item.status] || 0) + 1
+      const asOf = Date.parse(service.asOf)
+      return {
+        found: true,
+        byStatus,
+        requests: disclosures.slice(0, 50).map((item) => ({
+          incidentId: item.incidentId, to: item.to, status: item.status, requestedAt: item.requestedAt, fields: item.fields,
+          ...(item.status === 'approved' ? { expiresAt: item.expiresAt, active: asOf < Date.parse(item.expiresAt) } : {}),
+        })),
+      }
+    },
   },
   'highered.safety.emergency-guidance': ({ query } = {}) => (guidanceSources ? guidanceFor({ buildingId: typeof query?.building === 'string' ? query.building.slice(0, 60) : null, at: service.asOf }, guidanceSources) : EMERGENCY_GUIDANCE),
 })

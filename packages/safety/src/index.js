@@ -22,6 +22,7 @@ export const createSafetyService = (dataset = defaultDataset()) => {
   })
 }
 export * from './escalation.js'
+export * from './events.js'
 
 export const safetyPackage = Object.freeze({
   name: '@highered/safety',

@@ -1,4 +1,5 @@
 import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
+import { CAMPUS_RULE_LIMITS, DEFAULT_CAMPUS_RULES } from '../../../src/contracts/campus-policies.js'
 
 export const HOUSING_WORKSPACE_ID = 'dorms'
 
@@ -28,10 +29,8 @@ export const applyHousingRuleChange = (current, patch = {}) => {
  * weighted score reaches `minScore`. The weights say how much each habit counts; they are limited so no habit can be
  * switched off or made to decide alone.
  */
-export const DEFAULT_ROOMMATE_RULE = Object.freeze({ sleepWeight: 3, cleanlinessWeight: 2, guestsWeight: 1, minScore: 60 })
-export const ROOMMATE_RULE_LIMITS = Object.freeze({
-  sleepWeight: Object.freeze({ min: 1, max: 5 }), cleanlinessWeight: Object.freeze({ min: 1, max: 5 }), guestsWeight: Object.freeze({ min: 1, max: 5 }), minScore: Object.freeze({ min: 40, max: 90 }),
-})
+export const DEFAULT_ROOMMATE_RULE = DEFAULT_CAMPUS_RULES.roommate
+export const ROOMMATE_RULE_LIMITS = CAMPUS_RULE_LIMITS.roommate
 export const SLEEP_HABITS = Object.freeze(['early', 'flexible', 'late'])
 export const GUEST_HABITS = Object.freeze(['rarely', 'sometimes', 'often'])
 
@@ -149,7 +148,7 @@ export const crewLoad = (requests, crews, day) => crews.map((crew) => {
   return { crewId: crew.id, trade: crew.trade, booked, capacity: crew.dailyCapacity, full: booked >= crew.dailyCapacity }
 })
 
-export const createHousingService = (dataset = defaultDataset()) => {
+export const createHousingService = (dataset = defaultDataset(), { roommateRule = DEFAULT_ROOMMATE_RULE } = {}) => {
   const base = createServiceFacade(HOUSING_WORKSPACE_ID, dataset)
   const { housingBuildings, housingRooms, housingAssignments } = base.tables
   const asOf = Date.parse(dataset.meta?.asOf ?? new Date().toISOString())
@@ -210,6 +209,31 @@ export const createHousingService = (dataset = defaultDataset()) => {
           }
         })
     },
+    /**
+     * Proposed roommate pairs from a `roommatePreferences` table. Null until a college publishes one. A pair is a proposal
+     * for the housing office, never an assignment, and each answer holds a score and ids, not the other student's habits.
+     */
+    roommateMatches: () => {
+      const rows = base.tables.roommatePreferences
+      if (!Array.isArray(rows)) return null
+      return { rule: roommateRule, ...matchRoommates(rows, roommateRule) }
+    },
+    /**
+     * Where a student's decided repair requests stand, from a `maintenanceRequests` table. Null until a college publishes
+     * one. A student sees the status and the day, never a crew member or another student's request.
+     */
+    maintenanceStatusFor: (studentId) => {
+      const rows = base.tables.maintenanceRequests
+      if (!Array.isArray(rows)) return null
+      return rows.filter((row) => row.studentId === studentId).map(maintenanceStatusView)
+    },
+    /** Jobs per crew on one day against capacity, from `maintenanceCrews` and `maintenanceRequests`. Null until published. */
+    crewLoadOn: (day) => {
+      const crews = base.tables.maintenanceCrews
+      const rows = base.tables.maintenanceRequests
+      if (!Array.isArray(crews) || !Array.isArray(rows)) return null
+      return crewLoad(rows, crews, day)
+    },
     /** Open beds, with the accessible reserve held back from the general count. */
     availability: (rule = DEFAULT_HOUSING_RULE) => {
       const open = housingRooms.reduce((sum, room) => sum + openBeds(room), 0)
@@ -257,6 +281,27 @@ export const createHousingReadHandlers = (service = createHousingService()) => O
     if (!assistants) return { found: false, message: 'Resident assistants are not recorded in the data yet, so there is nothing to show.' }
     if (!assistants.length) return { found: false, message: 'No resident assistant is listed for your floor.' }
     return { found: true, assistants }
+  },
+  /** Proposed pairs for the housing office. Pairs name students, so only the coordinator reads them. */
+  'highered.housing.roommate-matches': {
+    roles: ['housing-coordinator'],
+    run: () => {
+      const matches = service.roommateMatches()
+      if (!matches) return { found: false, message: 'Roommate preferences are not recorded in the data yet, so there is nothing to match.' }
+      return { found: true, rule: matches.rule, pairs: matches.pairs.slice(0, 50), pairCount: matches.pairs.length, unmatched: matches.unmatched.length, skipped: matches.skipped }
+    },
+  },
+  /** A student reads the status of their own decided repairs; the housing coordinator may also ask for a day's crew load. */
+  'highered.housing.maintenance-status': ({ actor, subject, query }) => {
+    if (actor?.roles?.includes('housing-coordinator') && /^\d{4}-\d{2}-\d{2}$/.test(String(query?.day ?? ''))) {
+      const load = service.crewLoadOn(query.day)
+      if (!load) return { found: false, message: 'Maintenance crews are not recorded in the data yet, so there is no schedule to show.' }
+      return { found: true, day: query.day, crews: load }
+    }
+    const requests = service.maintenanceStatusFor(subject)
+    if (!requests) return { found: false, message: 'Repair requests are not recorded in the data yet, so there is nothing to show.' }
+    if (!requests.length) return { found: false, message: 'No decided repair request is on file for this person.' }
+    return { found: true, requests: requests.slice(0, 20) }
   },
   'highered.housing.package-status': ({ subject }) => {
     if (!service.assignmentFor(subject)) return { found: false, message: 'No housing assignment is on file for this person.' }

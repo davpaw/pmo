@@ -71,3 +71,25 @@ test('the access review cadence is recorded inside its limits, apart from the se
     assert.notDeepEqual(adapter.validate(attempt), [], JSON.stringify(bad))
   }
 })
+
+test('the campus rules are recorded inside their limits, apart from the server policy file, with no secret', () => {
+  let run = fresh()
+  const campusRules = { roommate: { minScore: 70 }, fine: { lateAfterDays: 14, lateFeePct: 10 }, disclosure: { validHours: 24 }, moderation: { reviewAfterReports: 5 } }
+  for (const [promptId, value] of Object.entries({ ...answers, institution_policy_json: JSON.stringify({ campusRules }) })) run = answerSetupPrompt(run, { promptId, value }).run
+  assert.deepEqual(adapter.validate(run), [])
+  const { resources } = adapter.install(run)
+  assert.equal(resources.campusRules.roommate.minScore, 70)
+  assert.equal(resources.campusRules.roommate.sleepWeight, 3, 'a field left out keeps its default')
+  assert.deepEqual(resources.campusRules.fine, { lateAfterDays: 14, lateFeePct: 10 })
+  assert.deepEqual(resources.campusRules.disclosure, { validHours: 24 })
+  assert.deepEqual(resources.campusRules.moderation, { reviewAfterReports: 5 })
+  assert.equal('campusRules' in resources.policyData, false, 'the server file holds policy rules only')
+  assert.deepEqual(resources.limits.campus.fine.lateAfterDays, { min: 7, max: 90 })
+  assert.deepEqual(resources.limits.campus.moderation.reviewAfterReports, { min: 1, max: 10 })
+  assert.match(resources.credentials, /No credential is required/)
+  for (const bad of [{ fine: { lateAfterDays: 3 } }, { fine: { lateFeePct: 150 } }, { roommate: { minScore: 10 } }, { disclosure: { validHours: 500 } }, { moderation: { reviewAfterReports: 0 } }, { moderation: { surprise: 1 } }, { surprise: {} }]) {
+    let attempt = fresh()
+    for (const [promptId, value] of Object.entries({ ...answers, institution_policy_json: JSON.stringify({ campusRules: bad }) })) attempt = answerSetupPrompt(attempt, { promptId, value }).run
+    assert.notDeepEqual(adapter.validate(attempt), [], JSON.stringify(bad))
+  }
+})

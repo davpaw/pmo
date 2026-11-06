@@ -17,6 +17,7 @@ export const createParkingService = (dataset = defaultDataset()) => {
   })
 }
 export * from './service.js'
+export * from './events.js'
 
 export const parkingPackage = Object.freeze({
   name: '@highered/parking',

@@ -1,18 +1,18 @@
 import { definePart, defineModule, roleOf, routeAssistant } from '@highered/pilot-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/pilot-requests'
-import { DEFAULT_HOUSING_RULE, applyHousingRuleChange } from '@highered/dorms'
+import { DEFAULT_HOUSING_RULE, DEFAULT_ROOMMATE_RULE, applyHousingRuleChange, applyRoommateRuleChange } from '@highered/dorms'
 import { DEFAULT_DINING_RULE, applyDiningRuleChange } from '@highered/food-plans'
-import { DEFAULT_PARKING_RULE, applyParkingRuleChange } from '@highered/parking'
-import { DEFAULT_SAFETY_RULE, applySafetyRuleChange } from '@highered/safety'
-import { validateAnnouncement } from '@highered/campus-life'
+import { DEFAULT_FINE_RULE, DEFAULT_PARKING_RULE, applyFineRuleChange, applyParkingRuleChange } from '@highered/parking'
+import { DEFAULT_DISCLOSURE_RULE, DEFAULT_SAFETY_RULE, applyDisclosureRuleChange, applySafetyRuleChange } from '@highered/safety'
+import { DEFAULT_MODERATION_RULE, applyModerationRuleChange, validateAnnouncement } from '@highered/campus-life'
 import {
-  ANNOUNCE_ERRORS, DINING_ERRORS, HOUSING_ERRORS, PARKING_ERRORS, SAFETY_ERRORS,
+  ANNOUNCE_ERRORS, DINING_ERRORS, DISCLOSURE_ERRORS, FINE_ERRORS, HOUSING_ERRORS, MODERATION_ERRORS, PARKING_ERRORS, ROOMMATE_ERRORS, SAFETY_ERRORS,
   announcementProposal, campusLifeData, screenAnnouncement,
 } from './data.js'
-import { renderAnnouncements, renderDining, renderEvents, renderHousing, renderParking, renderSafety } from './views.js'
+import { renderAnnouncements, renderDining, renderEvents, renderHousing, renderModeration, renderParking, renderSafety } from './views.js'
 
 export * from './data.js'
-export { renderAnnouncements, renderDining, renderEvents, renderHousing, renderParking, renderSafety } from './views.js'
+export { renderAnnouncements, renderDining, renderEvents, renderHousing, renderModeration, renderParking, renderSafety } from './views.js'
 
 /**
  * One numeric setting, owned by one office. The value is checked against the
@@ -85,6 +85,34 @@ export const safetyPart = rulePart({
   event: 'policy.safety_escalation_changed', describe: (from, to) => `Escalation window changed from ${from} to ${to} hours`,
 })
 
+/** Housing: the coordinator sets the lowest roommate score that counts as a match. */
+export const roommatePart = rulePart({
+  id: 'campus-roommate', errors: ROOMMATE_ERRORS, key: 'roommateRule', field: 'minScore', defaults: DEFAULT_ROOMMATE_RULE,
+  apply: applyRoommateRuleChange, grant: 'rules.roommate', action: 'setRoommateRule', form: 'roommate-rule', code: 'ROOMMATE_RULE_REJECTED',
+  event: 'policy.roommate_minimum_changed', describe: (from, to) => `Roommate match minimum changed from ${from} to ${to}`,
+})
+
+/** Parking: the manager sets how many days pass before an unpaid fine is late. */
+export const finePart = rulePart({
+  id: 'campus-fines', errors: FINE_ERRORS, key: 'fineRule', field: 'lateAfterDays', defaults: DEFAULT_FINE_RULE,
+  apply: applyFineRuleChange, grant: 'rules.fine', action: 'setFineRule', form: 'fine-rule', code: 'FINE_RULE_REJECTED',
+  event: 'policy.fine_late_changed', describe: (from, to) => `Fine late after changed from ${from} to ${to} days`,
+})
+
+/** Safety: the responder sets how long a granted disclosure stays open. */
+export const disclosurePart = rulePart({
+  id: 'campus-disclosure', errors: DISCLOSURE_ERRORS, key: 'disclosureRule', field: 'validHours', defaults: DEFAULT_DISCLOSURE_RULE,
+  apply: applyDisclosureRuleChange, grant: 'rules.disclosure', action: 'setDisclosureRule', form: 'disclosure-rule', code: 'DISCLOSURE_RULE_REJECTED',
+  event: 'policy.disclosure_window_changed', describe: (from, to) => `Disclosure window changed from ${from} to ${to} hours`,
+})
+
+/** Campus life: the moderator sets how many reports send a post to review. */
+export const moderationPart = rulePart({
+  id: 'campus-moderation', errors: MODERATION_ERRORS, key: 'moderationRule', field: 'reviewAfterReports', defaults: DEFAULT_MODERATION_RULE,
+  apply: applyModerationRuleChange, grant: 'rules.moderation', action: 'setModerationRule', form: 'moderation-rule', code: 'MODERATION_RULE_REJECTED',
+  event: 'policy.moderation_threshold_changed', describe: (from, to) => `Review threshold changed from ${from} to ${to} reports`,
+})
+
 /**
  * Campus life: an events moderator drafts an announcement. It is checked, sized
  * (how many people it reaches) and screened, then waits for student affairs.
@@ -136,24 +164,25 @@ export const CAMPUS_ROUTES = Object.freeze({
   safety: Object.freeze({ id: 'safety', label: 'Safety', icon: '◈' }),
   events: Object.freeze({ id: 'events', label: 'Events', icon: '✦' }),
   announcements: Object.freeze({ id: 'announcements', label: 'Announcements', icon: '✉' }),
+  moderation: Object.freeze({ id: 'moderation', label: 'Reported posts', icon: '⚑' }),
 })
 
 /** Housing coordinator: open beds, arrivals, and the accessible reserve. */
 export const housingCoordinatorModule = defineModule({
   id: 'housing-coordinator',
-  requires: [housingPart],
+  requires: [housingPart, roommatePart],
   role: roleOf('housing-coordinator', 'housing'),
   routes: [CAMPUS_ROUTES.housing],
   views: { housing: renderHousing },
-  grants: ['rules.housing'],
+  grants: ['rules.housing', 'rules.roommate'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “How many accessible beds are open?”',
     hint: 'For example: show open beds, or change the accessible reserve.',
-    intents: [{ id: 'housing', match: /bed|room|housing|accessible|reserve|arrival|setting/, route: 'housing' }],
+    intents: [{ id: 'housing', match: /bed|room|housing|accessible|reserve|arrival|roommate|repair|maintenance|crew|setting/, route: 'housing' }],
   }),
   tour: [
     'See open beds, how many are accessible, and whether the reserve is short. Counts only, no names.',
-    'Set how many accessible beds are held back from general assignment. Each change is recorded.',
+    'Set how many accessible beds are held back from general assignment, and the lowest roommate score that counts as a match. Each change is recorded.',
   ],
 })
 
@@ -179,72 +208,73 @@ export const diningManagerModule = defineModule({
 /** Parking manager: which lots are crowded, and what crowded means. */
 export const parkingManagerModule = defineModule({
   id: 'parking-manager',
-  requires: [parkingPart],
+  requires: [parkingPart, finePart],
   role: roleOf('parking-manager', 'parking'),
   routes: [CAMPUS_ROUTES.parking],
   views: { parking: renderParking },
-  grants: ['rules.parking'],
+  grants: ['rules.parking', 'rules.fine'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “Which lots are crowded?”',
     hint: 'For example: show the lots, or change when a lot counts as crowded.',
-    intents: [{ id: 'parking', match: /park|lot|garage|crowd|permit|full|setting/, route: 'parking' }],
+    intents: [{ id: 'parking', match: /park|lot|garage|crowd|permit|full|fine|gate|citation|setting/, route: 'parking' }],
   }),
   tour: [
     'See each lot, how full it is, and which are crowded. Occupancy is a sample reading.',
-    'Set how full a lot must be to count as crowded.',
+    'Set how full a lot must be to count as crowded, and how many days pass before an unpaid fine is late.',
   ],
 })
 
 /** Safety responder: the counts that matter for follow-up, and when overdue work escalates. */
 export const safetyResponderModule = defineModule({
   id: 'safety-responder',
-  requires: [safetyPart],
+  requires: [safetyPart, disclosurePart],
   role: roleOf('safety-responder', 'safety'),
   routes: [CAMPUS_ROUTES.safety],
   views: { safety: renderSafety },
-  grants: ['rules.safety'],
+  grants: ['rules.safety', 'rules.disclosure'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “How many follow-ups are overdue?”',
     hint: 'For example: show the brief, or change when an overdue follow-up escalates.',
-    intents: [{ id: 'safety', match: /incident|safety|follow|overdue|escalat|responder|setting/, route: 'safety' }],
+    intents: [{ id: 'safety', match: /incident|safety|follow|overdue|escalat|responder|disclos|setting/, route: 'safety' }],
   }),
   tour: [
     'See open incidents by severity and how many follow-ups are overdue. Counts only; no incident or person is shown.',
-    'Set how long an overdue follow-up waits before it is escalated to the on-call lead.',
+    'Set how long an overdue follow-up waits before it is escalated, and how long a granted disclosure stays open.',
   ],
 })
 
 /** Events moderator: what students can see, and drafting announcements for approval. */
 export const eventsModeratorModule = defineModule({
   id: 'events-moderator',
-  requires: [announcementPart],
+  requires: [announcementPart, moderationPart],
   role: roleOf('events-moderator', 'announcements'),
-  routes: [CAMPUS_ROUTES.announcements, CAMPUS_ROUTES.events],
-  views: { announcements: renderAnnouncements, events: renderEvents },
-  grants: ['announce.draft'],
+  routes: [CAMPUS_ROUTES.announcements, CAMPUS_ROUTES.events, CAMPUS_ROUTES.moderation],
+  views: { announcements: renderAnnouncements, events: renderEvents, moderation: renderModeration },
+  grants: ['announce.draft', 'rules.moderation'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “How many events are in draft?”',
     hint: 'For example: draft an announcement, or show the events.',
-    intents: [{ id: 'events', match: /event|draft|rsvp/, route: 'events' }, { id: 'announcements', match: /announce|message|post|audience/, route: 'announcements' }],
+    intents: [{ id: 'moderation', match: /report|moderat|flag|review/, route: 'moderation' }, { id: 'events', match: /event|draft|rsvp/, route: 'events' }, { id: 'announcements', match: /announce|message|post|audience/, route: 'announcements' }],
   }),
   tour: [
     'Draft an announcement for all students, residents or commuters. You see how many people it reaches.',
     'It goes to student affairs with the screening result. You cannot approve your own message.',
+    'See reported posts as counts and set how many reports send a post to review. Reporters are never named.',
   ],
 })
 
 /** Student affairs: decides announcements after seeing the audience size and the screening. */
 export const studentAffairsModule = defineModule({
   id: 'student-affairs',
-  requires: [announcementPart],
+  requires: [announcementPart, moderationPart],
   role: roleOf('student-affairs', 'inbox'),
-  routes: [decisionInboxRoute, CAMPUS_ROUTES.announcements],
-  views: { inbox: renderDecisionInbox, announcements: renderAnnouncements },
+  routes: [decisionInboxRoute, CAMPUS_ROUTES.announcements, CAMPUS_ROUTES.moderation],
+  views: { inbox: renderDecisionInbox, announcements: renderAnnouncements, moderation: renderModeration },
   grants: [],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “What needs my decision?”',
     hint: 'For example: what needs my decision, or which announcements are waiting.',
-    intents: [decisionQueueIntent, { id: 'announcements', match: /announce|message|audience|screen/, route: 'announcements' }],
+    intents: [decisionQueueIntent, { id: 'moderation', match: /report|moderat|flag/, route: 'moderation' }, { id: 'announcements', match: /announce|message|audience|screen/, route: 'announcements' }],
   }),
   tour: [
     'Approve or decline an announcement with a reason. The audience size and the screening result are on the request.',

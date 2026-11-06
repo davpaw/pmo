@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { defaultDataset } from '@highered/synthetic-data'
 import { DEFAULT_DISCLOSURE_RULE, DEFAULT_SAFETY_RULE, EMERGENCY_GUIDANCE, applyDisclosureRuleChange, applySafetyRuleChange, createSafetyBrief, createSafetyReadHandlers, createSafetyService, decideDisclosure, disclosedView, guidanceFor, linkReport, maskSmallSafety, reportStatusFor, requestDisclosure } from './index.js'
 
 const safetyBrief = createSafetyBrief()
@@ -130,4 +131,35 @@ test('the guidance handler uses the sources it is given and the fixed text when 
   assert.equal(handler({ query: { building: 'B1' } }).shelter.name, 'Lounge')
   assert.equal(handler({ query: {} }).shelter, undefined)
   assert.equal(createSafetyReadHandlers()['highered.safety.emergency-guidance']({ query: { building: 'B1' } }), EMERGENCY_GUIDANCE)
+})
+
+const safetyData = defaultDataset()
+const safetyHandlers = (extra) => createSafetyReadHandlers(createSafetyService({ ...safetyData, tables: { ...safetyData.tables, ...extra } }))
+const DISCLOSURES = 'highered.safety.disclosure-requests'
+
+test('disclosure requests are read by the safety team only, hold no reason text, and say so when none are recorded', () => {
+  assert.deepEqual(createSafetyReadHandlers()[DISCLOSURES].roles, ['safety-lead', 'safety-responder'])
+  assert.equal(createSafetyReadHandlers()[DISCLOSURES].run().found, false)
+  const asOf = safetyData.meta.asOf
+  const later = new Date(Date.parse(asOf) + 3600000).toISOString()
+  const earlier = new Date(Date.parse(asOf) - 3600000).toISOString()
+  const answer = safetyHandlers({ disclosureRequests: [
+    { incidentId: 'I1', to: 'counseling', reason: 'private reason text', requestedBy: 'E1', requestedAt: earlier, status: 'approved', fields: ['severity', 'status'], expiresAt: later },
+    { incidentId: 'I2', to: 'conduct-office', reason: 'another private reason', requestedBy: 'E1', requestedAt: earlier, status: 'approved', fields: ['severity'], expiresAt: earlier },
+    { incidentId: 'I3', to: 'counseling', reason: 'x', requestedBy: 'E2', requestedAt: earlier, status: 'requested', fields: ['severity', 'status'] },
+  ] })[DISCLOSURES].run()
+  assert.equal(answer.found, true)
+  assert.deepEqual(answer.byStatus, { approved: 2, requested: 1 })
+  assert.deepEqual(answer.requests.map((item) => item.active), [true, false, undefined])
+  assert.doesNotMatch(JSON.stringify(answer), /private reason|requestedBy|E1|E2/)
+})
+
+test('a student sees the plain status of their own linked report from the recorded links, and nothing else', () => {
+  const [incident] = safetyData.tables.incidents
+  const handlers = safetyHandlers({ incidentReportLinks: [{ id: 'L1', incidentId: incident.id, reporterId: 'S1', filedAt: safetyData.meta.asOf }] })
+  const own = handlers['highered.safety.incident-status']({ actor: { id: 'S1', roles: ['student'] }, subject: 'S1' })
+  assert.equal(own.found, true)
+  assert.deepEqual(Object.keys(own.reports[0]).sort(), ['filedAt', 'message', 'reportId', 'status'])
+  assert.equal(handlers['highered.safety.incident-status']({ actor: { id: 'S2', roles: ['student'] }, subject: 'S1' }).found, false)
+  assert.equal(handlers['highered.safety.incident-status']({ actor: { id: 'S2', roles: ['student'] }, subject: 'S2' }).found, false)
 })

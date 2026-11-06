@@ -156,6 +156,68 @@ test('changes are paused while the audit record is unverified', () => {
   assert.equal(as(store, 'parking-manager').setParkingRule({ crowdedPct: 80 }).code, 'LEDGER_INTEGRITY')
   assert.equal(as(store, 'safety-responder').setSafetyRule({ escalateAfterHours: 6 }).code, 'LEDGER_INTEGRITY')
   assert.equal(as(store, 'events-moderator').draftAnnouncement(draft).code, 'LEDGER_INTEGRITY')
+  assert.equal(as(store, 'housing-coordinator').setRoommateRule({ minScore: 70 }).code, 'LEDGER_INTEGRITY')
+  assert.equal(as(store, 'parking-manager').setFineRule({ lateAfterDays: 20 }).code, 'LEDGER_INTEGRITY')
+  assert.equal(as(store, 'safety-responder').setDisclosureRule({ validHours: 24 }).code, 'LEDGER_INTEGRITY')
+  assert.equal(as(store, 'events-moderator').setModerationRule({ reviewAfterReports: 5 }).code, 'LEDGER_INTEGRITY')
+})
+
+test('the new campus settings are bounded, owned and recorded', () => {
+  const store = standalone()
+  assert.equal(store.getState().roommateRule.minScore, 60)
+  assert.equal(store.getState().fineRule.lateAfterDays, 30)
+  assert.equal(store.getState().disclosureRule.validHours, 72)
+  assert.equal(store.getState().moderationRule.reviewAfterReports, 3)
+  const cases = [
+    ['housing-coordinator', 'setRoommateRule', 'minScore', [39, 91, 60.5], 75, 'ROOMMATE_RULE_REJECTED', 'policy.roommate_minimum_changed'],
+    ['parking-manager', 'setFineRule', 'lateAfterDays', [6, 91, 10.5], 14, 'FINE_RULE_REJECTED', 'policy.fine_late_changed'],
+    ['safety-responder', 'setDisclosureRule', 'validHours', [0, 169, 1.5], 48, 'DISCLOSURE_RULE_REJECTED', 'policy.disclosure_window_changed'],
+    ['events-moderator', 'setModerationRule', 'reviewAfterReports', [0, 11, 2.5], 5, 'MODERATION_RULE_REJECTED', 'policy.moderation_threshold_changed'],
+  ]
+  for (const [role, action, field, bad, good, code, event] of cases) {
+    as(store, role)
+    for (const value of bad) assert.equal(store[action]({ [field]: value }).code, code, `${action} ${value}`)
+    assert.equal(store[action]({ [field]: good }).changed, true)
+    assert.equal(store.getState().ledger.at(-1).action, event)
+    assert.equal(store[action]({ [field]: good }).changed, false)
+    assert.equal(as(store, 'dining-manager')[action]({ [field]: good }).code, 'POLICY_DENIED')
+  }
+  assert.equal(verifyLedger(store.getState().ledger).ok, true)
+})
+
+test('housing, parking and safety show the new answers as counts only, labelled as samples', () => {
+  const store = standalone()
+  assert.match(page(store), /Roommate matches/)
+  assert.match(page(store), /Repair crews on/)
+  assert.match(page(store), /Sample records for demonstration/)
+  assert.doesNotMatch(page(store), /sample-\d|job-\d/)
+  store.setRoommateRule({ minScore: 90 })
+  assert.match(page(store), /Minimum to match<\/dt><dd>90/)
+  as(store, 'parking-manager')
+  assert.match(page(store), /Gate check/)
+  assert.match(page(store), /wrong lot/)
+  assert.match(page(store), /\$100\.00/)
+  assert.doesNotMatch(page(store), /sample-\d|cit-\d/)
+  store.setFineRule({ lateAfterDays: 90 })
+  assert.match(page(store), /Late \(past 90 days\)<\/dt><dd>0/)
+  as(store, 'safety-responder')
+  assert.match(page(store), /Disclosure requests/)
+  assert.doesNotMatch(page(store), /inc-\d|sample-staff/)
+})
+
+test('reported posts are counted without naming reporters, for the moderator and student affairs', () => {
+  const store = as(standalone(), 'events-moderator')
+  store.navigate('moderation')
+  assert.match(page(store), /Reported posts/)
+  assert.match(page(store), /data-form="moderation-rule"/)
+  assert.doesNotMatch(page(store), /r-\d|reporter[A-Z]/)
+  assert.match(page(store), /Urgent/)
+  store.setModerationRule({ reviewAfterReports: 4 })
+  assert.doesNotMatch(page(store), /data-report="msg-1"/)
+  as(store, 'student-affairs')
+  store.navigate('moderation')
+  assert.match(page(store), /Reported posts/)
+  assert.doesNotMatch(page(store), /data-form="moderation-rule"/)
 })
 
 test('the package writes nothing to the page directly and holds no colour values', () => {

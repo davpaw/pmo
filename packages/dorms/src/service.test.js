@@ -188,3 +188,44 @@ test('crew load counts booked jobs for a day against capacity', () => {
   const jobs = [{ crewId: 'C1', scheduledFor: '2026-10-22', status: 'scheduled' }, { crewId: 'C1', scheduledFor: '2026-10-22', status: 'completed' }, { crewId: 'C2', scheduledFor: '2026-10-22', status: 'in-progress' }]
   assert.deepEqual(crewLoad(jobs, crews, '2026-10-22'), [{ crewId: 'C1', trade: 'plumbing', booked: 1, capacity: 1, full: true }, { crewId: 'C2', trade: 'electrical', booked: 1, capacity: 2, full: false }])
 })
+
+const prefs = [
+  { studentId: 'S1', sleep: 'early', cleanliness: 4, guests: 'rarely', smokes: false },
+  { studentId: 'S2', sleep: 'early', cleanliness: 4, guests: 'rarely', smokes: false },
+  { studentId: 'S3', sleep: 'late', cleanliness: 1, guests: 'often', smokes: true },
+]
+const MATCHES = 'highered.housing.roommate-matches'
+const MAINT = 'highered.housing.maintenance-status'
+const coordinator = { roles: ['housing-coordinator'] }
+
+test('roommate matches are read for the housing coordinator only and say so when no preferences are recorded', () => {
+  assert.deepEqual(createHousingReadHandlers(service)[MATCHES].roles, ['housing-coordinator'])
+  assert.equal(createHousingReadHandlers(service)[MATCHES].run().found, false)
+  const answer = handlersWith({ roommatePreferences: prefs })[MATCHES].run()
+  assert.equal(answer.found, true)
+  assert.deepEqual(answer.pairs.map((pair) => [pair.a, pair.b]), [['S1', 'S2']])
+  assert.equal(answer.unmatched, 1)
+  assert.doesNotMatch(JSON.stringify(answer), /"(sleep|cleanliness|smokes|guests)"/, 'the answer holds scores and ids, not habits')
+})
+
+test('the roommate rule given to the service decides who is paired', () => {
+  const strict = createHousingReadHandlers(createHousingService({ ...dataset, tables: { ...dataset.tables, roommatePreferences: prefs } }, { roommateRule: { ...DEFAULT_ROOMMATE_RULE, minScore: 90 } }))
+  assert.equal(strict[MATCHES].run().rule.minScore, 90)
+})
+
+test('a student reads only their own decided repairs; a coordinator reads a day crew load', () => {
+  const requests = [
+    { id: 'M1', studentId: 'S1', trade: 'plumbing', status: 'scheduled', crewId: 'C1', scheduledFor: '2026-11-10', history: [{ status: 'scheduled', at: '2026-11-06T10:00:00Z', by: 'staff-1' }] },
+    { id: 'M2', studentId: 'S2', trade: 'plumbing', status: 'approved', history: [] },
+  ]
+  const crews = [{ id: 'C1', name: 'Plumbing A', trade: 'plumbing', dailyCapacity: 1 }]
+  const handlers = handlersWith({ maintenanceRequests: requests, maintenanceCrews: crews })
+  const own = handlers[MAINT]({ subject: 'S1', actor: { id: 'S1', roles: ['student'] }, query: { day: '2026-11-10' } })
+  assert.equal(own.found, true)
+  assert.deepEqual(own.requests.map((item) => item.id), ['M1'], 'a student never receives the crew load or another request')
+  assert.equal('crews' in own, false)
+  const load = handlers[MAINT]({ subject: 'S9', actor: coordinator, query: { day: '2026-11-10' } })
+  assert.deepEqual(load.crews, [{ crewId: 'C1', trade: 'plumbing', booked: 1, capacity: 1, full: true }])
+  assert.equal(handlers[MAINT]({ subject: 'S9', actor: { roles: ['student'] }, query: {} }).found, false)
+  assert.equal(createHousingReadHandlers(service)[MAINT]({ subject: 'S1', actor: {}, query: {} }).found, false)
+})

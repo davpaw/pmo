@@ -212,6 +212,8 @@ const units = [
   work('dorms', 'available-rooms', 'read', 'Find available housing rooms', ['How many rooms are available?', 'Show available single rooms']),
   work('dorms', 'assignment', 'read', 'Review housing assignment', ['Where am I assigned?', 'Who is my roommate?']),
   work('dorms', 'resident-assistant', 'read', 'Find a resident assistant', ['Who is my RA?', 'How do I contact my RA?']),
+  work('dorms', 'roommate-matches', 'read', 'See proposed roommate pairs for the housing office', ['Which students could be paired as roommates?', 'How many students have no match yet?']),
+  work('dorms', 'maintenance-status', 'read', 'Check the status of a decided repair request', ['When is my repair scheduled?', 'Is the plumbing crew full on Tuesday?']),
   work('dorms', 'ra-message', 'propose', 'Send a resident-assistant message', ['Send my RA a message', 'Ask my RA about quiet hours']),
   work('dorms', 'laundry-reservation', 'propose', 'Reserve laundry equipment', ['Reserve a washer', 'Reserve a dryer']),
   work('dorms', 'visitor-registration', 'propose', 'Register a housing visitor', ['Register a visitor', 'Cancel my visitor registration']),
@@ -232,12 +234,15 @@ const units = [
 
   work('parking', 'permit', 'read', 'Review parking permit', ['Is my permit active?', 'Where may I park?']),
   work('parking', 'availability', 'read', 'Find parking availability', ['Where can I park now?', 'Is the garage full?']),
+  work('parking', 'gate-check', 'read', 'Check whether a permit opens a lot gate', ['Will my permit open the commuter lot?', 'Why was I refused at the gate?']),
+  work('parking', 'fine-balance', 'read', 'See the balance on a parking citation', ['How much do I owe on my citation?', 'Is there a late fee on my ticket?']),
   work('parking', 'permit-request', 'propose', 'Request or change a permit', ['Apply for a parking permit', 'Change my vehicle']),
   work('parking', 'visitor-parking', 'propose', 'Register visitor parking', ['Register visitor parking', 'Buy a visitor pass']),
   work('parking', 'citation', 'propose', 'Pay or appeal a citation', ['Pay this parking ticket', 'Appeal my citation']),
 
   work('safety', 'emergency-guidance', 'read', 'Retrieve safety guidance', ['What should I do in an emergency?', 'Where is the nearest safe location?']),
   work('safety', 'incident-status', 'read', 'Review authorized incident status', ['What is the status of my report?', 'Is there a campus alert?']),
+  work('safety', 'disclosure-requests', 'read', 'See which incident fields are shared and until when', ['Which disclosure requests are waiting?', 'Is the counseling disclosure still active?']),
   work('safety', 'incident-report', 'propose', 'Report a safety incident', ['Report an incident', 'Report suspicious activity']),
   work('safety', 'escort-request', 'propose', 'Request a safety escort', ['Request a safety escort', 'I need a ride to my dorm']),
   work('safety', 'lost-property', 'propose', 'Report or claim lost property', ['Report lost property', 'I found an item']),
@@ -265,6 +270,7 @@ const units = [
   work('campus-life', 'club-directory', 'read', 'Find clubs and organizations', ['Find a robotics club', 'What organizations can I join?']),
   work('campus-life', 'club-membership', 'propose', 'Request organization membership', ['Join this club', 'Contact this organization']),
   work('campus-life', 'campus-message', 'propose', 'Publish or report a campus message', ['Post a campus announcement', 'Report this message']),
+  work('campus-life', 'moderation-queue', 'read', 'See reported messages and events waiting for review', ['What reports are waiting for review?', 'Is anything urgent in the moderation queue?']),
 
   work('compliance', 'policy', 'read', 'Explain an institutional policy', ['What is the attendance policy?', 'Which policy applies to this situation?']),
   work('compliance', 'obligation', 'read', 'Review compliance obligation', ['What compliance tasks are due?', 'Who must complete this training?']),

@@ -106,3 +106,35 @@ test('the late-fee rule stays inside its limits', () => {
   assert.equal(applyFineRuleChange(DEFAULT_FINE_RULE, { lateFeePct: 101 }).ok, false)
   assert.equal(applyFineRuleChange(DEFAULT_FINE_RULE, { lateFeePct: 0 }).rule.lateFeePct, 0)
 })
+
+const withTables = (extra, options) => createParkingPermitView({ meta: { id: view.dataset, asOf: view.asOf }, tables: { ...view.tables, ...extra } }, options)
+
+test('the gate check answers a reason and never names a holder, and needs a lot', () => {
+  const handlers = createParkingReadHandlers(view)
+  assert.equal(handlers['highered.parking.gate-check']({ subject: permit.studentId, query: {} }).found, false)
+  const answer = handlers['highered.parking.gate-check']({ subject: permit.studentId, query: { lot: 'NOPE' } })
+  assert.equal(answer.found, true)
+  assert.equal(answer.allowed, false)
+  assert.equal(answer.reason, 'unknown-lot')
+  const own = handlers['highered.parking.gate-check']({ subject: 'S0', query: { lot: permit.lotId, at: 'not a date' } })
+  assert.equal(own.reason, 'no-permit')
+  assert.equal(own.at, view.asOf, 'an unusable time falls back to the dataset date')
+})
+
+test('a student reads the balance on their own citations only, with the late fee from the rule in force', () => {
+  const citations = [
+    { id: 'CIT-A', studentId: 'S1', violation: 'wrong-lot', issuedAt: '2026-08-01T00:00:00Z', status: 'issued', payments: [{ amountCents: 1000, at: '2026-08-05T00:00:00Z', by: 'clerk' }] },
+    { id: 'CIT-B', studentId: 'S2', violation: 'no-permit', issuedAt: '2026-08-01T00:00:00Z', status: 'issued', payments: [] },
+    { id: 'CIT-C', studentId: 'S1', violation: 'unlisted', issuedAt: '2026-08-01T00:00:00Z', status: 'issued', payments: [] },
+  ]
+  assert.equal(createParkingReadHandlers(view)['highered.parking.fine-balance']({ subject: 'S1' }).found, false)
+  const answer = createParkingReadHandlers(withTables({ parkingCitations: citations }))['highered.parking.fine-balance']({ subject: 'S1' })
+  assert.equal(answer.found, true)
+  assert.deepEqual(answer.citations.map((item) => item.id), ['CIT-A'], 'another student and an unlisted violation are left out')
+  assert.equal(answer.citations[0].late, true)
+  assert.equal(answer.owedCents, answer.citations[0].balanceCents)
+  const lenient = createParkingReadHandlers(withTables({ parkingCitations: citations }, { fineRule: { lateAfterDays: 90, lateFeePct: 0 } }))['highered.parking.fine-balance']({ subject: 'S1' })
+  assert.equal(lenient.citations[0].lateFeeCents, 0)
+  assert.ok(lenient.owedCents < answer.owedCents)
+  assert.equal(createParkingReadHandlers(withTables({ parkingCitations: citations }))['highered.parking.fine-balance']({ subject: 'S7' }).found, false)
+})

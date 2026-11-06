@@ -17,8 +17,8 @@
       "shared": 16,
       "tooling": 2
     },
-    "capabilities": 133,
-    "read": 59,
+    "capabilities": 139,
+    "read": 65,
     "propose": 74,
     "agents": 13,
     "agentsDefined": 13,
@@ -3847,6 +3847,19 @@
       "agentDefined": true
     },
     {
+      "id": "highered.campus-life.moderation-queue",
+      "module": "campus-life",
+      "phase": "post-beta",
+      "label": "See reported messages and events waiting for review",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/campus-life/moderation-queue",
+      "proposalPath": null,
+      "agent": "student-success-agent",
+      "agentDefined": true
+    },
+    {
       "id": "highered.catalog.course-detail",
       "module": "catalog",
       "phase": "beta",
@@ -4276,6 +4289,19 @@
       "agentDefined": true
     },
     {
+      "id": "highered.housing.maintenance-status",
+      "module": "dorms",
+      "phase": "post-beta",
+      "label": "Check the status of a decided repair request",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/housing/maintenance-status",
+      "proposalPath": null,
+      "agent": "campus-services-agent",
+      "agentDefined": true
+    },
+    {
       "id": "highered.housing.package-status",
       "module": "dorms",
       "phase": "post-beta",
@@ -4310,6 +4336,19 @@
       "registryStatus": "mounted",
       "method": "GET",
       "path": "/v1/housing/resident-assistant",
+      "proposalPath": null,
+      "agent": "campus-services-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.housing.roommate-matches",
+      "module": "dorms",
+      "phase": "post-beta",
+      "label": "See proposed roommate pairs for the housing office",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/housing/roommate-matches",
       "proposalPath": null,
       "agent": "campus-services-agent",
       "agentDefined": true
@@ -4480,6 +4519,32 @@
       "method": "POST",
       "path": "/v1/parking/citation",
       "proposalPath": "/v1/parking/citation/proposals",
+      "agent": "campus-services-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.parking.fine-balance",
+      "module": "parking",
+      "phase": "post-beta",
+      "label": "See the balance on a parking citation",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/parking/fine-balance",
+      "proposalPath": null,
+      "agent": "campus-services-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.parking.gate-check",
+      "module": "parking",
+      "phase": "post-beta",
+      "label": "Check whether a permit opens a lot gate",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/parking/gate-check",
+      "proposalPath": null,
       "agent": "campus-services-agent",
       "agentDefined": true
     },
@@ -4936,6 +5001,19 @@
       "path": "/v1/reports/report-subscription",
       "proposalPath": "/v1/reports/report-subscription/proposals",
       "agent": "operations-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.safety.disclosure-requests",
+      "module": "safety",
+      "phase": "post-beta",
+      "label": "See which incident fields are shared and until when",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/safety/disclosure-requests",
+      "proposalPath": null,
+      "agent": "campus-services-agent",
       "agentDefined": true
     },
     {

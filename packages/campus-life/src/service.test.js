@@ -167,3 +167,26 @@ test('the review threshold stays inside its limits', () => {
   assert.equal(applyModerationRuleChange(DEFAULT_MODERATION_RULE, { reviewAfterReports: 2.5 }).ok, false)
   assert.equal(applyModerationRuleChange(DEFAULT_MODERATION_RULE, { reviewAfterReports: 5 }).rule.reviewAfterReports, 5)
 })
+
+const clDataset = defaultDataset()
+const clHandlers = (extra, options) => createCampusLifeReadHandlers(createCampusLifeService({ ...clDataset, tables: { ...clDataset.tables, ...extra } }), options)
+const QUEUE = 'highered.campus-life.moderation-queue'
+
+test('the moderation queue is for reviewers, names no reporter, and says so when no reports are recorded', () => {
+  assert.deepEqual(createCampusLifeReadHandlers(service)[QUEUE].roles, ['events-moderator', 'student-affairs'])
+  assert.equal(createCampusLifeReadHandlers(service)[QUEUE].run().found, false)
+  const at = clDataset.meta.asOf
+  const reports = ['R1', 'R2', 'R3'].map((reporterId, index) => ({ id: `RPT-${index + 1}`, targetKind: 'message', targetId: 'M1', reporterId, reason: 'spam', at }))
+  const answer = clHandlers({ contentReports: reports })[QUEUE].run()
+  assert.equal(answer.found, true)
+  assert.deepEqual(answer.queue.map((item) => [item.targetId, item.reports]), [['M1', 3]])
+  assert.doesNotMatch(JSON.stringify(answer), /R1|R2|R3|reporterId/)
+  assert.equal(clHandlers({ contentReports: reports }, { rule: { reviewAfterReports: 4 } })[QUEUE].run().queue.length, 0, 'the threshold comes from the rule in force')
+})
+
+test('an event removed on review is no longer listed by event search', () => {
+  const [event] = service.publicEvents()
+  const removed = [{ id: 'RPT-1', targetKind: 'event', targetId: event.id, reporterId: 'R1', reason: 'spam', at: clDataset.meta.asOf, decision: 'remove', decidedBy: 'M1', decidedAt: clDataset.meta.asOf }]
+  assert.ok(clHandlers({})['highered.campus-life.event-search']({ query: {} }).events.some((item) => item.id === event.id))
+  assert.ok(!clHandlers({ contentReports: removed })['highered.campus-life.event-search']({ query: {} }).events.some((item) => item.id === event.id))
+})

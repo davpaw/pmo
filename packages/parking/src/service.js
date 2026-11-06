@@ -1,4 +1,5 @@
 import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
+import { CAMPUS_RULE_LIMITS, DEFAULT_CAMPUS_RULES } from '../../../src/contracts/campus-policies.js'
 
 export const PARKING_WORKSPACE_ID = 'parking'
 
@@ -53,8 +54,8 @@ export const gateDecision = ({ permit, lotId, at }, { lots = [], restrictions = 
  * cents. A payment is recorded here and handed to Finance as a posting; Parking does not write to the student account.
  */
 export const FINE_SCHEDULE = Object.freeze({ 'no-permit': 7500, 'expired-permit': 5000, 'wrong-lot': 4000, 'restricted-area': 10000 })
-export const DEFAULT_FINE_RULE = Object.freeze({ lateAfterDays: 30, lateFeePct: 25 })
-export const FINE_RULE_LIMITS = Object.freeze({ lateAfterDays: Object.freeze({ min: 7, max: 90 }), lateFeePct: Object.freeze({ min: 0, max: 100 }) })
+export const DEFAULT_FINE_RULE = DEFAULT_CAMPUS_RULES.fine
+export const FINE_RULE_LIMITS = CAMPUS_RULE_LIMITS.fine
 export const FINE_POSTING_EVENT = 'parking.fine_paid'
 
 export const validateFineRule = (rule) => Object.entries(FINE_RULE_LIMITS)
@@ -97,7 +98,7 @@ export const recordFinePayment = (citation, { amountCents, at, by } = {}, rule =
   return { ok: true, citation: Object.freeze(next), balanceCents, posting: Object.freeze({ event: FINE_POSTING_EVENT, citationId: citation.id, amountCents, at }) }
 }
 
-export const createParkingPermitView = (dataset = defaultDataset()) => {
+export const createParkingPermitView = (dataset = defaultDataset(), { fineRule = DEFAULT_FINE_RULE } = {}) => {
   const base = createServiceFacade(PARKING_WORKSPACE_ID, dataset)
   const { parkingLots, parkingPermits } = base.tables
   const parkingRestrictions = base.tables.parkingRestrictions ?? []
@@ -115,6 +116,18 @@ export const createParkingPermitView = (dataset = defaultDataset()) => {
       const permit = mine.find((item) => item.status === 'active' && gateDecision({ permit: item, lotId, at }, { lots: parkingLots, restrictions: parkingRestrictions }).allowed) ?? mine[0]
       return gateDecision({ permit, lotId, at }, { lots: parkingLots, restrictions: parkingRestrictions })
     },
+    /**
+     * One student's citations with what is owed, from a `parkingCitations` table. Null until a college publishes one.
+     * Amounts are whole cents; a citation whose violation is not on the schedule is left out.
+     */
+    finesFor: (studentId, asOf = base.asOf) => {
+      const rows = base.tables.parkingCitations
+      if (!Array.isArray(rows)) return null
+      return rows.filter((row) => row.studentId === studentId).flatMap((row) => {
+        const owed = fineBalance(row, asOf, fineRule)
+        return owed ? [{ id: row.id, violation: row.violation, status: row.status, issuedAt: row.issuedAt, ...owed }] : []
+      })
+    },
     /** Counts only, by status. */
     permitSummary: () => {
       const byStatus = {}
@@ -130,4 +143,18 @@ export const createParkingReadHandlers = (view = createParkingPermitView()) => O
     return permits.length ? { found: true, permits } : { found: false, message: 'No parking permit is on file for this person.' }
   },
   'highered.parking.availability': () => view.availability(),
+  /** Whether the person's permit opens a lot's gate now. The answer is a reason code, never another holder. */
+  'highered.parking.gate-check': ({ subject, query }) => {
+    const lotId = typeof query?.lot === 'string' ? query.lot.slice(0, 40) : ''
+    if (!lotId) return { found: false, message: 'Name the lot to check.' }
+    const at = Number.isFinite(Date.parse(query?.at)) ? query.at : view.asOf
+    return { found: true, lot: lotId, at, ...view.gateCheck({ studentId: subject, lotId, at }) }
+  },
+  /** A student reads the balance on their own citations. */
+  'highered.parking.fine-balance': ({ subject }) => {
+    const fines = view.finesFor(subject)
+    if (!fines) return { found: false, message: 'Citations are not recorded in the data yet, so there is nothing to show.' }
+    if (!fines.length) return { found: false, message: 'No citation is on file for this person.' }
+    return { found: true, owedCents: fines.reduce((sum, item) => sum + item.balanceCents, 0), citations: fines.slice(0, 20) }
+  },
 })

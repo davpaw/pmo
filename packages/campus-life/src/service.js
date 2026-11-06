@@ -1,5 +1,5 @@
 import { createServiceFacade, defaultDataset } from '@highered/synthetic-data'
-import { resolveConductStandard } from '../../../src/contracts/campus-policies.js'
+import { CAMPUS_RULE_LIMITS, DEFAULT_CAMPUS_RULES, resolveConductStandard } from '../../../src/contracts/campus-policies.js'
 import { DEFAULT_SCREENING_CONFIG } from './index.js'
 
 export const CAMPUS_LIFE_WORKSPACE_ID = 'campus-life'
@@ -34,8 +34,8 @@ export const screenAnnouncement = ({ title = '', body = '' } = {}, config = DEFA
 export const REPORT_TARGETS = Object.freeze(['message', 'event'])
 export const REPORT_REASONS = Object.freeze(['spam', 'harassment', 'misinformation', 'safety', 'other'])
 export const MODERATION_DECISIONS = Object.freeze(['keep', 'remove', 'escalate'])
-export const DEFAULT_MODERATION_RULE = Object.freeze({ reviewAfterReports: 3 })
-export const MODERATION_RULE_LIMITS = Object.freeze({ reviewAfterReports: Object.freeze({ min: 1, max: 10 }) })
+export const DEFAULT_MODERATION_RULE = DEFAULT_CAMPUS_RULES.moderation
+export const MODERATION_RULE_LIMITS = CAMPUS_RULE_LIMITS.moderation
 export const ESCALATED_EVENT = 'campus_life.content_escalated'
 
 export const validateModerationRule = (rule) => {
@@ -156,10 +156,18 @@ export const createCampusLifeService = (dataset = defaultDataset(), { conductSta
   })
 }
 
-export const createCampusLifeReadHandlers = (service = createCampusLifeService()) => Object.freeze({
+export const createCampusLifeReadHandlers = (service = createCampusLifeService(), { reports = service.tables.contentReports, rule = DEFAULT_MODERATION_RULE } = {}) => Object.freeze({
   'highered.campus-life.event-search': ({ query }) => {
-    const found = service.publicEvents(query?.q)
+    const found = service.publicEvents(query?.q, { reports: Array.isArray(reports) ? reports : [] })
     return { found: found.length > 0, events: found }
+  },
+  /** What waits for a reviewer. Targets are ids and reasons, and no reporter is named. */
+  'highered.campus-life.moderation-queue': {
+    roles: ['events-moderator', 'student-affairs'],
+    run: () => {
+      if (!Array.isArray(reports)) return { found: false, message: 'Content reports are not recorded in the data yet, so there is nothing to review.' }
+      return { found: true, rule, summary: moderationSummary(reports, rule), queue: moderationQueue(reports, rule).slice(0, 50) }
+    },
   },
   /** Public facts about active clubs, open to any signed-in person. Reads only. */
   'highered.campus-life.club-directory': ({ query }) => {

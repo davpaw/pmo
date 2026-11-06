@@ -199,3 +199,49 @@ export const resolveConductStandard = (input = {}) => {
   if (!Number.isInteger(rule.highRiskTermCount) || rule.highRiskTermCount < 0 || rule.highRiskTermCount > 200) throw new TypeError('The high-risk term count must be an integer from 0 to 200.')
   return Object.freeze({ riskTerms: Object.freeze([...new Set(rule.riskTerms.map((term) => term.trim().toLowerCase()))]), highRiskTermCount: rule.highRiskTermCount })
 }
+
+/**
+ * The campus rules an institution may set, with the limits fixed here. A roommate rule weighs habits, a fine rule says when
+ * a late fee starts, a disclosure rule says how long shared incident fields stay visible, and a moderation rule says how
+ * many reports send a post to a reviewer. An institution chooses values inside the limits, so none can be loosened away.
+ */
+const bounds = (min, max) => Object.freeze({ min, max })
+
+export const DEFAULT_CAMPUS_RULES = Object.freeze({
+  roommate: Object.freeze({ sleepWeight: 3, cleanlinessWeight: 2, guestsWeight: 1, minScore: 60 }),
+  fine: Object.freeze({ lateAfterDays: 30, lateFeePct: 25 }),
+  disclosure: Object.freeze({ validHours: 72 }),
+  moderation: Object.freeze({ reviewAfterReports: 3 }),
+})
+
+export const CAMPUS_RULE_LIMITS = Object.freeze({
+  roommate: Object.freeze({ sleepWeight: bounds(1, 5), cleanlinessWeight: bounds(1, 5), guestsWeight: bounds(1, 5), minScore: bounds(40, 90) }),
+  fine: Object.freeze({ lateAfterDays: bounds(7, 90), lateFeePct: bounds(0, 100) }),
+  disclosure: Object.freeze({ validHours: bounds(1, 168) }),
+  moderation: Object.freeze({ reviewAfterReports: bounds(1, 10) }),
+})
+
+/** Whole numbers inside the limits for one rule, or the reasons they are not. */
+export const campusRuleErrors = (name, rule) => Object.entries(CAMPUS_RULE_LIMITS[name] ?? {})
+  .filter(([key, { min, max }]) => !Number.isInteger(rule?.[key]) || rule[key] < min || rule[key] > max)
+  .map(([key, { min, max }]) => `${name}.${key} is a whole number from ${min} to ${max}.`)
+
+/** The rules in force: the defaults, with any named field replaced. Unknown rules or fields and values outside the limits are refused. */
+export const resolveCampusRules = (input) => {
+  if (input === undefined || input === null) return DEFAULT_CAMPUS_RULES
+  if (typeof input !== 'object' || Array.isArray(input)) throw new TypeError('The campus rules must be an object.')
+  const unknownRule = Object.keys(input).find((name) => !(name in DEFAULT_CAMPUS_RULES))
+  if (unknownRule) throw new TypeError(`Unknown campus rule: ${unknownRule}.`)
+  const resolved = {}
+  for (const [name, defaults] of Object.entries(DEFAULT_CAMPUS_RULES)) {
+    const given = input[name]
+    if (given !== undefined && (given === null || typeof given !== 'object' || Array.isArray(given))) throw new TypeError(`The ${name} rule must be an object.`)
+    const unknown = Object.keys(given ?? {}).find((key) => !(key in defaults))
+    if (unknown) throw new TypeError(`Unknown ${name} rule field: ${unknown}.`)
+    const rule = { ...defaults, ...(given ?? {}) }
+    const errors = campusRuleErrors(name, rule)
+    if (errors.length) throw new TypeError(errors[0])
+    resolved[name] = Object.freeze(rule)
+  }
+  return Object.freeze(resolved)
+}

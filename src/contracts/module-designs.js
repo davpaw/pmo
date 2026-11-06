@@ -1352,7 +1352,7 @@ const dorms = freezeDeep({
     { workUnitId: A('dorms', 'ra-message'), plan: 'Send a message to the resident’s own RA.', evidence: [{ kind: 'record', source: 'The resident’s own RA and thread' }], policyIds: [], selfService: true, simulation: null },
     { workUnitId: A('dorms', 'laundry-reservation'), plan: 'Reserve or release a machine for the resident.', evidence: [{ kind: 'record', source: 'The building’s laundry slots' }], policyIds: [], selfService: true, simulation: null },
   ],
-  workspace: { views: ['Assignments', 'Available beds', 'Arrivals', 'Accessible reserve', 'Service requests'] },
+  workspace: { views: ['Assignments', 'Available beds', 'Arrivals', 'Accessible reserve', 'Service requests', 'Roommate matches', 'Repair status', 'Crew load'] },
   privacy: {
     tier: 'person-level',
     rules: [
@@ -1504,7 +1504,7 @@ const parking = freezeDeep({
       simulation: null,
     },
   ],
-  workspace: { views: ['Lot availability', 'Permits', 'Visitor passes', 'Citations'] },
+  workspace: { views: ['Lot availability', 'Permits', 'Visitor passes', 'Citations', 'Gate check', 'Fine balance'] },
   privacy: {
     tier: 'person-level',
     rules: [
@@ -1582,7 +1582,7 @@ const safety = freezeDeep({
       simulation: null,
     },
   ],
-  workspace: { views: ['Open incidents', 'Overdue follow-ups', 'Responder load', 'Escalated', 'Escorts'] },
+  workspace: { views: ['Open incidents', 'Overdue follow-ups', 'Responder load', 'Escalated', 'Escorts', 'Disclosure requests'] },
   privacy: {
     tier: 'restricted',
     rules: [
@@ -1654,7 +1654,7 @@ const campusLife = freezeDeep({
     },
     { workUnitId: A('campus-life', 'event-rsvp'), plan: 'Hold or release a place at an event for the student.', evidence: [{ kind: 'record', source: 'The event’s open places' }], policyIds: [], selfService: true, simulation: null },
   ],
-  workspace: { views: ['Events', 'Announcements', 'Clubs', 'Moderation queue'] },
+  workspace: { views: ['Events', 'Announcements', 'Clubs', 'Moderation queue', 'Review threshold'] },
   privacy: {
     tier: 'public',
     rules: [

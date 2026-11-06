@@ -1,13 +1,18 @@
 import { html } from '@highered/shared-ui'
 import { chip, pausedNote } from '@highered/pilot-kernel'
-import { HOUSING_RULE_LIMITS } from '@highered/dorms'
+import { HOUSING_RULE_LIMITS, ROOMMATE_RULE_LIMITS } from '@highered/dorms'
 import { DINING_RULE_LIMITS } from '@highered/food-plans'
-import { PARKING_RULE_LIMITS } from '@highered/parking'
-import { SAFETY_RULE_LIMITS } from '@highered/safety'
-import { ANNOUNCEMENT_AUDIENCES, ANNOUNCEMENT_LIMITS } from '@highered/campus-life'
-import { AUDIENCE_LABEL, STATUS_CHIP, announcementStatus, campusLifeData, diningData, housingData, parkingData, safetyData } from './data.js'
+import { FINE_RULE_LIMITS, PARKING_RULE_LIMITS } from '@highered/parking'
+import { DISCLOSURE_RULE_LIMITS, SAFETY_RULE_LIMITS } from '@highered/safety'
+import { ANNOUNCEMENT_AUDIENCES, ANNOUNCEMENT_LIMITS, MODERATION_RULE_LIMITS } from '@highered/campus-life'
+import {
+  AUDIENCE_LABEL, STATUS_CHIP, announcementStatus, campusLifeData, crewSummary, diningData, disclosureSummary, fineSummary, gateSample,
+  housingData, moderationData, parkingData, roommateSummary, safetyData,
+} from './data.js'
 
 const errorsOf = (list) => list.length > 0 && html`<div class="notice notice--warn" role="alert"><ul class="plain">${list.map((item) => html`<li>${item}</li>`)}</ul></div>`
+const money = (cents) => `$${(cents / 100).toFixed(2)}`
+const SAMPLE_NOTE = 'Sample records for demonstration; a college publishes its own.'
 const label = (value) => String(value).replace(/-/g, ' ')
 
 /** One numeric setting, shown only to the role that owns it. */
@@ -22,6 +27,29 @@ const ruleForm = ({ form, id, title, field, limit, value, unit, note, owner }) =
     <button type="submit" class="btn btn--primary">Save</button>
   </form>`
   : html`<div class="card"><p class="small muted">Only the owning office changes this setting.</p></div>`)
+
+const roommateCard = (state) => {
+  const matches = roommateSummary(state.roommateRule)
+  return html`<div class="card" data-card="roommates">
+    <h3>Roommate matches</h3>
+    <dl class="impact">
+      <div><dt>Pairs proposed</dt><dd>${matches.pairs}</dd></div>
+      <div><dt>Left unmatched</dt><dd>${matches.unmatched}</dd></div>
+      <div><dt>Best score</dt><dd>${matches.best ?? 'none'}</dd></div>
+      <div><dt>Minimum to match</dt><dd>${state.roommateRule.minScore}</dd></div>
+    </dl>
+    <p class="small muted">Counts only. Smoking and accessible-room needs are matched first and are never traded for score. ${SAMPLE_NOTE}</p>
+  </div>`
+}
+
+const repairsCard = () => {
+  const load = crewSummary()
+  return html`<div class="card" data-card="repairs">
+    <h3>Repair crews on ${load.day}</h3>
+    <ul class="plain">${load.crews.map((crew) => html`<li class="row row--between"><span>${label(crew.trade)} · ${crew.booked} of ${crew.capacity} booked</span>${crew.full ? chip('Full', 'warn') : chip('Room', 'ok')}</li>`)}</ul>
+    <p class="small muted">${load.waiting} approved ${load.waiting === 1 ? 'request is' : 'requests are'} waiting for a crew. ${SAMPLE_NOTE}</p>
+  </div>`
+}
 
 export const renderHousing = (state) => {
   const rule = state.housingRule
@@ -52,6 +80,9 @@ export const renderHousing = (state) => {
       </dl>
       <p class="small muted">Counts only. Groups under five are shown as a floor, and no student is named. A student’s own placement opens in the platform.</p>
     </div>
+    ${roommateCard(state)}
+    ${repairsCard()}
+    ${ruleForm({ form: 'roommate-rule', id: 'roommate-min', title: 'Roommate match minimum', field: 'minScore', limit: ROOMMATE_RULE_LIMITS.minScore, value: state.roommateRule.minScore, unit: 'Lowest score that counts as a match', note: 'Pairs below this are left unmatched.', owner: state.role === 'housing-coordinator' })}
     ${ruleForm({ form: 'housing-rule', id: 'housing-reserve', title: 'Accessible reserve', field: 'accessibleReserveBeds', limit: HOUSING_RULE_LIMITS.accessibleReserveBeds, value: rule.accessibleReserveBeds, unit: 'Accessible beds held back', note: 'These beds are kept from general assignment.', owner: state.role === 'housing-coordinator' })}
   </section>`
 }
@@ -78,6 +109,26 @@ export const renderDining = (state) => {
   </section>`
 }
 
+const gateCard = () => html`<div class="card" data-card="gate">
+    <h3>Gate check</h3>
+    <ul class="plain">${gateSample().map((check) => html`<li class="row row--between"><span>${check.lot} · ${label(check.reason)}</span>${check.allowed ? chip('Let in', 'ok') : chip('Turned away', 'warn')}</li>`)}</ul>
+    <p class="small muted">The same permit checked at two lots. The gate answers yes or no with a reason, never a name.</p>
+  </div>`
+
+const fineCard = (state) => {
+  const fines = fineSummary(state.fineRule)
+  return html`<div class="card" data-card="fines">
+    <h3>Fines</h3>
+    <dl class="impact">
+      <div><dt>Citations</dt><dd>${fines.citations}</dd></div>
+      <div><dt>Late (past ${state.fineRule.lateAfterDays} days)</dt><dd>${fines.late}</dd></div>
+      <div><dt>Owed</dt><dd>${money(fines.owedCents)}</dd></div>
+      <div><dt>Of which late fees (${state.fineRule.lateFeePct}%)</dt><dd>${money(fines.lateFeeCents)}</dd></div>
+    </dl>
+    <p class="small muted">Totals only. A payment posts to the student’s account and the ledger. ${SAMPLE_NOTE}</p>
+  </div>`
+}
+
 export const renderParking = (state) => {
   const rule = state.parkingRule
   const view = parkingData().availability(rule)
@@ -90,8 +141,20 @@ export const renderParking = (state) => {
       <ul class="plain">${view.lots.map((lot) => html`<li class="row row--between" data-lot="${lot.id}"><span>${lot.name} · ${lot.permitType} · ${lot.occupancyPct}% full · ${lot.spacesLeft} spaces left</span>${lot.crowded ? chip('Crowded', 'warn') : chip('Space', 'ok')}</li>`)}</ul>
       <p class="small muted">${view.crowded} of ${view.lots.length} lots are at or over ${view.crowdedPct}% full. Occupancy is a sample reading, not a live count.</p>
     </div>
+    ${gateCard()}
+    ${fineCard(state)}
+    ${ruleForm({ form: 'fine-rule', id: 'fine-late', title: 'When a fine is late', field: 'lateAfterDays', limit: FINE_RULE_LIMITS.lateAfterDays, value: state.fineRule.lateAfterDays, unit: 'Days after the fine is issued', note: 'An unpaid fine past this adds the late fee.', owner: state.role === 'parking-manager' })}
     ${ruleForm({ form: 'parking-rule', id: 'parking-crowded', title: 'When a lot is crowded', field: 'crowdedPct', limit: PARKING_RULE_LIMITS.crowdedPct, value: rule.crowdedPct, unit: 'Percent full', note: 'A lot at or over this is called crowded.', owner: state.role === 'parking-manager' })}
   </section>`
+}
+
+const disclosureCard = () => {
+  const view = disclosureSummary()
+  return html`<div class="card" data-card="disclosures">
+    <h3>Disclosure requests</h3>
+    <ul class="plain">${view.requests.map((request) => html`<li class="row row--between"><span>${label(request.to)} · ${request.fields.length} fields · ${request.status}</span>${request.active ? chip('Open', 'ok') : chip('Closed', 'muted')}</li>`)}</ul>
+    <p class="small muted">Who asked for how many fields, and whether the grant is still open. The reasons and the incidents stay in the restricted record. ${SAMPLE_NOTE}</p>
+  </div>`
 }
 
 export const renderSafety = (state) => {
@@ -112,6 +175,8 @@ export const renderSafety = (state) => {
       </dl>
       <p class="small muted">Counts only. No incident, category, building or person is shown here; those stay in the restricted record with named readers.</p>
     </div>
+    ${disclosureCard()}
+    ${ruleForm({ form: 'disclosure-rule', id: 'disclosure-hours', title: 'How long a disclosure lasts', field: 'validHours', limit: DISCLOSURE_RULE_LIMITS.validHours, value: state.disclosureRule.validHours, unit: 'Hours a granted disclosure stays open', note: 'After this the recipient can no longer read the fields.', owner: state.role === 'safety-responder' })}
     ${ruleForm({ form: 'safety-rule', id: 'safety-hours', title: 'When an overdue follow-up is escalated', field: 'escalateAfterHours', limit: SAFETY_RULE_LIMITS.escalateAfterHours, value: rule.escalateAfterHours, unit: 'Hours overdue', note: 'A follow-up this far past due goes to the on-call lead.', owner: state.role === 'safety-responder' })}
   </section>`
 }
@@ -160,5 +225,27 @@ export const renderAnnouncements = (state) => {
       return html`<li class="row row--between" data-announcement="${item.id}"><span>${item.title} · ${AUDIENCE_LABEL[item.audience]} · reaches ${item.reach}</span>${chip(text, tone)}</li>`
     })}</ul>`}
     </div>
+  </section>`
+}
+
+/** Reported posts: how many wait, which are urgent, and the threshold that sends a post to review. */
+export const renderModeration = (state) => {
+  const { summary, queue } = moderationData(state.moderationRule)
+  return html`<section aria-labelledby="mod-h">
+    <h2 id="mod-h">Reported posts</h2>
+    ${pausedNote(state)}
+    ${errorsOf(state.moderationRuleErrors)}
+    <div class="card">
+      <h3>Waiting for review</h3>
+      <dl class="impact">
+        <div><dt>Waiting</dt><dd>${summary.waiting}</dd></div>
+        <div><dt>Urgent</dt><dd>${summary.urgent}</dd></div>
+        <div><dt>Messages</dt><dd>${summary.messages}</dd></div>
+        <div><dt>Events</dt><dd>${summary.events}</dd></div>
+      </dl>
+      <ul class="plain">${queue.map((item) => html`<li class="row row--between" data-report="${item.targetId}"><span>${item.targetKind} · ${item.reports} ${item.reports === 1 ? 'report' : 'reports'} · ${item.reasons.join(', ')}</span>${item.urgent ? chip('Urgent', 'danger') : chip('Review', 'warn')}</li>`)}</ul>
+      <p class="small muted">Reporters are never named. A safety report goes to review at once; others after ${state.moderationRule.reviewAfterReports} reports. ${SAMPLE_NOTE}</p>
+    </div>
+    ${ruleForm({ form: 'moderation-rule', id: 'moderation-after', title: 'Reports before review', field: 'reviewAfterReports', limit: MODERATION_RULE_LIMITS.reviewAfterReports, value: state.moderationRule.reviewAfterReports, unit: 'Reports on one post', note: 'A post with this many reports waits for a reviewer.', owner: state.role === 'events-moderator' })}
   </section>`
 }
