@@ -1636,6 +1636,7 @@
             {
               "id": "4.7.18", "title": "Schedule optimizer: hard constraints beyond double-booking and capacity", "summary": "Hard violations are room and instructor double-booking and over-capacity only. Closes 1 recorded module gap.",
               "status": "roadmap", "kind": "build", "modules": ["schedule-optimizer"],
+              "scope": { "contracts": ["src/contracts/module-designs.js", "src/contracts/module-designs.test.js"] },
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "A schedule that passes the check but breaks a real rule would be shown as valid." },
               "value": { "score": 1, "why": "Makes a schedule reported valid actually valid. Frozen until after the GA beta." },
