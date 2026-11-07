@@ -59,6 +59,18 @@
               "evidence": ["packages/proposals/src/proposal-service.js", "packages/proposals/src/proposal-service.test.js", "packages/intent-experience/src/desk.js", "packages/intent-experience/src/desk.test.js"],
               "completedAt": "2026-10-21",
               "notes": "revise(id, { actor, rationale, steps, simulate }) keeps the proposal id, advances version, records each version and its author in versions, re-evaluates policy, resets approvals and approval tasks, and emits proposal.revised. Only a proposal awaiting approval can be revised; the lifecycle contract has no way back from approved."
+            },
+            {
+              "id": "1.3.4", "title": "Make browser audit entries deeply immutable and malformed ledgers reportable", "summary": "Read-only review D03: nested fields on the append return remain mutable and can corrupt the next persisted chain; verifyStored throws for a parsed array containing null. Protect internal entries and return structured verification failures for malformed records.",
+              "status": "roadmap", "kind": "build", "modules": ["demo-state"], "dependsOn": ["1.3.2"],
+              "scope": { "docs": ["docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Preserve existing interfaces and test failure paths before changing shared behavior." },
+              "value": { "score": 3, "why": "Closes verified correctness failures in shared demo state." },
+              "tags": ["review-follow-up"],
+              "tasks": ["Add nested event/decision mutation and malformed persisted-array regressions", "Protect appended entries from mutation through returned references without weakening hash verification", "Run npm run test --workspace @highered/demo-state"],
+              "acceptance": ["Changing nested fields on an append return cannot alter the in-memory or subsequently persisted chain", "Stored null, scalar and malformed entry objects produce valid:false with a useful firstBreak rather than an exception", "Valid ledgers and existing tamper/signature cases still verify as before"],
+              "onboarding": "none"
             }
           ]
         },
@@ -68,7 +80,20 @@
           "summary": "Immutable events and projections that rebuild identically from the log.",
           "steps": [
             { "id": "1.4.1", "title": "Event backbone with typed subscriptions", "summary": "Every change emits an event; typed subscriptions and cross-tab delivery.", "status": "complete", "modules": ["demo-state"], "evidence": ["packages/demo-state/src/event-backbone.js"] },
-            { "id": "1.4.2", "title": "Institution twin projections", "summary": "Read model folded from events, with as-of queries.", "status": "complete", "modules": ["institution-twin"], "evidence": ["packages/institution-twin/src/twin.js", "packages/institution-twin/src/projections.js"] }
+            { "id": "1.4.2", "title": "Institution twin projections", "summary": "Read model folded from events, with as-of queries.", "status": "complete", "modules": ["institution-twin"], "evidence": ["packages/institution-twin/src/twin.js", "packages/institution-twin/src/projections.js"] },
+            {
+              "id": "1.4.3", "title": "Recover cross-tab event delivery from gaps outside the retained tail", "summary": "Read-only review D04: the contiguous event drain waits forever when a missing sequence has already left the bounded persisted tail. Introduce explicit recoverable-gap handling without silently treating a temporary out-of-order event as lost.",
+              "status": "roadmap", "kind": "build", "modules": ["demo-state"], "dependsOn": ["3.3.1"],
+              "scope": { "docs": ["docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Preserve existing interfaces and test failure paths before changing shared behavior." },
+              "value": { "score": 3, "why": "Closes verified correctness failures in shared demo state." },
+              "tags": ["review-follow-up"],
+              "questions": [{ "id": "gap-recovery", "ask": "How should a tab recover when its next sequence is no longer retained?", "why": "An unknown historical event must not be silently presented as delivered.", "blocking": false, "default": "Use explicit gap/resynchronization reporting and refresh available state; do not silently claim complete replay or require a new server URL." }],
+              "tasks": ["Reproduce a sleeping tab receiving a retained tail after earlier events are evicted", "Define observable resynchronization or replay behavior for unavailable sequences while preserving ordered delivery and deduplication", "Run npm run test --workspace @highered/demo-state"],
+              "acceptance": ["A receiver behind the retained prefix recovers or reports a gap explicitly and later events do not remain silently stalled forever", "Temporary out-of-order arrival still delivers in sequence without duplicates", "Bounded storage, blocked storage and cross-tab delivery regressions pass"],
+              "onboarding": "none"
+            }
           ]
         },
         {
@@ -288,7 +313,19 @@
             { "id": "2.4.1", "title": "Shared state and hand-offs across surfaces", "summary": "One store with named actions, BroadcastChannel delivery and a storage registry; lifecycle stage stays derived.", "status": "complete", "modules": ["demo-state"], "evidence": ["packages/demo-state/src/store.js", "packages/demo-state/src/storage-registry.js", "test/storage-registry.test.js"] },
             { "id": "2.4.2", "title": "One visual system", "summary": "Shared design tokens and themes; a contract test keeps surfaces on the tokens.", "status": "complete", "modules": ["shared-personalization"], "evidence": ["packages/shared-personalization/src/tokens.css", "test/style-tokens.test.js"] },
             { "id": "2.4.3", "title": "Narrative B proven headless", "summary": "The cross-surface hold story, including that an unapproved message never reaches a student, runs without a browser.", "status": "complete", "modules": ["root-app"], "evidence": ["test/narrative-b-headless.test.js"] },
-            { "id": "2.4.4", "title": "One runnable demo", "summary": "One origin serving all surfaces so storage and BroadcastChannel are shared.", "status": "complete", "modules": ["root-app"], "evidence": ["scripts/serve-demo.mjs"] }
+            { "id": "2.4.4", "title": "One runnable demo", "summary": "One origin serving all surfaces so storage and BroadcastChannel are shared.", "status": "complete", "modules": ["root-app"], "evidence": ["scripts/serve-demo.mjs"] },
+            {
+              "id": "2.4.5", "title": "Keep demo state writes, local observers and action events coherent", "summary": "Read-only review D05-D06: failed writes report changes while readState remains old, same-tab subscribers are not notified, registration events lose the resolved selected plan, and future campus messages appear before startDate. Correct state/action contracts with failure-path regressions.",
+              "status": "roadmap", "kind": "build", "modules": ["demo-state"], "dependsOn": ["2.4.1"],
+              "scope": { "docs": ["docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Preserve existing interfaces and test failure paths before changing shared behavior." },
+              "value": { "score": 3, "why": "Closes verified correctness failures in shared demo state." },
+              "tags": ["review-follow-up"],
+              "tasks": ["Test throwing localStorage writes and same-tab subscribers, including unsubscribe and cross-tab behavior", "Retain a coherent fallback or report failure instead of emitting a change the reader cannot see", "Emit the resolved registration plan and filter messages by both date boundaries", "Run npm run test --workspace @highered/demo-state"],
+              "acceptance": ["After a failed persistence attempt, returned state, readState and emitted events agree or the action clearly reports failure without a success event", "Originating-tab subscribers receive one notification per committed change and stop after unsubscribe", "Registration event planId equals the plan actually stored when selection supplies the omitted planId", "Messages are hidden before startDate and after endDate with defined inclusive boundaries", "Existing demo-state tests and new failure-path tests pass"],
+              "onboarding": "none"
+            }
           ]
         },
         {
@@ -388,6 +425,30 @@
               "tags": ["storage-registry", "demo"],
               "acceptance": ["storage-registry.js lists highered-guided-tour-v1 with storage session", "A test fails if the key in src/demo-controls.js and the registry entry disagree on storage", "npm run pmo:validate and the demo-state tests pass"],
               "onboarding": "none"
+            },
+            {
+              "id": "2.5.8", "title": "Repair showcase role routing and recover from invalid workflow storage", "summary": "Read-only review S01-S02: query role overrides hash navigation, the skip link changes the routing hash, stored null workflow roles crash rendering, and blocked session writes interrupt review/reset. Make navigation and workflow storage robust without claiming live authorization.",
+              "status": "roadmap", "kind": "build", "modules": ["suite-showcase"], "dependsOn": ["2.4.4"],
+              "scope": { "docs": ["docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Preserve existing interfaces and test failure paths before changing shared behavior." },
+              "value": { "score": 3, "why": "Closes verified correctness failures in shared demo state." },
+              "tags": ["review-follow-up"],
+              "tasks": ["Add DOM/browser regressions for query role plus hash navigation and keyboard skip navigation", "Normalize null, arrays and malformed stored role state; make failed review/reset writes recoverable and visible", "Run npm run test --workspace @highered/suite-showcase and npm run build:suite-showcase"],
+              "acceptance": ["A valid initial query role remains navigable to another role using role links and browser back/forward", "The skip link focuses main content without changing the selected role", "Null or malformed per-role session data does not blank the application", "Blocked session writes do not crash handlers or falsely claim persisted review completion; reset remains usable", "Package tests, build and DOM/browser navigation/storage regressions pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "2.5.9", "title": "Preserve showcase keyboard focus and dispose replaced or stale guided tours", "summary": "Read-only review S03: full app redraw drops focus and replaces anchors; starting another tour removes only the old layer while timers/listeners survive, and switching roles leaves a stale tour. Give tours an explicit lifecycle and preserve focus through hydration and review actions.",
+              "status": "roadmap", "kind": "build", "modules": ["suite-showcase"], "dependsOn": ["2.5.8"],
+              "scope": { "docs": ["docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Preserve existing interfaces and test failure paths before changing shared behavior." },
+              "value": { "score": 3, "why": "Closes verified correctness failures in shared demo state." },
+              "tags": ["review-follow-up"],
+              "tasks": ["Add DOM/browser tests with controllable timers for repeated start, pause, close, role changes and service hydration", "Dispose timers and listeners when a tour is replaced or its role changes; restore focus to a valid control", "Preserve or intentionally relocate keyboard focus during workflow and service-card redraws", "Run npm run test --workspace @highered/suite-showcase and npm run build:suite-showcase"],
+              "acceptance": ["Replacing or closing a tour removes its listeners and timer; at most one active tour can advance", "A role change closes or rebuilds the tour for that role and leaves no old-role beat or orphan timer", "Service hydration and workflow actions keep keyboard focus on the corresponding control or an intentional accessible destination", "Tour close restores focus and DOM/browser lifecycle tests pass alongside existing tests and build"],
+              "onboarding": "none"
             }
           ]
         }
@@ -407,7 +468,19 @@
             { "id": "3.1.2", "title": "Policy lifecycle and assurance", "summary": "Draft, simulate against recorded proposals, review by a non-author, publish with no backdating; invariants checked at every stage.", "status": "complete", "modules": ["platform-server"], "evidence": ["packages/platform-server/src/policy-lifecycle.js", "packages/platform-server/src/policy-replay.js", "packages/platform-server/src/policy-assurance.js"] },
             { "id": "3.1.3", "title": "Dev tokens and OIDC with role mapping", "summary": "Hashed dev bearer tokens or an OIDC provider; actor, consent and requester always come from the token and the server.", "status": "complete", "modules": ["platform-server"], "evidence": ["packages/platform-server/src/auth.js", "packages/platform-server/src/oidc.js", "scripts/check-oidc.mjs"] },
             { "id": "3.1.4", "title": "Consent store, retention, audit signer and file storage", "summary": "Server-side consent, retention purge, signed audit and atomic 0600 file stores with a lock.", "status": "complete", "modules": ["platform-server"], "evidence": ["packages/platform-server/src/consent-store.js", "packages/platform-server/src/retention.js", "packages/platform-server/src/audit-signer.js", "packages/platform-server/src/file-storage.js"] },
-            { "id": "3.1.5", "title": "Server facts and preference and hand-off sync", "summary": "Policy checks read account and aid figures from the server, not the payload; preferences and hand-offs sync with conflict detection.", "status": "complete", "modules": ["platform-server", "demo-state"], "evidence": ["packages/platform-server/src/server-facts.js", "packages/platform-server/src/state-store.js", "packages/demo-state/src/state-sync.js"] }
+            { "id": "3.1.5", "title": "Server facts and preference and hand-off sync", "summary": "Policy checks read account and aid figures from the server, not the payload; preferences and hand-offs sync with conflict detection.", "status": "complete", "modules": ["platform-server", "demo-state"], "evidence": ["packages/platform-server/src/server-facts.js", "packages/platform-server/src/state-store.js", "packages/demo-state/src/state-sync.js"] },
+            {
+              "id": "3.1.6", "title": "Bind browser state synchronization to one authenticated identity", "summary": "Read-only review D01: fresh credentials per request allow Alice state read under one identity to be uploaded with Bob credentials after an account switch. Bind each pass and its writes to one identity and abort safely on logout or identity change.",
+              "status": "roadmap", "kind": "build", "modules": ["demo-state"], "dependsOn": ["3.1.5"],
+              "scope": { "docs": ["docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"], "extra": ["packages/platform-server/src/state-sync.test.js", "packages/platform-server/src/state.test.js"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "An account-switch race can disclose one person’s synchronized browser values to another account." },
+              "value": { "score": 5, "why": "Prevent cross-account state disclosure before expanding live synchronization." },
+              "tags": ["review-follow-up"],
+              "tasks": ["Reproduce the GET/PUT account-switch race using existing external state-sync tests; platform-server implementation is out of scope", "Bind the pass to its authenticated identity; re-check session changes before writes and applying responses", "Exercise logout, switch during GET/PUT and queued retries without suppressing legitimate same-person token renewal", "Run node --test packages/platform-server/src/state-sync.test.js packages/platform-server/src/state.test.js and npm run test --workspace @highered/demo-state"],
+              "acceptance": ["An Alice GET followed by a Bob session before PUT never uploads Alice values to Bob", "Logout or changed identity during a pass prevents stale remote values or sync metadata from being applied to the next account", "Same-person credential renewal and a fresh pass after switching still synchronize correctly", "External sync tests and demo-state package tests pass without changing platform-server implementation or configuration"],
+              "onboarding": "none"
+            }
           ]
         },
         {
@@ -963,13 +1036,14 @@
               "onboarding": "config"
             },
             {
-              "id": "3.5.9", "title": "Classify browser storage and clear protected keys at sign-out", "summary": "Browser keys holding grades, aid, support tickets and the audit log have no sensitivity class or lifetime and are cleared only on demand. Add a sensitivity class to the storage registry and clear protected keys at sign-out and after an idle period. From review 3.5.1, finding F-17.",
+              "id": "3.5.9", "title": "Classify browser storage and clear protected keys at sign-out", "summary": "Browser keys holding grades, aid, support tickets and the audit log have no sensitivity class or lifetime and are cleared only on demand. Add a sensitivity class to the storage registry and clear protected keys at sign-out and after an idle period. From review 3.5.1, finding F-17. Read-only review D02 (2026-11-06) confirms identifying registration detail survives reset in event and audit histories; include these keys in the same sensitivity and retention work, not a duplicate follow-up.",
               "status": "roadmap", "modules": ["demo-state"], "dependsOn": ["3.5.1"],
+              "scope": { "docs": ["docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Clearing too eagerly loses unsaved work." },
               "value": { "score": 3, "why": "On a shared computer the next person can read the previous student's data." },
               "tags": ["beta", "frontend", "privacy"],
-              "acceptance": ["Every registered key has a sensitivity class, and a test fails for a key without one", "Protected keys are cleared at sign-out and after the idle period", "The file ingestion store applies its retention without a click"],
+              "acceptance": ["Every registered key has a sensitivity class, and a test fails for a key without one", "Protected keys are cleared at sign-out and after the idle period", "The file ingestion store applies its retention without a click", "Tests seed identifying registration detail into event and audit histories and prove protected browser histories are cleared at sign-out and expiry under the approved retention policy", "Reset behavior for protected event/audit histories is explicit and tested; system classification alone never exempts identifying payloads"],
               "onboarding": "none"
             },
             {

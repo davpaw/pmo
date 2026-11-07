@@ -1,0 +1,29 @@
+# Demo-state and suite-showcase: read-only review
+
+Reviewed 2026-11-06 against HigherEd origin/main c0a000c. This report records verified findings and proposes corrective work; it does not fix application code or claim production authorization or live service health. The original workspace and every pre-existing worktree are outside this change. No deployment was run.
+
+## Findings and corrective ownership
+
+| Finding | Severity | Evidence and observed behavior | Corrective step |
+| --- | --- | --- | --- |
+| D01 | High | [state-sync.js](../../packages/demo-state/src/state-sync.js#L82-L118) obtains a fresh token per request. Switching Alice to Bob between the state GET and PUT can upload Alice's local values with Bob's token, before a later pass detects the owner switch. | 3.1.6 |
+| D02 | High, existing privacy backlog | [actions.js](../../packages/demo-state/src/actions.js) reset clears the demo store but preserves event and audit histories containing identifying registration detail. These histories must be included in the existing browser sensitivity/sign-out retention work, not treated as harmless system keys. | Existing 3.5.9; no duplicate step |
+| D03 | Medium | [audit-log.js](../../packages/demo-state/src/audit-log.js#L162-L171) freezes only the returned entry's outer object. Mutating its nested event changes the in-memory chain and corrupts the next persisted append. [verifyStored](../../packages/demo-state/src/audit-log.js#L186-L195) parses a list containing null successfully, then throws during verification instead of returning an invalid-ledger result. | 1.3.4 |
+| D04 | Medium | [event-backbone.js](../../packages/demo-state/src/event-backbone.js#L175-L188) drains only contiguous sequence numbers. If a bounded persisted tail has already evicted a missing sequence, later queued events never reach subscribers. Ordering tests do not establish recovery from an unrecoverable gap. | 1.4.3 |
+| D05 | Medium | [store.js](../../packages/demo-state/src/store.js#L94-L110) swallows persistence errors while returning/broadcasting changed state; update emits an event although a later read can still return old state. [subscribe](../../packages/demo-state/src/store.js#L170-L186) does not call the originating tab's listener despite its documented same-tab contract. | 2.4.5 |
+| D06 | Medium | [actions.js](../../packages/demo-state/src/actions.js#L147-L166) stores the resolved selected registration plan but emits the original empty planId, so event consumers cannot reproduce that selection. [getCampusMessages](../../packages/demo-state/src/actions.js#L212-L218) checks endDate only and exposes messages before startDate. | 2.4.5 |
+| S01 | Medium | [main.js](../../packages/suite-showcase/src/main.js#L20-L23) gives query role precedence over every hash change, so role links do not switch role when a query role is present. The [skip link](../../packages/suite-showcase/index.html#L10-L11) writes #app into the same role-routing hash and can change the selected role. | 2.5.8 |
+| S02 | Medium | [decision-workflow.js](../../packages/suite-showcase/src/decision-workflow.js#L13-L16) does not normalize a stored null role object and crashes rendering. [main.js](../../packages/suite-showcase/src/main.js#L36-L39) workflow writes and the completion/reset handlers do not recover from blocked session storage. | 2.5.8 |
+| S03 | Medium | [main.js](../../packages/suite-showcase/src/main.js#L64-L65) replaces the app on hydration and workflow changes, losing keyboard focus and replacing tour anchors. [auto-demo.js](../../packages/suite-showcase/src/auto-demo.js#L19-L77) removes an old layer without invoking its cleanup, leaving its timer/listeners alive. Role changes leave an old-role tour active. | 2.5.9 |
+
+## Verification and limits
+
+- Earlier review probes reproduced the identity race, nested audit mutation/malformed verification, persistence and originating-tab notification failures, event gaps, registration plan mismatch and reset-history retention. Source inspection against this canonical base confirmed the affected code; application source was not edited.
+- Re-ran package tests in the isolated worktree with Node 24.16.0: demo-state **61 passed**, suite-showcase **9 passed**, no failures. Passing existing tests do not cover the listed failure cases or establish browser accessibility.
+- Existing external sync regressions are in [state-sync.test.js](../../packages/platform-server/src/state-sync.test.js) and [state.test.js](../../packages/platform-server/src/state.test.js). Step 3.1.6 explicitly scopes those tests without authorizing platform-server implementation changes.
+- No interactive browser accessibility session, live identity-provider connection or production authorization test was performed for this recording task. Future showcase corrections need DOM/browser regressions, not only pure model tests.
+- Service citations are collected but not displayed: displaying them is a design suggestion, not a verified defect. The showcase's synthetic read-only service cards and local demo review controls are not live authorization; freeform AI/conversation copy is a demonstration narrative, not evidence of a security bypass.
+
+## Planning assumptions
+
+Keep existing configuration, storage keys and public interfaces where possible. No new secrets, provider URLs, deployment locations or onboarding settings are proposed. The retention/clearing policy remains owned by 3.5.9. Event-gap recovery must distinguish temporarily out-of-order delivery from a missing retained prefix and explicitly expose recovery rather than silently discard events. Audit corrections must preserve tamper evidence; store corrections must not report an event for a state that neither durable storage nor a coherent fallback retains. All new steps remain roadmap proposals until the plan PR is reviewed and merged; no implementation is claimed complete.
