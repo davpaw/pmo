@@ -66,3 +66,86 @@ test('returned entries are copies, so callers cannot rewrite history in place', 
   log.entries()[0].event.type = 'forged.type'
   assert.equal(log.verify().valid, true)
 })
+
+test('append returns deeply immutable event and decision data without freezing caller-owned inputs', () => {
+  const storage = createMemoryStorage()
+  const log = createAuditLog({ storage })
+  const input = { ...event('proposal.drafted'), payload: { nested: { note: 'original' }, rows: [{ id: 'row-1' }] } }
+  const decision = { outcome: 'allow', reasons: [{ policy: { id: 'policy-1' } }] }
+  const first = log.append({ event: input, decision })
+  const original = log.entries()
+  const attempts = [
+    () => { first.event.actor.id = 'forged' },
+    () => { first.event.causedBy.proposalId = 'forged' },
+    () => { first.event.policyVersions[0].version = 99 },
+    () => { first.event.payload.nested.note = 'forged' },
+    () => { first.event.payload.rows[0].id = 'forged' },
+    () => { first.event.payload.rows.push({ id: 'forged' }) },
+    () => { first.decision.reasons[0].policy.id = 'forged' },
+    () => { first.decision.reasons.length = 0 },
+  ]
+  for (const mutate of attempts) assert.throws(mutate, TypeError)
+  input.payload.nested.note = 'caller edit'
+  decision.reasons[0].policy.id = 'caller edit'
+  assert.deepEqual(log.entries(), original)
+  log.append({ event: event('proposal.approved') })
+  assert.equal(log.verify().valid, true)
+  assert.equal(log.verifyStored().valid, true)
+  const reopened = createAuditLog({ storage })
+  assert.equal(reopened.verify().valid, true)
+  assert.deepEqual(reopened.entries()[0], original[0])
+})
+
+test('malformed stored records identify the first bad position and preserve the verified prefix', () => {
+  const storage = createMemoryStorage()
+  const key = 'audit-regression'
+  const log = createAuditLog({ storage, key })
+  const first = log.append({ event: event('proposal.drafted') })
+  const second = log.append({ event: event('proposal.approved') })
+  const malformed = [null, false, 7, 'entry', [], {}, { ...second, seq: null }, { ...second, hash: {} }, { ...second, prevHash: 1 }, { ...second, event: null }, { ...second, event: [] }, { ...second, mac: {} }, { ...second, decision: undefined }, { ...second, event: { ...second.event, entityRefs: {} } }]
+  for (const bad of malformed) {
+    storage.setItem(key, JSON.stringify([first, bad]))
+    const check = log.verifyStored()
+    assert.equal(check.valid, false, JSON.stringify(bad))
+    assert.equal(check.entries, 2)
+    assert.equal(check.firstBreak.seq, 2)
+    assert.match(check.firstBreak.reason, /entry|sequence|hash|event/)
+    assert.equal(check.head, first.hash)
+    assert.equal(createAuditLog({ storage, key }).verify().valid, false)
+  }
+})
+
+test('malformed event envelopes fail verification even if their hash was recomputed', () => {
+  const log = createAuditLog({ storage: createMemoryStorage() })
+  const good = log.append({ event: event('proposal.drafted') })
+  for (const badEvent of [null, 1, [], {}, { ...good.event, entityRefs: {} }, { ...good.event, actor: null }]) {
+    const body = { seq: 1, event: badEvent, decision: null, prevHash: AUDIT_GENESIS_HASH }
+    const check = verifyAuditChain([{ ...body, hash: sha256Hex(canonicalJson(body)) }])
+    assert.equal(check.valid, false)
+    assert.equal(check.firstBreak.seq, 1)
+    assert.match(check.firstBreak.reason, /event/)
+  }
+})
+
+test('stored non-lists and unreadable JSON are reportable rather than valid empty ledgers', () => {
+  const storage = createMemoryStorage(); const key = 'audit-regression'
+  const log = createAuditLog({ storage, key })
+  for (const raw of ['null', '7', 'false', '"text"', '{}', '{broken']) {
+    storage.setItem(key, raw)
+    const check = log.verifyStored()
+    assert.equal(check.valid, false)
+    assert.equal(check.firstBreak.seq, null)
+    assert.match(check.firstBreak.reason, /cannot be read/)
+  }
+})
+
+
+test('direct verification reports non-list ledgers with the same result shape', () => {
+  for (const value of [null, false, 7, 'entry', {}]) {
+    assert.deepEqual(verifyAuditChain(value), {
+      valid: false, entries: 0, head: AUDIT_GENESIS_HASH,
+      firstBreak: { seq: null, reason: 'the ledger must be a list' },
+      signatures: { checked: false, signed: 0 },
+    })
+  }
+})

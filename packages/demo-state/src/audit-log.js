@@ -79,6 +79,31 @@ export const canonicalJson = (value) => {
 
 const hashEntry = ({ seq, event, decision, prevHash }) => sha256Hex(canonicalJson({ seq, event, decision, prevHash }))
 const clone = (value) => JSON.parse(JSON.stringify(value))
+// Entry bodies are JSON clones, so recursively freezing them never freezes caller-owned data.
+const deepFreeze = (value) => {
+  if (value !== null && typeof value === 'object') {
+    for (const child of Object.values(value)) deepFreeze(child)
+    Object.freeze(value)
+  }
+  return value
+}
+
+const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+const hashText = (value) => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value)
+const malformedEntry = (entry) => {
+  if (!record(entry)) return 'entry must be an object'
+  if (!Number.isSafeInteger(entry.seq) || entry.seq < 1) return 'entry sequence must be a positive integer'
+  if (!hashText(entry.prevHash) || !hashText(entry.hash)) return 'entry hashes must be SHA-256 hex strings'
+  if (!record(entry.event)) return 'entry event must be an object'
+  // The contract validator expects an event-like object; malformed JSON may violate that assumption.
+  try {
+    const problems = validateEvent(entry.event)
+    if (problems.length) return `entry event is invalid: ${problems.join('; ')}`
+  } catch { return 'entry event is malformed' }
+  if (!Object.hasOwn(entry, 'decision')) return 'entry decision is missing'
+  if (entry.mac !== undefined && typeof entry.mac !== 'string') return 'entry signature must be a string'
+  return null
+}
 
 /**
  * Check a chain from the genesis. Returns the first break so an investigator
@@ -86,10 +111,16 @@ const clone = (value) => JSON.parse(JSON.stringify(value))
  */
 export const verifyAuditChain = (entries = [], { signer = null } = {}) => {
   const errors = []
+  if (!Array.isArray(entries)) return {
+    valid: false, entries: 0, head: AUDIT_GENESIS_HASH, firstBreak: { seq: null, reason: 'the ledger must be a list' },
+    signatures: { checked: Boolean(signer), signed: 0 },
+  }
   let prevHash = AUDIT_GENESIS_HASH
   let signed = 0
   for (let index = 0; index < entries.length; index += 1) {
     const entry = entries[index]
+    const malformed = malformedEntry(entry)
+    if (malformed) { errors.push({ seq: index + 1, reason: malformed }); break }
     if (entry.seq !== index + 1) errors.push({ seq: entry.seq, reason: `expected sequence ${index + 1}` })
     if (entry.prevHash !== prevHash) errors.push({ seq: entry.seq, reason: 'previous hash does not match the preceding entry' })
     if (hashEntry(entry) !== entry.hash) errors.push({ seq: entry.seq, reason: 'entry content does not match its hash' })
@@ -161,7 +192,7 @@ export const createAuditLog = ({ storage = browserStorage() || createMemoryStora
         const prevHash = entries.length ? entries[entries.length - 1].hash : AUDIT_GENESIS_HASH
         const body = { seq, event: clone(event), decision: decision ? clone(decision) : null, prevHash }
         const hash = hashEntry(body)
-        const entry = Object.freeze({ ...body, hash, ...(signer ? { mac: signer.sign(hash) } : {}) })
+        const entry = deepFreeze({ ...body, hash, ...(signer ? { mac: signer.sign(hash) } : {}) })
         entries = [...entries, entry]
         try {
           storage.setItem(key, JSON.stringify(entries))

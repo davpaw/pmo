@@ -62,7 +62,11 @@
             },
             {
               "id": "1.3.4", "title": "Make browser audit entries deeply immutable and malformed ledgers reportable", "summary": "Read-only review D03: nested fields on the append return remain mutable and can corrupt the next persisted chain; verifyStored throws for a parsed array containing null. Protect internal entries and return structured verification failures for malformed records.",
-              "status": "roadmap", "kind": "build", "modules": ["demo-state"], "dependsOn": ["1.3.2"],
+              "status": "complete",
+              "completedAt": "2026-11-07",
+              "evidence": ["packages/demo-state/src/audit-log.js", "packages/demo-state/src/audit-log.test.js", "docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"],
+              "notes": "D03 corrected: append recursively freezes its JSON-cloned entry, protecting nested event, payload, policy and decision fields without freezing caller inputs or changing detached entries/query copies. Verification checks record shape and event validity before hashes/signatures; nulls, scalars, malformed objects, invalid event envelopes and non-list ledgers return valid:false with a useful firstBreak, preserving the last verified head. Regression tests reproduced three failures before the fix and now pass, including persistence after mutation attempts and malformed events with recomputed hashes. Existing tamper, signature and checkpoint checks remain intact. No new configuration, storage keys or public method names.",
+               "kind": "build", "modules": ["demo-state"], "dependsOn": ["1.3.2"],
               "scope": { "docs": ["docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Preserve existing interfaces and test failure paths before changing shared behavior." },
