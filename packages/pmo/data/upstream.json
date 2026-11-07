@@ -4,8 +4,31 @@
   "mainBranch": "main",
   "packagePath": "packages/pmo",
   "sourcePath": "pmo",
-  "revision": "40c542f1b42fb81bd257162d9b8bb26489591456",
+  "revision": "eb64cf0040c050c33d5d67f1ebe8ac914999d565",
   "contributions": [
+    {
+      "kind": "generic",
+      "upstream": { "repository": "davpaw/pmo", "pullRequest": 14, "commit": "eb64cf0040c050c33d5d67f1ebe8ac914999d565" },
+      "files": [
+        { "path": "src/node/plan-http.js", "sha256": "8bb6d0c0b20871bbe06a76f458bf529f10c10e20db566e70508ec0245ad9b32a", "upstreamPath": "pmo/src/node/plan-http.js" },
+        { "path": "src/node/plan-http.test.js", "sha256": "f38dece56cf6f3c380d0f3e86c4ce29ea53480d8a57116ddc320f21db935428d", "upstreamPath": "pmo/src/node/plan-http.test.js" },
+        { "path": "src/plan-editor.js", "sha256": "2af0777233c8f5085844108e7d11eaa76223223612421fa0c8ee3d3bd2e43fdb", "upstreamPath": "pmo/src/plan-editor.js" }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": { "repository": "davpaw/pmo", "pullRequest": 12, "commit": "570bf5a9163d0411abba4169596edf38594e8ba2" },
+      "files": [
+        { "path": "src/plan-browser.js", "sha256": "4561f0b79e9028040540f936b49b3fd33b24a80aa887e63bb0cea9a8cbf4ccee", "upstreamPath": "pmo/src/plan-browser.js" },
+        { "path": "src/plan-browser.test.js", "sha256": "f1826247a3fb2d93336a1860899f1fc464310763fb7641afb8f0aa5de69a0bd0", "upstreamPath": "pmo/src/plan-browser.test.js" },
+        { "path": "src/node/plan-http.js", "sha256": "67e81a5dd33d9be95ae6949beea74de4a05f2a39f34970071035262659ebf49c", "upstreamPath": "pmo/src/node/plan-http.js" },
+        { "path": "src/node/plan-http.test.js", "sha256": "21a8b96192b27fbefe667c7a4c66e15036be7668e6fd6349bf51a84822310f29", "upstreamPath": "pmo/src/node/plan-http.test.js" },
+        { "path": "src/plan-editor.js", "sha256": "88f25a5ca01c01f8f4acc8441ce937fd1a9200952f1771aa77007ea8bd89ec1e", "upstreamPath": "pmo/src/plan-editor.js" },
+        { "path": "src/main.js", "sha256": "527fc45074d51428585909a0913cbd56fa9958b107aac4907cadd69727badfe1", "upstreamPath": "pmo/src/main.js" },
+        { "path": "src/views.js", "sha256": "1e158cbe570309628a19289086d630a27e22404e078c07f4420aba132b28ebc8", "upstreamPath": "pmo/src/views.js" },
+        { "path": "vite.config.js", "sha256": "df4a5c896659e399df287ccbbe7d6d6cfa5d9d50923896a0d4f651688c289a1d", "upstreamPath": "pmo/vite.config.js" }
+      ]
+    },
     {
       "kind": "generic",
       "upstream": {
