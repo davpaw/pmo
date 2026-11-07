@@ -1,5 +1,35 @@
 # Entity browser and schema-grounded PMO Agent — proposed plan
 
+## 6.1.43 implementation evidence — 2026-11-07
+
+Host declaration governance now uses the actual 6.1.41 syntax-only producer and
+pinned upstream public metadata v1. [Root contract](../src/contracts/pmo-entities.js)
+validates reviewed owners/stewards, scope, strict declaration versions, complete
+base source identities, current allowlisted provenance and closed enrichment or
+independent variant descriptors. [Producer integration](../packages/customer-onboarding/src/pmo-metadata.js)
+and [setup review](../packages/setup-orchestrator/src/entity-metadata.js) share the
+same pure boundary. [Onboarding lifecycle](../packages/customer-onboarding/metadata/README.md)
+covers registration, refresh, review, upgrade and removal; setup exposes the same
+lifecycle and freshness distinctions without new keys/services/ports.
+
+Stale/unsupported/conflicting declarations have value-free diagnostics in a host
+sidecar. Their public projection loses fields/relationships and uses not-recorded
+coverage, including references to quarantined variants; upstream serialization
+therefore cannot make authoritative field-presence or absence claims from them.
+Safe descriptions stay out of the closed upstream descriptor. Privacy remains
+unknown unless explicitly reviewed. Module-overlay behavior is unchanged and
+settings never authorize entity schema extensions. A digest is not a semantic
+version; committed/dirty/unverified source identity, optional generation timestamp,
+dated static mode and unverified deployment freshness are distinct.
+
+[Declaration regressions](../packages/customer-onboarding/src/pmo-declarations.test.js)
+exercise structural rejection, privacy canaries, base drift/removal, competing claims
+and a separate optional-pronouns metadata fixture without changing Students CSV.
+No generic attached PMO source, browser integration (6.1.42), Agent implementation
+(6.1.44), private caches, tenant rows or deployment are included. Assumption: no
+silent replacement of discovered fields or ownership; only reviewed enrichment or
+explicit separately scoped variants. Delivery requires exact-head CI and reviewed PR.
+
 Requested 2026-11-07: an entity browser similar to Logical architecture, with PMO Agent interaction such as “Does student entity have a field for pronouns?” This document records planning only, not a delivered browser, schema change or live-data audit. Original baseline: HigherEd main `08b523166023ca147476affd7bf73dcbed56e9c5` (PR 277). Implementation-step review baseline: canonical `origin/main` at `03b8d7f146e240267d7a1710ff2cb56cdab2c214`, with the initial plan merged through [HigherEd PR 278](https://github.com/davpaw/HigherEd/pull/278). Existing steps are refined below, not recreated.
 
 ## Existing evidence and boundaries

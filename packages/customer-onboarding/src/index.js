@@ -5,6 +5,7 @@ export {
 export { IDENTITY_PROVIDERS, identityProvider } from './identity-providers.js'
 export { BETA_UNIT_NEEDS, ENTITY_SUPPLY, SOURCES, SUPPLY_KINDS, betaEntityPlan } from './beta-entities.js'
 export { planToView } from './view.js'
+export * from './entity-declarations.js'
 export { MIN_MAPPING_CONFIDENCE, approveMappings, buildMappingRequest, buildProfileRequest, proposeProfile, suggestHeaderMappings } from './intake.js'
 
 export const customerOnboardingPackage = {

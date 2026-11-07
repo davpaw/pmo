@@ -4,6 +4,8 @@
  *
  *  - `config`: title, summary, branding and free-form settings for a registered module. Nothing the package
  *    itself owns (scope, dependencies, admin overrides) can be changed this way.
+ *    Free-form settings are not entity-schema authority. Reviewed entity metadata
+ *    is governed separately by pmo-entities.js; this overlay API is unchanged.
  *  - `replacements`: a customer-owned package stands in for a registered module that is `replaceable`. It keeps
  *    the replaced module's side of the shell and, unless it says otherwise, its dependencies.
  *  - `patches`: a small diff to an upstream package, tied to the exact digest it was made against and the exact

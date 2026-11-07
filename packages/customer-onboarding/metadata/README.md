@@ -54,7 +54,55 @@ source is imported here.
 
 The conventional fixed binding location is packages/pmo/data/entities.json, but
 **this step does not install it**. Installation/browser integration belongs to
-6.1.42; customer declaration governance/conflicts/freshness to 6.1.43; freeform
+6.1.42; customer declaration governance/conflicts/freshness is implemented in 6.1.43; freeform
 Agent integration and full host evaluation to 6.1.44/6.1.45. Existing module
 overlays do not authorize entity extensions. No schema, student field, production
 record or provider configuration changes are made.
+
+## Reviewed declaration governance (6.1.43)
+
+Use `produceGovernedPmoEntityMetadata` in [pmo-metadata.js](../src/pmo-metadata.js)
+with explicit public `declarations`, not private configuration or module settings.
+The shared `governPmoEntityDeclarations` boundary in
+[pmo-entities.js](../../../src/contracts/pmo-entities.js) returns compatible public
+metadata plus a host `governance` sidecar. No browser or provider binding is installed.
+Never send raw declarations, overlay settings or source text to a provider.
+
+1. **Register:** review a public descriptor in an owning scoped step/PR. It needs
+	`id`, `kind` (`enrichment` or `variant`), declaration `owner`, business `steward`,
+	explicit `scope`, strict `major.minor.patch` declaration `version`, `base`
+	(`entityId`, every unique evidence path/digest in `identities`) and `provenance`
+	(upstream evidence keys: id/path/line/endLine/symbol/sha256/revision/schemaVersion).
+	Provenance must match a producer-bound allowlisted source, real line bounds and
+	a verified revision/version if provided. Unknown sources require a separately
+	approved source adapter step; declarations never expand the allowlist.
+2. **Refresh:** reread the seven public sources and regenerate through the producer.
+	A changed/missing base is `stale-base`; unsupported input is value-free
+	`unsupported`; competing claims are `conflict`, never last-writer-wins. Quarantined
+	variants have `not-recorded` coverage and no serialized fields/relationships, so
+	upstream field-presence answers cannot use them. Referencing variants also lose
+	authority. Keep diagnostics; do not mistake removal of field claims for proven absence.
+3. **Review:** enrichment permits only description/privacy and existing-field
+	description/privacy. Structural fields/types/requiredness/keys/references and
+	steward/schema-owner changes are prohibited. Privacy is `public-metadata`,
+	`sensitive-schema` or explicit `unknown`; unknown is never inferred safe. Descriptions
+	stay in the sidecar, not the upstream descriptor. Private/value-bearing text,
+	row/example/default attributes, unsafe paths, secrets and unknown keys are rejected
+	before output. Tests use fabricated canaries, not tenant rows.
+4. **Upgrade:** review semantic changes and bump the declaration version, then
+	regenerate all base identities/provenance. Updating a digest alone is not approval.
+	A separate variant supplies its own closed upstream descriptor, owner/steward,
+	scope and evidence; it cannot reuse an existing id or replace the base. Its
+	upstream `override` links the base; the sidecar retains the full multi-source base
+	identities via review input and source bindings. Optional pronouns appear only in
+	a separate test metadata fixture; Students CSV remains seven columns.
+5. **Remove:** remove explicit registration and regenerate. Discovered metadata is
+	restored; no underlying schema, field or tenant record is changed.
+
+`generatedAt` is an optional ISO timestamp, `mode` is local or static, evidence
+`schemaVersion` is separately recorded semantic source version (currently unknown),
+`sha256` is content identity, and `revision` is supplied only for matching committed
+bytes. Source reader identities distinguish committed, dirty and unverified content;
+unversioned/missing identity is not falsely labelled clean. Static snapshots are dated
+artifacts, not live scans. Deployment freshness always remains unverified. No new
+keys/credentials/services/ports, tenant paths or runtime stores are introduced.

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, lstatSync, realpathSync } from 'node:fs'
 import { resolve, relative, sep } from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { PMO_ENTITY_SOURCES, PMO_ENTITY_BOUNDS, PMO_ENTITY_UPSTREAM, publicMetadataText } from '../../../src/contracts/pmo-entities.js'
+import { PMO_ENTITY_SOURCES, PMO_ENTITY_BOUNDS, PMO_ENTITY_UPSTREAM, publicMetadataText, governPmoEntityDeclarations } from '../../../src/contracts/pmo-entities.js'
 import { metadataSyntax, tokenizeMetadata } from './metadata-syntax.js'
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -23,7 +23,7 @@ const reviewHelpers = (syntax, expected) => {
  * roots and oversized files. Git commands inspect revision identities only.
  */
 export const readPmoEntitySources = root => {
-  const base = realpathSync(root), sources = Object.create(null), revisions = Object.create(null)
+  const base = realpathSync(root), sources = Object.create(null), revisions = Object.create(null), identities = Object.create(null)
   let total = 0
   let revision = null
   try { revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: base, encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim() } catch { /* Unversioned sources keep null revision. */ }
@@ -36,14 +36,29 @@ export const readPmoEntitySources = root => {
     if (total > PMO_ENTITY_BOUNDS.bytes) throw Error('Public source aggregate limit')
     sources[path] = bytes.toString('utf8')
     revisions[path] = null
+    identities[path] = 'unverified'
     if (/^[a-f0-9]{40}$/.test(revision || '')) {
       try {
         const committed = execFileSync('git', ['show', `${revision}:${path}`], { cwd: base, timeout: 3000, maxBuffer: PMO_ENTITY_BOUNDS.fileBytes })
-        if (hash(committed) === hash(bytes)) revisions[path] = revision
+        if (hash(committed) === hash(bytes)) { revisions[path] = revision; identities[path] = 'committed' }
+        else identities[path] = 'dirty'
       } catch { /* Changed or untracked content has hash identity, not a guessed revision. */ }
     }
   }
-  return { sources, revisions }
+  return { sources, revisions, identities }
+}
+
+/** Reviewed declarations are supplied explicitly by the host, never discovered
+ * in tenant settings/private paths. Base production remains syntax-only.
+ */
+export const produceGovernedPmoEntityMetadata = ({ sources, revisions = {}, identities = {}, declarations = [], overlay = null, generatedAt = null, mode = 'local' }) => {
+  const result = producePmoEntityMetadata({ sources, revisions })
+  const bindings = result.report.sources.map(source => ({
+    ...source, lines: sources[source.path].split('\n').length, identity: identities[source.path] ?? 'unverified',
+    declarations: result.metadata.entities.flatMap(entity => entity.evidence.filter(ev => ev.path === source.path).map(ev => ({ symbol: ev.symbol, line: ev.line, endLine: ev.endLine, fields: entity.fields.filter(field => field.evidence.includes(ev.id)).map(field => field.name) }))),
+  }))
+  const governed = governPmoEntityDeclarations({ metadata: result.metadata, bindings, declarations, overlay, generatedAt, mode })
+  return { ...governed, report: result.report }
 }
 
 /** Pure syntax-to-descriptor producer. Errors contain no source text. A failed
