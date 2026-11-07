@@ -106,6 +106,43 @@ Citations `[entityId/evidenceId]` are checked against server projection, never s
 
 ## Verification and assumptions
 
+### Host metadata implementation — 6.1.41, 2026-11-07
+
+The host-owned [producer](../packages/customer-onboarding/src/pmo-metadata.js),
+[bounded syntax reader](../packages/customer-onboarding/src/metadata-syntax.js),
+[shared contract](../src/contracts/pmo-entities.js), and
+[source lock and onboarding guide](../packages/customer-onboarding/metadata/README.md)
+now implement the core metadata entry point. The
+[setup guidance](../packages/setup-orchestrator/src/entity-metadata.js) uses the
+same finite allowlist and explicitly reports binding not installed.
+
+Output is deterministic PMO v1 JSON: 22 complete CSV variants, eight logical-only
+supplies, two non-field evidence declarations and one partial demo member-name
+shape. All imports, keys, constraints and explicit reference endpoints have
+drift coverage. Per-field/edge real evidence includes containing declarations
+where the upstream 20-evidence bound requires it, shared constraint definitions
+and dual Courses template/catalog provenance. Consumer roles join registry
+namespaces, not schema stewardship. Unknown privacy/nullability/cardinality and
+production schema/version stay unknown. Unsupported nested demo schemas are
+explicit; preferred-name expressions are not evaluated or treated as pronouns.
+
+The reviewed source/manifest digest lock is checked with the package tests.
+Changes to source comments invalidate immutable identity without leaking comment
+text. Invalid, dynamic, conflicting, truncated or private-looking metadata
+returns unknown with no source-value error text. No application discovery,
+template/example rows, datasets, private caches, provider calls or schema writes.
+The exact produced JSON is validated against the actual merged upstream v1
+validator during delivery verification; generic source is neither imported nor
+edited. Artifacts keep revision/schemaVersion null; matching committed revisions
+can be supplied separately, never inferred from hashes.
+
+Default retained: repository-only metadata, no new pronouns fields or live SIS
+access. Fixed JSON installation/browser integration remains 6.1.42, customer
+declaration lifecycle 6.1.43, Agent integration 6.1.44 and host evaluation 6.1.45.
+These implementation statements supersede historical plan-only wording only for
+6.1.41. Required exact-head CI and verified main merge gate delivery; no deployment
+or cleanup is included.
+
 Implementations need standalone upstream fixtures and tests for complete/partial schemas, absent versus unknown fields, conflicting variants, stale contexts, source citations, key/reference ownership, unsupported source coverage, injection, canary row/secret exclusion, path traversal/symlink/foreign origin rejection, bounds and accessibility. Host tests compare registry descriptors with real public contracts without reading data rows. Verify pronouns negative only for the complete import contract and a positive optional-pronouns synthetic *test metadata* variant, proving the UI/Agent do not conflate variants. Run PMO tests, fresh build/validation, host contract/onboarding validators, scope checks and remote receipt verification; record browser keyboard/screen-reader smoke evidence at implementation time.
 
 Planning assumptions: metadata-only local browser; no live SIS/DB introspection; no new pronouns field; reviewed declarations rather than runtime schema overrides; text-only mutation proposals; existing provider setup; no automatic merge. All proposed implementation steps remain roadmap. This request is delivered as linked plan PRs awaiting review, not implementation completion.

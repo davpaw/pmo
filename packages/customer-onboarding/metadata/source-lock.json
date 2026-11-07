@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "metadataSha256": "f08c300cc37d7866634b20dba5038aeefb493d472ad9fa0fbb89a21e035e34f6",
+  "entities": 33,
+  "sources": [
+    { "path": "packages/customer-onboarding/src/templates.js", "sha256": "446852e4b4fee6c983800dbba6a78a96730a21d755cc58ef22fa07fb52bc44f1", "revision": null, "schemaVersion": null, "status": "supported" },
+    { "path": "packages/customer-onboarding/src/beta-entities.js", "sha256": "4a77d2ac0fbc3e690b8998df66fdad573bbb5726fc76610ad5ffa31f439f34f1", "revision": null, "schemaVersion": null, "status": "supported" },
+    { "path": "packages/setup-orchestrator/src/catalog-import.js", "sha256": "9b76b6d6ad83372b376c287cfb6c35645b86f42802ee0a09682839e0cb5ad42b", "revision": null, "schemaVersion": null, "status": "supported" },
+    { "path": "src/contracts/gw-mcp-work-units.js", "sha256": "12c725ecbcfbe97402dacdc7696a8bb511139ec707e5e1dc2b19550a821e257e", "revision": null, "schemaVersion": null, "status": "supported" },
+    { "path": "src/contracts/student-lifecycle.js", "sha256": "480c0c3a95730eb089bd4387793ea48d208c7ddb45e375e8c84667fbb55f18cf", "revision": null, "schemaVersion": null, "status": "scoped-non-field" },
+    { "path": "src/contracts/module-designs.js", "sha256": "04357dae0980958c4aeb534daddd56aed868e8dde40e7cc0f882d75acab92150", "revision": null, "schemaVersion": null, "status": "scoped-non-field" },
+    { "path": "packages/synthetic-data/src/gen/people.js", "sha256": "d854388eadde535e36086ae59f3129a7e46cda5b8afb840bca0ed956103718ff", "revision": null, "schemaVersion": null, "status": "partial-member-names" }
+  ]
+}
