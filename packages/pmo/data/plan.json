@@ -435,7 +435,11 @@
             },
             {
               "id": "2.5.8", "title": "Repair showcase role routing and recover from invalid workflow storage", "summary": "Read-only review S01-S02: query role overrides hash navigation, the skip link changes the routing hash, stored null workflow roles crash rendering, and blocked session writes interrupt review/reset. Make navigation and workflow storage robust without claiming live authorization.",
-              "status": "roadmap", "kind": "build", "modules": ["suite-showcase"], "dependsOn": ["2.4.4"],
+              "status": "complete",
+              "completedAt": "2026-11-07",
+              "evidence": ["packages/suite-showcase/index.html", "packages/suite-showcase/src/main.js", "packages/suite-showcase/src/decision-workflow.js", "packages/suite-showcase/src/decision-workflow.test.js", "packages/suite-showcase/src/workflow-storage.js", "packages/suite-showcase/src/workflow-storage.test.js", "packages/suite-showcase/src/browser-regressions.test.js", "docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"],
+              "notes": "S01-S02 corrected: valid hash roles override the initial query role, preserving native role-link and browser back/forward navigation. Keyboard skip prevents hash changes and focuses a stable main-content container. Null, array, scalar and malformed role state normalizes safely. Failed session writes retain page-local review/reset state, show a persistent reload-loss warning and never claim the edit was saved; a successful later write persists pending page-local edits. Disposable-profile Chrome regressions test real DOM navigation, keyboard skip, malformed state, denied storage access and blocked writes. No new configuration, dependencies or storage keys; no claim of live authorization. Remaining focus/tour lifecycle work belongs to 2.5.9.",
+               "kind": "build", "modules": ["suite-showcase"], "dependsOn": ["2.4.4"],
               "scope": { "docs": ["docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Preserve existing interfaces and test failure paths before changing shared behavior." },

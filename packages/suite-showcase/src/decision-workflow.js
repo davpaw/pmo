@@ -11,6 +11,7 @@ const STEP_PATTERNS = [
 const stepId = (roleId, index) => `${roleId}:step-${index + 1}`
 
 export const normalizeDecisionWorkflowState = (roleId, state = {}) => {
+  state = state && typeof state === 'object' && !Array.isArray(state) ? state : {}
   const total = getRoleApplication(roleId).decisions.length
   const allowedIds = Array.from({ length: total }, (_, index) => stepId(roleId, index))
   const submitted = Array.isArray(state.completedIds) ? state.completedIds : []
@@ -22,7 +23,7 @@ export const normalizeDecisionWorkflowState = (roleId, state = {}) => {
     if (!submittedSet.has(id)) break
     completedIds.push(id)
   }
-  const openIndex = Math.max(0, Math.min(total - 1, Number.parseInt(state.openIndex, 10) || 0))
+  const openIndex = Math.max(0, Math.min(total - 1, (typeof state.openIndex === 'number' || typeof state.openIndex === 'string' ? Number.parseInt(state.openIndex, 10) : 0) || 0))
   return { openIndex, completedIds }
 }
 

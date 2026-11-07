@@ -16,3 +16,10 @@ test('decision workflow is sequential, reviewable, and bounded to the role steps
   assert.equal(workflow.steps[2].status, 'Waiting on prior decision')
   assert.match(workflow.activeStep.service, /^highered\./)
 })
+
+test('null, arrays, scalars and malformed role fields reset to a safe workflow', () => {
+  for (const state of [null, [], true, 7, 'state', { completedIds: null, openIndex: {} }, { completedIds: {}, openIndex: [] }, { openIndex: { toString: null } }]) {
+    assert.deepEqual(normalizeDecisionWorkflowState('student-success', state), { openIndex: 0, completedIds: [] })
+    assert.equal(buildRoleDecisionWorkflow('student-success', state).activeStep.index, 0)
+  }
+})

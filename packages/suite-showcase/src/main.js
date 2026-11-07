@@ -1,9 +1,10 @@
+import { createWorkflowStorage } from './workflow-storage.js'
 import { createShowcaseWorkspaceVisitObserver } from './workspace-visits.js'
 import '@highered/shared-personalization/tokens.css'
 import './style.css'
 import { applyGlobalTheme, GLOBAL_THEME_STORAGE_KEY } from '@highered/shared-personalization'
 import { startAutoDemo } from './auto-demo.js'
-import { buildRoleDecisionWorkflow, canCompleteDecisionStep, normalizeDecisionWorkflowState, WORKFLOW_STORAGE_KEY } from './decision-workflow.js'
+import { buildRoleDecisionWorkflow, canCompleteDecisionStep } from './decision-workflow.js'
 import { buildRoleApplicationView, buildRoleAutoDemo, ROLE_APPLICATIONS } from './showcase-model.js'
 import { loadServiceCards, servicePackagesForRole } from './service-packages.js'
 
@@ -18,25 +19,13 @@ const escapeHtml = (value) => String(value ?? '')
   .replace(/'/g, '&#39;')
 
 const selectedId = () => {
-  const id = new URLSearchParams(window.location.search).get('role') || window.location.hash.slice(1)
-  return ROLE_APPLICATIONS.some((application) => application.id === id) ? id : ROLE_APPLICATIONS[0].id
+  const candidates = [window.location.hash.slice(1), new URLSearchParams(window.location.search).get('role')]
+  return candidates.find((id) => ROLE_APPLICATIONS.some((application) => application.id === id)) || ROLE_APPLICATIONS[0].id
 }
 
-const readWorkflowStore = () => {
-  try {
-    const stored = JSON.parse(window.sessionStorage.getItem(WORKFLOW_STORAGE_KEY) || '{}')
-    return stored && typeof stored === 'object' ? stored : {}
-  } catch {
-    return {}
-  }
-}
-
-const getWorkflowState = (roleId) => normalizeDecisionWorkflowState(roleId, readWorkflowStore()[roleId])
-
-const saveWorkflowState = (roleId, state) => {
-  const store = readWorkflowStore()
-  window.sessionStorage.setItem(WORKFLOW_STORAGE_KEY, JSON.stringify({ ...store, [roleId]: normalizeDecisionWorkflowState(roleId, state) }))
-}
+const workflowStorage = createWorkflowStorage()
+const getWorkflowState = (roleId) => workflowStorage.read(roleId)
+const saveWorkflowState = (roleId, state) => workflowStorage.save(roleId, state)
 
 const serviceCards = new Map()
 const servicePending = new Set()
@@ -62,7 +51,7 @@ const render = () => {
   const workflow = buildRoleDecisionWorkflow(role.id, getWorkflowState(role.id))
   const activeStep = workflow.activeStep
   app.innerHTML = `
-    <main class="showcase-shell">
+    <div class="showcase-shell">
       <header class="showcase-topbar">
         <a class="wordmark" href="#student-success">HigherEd <span>Suite</span></a>
         <div><span class="showcase-status">Art-of-the-possible</span><span class="showcase-meta">Standalone role application</span></div>
@@ -82,6 +71,7 @@ const render = () => {
         ${ROLE_APPLICATIONS.map((application) => `<a href="#${application.id}" class="${application.id === role.id ? 'is-active' : ''}"><strong>${escapeHtml(application.label)}</strong><small>${escapeHtml(application.persona)}</small></a>`).join('')}
       </nav>
 
+      ${workflowStorage.isTemporary() ? '<p class="showcase-boundary" role="status">Browser storage is unavailable. Demo changes are kept on this page only and may be lost on reload.</p>' : ''}
       <section class="showcase-command">
         <div><p class="eyebrow">The experience promise</p><h2>${escapeHtml(role.promise)}</h2></div>
         <code>GW MCP · ${escapeHtml(role.api)}</code>
@@ -100,7 +90,7 @@ const render = () => {
 
       <section class="showcase-proof" data-demo-anchor="proof"><div><p class="eyebrow">What a buyer can validate</p><h2>Use each role application as a focused sales story—or run it alone for a workshop.</h2></div><div><strong>Standalone launch</strong><code>npm run dev:suite-showcase</code><span>Use <code>#${escapeHtml(role.id)}</code> to open this role directly.</span></div></section>
       <div class="showcase-toast" role="status" aria-live="polite"></div>
-    </main>`
+    </div>`
   bind()
   observeWorkspaces(role.id, serviceCards.get(role.id))
   hydrateServicePackages(role.id)
@@ -125,15 +115,15 @@ const bind = () => {
     if (!canCompleteDecisionStep(role.id, state, index)) return
     const workflow = buildRoleDecisionWorkflow(role.id, state)
     const completedIds = [...workflow.completedIds, workflow.steps[index].id]
-    saveWorkflowState(role.id, { openIndex: Math.min(index + 1, workflow.steps.length - 1), completedIds })
+    const saved = saveWorkflowState(role.id, { openIndex: Math.min(index + 1, workflow.steps.length - 1), completedIds })
     render()
-    setToast(`${workflow.steps[index].title}: demo review recorded. No institutional record was changed.`)
+    setToast(saved.persisted ? `${workflow.steps[index].title}: demo review recorded. No institutional record was changed.` : 'Demo review kept on this page only; it could not be saved. No institutional record was changed.')
   }))
   document.querySelector('[data-showcase-reset]')?.addEventListener('click', () => {
     const role = buildRoleApplicationView(selectedId())
-    saveWorkflowState(role.id, { openIndex: 0, completedIds: [] })
+    const saved = saveWorkflowState(role.id, { openIndex: 0, completedIds: [] })
     render()
-    setToast('Role workflow reset to the first decision.')
+    setToast(saved.persisted ? 'Role workflow reset to the first decision.' : 'Role workflow reset on this page only; the reset could not be saved.')
   })
   document.querySelector('[data-showcase-action="tour"]')?.addEventListener('click', () => {
     const role = buildRoleApplicationView(selectedId())
@@ -141,6 +131,11 @@ const bind = () => {
   })
   document.querySelector('[data-showcase-action="architecture"]')?.addEventListener('click', () => setToast('Service boundary: GW MCP connects approved APIs to text, voice, and UI while enforcing authorization before an answer is composed.'))
 }
+
+document.querySelector('.skip-link')?.addEventListener('click', (event) => {
+  event.preventDefault()
+  app.focus()
+})
 
 applyGlobalTheme()
 window.addEventListener('storage', (event) => {
