@@ -9,7 +9,8 @@ import { createWorkspaceRegistry } from './workspace-registry.js'
  * The event log keeps every fact. It has no idea who is asking. This wraps it so the question is answered in the
  * store, not left to each caller: an event about a student reaches only the people who may see that student, and
  * to everyone else it does not exist. Anything that reads events (the feed, a twin, a subscriber) goes through
- * `all`, `read`, `count`, `subscribe` or `backbone()` with the actor named. With no actor, only events that are about
+ * `all`, `read`, `count` or `backbone()` with the actor named. Subscriptions use credential headers on the platform,
+ * or a synchronous getActor lookup in standalone stores, rechecked before each delivery. With no actor, only events that are about
  * nobody, and belong to no protected workspace, are returned.
  *
  * Who an event is about: every `student` or `person` entity it references, the subject of a proposal it references,
@@ -160,7 +161,7 @@ const rolesWorkingIn = (roles, declared, covered = new Set()) => (declared.lengt
     || (Object.hasOwn(WORKSPACE_ACCESS_BY_ROLE, role) && WORKSPACE_ACCESS_BY_ROLE[role].includes(workspaceId))))
   : roles)
 
-export const createEventReadAccess = ({ log, assignments, lookups, workspaces: registry = createWorkspaceRegistry() } = {}) => {
+export const createEventReadAccess = ({ log, assignments, lookups, workspaces: registry = createWorkspaceRegistry(), resolveSubscriber = null } = {}) => {
   if (!log) throw new TypeError('createEventReadAccess needs an event log.')
   if (!assignments) throw new TypeError('createEventReadAccess needs assignments.')
   if (typeof lookups !== 'function') throw new TypeError('createEventReadAccess needs lookups, so an event can be placed in a workspace.')
@@ -198,8 +199,21 @@ export const createEventReadAccess = ({ log, assignments, lookups, workspaces: r
     return { events, withheld: everything.length - readable.size }
   }
 
-  const subscribe = (pattern, listener, { actor } = {}) => {
-    const subscription = { pattern, listener, actor }
+  // A static actor is safe for a one-off read, but cannot prove a subscription is still authorized.
+  // Platform subscriptions use credential headers; standalone stores supply a synchronous live actor lookup.
+  const subscribe = (pattern, listener, { actor, headers, getActor } = {}) => {
+    if (actor !== undefined) throw new TypeError('Subscriptions require current credentials or getActor, not a captured actor.')
+    if (typeof listener !== 'function') throw new TypeError('A subscription needs a listener.')
+    if (getActor !== undefined && (resolveSubscriber || typeof getActor !== 'function')) throw new TypeError('Use credential headers for platform subscriptions.')
+    if (headers !== undefined && (typeof resolveSubscriber !== 'function' || !headers || typeof headers !== 'object')) throw new TypeError('Credential subscriptions need an authenticator.')
+    const credentials = headers === undefined ? null : Object.freeze({ ...headers })
+    const lookup = credentials ? (initial) => resolveSubscriber(credentials, { initial }) : getActor
+    const subscription = { pattern, listener, lookup, id: null }
+    if (lookup) {
+      const current = lookup(true)
+      if (!current || typeof current.id !== 'string' || !Array.isArray(current.roles) || typeof current.then === 'function') return () => {}
+      subscription.id = current.id
+    }
     subscriptions.add(subscription)
     return () => { subscriptions.delete(subscription) }
   }
@@ -223,7 +237,16 @@ export const createEventReadAccess = ({ log, assignments, lookups, workspaces: r
       try { context = lookups() } catch { return entry }
       for (const subscription of [...subscriptions]) {
         try {
-          if (!matchesEventType(subscription.pattern, event.type) || !mayReadWith(context, subscription.actor, event)) continue
+          if (!subscriptions.has(subscription)) continue
+          let actor = null
+          if (subscription.lookup) {
+            try { actor = subscription.lookup(false) } catch { subscriptions.delete(subscription); continue }
+            if (!actor || actor.id !== subscription.id || !Array.isArray(actor.roles) || typeof actor.then === 'function') {
+              subscriptions.delete(subscription)
+              continue
+            }
+          }
+          if (!matchesEventType(subscription.pattern, event.type) || !mayReadWith(context, actor, event)) continue
           subscription.listener(event)
         } catch { /* one listener must not stop the others */ }
       }

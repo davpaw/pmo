@@ -923,6 +923,14 @@ export const createPlatformApi = ({
   // events: the store answers who may read an event about a student (event-read-access.js)
   const eventStore = createEventReadAccess({
     log: events,
+    resolveSubscriber: (headers, { initial }) => {
+      if (storage.failed() || !ledgerIntact) return null
+      accessSessions.observe(headers)
+      const identity = authenticator.authenticate(headers)
+      if (!identity || identity.lti) return null // An LMS session has no event-stream action.
+      const actor = resolvePerson(identity)
+      return accessSessions.check(actor, identity, { touch: initial }).allowed ? actor : null
+    },
     assignments,
     workspaces: privateWorkspaces,
     lookups: () => {

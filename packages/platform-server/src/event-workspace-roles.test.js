@@ -173,8 +173,8 @@ test('the narrowing reaches subscribers, and the student always reads their own 
   const events = []
   const store = storeWith(events)
   const heard = { parking: [], registrar: [] }
-  store.subscribe('*', (event) => heard.parking.push(event.type), { actor: person('p', 'parking-manager') })
-  store.subscribe('*', (event) => heard.registrar.push(event.type), { actor: person('r', 'registrar') })
+  store.subscribe('*', (event) => heard.parking.push(event.type), { getActor: () => person('p', 'parking-manager') })
+  store.subscribe('*', (event) => heard.registrar.push(event.type), { getActor: () => person('r', 'registrar') })
   store.append(about({ workspaceId: 'enrollment' }))
   store.append(about({ workspaceId: 'parking' }))
   assert.equal(heard.parking.length, 1)

@@ -109,9 +109,9 @@ test('an institution can mark another workspace private without editing access-s
 
   // a subscriber is handed it by the same rule
   const heard = { accounts: 0, aid: 0, student: 0 }
-  h.api.eventStore.subscribe('*', () => { heard.accounts += 1 }, { actor: actorOf('accounts-1') })
-  h.api.eventStore.subscribe('*', () => { heard.aid += 1 }, { actor: actorOf('aid-1') })
-  h.api.eventStore.subscribe('*', () => { heard.student += 1 }, { actor: actorOf('student-1') })
+  h.api.eventStore.subscribe('*', () => { heard.accounts += 1 }, { headers: { authorization: `Bearer ${h.tokens['accounts-1']}` } })
+  h.api.eventStore.subscribe('*', () => { heard.aid += 1 }, { headers: { authorization: `Bearer ${h.tokens['aid-1']}` } })
+  h.api.eventStore.subscribe('*', () => { heard.student += 1 }, { headers: { authorization: `Bearer ${h.tokens['student-1']}` } })
   await post(h, about('finances'))
   assert.deepEqual(heard, { accounts: 1, aid: 0, student: 1 })
 

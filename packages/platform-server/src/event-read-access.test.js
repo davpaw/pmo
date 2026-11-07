@@ -139,8 +139,8 @@ test('a subscriber is handed only the events its actor may read', async () => {
   const { h } = await world([{ staffId: 'advisor-1', studentIds: ['student-1'] }])
   const heard = { advisor: [], student2: [], anonymous: [] }
   const stops = [
-    h.api.eventStore.subscribe('*', (event) => heard.advisor.push(event.type), { actor: actorOf('advisor-1') }),
-    h.api.eventStore.subscribe('enrollment.*', (event) => heard.student2.push(event.entityRefs[0].id), { actor: actorOf('student-2') }),
+    h.api.eventStore.subscribe('*', (event) => heard.advisor.push(event.type), { headers: { authorization: `Bearer ${h.tokens['advisor-1']}` } }),
+    h.api.eventStore.subscribe('enrollment.*', (event) => heard.student2.push(event.entityRefs[0].id), { headers: { authorization: `Bearer ${h.tokens['student-2']}` } }),
     h.api.eventStore.subscribe('*', (event) => heard.anonymous.push(event.type)),
   ]
   for (const body of [OPEN, OTHER, HEALTH, NOBODY]) await h.call('service-1', 'POST', '/v1/platform/events', { body })
@@ -253,7 +253,7 @@ test('appending never throws once the event is written, and a failure to decide 
     assignments: { covers: () => { throw new Error('assignments down') } },
     lookups: lookupsFor(),
   })
-  throwing.subscribe('*', () => seen.push('x'), { actor: person('adv', 'advisor') })
+  throwing.subscribe('*', () => seen.push('x'), { getActor: () => person('adv', 'advisor') })
   assert.doesNotThrow(() => throwing.append(evt('enrollment.confirmed', [{ type: 'student', id: 's-1' }])))
   assert.deepEqual(seen, [])
 })
@@ -284,7 +284,7 @@ test('the twin backbone filters by actor and says so', () => {
   assert.equal(backbone.events({ actor: person('s-2', 'student') }).length, 1)
   assert.equal(backbone.events().length, 1)
   const heard = []
-  const stop = backbone.subscribe('*', (event) => heard.push(event.type), { actor: person('s-2', 'student') })
+  const stop = backbone.subscribe('*', (event) => heard.push(event.type), { getActor: () => person('s-2', 'student') })
   store.append(evt('enrollment.confirmed', [{ type: 'student', id: 's-1' }]))
   store.append(evt('term.opened', []))
   stop()
