@@ -74,7 +74,7 @@ test('the money policies are valid, and each decision names its own approver', (
 
 test('the services policies are valid, and each decision names its own approver', () => {
   assert.deepEqual(validateServicesPolicies(), [])
-  assert.equal(SERVICES_POLICIES.length, 9)
+  assert.equal(SERVICES_POLICIES.length, 17)
   const healthConsent = SERVICES_POLICIES.find((policy) => policy.id === 'student-health.record-consent')
   assert.equal(healthConsent.consentScope, 'student-health:agent')
   assert.equal(healthConsent.effect, 'require_consent')
@@ -89,7 +89,7 @@ test('the services policies are valid, and each decision names its own approver'
 
 test('the campus policies are valid, and each decision names its own approver', () => {
   assert.deepEqual(validateCampusPolicies(), [])
-  assert.equal(CAMPUS_POLICIES.length, 11)
+  assert.equal(CAMPUS_POLICIES.length, 20)
   assert.deepEqual(approverRolesFor('highered.housing.maintenance-request'), ['housing-coordinator'])
   assert.deepEqual(approverRolesFor('highered.dining.plan-change'), ['dining-manager'])
   assert.deepEqual(approverRolesFor('highered.parking.permit-request'), ['parking-manager'])

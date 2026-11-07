@@ -19,9 +19,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)) }) })
 const BLANK = ['HIGHERED_DATABASE_URL', 'PLATFORM_OIDC_ISSUER', 'PLATFORM_OIDC_AUDIENCE', 'PLATFORM_OIDC_JWKS_URI', 'PLATFORM_OIDC_ROLE_MAP_FILE', 'PLATFORM_OIDC_CLIENT_ID', 'PLATFORM_OIDC_REDIRECT_URI', 'PLATFORM_SESSION_SECRET', 'PLATFORM_OIDC_CLIENT_SECRET', 'PLATFORM_OIDC_STUB', 'PLATFORM_OIDC_PROVIDER_PROFILE', 'PLATFORM_AUDIT_CHECKPOINT_FILE']
 
-const startServer = async (extraEnv = {}, policyData) => {
+const startServer = async (extraEnv = {}, policyData, preserveData = false) => {
   const port = await freePort()
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'highered-serve-'))
+  const dataDir = extraEnv.PLATFORM_DATA_DIR || fs.mkdtempSync(path.join(os.tmpdir(), 'highered-serve-'))
   const env = { ...process.env, ...Object.fromEntries(BLANK.map((name) => [name, ''])), PLATFORM_PORT: String(port), PLATFORM_HOST: '127.0.0.1', PLATFORM_DATA_DIR: dataDir, PLATFORM_DEV_TOKENS: 'true', ...extraEnv }
   // Isolated non-secret approved rules; never read or modify a developer's private configuration.
   env.HIGHERED_INSTITUTION_POLICY_FILE = ''
@@ -38,7 +38,7 @@ const startServer = async (extraEnv = {}, policyData) => {
   while (!/Development tokens/.test(output) || !/^\s+exec-demo[^\S\r\n]+\S+[^\S\r\n]+\S+\r?\n/m.test(output)) {
     if (Date.now() > end || child.exitCode !== null) {
       child.kill()
-      fs.rmSync(dataDir, { recursive: true, force: true })
+      if (!preserveData) fs.rmSync(dataDir, { recursive: true, force: true })
       throw new Error(`the server did not start: ${output.replace(/[A-Za-z0-9_-]{24,}/g, '[token]').slice(0, 300)}`)
     }
     await new Promise((resolve) => setTimeout(resolve, 50))
@@ -50,8 +50,127 @@ const startServer = async (extraEnv = {}, policyData) => {
   const call = (actorId, method, pathname, { query = {}, body } = {}) => fetch(`http://127.0.0.1:${port}${pathname}?${new URLSearchParams(query)}`, {
     method, headers: { authorization: `Bearer ${tokens[actorId]}`, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined,
   }).then(async (response) => ({ status: response.status, body: await response.json() }))
-  return { get, call, port, token, exited, stop: () => { child.kill('SIGTERM'); fs.rmSync(dataDir, { recursive: true, force: true }) } }
+  return { get, call, port, token, exited, dataDir, output: () => output.replace(/[A-Za-z0-9_-]{24,}/g, '[redacted]'), stop: async () => { child.kill('SIGTERM'); await exited; if (!preserveData) fs.rmSync(dataDir, { recursive: true, force: true }) } }
 }
+
+test('4.7.27 real launcher persists decided repairs and payments, not intake or approval, and restart never repeats an outcome', async (t) => {
+  const server = await startServer({}, undefined, true)
+  t.after(() => fs.rmSync(server.dataDir, { recursive: true, force: true }))
+  t.after(server.stop)
+  const execute = async (requester, approver, pathname, payload, subject = 'student-full') => {
+    const draft = await server.call(requester, 'POST', pathname, { body: { subject, accessReason: 'Owning office reviews the evidenced service record.', payload } })
+    assert.equal(draft.status, 202, JSON.stringify(draft.body))
+    const id = draft.body.proposal.id
+    const approval = await server.call(approver, 'POST', `/v1/platform/proposals/${id}/approve`, { body: { rationale: 'Evidenced owner decision reviewed.' } })
+    assert.equal(approval.status, 200, JSON.stringify(approval.body))
+    const done = await server.call(approver, 'POST', `/v1/platform/proposals/${id}/run`, { body: {} })
+    assert.equal(done.status, 200, `${JSON.stringify(done.body)} ${server.output().split('\n').slice(-20).join('\n')}`)
+    return id
+  }
+  const events = () => JSON.parse(fs.readFileSync(path.join(server.dataDir, 'ledger', 'audit-v1.json'), 'utf8')).map((entry) => entry.event).filter((event) => event.id.startsWith('event-owner-'))
+  await execute('student-full', 'housing-demo', '/v1/housing/record-intake', { kind: 'repair', id: 'repair-1', trade: 'plumbing', evidenceRef: 'work-order:1' })
+  await execute('student-full', 'housing-demo', '/v1/housing/record-intake', { kind: 'crew', id: 'crew-1', trade: 'plumbing', dailyCapacity: 1, evidenceRef: 'crew-roster:1' })
+  assert.deepEqual(events(), [], 'intake and approval are not scheduled repairs')
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10)
+  const repair = await execute('student-full', 'housing-demo', '/v1/housing/maintenance-schedule', { requestId: 'repair-1', crewId: 'crew-1', day: tomorrow })
+  await execute('student-full', 'parking-demo', '/v1/parking/record-intake', { id: 'fine-1', violation: 'no-permit', issuedAt: new Date().toISOString(), evidenceRef: 'citation:1' })
+  const payment = await execute('student-full', 'parking-demo', '/v1/parking/fine-payment', { citationId: 'fine-1', amountCents: 1000, receiptRef: 'cash-receipt:1' })
+  assert.deepEqual(events().map((event) => event.type), ['housing.maintenance_scheduled', 'parking.fine_paid'])
+  for (const event of events()) {
+    assert.equal(event.actor.kind, 'person')
+    assert.ok(event.causedBy.proposalId && event.policyVersions.length && event.payload.workspaceId)
+  }
+  const before = events().map((event) => event.id)
+  assert.notEqual((await server.call('housing-demo', 'POST', `/v1/platform/proposals/${repair}/run`, { body: {} })).status, 200)
+  assert.notEqual((await server.call('parking-demo', 'POST', `/v1/platform/proposals/${payment}/run`, { body: {} })).status, 200)
+  assert.deepEqual(events().map((event) => event.id), before)
+  const status = await server.call('student-full', 'GET', '/v1/housing/maintenance-status')
+  assert.equal(status.body.data.requests[0].status, 'scheduled')
+  const fine = await server.call('student-full', 'GET', '/v1/parking/fine-balance')
+  assert.equal(fine.body.data.citations[0].paidCents, 1000)
+  await server.stop()
+  const restarted = await startServer({ PLATFORM_DATA_DIR: server.dataDir }, undefined, true)
+  t.after(restarted.stop)
+  assert.deepEqual(events().map((event) => event.id), before)
+  assert.equal((await restarted.call('student-full', 'GET', '/v1/housing/maintenance-status')).body.data.requests[0].status, 'scheduled')
+  assert.equal((await restarted.call('student-full', 'GET', '/v1/parking/fine-balance')).body.data.citations[0].paidCents, 1000)
+})
+
+test('4.7.27 launcher composes durable People grants/revocations into authorization and scheduled report recipients', async (t) => {
+  // Demonstration data supplies aggregate report figures only, never owner decisions or role assignments.
+  const server = await startServer({ PLATFORM_DEMONSTRATION_DATA: 'true' }, undefined, true)
+  t.after(server.stop)
+  const load = async (entity, rows) => {
+    const stage = await server.call('admin-demo', 'POST', '/v1/platform/imports', { body: { entity, rows } })
+    assert.equal(stage.status, 201, JSON.stringify(stage.body))
+    assert.equal(stage.body.import.summary.rejected, 0)
+    const published = await server.call('steward-demo', 'POST', `/v1/platform/imports/${stage.body.import.id}/publish`, { body: { rationale: 'Access owner reviewed the source table.' } })
+    assert.equal(published.status, 200, JSON.stringify(published.body))
+  }
+  const decide = async (requester, approver, pathname, payload, subject = 'student-full') => {
+    const draft = await server.call(requester, 'POST', pathname, { body: { subject, accessReason: 'Access owner reviews this specific role assignment.', payload } })
+    assert.equal(draft.status, 202, JSON.stringify(draft.body))
+    const id = draft.body.proposal.id
+    const own = await server.call(requester, 'POST', `/v1/platform/proposals/${id}/approve`, { body: { rationale: 'Cannot approve myself.' } })
+    assert.ok([403, 404, 409].includes(own.status), JSON.stringify(own.body))
+    const approval = await server.call(approver, 'POST', `/v1/platform/proposals/${id}/approve`, { body: { rationale: 'Reviewed by a separate named owner.' } })
+    assert.equal(approval.status, 200, JSON.stringify(approval.body))
+    const run = await server.call(approver, 'POST', `/v1/platform/proposals/${id}/run`, { body: {} })
+    assert.equal(run.status, 200, JSON.stringify(run.body))
+  }
+  const metric = (actor) => server.call(actor, 'GET', '/v1/reports/metric', { query: { metric: 'housing.occupancy' } })
+  assert.equal((await metric('student-full')).status, 403)
+  await load('staff', [
+    { staff_id: 'student-full', name: 'New Researcher', email: 'new@college.edu', role: 'staff', department: 'arts' },
+    { staff_id: 'id-office-demo', name: 'Former Researcher', email: 'former@college.edu', role: 'staff', department: 'arts' },
+    { staff_id: 'dept-admin-demo', name: 'Access Owner', email: 'owner@college.edu', role: 'staff', department: 'arts' },
+  ])
+  const roles = [
+    { staff_id: 'student-full', role: 'institutional-research', scope: 'arts', status: 'pending-approval' },
+    { staff_id: 'id-office-demo', role: 'institutional-research', scope: 'arts', status: 'active', granted_date: '2026-01-01' },
+  ]
+  await load('role_assignments', roles)
+  assert.equal((await metric('id-office-demo')).status, 200)
+  await decide('dept-admin-demo', 'admin-demo', '/v1/people/role-decision', { assignmentId: 'RA-student-full-institutional-research-arts', decision: 'approve' })
+  assert.equal((await metric('student-full')).status, 200, 'an existing bearer sees its newly granted role')
+  await decide('admin-demo', 'dept-admin-demo', '/v1/people/access-certification', { scope: 'arts', keep: ['RA-student-full-institutional-research-arts'], revoke: ['RA-id-office-demo-institutional-research-arts'] })
+  assert.equal((await metric('id-office-demo')).status, 403, 'revocation removes access on the next request')
+  // A fresh import cannot resurrect a revoked row or undo the owner grant.
+  await load('role_assignments', roles)
+  assert.equal((await metric('id-office-demo')).status, 403)
+  assert.equal((await metric('student-full')).status, 200)
+  const directory = await server.call('admin-demo', 'GET', '/v1/people/directory', { query: { role: 'institutional-research' } })
+  assert.match(JSON.stringify(directory.body), /New Researcher/)
+  assert.doesNotMatch(JSON.stringify(directory.body), /Former Researcher/)
+  const designed = await server.call('research-demo', 'POST', '/v1/platform/reports/design', { body: { question: 'Show housing occupancy by building.' } })
+  assert.equal(designed.status, 200, JSON.stringify(designed.body))
+  const saved = await server.call('research-demo', 'POST', '/v1/platform/reports', { body: { definition: {
+    ...designed.body.design.definition, title: 'Role recipient regression',
+    watch: { everyMinutes: 60, cooldownMinutes: 0, conditions: [{ id: 'occupied', metric: 'occupancy', test: 'value', op: 'gte', threshold: 0, scope: 'any' }] },
+    delivery: { channel: 'inbox', audience: 'institutional-research', when: 'condition_met' },
+  } } })
+  assert.equal(saved.status, 201, JSON.stringify(saved.body))
+  await decide('research-demo', 'steward-demo', '/v1/reports/report-build', { reportId: saved.body.report.id, version: saved.body.report.version }, 'research-demo')
+  const reportFile = path.join(server.dataDir, 'records', 'reports-library-v1.json')
+  const deadline = Date.now() + 75000
+  let jobs = []
+  while (!jobs.length && Date.now() < deadline) {
+    jobs = JSON.parse(fs.readFileSync(reportFile, 'utf8')).library.deliveries
+    if (!jobs.length) await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+  assert.deepEqual(jobs.map((job) => job.intent.to.id), ['student-full'], 'the real scheduler expands the owner table, not the stale import or a role token')
+  const events = JSON.parse(fs.readFileSync(path.join(server.dataDir, 'ledger', 'audit-v1.json'), 'utf8')).map((entry) => entry.event).filter((event) => event.id.startsWith('event-owner-'))
+  assert.deepEqual(events.map((event) => event.type).sort(), ['people.access_review_certified', 'people.role_assignment_changed', 'people.role_assignment_changed'].sort())
+  assert.ok(events.every((event) => event.actor.kind === 'person' && event.causedBy.proposalId && event.policyVersions.length && event.payload.workspaceId === 'people'))
+  await server.stop()
+  const restarted = await startServer({ PLATFORM_DATA_DIR: server.dataDir, PLATFORM_DEMONSTRATION_DATA: 'true' }, undefined, true)
+  t.after(restarted.stop)
+  t.after(() => fs.rmSync(server.dataDir, { recursive: true, force: true }))
+  assert.equal((await restarted.call('student-full', 'GET', '/v1/reports/metric', { query: { metric: 'housing.occupancy' } })).status, 200)
+  assert.equal((await restarted.call('id-office-demo', 'GET', '/v1/reports/metric', { query: { metric: 'housing.occupancy' } })).status, 403)
+  const after = JSON.parse(fs.readFileSync(path.join(server.dataDir, 'ledger', 'audit-v1.json'), 'utf8')).map((entry) => entry.event).filter((event) => event.id.startsWith('event-owner-'))
+  assert.deepEqual(after.map((event) => event.id), events.map((event) => event.id))
+})
 
 test('the operations reads are wired in the server script and answer from the demonstration timetable', async (t) => {
   const server = await startServer({ PLATFORM_DEMONSTRATION_DATA: 'true' })
@@ -363,7 +482,7 @@ test('with a checkpoint location the server records checkpoints there, and a led
   const checkpointFile = path.join(anchorDir, 'audit-checkpoints.jsonl')
   const env = { PLATFORM_DATA_DIR: dataDir, PLATFORM_AUDIT_CHECKPOINT_FILE: checkpointFile, PLATFORM_AUDIT_HMAC_KEY: 'k'.repeat(40) }
 
-  const first = await startServer(env)
+  const first = await startServer(env, undefined, true)
   assert.equal((await first.get('/v1/platform/work-units')).status, 200)
   first.stop()
   await first.exited
@@ -372,7 +491,7 @@ test('with a checkpoint location the server records checkpoints there, and a led
   assert.doesNotMatch(fs.readFileSync(checkpointFile, 'utf8'), /k{40}/, 'the key is not written')
 
   // The same ledger starts again; the checkpoint file only grows.
-  const again = await startServer(env)
+  const again = await startServer(env, undefined, true)
   assert.equal((await again.get('/v1/platform/work-units')).status, 200)
   again.stop()
   await again.exited

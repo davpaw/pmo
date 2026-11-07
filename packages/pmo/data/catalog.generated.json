@@ -17,9 +17,9 @@
       "shared": 16,
       "tooling": 2
     },
-    "capabilities": 139,
+    "capabilities": 155,
     "read": 65,
-    "propose": 74,
+    "propose": 90,
     "agents": 13,
     "agentsDefined": 13,
     "designs": 24
@@ -3821,6 +3821,19 @@
       "agentDefined": true
     },
     {
+      "id": "highered.campus-life.content-decision",
+      "module": "campus-life",
+      "phase": "post-beta",
+      "label": "Decide a reported published target",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/campus-life/content-decision",
+      "proposalPath": "/v1/campus-life/content-decision/proposals",
+      "agent": "student-success-agent",
+      "agentDefined": true
+    },
+    {
       "id": "highered.campus-life.event-rsvp",
       "module": "campus-life",
       "phase": "post-beta",
@@ -3856,6 +3869,19 @@
       "method": "GET",
       "path": "/v1/campus-life/moderation-queue",
       "proposalPath": null,
+      "agent": "student-success-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.campus-life.record-intake",
+      "module": "campus-life",
+      "phase": "post-beta",
+      "label": "Record evidenced service intake",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/campus-life/record-intake",
+      "proposalPath": "/v1/campus-life/record-intake/proposals",
       "agent": "student-success-agent",
       "agentDefined": true
     },
@@ -4289,6 +4315,19 @@
       "agentDefined": true
     },
     {
+      "id": "highered.housing.maintenance-schedule",
+      "module": "dorms",
+      "phase": "post-beta",
+      "label": "Assign an approved repair to a crew and day",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/housing/maintenance-schedule",
+      "proposalPath": "/v1/housing/maintenance-schedule/proposals",
+      "agent": "campus-services-agent",
+      "agentDefined": true
+    },
+    {
       "id": "highered.housing.maintenance-status",
       "module": "dorms",
       "phase": "post-beta",
@@ -4328,6 +4367,19 @@
       "agentDefined": true
     },
     {
+      "id": "highered.housing.record-intake",
+      "module": "dorms",
+      "phase": "post-beta",
+      "label": "Record evidenced service intake",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/housing/record-intake",
+      "proposalPath": "/v1/housing/record-intake/proposals",
+      "agent": "campus-services-agent",
+      "agentDefined": true
+    },
+    {
       "id": "highered.housing.resident-assistant",
       "module": "dorms",
       "phase": "post-beta",
@@ -4337,6 +4389,19 @@
       "method": "GET",
       "path": "/v1/housing/resident-assistant",
       "proposalPath": null,
+      "agent": "campus-services-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.housing.roommate-decision",
+      "module": "dorms",
+      "phase": "post-beta",
+      "label": "Accept a compatible roommate pair",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/housing/roommate-decision",
+      "proposalPath": "/v1/housing/roommate-decision/proposals",
       "agent": "campus-services-agent",
       "agentDefined": true
     },
@@ -4380,6 +4445,19 @@
       "agentDefined": true
     },
     {
+      "id": "highered.identity.card-advance",
+      "module": "student-id",
+      "phase": "beta",
+      "label": "Record the next actual card production stage",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/identity/card-advance",
+      "proposalPath": "/v1/identity/card-advance/proposals",
+      "agent": "campus-services-agent",
+      "agentDefined": true
+    },
+    {
       "id": "highered.identity.card-production",
       "module": "student-id",
       "phase": "beta",
@@ -4415,6 +4493,19 @@
       "method": "POST",
       "path": "/v1/identity/lost-card",
       "proposalPath": "/v1/identity/lost-card/proposals",
+      "agent": "campus-services-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.identity.record-intake",
+      "module": "student-id",
+      "phase": "beta",
+      "label": "Record evidenced service intake",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/identity/record-intake",
+      "proposalPath": "/v1/identity/record-intake/proposals",
       "agent": "campus-services-agent",
       "agentDefined": true
     },
@@ -4536,6 +4627,19 @@
       "agentDefined": true
     },
     {
+      "id": "highered.parking.fine-payment",
+      "module": "parking",
+      "phase": "post-beta",
+      "label": "Record a payment actually taken by the parking office",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/parking/fine-payment",
+      "proposalPath": "/v1/parking/fine-payment/proposals",
+      "agent": "campus-services-agent",
+      "agentDefined": true
+    },
+    {
       "id": "highered.parking.gate-check",
       "module": "parking",
       "phase": "post-beta",
@@ -4575,6 +4679,19 @@
       "agentDefined": true
     },
     {
+      "id": "highered.parking.record-intake",
+      "module": "parking",
+      "phase": "post-beta",
+      "label": "Record evidenced service intake",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/parking/record-intake",
+      "proposalPath": "/v1/parking/record-intake/proposals",
+      "agent": "campus-services-agent",
+      "agentDefined": true
+    },
+    {
       "id": "highered.parking.visitor-parking",
       "module": "parking",
       "phase": "post-beta",
@@ -4585,6 +4702,19 @@
       "path": "/v1/parking/visitor-parking",
       "proposalPath": "/v1/parking/visitor-parking/proposals",
       "agent": "campus-services-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.people.access-certification",
+      "module": "people",
+      "phase": "beta",
+      "label": "Certify every active role in my department",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/people/access-certification",
+      "proposalPath": "/v1/people/access-certification/proposals",
+      "agent": "operations-agent",
       "agentDefined": true
     },
     {
@@ -4636,6 +4766,19 @@
       "method": "GET",
       "path": "/v1/people/review-schedule",
       "proposalPath": null,
+      "agent": "operations-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.people.role-decision",
+      "module": "people",
+      "phase": "beta",
+      "label": "Decide a published pending role assignment",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/people/role-decision",
+      "proposalPath": "/v1/people/role-decision/proposals",
       "agent": "operations-agent",
       "agentDefined": true
     },
@@ -5004,6 +5147,19 @@
       "agentDefined": true
     },
     {
+      "id": "highered.safety.disclosure-decision",
+      "module": "safety",
+      "phase": "post-beta",
+      "label": "Decide a specific disclosure request",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/safety/disclosure-decision",
+      "proposalPath": "/v1/safety/disclosure-decision/proposals",
+      "agent": "campus-services-agent",
+      "agentDefined": true
+    },
+    {
       "id": "highered.safety.disclosure-requests",
       "module": "safety",
       "phase": "post-beta",
@@ -5078,6 +5234,19 @@
       "method": "POST",
       "path": "/v1/safety/lost-property",
       "proposalPath": "/v1/safety/lost-property/proposals",
+      "agent": "campus-services-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.safety.record-intake",
+      "module": "safety",
+      "phase": "post-beta",
+      "label": "Record evidenced service intake",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/safety/record-intake",
+      "proposalPath": "/v1/safety/record-intake/proposals",
       "agent": "campus-services-agent",
       "agentDefined": true
     },
@@ -5316,6 +5485,19 @@
       "agentDefined": true
     },
     {
+      "id": "highered.support.case-consent",
+      "module": "student-support",
+      "phase": "post-beta",
+      "label": "Record consent on my own case",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/support/case-consent",
+      "proposalPath": "/v1/support/case-consent/proposals",
+      "agent": "student-success-agent",
+      "agentDefined": true
+    },
+    {
       "id": "highered.support.case-message",
       "module": "student-support",
       "phase": "post-beta",
@@ -5325,6 +5507,19 @@
       "method": "POST",
       "path": "/v1/support/case-message",
       "proposalPath": "/v1/support/case-message/proposals",
+      "agent": "student-success-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.support.case-route",
+      "module": "student-support",
+      "phase": "post-beta",
+      "label": "Accept a consented case handoff",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/support/case-route",
+      "proposalPath": "/v1/support/case-route/proposals",
       "agent": "student-success-agent",
       "agentDefined": true
     },
@@ -5351,6 +5546,19 @@
       "method": "GET",
       "path": "/v1/support/case-status",
       "proposalPath": null,
+      "agent": "student-success-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.support.record-intake",
+      "module": "student-support",
+      "phase": "post-beta",
+      "label": "Record evidenced service intake",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/support/record-intake",
+      "proposalPath": "/v1/support/record-intake/proposals",
       "agent": "student-success-agent",
       "agentDefined": true
     },

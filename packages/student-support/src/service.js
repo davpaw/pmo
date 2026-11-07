@@ -77,7 +77,7 @@ export const createSupportService = (dataset = defaultDataset()) => {
   const ageDays = (row) => Math.floor((asOf - Date.parse(row.openedAt)) / DAY)
   const isOpen = (row) => row.status !== 'closed'
   // What the student sees of a case: who owns it and where it stands, never intake detail.
-  const view = (row) => ({ id: row.id, category: row.category, status: row.status, owner: nameOf(row.ownerId), openedAt: row.openedAt, daysOpen: ageDays(row), consentToShare: row.consentToShare })
+  const view = (row) => ({ id: row.id, category: row.category, status: row.status, owner: nameOf(row.ownerId), openedAt: row.openedAt, daysOpen: ageDays(row), consentToShare: row.consentToShare, ...(row.routedAt ? { routedAt: row.routedAt } : {}) })
 
   const service = Object.freeze({
     ...base,
@@ -100,7 +100,7 @@ export const createSupportService = (dataset = defaultDataset()) => {
       if (!row) return null
       const route = SUPPORT_ROUTES[row.category] || null
       const consent = consentFor([consentFromCase(row), ...added.filter((item) => item.caseId === caseId)], caseId)
-      const held = !isOpen(row) ? 'closed' : !route ? 'stays-with-coach' : consent.granted ? null : 'consent-needed'
+      const held = !isOpen(row) ? 'closed' : row.routedAt ? 'already-routed' : !route ? 'stays-with-coach' : consent.granted ? null : 'consent-needed'
       return { caseId: row.id, category: row.category, route, consent: { granted: consent.granted, recordedAt: consent.recordedAt, source: consent.source }, held, handoff: held ? null : { event: ROUTED_EVENT, caseId: row.id, to: route.to, workUnit: route.workUnit } }
     },
     /** Counts only: how many open cases can go on, how many wait for a consent, and where the routable ones go. */

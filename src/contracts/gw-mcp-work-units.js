@@ -285,7 +285,27 @@ const units = [
   work('reports', 'report-subscription', 'propose', 'Subscribe to a report change', ['Email me this report weekly', 'Alert me when occupancy changes']),
 ]
 
-export const GW_MCP_WORK_UNIT_REGISTRY = Object.freeze(units)
+/** Owner decisions are distinct from requests, read answers and delivery acknowledgements. */
+export const OWNER_DECISION_UNITS = Object.freeze([
+  ['support', 'case-consent', 'student', 'Record consent on my own case'],
+  ['support', 'case-route', 'support-coach', 'Accept a consented case handoff'],
+  ['student-id', 'card-advance', 'id-office', 'Record the next actual card production stage'],
+  ['people', 'role-decision', 'institution-admin', 'Decide a published pending role assignment'],
+  ['people', 'access-certification', 'department-admin', 'Certify every active role in my department'],
+  ['dorms', 'roommate-decision', 'housing-coordinator', 'Accept a compatible roommate pair'],
+  ['dorms', 'maintenance-schedule', 'housing-coordinator', 'Assign an approved repair to a crew and day'],
+  ['parking', 'fine-payment', 'parking-manager', 'Record a payment actually taken by the parking office'],
+  ['safety', 'disclosure-decision', 'safety-lead', 'Decide a specific disclosure request'],
+  ['campus-life', 'content-decision', 'events-moderator', 'Decide a reported published target'],
+].map(([moduleId, key, role, label]) => Object.freeze({ ...work(moduleId, key, 'propose', label, [label]), role })))
+
+// Intake records evidence in the owning service; it cannot supply a succeeded decision or a physical outcome.
+export const OWNER_INTAKE_UNITS = Object.freeze([
+  ['support', 'support-coach'], ['student-id', 'id-office'], ['dorms', 'housing-coordinator'], ['parking', 'parking-manager'],
+  ['safety', 'safety-responder'], ['campus-life', 'events-moderator'],
+].map(([moduleId, role]) => Object.freeze({ ...work(moduleId, 'record-intake', 'propose', 'Record evidenced service intake', ['Record evidenced service intake']), role })))
+
+export const GW_MCP_WORK_UNIT_REGISTRY = Object.freeze([...units, ...OWNER_DECISION_UNITS, ...OWNER_INTAKE_UNITS])
 export const GW_MCP_DOMAIN_PACKAGE_NAMES = Object.freeze(GW_MCP_DOMAIN_MODULES.map((module) => module.packageName).filter(Boolean))
 export const GW_MCP_WORK_UNIT_REGISTRY_VERSION = '2026-10-21.work-units.v2'
 

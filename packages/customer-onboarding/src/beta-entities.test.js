@@ -14,6 +14,25 @@ test('every beta unit says which entities it needs, and nothing else is listed',
   assert.ok(betaUnits.length >= 50)
 })
 
+test('4.7.27: governed card and People decisions use existing imported beta entities', () => {
+  const expected = {
+    'highered.identity.card-advance': ['id_credentials', 'students'],
+    'highered.identity.record-intake': ['id_credentials', 'students'],
+    'highered.people.role-decision': ['role_assignments', 'staff'],
+    'highered.people.access-certification': ['role_assignments', 'staff'],
+  }
+  const plan = betaEntityPlan()
+  for (const [unit, entities] of Object.entries(expected)) {
+    assert.deepEqual(BETA_UNIT_NEEDS[unit], entities)
+    for (const entity of entities) {
+      const supplied = plan.find((item) => item.id === entity)
+      assert.equal(supplied.kind, 'import')
+      assert.equal(supplied.template, 'in the import templates')
+      assert.ok(supplied.units.includes(unit), `${entity} covers ${unit}`)
+    }
+  }
+})
+
 test('every entity a unit names is one the plan knows how to get, and every entity is needed by some unit', () => {
   const known = new Set(Object.keys(ENTITY_SUPPLY))
   for (const [unit, entities] of Object.entries(BETA_UNIT_NEEDS)) for (const entity of entities) assert.ok(known.has(entity), `${unit} names ${entity}`)

@@ -2,6 +2,14 @@ import { createEvent } from '../../../src/contracts/event.js'
 
 export const ROLE_ASSIGNMENT_CHANGED_EVENT = 'people.role_assignment_changed'
 
+export const recordAccessCertification = (audit, record) => {
+  recordRoleChanges(audit, record.changes || [])
+  return audit.append({ event: createEvent({
+    id: `event-certification-${record.scope}-${Date.parse(record.at)}`, type: 'people.access_review_certified', at: record.at,
+    actor: { kind: 'person', id: record.by }, payload: { scope: record.scope, kept: record.kept, revoked: record.revoked },
+  }) })
+}
+
 /**
  * The events for the change records `decideRoleRequest` and `certifyReview` return. A change that left the row as it
  * was (a certification that kept an assignment) is not an event. The id is fixed by the assignment and the moment, so

@@ -88,6 +88,7 @@ export const WORKSPACE_ACCESS_BY_ROLE = Object.freeze({
   'support-coach': ['support'],
   'id-office': ['student-id'],
   'department-admin': ['people'],
+  'safety-lead': ['safety'],
   staff: ['catalog', 'campus-life', 'support', 'operations'],
   'admissions-reader': ['admissions'],
   'admissions-director': ['admissions', 'enrollment'],
@@ -115,7 +116,7 @@ export const WORKSPACE_ACCESS_BY_ROLE = Object.freeze({
 })
 
 /** Roles allowed to act on another person's record (always logged as cross-subject access). */
-export const CROSS_SUBJECT_ROLES = Object.freeze(['advisor', 'registrar', 'financial_aid_reviewer', 'student-accounts', 'support-coach', 'id-office', 'health-staff', 'housing-coordinator', 'dining-manager', 'parking-manager', 'institution-admin', 'admissions-reader', 'admissions-director'])
+export const CROSS_SUBJECT_ROLES = Object.freeze(['advisor', 'registrar', 'financial_aid_reviewer', 'student-accounts', 'support-coach', 'id-office', 'health-staff', 'housing-coordinator', 'dining-manager', 'parking-manager', 'institution-admin', 'admissions-reader', 'admissions-director', 'department-admin', 'safety-responder', 'safety-lead', 'events-moderator'])
 
 /** Roles that can read but never propose a change. */
 export const READ_ONLY_ROLES = Object.freeze([PLATFORM_ROLES.PROXY])

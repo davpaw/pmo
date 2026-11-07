@@ -11,6 +11,7 @@ const resultFor = (kind) => ({
   'case-consent': { record: { caseId: 'case-1', studentId: 'student-1', recordedBy: 'owner-1', recordedAt: AT, source: 'student', scope: 'support-referral', granted: true } },
   'card-advance': { event: { studentId: 'student-1', kind: 'printed', by: 'owner-1', at: AT } },
   'role-changes': { changes: [{ assignmentId: 'RA-1', staffId: 'staff-1', role: 'advisor', scope: 'arts', from: 'pending-approval', to: 'active', by: 'owner-1', at: AT }] },
+  'access-certified': { record: { scope: 'arts', by: 'owner-1', at: AT, kept: 1, revoked: 0, changes: [] } },
   'roommates-matched': { match: { a: 'student-1', b: 'student-2', score: 80 } },
   'maintenance-scheduled': { request: { id: 'repair-1', crewId: 'crew-1', scheduledFor: '2026-11-07' } },
   'fine-paid': { studentId: 'student-1', posting: { citationId: 'fine-1', amountCents: 1000, at: AT } },
@@ -66,6 +67,7 @@ for (const [kind, spec] of Object.entries(SERVICE_EVENT_DECISIONS)) {
     else if (kind === 'case-consent') assert.deepEqual(args[1], resultFor(kind).record)
     else if (kind === 'card-advance') assert.deepEqual(args[1], resultFor(kind).event)
     else if (kind === 'role-changes') assert.deepEqual(args[1], resultFor(kind).changes)
+    else if (kind === 'access-certified') assert.deepEqual(args[1], resultFor(kind).record)
     else if (kind === 'disclosure-decided') assert.deepEqual(args[1], resultFor(kind).request)
     else if (kind === 'fine-paid') assert.deepEqual(args[1].posting, resultFor(kind).posting)
     else if (kind === 'content-decided') assert.deepEqual(args[1].outcome, resultFor(kind).outcome)

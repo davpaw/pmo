@@ -1,5 +1,13 @@
 #!/usr/bin/env node
 import { createCampusConnections } from '../packages/platform-server/src/campus-connections.js'
+import { createOwnerDecisionStore } from '../packages/platform-server/src/owner-decision-store.js'
+import { createSupportDecisionOwner, createSupportService } from '../packages/student-support/src/index.js'
+import { createIdDecisionOwner, idTablesFromPublished, createStudentIdService, createIdReadHandlers } from '../packages/student-id/src/index.js'
+import { createPeopleDecisionOwner, recordAccessCertification } from '../packages/people/src/index.js'
+import { createHousingDecisionOwner } from '../packages/dorms/src/index.js'
+import { createParkingDecisionOwner } from '../packages/parking/src/index.js'
+import { createSafetyDecisionOwner } from '../packages/safety/src/index.js'
+import { createCampusLifeDecisionOwner } from '../packages/campus-life/src/index.js'
 import { createDiningBalanceFeed } from '../packages/food-plans/src/balance-feed.js'
 import { createParkingCountFeed } from '../packages/parking/src/count-feed.js'
 import { createCampusDirectoryFeeds } from '../packages/campus-life/src/feeds.js'
@@ -177,6 +185,7 @@ const actors = [
   { id: 'dining-demo', roles: ['dining-manager'] },
   { id: 'parking-demo', roles: ['parking-manager'] },
   { id: 'safety-demo', roles: ['safety-responder'] },
+  { id: 'safety-lead-demo', roles: ['safety-lead'] },
   { id: 'moderator-demo', roles: ['events-moderator'] },
   { id: 'affairs-demo', roles: ['student-affairs'] },
   { id: 'research-demo', roles: ['institutional-research'] },
@@ -215,6 +224,21 @@ try {
   process.exit(1)
 }
 const storage = store.storage
+// No new configuration or storage location: the already-onboarded records store holds segregated owner keys.
+const createStore = (options) => createOwnerDecisionStore({ storage: storage.records, failed: () => storage.failed(), ...options })
+const peopleOwner = createPeopleDecisionOwner({ createStore, dutyMatrix: institutionPolicyData.dutyMatrix, source: () => {
+  const source = api?.imports
+  if (!source) return {}
+  const tables = peopleTablesFromPublished(source)
+  return { ...(source.datasetRows('staff').length ? { staff: tables.staff } : {}), ...(source.datasetRows('role_assignments').length ? { roleAssignments: tables.roleAssignments } : {}) }
+} })
+const idOwner = createIdDecisionOwner({ createStore, source: () => api?.imports ? idTablesFromPublished(api.imports) || {} : {} })
+const supportOwner = createSupportDecisionOwner({ createStore, consentForStudent: (id) => api?.consentFor(id) || [] })
+const housingOwner = createHousingDecisionOwner({ createStore, roommateRule: institutionPolicyData.campusRules.roommate })
+const parkingOwner = createParkingDecisionOwner({ createStore, fineRule: institutionPolicyData.campusRules.fine })
+const safetyOwner = createSafetyDecisionOwner({ createStore, disclosureRule: institutionPolicyData.campusRules.disclosure })
+const campusOwner = createCampusLifeDecisionOwner({ createStore, moderationRule: institutionPolicyData.campusRules.moderation })
+const decisionOwners = { 'student-support': supportOwner, 'student-id': idOwner, people: peopleOwner, dorms: housingOwner, parking: parkingOwner, safety: safetyOwner, 'campus-life': campusOwner }
 // While the store is failing the API refuses changes; if it stays failed the server stops so it is restarted onto a working connection.
 const watcher = watchStorage({ storage, log: (line) => console.error(line), onGiveUp: () => process.exit(1) })
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { watcher.stop(); store.close(); process.exit(0) })
@@ -391,13 +415,7 @@ const reportDataset = () => {
 // A report addressed to a role goes to the people who hold it in the published role assignments: active, granted by now
 // and not yet expired. Nothing is read from demonstration data.
 const reportRoleHolders = (role, at) => {
-  const imports = api?.imports
-  if (!imports) return []
-  const when = Date.parse(at)
-  const wanted = String(role).toLowerCase()
-  return [...new Set(roleAssignmentsFromPublished(imports)
-    .filter((item) => item.role.toLowerCase() === wanted && item.status === 'active' && (!item.grantedAt || Date.parse(item.grantedAt) <= when) && (!item.expiresAt || Date.parse(item.expiresAt) > when))
-    .map((item) => item.staffId))]
+  return peopleOwner.roleHolders(role, at)
 }
 let reportHost
 try {
@@ -426,7 +444,53 @@ const actionHandlers = {
   ...createHousingActionHandlers(),
   ...createDiningActionHandlers(),
   ...createCampusLifeActionHandlers(),
+  ...Object.assign({}, ...Object.values(decisionOwners).map((owner) => owner.actionHandlers)),
 }
+// Dynamic reads must recompose owner changes on every call, not just when the published import revision changes.
+const ownedRead = (id, owner, required, build) => {
+  const original = readHandlers[id]
+  const run = (context) => {
+    const tables = owner.tables()
+    if (!required.every((key) => Array.isArray(tables[key]))) return (typeof original === 'function' ? original : original.run)(context)
+    const base = defaultDataset()
+    const emptyTables = Object.fromEntries(Object.entries(base.tables).map(([name, rows]) => [name, Array.isArray(rows) ? [] : rows]))
+    const dataset = { ...base, meta: { ...base.meta, asOf: new Date().toISOString() }, tables: { ...emptyTables, ...tables } }
+    const entry = build(dataset, tables)[id]
+    return (typeof entry === 'function' ? entry : entry.run)(context)
+  }
+  run.loaded = () => required.every((key) => Array.isArray(owner.tables()[key])) || (typeof original.loaded === 'function' ? original.loaded() : true)
+  readHandlers[id] = typeof original === 'function' ? run : { ...original, run, loaded: run.loaded }
+}
+for (const id of ['highered.people.directory', 'highered.people.profile', 'highered.people.review-schedule']) ownedRead(id, peopleOwner, ['staff', 'roleAssignments'], (dataset) => createPeopleReadHandlers(createPeopleDirectory(createPeopleService(dataset, { dutyMatrix: institutionPolicyData.dutyMatrix }), { reviewRule: institutionPolicyData.reviewCadence })))
+for (const id of ['highered.identity.credential-status', 'highered.identity.card-production']) ownedRead(id, idOwner, ['credentials'], (dataset) => createIdReadHandlers(createStudentIdService(dataset)))
+for (const [id, required] of [['highered.housing.roommate-matches', ['roommatePreferences']], ['highered.housing.maintenance-status', ['maintenanceRequests']]]) ownedRead(id, housingOwner, required, (dataset) => createHousingReadHandlers(createHousingService(dataset, { roommateRule: institutionPolicyData.campusRules.roommate })))
+ownedRead('highered.parking.fine-balance', parkingOwner, ['parkingCitations'], (dataset) => createParkingReadHandlers(createParkingPermitView(dataset, { fineRule: institutionPolicyData.campusRules.fine })))
+ownedRead('highered.safety.disclosure-requests', safetyOwner, ['disclosureRequests'], (dataset) => createSafetyReadHandlers(createSafetyService(dataset)))
+ownedRead('highered.campus-life.moderation-queue', campusOwner, ['contentReports'], (dataset) => createCampusLifeReadHandlers(createCampusLifeService(dataset), { rule: institutionPolicyData.campusRules.moderation }))
+// Filter the actual public feed, never replace it with sample events merely because a moderation record exists.
+const publicEventRead = readHandlers['highered.campus-life.event-search']
+readHandlers['highered.campus-life.event-search'] = (context) => {
+  const answer = (typeof publicEventRead === 'function' ? publicEventRead : publicEventRead.run)(context)
+  const tables = campusOwner.tables()
+  const targets = tables.contentTargets || []
+  const events = answer.events?.filter((event) => !targets.some((target) => target.kind === 'event' && target.targetId === event.id && target.visibility === 'hidden')
+    && !(tables.contentReports || []).some((report) => report.targetKind === 'event' && report.targetId === event.id && report.reason === 'safety' && !report.decision))
+  return events ? { ...answer, events, found: events.length > 0 } : answer
+}
+if (publicEventRead.loaded) readHandlers['highered.campus-life.event-search'].loaded = publicEventRead.loaded
+const roommateRead = readHandlers['highered.housing.roommate-matches']
+readHandlers['highered.housing.roommate-matches'] = { ...roommateRead, run: (context) => {
+  const answer = roommateRead.run(context)
+  if (answer.notLoaded) return answer
+  const accepted = housingOwner.tables().acceptedRoommates || []
+  const taken = new Set(accepted.flatMap(({ a, b }) => [a, b]))
+  const pairs = (answer.pairs || []).filter(({ a, b }) => !taken.has(a) && !taken.has(b))
+  return { ...answer, pairs, pairCount: pairs.length, acceptedPairs: accepted.map(({ a, b, score, acceptedAt }) => ({ a, b, score, acceptedAt })) }
+} }
+for (const id of ['highered.support.case-routing', 'highered.support.case-status']) ownedRead(id, supportOwner, ['supportCases'], (dataset, tables) => {
+  const service = createSupportService({ ...dataset, tables: { ...dataset.tables, supportCases: tables.supportCases.map((row) => ({ ...row, consentToShare: [...(tables.caseConsents || [])].reverse().find((record) => record.caseId === row.id)?.granted || false })) } })
+  return createSupportReadHandlers(service)
+})
 // A ledger shorter than its checkpoint stops the start, before anything is written, with the recovery step.
 try {
 api = createPlatformApi({
@@ -450,15 +514,16 @@ api = createPlatformApi({
   readHandlers,
   deliveryHandlers,
   actionHandlers,
-  serviceEventHelpers: { recordCaseRouting, recordConsentEvent, recordCardAdvance, recordRoleChanges, recordRoommatesMatched, recordMaintenanceScheduled, recordFinePaid, recordDisclosureDecided, recordContentDecided },
-  // Existing executors record requests only. 4.7.27 supplies owning persisted outcomes and role write-back before connecting readers.
-  ownerDecisionReaders: {},
+  serviceEventHelpers: { recordCaseRouting, recordConsentEvent, recordCardAdvance, recordRoleChanges, recordAccessCertification, recordRoommatesMatched, recordMaintenanceScheduled, recordFinePaid, recordDisclosureDecided, recordContentDecided },
+  ownerDecisionReaders: Object.fromEntries(Object.entries(decisionOwners).map(([name, owner]) => [name, owner.read])),
+  personRoles: peopleOwner.rolesFor,
   reportHost,
   transcriptVerificationHandler: createTranscriptVerificationHandler(transcriptExporter),
   // Policy checks read their figures from the same handlers as the read paths, never from the request.
   factsProvider: createThresholdFactsProvider({
     readHandlers,
     eligibilityRule: currentSapRule,
+    reportVersion: (id, version) => reportHost?.get(id, version)?.report || null,
     services: {
       catalog: () => demonstration.on && !api?.imports.datasetRows('courses').length ? createCatalogService() : null,
       housing: () => demonstration.on ? housingService : null,
@@ -474,6 +539,8 @@ api = createPlatformApi({
   console.error(error.message)
   process.exit(1)
 }
+// Recover missing audit entries only. Never replay a mutation, approval, read answer or outbox acknowledgement.
+for (const [name, owner] of Object.entries(decisionOwners)) for (const id of owner.pending()) api.recordOwnerDecision(name, id)
 // A spoken request is sent as base64 in the body, so the body limit has to cover the audio the gateway accepts.
 // Data imports send up to 5,000 rows at a time; PLATFORM_BODY_LIMIT_BYTES raises the limit for them.
 const configuredLimit = Number.parseInt(process.env.PLATFORM_BODY_LIMIT_BYTES || '', 10)

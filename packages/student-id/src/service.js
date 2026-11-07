@@ -69,7 +69,7 @@ const NEXT_STAGE = Object.freeze({ 'awaiting-photo': 'requested', requested: 'pr
 const STAGE_EVENT = Object.freeze({ requested: 'requested', printing: 'printed', 'ready-for-pickup': 'ready', activated: 'activated' })
 
 /** Where a credential stands in production; a suspended or unknown card is outside the line. */
-export const cardStage = (row) => STAGE_BY_STATUS[row?.status] || null
+export const cardStage = (row) => row?.productionStage || (row?.status === 'printing' ? 'printing' : STAGE_BY_STATUS[row?.status]) || null
 
 export const advanceCard = (row, { to, at, by, rule = DEFAULT_ISSUE_RULE } = {}) => {
   const errors = []
@@ -80,6 +80,7 @@ export const advanceCard = (row, { to, at, by, rule = DEFAULT_ISSUE_RULE } = {})
   if (!by) errors.push('Name who moved the card.')
   if (!errors.length && to === 'requested' && row.photoStatus !== 'accepted') errors.push('A card is requested once the photo is accepted.')
   if (!errors.length && to === 'activated') {
+    if (row.photoStatus !== 'accepted') errors.push('Activation needs an accepted photo.')
     if (!row.accessSystems) errors.push('Access sync is not loaded, so the card cannot be activated yet.')
     else {
       const behind = rule.requiredSystems.filter((system) => row.accessSystems.find((entry) => entry.system === system)?.sync !== 'ok')
@@ -111,7 +112,8 @@ const median = (values) => {
  * that carries neither.
  */
 export const eventsFromCredentials = (rows) => rows.flatMap((row) => [
-  ...(row.issuedAt ? [{ studentId: row.studentId, kind: 'activated', at: row.issuedAt }] : []),
+  ...(row.productionHistory || []).map(({ studentId, kind, at }) => ({ studentId, kind, at })),
+  ...(row.issuedAt && !row.productionHistory?.some((event) => event.kind === 'activated') ? [{ studentId: row.studentId, kind: 'activated', at: row.issuedAt }] : []),
   ...(row.lastSyncedAt ? [{ studentId: row.studentId, kind: 'synced', at: row.lastSyncedAt }] : []),
 ])
 

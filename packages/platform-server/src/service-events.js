@@ -8,6 +8,7 @@ export const SERVICE_EVENT_DECISIONS = Object.freeze({
   'case-consent': { owner: 'student-support', workspace: 'support', helper: 'recordConsentEvent', type: 'support.consent_recorded' },
   'card-advance': { owner: 'student-id', workspace: 'student-id', helper: 'recordCardAdvance', type: 'identity.card_advanced' },
   'role-changes': { owner: 'people', workspace: 'people', helper: 'recordRoleChanges', type: 'people.role_assignment_changed' },
+  'access-certified': { owner: 'people', workspace: 'people', helper: 'recordAccessCertification', type: 'people.access_review_certified', additionalTypes: ['people.role_assignment_changed'] },
   'roommates-matched': { owner: 'dorms', workspace: 'dorms', helper: 'recordRoommatesMatched', type: 'housing.roommates_matched' },
   'maintenance-scheduled': { owner: 'dorms', workspace: 'dorms', helper: 'recordMaintenanceScheduled', type: 'housing.maintenance_scheduled' },
   'fine-paid': { owner: 'parking', workspace: 'parking', helper: 'recordFinePaid', type: 'parking.fine_paid' },
@@ -38,7 +39,7 @@ export const createServiceEventDispatcher = ({ audit, readEntries = () => audit.
       if (!spec || spec.owner !== owner || decision.id !== decisionId || decision.status !== 'succeeded' || decision.result?.ok !== true) fail('OWNER_DECISION_NOT_SUCCEEDED')
       if (decision.actor?.kind !== 'person' || typeof decision.actor.id !== 'string' || !decision.actor.id.trim() || !Number.isFinite(Date.parse(decision.at))) fail('OWNER_DECISION_INVALID')
       if (!plain(decision.causedBy) || !Object.entries(decision.causedBy).some(([key, value]) => ['proposalId', 'eventId', 'intentId'].includes(key) && typeof value === 'string' && value)) fail('OWNER_DECISION_CAUSE_REQUIRED')
-      if (!Array.isArray(decision.policyVersions) || decision.policyVersions.some((item) => !item?.policyId || !Number.isInteger(item.version) || item.version < 1)) fail('OWNER_DECISION_POLICY_INVALID')
+      if (!Array.isArray(decision.policyVersions) || !decision.policyVersions.length || decision.policyVersions.some((item) => !(item?.id || item?.policyId) || !Number.isInteger(item.version) || item.version < 1)) fail('OWNER_DECISION_POLICY_INVALID')
       const callback = Object.hasOwn(helpers, spec.helper) ? helpers[spec.helper] : null
       if (typeof callback !== 'function') fail('OWNER_EVENT_HELPER_UNAVAILABLE')
       const helper = (...args) => {
@@ -49,7 +50,7 @@ export const createServiceEventDispatcher = ({ audit, readEntries = () => audit.
       const ownerDecisionDigest = createHash('sha256').update(canonicalJson(decision)).digest('hex')
       const pending = []
       const sink = { append({ event }) {
-        if (event?.type !== spec.type || validateEvent(event).length) fail('OWNER_EVENT_INVALID')
+        if (![spec.type, ...(spec.additionalTypes || [])].includes(event?.type) || validateEvent(event).length) fail('OWNER_EVENT_INVALID')
         const digest = createHash('sha256').update(canonicalJson([owner, decisionId, event.id])).digest('hex')
         const next = createEvent({ ...event, id: `event-owner-${digest}`, actor: decision.actor, at: decision.at,
           causedBy: decision.causedBy, policyVersions: decision.policyVersions,

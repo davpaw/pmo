@@ -1,6 +1,7 @@
 import { HEALTH_CONSENT_SCOPE, HEALTH_READ_CONSENT, HEALTH_WORK_UNITS } from './student-health.js'
 export { HEALTH_READ_CONSENT }
 import { createPolicy, validatePolicy } from './policy.js'
+import { OWNER_DECISION_UNITS, OWNER_INTAKE_UNITS } from './gw-mcp-work-units.js'
 
 /**
  * Versioned institutional policy data. Numeric gates and read-side exception
@@ -10,6 +11,11 @@ import { createPolicy, validatePolicy } from './policy.js'
 const policy = (overrides) => createPolicy({ effectiveFrom: '2026-01-01', authority: 'unit', ...overrides })
 
 export const SERVICES_POLICIES = Object.freeze([
+  ...[...OWNER_DECISION_UNITS, ...OWNER_INTAKE_UNITS].filter((unit) => ['support', 'student-id', 'people'].includes(unit.moduleId)).flatMap((unit) => [
+    policy({ id: `${unit.id}.owner`, title: unit.label, kind: unit.id.endsWith('.case-consent') ? 'autonomy' : 'approval_threshold', effect: unit.id.endsWith('.case-consent') ? 'allow' : 'require_approval', approverRole: unit.id.endsWith('.case-consent') ? null : unit.role,
+      appliesTo: { workUnitIds: [unit.id] }, objective: 'Only a named owning-service human decides persisted outcomes.', explanation: `Requires ${unit.role}; approval alone is not an outcome.` }),
+    ...(unit.id === 'highered.support.case-route' ? [policy({ id: `${unit.id}.consent`, title: 'Routing needs current student consent', kind: 'consent', effect: 'require_consent', consentScope: 'support-referral', appliesTo: { workUnitIds: [unit.id] }, objective: 'A case does not leave its office without consent.', explanation: 'Current platform consent and case-specific consent are both required.' })] : []),
+  ]),
   policy({
     id: 'student-health.record-consent',
     title: 'Health requests need the student’s consent',

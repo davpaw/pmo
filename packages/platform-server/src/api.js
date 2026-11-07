@@ -155,6 +155,8 @@ export const createPlatformApi = ({
   /** Public domain helpers and trusted owning-store read-back callbacks, injected by the launcher; never request data. */
   serviceEventHelpers = {},
   ownerDecisionReaders = {},
+  /** Trusted People read-back, refreshed on every request. It never accepts role changes from request data. */
+  personRoles = (actor) => actor.roles,
   /** Public, document-only transcript verification. It must return no academic record content. */
   transcriptVerificationHandler = null,
   /** Reaches the configured AI models for speech and text. Without one, requests are read by the built-in rules. */
@@ -300,7 +302,9 @@ export const createPlatformApi = ({
   })
 
   // Each executed step is written to the ledger with the policy versions in force and the people who approved it (step 7.3.3).
-  const recordExecution = ({ proposal, step, stepIndex, actor, result }) => audit.append({
+  const recordExecution = ({ proposal, step, stepIndex, actor, result }) => {
+    if (result?.ownerDecision) serviceEvents.record(result.ownerDecision.owner, result.ownerDecision.id)
+    return audit.append({
     event: createEvent({
       type: 'platform.action_executed',
       entityRefs: [{ type: 'proposal', id: proposal.id }, { type: 'person', id: proposal.intent?.subject?.id }].filter((ref) => ref.id),
@@ -311,7 +315,8 @@ export const createPlatformApi = ({
         approvedBy: (proposal.approvals || []).map(({ actorId, role }) => ({ actorId, role })),
       },
     }),
-  })
+    })
+  }
 
   retention = createRetentionDisposal({ storage, audit, now,
     getSchedule: typeof retentionSchedule === 'function' ? retentionSchedule : () => retentionSchedule,
@@ -349,7 +354,11 @@ export const createPlatformApi = ({
    */
   const resolvePerson = (actor) => {
     const provider = actor.provider
-    if (!provider) return actor
+    if (!provider) {
+      const resolved = { ...actor, roles: personRoles(actor, now()) }
+      if (actor[AUTH_CONTEXT]) Object.defineProperty(resolved, AUTH_CONTEXT, { value: actor[AUTH_CONTEXT] })
+      return resolved
+    }
     // A session that began at an LMS is first what its link says (checked on every request, so a revoked link ends it at once); otherwise the verified email.
     const verdict = (actor.lti ? ltiLinks.sessionVerdict(provider.subject) : null) ?? people.match(provider.email)
     const person = verdict.status === 'matched' ? { status: 'matched', kind: verdict.kind } : { status: verdict.status === 'ambiguous' ? 'ambiguous' : 'no-record' }
@@ -361,7 +370,7 @@ export const createPlatformApi = ({
       if (lastOutcome.size > 10000) lastOutcome.clear()
       lastOutcome.set(provider.subject, signature)
     }
-    return resolved
+    return { ...resolved, roles: personRoles(resolved, now()) }
   }
 
   // ---- authorization helpers -------------------------------------------------
@@ -1388,6 +1397,10 @@ export const createPlatformApi = ({
   }
 
   const mapError = (error, requestId) => {
+    if (/^(OWNER_|CARD_EVIDENCE_|INTAKE_|CASE_|CONSENT_REQUIRED$|PAYMENT_|ROLE_SOURCE_|ROLE_REQUEST_|ROLE_REQUEST_NOT_FOUND$|DEPARTMENT_SCOPE_|CERTIFICATION_|CREDENTIAL_NOT_LOADED$|PREFERENCES_NOT_LOADED$|SUBJECT_MISMATCH$|ALREADY_MATCHED$|MATCH_REFUSED$|MAINTENANCE_NOT_LOADED$|ALREADY_SCHEDULED$|ALREADY_ROUTED$|CITATION_NOT_LOADED$|DISCLOSURE_NOT_LOADED$|TARGET_|MODERATION_NOT_DUE$|SELF_APPROVAL$)/.test(error?.code || '')) {
+      const unavailable = /STORAGE|STORE_CORRUPT|AUDIT_UNAVAILABLE/.test(error.code)
+      return failure(unavailable ? 503 : 409, error.code, unavailable ? 'The owning record or audit store is unavailable; do not assume completion.' : 'The owning service refused this decision. Review the current source, consent and approval before retrying.')
+    }
     if (error instanceof ProposalError) return failure(PROPOSAL_STATUS[error.code] || 409, error.code, error.message, error.details)
     if (error instanceof PolicyWorkflowError) return failure(POLICY_STATUS[error.code] || 409, error.code, error.message)
     if (error instanceof RetentionError) return failure(error.status, error.code, error.message)

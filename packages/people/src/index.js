@@ -34,3 +34,4 @@ export const peoplePackage = Object.freeze({
 
 export default peoplePackage
 export * from './events.js'
+export * from './decisions.js'

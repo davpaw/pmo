@@ -1,5 +1,16 @@
 import test from 'node:test'
+import { OWNER_DECISION_UNITS, OWNER_INTAKE_UNITS } from './gw-mcp-work-units.js'
 import assert from 'node:assert/strict'
+test('owner decisions and evidenced intake are distinct, uniquely registered governed propose units', () => {
+  const units = [...OWNER_DECISION_UNITS, ...OWNER_INTAKE_UNITS]
+  assert.equal(OWNER_DECISION_UNITS.length, 10)
+  assert.equal(OWNER_INTAKE_UNITS.length, 6)
+  assert.equal(new Set(units.map((unit) => unit.id)).size, units.length)
+  for (const unit of units) {
+    assert.equal(unit.effect, 'propose')
+    assert.ok(unit.role && unit.workspaceId && unit.api.path)
+  }
+})
 import {
   GW_MCP_API_STATUSES,
   GW_MCP_DOMAIN_MODULES,

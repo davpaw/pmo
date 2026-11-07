@@ -40,6 +40,10 @@ const EXPECTED = {
   'parking-manager': ['parking'],
   'admissions-reader': ['admissions'],
   'admissions-director': ['admissions', 'enrollment'],
+  'department-admin': ['people'],
+  'safety-responder': ['safety'],
+  'safety-lead': ['safety'],
+  'events-moderator': ['campus-life'],
 }
 
 test('the table of what each office role reads covers every cross-student role', () => {

@@ -16,7 +16,7 @@ import { createFileStorage } from '../packages/platform-server/src/file-storage.
 import { createServiceEventDispatcher, SERVICE_EVENT_DECISIONS } from '../packages/platform-server/src/service-events.js'
 import { recordCaseRouting, recordConsentEvent } from '../packages/student-support/src/index.js'
 import { recordCardAdvance } from '../packages/student-id/src/index.js'
-import { recordRoleChanges } from '../packages/people/src/index.js'
+import { recordRoleChanges, recordAccessCertification } from '../packages/people/src/index.js'
 import { recordRoommatesMatched, recordMaintenanceScheduled } from '../packages/dorms/src/index.js'
 import { recordFinePaid } from '../packages/parking/src/index.js'
 import { recordDisclosureDecided } from '../packages/safety/src/index.js'
@@ -82,12 +82,13 @@ test('4.7.26: all real owner helpers re-read file-backed results and audit exact
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'highered-owner-events-'))
   t.after(() => fs.rmSync(root, { recursive: true, force: true }))
   const at = '2026-11-06T12:00:00.000Z'
-  const helpers = { recordCaseRouting, recordConsentEvent, recordCardAdvance, recordRoleChanges, recordRoommatesMatched, recordMaintenanceScheduled, recordFinePaid, recordDisclosureDecided, recordContentDecided }
+  const helpers = { recordCaseRouting, recordConsentEvent, recordCardAdvance, recordRoleChanges, recordAccessCertification, recordRoommatesMatched, recordMaintenanceScheduled, recordFinePaid, recordDisclosureDecided, recordContentDecided }
   const outcomes = {
     'case-routing': { studentId: 'S1', answer: { caseId: 'C1', category: 'academic', handoff: { to: 'academics', workUnit: 'highered.academics.academic-plan' } } },
     'case-consent': { record: { caseId: 'C1', studentId: 'S1', recordedBy: 'owner', recordedAt: at, source: 'student', scope: 'support-referral', granted: true } },
     'card-advance': { event: { studentId: 'S1', kind: 'printed', by: 'owner', at } },
     'role-changes': { changes: ['R1', 'R2'].map((assignmentId) => ({ assignmentId, staffId: 'E1', role: 'advisor', scope: 'arts', from: 'pending-approval', to: 'active', by: 'owner', at })) },
+    'access-certified': { record: { scope: 'arts', by: 'owner', at, kept: 1, revoked: 0, changes: [] } },
     'roommates-matched': { match: { a: 'S1', b: 'S2', score: 80 } },
     'maintenance-scheduled': { request: { id: 'M1', studentId: 'S1', crewId: 'crew', scheduledFor: '2026-11-07' } },
     'fine-paid': { studentId: 'S1', posting: { citationId: 'F1', amountCents: 1000, at } },
@@ -96,7 +97,7 @@ test('4.7.26: all real owner helpers re-read file-backed results and audit exact
   }
   const records = createFileStorage({ dir: path.join(root, 'owner') })
   for (const [kind, result] of Object.entries(outcomes)) records.setItem(kind, JSON.stringify({
-    id: kind, kind, status: 'succeeded', actor: { kind: 'person', id: 'owner' }, at,
+    id: kind, kind, workspace: SERVICE_EVENT_DECISIONS[kind].workspace, status: 'succeeded', actor: { kind: 'person', id: 'owner' }, at,
     causedBy: { proposalId: 'P1' }, policyVersions: [{ policyId: 'owner-rule', version: 2 }], result: { ok: true, ...result },
   }))
   const build = () => {
@@ -117,7 +118,7 @@ test('4.7.26: all real owner helpers re-read file-backed results and audit exact
   rig = build()
   for (const [kind, spec] of Object.entries(SERVICE_EVENT_DECISIONS)) assert.equal(rig.dispatcher.record(spec.owner, kind).appended, 0)
   assert.deepEqual(rig.audit.entries(), before)
-  assert.equal(before.length, 10)
+  assert.equal(before.length, 11)
   assert.equal(rig.audit.verifyStored().valid, true)
   for (const { event } of before) {
     const spec = SERVICE_EVENT_DECISIONS[event.payload.ownerDecisionId]

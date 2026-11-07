@@ -155,7 +155,7 @@ export const createPeopleDirectory = (service = createPeopleService(), { dutyMat
       .map((member) => member.id),
     /** Who holds a role, for the staff directory. No email or contact detail beyond name and scope. */
     directory: ({ role } = {}) => roleAssignments
-      .filter((item) => item.status === 'active' && (!role || item.role === role))
+      .filter((item) => item.status === 'active' && (!item.expiresAt || Date.parse(item.expiresAt) > Date.parse(service.asOf)) && (!role || item.role === role))
       .map((item) => ({ role: item.role, scope: item.scope, name: nameOf(staff.find((member) => member.id === item.staffId)) })),
     /**
      * One person's own profile: name, school, primary role and the roles they hold with their scope and state. The

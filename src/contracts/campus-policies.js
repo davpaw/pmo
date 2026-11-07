@@ -1,4 +1,5 @@
 import { createPolicy, validatePolicy } from './policy.js'
+import { OWNER_DECISION_UNITS, OWNER_INTAKE_UNITS } from './gw-mcp-work-units.js'
 
 /**
  * Versioned institutional policy data. Numeric gates and read-side exception
@@ -8,6 +9,10 @@ import { createPolicy, validatePolicy } from './policy.js'
 const policy = (overrides) => createPolicy({ effectiveFrom: '2026-01-01', authority: 'unit', ...overrides })
 
 export const CAMPUS_POLICIES = Object.freeze([
+  ...[...OWNER_DECISION_UNITS, ...OWNER_INTAKE_UNITS].filter((unit) => ['dorms', 'parking', 'safety', 'campus-life'].includes(unit.moduleId)).map((unit) => policy({
+    id: `${unit.id}.owner`, title: unit.label, kind: 'approval_threshold', effect: 'require_approval', approverRole: unit.role,
+    appliesTo: { workUnitIds: [unit.id] }, objective: 'A named owning-service human decides before any durable outcome is emitted.', explanation: `Requires ${unit.role}; requests and approvals are not physical outcomes.`,
+  })),
   policy({
     id: 'housing.requests-housing-coordinator',
     title: 'The housing coordinator decides maintenance and visitor requests',

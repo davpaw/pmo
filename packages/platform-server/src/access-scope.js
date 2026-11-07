@@ -18,7 +18,7 @@ export const PROTECTED_WORKSPACES = Object.freeze({
   'student-aid': Object.freeze(['financial_aid_reviewer', 'aid-director']),
   'aid-eligibility': Object.freeze(['financial_aid_reviewer', 'aid-director']),
   dorms: Object.freeze(['housing-coordinator']),
-  safety: Object.freeze(['safety-responder']),
+  safety: Object.freeze(['safety-responder', 'safety-lead']),
 })
 
 /** Cross-student roles that work from an assignment: no assignment, no access. */
