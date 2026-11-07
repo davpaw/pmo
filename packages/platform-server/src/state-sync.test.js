@@ -225,6 +225,99 @@ test('overlapping syncs are serialised and still report what the earlier pass ap
   assert.deepEqual(second.pulled, [PREF])
 })
 
+test('an account switch while GET is delayed never sends the first account local values with the second token', async () => {
+  const h = createHarness()
+  const local = memory()
+  local.setItem(HANDOFF, '"Alice private"')
+  let token = h.tokens['student-1']
+  let release
+  const entered = new Promise((resolve) => { release = resolve })
+  let resume
+  const gate = new Promise((resolve) => { resume = resolve })
+  const requests = []
+  const sync = createStateSync({ baseUrl: BASE, getToken: () => token, backends: { local }, fetchImpl: async (url, init) => {
+    requests.push(init)
+    const response = await h.api.handle({ method: init.method, path: new URL(url).pathname, headers: init.headers, body: init.body ? JSON.parse(init.body) : null, ip: 'race' })
+    if (requests.length === 1) { release(); await gate }
+    return { ok: response.status < 400, status: response.status, json: async () => response.body }
+  } })
+  const pending = sync.sync()
+  await entered
+  token = h.tokens['student-2']
+  resume()
+  assert.equal((await pending).code, 'SESSION_CHANGED')
+  assert.equal(requests.length, 1, 'no stale PUT is issued')
+  assert.equal(local.getItem(HANDOFF), null)
+  assert.equal(local.getItem(SYNC_META_KEY), null)
+  assert.deepEqual(h.api.state.list('student-2'), {})
+  assert.equal((await sync.sync()).actorId, 'student-2')
+  assert.deepEqual(h.api.state.list('student-2'), {})
+})
+
+test('a switch after PUT reaches the server cancels remaining writes and ignores the old response and queued retry', async () => {
+  const h = createHarness()
+  const local = memory()
+  local.setItem(PREF, '"Alice theme"')
+  local.setItem(HANDOFF, '"Alice private"')
+  let token = h.tokens['student-1']
+  let enter
+  const entered = new Promise((resolve) => { enter = resolve })
+  let release
+  const gate = new Promise((resolve) => { release = resolve })
+  const requests = []
+  const changes = []
+  const sync = createStateSync({ baseUrl: BASE, getToken: () => token, backends: { local }, onRemoteChange: (...args) => changes.push(args), fetchImpl: async (url, init) => {
+    requests.push(init)
+    const response = await h.api.handle({ method: init.method, path: new URL(url).pathname, headers: init.headers, body: init.body ? JSON.parse(init.body) : null, ip: 'put-race' })
+    if (init.method === 'PUT' && requests.length === 2) { enter(); await gate }
+    return { ok: response.status < 400, status: response.status, json: async () => response.body }
+  } })
+  const alice = sync.sync()
+  const queued = sync.sync()
+  await entered
+  token = h.tokens['student-2']
+  const bob = sync.sync()
+  assert.equal(requests[1].signal.aborted, true)
+  release()
+  assert.equal((await alice).code, 'SESSION_CHANGED')
+  assert.equal((await queued).code, 'SESSION_CHANGED')
+  assert.equal((await bob).actorId, 'student-2')
+  assert.equal(requests.filter((row) => row.method === 'PUT').length, 1)
+  assert.equal(h.api.state.list('student-1')[PREF].value, '"Alice theme"', 'a sent write can commit only to its original account')
+  assert.deepEqual(h.api.state.list('student-2'), {})
+  assert.equal(local.getItem(HANDOFF), null)
+  assert.equal(JSON.parse(local.getItem(SYNC_META_KEY)).owner, 'student-2')
+  assert.ok(changes.every(([, result]) => result.actorId === 'student-2'))
+})
+
+test('real same-person token renewal during GET preserves unsent changes for the next verified pass', async () => {
+  const h = createHarness()
+  const local = memory()
+  local.setItem(HANDOFF, '"Alice unsent private"')
+  let token = h.tokens['student-1']
+  let enter
+  const entered = new Promise((resolve) => { enter = resolve })
+  let release
+  const gate = new Promise((resolve) => { release = resolve })
+  let first = true
+  const sync = createStateSync({ baseUrl: BASE, getToken: () => token, backends: { local }, fetchImpl: async (url, init) => {
+    const response = await h.api.handle({ method: init.method, path: new URL(url).pathname, headers: init.headers, body: init.body ? JSON.parse(init.body) : null, ip: 'renewal-race' })
+    if (first) { first = false; enter(); await gate }
+    return { ok: response.status < 400, status: response.status, json: async () => response.body }
+  } })
+  const pending = sync.sync()
+  await entered
+  h.advance(1000)
+  h.renewTokens()
+  token = h.tokens['student-1']
+  release()
+  assert.equal((await pending).code, 'SESSION_CHANGED')
+  assert.equal(local.getItem(HANDOFF), null)
+  assert.deepEqual(h.api.state.list('student-1'), {})
+  assert.deepEqual((await sync.sync()).pushed, [HANDOFF])
+  assert.equal(h.api.state.list('student-1')[HANDOFF].value, '"Alice unsent private"')
+})
+
 test('sync is off unless configured, and when on it reloads once if the first sync changed local state', async () => {
   assert.equal(startStateSyncIfConfigured({ globalRef: {} }), null)
   assert.equal(startStateSyncIfConfigured({ baseUrl: BASE, globalRef: {} }), null, 'an address without a token does nothing')

@@ -25,7 +25,12 @@ import { STORAGE_CLASSES, defaultStorageBackends, syncableEntries } from './stor
  * appears on another device at its next sync. Failures leave the key changed
  * locally, so it is retried at the next sync.
  *
- * The sign-in token comes from the caller and is never stored here.
+ * A pass pins its token; it never substitutes fresh credentials for an old
+ * account's write. getSession may supply an atomic { token, generation }
+ * snapshot (generation changes on login/logout/switch, not token renewal).
+ * Otherwise getToken is the legacy contract: observed token changes abort,
+ * then a fresh server-verified pass may recover same-person local changes.
+ * Tokens are held only for requests, never persisted in sync metadata.
  */
 export const SYNC_META_KEY = 'highered-state-sync-v1'
 
@@ -57,7 +62,7 @@ const LISTS = ['pulled', 'pushed', 'conflicts', 'refused', 'skipped']
 const emptyMeta = () => ({ owner: null, keys: {} })
 
 export const createStateSync = ({
-  baseUrl, getToken, fetchImpl = globalThis.fetch, backends = defaultStorageBackends(), onRemoteChange = null,
+  baseUrl, getToken, getSession = null, fetchImpl = globalThis.fetch, backends = defaultStorageBackends(), onRemoteChange = null,
 } = {}) => {
   let origin
   try {
@@ -73,15 +78,48 @@ export const createStateSync = ({
   const loadMeta = () => {
     try {
       const parsed = JSON.parse(store.getItem(SYNC_META_KEY))
-      if (parsed && typeof parsed === 'object' && parsed.keys && typeof parsed.keys === 'object') return { owner: parsed.owner || null, keys: parsed.keys }
+      if (parsed && typeof parsed === 'object' && parsed.keys && typeof parsed.keys === 'object') return { owner: parsed.owner || null, keys: parsed.keys, ...(parsed.generation !== undefined ? { generation: parsed.generation } : {}) }
     } catch { /* a missing or unreadable meta means "start over" */ }
     return emptyMeta()
   }
   const saveMeta = (meta) => store.setItem(SYNC_META_KEY, JSON.stringify(meta))
 
-  const request = async (method, path, body) => {
-    const token = getToken?.()
-    if (!token) throw new StateSyncError('NO_TOKEN', 'Not signed in to the platform.', 401)
+  // getSession is an atomic { token, generation } snapshot. Hosts advance the
+  // generation on logout/login/account change, not on credential renewal.
+  // Legacy opaque-token hosts cannot detect an unobserved logout/relogin with
+  // the identical token; any observed token change cancels their current pass.
+  const session = () => {
+    if (!getSession) return { token: getToken?.() || null, generation: null }
+    const current = getSession()
+    if (!current) return { token: null, generation: null }
+    if (!['string', 'number'].includes(typeof current.generation)) throw new StateSyncError('SESSION_INVALID', 'A session needs a login generation.')
+    return { token: current.token || null, generation: current.generation }
+  }
+  const sameSession = (a, b) => a.token === b.token && a.generation === b.generation
+  let pass = null
+  let quarantine = null
+  const cancel = (bound) => {
+    if (bound.cancelled) return
+    bound.cancelled = true
+    // Remove protected values immediately. Only a server-verified same-person
+    // renewal may restore them; credentials are never persisted.
+    const meta = loadMeta()
+    const current = session()
+    quarantine = current.token && current.generation === bound.session.generation
+      ? { owner: meta.owner || bound.actorId, generation: bound.session.generation, meta,
+        values: Object.fromEntries(syncableEntries().map(({ key }) => [key, store.getItem(key)])) }
+      : null
+    for (const { key } of syncableEntries()) store.removeItem(key)
+    store.removeItem(SYNC_META_KEY)
+    bound.controller.abort()
+  }
+  const assertCurrent = (bound) => {
+    if (!bound.cancelled && !sameSession(bound.session, session())) cancel(bound)
+    if (bound.cancelled) throw new StateSyncError('SESSION_CHANGED', 'The sign-in changed; synchronize again.')
+  }
+  const request = async (bound, method, path, body) => {
+    assertCurrent(bound)
+    const token = bound.session.token
     let response
     try {
       response = await fetchImpl(`${origin}${path}`, {
@@ -89,11 +127,15 @@ export const createStateSync = ({
         headers: { authorization: `Bearer ${token}`, ...(body ? { 'content-type': 'application/json' } : {}) },
         body: body ? JSON.stringify(body) : undefined,
         credentials: 'omit',
+        signal: bound.controller.signal,
       })
     } catch {
+      assertCurrent(bound)
       throw new StateSyncError('UNREACHABLE', 'The platform could not be reached.')
     }
     const payload = await response.json().catch(() => ({}))
+    if (method === 'GET' && response.ok && typeof payload.actorId === 'string' && payload.actorId) bound.actorId = payload.actorId
+    assertCurrent(bound)
     return { ok: response.ok, status: response.status, payload }
   }
 
@@ -103,27 +145,53 @@ export const createStateSync = ({
   }
 
   const runSync = async () => {
-    const got = await request('GET', '/v1/platform/state')
+    const current = session()
+    if (!current.token) {
+      if (loadMeta().owner || quarantine) {
+        for (const { key } of syncableEntries()) store.removeItem(key)
+        store.removeItem(SYNC_META_KEY)
+        quarantine = null
+      }
+      throw new StateSyncError('NO_TOKEN', 'Not signed in to the platform.', 401)
+    }
+    const bound = { session: current, controller: new AbortController(), cancelled: false, actorId: null }
+    pass = bound
+    const got = await request(bound, 'GET', '/v1/platform/state')
     if (!got.ok) return { ok: false, status: got.status, code: got.payload?.error?.code || 'ERROR' }
     const { actorId, entries: remote = {} } = got.payload
+    if (typeof actorId !== 'string' || !actorId) throw new StateSyncError('STATE_IDENTITY_INVALID', 'The platform did not identify the state owner.')
     const result = { ok: true, actorId, pulled: [], pushed: [], conflicts: [], refused: [], skipped: [], switchedPerson: false }
 
+    if (quarantine) {
+      if (quarantine.owner === actorId && quarantine.generation === current.generation) {
+        for (const [key, value] of Object.entries(quarantine.values)) {
+          if (value != null && store.getItem(key) == null) store.setItem(key, value)
+        }
+        saveMeta(quarantine.meta)
+      } else result.switchedPerson = true
+      quarantine = null
+    }
     let meta = loadMeta()
-    if (meta.owner && meta.owner !== actorId) {
+    if (meta.owner && (meta.owner !== actorId || (getSession && meta.generation !== undefined && meta.generation !== current.generation))) {
       for (const entry of syncableEntries()) store.removeItem(entry.key)
       meta = emptyMeta()
       result.switchedPerson = true
     }
     const firstAdoption = !meta.owner
     meta.owner = actorId
+    if (getSession) meta.generation = current.generation
+    // Claim ownership before the first await/write, including first adoption.
+    saveMeta(meta)
 
     const applyRemote = (key, entry) => {
+      assertCurrent(bound)
       if (entry.value === null) store.removeItem(key)
       else store.setItem(key, entry.value)
       meta.keys[key] = { version: entry.version, hash: entry.value === null ? null : hash(entry.value) }
     }
 
     for (const registered of syncableEntries()) {
+      assertCurrent(bound)
       const { key } = registered
       const raw = readLocal(key)
       const localHash = raw === null ? null : hash(raw)
@@ -146,7 +214,7 @@ export const createStateSync = ({
 
       if (push === null) continue
       if (known.blocked && known.blocked === localHash) { result.skipped.push(key); continue }
-      const written = await request('PUT', `/v1/platform/state/${encodeURIComponent(key)}`, { value: raw, baseVersion: push })
+      const written = await request(bound, 'PUT', `/v1/platform/state/${encodeURIComponent(key)}`, { value: raw, baseVersion: push })
       if (written.ok) {
         meta.keys[key] = { version: written.payload.entry.version, hash: localHash }
         result.pushed.push(key)
@@ -158,10 +226,12 @@ export const createStateSync = ({
         meta.keys[key] = { ...known, blocked: localHash }
         result.skipped.push(key)
       } else {
+        assertCurrent(bound)
         saveMeta(meta)
         return { ...result, ok: false, status: written.status, code: code || 'ERROR' }
       }
     }
+    assertCurrent(bound)
     saveMeta(meta)
     const changed = [...result.pulled, ...result.conflicts, ...result.refused]
     if (changed.length || result.switchedPerson) onRemoteChange?.(changed, result)
@@ -171,21 +241,33 @@ export const createStateSync = ({
   let running = null
   let again = false
   const sync = () => {
-    if (running) { again = true; return running }
+    if (running) {
+      if (pass && !sameSession(pass.session, session())) {
+        cancel(pass)
+        again = false
+        // Different accounts never share a result or an old account's retry.
+        return running.then(() => sync())
+      }
+      again = true
+      return running
+    }
     running = (async () => {
       try {
         let result = await runSync()
         while (again) {
+          assertCurrent(pass)
           again = false
           const next = await runSync()
           // A change applied by the earlier pass must still be reported.
-          result = result.ok && next.ok ? { ...next, ...Object.fromEntries(LISTS.map((name) => [name, [...new Set([...result[name], ...next[name]])]])), switchedPerson: result.switchedPerson || next.switchedPerson } : next
+          result = result.ok && next.ok && result.actorId === next.actorId ? { ...next, ...Object.fromEntries(LISTS.map((name) => [name, [...new Set([...result[name], ...next[name]])]])), switchedPerson: result.switchedPerson || next.switchedPerson } : next
         }
         return result
       } catch (error) {
         return { ok: false, code: error?.code || 'ERROR', message: error?.message || 'Sync failed.' }
       } finally {
         running = null
+        pass = null
+        again = false
       }
     })()
     return running
@@ -198,9 +280,12 @@ export const createStateSync = ({
   const start = ({ intervalMs = 60_000, onFirstSync = null } = {}) => {
     let stopped = false
     let first = true
-    const tick = () => sync().then((result) => {
-      if (!stopped && first && result.ok) { first = false; onFirstSync?.(result) }
-    })
+    const tick = () => {
+      const started = session()
+      return sync().then((result) => {
+        if (!stopped && first && result.ok && sameSession(started, session())) { first = false; onFirstSync?.(result) }
+      })
+    }
     const timer = setInterval(tick, intervalMs)
     timer.unref?.()
     const onVisibility = () => { sync() }
@@ -213,6 +298,11 @@ export const createStateSync = ({
     tick()
     return () => {
       stopped = true
+      again = false
+      if (pass) {
+        pass.cancelled = true
+        pass.controller.abort()
+      }
       clearInterval(timer)
       for (const [target, name, handler] of targets) target.removeEventListener(name, handler)
     }
@@ -228,7 +318,8 @@ export const getActiveStateSync = () => active
  * Turn sync on for this page when the deployment has a platform address and a
  * way to get a token; otherwise do nothing, so nothing changes by default.
  * The address and a `getToken` can be set by the host page as
- * `globalThis.HIGHERED_PLATFORM = { baseUrl, getToken }`, or, for development
+ * `globalThis.HIGHERED_PLATFORM = { baseUrl, getToken }` (or getSession for an
+ * atomic token/login-generation snapshot), or, for development
  * only, passed in as `baseUrl` and `devToken` from the build environment.
  * If the first sync brought changes from the server, the page reloads once so
  * surfaces start from them.
@@ -240,9 +331,10 @@ export const startStateSyncIfConfigured = ({
   const hook = globalRef.HIGHERED_PLATFORM || {}
   const address = hook.baseUrl || baseUrl
   const getToken = typeof hook.getToken === 'function' ? hook.getToken : (devToken ? () => devToken : null)
-  if (!address || !getToken) return null
+  const getSession = typeof hook.getSession === 'function' ? () => hook.getSession() : null
+  if (!address || (!getToken && !getSession)) return null
   try {
-    const instance = createStateSync({ baseUrl: address, getToken, ...(fetchImpl ? { fetchImpl } : {}) })
+    const instance = createStateSync({ baseUrl: address, getToken, getSession, ...(fetchImpl ? { fetchImpl } : {}) })
     instance.stop = instance.start({
       intervalMs,
       onFirstSync: (result) => { if (result.pulled.length || result.conflicts.length || result.refused.length || result.switchedPerson) reload() },
