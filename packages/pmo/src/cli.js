@@ -22,6 +22,8 @@ import { gatherFacts } from './node/preflight.js'
 import { commandAgent } from './node/agent-setup.js'
 import { commandChanges } from './node/changes.js'
 import { commandPlan } from './node/plan-command.js'
+import { commandRelease } from './node/release.js'
+import { releaseManifestProblems } from './release-policy.js'
 import { HANDED_OFF_LABEL, resolveJiraConfig } from '@highered/feedback'
 
 export const PLAN_PATH = 'packages/pmo/data/plan.json'
@@ -140,6 +142,9 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
   }
   for (const v of checkImports(importChanges, modules, project)) add(v.rule, `${v.file}: ${v.reason}\n    ${v.line}`)
   for (const message of checkManifestChanges(files.filter((f) => /(^|\/)package(?:-lock)?\.json$/.test(f)).map((file) => ({ file, before: showAt(root, staged ? 'HEAD' : since, file), after: currentText(file) })), branch)) add('manifest', message)
+  if (branch.kind === 'release') {
+    for (const message of releaseManifestProblems(files.filter(f => /(^|\/)package(?:-lock)?\.json$/.test(f)).map(file => ({ file, before: showAt(root, staged ? 'HEAD' : since, file), after: currentText(file) })))) add('manifest', message)
+  }
   if (branch.kind === 'step' && basePlan) {
     const before = indexPlan(basePlan).steps.get(branch.stepId)?.step
     if (before?.status !== 'complete' && step?.status === 'complete') for (const message of checkReadyForPr(step, { pathExists: (p) => existsSync(join(root, p)) })) add('completion', message)
@@ -371,6 +376,7 @@ const HELP = `pmo - HigherEd program management
   status | list | next              Overview, step table, ranked next steps
   validate [--fresh]                 Plan, guardrails (and catalog freshness)
   build [--git]                      Regenerate the catalog (and live git facts)
+  release <module> [patch|minor|major|version] [--dry-run]  Local version commit/tag on release/ only; never publishes
   hooks install                      Enable .githooks
   agent [status|setup|prompt]        Configure the Ask the PMO Agent window (key stays in .env.local)
   plan template|add|set|remove|epic|workstream  Change the plan without hand-editing plan.json (plan/ branch; see pmo plan)
@@ -382,6 +388,7 @@ export const run = async (argv, { root, out = console, prompt, jira, fetchImpl, 
   const args = parseArgs(argv)
   const command = args.positional[0]
   const data = loadData(root)
+  if (command === 'release') return commandRelease({ root, data, args, out, evaluate })
   if (['brief', 'start', 'next', 'list', 'status'].includes(command) || (command === 'build' && args.flags.git)) {
     if (!process.env.CI && canSyncPrs(root, data.project)) data.pullRequests = prSync({ root, project: data.project, plan: data.plan })
   }

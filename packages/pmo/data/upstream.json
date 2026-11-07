@@ -4,8 +4,25 @@
   "mainBranch": "main",
   "packagePath": "packages/pmo",
   "sourcePath": "pmo",
-  "revision": "b233b91e6d255e1019f22e6104bf62cc3fd4900a",
+  "revision": "40c542f1b42fb81bd257162d9b8bb26489591456",
   "contributions": [
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 9,
+        "commit": "40c542f1b42fb81bd257162d9b8bb26489591456"
+      },
+      "files": [
+        { "path": "src/cli.js", "sha256": "a1b8c37911d2f24488e3cab0e316ba3ff8b3dfebc867824370db09ba25a2ad1b", "upstreamPath": "pmo/src/cli.js" },
+        { "path": "src/node/live.js", "sha256": "a1cc1964c193b1e5c093a43d55e2ec6b0884fc9ee5ae1e1bdacdf6c395e15f5d", "upstreamPath": "pmo/src/node/live.js" },
+        { "path": "src/views.js", "sha256": "1252eeff4e916e1a5bb064976720d7c90a010254796b9e907da5e8b4431686c7", "upstreamPath": "pmo/src/views.js" },
+        { "path": "src/node/release.js", "sha256": "b2ac5687154620e3ecd3806efd59f0e0e2f06fd723b9a194ac85004f2d0da34a", "upstreamPath": "pmo/src/node/release.js" },
+        { "path": "src/node/release.test.js", "sha256": "54c9102b9bcb8ddae239556d01383479638180f3c395176e18b75d878113f48d", "upstreamPath": "pmo/src/node/release.test.js" },
+        { "path": "src/release-policy.js", "sha256": "80746ce915ac120ae47eafee8c86602043f2a541f69c97146c74e922264c5c9c", "upstreamPath": "pmo/src/release-policy.js" },
+        { "path": "src/release-view.js", "sha256": "3a743766f9d50426d43cf7f7c6d2de89eeaa31658ff7fb3a56036d7f5674197d", "upstreamPath": "pmo/src/release-view.js" }
+      ]
+    },
     {
       "kind": "generic",
       "upstream": {

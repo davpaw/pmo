@@ -2188,7 +2188,10 @@
             },
             {
               "id": "6.1.6", "title": "Per-module release tags and version bumps", "summary": "Tag <package>@<version> on release branches, bump package versions through a command, and show the latest tag per module in the catalog and app.",
-              "status": "roadmap", "modules": ["pmo"],
+              "status": "complete", "modules": ["pmo"],
+              "evidence": ["packages/pmo/src/node/release.js", "packages/pmo/src/node/release.test.js", "packages/pmo/src/release-policy.js", "packages/pmo/src/release-view.js", "packages/pmo/src/cli.js", "packages/pmo/src/node/live.js", "packages/pmo/src/views.js", "packages/pmo/data/upstream.json"],
+              "completedAt": "2026-11-06",
+              "notes": "Reusable implementation contributed through davpaw/pmo plan PR #8 and step 1.1.6 PR #9, merged as 40c542f1b42fb81bd257162d9b8bb26489591456; seven content-bound source receipts verified remotely. pmo release accepts a catalog id or package name, defaults to a stable patch bump, and creates only a local version commit and annotated module-id@version tag on an existing clean release branch. No publishing, pushes, npm lifecycle/integrity scripts or deployments. Live module details show the latest reachable stable tag, commit and module-path commits since; unavailable and untagged facts are explicit. Release manifest validation rejects non-version edits, additions/deletions, invalid versions and downgrades. Release operations are tested only in temporary git fixtures. No new dependencies, configuration or onboarding requirements.",
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Tags are additive; release branches already limit scope to versions and the integrity lock." },
               "value": { "score": 3, "why": "Gives each module a real, linkable version in git." },

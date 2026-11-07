@@ -13,6 +13,7 @@ import { html } from '@highered/shared-ui'
 import { buildBrief, renderBriefMarkdown } from './briefing.js'
 import { branchNameFor, decisionScore, nextSteps, rankOpenSteps, readiness, rollup, stepsForModule, transitiveDependents } from './plan.js'
 import { isOpen } from './schema.js'
+import { releaseFacts } from './release-view.js'
 
 const STATUS_LABEL = { complete: 'Complete', in_progress: 'In progress', incomplete: 'Incomplete', roadmap: 'Roadmap' }
 const STATUS_TONE = { complete: 'ok', in_progress: 'info', incomplete: 'warn', roadmap: 'neutral' }
@@ -140,7 +141,8 @@ const moduleDetail = (ctx, id) => {
       <p>${m.summary}</p>
       <dl class="facts">
         <dt>Kind</dt><dd>${m.kind}${m.scope ? ` (${m.scope})` : ''}</dd>
-        <dt>Version</dt><dd>${m.version ?? 'n/a'}${git?.tags?.length ? html`, tags: ${git.tags.join(', ')}` : html`<span class="muted"> (no release tag yet)</span>`}</dd>
+        <dt>Version</dt><dd>${m.version ?? 'n/a'}</dd>
+        ${releaseFacts(html, git?.release, ctx.project)}
         <dt>Maturity</dt><dd>${m.maturity ?? 'n/a'}</dd>
         <dt>Path</dt><dd><code>${m.path}</code> ${m.hasTests ? chip('ok', 'has tests') : chip('warn', 'no tests')}</dd>
         <dt>Run</dt><dd>${m.dev ? html`<code>${m.dev.command}</code> on port ${m.dev.port ?? 'unknown'}${m.dev.previewPort ? `, preview ${m.dev.previewPort}` : ''}` : html`<span class="muted">library, no dev server</span>`}</dd>

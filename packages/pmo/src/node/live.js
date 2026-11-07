@@ -7,6 +7,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { buildRepositoryState } from './repository-state.js'
 import { commitCountFor, lastCommitFor, tagsFor } from './git.js'
+import { moduleRelease } from './release.js'
 
 const walk = (dir, out = []) => {
   for (const name of readdirSync(dir)) {
@@ -27,7 +28,7 @@ export const buildLive = ({ root, catalog, project }) => {
   const ownerOf = Object.fromEntries(catalog.capabilities.map((c) => [c.id, c.module]))
 
   for (const m of catalog.modules) {
-    modules[m.id] = { last: lastCommitFor(root, m.path), commits: commitCountFor(root, m.path), tags: tagsFor(root, `${m.id}@`) }
+    modules[m.id] = { last: lastCommitFor(root, m.path), commits: commitCountFor(root, m.path), tags: tagsFor(root, `${m.id}@`), release: moduleRelease(root, m) }
     const src = join(root, m.path, 'src')
     if (!existsSync(src)) continue
     const files = walk(src).filter((f) => f.endsWith('.js'))
