@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createRegistrationActionHandlers, REGISTRATION_ACTION_WORK_UNITS } from './actions.js'
+import { createRegistrationActionHandlers, createRegistrationActionRecords, REGISTRATION_ACTION_WORK_UNITS } from './actions.js'
 
 const NOW = '2026-11-04T09:00:00.000Z'
 const proposal = (over = {}) => ({
@@ -10,6 +10,64 @@ const proposal = (over = {}) => ({
 })
 const withStep = (workUnitId, over = {}) => { const p = proposal(over); p.steps = [{ workUnitId, payload: { sectionId: 'SEC-1' } }]; return { proposal: p, step: p.steps[0] } }
 const actor = { id: 'person-1' }
+
+test('durable owner records survive reconstruction, refuse every replay, isolate reads and fail closed', () => {
+  const values = new Map()
+  let locked = false
+  let broken = false
+  const storage = { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => {
+    assert.equal(locked, true)
+    if (broken) throw new Error('disk full')
+    values.set(key, value)
+  }, withLock: (_key, run) => { locked = true; try { return run() } finally { locked = false } } }
+  const open = () => createRegistrationActionRecords({ storage })
+  const records = open()
+  const handlers = createRegistrationActionHandlers({ records, now: () => NOW })
+  const calls = REGISTRATION_ACTION_WORK_UNITS.map((unit, index) => ({ ...withStep(unit, { id: `persist-${index}` }), actor }))
+  for (const call of calls) handlers[call.step.workUnitId]({ ...call, grant: { expiresAt: call.proposal.expiresAt } })
+  const reopened = open()
+  assert.equal(reopened.read().length, calls.length)
+  const snapshot = reopened.read(); snapshot[0].payload.sectionId = 'tampered'
+  assert.equal(reopened.read()[0].payload.sectionId, 'SEC-1')
+  const again = createRegistrationActionHandlers({ records: reopened, now: () => NOW })
+  for (const call of calls) assert.throws(() => again[call.step.workUnitId]({ ...call, grant: { expiresAt: call.proposal.expiresAt } }), { code: 'ALREADY_EXECUTED' })
+  const extra = { ...withStep(calls[0].step.workUnitId, { id: 'new' }), actor }
+  broken = true
+  assert.throws(() => handlers[extra.step.workUnitId]({ ...extra, grant: { expiresAt: extra.proposal.expiresAt } }), /disk full/)
+  assert.equal(open().length, calls.length)
+  const key = [...values.keys()][0]
+  const valid = values.get(key)
+  for (const bad of ['{broken', 'null', '{}', '[{}]', JSON.stringify([...JSON.parse(valid), JSON.parse(valid)[0]])]) {
+    values.set(key, bad)
+    assert.throws(open, { code: 'ACTION_STORE_UNREADABLE' })
+  }
+  values.set(key, valid)
+  assert.throws(() => createRegistrationActionRecords({ storage, failed: () => true }), { code: 'ACTION_STORE_UNREADABLE' })
+  assert.throws(() => createRegistrationActionRecords({ storage: { ...storage, getItem: () => { throw new Error('private record contents') } } }), (error) => error.code === 'ACTION_STORE_UNREADABLE' && !error.message.includes('private record'))
+})
+
+test('durable execution rereads under its owner lock and never succeeds on a lost write', () => {
+  const values = new Map()
+  let loseWrite = false
+  let locked = false
+  const storage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => { assert.equal(locked, true); if (!loseWrite) values.set(key, value) },
+    withLock: (key, run) => { assert.equal(key, 'registration-actions-v1'); locked = true; try { return run() } finally { locked = false } },
+  }
+  const first = createRegistrationActionHandlers({ records: createRegistrationActionRecords({ storage }), now: () => NOW })
+  const second = createRegistrationActionHandlers({ records: createRegistrationActionRecords({ storage }), now: () => NOW })
+  const unit = REGISTRATION_ACTION_WORK_UNITS[0]
+  const args = { ...withStep(unit), actor }
+  loseWrite = true
+  assert.throws(() => first[unit](args), { code: 'ACTION_STORE_UNAVAILABLE' })
+  assert.equal(values.size, 0)
+  loseWrite = false
+  first[unit](args)
+  assert.throws(() => second[unit](args), { code: 'ALREADY_EXECUTED' })
+  values.set('registration-actions-v1', '{corrupt-after-start')
+  assert.throws(() => second[unit]({ ...withStep(unit, { id: 'another' }), actor }), { code: 'ACTION_STORE_UNREADABLE' })
+})
 
 test('every beta propose unit of this module has an executor, and nothing else is handled', () => {
   const handlers = createRegistrationActionHandlers()

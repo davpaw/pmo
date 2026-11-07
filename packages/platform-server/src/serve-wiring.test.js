@@ -53,6 +53,74 @@ const startServer = async (extraEnv = {}, policyData, preserveData = false) => {
   return { get, call, port, token, exited, dataDir, output: () => output.replace(/[A-Za-z0-9_-]{24,}/g, '[redacted]'), stop: async () => { child.kill('SIGTERM'); await exited; if (!preserveData) fs.rmSync(dataDir, { recursive: true, force: true }) } }
 }
 
+test('7.3.9 real launcher wires all nine academic executors, persists only executions, and refuses replay after restart', async (t) => {
+  const wiring = fs.readFileSync(path.join(root, 'scripts', 'serve-platform.mjs'), 'utf8')
+  for (const owner of ['Registration', 'Academics', 'Catalog']) assert.match(wiring, new RegExp(`create${owner}ActionHandlers\\(\\{ records: create${owner}ActionRecords\\(options\\) \\}\\)`))
+  const server = await startServer({ PLATFORM_DEMONSTRATION_DATA: 'true' }, undefined, true)
+  t.after(() => fs.rmSync(server.dataDir, { recursive: true, force: true }))
+  t.after(server.stop)
+  const units = [
+    ['registration', 'override-request', 'student-full', 'advisor-demo'],
+    ['registration', 'registration-change', 'student-full', 'admin-demo'],
+    ['registration', 'schedule-plan', 'student-full', 'advisor-demo'],
+    ['registration', 'waitlist', 'student-full', 'admin-demo'],
+    ['academics', 'academic-plan', 'student-full', 'advisor-demo'],
+    ['academics', 'advisor-appointment', 'student-full', 'admin-demo'],
+    ['academics', 'learning-support', 'student-full', 'admin-demo'],
+    ['catalog', 'release-publication', 'catalog-demo', 'registrar-demo'],
+    ['catalog', 'source-review', 'catalog-demo', 'registrar-demo'],
+  ]
+  const executed = []
+  for (const [owner, action, requester, approver] of units) {
+    const file = path.join(server.dataDir, 'records', `${owner}-actions-v1.json`)
+    const before = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null
+    const draft = await server.call(requester, 'POST', `/v1/${owner}/${action}`, { body: { subject: requester, accessReason: 'Review academic decision.', payload: { sectionId: 'SEC-1', ...(action === 'release-publication' ? { releaseId: 'v2026.10.18-draft' } : {}) } } })
+    if (action === 'release-publication') {
+      assert.equal(draft.status, 403)
+      assert.equal(draft.body.error.code, 'POLICY_DENIED', 'the demonstration catalog has unresolved conflicts; wiring must not bypass publication policy')
+      assert.equal(fs.existsSync(file), false, 'a denied publication is not a recorded owner execution')
+      continue
+    }
+    assert.equal(draft.status, 202, JSON.stringify(draft.body))
+    const id = draft.body.proposal.id
+    const early = await server.call(approver, 'POST', `/v1/platform/proposals/${id}/run`, { body: {} })
+    if (draft.body.proposal.status !== 'approved') {
+      assert.notEqual(early.status, 200)
+      const approved = await server.call(approver, 'POST', `/v1/platform/proposals/${id}/approve`, { body: { rationale: 'Reviewed by owning office.' } })
+      assert.equal(approved.status, 200, `${owner}.${action}: ${JSON.stringify(approved.body)} draft=${JSON.stringify(draft.body.proposal)}`)
+      assert.equal(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null, before, 'approval alone is not a persisted execution')
+      const done = await server.call(approver, 'POST', `/v1/platform/proposals/${id}/run`, { body: {} })
+      assert.equal(done.status, 200, JSON.stringify(done.body))
+    } else assert.equal(early.status, 200, JSON.stringify(early.body))
+    executed.push({ id, approver, owner })
+    const rows = JSON.parse(fs.readFileSync(file, 'utf8'))
+    const row = rows.find((record) => record.proposalId === id)
+    assert.equal(row.workUnitId, `highered.${owner}.${action}`)
+    assert.equal(row.actorId, approver)
+    assert.ok(row.policyVersions.length)
+    assert.equal(fs.statSync(file).mode & 0o777, 0o600)
+  }
+  const before = Object.fromEntries(['registration', 'academics', 'catalog'].map((owner) => [owner, fs.readFileSync(path.join(server.dataDir, 'records', `${owner}-actions-v1.json`), 'utf8')]))
+  await server.stop()
+  const restarted = await startServer({ PLATFORM_DATA_DIR: server.dataDir, PLATFORM_DEMONSTRATION_DATA: 'true' }, undefined, true)
+  t.after(restarted.stop)
+  for (const { id, approver } of executed) assert.notEqual((await restarted.call(approver, 'POST', `/v1/platform/proposals/${id}/run`, { body: {} })).status, 200)
+  for (const [owner, content] of Object.entries(before)) assert.equal(fs.readFileSync(path.join(server.dataDir, 'records', `${owner}-actions-v1.json`), 'utf8'), content)
+})
+
+test('7.3.9 each unreadable academic owner store stops the real launcher before it listens or prints tokens', async () => {
+  for (const owner of ['registration', 'academics', 'catalog']) {
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'highered-academic-corrupt-'))
+    fs.mkdirSync(path.join(dataDir, 'records'))
+    fs.writeFileSync(path.join(dataDir, 'records', `${owner}-actions-v1.json`), '{private-invalid-record')
+    const refused = await startRefused({ PLATFORM_DATA_DIR: dataDir })
+    assert.equal(refused.code, 1)
+    assert.match(refused.output, new RegExp(`The ${owner} decision store cannot be read`))
+    assert.doesNotMatch(refused.output, /Development tokens|private-invalid-record/)
+    fs.rmSync(dataDir, { recursive: true, force: true })
+  }
+})
+
 test('4.7.27 real launcher persists decided repairs and payments, not intake or approval, and restart never repeats an outcome', async (t) => {
   const server = await startServer({}, undefined, true)
   t.after(() => fs.rmSync(server.dataDir, { recursive: true, force: true }))

@@ -105,9 +105,9 @@ import { createAdmissionsReadHandlers } from '../packages/admissions/src/index.j
 import { createRecruitingReadHandlers } from '../packages/recruiting/src/index.js'
 import { createEnrollmentReadHandlers } from '../packages/enrollment/src/index.js'
 import { createProgramsReadHandlers } from '../packages/programs/src/index.js'
-import { REGISTRATION_PUBLISHED_ENTITIES, createRegistrationActionHandlers, createRegistrationReadHandlersFromPublished, registrationTablesFromPublished } from '../packages/student-registration/src/index.js'
-import { ACADEMICS_PUBLISHED_ENTITIES, createAcademicsReadHandlersFromPublished } from '../packages/student-academics/src/index.js'
-import { CATALOG_PUBLISHED_ENTITIES, createCatalogReadHandlersFromPublished, createCatalogService } from '../packages/catalog/src/index.js'
+import { REGISTRATION_PUBLISHED_ENTITIES, createRegistrationActionRecords, createRegistrationActionHandlers, createRegistrationReadHandlersFromPublished, registrationTablesFromPublished } from '../packages/student-registration/src/index.js'
+import { ACADEMICS_PUBLISHED_ENTITIES, createAcademicsActionRecords, createAcademicsActionHandlers, createAcademicsReadHandlersFromPublished } from '../packages/student-academics/src/index.js'
+import { CATALOG_PUBLISHED_ENTITIES, createCatalogActionRecords, createCatalogActionHandlers, createCatalogReadHandlersFromPublished, createCatalogService } from '../packages/catalog/src/index.js'
 import { createScheduleReadHandlers } from '../packages/schedule-optimizer/src/index.js'
 import { RECORDS_PUBLISHED_ENTITIES, createRecordsActionHandlers, createRecordsReadHandlersFromPublished, createRecordsService, createTranscriptExporter, createTranscriptVerificationHandler, recordsTablesFromPublished } from '../packages/student-records/src/index.js'
 import { FINANCE_PUBLISHED_ENTITIES, createFinanceActionHandlers, createFinanceReadHandlersFromPublished, financeTablesFromPublished } from '../packages/finance-operations/src/index.js'
@@ -224,6 +224,20 @@ try {
   process.exit(1)
 }
 const storage = store.storage
+// Only each owning module interprets or writes its decision records. Reuse onboarded storage, with separate locked keys.
+let academicActions
+try {
+  const options = { storage: storage.records, failed: () => storage.failed() }
+  academicActions = {
+    ...createRegistrationActionHandlers({ records: createRegistrationActionRecords(options) }),
+    ...createAcademicsActionHandlers({ records: createAcademicsActionRecords(options) }),
+    ...createCatalogActionHandlers({ records: createCatalogActionRecords(options) }),
+  }
+} catch (error) {
+  console.error(error.message)
+  store.close()
+  process.exit(1)
+}
 // No new configuration or storage location: the already-onboarded records store holds segregated owner keys.
 const createStore = (options) => createOwnerDecisionStore({ storage: storage.records, failed: () => storage.failed(), ...options })
 const peopleOwner = createPeopleDecisionOwner({ createStore, dutyMatrix: institutionPolicyData.dutyMatrix, source: () => {
@@ -434,7 +448,7 @@ const reportRecipientConsent = (to, channel) => {
 }
 const actionHandlers = {
   ...createReportActionHandlers({ host: reportHost }),
-  ...createRegistrationActionHandlers(),
+  ...academicActions,
   ...createRecordsActionHandlers(),
   ...createFinanceActionHandlers(),
   ...createStudentAidActionHandlers(),
