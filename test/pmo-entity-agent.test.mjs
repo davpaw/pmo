@@ -107,7 +107,15 @@ test('citations are scoped membership not claim entailment; wrong sets/versions 
   const grounding = resolve('Does this have a field for pronouns?')
   for (const citation of ['forged/source', 'highered.students.demo/template', `${grounding.citationIds[0]}@old-revision`]) assert.match(verifyEntityReply(`Claim [${citation}]`, grounding).reply, /withheld/)
   const supported = verifyEntityReply(`Every production SIS has no pronouns [${grounding.citationIds[0]}]`, grounding)
-  assert.equal(supported.unverified, true); assert.match(supported.reply, /membership does not establish truth/)
+  assert.equal(supported.unverified, true); assert.match(supported.reply, /withheld/)
+  assert.doesNotMatch(supported.reply, /Every production SIS/)
+  const field = snapshot.entities.find(e => e.id === students).fields[0]
+  const structured = JSON.stringify({ version: 1, claims: [{ kind: 'field', id: field.id, evidence: field.evidence.map(id => `${students}/${id}`) }] })
+  assert.match(verifyEntityReply(structured, resolve('Explain this schema')).reply, /Field .*required/)
+  for (const forged of [JSON.stringify({ version: 1, claims: [], narrative: 'FALSE_PRODUCTION_CANARY' }), JSON.stringify({ version: 2, claims: [] })]) {
+    const answer = verifyEntityReply(forged, grounding).reply
+    assert.match(answer, /withheld/); assert.doesNotMatch(answer, /FALSE_PRODUCTION_CANARY/)
+  }
   assert.match(verifyEntityReply('secret=OUTPUT_CANARY', grounding).reply, /withheld/)
   const { service, requests, setReply } = capture()
   setReply('secret=HISTORY_CANARY')
@@ -115,6 +123,13 @@ test('citations are scoped membership not claim entailment; wrong sets/versions 
   setReply('Safe explanation')
   await service.ask({ sessionId: first.sessionId, message: 'Explain the relationships', entityContext: context() })
   assert.doesNotMatch(JSON.stringify(requests.at(-1)), /HISTORY_CANARY/)
+  setReply(`Every production SIS has no pronouns [${grounding.citationIds[0]}]`)
+  const malicious = await service.ask({ sessionId: first.sessionId, message: 'Explain this schema', entityContext: context() })
+  assert.doesNotMatch(malicious.reply, /Every production SIS/)
+  setReply(structured)
+  const next = await service.ask({ sessionId: first.sessionId, message: 'Explain this schema', entityContext: context() })
+  assert.match(next.reply, /Field .*required/)
+  assert.doesNotMatch(JSON.stringify(requests.at(-1)), /Every production SIS/)
 })
 test('retained general history, switched entities, source revisions and sessions remain isolated', async () => {
   let current = snapshot

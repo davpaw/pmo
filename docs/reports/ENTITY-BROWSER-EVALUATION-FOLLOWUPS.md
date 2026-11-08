@@ -43,3 +43,23 @@ after reviewed amendment; preserve observed failures explicitly. A separate owni
 reevaluation gate depends on all corrections and blocks entity release readiness.
 No mandatory safety or browser acceptance is reported fully passing. No source
 fixes, tenant data/private caches/configuration/worktree cleanup or deployments.
+
+## 6.1.48 correction — 2026-11-08
+
+Policy is implemented by upstream 4.2.7 / merged davpaw/pmo PR23, with exact
+content-bound host receipts. Citation membership alone never establishes entailment
+or production verification. Model output must be closed version-1 structured ids
+and evidence references; the server renders entity, field, ownership and declared
+relationship facts from pinned metadata, never model narrative. Unsupported prose,
+extra narrative/value keys, unrelated ids and forged revisions are withheld and
+cannot enter retained history. Arbitrary questions still select scoped metadata;
+change guidance is a deterministic reviewed proposal, not a schema write.
+
+Complete current CSV absence remains variant-only. Partial, stale, conflicting,
+truncated or unverified sources cannot prove absence; deployment remains unknown.
+Host regression scope was approved in PR297 before edits. Actual host HTTP/provider
+regressions pass 13/13, including valid-citation false universal and next-turn
+history rejection. Local existing cached PMO suite has 257/259 (two snapshot-size
+failures); local root Chrome no-result failures persist independently. All builds
+and eight validators pass. Fresh cache-free and exact-head CI are required before
+delivery. Actual VoiceOver is not claimed; its release gate remains 6.1.49.

@@ -4,8 +4,13 @@
   "mainBranch": "main",
   "packagePath": "packages/pmo",
   "sourcePath": "pmo",
-  "revision": "31cf3c61d5fec48ed71120cf8089735f1df85d73",
+  "revision": "8c2e388da5a8cb956de74894adca501585ad741c",
   "contributions": [
+    {
+      "kind": "generic",
+      "upstream": { "repository": "davpaw/pmo", "pullRequest": 23, "commit": "8c2e388da5a8cb956de74894adca501585ad741c" },
+      "files": [{ "path": "src/agent/entity-context.js", "sha256": "484885f77b4e36df1070803014bf416932a265bce5316b7d569554b6238a4a4d", "upstreamPath": "pmo/src/agent/entity-context.js" }]
+    },
     {
       "kind": "host-specific",
       "reason": "Approved plan PR295 covers the HigherEd-only actual public producer two-date regression; no business adapter is exported upstream and generic scanner remains exact upstream PR22 bytes.",
