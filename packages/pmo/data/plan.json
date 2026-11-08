@@ -2915,7 +2915,7 @@
             },
             {
               "id": "6.1.47", "title": "Correct entity snapshot identity freshness and selected Agent context", "summary": "F02 high: actual fresh host selected context is rejected on unchanged sources because generation time participates in identity. Coordinate upstream stable identity correction and approved host binding receipts; never weaken stale detection.",
-              "status": "roadmap", "kind": "external", "modules": ["pmo"], "dependsOn": ["6.1.44"],
+              "status": "complete", "completedAt": "2026-11-08", "evidence": ["packages/pmo/src/node/entity-scan.js", "packages/pmo/src/node/entity-freshness.test.js", "packages/pmo/data/upstream.json", "test/pmo-entity-agent.test.mjs"], "notes": "F02 reproduced independently and corrected by exact merged davpaw/pmo PR22 scanner. Host regression approved in plan PR295. Actual two-date producer and local HTTP/provider tests pass; authority drift remains fail closed. Prior upstream generated lockfile and all worktrees preserved.", "kind": "external", "modules": ["pmo"], "dependsOn": ["6.1.44"],
               "scope": { "docs": ["docs/reports/ENTITY-BROWSER-EVALUATION-FOLLOWUPS.md"], "upstreamExceptions": [{ "path": "src/node/entity-freshness.test.js", "reason": "HigherEd-only regression calls the approved host public schema producer at two scan times; upstream has no HigherEd adapter or business metadata. Stable authority implementation remains exact merged upstream bytes." }] },
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "Separate scan dates from stable source authority without accepting true drift." },
