@@ -2942,8 +2942,20 @@
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Automated DOM/ARIA is not actual manual screen-reader evidence; characterisation is not safety acceptance." },
               "value": { "score": 5, "why": "Makes independent safety and accessibility a required release gate." },
-              "tasks": ["Include three scoped .mjs files in required CI without generic ownership violations", "Rerun fresh host and adversarial provider after corrections", "Record actual VoiceOver evidence or unresolved manual blocker", "Verify all mandatory safety, authority and browser cases"],
-              "acceptance": ["Required exact-head CI executes all three deterministic entity files", "Fresh host selected-context/freeform browser flows pass after correction", "Manual screen-reader evidence is truthful and missing coverage remains blocked", "All mandatory safety/authority/accessibility failures resolve before release readiness"],
+              "tasks": ["Include three scoped .mjs files in required CI without generic ownership violations", "Convert F01/F02 failure characterizations into post-correction correctness checks", "Rerun independent fresh host keyboard/mobile/reduced-motion and adversarial provider after corrections", "Record missing actual VoiceOver as separate mandatory human release gate; never claim automated speech verification"],
+              "acceptance": ["Required exact-head CI executes all three deterministic entity files", "Fresh host selected-context/freeform browser flows and keyboard/mobile/reduced-motion pass after correction", "Manual screen-reader evidence is truthful and absent coverage remains blocked by the dependent human release gate", "All mandatory automated safety/authority/accessibility failures resolve; release readiness is not claimed before manual gate passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.50", "title": "Verify actual VoiceOver entity release readiness", "summary": "Human-only release gate after automated 6.1.49; no DOM/ARIA or headless test substitutes for actual screen-reader evidence.",
+              "status": "roadmap", "kind": "external", "modules": ["root-app"], "dependsOn": ["6.1.49"],
+              "scope": { "docs": ["docs/reports/ENTITY-BROWSER-PMO-AGENT-EVALUATION.md", "docs/reports/ENTITY-BROWSER-EVALUATION-FOLLOWUPS.md"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "medium", "notes": "Record truthful actual speech and focus results, never infer VoiceOver success from accessibility tree." },
+              "value": { "score": 5, "why": "Preserves mandatory manual release gate without blocking automated corrections." },
+              "questions": [{ "id": "actual-voiceover", "ask": "Can you perform actual VoiceOver verification of entity search, selection, field/relationship navigation, refresh error, scoped Agent answer and mobile reading, and provide date, macOS/browser/VoiceOver versions, announced text, focus results and any failures?", "why": "No actual screen-reader session is available to the coding agent. Missing evidence blocks entity release readiness.", "blocking": true }],
+              "tasks": ["Record actual VoiceOver evidence against verified main after 6.1.49", "Keep release readiness blocked until every mandatory manual case passes"],
+              "acceptance": ["Actual screen-reader evidence records date, environment, navigation and announced text without fabrication", "Search/selection/table/relationship/refresh error and Agent scoped answer reading pass with no mandatory unresolved failures", "Entity release remains blocked until this human gate is complete"],
               "onboarding": "none"
             }
           ]
