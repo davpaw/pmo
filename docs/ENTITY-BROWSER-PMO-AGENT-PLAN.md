@@ -1,5 +1,12 @@
 # Entity browser and schema-grounded PMO Agent — proposed plan
 
+## Verified binding prerequisite — 2026-11-07 (6.1.46)
+
+- HigherEd scope PR285 merged as `dfa1d40caedeb2e86f7cd479c9cd931df1bbe0bd`; narrow adapter PR286 merged as `559df82526d7ac4329d11a8b155954ac7b9d8b60`, after required checks passed on unchanged head `0785da6f26bfafe7403e7458358218f3879990d7`. Node22 cleanup-only ENOTEMPTY failures were rerun without source edits or bypassing quality.
+- Upstream PR18 merged as `62e208e11bdcc0907330f7c5f37e0d67af4436eb`, verified on davpaw/pmo main. Changed browser source manifest: pmo/src/entities.js, pmo/src/entities/viewer.jsx, pmo/src/entity-compat.test.js, pmo/src/node/entity-scan.js and pmo/src/node/entity-scan.test.js. Compatibility and reader tests: 21 passed, zero failed. This supplies supplied public JSON/governance loading, dated static fallback, bounded commit-verified citation links and keyboard focus restoration. Existing generic HTTP/worker files remain from PR15.
+- Approved host exceptions are exactly src/main.js (mount lifecycle), src/views.js (navigation/title/placeholder), vite.config.js (existing build and producer binding), and src/node/highered-entities.js (fixed syntax-only public source producer). Preserve HigherEd settings, charter, data, escaping, existing routes and ports; no package export or generic fork.
+- This closes external approval/coordination only. Step6.1.42 must still install exact merged bytes with current-content receipts, run actual host binding/browser and full CI tests, and verify its own merged delivery. Steps6.1.44/45 and Agent/provider wiring remain separate.
+
 ## 6.1.42 preimplementation blocker — 2026-11-07
 
 Fresh HigherEd main is `fa7e7fc4e0fcb08167a25466060c5537da1a66b7` (PR 284).
