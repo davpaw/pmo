@@ -1505,6 +1505,19 @@
               "tags": ["backend", "data-quality"],
               "acceptance": ["Every module-owned table is scored against the standard with the evidence cited", "Findings are ranked by risk and each has a corrective plan step or a recorded reason to leave it", "The findings and steps are recorded on a plan branch, and no source is changed"],
               "onboarding": "none"
+            },
+            {
+              "id": "3.9.7", "title": "Exact money in the published readers: finance-operations and student-aid", "summary": "Review of entity design, 2026-11-08, finding E-4. finance-operations (published.js lines 14 and 54) and student-aid (published.js line 55) turn a decimal dollar amount into cents with Math.round(Number(amount) * 100), a floating-point conversion that can be off by a cent for values such as 1.005 or very large amounts and accepts input the vocabulary and unit registry (3.9.2) rejects. Replace it with the exact minor-unit conversion from src/contracts/vocabularies.js, keep the existing amountCents output so readers do not change, and make a value that cannot be converted exactly a counted, reported exception instead of a rounded number. Search the other published readers and the aid-eligibility reader for the same pattern and fix or record each.",
+              "status": "roadmap", "kind": "build", "modules": ["finance-operations", "student-aid"], "dependsOn": ["3.9.2"],
+              "scope": { "crossModuleReason": "Both published readers carry the same floating-point conversion and read the same loaded datasets, so they change together to use one exact conversion." },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Money changes meaning if a rounding that used to hide a bad value now rejects it; every rejected value is counted and shown, never dropped." },
+              "value": { "score": 4, "why": "A student account or aid amount is exact to the cent or it is flagged." },
+              "tags": ["backend", "data-quality", "beta"],
+              "questions": [{ "id": "money-reject", "ask": "What happens to a row whose amount cannot be converted exactly?", "why": "Rounding it hides a data error; refusing it loses a row.", "blocking": false, "default": "The row is kept out of the published reader and appears in a counted exception list with its row number and reason, so the college can correct the source." }],
+              "tasks": ["Replace the conversion in both readers with the exact one", "Counted exceptions for amounts that cannot be converted", "Search other readers for the same pattern", "Tests for the edge cases and for unchanged output"],
+              "acceptance": ["Neither published reader uses Math.round(Number(amount) * 100) or any floating-point money conversion; both use the exact conversion from src/contracts/vocabularies.js", "A set of amounts that floating point gets wrong (1.005, 0.1 + 0.2 style sums, 1e21, '1,00', negatives where not allowed) is converted exactly or rejected, with a test per case", "amountCents output is unchanged for every amount the old code converted correctly, with a test over a representative sample", "A rejected row appears in a counted exception list with row number and reason and never in the published reader", "The other published readers are searched for the same pattern, and each match is fixed or recorded with a reason", "Existing tests for both readers still pass"],
+              "onboarding": "none"
             }
           ]
         }
