@@ -2916,7 +2916,7 @@
             {
               "id": "6.1.47", "title": "Correct entity snapshot identity freshness and selected Agent context", "summary": "F02 high: actual fresh host selected context is rejected on unchanged sources because generation time participates in identity. Coordinate upstream stable identity correction and approved host binding receipts; never weaken stale detection.",
               "status": "roadmap", "kind": "external", "modules": ["pmo"], "dependsOn": ["6.1.44"],
-              "scope": { "docs": ["docs/reports/ENTITY-BROWSER-EVALUATION-FOLLOWUPS.md"] },
+              "scope": { "docs": ["docs/reports/ENTITY-BROWSER-EVALUATION-FOLLOWUPS.md"], "upstreamExceptions": [{ "path": "src/node/entity-freshness.test.js", "reason": "HigherEd-only regression calls the approved host public schema producer at two scan times; upstream has no HigherEd adapter or business metadata. Stable authority implementation remains exact merged upstream bytes." }] },
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "Separate scan dates from stable source authority without accepting true drift." },
               "value": { "score": 5, "why": "Unblocks actual browser selected-context answers." },
