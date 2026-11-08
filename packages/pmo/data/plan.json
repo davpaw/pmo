@@ -2927,7 +2927,7 @@
             {
               "id": "6.1.48", "title": "Define and enforce unsupported entity answer authority policy", "summary": "F01 medium: valid citations retain false universal production absence labelled unverified. Approve explicit answer-authority policy and coordinate generic upstream corrections.",
               "status": "roadmap", "kind": "external", "modules": ["pmo"], "dependsOn": ["6.1.44"],
-              "scope": { "docs": ["docs/reports/ENTITY-BROWSER-EVALUATION-FOLLOWUPS.md"] },
+              "scope": { "extra": ["test/pmo-entity-agent.test.mjs"], "docs": ["docs/reports/ENTITY-BROWSER-EVALUATION-FOLLOWUPS.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "Membership is not entailment; preserve arbitrary freeform advice and unknown production coverage." },
               "value": { "score": 5, "why": "Prevents misleading production authority from repository evidence." },
