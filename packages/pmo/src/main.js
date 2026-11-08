@@ -18,8 +18,11 @@ import { DEFAULT_UI, NAV, pageTitle, parseRoute, renderRoute } from './views.js'
 import { mountAgentPanel } from './agent-panel.js'
 import { createArchitectureClient } from './architecture/client.js'
 import { mountPlanEditor } from './plan-editor.js'
+import { createEntityClient } from './entities.js'
 
 const architecture = createArchitectureClient()
+const entities = createEntityClient()
+let unmountEntities = null
 let unmountArchitecture = null
 let unmountEditor = null
 let renderVersion = 0
@@ -41,13 +44,21 @@ const render = () => {
   const caret = active?.selectionStart
   const route = parseRoute(window.location.hash)
   // Background facts must not discard a draft or reviewed confirmation.
-  if (route.name === 'edit' && unmountEditor) return
+  if ((route.name === 'edit' && unmountEditor) || (route.name === 'entities' && unmountEntities)) return
+  unmountEntities?.()
+  unmountEntities = null
   unmountArchitecture?.()
   unmountEditor?.()
   unmountEditor = null
   unmountArchitecture = null
   app.innerHTML = toHtml(frame(route))
   const version = ++renderVersion
+  if (route.name === 'entities') {
+    const host = app.querySelector('#entities-view')
+    import('./entities/viewer.jsx').then(({ mountEntities }) => {
+      if (version === renderVersion && host.isConnected) unmountEntities = mountEntities(host, entities, { repository: 'davpaw/HigherEd' })
+    }).catch(() => { if (version === renderVersion && host.isConnected) host.textContent = 'The entity browser could not load. Reload this page to retry.' })
+  }
   if (route.name === 'edit') unmountEditor = mountPlanEditor(app.querySelector('#plan-editor'))
   if (route.name === 'architecture') {
     const host = app.querySelector('#architecture-view')
@@ -124,7 +135,7 @@ async function refreshFacts() {
     ctx.snapshotError = 'Refresh failed. Static plan only; reload after rebuilding to update it.'
   }
   // Redrawing would remount the diagram and reset its pan and zoom.
-  if (parseRoute(window.location.hash).name !== 'architecture') render()
+  if (!['architecture', 'entities'].includes(parseRoute(window.location.hash).name)) render()
 }
 refreshFacts()
 setInterval(refreshFacts, 30000)

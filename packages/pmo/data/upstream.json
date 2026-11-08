@@ -4,8 +4,35 @@
   "mainBranch": "main",
   "packagePath": "packages/pmo",
   "sourcePath": "pmo",
-  "revision": "eb64cf0040c050c33d5d67f1ebe8ac914999d565",
+  "revision": "62e208e11bdcc0907330f7c5f37e0d67af4436eb",
   "contributions": [
+    {
+      "kind": "generic",
+      "upstream": { "repository": "davpaw/pmo", "pullRequest": 18, "commit": "62e208e11bdcc0907330f7c5f37e0d67af4436eb" },
+      "files": [
+        { "path": "src/entities.js", "sha256": "3e5364f30a77a7a1528bab4de015332cab12394dea0a495cfd7488ca24679bdc", "upstreamPath": "pmo/src/entities.js" },
+        { "path": "src/entities/viewer.jsx", "sha256": "96af4fe7d83f61db0552c1722f00731d1e8673b9fc1eb0123d4c8d1641429c07", "upstreamPath": "pmo/src/entities/viewer.jsx" },
+        { "path": "src/node/entity-scan.js", "sha256": "963e2404891942537c196e10443b7a615ff6951007e8b498324e61658d60d9e7", "upstreamPath": "pmo/src/node/entity-scan.js" }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": { "repository": "davpaw/pmo", "pullRequest": 15, "commit": "8f4ba3f1ea4d2846e25cb2a6a8785be0fa64ea86" },
+      "files": [
+        { "path": "src/node/entity-http.js", "sha256": "393a033a07520636a2b285465710941af0b15d98a96df19ec131aa5a96d46719", "upstreamPath": "pmo/src/node/entity-http.js" },
+        { "path": "src/node/entity-worker.js", "sha256": "d0e9bd4276e1a146a4c3ed83dd510cb36f16957a71ec633ebb6ed88684021026", "upstreamPath": "pmo/src/node/entity-worker.js" }
+      ]
+    },
+    {
+      "kind": "host-specific",
+      "reason": "Approved6.1.42 base scope names exactly shell lifecycle, navigation, existing Vite build and fixed HigherEd public syntax binding. Preserve host data, charter, routes, ports and escaping; no generic browser edits or Agent integration.",
+      "files": [
+        { "path": "src/main.js", "sha256": "18fa5e2c4a779378644939ba08a9aa7d26e0f04731b7adbc880e8d7280338287" },
+        { "path": "src/views.js", "sha256": "f67a27a0e952dc3cb0e631a3d9cdcf960a2b9a34aba20dfdc3cfea7cd412221c" },
+        { "path": "vite.config.js", "sha256": "cf0188e8260133a2302d75e9aea384ab0fa0b00a86d85209c66c9277963ae3db" },
+        { "path": "src/node/highered-entities.js", "sha256": "1fc3d720081b715192473d69d124891080b30423c1c587981dc757c163678853" }
+      ]
+    },
     {
       "kind": "generic",
       "upstream": { "repository": "davpaw/pmo", "pullRequest": 14, "commit": "eb64cf0040c050c33d5d67f1ebe8ac914999d565" },

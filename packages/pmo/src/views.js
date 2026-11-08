@@ -24,6 +24,7 @@ export const NAV = [
   ['overview', 'Overview'],
   ['modules', 'Modules'],
   ['architecture', 'Logical architecture'],
+  ['entities', 'Entities'],
   ['capabilities', 'Capabilities'],
   ['roadmap', 'Roadmap'],
   ['edit', 'Edit plan'],
@@ -375,6 +376,7 @@ export const renderRoute = (route, ctx, ui) => {
     case 'edit': return editorView()
     case 'invalid': return html`<p role="alert">This link has invalid URL encoding. <a href="#/overview">Return to the overview</a>.</p>`
     case 'architecture': return html`<div id="architecture-view" aria-label="Logical architecture"><h2>Logical architecture</h2><p>Loading the application diagram. Modules and dependencies appear first; select additional layers for services, persistence, integrations and security.</p></div>`
+    case 'entities': return html`<div id="entities-view" aria-label="Entity metadata browser"><h2>Entities</h2><p>Loading public entity and field metadata, explicit relationships and pinned source provenance. Schema owners, stewards, consumers and workspaces are separate source roles. No records or production schema verification; no model configuration is needed.</p></div>`
     case 'modules': return route.arg ? moduleDetail(ctx, route.arg) : modulesView(ctx, ui)
     case 'capabilities': return capabilitiesView(ctx, ui)
     case 'roadmap': return roadmapView(ctx, ui)
