@@ -20,7 +20,7 @@ const entityPresentation = { name: 'highered-entity-presentation', transformInde
 // The agent endpoint (/api/agent/*) is served by the dev and preview servers; its key never reaches the browser.
 export default defineConfig({
   base: '/',
-  plugins: [entityArtifact, entityPresentation, pmoEntityPlugin({ root: repoRoot, service: entityService }), pmoPlanPlugin({ root: repoRoot }), pmoArchitecturePlugin({ root: repoRoot }), pmoAgentPlugin({ root: repoRoot }), pmoPrPlugin({ root: repoRoot }), pmoRepositoryPlugin({ root: repoRoot }), { name: 'pmo-snapshot', configureServer(server) { server.middlewares.use(createSnapshotMiddleware({ root: repoRoot })) }, configurePreviewServer(server) { server.middlewares.use(createSnapshotMiddleware({ root: repoRoot })) } }],
+  plugins: [entityArtifact, entityPresentation, pmoEntityPlugin({ root: repoRoot, service: entityService }), pmoPlanPlugin({ root: repoRoot }), pmoArchitecturePlugin({ root: repoRoot }), pmoAgentPlugin({ root: repoRoot, entityService }), pmoPrPlugin({ root: repoRoot }), pmoRepositoryPlugin({ root: repoRoot }), { name: 'pmo-snapshot', configureServer(server) { server.middlewares.use(createSnapshotMiddleware({ root: repoRoot })) }, configurePreviewServer(server) { server.middlewares.use(createSnapshotMiddleware({ root: repoRoot })) } }],
   server: { port: 5199, strictPort: true },
   preview: { port: 4199, strictPort: true },
 })

@@ -56,7 +56,7 @@ const render = () => {
   if (route.name === 'entities') {
     const host = app.querySelector('#entities-view')
     import('./entities/viewer.jsx').then(({ mountEntities }) => {
-      if (version === renderVersion && host.isConnected) unmountEntities = mountEntities(host, entities, { repository: 'davpaw/HigherEd' })
+      if (version === renderVersion && host.isConnected) unmountEntities = mountEntities(host, entities, { repository: 'davpaw/HigherEd', onAsk: context => agentPanel?.setEntityContext(context) })
     }).catch(() => { if (version === renderVersion && host.isConnected) host.textContent = 'The entity browser could not load. Reload this page to retry.' })
   }
   if (route.name === 'edit') unmountEditor = mountPlanEditor(app.querySelector('#plan-editor'))
@@ -111,10 +111,13 @@ render()
 
 // The agent window sits outside #app so route changes do not clear the conversation.
 const agentHost = document.querySelector('#agent')
-if (agentHost) mountAgentPanel(agentHost, { onArchitecture: async (command) => {
+const agentPanel = agentHost ? mountAgentPanel(agentHost, { onArchitecture: async (command) => {
   window.location.hash = '#/architecture'
   await architecture.load(command === 'refresh')
-} })
+}, onEntities: async (command) => {
+  window.location.hash = '#/entities'
+  await entities.load(command === 'refresh')
+} }) : null
 
 // A failed or stale request never grants start eligibility. Static hosts remain read-only.
 let snapshotRequest = 0

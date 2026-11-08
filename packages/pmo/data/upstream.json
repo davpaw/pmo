@@ -4,8 +4,33 @@
   "mainBranch": "main",
   "packagePath": "packages/pmo",
   "sourcePath": "pmo",
-  "revision": "62e208e11bdcc0907330f7c5f37e0d67af4436eb",
+  "revision": "d1086e95a250867ada49e961eb3f2ce3ec65a1ee",
   "contributions": [
+    {
+      "kind": "generic",
+      "upstream": { "repository": "davpaw/pmo", "pullRequest": 20, "commit": "d1086e95a250867ada49e961eb3f2ce3ec65a1ee" },
+      "files": [
+        { "path": "src/agent/entity-context.js", "sha256": "83d0d6b0e8ee71cf7d24b695c8b54b1fbd638378c20bbdbd32c8dd1d344e2fc9", "upstreamPath": "pmo/src/agent/entity-context.js" }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": { "repository": "davpaw/pmo", "pullRequest": 16, "commit": "e63809480b602214658c78427c43caf800165770" },
+      "files": [
+        { "path": "src/node/agent-http.test.js", "sha256": "9f1c076e1f722812310149813068567d23fe269a3245b84ebea369b7470f971d", "upstreamPath": "pmo/src/node/agent-http.test.js" }
+      ]
+    },
+    {
+      "kind": "host-specific",
+      "reason": "Approved6.1.44 scope PR290 retains HigherEd OpenAI transport, fresh focused-plan stepIds/history, shared-ui escaping and setup wording while consuming exact PR20 closed snapshot resolver/citations. The five narrow adapters bind governed browser and Agent to one public service, stable ids, model-free navigation and original delayed pins; no generic context fork, charter replacement or new configuration.",
+      "files": [
+        { "path": "src/agent/service.js", "sha256": "ef077e7a10fbcf6064190a0ab3a018ee681b612807fa9935cd0648674b9a87c8" },
+        { "path": "src/node/agent-http.js", "sha256": "440e89d806b81c1838936b1450e4b56f6e8f2648cdbc38ca5ba70cf77f1f6fb4" },
+        { "path": "src/agent-panel.js", "sha256": "cd64c4288e3ae05a5cc548880581f910f33580d596e306fd1e91908b76d09d91" },
+        { "path": "src/main.js", "sha256": "45e85f7fcc24e4096872c50354b9615a8b782847f23660854672f24d9e755022" },
+        { "path": "vite.config.js", "sha256": "31a5db534503745baf4c364073b3bfcc08e588d849dd19d3a4e9dd9f10a7e805" }
+      ]
+    },
     {
       "kind": "generic",
       "upstream": { "repository": "davpaw/pmo", "pullRequest": 18, "commit": "62e208e11bdcc0907330f7c5f37e0d67af4436eb" },

@@ -1,5 +1,80 @@
 # Entity browser and schema-grounded PMO Agent — proposed plan
 
+## 6.1.44 host Agent integration — 2026-11-08
+
+Approved scope PR290 is merged on canonical main3b0cec0880d11a098e21d17fb3fd600d40c2528d.
+The clean existing owner was resumed and fast-forwarded, not discarded. Exact
+merged PR20/d1086e95a250867ada49e961eb3f2ce3ec65a1ee resolver/citation bytes are
+imported in [entity context](../packages/pmo/src/agent/entity-context.js).
+The upstream PR16 closed-request regression is mapped into the retained host HTTP
+test with a content-bound reviewed contribution receipt; host setup fixtures are
+not replaced. [Receipts](../packages/pmo/data/upstream.json) bind current content.
+Only the five approved adapters change: service (existing OpenAI transport and
+fresh focused-plan stepIds), HTTP (host environment/knowledge and shared entity
+service), panel (shared-ui escaping and setup), main (Ask/navigation lifecycle)
+and Vite (same governed service, unchanged root/ports/browser artifact/settings).
+The fixed HigherEd charter and6.1.42 producer/viewer remain unchanged.
+
+Freeform questions use the existing tool-free provider and bounded server-owned
+sessions. The client transmits only stable entity/field/relationship ids and
+snapshot identity. Server reads the fixed governed producer, validates the closed
+snapshot, rejects stale/unknown/forged contexts, resolves explicit names over
+unrelated selection and clarifies aliases/variants. Complete import, partial demo,
+logical/not-recorded, unsupported, truncated, conflicting, stale and revision
+verification remain distinct. Students import still defines exactly seven fields;
+its scoped pronouns absence is not production SIS absence. Preferred name does
+not imply pronouns. Reviewed optional-pronouns metadata is a test variant only.
+
+Schema prose is fenced/neutralised as data; row/default/example/private extras,
+private-looking metadata/input/output and invalid authority flags fail closed.
+Context identity switches discard retained turns; private-looking retained replies
+are filtered before transmission. Exact supplied citation membership is checked,
+wrong/out-of-set/version citations withheld; **all model explanations remain
+visibly unverified**, including unsupported global claims bearing valid citations.
+Neither citation membership nor digest/reachable revision proves semantic entailment,
+live deployment freshness or universal privacy detection. Source revision/content,
+schema version and generation/freshness stay separate. Record requests have no
+provider call; changes are text proposals naming variant/owner, privacy/consent/
+voluntary disclosure, imports/consumers/migration/onboarding/tests and plan/step/PR
+approval. No record/file/shell/mutation tools or competing plan writer exist.
+
+[Host regressions](../test/pmo-entity-agent.test.mjs) exercise actual public producer,
+source drift and revision verification, complete absence, arbitrary fields and
+paraphrases, other entities/relationships, ambiguity and optional positive variant,
+closed malformed snapshots/flags, forged contexts/citations, privacy/history canaries,
+delayed pins/cross-session/entity/source switching, context bounds/rate/body limits,
+unconfigured provider, local HTTP capture and panel id-only/escaped rendering.
+Run the root-owned .mjs explicitly (root npm test's existing glob omits it).
+
+Actual **production build** was exercised on isolated localhost4394 with actual
+33-variant host metadata, local HTTP middleware and captured fake provider. Keyboard
+Enter selects Students import, activates Ask and submits the freeform question;
+the rendered answer scopes absence to the import, shows evidence path/range/digest,
+original entity/variant/snapshot and unverified explanation. Remove context returns
+focus to the question. One schema provider call; no browser page errors. Phone390px
+document width390px. An initial dev-browser smoke used wrong accessible labels and
+timed out; corrected production smoke passed without source changes. Full VoiceOver,
+live provider/tenant/PII and independent6.1.45 evaluation are not claimed.
+
+Local cache-bearing full PMO256/258 has two snapshot-size assertions; root245/263
+has18 existing macOS Chrome no-result failures; independently run full packages
+2882 tests/2871 passed/two same PMO failures/nine optional database skips. Fresh
+untouched main3b0cec0 dependency-installed clone passes PMO258/258, establishing
+the cache-dependent baseline without deleting any cache. Fresh exact implementation
+verification and required exact-head CI are recorded in the matching PR before
+delivery. All surfaces build; eight repository validators, PMO build/validation,
+scope/import checks and remote receipts pass. Existing chunk-size warning remains.
+
+Assumption: existing tool-free provider, server-owned bounded history and text-only
+proposals; no new records/configuration/schema writes. Setup/rotation is already
+covered by6.1.41/43 and existing Agent setup. Other owners/worktrees/private caches
+are preserved; no stashes, cleanup or deployment. Requested pmo/compliance/pilot-ui
+memory files were not exposed in the available workspace/user guidance locations;
+canonical AGENTS/brief/plan/charter/privacy boundaries were read instead, never
+substituted with remembered scope. Status becomes delivered only after exact-head
+required checks, matching PR merge ancestry and finish verification;6.1.45 stays
+separate and roadmap.
+
 ## 6.1.44 checkpoint — 2026-11-08
 
 Canonical base is `21801e5aee8fe42e852bfdd4d8ba04fe3872d792` (merged browser PR289); prerequisites40/42/43 are complete. Isolated owner HigherEd-step-6-1-44 retains branch step/6.1.44-integrate-schema-grounded-pmo-agent-cont. No Agent source import/integration is delivered;6.1.45 is untouched.
