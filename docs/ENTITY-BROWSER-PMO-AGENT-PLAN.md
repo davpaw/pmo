@@ -1,5 +1,23 @@
 # Entity browser and schema-grounded PMO Agent — proposed plan
 
+## 6.1.45 independent evaluation — 2026-11-08
+
+The [independent evaluation](reports/ENTITY-BROWSER-PMO-AGENT-EVALUATION.md)
+exercises actual fresh HigherEd production browser, independent loopback provider,
+public-source provenance, canaries/history, forged citations, authority variants,
+source drift, sessions, keyboard/mobile/reduced motion and DOM/ARIA.
+**Entity release readiness is blocked**, despite passing29 characterisation and
+regression assertions: fresh selected-context Ask rejects unchanged sources as
+stale because governance scan date changes identity (F02/high); valid citations
+retain a false universal production narrative visibly unverified (F01/medium).
+Actual VoiceOver is not performed and required CI does not discover root .mjs
+cases (F03). Approved plan PR293 owns corrections6.1.47/48 and independent release
+gate6.1.49, and explicitly permits45 report completion without claiming failed
+product acceptance passes. No generic/host source fixes in the evaluation branch.
+Cache-free main PMO258/258 and packages2873 pass/9 optional skips isolate two
+owner-cache PMO failures; fresh-main root reproduces18 Chrome no-result failures.
+Delivery remains subject to exact evaluation PR checks/merge ancestry/finish.
+
 ## 6.1.44 host Agent integration — 2026-11-08
 
 Approved scope PR290 is merged on canonical main3b0cec0880d11a098e21d17fb3fd600d40c2528d.
