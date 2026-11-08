@@ -1,5 +1,42 @@
 # Entity browser and schema-grounded PMO Agent — proposed plan
 
+## 6.1.42 preimplementation blocker — 2026-11-07
+
+Fresh HigherEd main is `fa7e7fc4e0fcb08167a25466060c5537da1a66b7` (PR 284).
+The canonical brief reports 6.1.42 eligible, with no blocking questions.
+`pmo start 6.1.42 --worktree` created its isolated owner; no implementation
+source changed. Every previous worktree remains intact.
+
+Inspection of merged upstream browser PR 15 (`8f4ba3f1ea4d2846e25cb2a6a8785be0fa64ea86`)
+and freshly fetched upstream main/Agent PR 16 (`e63809480b602214658c78427c43caf800165770`)
+establishes these constraints:
+
+- `createEntityClient` fetches only `/api/pmo/entities`, without a dated static
+	fallback. `EntityViewer` labels successful snapshots “current local read”.
+- `scanEntities` rereads installed fixed JSON and verifies evidence; refresh
+	does not invoke the host syntax producer or load its governance sidecar.
+	Governance dates, source identities and declaration diagnostics need an
+	explicit approved binding. Scan time cannot stand in for artifact freshness.
+- `Evidence` renders paths/ranges as text rather than safe citation links.
+	Selection clear/relationship handlers do not explicitly restore focus.
+- Host main/views/style/Vite files differ from upstream. Wholesale replacement
+	loses shared-UI imports, host snapshot behavior, root layout or ports.
+	Approved 6.1.42 scope contains no `upstreamExceptions`: local host glue
+	modifications cannot honestly claim byte-identical generic receipts.
+- Agent PR 16 leaves those contract/client/viewer/scanner/service files
+	unchanged. Its provider integration is out of scope (6.1.44), not a fix.
+
+Proposed external follow-up 6.1.46 records prerequisite review/upstream work;
+this plan PR proposes making it a dependency of 6.1.42. Proposals are not
+effective until reviewed and merged. No generic exception, source work or
+reduced acceptance is approved here. Resume the existing owner after approved
+host binding scope and any necessary separately approved upstream delivery.
+
+6.1.42 remains roadmap without completedAt or implementation evidence. Default:
+no automatic schema/plan writes, records or new provider configuration. No
+actual host browser smoke, implementation tests, deployment or delivery is
+claimed. The shared upstream localhost:4299 page was not used as host evidence.
+
 ## 6.1.43 implementation evidence — 2026-11-07
 
 Host declaration governance now uses the actual 6.1.41 syntax-only producer and
