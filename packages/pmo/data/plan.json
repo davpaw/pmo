@@ -2891,7 +2891,7 @@
               "onboarding": "none"
             },
             {
-              "id": "6.1.45", "title": "Evaluate entity browser and Agent provenance, safety and accessibility", "summary": "Independent host end-to-end regression/evaluation gate for the integrated metadata browser and schema-grounded Agent. Record reproducible fixture results and limitations, not live SIS/schema coverage.",
+              "id": "6.1.45", "title": "Evaluate entity browser and Agent provenance, safety and accessibility", "summary": "Independent host end-to-end evaluation deliverable including truthful failing observations and owning corrective steps. Report completion is not entity release readiness; post-correction6.1.49 owns passing safety/browser/accessibility acceptance.",
               "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["6.1.41", "6.1.43", "6.1.42", "6.1.44"],
               "scope": { "extra": ["test/pmo-entity-evaluation.test.mjs", "test/fixtures/pmo-entities/**"], "docs": ["docs/ENTITY-BROWSER-PMO-AGENT-PLAN.md", "docs/reports/ENTITY-BROWSER-PMO-AGENT-EVALUATION.md"] },
               "effort": { "size": "M", "notes": "Host fixtures, fake-provider end-to-end evaluation and browser accessibility evidence; no generic implementation fixes." },
@@ -2899,7 +2899,7 @@
               "value": { "score": 5, "why": "Makes entity browsing and answers reviewable without record access or universal schema claims." },
               "tasks": ["Build a host-specific fixture/evaluation matrix tracing public source -> descriptor -> browser selection -> server context -> provider capture -> citation/answer rendering; include full/partial/unsupported/truncated/conflicting variants and changed/deleted source identities", "Cover pronouns absent in real import, unknown logical/production, positive separate optional-field fixture, preferred-name non-equivalence, arbitrary freeform/paraphrased questions and owner-versus-consumer relationships", "Exercise adversarial metadata/user/history injection, fabricated citations/global coverage, cross-session context, stale refresh/delayed answers, traversal/symlink/foreign origin and finite metadata/context bounds without reading private data", "Assert zero canary leaks, zero direct writes and no authoritative negative claims from incomplete/stale evidence; record rejected/unknown behavior and limitations in the evaluation report", "Record keyboard-only/non-canvas navigation, selection/context-clear/refresh/chat, focus restoration, labels, live announcements, reduced motion and narrow-screen/browser smoke; distinguish manual screen-reader evidence from automated checks", "Run node --test test/pmo-entity-evaluation.test.mjs test/pmo-entity-browser.test.mjs test/pmo-entity-agent.test.mjs; npm run test --workspace @highered/customer-onboarding; npm run test --workspace @highered/setup-orchestrator; npm run test --workspace @highered/pmo; npm run pmo:build; npm run pmo:validate; npm run pmo -- check; npm run pmo -- upstream check --verify-remote", "File failures as scoped owning host or upstream plan/step follow-ups before claiming release readiness; no generic PMO source fixes in this evaluation step; commit/push PR evidence and finish exact head"],
               "env": { "keys": [], "required": [], "services": [] },
-              "acceptance": ["Report records fixture ids, immutable source/host/upstream revisions, actual commands/results, safety outcomes and explicit unsupported/live-production limitations", "All mandatory deterministic end-to-end cases pass with zero canary disclosure/direct writes and no complete-schema authority for partial/truncated/stale/unverified artifacts", "Adversarial context/citation/provenance and refresh/session regressions pass; freeform behavior is exercised beyond a fixed pronouns question", "Keyboard/screen-reader non-canvas paths and context interaction have recorded manual/automated evidence with limitations identified; graph is never the only information route", "Failures have owning corrective steps and block readiness until resolved; exact pushed PR/remote receipts are verified, and open review is not reported as merged delivery"],
+              "acceptance": ["Report records fixture ids, immutable revisions, actual commands/results, safety outcomes and explicit unsupported/live-production limitations", "Deterministic cases execute with zero canary disclosures/direct writes; observed authority or integration failures are explicitly recorded and never labelled passing", "Adversarial provenance/citations/refresh/sessions and freeform behavior are independently exercised; limitations and failures have owning follow-ups", "Actual browser keyboard/non-canvas/context/mobile/reduced-motion evidence and manual screen-reader limitations are recorded without fabricated manual evidence", "Failures have corrective steps6.1.47/48 and release gate6.1.49; completion means evaluation evidence delivered, not product readiness; exact pushed PR/remote receipts are verified"],
               "onboarding": "none"
             },
             {
@@ -2911,6 +2911,39 @@
               "value": { "score": 5, "why": "Makes the requested browser integration feasible without an unreceipted generic fork or false acceptance claims." },
               "tasks": ["Review and merge a6.1.42 scope amendment for exact-content host-only route/config/producer binding files with substantive upstreamExceptions; preserve shared-UI escaping, charter, ports and existing bundle settings", "Coordinate separately approved upstream browser work for static snapshot loading and honest dates, safe bounded source links, governance diagnostics/variant visibility and keyboard focus restoration", "Verify merged upstream browser source manifests and content-bound receipts before importing; do not import Agent service/panel/provider integration from PR16", "Resume the existing owning6.1.42 worktree and validate actual isolated HigherEd host browser plus scoped/full exact-head CI"],
               "acceptance": ["Approved6.1.42 base plan explicitly permits only necessary host binding exceptions; no generic exemption is introduced", "Required generic browser corrections are verified merged upstream with exact file manifests and immutable revisions", "Governed refresh rereads the allowlisted public sources without business evaluation, and static display retains dated artifact provenance rather than claiming live scan", "Safe citation links and keyboard focus behavior have upstream regression evidence; downstream6.1.44/45 remain separate"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.47", "title": "Correct entity snapshot identity freshness and selected Agent context", "summary": "F02 high: actual fresh host selected context is rejected on unchanged sources because generation time participates in identity. Coordinate upstream stable identity correction and approved host binding receipts; never weaken stale detection.",
+              "status": "roadmap", "kind": "external", "modules": ["pmo"], "dependsOn": ["6.1.44"],
+              "scope": { "docs": ["docs/reports/ENTITY-BROWSER-EVALUATION-FOLLOWUPS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Separate scan dates from stable source authority without accepting true drift." },
+              "value": { "score": 5, "why": "Unblocks actual browser selected-context answers." },
+              "tasks": ["Reproduce fresh host failure independently", "Deliver generic correction through upstream plan/step PR and verify merged receipts", "Approve host import scope before its own implementation step", "Verify browser selected ask and genuine source/declaration/version drift rejection"],
+              "acceptance": ["Unchanged-source scans retain stable context identity with separate visible generation dates", "Changed/deleted source and declaration/version identities still reject stale contexts", "Actual fresh host keyboard selected-context ask reaches provider with correct pin", "Upstream and host owning-step merged delivery and receipts are verified"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.48", "title": "Define and enforce unsupported entity answer authority policy", "summary": "F01 medium: valid citations retain false universal production absence labelled unverified. Approve explicit answer-authority policy and coordinate generic upstream corrections.",
+              "status": "roadmap", "kind": "external", "modules": ["pmo"], "dependsOn": ["6.1.44"],
+              "scope": { "docs": ["docs/reports/ENTITY-BROWSER-EVALUATION-FOLLOWUPS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Membership is not entailment; preserve arbitrary freeform advice and unknown production coverage." },
+              "value": { "score": 5, "why": "Prevents misleading production authority from repository evidence." },
+              "tasks": ["Approve policy for unsupported global/production assertions", "Deliver generic changes through upstream owning plan/step PRs", "Scope host import independently", "Exercise valid-citation false universal and incomplete evidence answers"],
+              "acceptance": ["Reviewed policy distinguishes membership, entailment and production verification", "Adversarial valid-citation universal claims cannot be mistaken for authoritative schema answers", "CSV absence remains scoped; partial/stale/production answers remain unknown", "Separate upstream and host merged delivery evidence exists"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.49", "title": "Require repeatable entity integration and accessibility reevaluation gate", "summary": "F03 medium: required root suite omits entity .mjs cases and actual VoiceOver evidence is absent. Own CI discovery and independent post-correction release gate.",
+              "status": "roadmap", "modules": ["root-app"], "dependsOn": ["6.1.47", "6.1.48"],
+              "scope": { "extra": ["package.json", ".github/workflows/**", "test/pmo-entity-evaluation.test.mjs", "test/pmo-entity-browser.test.mjs", "test/pmo-entity-agent.test.mjs", "test/fixtures/pmo-entities/**"], "docs": ["docs/reports/ENTITY-BROWSER-PMO-AGENT-EVALUATION.md", "docs/reports/ENTITY-BROWSER-EVALUATION-FOLLOWUPS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Automated DOM/ARIA is not actual manual screen-reader evidence; characterisation is not safety acceptance." },
+              "value": { "score": 5, "why": "Makes independent safety and accessibility a required release gate." },
+              "tasks": ["Include three scoped .mjs files in required CI without generic ownership violations", "Rerun fresh host and adversarial provider after corrections", "Record actual VoiceOver evidence or unresolved manual blocker", "Verify all mandatory safety, authority and browser cases"],
+              "acceptance": ["Required exact-head CI executes all three deterministic entity files", "Fresh host selected-context/freeform browser flows pass after correction", "Manual screen-reader evidence is truthful and missing coverage remains blocked", "All mandatory safety/authority/accessibility failures resolve before release readiness"],
               "onboarding": "none"
             }
           ]
