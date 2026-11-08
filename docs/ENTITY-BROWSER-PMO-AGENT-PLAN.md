@@ -1,5 +1,15 @@
 # Entity browser and schema-grounded PMO Agent — proposed plan
 
+## 6.1.44 checkpoint — 2026-11-08
+
+Canonical base is `21801e5aee8fe42e852bfdd4d8ba04fe3872d792` (merged browser PR289); prerequisites40/42/43 are complete. Isolated owner HigherEd-step-6-1-44 retains branch step/6.1.44-integrate-schema-grounded-pmo-agent-cont. No Agent source import/integration is delivered;6.1.45 is untouched.
+
+PR16 service wholesale copying would replace HigherEd provider settings and fresh focused-plan stepIds behavior. HigherEd PR290 proposes only five named content-bound adapter exceptions, preserving6.1.42 and the fixed charter. Generic corrections follow upstream protocol: PMO plan PR19 merged with all checks green; implementation PR20 tests full closed snapshot/authority flags, token-boundary variants, unrelated selected relationships and private unresolved input. Targeted14/14, full standalone284/284 and build pass, using deterministic provider stubs including malformed JSON/status/private output. Model narrative remains unverified; citation membership is not entailment or production support.
+
+Upstream PR20 is now merged as `d1086e95a250867ada49e961eb3f2ce3ec65a1ee`, after all required checks passed on exact head `7c0a549ea75d6885dc6a8a792ef3479c9bc3055a` (Node20/22/24, guard, quality, secret scan). Fetch, PR sync and finish verify delivery on upstream main; the owner is clean and retained. Changed generic source manifest: pmo/src/agent/entity-context.js, pmo/src/agent/entity-context.test.js and pmo/src/agent/service.js. Host transport/history adapter work and current-content receipts still require merged PR290 scope and actual host verification; upstream tests do not establish host acceptance.
+
+PR290 mandatory CI jobs failed before any steps ran. GitHub annotation: “The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings”. Resolve billing/spending, rerun required unchanged-head checks and merge scope before host source changes; no bypass. Then import only merged upstream bytes with exact receipts, run actual host provider-capture/browser/context/history and full verification, and finish the exact pushed implementation PR before completing44. All worktrees/private configuration retained; no deployments, cache cleanup or automatic stashes.
+
 ## Verified binding prerequisite — 2026-11-07 (6.1.46)
 
 - HigherEd scope PR285 merged as `dfa1d40caedeb2e86f7cd479c9cd931df1bbe0bd`; narrow adapter PR286 merged as `559df82526d7ac4329d11a8b155954ac7b9d8b60`, after required checks passed on unchanged head `0785da6f26bfafe7403e7458358218f3879990d7`. Node22 cleanup-only ENOTEMPTY failures were rerun without source edits or bypassing quality.
