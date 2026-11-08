@@ -117,10 +117,18 @@ export const storedRetentionRecords = (storage) => {
             r.createdAt,
           ),
         )
-      else if (key.startsWith('dataset-'))
+      else if (key.startsWith('dataset-')) {
         Object.entries(value.rows || {}).forEach(([id, r]) =>
           add('datasets', `${key}:${id}`, r, value.updatedAt),
         )
+        // Older versions of a record hold the same people's data, so they are inventoried with it (step 3.9.4).
+        // A tombstone note for folded history holds no values and is not a record.
+        Object.entries(value.envelope?.history || {}).forEach(([id, list]) =>
+          list
+            .filter((r) => r && typeof r.lifecycle === 'string')
+            .forEach((r) => add('datasets', `${key}:${id}:v${r.version}`, r, r.createdAt)),
+        )
+      }
       else
         add(
           key === RETENTION_CONTROL_KEY ? 'retention.control' : 'unknown.storage',

@@ -1,5 +1,6 @@
 import { createEvent } from '../../../src/contracts/event.js'
 import { ENTITIES, REFERENCES, convertRows, entityNames, recordKey } from '../../customer-onboarding/src/index.js'
+import { createEnvelopeStore } from './record-envelope-store.js'
 
 /**
  * A new customer's data goes in as a staged batch, and only a second person publishes it.
@@ -36,7 +37,7 @@ const BATCHES_KEY = 'imports-v1'
 const datasetKey = (entity) => `dataset-${entity.replaceAll('_', '-')}-v1`
 const clip = (value, max = 120) => String(value ?? '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, max)
 
-export const createImportStore = ({ storage, audit, now = () => new Date().toISOString(), newId = () => globalThis.crypto.randomUUID() } = {}) => {
+export const createImportStore = ({ storage, audit, now = () => new Date().toISOString(), newId = () => globalThis.crypto.randomUUID(), newRecordId } = {}) => {
   if (!storage) throw new TypeError('createImportStore needs a storage.')
   const load = () => {
     const raw = storage.getItem(BATCHES_KEY)
@@ -45,15 +46,10 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
   }
   let batches = load()
   const persist = () => storage.setItem(BATCHES_KEY, JSON.stringify(batches))
-  // A published dataset is read from storage once and then held; a read handler asks for it on every request.
-  const held = new Map()
-  const dataset = (entity) => {
-    if (!held.has(entity)) {
-      const raw = storage.getItem(datasetKey(entity))
-      held.set(entity, raw ? JSON.parse(raw) : { entity, version: 0, updatedAt: null, rows: {} })
-    }
-    return held.get(entity)
-  }
+  // A published dataset lives in the record envelope store (step 3.9.4): the same document and key as before, with the
+  // current rows unchanged and every version of every record kept beside them. It is read once and then held.
+  const records = createEnvelopeStore({ storage, keyFor: datasetKey, now, audit, ...(newRecordId ? { newId: newRecordId } : {}) })
+  const dataset = (entity) => records.view(entity)
 
   const view = (batch, { withRejects = false } = {}) => ({
     id: batch.id, entity: batch.entity, status: batch.status, source: batch.source,
@@ -88,6 +84,9 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
   }
 
   const api = {
+    /** Every version of every published record, for server-side readers and audits. Never returned by the import routes. */
+    versions: records,
+
     entities: () => entityNames().map((name) => ({
       entity: name, title: ENTITIES[name].title, wave: ENTITIES[name].wave, key: ENTITIES[name].key,
       columns: ENTITIES[name].columns, references: REFERENCES[name] || [],
@@ -144,21 +143,14 @@ export const createImportStore = ({ storage, audit, now = () => new Date().toISO
       }
       if (Object.keys(unresolved).length) throw new ImportError('REFERENCES_UNRESOLVED', 'Some rows refer to records that are not published.', { unresolved })
 
-      // Work on a copy, so a failed write leaves the held dataset as it was.
-      const target = { ...dataset(batch.entity), rows: { ...dataset(batch.entity).rows } }
-      let created = 0
-      let updated = 0
-      for (const row of batch.accepted) {
-        const key = recordKey(batch.entity, row)
-        if (target.rows[key]) updated += 1
-        else created += 1
-        target.rows[key] = row
-      }
-      target.version += 1
-      target.updatedAt = now()
-      storage.setItem(datasetKey(batch.entity), JSON.stringify(target))
-      held.set(batch.entity, target)
-      Object.assign(batch, { status: 'published', publishedBy: actor.id, publishedAt: now(), decision: { rationale: why, created, updated, rejectedLeftOut: batch.summary.rejected }, accepted: [] })
+      // Every row is written as a version of its record: a changed row supersedes the old version and a row sent again
+      // unchanged adds nothing. One atomic write; a failed write leaves the held dataset as it was.
+      const written = records.apply(batch.entity, batch.accepted.map((row) => ({ key: recordKey(batch.entity, row), values: row })), {
+        at: now(), actor: { kind: 'person', id: actor.id }, sourceSystem: batch.source || 'unspecified-import', loadId: batch.id,
+      })
+      const { created, existed: updated, changed, unchanged } = written
+      const target = dataset(batch.entity)
+      Object.assign(batch, { status: 'published', publishedBy: actor.id, publishedAt: now(), decision: { rationale: why, created, updated, newVersions: changed, unchanged, rejectedLeftOut: batch.summary.rejected }, accepted: [] })
       persist()
       record('import.published', actor, batch, { created, updated, rejectedLeftOut: batch.summary.rejected, datasetVersion: target.version })
       return view(batch)
