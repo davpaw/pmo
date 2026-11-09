@@ -1671,6 +1671,7 @@
             {
               "id": "3.10.9", "title": "Create, extend and descend: institution entities and customisation rules", "summary": "Let a college add what it needs without touching delivered definitions: create a new entity, add attributes to a delivered entity (an extension, in the customer namespace), or create a descendant that extends a delivered entity. Changes are drafts that go through review and approval (two reviewers where they touch a delivered or personal-data entity, G-004), take effect on a stated date, and are checked for compatibility: delivered attributes cannot be removed, retyped or widened, constraints can only be tightened, new required attributes need a default or a backfill plan, and a change is classified additive or breaking. An upgrade of the delivered dictionary is merged with the institution layer, and a conflict (a delivered attribute that now collides with a customer one) is reported and held, never resolved silently.",
               "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.10.3"],
+              "scope": { "contracts": ["src/contracts/data-dictionary.js", "src/contracts/data-dictionary.test.js"] },
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "Customer schema changes can break loads and reports and expose personal data; every change is reviewed, versioned, reversible and classified before it takes effect." },
               "value": { "score": 5, "why": "A college can model what is particular to it without forking the product or losing upgrades." },
@@ -1720,6 +1721,17 @@
               "value": { "score": 4, "why": "The dictionary stays accurate as modules change." },
               "tags": ["backend", "data-quality", "compliance"],
               "acceptance": ["A change that adds a stored or exposed field without a dictionary attribute fails the check and names the field", "Legacy undocumented fields are reported with an owner and a due date and do not fail the check", "Policies state who may change delivered, institution and descendant entities and what personal-data attributes need, with effective dates and explanations", "Every dictionary change is audited with the entity, version and actor and no record values", "A periodic report lists entities with no owner and attributes with no description or classification"],
+              "onboarding": "none"
+            },
+            {
+              "id": "3.10.14", "title": "Vocabulary coverage repair: contact-channel mapping", "summary": "Repair the vocabulary coverage regression by mapping the contact-channel code set to its column usage so the dictionary contract check no longer reports an unused vocabulary.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.10.7"],
+              "scope": { "contracts": ["src/contracts/vocabularies.js", "src/contracts/vocabularies.test.js"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "This is a narrow contract-mapping fix validated by existing vocabulary tests and the quality matrix." },
+              "value": { "score": 4, "why": "Unblocks required quality checks by restoring one-to-one vocabulary coverage guarantees." },
+              "tags": ["backend", "data-quality"],
+              "acceptance": ["The vocabulary coverage test in src/contracts/vocabularies.test.js passes with no unused vocabularies", "The fix is limited to declared vocabulary contract files", "Quality checks on Node 22.13 and Node 24.x pass for this change"],
               "onboarding": "none"
             }
           ]
