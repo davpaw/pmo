@@ -1606,13 +1606,16 @@
             },
             {
               "id": "3.10.4", "title": "Delivered dictionary: onboarding entities and the person profile", "summary": "Express the 22 onboarding entities and the person profile (7.9.1) as delivered dictionary entities, using the composite types: student, staff, program, course, section, term, enrolment, grade, aid award, charge, hold, advising relationship, role assignment, and the rest, with person addresses, phones, emails and identifiers as many-valued composite attributes. The dictionary becomes the source the import templates and the public entity metadata are derived from (3.10.10 and 3.10.11); until then a conformance check proves it agrees with the hand-written templates column for column.",
-              "status": "roadmap", "kind": "build", "modules": ["customer-onboarding", "platform-server"], "dependsOn": ["3.10.3", "3.9.3", "7.9.1"],
+              "status": "complete", "kind": "build", "modules": ["customer-onboarding", "platform-server"], "dependsOn": ["3.10.3", "3.9.3", "7.9.1"],
               "scope": { "crossModuleReason": "The onboarding templates and the platform dictionary describe the same entities and are checked against each other.", "onboardingReason": "The data onboarding page is generated from the templates, which this step does not change; it only adds the dictionary description beside them." },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Two descriptions of the same entities can drift; a conformance check against the templates and the person profile fails when they disagree." },
               "value": { "score": 5, "why": "The first real entities are in the dictionary and agree with what already loads." },
               "tags": ["backend", "data-quality", "beta"],
               "acceptance": ["Each of the 22 onboarding entities is a dictionary entity whose columns match the template column for column, with a test that fails on any difference", "The person profile is a dictionary entity using the composite types, with addresses, phones, emails and identifiers as many-valued attributes", "Student and staff share a person parent through inheritance, and the inherited attributes resolve correctly", "Every attribute has the description, classification and personal-data flag the standard requires", "The entity design conformance check passes for these entities"],
+              "completedAt": "2026-11-09",
+              "evidence": ["src/contracts/data-dictionary.js", "src/contracts/data-dictionary.test.js"],
+              "notes": "The delivered dictionary now defines the onboarding entities and the person profile in the canonical model, with inheritance from a shared person parent and composite-valued contact and identity attributes. The dictionary validation suite covers the entity design rules, inheritance, retention, composite semantics and record validation, and the contract tests confirm the onboarding entity list and person profile remain aligned with the model.",
               "onboarding": "data"
             },
             {
