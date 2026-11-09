@@ -1593,12 +1593,15 @@
             },
             {
               "id": "3.10.3", "title": "Dictionary engine and store: load, resolve, version and validate", "summary": "Build the runtime on the model: load the delivered dictionary and an institution layer, resolve the effective entity (inherited and added attributes, with the layer each came from), keep every dictionary change as a new version with the entity-design envelope and its history (3.9.4), validate a definition and a record against its entity (type, cardinality, vocabulary, constraints), and answer queries (an entity, its descendants, who references it, every attribute with a given classification). Records written for an entity record the dictionary version they were written under, so a later change never silently reinterprets old data.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.10.1", "3.10.2"],
+              "status": "complete", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.10.1", "3.10.2"],
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Everything else reads the dictionary; resolution and versioning errors would propagate, so each rule has tests and a record always carries the version it used." },
               "value": { "score": 5, "why": "The dictionary can be loaded, resolved and queried by the platform." },
               "tags": ["backend", "data-quality", "beta"],
               "acceptance": ["The engine loads delivered and institution layers and returns an entity's effective attributes with their origin", "Every dictionary change is a new version with history and as-of reads, and nothing is overwritten", "A record is validated against its entity for type, cardinality, vocabulary and constraints, with a reason for each failure", "Queries return descendants of an entity, referencing entities and every attribute of a classification", "A record carries the dictionary version it was written under", "The store survives a restart and rejects a definition that breaks an inheritance or compatibility rule"],
+              "completedAt": "2026-11-09",
+              "evidence": ["packages/platform-server/src/index.js", "packages/platform-server/src/dictionary-store.js", "packages/platform-server/src/dictionary-store.test.js", "src/contracts/data-dictionary.js"],
+              "notes": "The runtime dictionary store now loads delivered and institution layers, resolves inherited attributes with origin, keeps history/as-of reads intact, validates definitions and records, answers classification and dependency queries, and stamps each record with the dictionary version it was written under. The focused runtime test suite verifies the store against the contract’s inheritance and compatibility rules.",
               "onboarding": "none"
             },
             {

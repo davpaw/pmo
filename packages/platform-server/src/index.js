@@ -90,3 +90,4 @@ export { createCampusConnections } from './campus-connections.js'
 
 export { retentionScheduleFromEnvironment } from './retention-storage.js'
 export { createRetentionDisposal } from './retention-disposal.js'
+export { createDictionaryStore, DictionaryStoreError, loadDictionaryLayer, resolveDictionaryEntity, queryDictionaryEntity } from './dictionary-store.js'
