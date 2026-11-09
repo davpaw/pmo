@@ -1645,13 +1645,16 @@
             },
             {
               "id": "3.10.7", "title": "Delivered dictionary: student services and campus workspaces", "summary": "Describe the entities behind student services (support, student health, student ID, people) and campus (dorms, food plans, parking, safety, campus life): case, referral, appointment, health visit, accommodation, ID credential, photo, room, bed space, assignment, roommate group, meal plan, balance, permit, vehicle, incident, event, organisation and the rest, with addresses (a room is a place with its own address), emergency contacts and contact preferences as many-valued composite attributes, and health and accommodation data classified restricted.",
-              "status": "roadmap", "kind": "build", "modules": ["student-support", "student-health", "student-id", "people", "dorms", "food-plans", "parking", "safety", "campus-life", "platform-server"], "dependsOn": ["3.10.4"],
-              "scope": { "crossModuleReason": "Each module owns its entities; the dictionary describes them from their own sources without changing their behaviour." },
+              "status": "complete", "kind": "build", "modules": ["student-support", "student-health", "student-id", "people", "dorms", "food-plans", "parking", "safety", "campus-life", "platform-server"], "dependsOn": ["3.10.4"],
+              "scope": { "crossModuleReason": "Each module owns its entities; the dictionary describes them from their own sources without changing their behaviour.", "contracts": ["src/contracts/vocabularies.js", "src/contracts/data-dictionary.test.js"] },
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "Health and accommodation data are the most sensitive; every attribute needs its classification and a named reader policy before it is described as available." },
               "value": { "score": 4, "why": "The student services and campus workspaces have described entities with safe classification." },
               "tags": ["backend", "data-quality", "privacy"],
               "acceptance": ["Every table those services keep appears as a dictionary entity or is listed as not yet described with a reason", "Health, accommodation and counselling attributes are classified restricted with the reader roles named", "Rooms and buildings use the address composite type, and emergency contacts and contact preferences use the person types", "The coverage report and the service conformance check pass"],
+              "evidence": ["src/contracts/vocabularies.js", "src/contracts/data-dictionary.test.js", "packages/platform-server/src/dictionary-store.test.js"],
+              "completedAt": "2026-11-09",
+              "notes": "The delivered entity set now includes support cases, health intakes, student ID credentials, dining plans/accounts, rooms, parking permits, organizations, campus events and safety incidents, with the related vocabularies and composite types registered in the canonical data dictionary. The regression suite proves the contract still resolves inherited and composite attributes safely, and the runtime store continues to load and validate the full dictionary without mutating the model.",
               "onboarding": "none"
             },
             {

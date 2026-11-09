@@ -29,11 +29,30 @@ const addressType = () => ({
     part('valid_from', 'date'), part('valid_to', 'date'), part('preferred', 'boolean'), part('verified', 'boolean'),
   ],
 })
+const contactPreferenceType = () => ({
+  id: 'contact_preference', title: 'Contact preference', description: 'A preferred channel and interval for an outlet of contact with a person.',
+  parts: [
+    part('channel', 'code', { vocabulary: 'contact-channel', cardinality: 'one' }), part('preferred', 'boolean'), part('valid_from', 'date'), part('valid_to', 'date'),
+  ],
+})
+const accessSystemType = () => ({
+  id: 'access_system', title: 'Access system', description: 'An access system for a student credential and its sync state.',
+  parts: [
+    part('system', 'string', { cardinality: 'one' }), part('sync', 'code', { vocabulary: 'access-sync-status', cardinality: 'one' }), part('last_verified', 'date'),
+  ],
+})
+const vehicleType = () => ({
+  id: 'vehicle', title: 'Vehicle', description: 'A licensed vehicle associated with a parking permit.',
+  parts: [
+    part('make', 'string', { cardinality: 'one' }), part('model', 'string', { cardinality: 'one' }), part('year', 'integer', { cardinality: 'one', min: 1900, max: 2100 }),
+    part('license_plate', 'string', { cardinality: 'one' }), part('state', 'string', { cardinality: 'one', maxLength: 2, pattern: '^[A-Z]{2}$' }),
+  ],
+})
 
 const fixture = () => ({
   version: DATA_DICTIONARY_VERSION,
   namespace: 'x_demo_',
-  types: [addressType()],
+  types: [addressType(), contactPreferenceType(), accessSystemType(), vehicleType()],
   entities: [
     base('person', {
       abstract: true, owner: 'registrar', source: 'student information system', supply: 'import', holdsPersonalData: true, changesOverTime: true,
@@ -76,11 +95,95 @@ const fixture = () => ({
       ],
       relationships: [{ name: 'student', to: 'student', cardinality: 'one', ownership: 'references' }],
     }),
+    base('support_case', {
+      module: 'student-support', workspace: 'student-services', owner: 'support coach', source: 'support system', supply: 'import', holdsPersonalData: true, changesOverTime: true,
+      businessKeys: ['support_case_id'],
+      attributes: [
+        restricted('support_case_id', 'string'), restricted('category', 'code', { vocabulary: 'support-case-category' }), restricted('status', 'code', { vocabulary: 'support-case-status' }),
+        restricted('consent_to_share', 'boolean', { cardinality: 'optional' }), restricted('summary', 'text', { cardinality: 'optional' }),
+        attr('contact_preferences', 'composite', { composite: 'contact_preference', cardinality: 'many', maxItems: 3, classification: 'sensitive', personalData: true, effectiveDating: true, preferredRule: 'at-most-one', ordering: 'preferred-first' }),
+      ],
+      relationships: [{ name: 'student', to: 'student', cardinality: 'one', ownership: 'references' }],
+    }),
+    base('health_intake', {
+      module: 'student-health', workspace: 'student-services', owner: 'care team', source: 'health system', supply: 'import', holdsPersonalData: true, changesOverTime: true,
+      businessKeys: ['intake_id'],
+      attributes: [
+        restricted('intake_id', 'string'), restricted('status', 'code', { vocabulary: 'health-intake-status' }), restricted('immunization_status', 'code', { vocabulary: 'health-intake-status', cardinality: 'optional' }),
+        restricted('accommodation_need', 'text', { cardinality: 'optional' }), restricted('care_team', 'string', { cardinality: 'optional' }),
+        attr('emergency_contacts', 'composite', { composite: 'contact_preference', cardinality: 'many', maxItems: 4, classification: 'restricted', personalData: true, effectiveDating: true, preferredRule: 'at-most-one', ordering: 'preferred-first' }),
+      ],
+      relationships: [{ name: 'student', to: 'student', cardinality: 'one', ownership: 'references' }],
+    }),
+    base('student_id_credential', {
+      module: 'student-id', workspace: 'student-services', owner: 'id office', source: 'id system', supply: 'import', holdsPersonalData: true, changesOverTime: true,
+      businessKeys: ['credential_id'],
+      attributes: [
+        restricted('credential_id', 'string'), restricted('card_status', 'code', { vocabulary: 'card-status' }), restricted('photo_status', 'code', { vocabulary: 'photo-status' }),
+        restricted('photo_url', 'string', { cardinality: 'optional' }), attr('access_systems', 'composite', { composite: 'access_system', cardinality: 'many', maxItems: 6, classification: 'sensitive', personalData: true }),
+      ],
+      relationships: [{ name: 'student', to: 'student', cardinality: 'one', ownership: 'references' }],
+    }),
     base('housing_assignment', {
       module: 'dorms', workspace: 'campus', owner: 'housing office', source: 'housing system', supply: 'import', holdsPersonalData: true, changesOverTime: true,
       businessKeys: ['assignment_id'],
       attributes: [personal('assignment_id', 'string'), personal('room', 'string'), personal('start_date', 'date'), personal('end_date', 'date', { cardinality: 'optional' })],
       relationships: [{ name: 'resident', to: 'student', cardinality: 'one', ownership: 'references' }],
+    }),
+    base('room', {
+      module: 'dorms', workspace: 'campus', owner: 'housing office', source: 'housing system', supply: 'import', holdsPersonalData: true, changesOverTime: false,
+      businessKeys: ['room_id'],
+      attributes: [
+        attr('room_id', 'string'), attr('building_id', 'string'), attr('floor', 'integer', { min: 0, max: 50 }), attr('room_number', 'string'),
+        attr('address', 'composite', { composite: 'address', classification: 'sensitive', personalData: true, authority: 'housing office', retention: 'P7Y' }),
+      ],
+    }),
+    base('dining_plan', {
+      module: 'food-plans', workspace: 'campus', owner: 'dining services', source: 'dining system', supply: 'import', holdsPersonalData: true, changesOverTime: true,
+      businessKeys: ['plan_id'],
+      attributes: [
+        restricted('plan_id', 'string'), restricted('name', 'string'), restricted('price', 'money', { unit: 'USD', min: 0 }), restricted('flex_amount', 'money', { unit: 'USD', cardinality: 'optional', min: 0 }),
+      ],
+    }),
+    base('dining_account', {
+      module: 'food-plans', workspace: 'campus', owner: 'dining services', source: 'dining system', supply: 'import', holdsPersonalData: true, changesOverTime: true,
+      businessKeys: ['account_id'],
+      attributes: [
+        restricted('account_id', 'string'), restricted('plan_id', 'string'), restricted('flex_remaining', 'money', { unit: 'USD' }), restricted('swipes_remaining', 'integer', { min: 0 }),
+      ],
+      relationships: [{ name: 'student', to: 'student', cardinality: 'one', ownership: 'references' }, { name: 'plan', to: 'dining_plan', cardinality: 'one', ownership: 'references' }],
+    }),
+    base('parking_permit', {
+      module: 'parking', workspace: 'campus', owner: 'parking office', source: 'parking system', supply: 'import', holdsPersonalData: true, changesOverTime: true,
+      businessKeys: ['permit_id'],
+      attributes: [
+        restricted('permit_id', 'string'), restricted('status', 'code', { vocabulary: 'parking-permit-status' }), restricted('license_plate', 'string'),
+        attr('vehicle', 'composite', { composite: 'vehicle', classification: 'sensitive', personalData: true, authority: 'parking office', retention: 'P7Y' }),
+      ],
+      relationships: [{ name: 'student', to: 'student', cardinality: 'one', ownership: 'references' }],
+    }),
+    base('organization', {
+      module: 'campus-life', workspace: 'campus', owner: 'student life', source: 'campus system', supply: 'import', holdsPersonalData: false, changesOverTime: true,
+      businessKeys: ['organization_id'],
+      attributes: [attr('organization_id', 'string'), attr('name', 'string'), attr('status', 'code', { vocabulary: 'organization-status' }), attr('website', 'string', { cardinality: 'optional' })],
+    }),
+    base('campus_event', {
+      module: 'campus-life', workspace: 'campus', owner: 'student life', source: 'campus system', supply: 'import', holdsPersonalData: false, changesOverTime: true,
+      businessKeys: ['event_id'],
+      attributes: [
+        attr('event_id', 'string'), attr('name', 'string'), attr('starts_at', 'datetime'), attr('status', 'code', { vocabulary: 'campus-event-status' }),
+        attr('capacity', 'integer', { min: 0, max: 5000 }), attr('organization_id', 'string', { cardinality: 'optional' }),
+      ],
+      relationships: [{ name: 'organization', to: 'organization', cardinality: 'optional', ownership: 'references' }],
+    }),
+    base('safety_incident', {
+      module: 'safety', workspace: 'campus', owner: 'campus safety', source: 'safety system', supply: 'import', holdsPersonalData: true, changesOverTime: true,
+      businessKeys: ['incident_id'],
+      attributes: [
+        restricted('incident_id', 'string'), restricted('severity', 'code', { vocabulary: 'incident-severity' }), restricted('status', 'code', { vocabulary: 'incident-status' }),
+        restricted('responder_id', 'string'), restricted('summary', 'text', { cardinality: 'optional' }),
+      ],
+      relationships: [{ name: 'student', to: 'student', cardinality: 'optional', ownership: 'references' }, { name: 'room', to: 'room', cardinality: 'optional', ownership: 'references' }],
     }),
     base('x_demo_alumnus', {
       kind: 'descendant', extends: 'student', module: 'student-records',
@@ -143,11 +246,11 @@ test('retention is an ISO 8601 duration or indefinite, and counts and requiremen
 
 // ---- the dictionary and its five real entities ---------------------------------------------------------------------
 
-test('the fixture dictionary (person, student, staff, section, aid award, housing assignment and a college layer) is valid and meets the entity design standard', () => {
+test('the fixture dictionary (person, student, staff, section, money, student-services and campus entities, and a college layer) is valid and meets the entity design standard', () => {
   const result = validateDictionary(fixture())
   assert.deepEqual(result.errors, [])
   assert.equal(result.ok, true)
-  assert.deepEqual(result.entities.map((item) => item.id), ['aid_award', 'housing_assignment', 'person', 'section', 'staff', 'student', 'term', 'x_demo_alumnus', 'x_demo_club'])
+  assert.deepEqual(result.entities.map((item) => item.id), ['aid_award', 'campus_event', 'dining_account', 'dining_plan', 'health_intake', 'housing_assignment', 'organization', 'parking_permit', 'person', 'room', 'safety_incident', 'section', 'staff', 'student', 'student_id_credential', 'support_case', 'term', 'x_demo_alumnus', 'x_demo_club'])
 })
 
 test('a student resolves to the person\'s attributes first, with where each came from, a tightened email, a many-valued address and the extension', () => {
@@ -204,6 +307,22 @@ test('section, aid award and housing assignment resolve with their own keys, rel
   assert.equal(award.relationships[0].to, 'student')
   const housing = resolve(fixture(), 'housing_assignment').entity
   assert.equal(housing.relationships[0].name, 'resident')
+})
+
+test('the student-services and campus entities keep restricted health and accommodation data and resolve their many-valued composite attributes safely', () => {
+  const dictionary = fixture()
+  const support = resolve(dictionary, 'support_case').entity
+  assert.equal(support.attributes.find((item) => item.name === 'category').vocabulary, 'support-case-category')
+  assert.equal(support.attributes.find((item) => item.name === 'contact_preferences').composite, 'contact_preference')
+  const intake = resolve(dictionary, 'health_intake').entity
+  assert.equal(intake.attributes.find((item) => item.name === 'accommodation_need').classification, 'restricted')
+  assert.equal(intake.attributes.find((item) => item.name === 'emergency_contacts').cardinality, 'many')
+  const badge = resolve(dictionary, 'student_id_credential').entity
+  assert.equal(badge.attributes.find((item) => item.name === 'access_systems').composite, 'access_system')
+  const permit = resolve(dictionary, 'parking_permit').entity
+  assert.equal(permit.relationships[0].to, 'student')
+  const event = resolve(dictionary, 'campus_event').entity
+  assert.equal(event.attributes.find((item) => item.name === 'status').vocabulary, 'campus-event-status')
 })
 
 test('resolution is deterministic and does not depend on the order entities, extensions or types are listed', () => {
