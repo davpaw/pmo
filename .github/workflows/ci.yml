@@ -43,6 +43,7 @@ jobs:
           npm run validate:workspace-studios
           npm run validate:module-designs
           npm run validate:module-attachment
+          npm run validate:entity-design:gate
   pmo-minimum:
     name: PMO minimum (20.19.0)
     runs-on: ubuntu-latest

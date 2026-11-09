@@ -2,6 +2,11 @@
 // Score the onboarding entity templates against the entity design standard (step 3.9.1).
 //
 //   node scripts/validate-entity-design.mjs [--entity students] [--summary] [--json] [--enforce]
+//   node scripts/validate-entity-design.mjs --gate
+//
+// --gate runs the entity design gate (step 3.9.5) over the described entities (the templates with their design
+// metadata): it prints each problem with the rule that applies and exits 1 if there is any. Use it in npm test and in
+// the pull request checks. The other options below read the 3.9.1 baseline, which scores the bare templates.
 //
 // By default it prints, for each entity, the required envelope items and entity declarations that are missing, and for
 // each column the required field metadata that is missing, then a summary. It exits 0 so the baseline can be read. With
@@ -13,6 +18,14 @@ import { ENTITY_SUPPLY } from '../packages/customer-onboarding/src/beta-entities
 import { ENTITY_DESIGN_VERSION, conformanceFor, summarizeConformance, validateEntityDesign } from '../src/contracts/entity-design.js'
 
 const PROVIDED = []
+
+if (process.argv.includes('--gate')) {
+  const { runEntityDesignGate } = await import('../packages/customer-onboarding/src/entity-design-gate.js')
+  const result = runEntityDesignGate()
+  console.log(`Entity design gate: ${result.checked.length} entities checked, ${result.problems.length} problems${result.excepted.length ? `; excepted (unchanged, with a reason): ${result.excepted.join(', ')}` : ''}.`)
+  for (const item of result.problems) console.error(`- ${item.path || item.entity}: ${item.message}\n    Rule: ${item.ruleText}`)
+  process.exit(result.ok ? 0 : 1)
+}
 
 const args = process.argv.slice(2)
 const flag = (name) => args.includes(`--${name}`)
