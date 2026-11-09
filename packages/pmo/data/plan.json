@@ -1579,13 +1579,16 @@
             },
             {
               "id": "3.10.2", "title": "Composite type library: name, address, phone, email, identifier, money, period and coded value", "summary": "Define the reusable structured types every workspace needs, as dictionary data on the model from 3.10.1: person name parts, postal address (typed: mailing, permanent, billing, campus, with lines, locality, region, postal code, country, effective dates, preferred, verified), phone (type, number in E.164, extension, text-capable consent), email (type, address, verified), external identifier (system, value, issued by), money (integer minor units with currency), period (start, end, open-ended), coded value (vocabulary id and value) and document reference. Each states its own validation rules, its classification and which of its parts are personal data. The person profile contract (7.9.1) and every other entity use these types instead of redefining them.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.10.1"],
+              "status": "complete", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.10.1"],
               "scope": { "contracts": ["src/contracts/dictionary-types.js", "src/contracts/dictionary-types.test.js"] },
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Types are data; the risk is international addresses and phone formats, so each type states what it accepts and a test covers non-US forms." },
               "value": { "score": 5, "why": "Addresses and other repeating structures are defined once and reused." },
               "tags": ["backend", "data-quality", "beta"],
               "acceptance": ["The library defines name, address, phone, email, external identifier, money, period, coded value and document reference, each with validation rules and classification", "An address has a type, lines, locality, region, postal code, country, effective dates, a preferred flag and a verified flag, and accepts non-US forms", "A phone is stored in E.164 form with an optional extension, and an invalid number is refused with the reason", "Money is integer minor units with an ISO currency, consistent with the vocabulary registry", "Each type lists which parts are personal data and their classification", "A test shows an entity using two addresses of different types and one preferred"],
+              "completedAt": "2026-11-09",
+              "evidence": ["src/contracts/dictionary-types.js", "src/contracts/dictionary-types.test.js"],
+              "notes": "The library defines the reusable composite types for names, addresses, phones, emails, external identifiers, money, periods, coded values and document references, with validation rules, classifications and personal-data flags aligned to the data-dictionary model and the vocabulary registry. A focused test suite covers non-US address forms, E.164 phone validation, exact minor-unit money handling and the library's composite shapes.",
               "onboarding": "none"
             },
             {
