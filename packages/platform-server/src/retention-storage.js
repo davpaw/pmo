@@ -129,6 +129,16 @@ export const storedRetentionRecords = (storage) => {
             .forEach((r) => add('datasets', `${key}:${id}:v${r.version}`, r, r.createdAt)),
         )
       }
+      else if (/^owner-.+-v1$/.test(key) && value && typeof value === 'object' && value.tables) {
+        // Owner overlays (step 3.9.9): each current row and each earlier version holds the same people's data, so each is
+        // inventoried, under the datasets rule (kept until the college classifies them). Decisions hold ids and results only.
+        for (const [table, list] of Object.entries(value.tables))
+          for (const r of list) add('datasets', `${key}:${table}:${r.id || r.studentId}`, r, value.envelope?.records?.[table]?.[r.id || r.studentId]?.updatedAt || value.decisions?.at(-1)?.at)
+        for (const [table, byRow] of Object.entries(value.envelope?.history || {}))
+          for (const [id, list] of Object.entries(byRow))
+            list.filter((r) => r && typeof r.lifecycle === 'string').forEach((r) => add('datasets', `${key}:${table}:${id}:v${r.version}`, r, r.createdAt))
+        add('unknown.storage', `${store}:${key}:decisions`, value.decisions || [])
+      }
       else
         add(
           key === RETENTION_CONTROL_KEY ? 'retention.control' : 'unknown.storage',

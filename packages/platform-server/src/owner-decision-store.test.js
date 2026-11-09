@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { createHash } from 'node:crypto'
+import { canonicalJson } from '@highered/demo-state'
+import { storedRetentionRecords } from './retention-storage.js'
 import { createOwnerDecisionStore } from './owner-decision-store.js'
 import { createPlatformStorage } from './file-storage.js'
 import { OWNER_DECISION_UNITS } from '../../../src/contracts/gw-mcp-work-units.js'
@@ -90,4 +93,90 @@ test('read-after-write failure preserves a recoverable decision but never report
   held.tables.credentials[0].status = 'active'
   storage.records.setItem('owner-student-id-v1', JSON.stringify(held))
   assert.throws(build, { code: 'OWNER_STORE_CORRUPT' })
+})
+// Versions of changed rows (step 3.9.9).
+const decideTo = (status, extra = {}) => () => ({ kind: 'card-advance', tables: { credentials: [{ studentId: 'student-1', status, ...extra }] }, result: { ok: true } })
+const callAt = (n, to) => {
+  const call = callFor()
+  call.proposal.id = `proposal-${n}`
+  call.step.payload = { to }
+  call.grant.expiresAt = '2026-12-31T00:00:00.000Z'
+  call.grant.proposalId = call.proposal.id
+  return call
+}
+const ids = () => { let n = 0; return () => `v-${++n}` }
+
+test('a row changed by a decision keeps the published row it replaced, and the decision names both versions', (t) => {
+  const { build } = setup(t)
+  const published = { credentials: [{ studentId: 'student-1', status: 'requested', cardNumber: 'A1' }] }
+  const store = build({ source: () => published, newId: ids() })
+  const done = store.execute(callAt(1, 'printing'), decideTo('printing', { cardNumber: 'A1' }))
+  assert.equal(done.status, 'recorded')
+  assert.deepEqual(store.history('credentials', 'student-1').map((v) => [v.version, v.lifecycle, v.values.status]), [[1, 'superseded', 'requested'], [2, 'active', 'printing']])
+  const [moved] = store.read('proposal-1.0').versions
+  assert.deepEqual([moved.table, moved.rowId, moved.fromVersion, moved.toVersion], ['credentials', 'student-1', 1, 2])
+  assert.equal(moved.fromInternalId, store.history('credentials', 'student-1')[0].internalId)
+  assert.equal(moved.toInternalId, 'v-1')
+  assert.equal(store.history('credentials', 'student-1')[0].sourceSystem, 'published')
+  assert.equal(store.current('credentials', 'student-1').supersedes, store.history('credentials', 'student-1')[0].internalId)
+  assert.equal(store.tables().credentials[0].status, 'printing', 'readers still see the current row')
+})
+
+test('a second change keeps every earlier version, reads by date, and survives a restart', (t) => {
+  const { build } = setup(t)
+  let clock = '2026-11-06T12:00:00.000Z'
+  const published = { credentials: [{ studentId: 'student-1', status: 'requested' }] }
+  const make = () => build({ source: () => published, newId: ids(), now: () => clock })
+  const store = make()
+  store.execute(callAt(1, 'printing'), decideTo('printing'))
+  clock = '2026-11-08T09:00:00.000Z'
+  store.execute(callAt(2, 'activated'), decideTo('active'))
+  const restarted = make()
+  assert.deepEqual(restarted.history('credentials', 'student-1').map((v) => v.values.status), ['requested', 'printing', 'active'])
+  assert.equal(restarted.asOf('credentials', 'student-1', '2026-11-07').values.status, 'printing')
+  assert.equal(restarted.asOf('credentials', 'student-1', '2026-11-09').values.status, 'active')
+  assert.equal(restarted.asOf('credentials', 'student-1', '2026-11-05').values.status, 'requested')
+  assert.equal(restarted.current('credentials', 'student-1').supersedes, restarted.history('credentials', 'student-1')[1].internalId)
+})
+
+test('an overlay written before versions were kept loads, reads as version 1, and keeps that row when it changes', (t) => {
+  const { build, storage } = setup(t)
+  const first = build({ newId: ids() })
+  first.execute(callAt(1, 'printing'), decideTo('printing'))
+  // Strip the envelope as an older platform would have written it, and recompute the checksum.
+  const ownerRecordName = 'owner-student-id-v1'
+  const held = JSON.parse(storage.records.getItem(ownerRecordName))
+  delete held.envelope
+  delete held.decisions[0].versions
+  const { checksum, ...content } = held
+  storage.records.setItem(ownerRecordName, JSON.stringify({ ...content, checksum: createHash('sha256').update(canonicalJson(content)).digest('hex') }))
+  const old = build({ newId: ids() })
+  assert.equal(old.current('credentials', 'student-1').version, 1)
+  assert.equal(old.current('credentials', 'student-1').sourceSystem, 'legacy-owner-overlay')
+  old.execute(callAt(2, 'activated'), decideTo('active'))
+  assert.deepEqual(old.history('credentials', 'student-1').map((v) => [v.version, v.values.status]), [[1, 'printing'], [2, 'active']])
+})
+
+test('a new row starts at version 1, an unchanged row is not a new version, and a tampered envelope stops the store', (t) => {
+  const { build, storage } = setup(t)
+  const store = build({ newId: ids() })
+  store.execute(callAt(1, 'printing'), decideTo('printing'))
+  store.execute(callAt(2, 'printing'), decideTo('printing'))
+  assert.equal(store.history('credentials', 'student-1').length, 1)
+  assert.equal(store.current('credentials', 'student-1').version, 1)
+  const ownerRecordName = 'owner-student-id-v1'
+  const held = JSON.parse(storage.records.getItem(ownerRecordName))
+  held.envelope.history = { credentials: { 'student-1': 'x' } }
+  const { checksum, ...content } = held
+  storage.records.setItem(ownerRecordName, JSON.stringify({ ...content, checksum: createHash('sha256').update(canonicalJson(content)).digest('hex') }))
+  assert.throws(() => build(), { code: 'OWNER_STORE_CORRUPT' })
+})
+
+test('retention inventories each current row and each earlier version of an owner overlay', (t) => {
+  const { build, storage } = setup(t)
+  const store = build({ source: () => ({ credentials: [{ studentId: 'student-1', status: 'requested' }] }), newId: ids() })
+  store.execute(callAt(1, 'printing'), decideTo('printing'))
+  const rows = storedRetentionRecords(storage).filter((r) => r.id.startsWith('records:owner-student-id-v1') || r.id.includes('owner-student-id-v1'))
+  assert.ok(rows.some((r) => r.ruleId === 'datasets' && r.id.endsWith(':credentials:student-1')))
+  assert.ok(rows.some((r) => r.ruleId === 'datasets' && r.id.endsWith(':credentials:student-1:v1')))
 })
