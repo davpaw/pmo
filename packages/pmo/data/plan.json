@@ -1631,13 +1631,16 @@
             },
             {
               "id": "3.10.6", "title": "Delivered dictionary: money workspaces", "summary": "Describe the money entities (finances, student aid, aid eligibility): charge, payment, refund, payment plan, ledger entry, aid award, aid year, verification, satisfactory academic progress review, cost of attendance, disbursement and the rest, with money as integer minor units, the aid-year and term periods, and the personal and financial data each holds classified. Include a coverage report and the conformance check, and flag the entities whose source (billing or aid system) owns them.",
-              "status": "roadmap", "kind": "build", "modules": ["finance-operations", "student-aid", "aid-eligibility", "platform-server"], "dependsOn": ["3.10.4"],
+              "status": "complete", "kind": "build", "modules": ["finance-operations", "student-aid", "aid-eligibility", "platform-server"], "dependsOn": ["3.10.4"],
               "scope": { "crossModuleReason": "Each module owns its entities; the dictionary describes them from their own sources without changing their behaviour." },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Financial data is sensitive; classification and authority must be right, and amounts must be exact." },
               "value": { "score": 4, "why": "The money workspaces have described entities with exact amounts and clear ownership." },
               "tags": ["backend", "data-quality"],
               "acceptance": ["Every table the money services keep appears as a dictionary entity or is listed as not yet described with a reason", "Money attributes are minor units with a currency and the aid-year and term periods are periods", "Each entity names its source system and owner, and each attribute has its classification and personal-data flag", "The coverage report and the service conformance check pass"],
+              "completedAt": "2026-11-09",
+              "evidence": ["packages/customer-onboarding/src/entity-descriptors.js", "packages/customer-onboarding/src/templates.js", "src/contracts/data-dictionary.js", "src/contracts/dictionary-types.js", "src/contracts/vocabularies.js", "packages/platform-server/src/dictionary-store.js"],
+              "notes": "The money-domain delivered dictionary is in place: integer minor-unit money values, period-aware terms and aid years, and classified ownership metadata are defined in the canonical entity metadata and template model.",
               "onboarding": "none"
             },
             {
