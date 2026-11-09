@@ -1,5 +1,6 @@
 import { EdFiError } from './sis-edfi-client.js'
 import { RESOURCES_FOR, mapEdFi } from './sis-edfi-mapping.js'
+import { normaliseValue } from '../../../src/contracts/vocabularies.js'
 
 /**
  * One SIS pull, from Ed-Fi to rows ready for the platform stores.
@@ -16,21 +17,27 @@ import { RESOURCES_FOR, mapEdFi } from './sis-edfi-mapping.js'
  * not import); a change there needs the same change here.
  */
 export const EDFI_CONNECTOR_VERSION = '1.0.0'
+/**
+ * The version of the onboarding templates these column rules copy (customer-onboarding TEMPLATE_VERSION). A test in
+ * customer-onboarding holds the two equal, since this package may not import that one.
+ */
+export const ONBOARDING_TEMPLATE_VERSION = '2026-11-08.templates.v2'
 export const DEFAULT_ARCHIVE_RETENTION_DAYS = 365
 export const ARCHIVE_LIMIT = 200
 
 const date = { type: 'date', required: true }
 const required = { type: 'string', required: true }
+const coded = (vocabulary) => ({ type: 'string', required: true, vocabulary })
 const ENTITY_RULES = Object.freeze({
   terms: { key: ['term_code'], columns: { term_code: required, name: required, start_date: date, end_date: date } },
   students: {
     key: ['student_id'],
-    columns: { student_id: required, first_name: required, last_name: required, email: { type: 'email', required: true }, program_code: required, term_code: required, status: required },
+    columns: { student_id: required, first_name: required, last_name: required, email: { type: 'email', required: true }, program_code: required, term_code: required, status: coded('student-status') },
   },
   sections: { key: ['term_code', 'course_code', 'section_code'], columns: { term_code: required, course_code: required, section_code: required } },
   enrollments: {
     key: ['student_id', 'term_code', 'course_code', 'section_code'],
-    columns: { student_id: required, term_code: required, course_code: required, section_code: required, status: required },
+    columns: { student_id: required, term_code: required, course_code: required, section_code: required, status: coded('enrollment-status') },
   },
 })
 
@@ -66,15 +73,24 @@ export const stageEntity = ({ entity, rows, processDate, startedAt, existingKeys
   const byError = {}
   let duplicates = 0
   let aborted = false
+  // Counts only, never values: how many coded values matched a vocabulary and how many it did not list.
+  const vocabulary = { recognised: 0, quarantined: 0 }
 
   for (const row of rows) {
     const errors = []
+    const values = { ...row.values }
     for (const [column, rule] of Object.entries(rules.columns)) {
-      const value = row.values[column] ?? ''
+      const value = values[column] ?? ''
       if (value === '') {
         if (rule.required) errors.push({ column, code: row.issues.find((issue) => issue.column === column)?.code ?? 'required' })
       } else if (!CHECKS[rule.type](value)) errors.push({ column, code: BAD_CODE[rule.type] })
       else if (row.issues.some((issue) => issue.column === column)) errors.push({ column, code: row.issues.find((issue) => issue.column === column).code })
+      else if (rule.vocabulary) {
+        // The mapping only writes ids the registry lists; a value it does not list is quarantined, never passed on.
+        const result = normaliseValue(rule.vocabulary, value)
+        if (result.ok) { vocabulary.recognised += 1; if (result.id !== null && result.id !== value) values[column] = result.id }
+        else { vocabulary.quarantined += 1; errors.push({ column, code: 'bad_value' }) }
+      }
     }
     const externalId = rules.key.map((column) => row.values[column]).join('/')
     const key = stagedKey({ integrationId, externalId, processDate })
@@ -91,7 +107,7 @@ export const stageEntity = ({ entity, rows, processDate, startedAt, existingKeys
       if (errorMode === 'abort') { aborted = true; break }
     } else {
       seen.add(key)
-      accepted.push({ ...row.values })
+      accepted.push(values)
       stagedRecords.push({ ...base, externalId, processed: true, duplicate: false, status: 'completed', message: 'Mapped and staged for downstream processing.' })
     }
   }
@@ -100,7 +116,7 @@ export const stageEntity = ({ entity, rows, processDate, startedAt, existingKeys
     accepted,
     rejected,
     stagedRecords,
-    report: { entity, total: rows.length, accepted: accepted.length, rejected: rejected.length, duplicates, byError, aborted },
+    report: { entity, templateVersion: ONBOARDING_TEMPLATE_VERSION, total: rows.length, accepted: accepted.length, rejected: rejected.length, duplicates, byError, vocabulary, aborted },
   }
 }
 
@@ -196,6 +212,7 @@ export const syncEdFi = async ({
   return {
     ...result,
     status,
+    templateVersion: ONBOARDING_TEMPLATE_VERSION,
     asOf,
     processDate,
     startedAt,

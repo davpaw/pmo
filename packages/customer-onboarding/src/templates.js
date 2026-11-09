@@ -1,5 +1,6 @@
 import { CATALOG_IMPORT_FIELDS } from '../../setup-orchestrator/src/catalog-import.js'
 import { normalizeHeader, resolveHeaders } from '../../file-ingestion-manager/src/header-mapping.js'
+import { COLUMN_VOCABULARIES, DEFAULT_CURRENCY, VOCABULARY_REGISTRY_VERSION, normaliseValue, parseMoney, resolveVocabulary, summariseNormalisation } from '../../../src/contracts/vocabularies.js'
 
 /**
  * What a new customer sends, and how it is converted. Each entity has a column
@@ -146,6 +147,12 @@ export const REFERENCES = Object.freeze({
 
 export const entityNames = () => Object.keys(ENTITIES)
 
+/**
+ * The version of the templates: their columns, the vocabularies they use, the money and date rules and the effective-date
+ * columns (entity-descriptors.js). Every load report names it, so a load can be read against the templates it used.
+ */
+export const TEMPLATE_VERSION = '2026-11-08.templates.v2'
+
 /** A blank template: the header row, then one example row of the types expected. */
 export const templateCsv = (entity) => {
   const definition = ENTITIES[entity]
@@ -165,6 +172,26 @@ const ERROR_FOR = Object.freeze({ date: 'bad_date', number: 'bad_number', email:
 const outOfRange = (column, raw) => (column.min !== undefined && Number(raw) < column.min) || (column.oneOf && !column.oneOf.includes(raw.toLowerCase()))
 
 /**
+ * Columns that took any text before they had a vocabulary and whose vocabulary is closed. Until a college's own values are
+ * reviewed against the registry they run in transition: a recognised spelling still becomes its canonical id, and a value the
+ * vocabulary does not list still loads as written, counted and flagged in the load report so it can be reviewed. Columns that
+ * already had a list of allowed words (`oneOf`) stay enforced. `convertRows({ vocabularyMode: 'enforce' })` rejects the
+ * unlisted value as `bad_value` for these columns too; moving the default to enforce is a separate decision (step 3.9.3 notes).
+ */
+export const VOCABULARY_TRANSITION_COLUMNS = Object.freeze(Object.entries(COLUMN_VOCABULARIES)
+  .filter(([key, id]) => {
+    const [entity, column] = key.split('.')
+    const definition = ENTITIES[entity]?.columns.find((item) => item.id === column)
+    return definition && !definition.oneOf && resolveVocabulary(id)?.mode === 'closed'
+  })
+  .map(([key]) => key))
+
+/** A money column is a number called `amount` or ending `_amount`. It loads as dollars (as before) and as integer minor units. */
+const MONEY_COLUMN = /(^|_)amount$/
+const isMoney = (column) => column.type === 'number' && MONEY_COLUMN.test(column.id)
+const MONEY_ERROR = Object.freeze({ too_many_decimals: 'too_many_decimals', too_large: 'out_of_range', negative_not_allowed: 'out_of_range' })
+
+/**
  * Convert source rows to the entity's shape. Headers resolve deterministically first (the ingestion
  * manager's resolver); `approvedMappings` ({ column: sourceHeader }) are mappings a person accepted,
  * for example AI proposals. A required column that cannot be found stops the conversion; a bad row
@@ -178,7 +205,7 @@ export const displayKey = (definition, record) => definition.key.map((id) => rec
 
 export const recordKey = (entity, record) => ENTITIES[entity].key.map((id) => record[id]).join('\u0000')
 
-export const convertRows = ({ entity, rows = [], headers, approvedMappings = {}, existingKeys } = {}) => {
+export const convertRows = ({ entity, rows = [], headers, approvedMappings = {}, existingKeys, vocabularyMode = 'transition' } = {}) => {
   const definition = ENTITIES[entity]
   if (!definition) return { ok: false, stoppedFor: [`unknown entity ${entity}`] }
   const present = headers || [...new Set(rows.flatMap((row) => Object.keys(row)))]
@@ -195,13 +222,19 @@ export const convertRows = ({ entity, rows = [], headers, approvedMappings = {},
   const missing = expected.filter((id) => !mapping[id])
   const requiredMissing = definition.columns.filter((item) => item.required && !mapping[item.id]).map((item) => item.id)
   const report = { entity, resolution: { exact: resolution.exact, normalized: resolution.normalized, aliased: resolution.aliased, approved, missing, unused: present.filter((header) => !Object.values(mapping).includes(header)) } }
-  if (requiredMissing.length) return { ok: false, stoppedFor: requiredMissing.map((id) => `required column ${id} was not found`), ...report }
+  if (requiredMissing.length) return { ok: false, stoppedFor: requiredMissing.map((id) => `required column ${id} was not found`), templateVersion: TEMPLATE_VERSION, ...report }
 
   const accepted = []
   const rejected = []
   const seen = new Set()
   const byError = {}
   const duplicateKeys = []
+  // A load report counts what the vocabularies and the money rules did, never the values: a rejected value is named by
+  // its column and the kind of problem only, so a mapping mistake cannot put a person's data into a report.
+  const vocabularyResults = []
+  const respelled = { id: 0, label: 0, legacy: 0 }
+  let loadedUnrecognised = 0
+  const money = { currency: DEFAULT_CURRENCY, columns: definition.columns.filter(isMoney).map((item) => item.id), converted: 0, rejected: 0 }
   rows.forEach((row, index) => {
     const record = {}
     const errors = []
@@ -209,7 +242,33 @@ export const convertRows = ({ entity, rows = [], headers, approvedMappings = {},
       const raw = mapping[column.id] ? String(row[mapping[column.id]] ?? '').trim() : ''
       if (!raw) { if (column.required) errors.push({ column: column.id, code: 'required' }); continue }
       if (!CHECKS[column.type](raw)) { errors.push({ column: column.id, code: ERROR_FOR[column.type] }); continue }
+      const vocabulary = Object.hasOwn(COLUMN_VOCABULARIES, `${entity}.${column.id}`) ? COLUMN_VOCABULARIES[`${entity}.${column.id}`] : null
+      if (vocabulary) {
+        // A recognised spelling (any case, a label, a legacy spelling) loads as its canonical id; a value a closed code set does not
+        // list is quarantined and the row is rejected as `bad_value`; an open code set keeps a value it does not list as written.
+        const result = normaliseValue(vocabulary, raw)
+        vocabularyResults.push({ vocabulary, result })
+        if (!result.ok) {
+          if (vocabularyMode === 'enforce' || !VOCABULARY_TRANSITION_COLUMNS.includes(`${entity}.${column.id}`)) { errors.push({ column: column.id, code: 'bad_value' }); continue }
+          loadedUnrecognised += 1
+          record[column.id] = raw
+          continue
+        }
+        if (result.id !== null && result.id !== raw) respelled[result.matchedBy] += 1
+        record[column.id] = result.id ?? raw
+        continue
+      }
       if (outOfRange(column, raw)) { errors.push({ column: column.id, code: column.oneOf ? 'bad_value' : 'out_of_range' }); continue }
+      if (isMoney(column)) {
+        // Exact decimal to integer minor units: no floating point, and a value with more decimals than the currency has is rejected.
+        const parsed = parseMoney(raw, { currency: DEFAULT_CURRENCY, allowNegative: column.min !== 0 })
+        if (!parsed.ok) { money.rejected += 1; errors.push({ column: column.id, code: MONEY_ERROR[parsed.reason] || 'bad_number' }); continue }
+        money.converted += 1
+        record[column.id] = Number(raw)
+        record[`${column.id}_minor`] = parsed.minor
+        record.currency = parsed.currency
+        continue
+      }
       record[column.id] = column.type === 'number' ? Number(raw) : column.oneOf ? raw.toLowerCase() : raw
     }
     if (!errors.length) {
@@ -226,7 +285,10 @@ export const convertRows = ({ entity, rows = [], headers, approvedMappings = {},
       for (const error of errors) byError[error.code] = (byError[error.code] || 0) + 1
     } else accepted.push(record)
   })
-  return { ok: true, ...report, accepted, rejected, duplicateKeys, summary: { total: rows.length, accepted: accepted.length, rejected: rejected.length, byError } }
+  const normalised = summariseNormalisation(vocabularyResults)
+  for (const bucket of Object.values(normalised.byVocabulary)) delete bucket.samples
+  const vocabulary = { version: VOCABULARY_REGISTRY_VERSION, mode: vocabularyMode, ...normalised, respelled: { ...respelled, total: respelled.id + respelled.label + respelled.legacy }, loadedUnrecognised }
+  return { ok: true, ...report, templateVersion: TEMPLATE_VERSION, accepted, rejected, duplicateKeys, vocabulary, money, summary: { total: rows.length, accepted: accepted.length, rejected: rejected.length, byError } }
 }
 
 export { normalizeHeader }

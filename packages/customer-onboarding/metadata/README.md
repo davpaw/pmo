@@ -44,6 +44,12 @@ both the template derivation and setup catalog field declarations. When per-enti
 evidence bounds require containing ranges, those real ranges are used, not
 fabricated field lines.
 
+Descriptions (step 3.9.3). The produced descriptor stays closed: it carries no descriptions. The meaning of every column
+is written once in [entity-descriptors.js](../src/entity-descriptors.js) and reaches the entity browser through reviewed
+enrichment declarations built by [entity-enrichments.js](../src/entity-enrichments.js):
+`npm --workspace @highered/customer-onboarding run metadata:declarations` prints them. A declaration pins the identity of
+the sources it describes, so a source change makes it stale until it is built again. No declaration sets a privacy class.
+
 Artifacts use SHA-256 content identities and null revisions for deterministic
 output across commits. The source reader can separately supply a revision only
 when committed content actually matches. A file digest is not a semantic schema

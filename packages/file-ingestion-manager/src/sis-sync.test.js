@@ -4,7 +4,8 @@ import test from 'node:test'
 import { createEdFiClient } from './sis-edfi-client.js'
 import { createEdFiMock } from './sis-edfi-mock.js'
 import { EDFI_FIELD_MAP, mapEdFi, termCodeFor } from './sis-edfi-mapping.js'
-import { ARCHIVE_LIMIT, archiveEntry, purgeArchive, stageEntity, stagedKey, syncEdFi } from './sis-sync.js'
+import { ARCHIVE_LIMIT, ONBOARDING_TEMPLATE_VERSION, archiveEntry, purgeArchive, stageEntity, stagedKey, syncEdFi } from './sis-sync.js'
+import { normaliseValue } from '../../../src/contracts/vocabularies.js'
 
 const extract = JSON.parse(readFileSync(new URL('../test-imports/edfi-ods-v4/sample-extract.json', import.meta.url), 'utf8'))
 const ASOF = '2026-10-22'
@@ -173,4 +174,28 @@ test('staging rejects a bad date or email by column and code only', () => {
   const email = stageEntity({ entity: 'students', rows: [{ position: 1, values: { student_id: 'Q', first_name: 'a', last_name: 'b', email: 'not-an-email', program_code: 'p', term_code: 't', status: 'active' }, issues: [] }], processDate: ASOF, startedAt: STARTED })
   assert.deepEqual(email.rejected[0].errors, [{ column: 'email', code: 'bad_email' }])
   assert.ok(!JSON.stringify(email.stagedRecords).includes('not-an-email'))
+})
+
+/* ---------------------------------------------------------------- vocabularies and the template version (step 3.9.3) */
+
+test('every status the mapping writes is in the vocabulary, and the load names the template version and counts the statuses', async () => {
+  const { result } = await run()
+  for (const [entity, vocabulary] of [['students', 'student-status'], ['enrollments', 'enrollment-status']]) {
+    for (const row of result.entities[entity].accepted) assert.equal(normaliseValue(vocabulary, row.status).ok, true, `${entity} ${row.status}`)
+    const { report } = result.entities[entity]
+    assert.equal(report.templateVersion, ONBOARDING_TEMPLATE_VERSION)
+    assert.equal(report.vocabulary.quarantined, 0)
+  }
+  assert.equal(result.templateVersion, ONBOARDING_TEMPLATE_VERSION)
+  assert.ok(result.entities.students.report.vocabulary.recognised > 0, 'the status check ran')
+})
+
+test('a status the vocabulary does not list is rejected as bad_value, counted, and never shown in the report', () => {
+  const row = (position, status) => ({ position, issues: [], values: { student_id: `S${position}`, first_name: 'A', last_name: 'B', email: 'a@x.example.edu', program_code: 'CS', term_code: '2026FA', status } })
+  const staged = stageEntity({ entity: 'students', rows: [row(1, 'Active'), row(2, 'sleeping'), row(3, 'leave of absence')], processDate: ASOF, startedAt: STARTED })
+  assert.deepEqual(staged.accepted.map((item) => item.status), ['active', 'leave-of-absence'], 'a recognised spelling loads as its canonical id')
+  assert.deepEqual(staged.rejected, [{ row: 2, errors: [{ column: 'status', code: 'bad_value' }] }])
+  assert.deepEqual(staged.report.vocabulary, { recognised: 2, quarantined: 1 })
+  assert.equal(staged.report.byError.bad_value, 1)
+  assert.equal(JSON.stringify(staged).includes('sleeping'), false, 'the rejected value is not in the result')
 })

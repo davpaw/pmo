@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "metadataSha256": "f08c300cc37d7866634b20dba5038aeefb493d472ad9fa0fbb89a21e035e34f6",
+  "metadataSha256": "1d7d444589e590a9cab22959e7aa643a5f9bbb153590ef8ed580d3525caff416",
   "entities": 33,
   "sources": [
-    { "path": "packages/customer-onboarding/src/templates.js", "sha256": "446852e4b4fee6c983800dbba6a78a96730a21d755cc58ef22fa07fb52bc44f1", "revision": null, "schemaVersion": null, "status": "supported" },
+    { "path": "packages/customer-onboarding/src/templates.js", "sha256": "428984002d1dea6deff03d12171a098e454c94e7ca73233ff6484d4fb4feaa39", "revision": null, "schemaVersion": null, "status": "supported" },
     { "path": "packages/customer-onboarding/src/beta-entities.js", "sha256": "4a77d2ac0fbc3e690b8998df66fdad573bbb5726fc76610ad5ffa31f439f34f1", "revision": null, "schemaVersion": null, "status": "supported" },
     { "path": "packages/setup-orchestrator/src/catalog-import.js", "sha256": "9b76b6d6ad83372b376c287cfb6c35645b86f42802ee0a09682839e0cb5ad42b", "revision": null, "schemaVersion": null, "status": "supported" },
     { "path": "src/contracts/gw-mcp-work-units.js", "sha256": "12c725ecbcfbe97402dacdc7696a8bb511139ec707e5e1dc2b19550a821e257e", "revision": null, "schemaVersion": null, "status": "supported" },
