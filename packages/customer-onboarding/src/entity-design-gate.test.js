@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { ENTITIES } from './templates.js'
 import { describeEntity } from './entity-descriptors.js'
 import { fingerprintEntity, runEntityDesignGate } from './entity-design-gate.js'
+import { MODULE_OWNED_ENTITY_TEMPLATES } from './module-owned-entity-designs.js'
 
 const script = fileURLToPath(new URL('../../../scripts/validate-entity-design.mjs', import.meta.url))
 const clone = (value) => structuredClone(value)
@@ -14,12 +15,12 @@ const gate = (input) => runEntityDesignGate(input)
 test('the real onboarding entities pass the gate', () => {
   const result = gate()
   assert.deepEqual(result.problems.map((item) => `${item.path} ${item.message}`), [])
-  assert.equal(result.checked.length, Object.keys(ENTITIES).length)
+  assert.equal(result.checked.length, Object.keys(ENTITIES).length + Object.keys(MODULE_OWNED_ENTITY_TEMPLATES).length)
 })
 
 test('a new entity with no design entry fails and says which rule applies', () => {
   const entities = withEntity('clubs', { title: 'Clubs', key: ['club_id'], columns: [{ id: 'club_id', type: 'string', required: true }] })
-  const result = gate({ entities })
+  const result = gate({ entities, moduleEntities: {} })
   assert.equal(result.ok, false)
   const [item] = result.problems
   assert.equal(item.entity, 'clubs')
@@ -30,7 +31,7 @@ test('a new entity with no design entry fails and says which rule applies', () =
 test('a described entity missing the envelope and field metadata fails with each missing item named', () => {
   const entities = withEntity('clubs', { title: 'Clubs', key: ['club_id'], columns: [{ id: 'club_id', type: 'string', required: true }] })
   const bare = { id: 'clubs', fields: [{ id: 'club_id', type: 'string' }] }
-  const result = gate({ entities, describe: (id) => (id === 'clubs' ? bare : describeEntity(id)) })
+  const result = gate({ entities, moduleEntities: {}, describe: (id) => (id === 'clubs' ? bare : describeEntity(id)) })
   const messages = result.problems.filter((item) => item.entity === 'clubs').map((item) => `${item.path}: ${item.message}`)
   for (const item of ['owner', 'source', 'supply', 'businessKeys', 'lifecycle', 'internalId', 'version', 'description', 'classification']) {
     assert.ok(messages.some((message) => message.includes(`${item} is required`)), `${item} is named`)

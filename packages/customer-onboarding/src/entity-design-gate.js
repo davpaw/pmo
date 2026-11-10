@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { ENTITIES } from './templates.js'
 import { describeEntity } from './entity-descriptors.js'
+import { MODULE_OWNED_ENTITY_TEMPLATES, describeModuleOwnedEntity } from './module-owned-entity-designs.js'
 import { ENTITY_DESIGN_EXCEPTIONS } from './entity-design-exceptions.js'
 import { expectsVocabulary, validateEntityDesign } from '../../../src/contracts/entity-design.js'
 import { CURRENCIES, resolveVocabulary } from '../../../src/contracts/vocabularies.js'
@@ -42,12 +43,13 @@ const problem = (entity, path, rule, message) => ({ entity, path, rule, message,
 export const checkEntity = (entityId, descriptor) => {
   if (!descriptor) return [problem(entityId, '', 'undescribed', `${entityId} has no design entry or no supply entry, so none of its required items exist.`)]
   const problems = []
+  const enforceVocabulary = descriptor.enforcement?.vocabulary !== false
   const result = validateEntityDesign(descriptor)
   for (const entry of result.errors) problems.push(problem(entityId, entry.path, 'design', entry.message))
   for (const field of descriptor.fields || []) {
     const path = `${entityId}.fields.${field.id}`
     const vocabularyId = typeof field.vocabulary === 'string' ? field.vocabulary : null
-    if (expectsVocabulary(field.id) && !(field.type === 'code' && vocabularyId && resolveVocabulary(vocabularyId))) {
+    if (enforceVocabulary && expectsVocabulary(field.id) && !(field.type === 'code' && vocabularyId && resolveVocabulary(vocabularyId))) {
       problems.push(problem(entityId, path, 'vocabulary', `${field.id} looks like a status, kind or type but has no registered vocabulary${vocabularyId ? ` (${vocabularyId} is not in the registry)` : ''}. Add a code set to vocabularies.js and bind it in COLUMN_VOCABULARIES.`))
     }
     if (/(^|_)amount$/.test(field.id) && field.type !== 'money') {
@@ -65,20 +67,30 @@ export const checkEntity = (entityId, descriptor) => {
  * @param {{ entities?: object, exceptions?: object, describe?: Function }} [input]
  * @returns {{ ok: boolean, problems: object[], checked: string[], excepted: string[], voided: string[] }}
  */
-export const runEntityDesignGate = ({ entities = ENTITIES, exceptions = ENTITY_DESIGN_EXCEPTIONS, describe = describeEntity } = {}) => {
+export const runEntityDesignGate = ({
+  entities = ENTITIES,
+  moduleEntities = MODULE_OWNED_ENTITY_TEMPLATES,
+  exceptions = ENTITY_DESIGN_EXCEPTIONS,
+  describe = describeEntity,
+  describeModule = describeModuleOwnedEntity,
+} = {}) => {
   const problems = []
   const checked = []
   const excepted = []
   const voided = []
+  const allEntities = { ...entities, ...moduleEntities }
   for (const [id, exception] of Object.entries(exceptions)) {
-    if (!Object.hasOwn(entities, id)) problems.push(problem(id, '', 'exception', `The exception for ${id} names an entity that does not exist. Remove it.`))
+    if (!Object.hasOwn(allEntities, id)) problems.push(problem(id, '', 'exception', `The exception for ${id} names an entity that does not exist. Remove it.`))
     else if (typeof exception?.reason !== 'string' || exception.reason.trim().length < 20) problems.push(problem(id, '', 'exception', `The exception for ${id} gives no reason (at least 20 characters saying why it cannot meet the standard yet and which step will fix it).`))
   }
-  for (const id of Object.keys(entities)) {
-    const descriptor = describe(id, entities)
+  const ids = [...Object.keys(entities), ...Object.keys(moduleEntities)]
+  for (const id of ids) {
+    const isModule = Object.hasOwn(moduleEntities, id)
+    const descriptor = isModule ? describeModule(id) : describe(id, entities)
+    const template = isModule ? moduleEntities[id] : entities[id]
     const exception = exceptions[id]
     if (exception && typeof exception.reason === 'string' && exception.reason.trim().length >= 20) {
-      const current = descriptor ? fingerprintEntity(entities[id], descriptor) : 'undescribed'
+      const current = descriptor ? fingerprintEntity(template, descriptor) : 'undescribed'
       if (current === exception.fingerprint) { excepted.push(id); continue }
       voided.push(id)
     }
