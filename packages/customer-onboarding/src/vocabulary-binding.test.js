@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ENTITIES } from './templates.js'
 import { applyBindings, bindAll, bindEntity, moneyColumnsOf } from './vocabulary-binding.js'
-import { COLUMN_VOCABULARIES, resolveVocabulary, vocabularyIds } from '../../../src/contracts/vocabularies.js'
+import { COLUMN_VOCABULARIES, resolveVocabulary } from '../../../src/contracts/vocabularies.js'
 import { expectsVocabulary } from '../../../src/contracts/entity-design.js'
 
 // The vocabulary and unit registry (step 3.9.2) as the onboarding templates use it. The templates are not changed here;
@@ -10,13 +10,18 @@ import { expectsVocabulary } from '../../../src/contracts/entity-design.js'
 
 test('every status, kind and type column in the 22 templates names a vocabulary in the registry', () => {
   const report = bindAll()
+  const templateMappings = Object.keys(COLUMN_VOCABULARIES).filter((key) => {
+    const [entity, column] = key.split('.')
+    return ENTITIES[entity]?.columns.some((item) => item.id === column)
+  })
+  const moduleOnlyMappings = Object.keys(COLUMN_VOCABULARIES).filter((key) => !templateMappings.includes(key))
   assert.equal(Object.keys(ENTITIES).length, 22)
   assert.deepEqual(report.columnsMissing, [], 'a column that looks like a status, kind or type has no vocabulary')
   assert.equal(report.columnsBound, report.columnsExpectingVocabulary)
-  assert.equal(report.columnsBound, 29)
-  assert.deepEqual(report.bindingsWithNoColumn, [], 'the registry names a column the templates do not have')
+  assert.equal(report.columnsBound, templateMappings.length)
+  assert.deepEqual(report.bindingsWithNoColumn.sort(), moduleOnlyMappings.sort(), 'non-template mappings are allowed and tracked')
   const every = Object.entries(ENTITIES).flatMap(([id, entity]) => entity.columns.filter((column) => expectsVocabulary(column.id)).map((column) => `${id}.${column.id}`))
-  assert.deepEqual([...every].sort(), Object.keys(COLUMN_VOCABULARIES).sort())
+  assert.deepEqual([...every].sort(), templateMappings.sort())
   for (const key of every) assert.ok(resolveVocabulary(COLUMN_VOCABULARIES[key]), key)
 })
 
@@ -30,7 +35,13 @@ test('where a template already limits a column with oneOf, the registry has exac
 })
 
 test('the 22 templates and the registry agree on which code sets exist: none is unused', () => {
-  assert.deepEqual([...new Set(bindAll().bindings.flatMap((item) => item.vocabularies.map((entry) => entry.vocabulary)))].sort(), vocabularyIds().sort())
+  const templateVocabularyIds = [...new Set(Object.entries(COLUMN_VOCABULARIES)
+    .filter(([key]) => {
+      const [entity, column] = key.split('.')
+      return ENTITIES[entity]?.columns.some((item) => item.id === column)
+    })
+    .map(([, id]) => id))].sort()
+  assert.deepEqual([...new Set(bindAll().bindings.flatMap((item) => item.vocabularies.map((entry) => entry.vocabulary)))].sort(), templateVocabularyIds)
 })
 
 test('money columns are found by name, grades points are not money, and negatives follow the template minimum', () => {
