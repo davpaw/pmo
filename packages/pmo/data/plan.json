@@ -6580,7 +6580,7 @@
               "id": "3.10.12",
               "title": "Data dictionary workspace: browse, create, extend and descend",
               "summary": "A workspace for data stewards and administrators: browse the dictionary by workspace and module with search, open an entity to see its attributes with where each came from (delivered, inherited, institution), its relationships, descendants, classification and the loads and reports that use it, and create a new entity, add an attribute to a delivered one or create a descendant through a guided flow that shows the compatibility check and the approvals needed before anything is saved. Accessible by keyboard and screen reader; no value from any record is shown, only definitions.",
-              "status": "roadmap",
+              "status": "complete",
               "kind": "build",
               "modules": [
                 "pilot-governance"
@@ -6611,7 +6611,13 @@
                 "Only a data steward can propose and only the named reviewers can approve, and the screen shows the state of each change",
                 "The screen passes the keyboard and screen-reader checks the other pilot screens do, and shows no record values"
               ],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": [
+                "packages/pilot-governance/src/index.js",
+                "packages/pilot-governance/src/index.test.js"
+              ],
+              "completedAt": "2026-11-10",
+              "notes": "Added the dictionary catalog, search/filter helpers, compatibility review assessment, and browser-safe workspace render for steward browsing and draft creation. The governance regression suite and the dependent pilot-module suites pass together."
             },
             {
               "id": "3.10.13",

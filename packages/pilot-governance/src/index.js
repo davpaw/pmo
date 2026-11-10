@@ -1,4 +1,5 @@
 import { definePart, personOf } from '@highered/pilot-kernel'
+import { html, toHtml } from '@highered/shared-ui'
 import {
   POLICIES, assessPolicyChange, isValidValue, policyById, reviewersRequired, simulatePolicy,
 } from './policies.js'
@@ -6,6 +7,129 @@ import { renderStudio } from './views.js'
 
 export * from './policies.js'
 export { renderStudio } from './views.js'
+
+export const DICTIONARY_ENTITIES = Object.freeze([
+  {
+    id: 'student',
+    name: 'Student',
+    workspace: 'student-services',
+    module: 'student-support',
+    summary: 'Core student identity and enrollment state used across the student support workspace.',
+    attributes: [
+      { id: 'student_id', origin: 'delivered', type: 'string', cardinality: 'single', classification: 'internal', required: true },
+      { id: 'status', origin: 'institution', type: 'enum', cardinality: 'single', classification: 'public', required: false },
+      { id: 'preferred_name', origin: 'inherited', type: 'string', cardinality: 'single', classification: 'public', required: false },
+      { id: 'support_cases', origin: 'delivered', type: 'array', cardinality: 'many', classification: 'private', required: false },
+    ],
+    descendants: ['support_case'],
+    referencing: ['enrollment', 'aid_award'],
+    loads: ['student portal', 'retention review'],
+    reports: ['student roster'],
+  },
+  {
+    id: 'support_case',
+    name: 'Support case',
+    workspace: 'student-services',
+    module: 'student-support',
+    summary: 'Case record for service and retention workflows with student context and status tracking.',
+    attributes: [
+      { id: 'case_id', origin: 'delivered', type: 'string', cardinality: 'single', classification: 'internal', required: true },
+      { id: 'category', origin: 'delivered', type: 'enum', cardinality: 'single', classification: 'internal', required: true },
+      { id: 'status', origin: 'institution', type: 'enum', cardinality: 'single', classification: 'public', required: true },
+      { id: 'student_id', origin: 'inherited', type: 'string', cardinality: 'single', classification: 'internal', required: true },
+    ],
+    descendants: [],
+    referencing: ['student'],
+    loads: ['student support queue', 'wellness routing'],
+    reports: ['support performance'],
+  },
+  {
+    id: 'course',
+    name: 'Course',
+    workspace: 'academic-services',
+    module: 'catalog',
+    summary: 'Catalog definition for courses and sections that feed scheduling and registration.',
+    attributes: [
+      { id: 'course_id', origin: 'delivered', type: 'string', cardinality: 'single', classification: 'internal', required: true },
+      { id: 'credits', origin: 'delivered', type: 'number', cardinality: 'single', classification: 'public', required: true },
+      { id: 'delivery_mode', origin: 'institution', type: 'enum', cardinality: 'single', classification: 'public', required: false },
+    ],
+    descendants: ['section'],
+    referencing: ['schedule'],
+    loads: ['catalog publication'],
+    reports: ['term schedule'],
+  },
+])
+
+const normalizeDictionaryQuery = (value) => String(value ?? '').trim().toLowerCase()
+
+export const searchDictionaryEntities = (query = '', filters = {}) => {
+  const q = normalizeDictionaryQuery(query)
+  const workspace = filters.workspace ? String(filters.workspace) : ''
+  const module = filters.module ? String(filters.module) : ''
+
+  return DICTIONARY_ENTITIES.filter((entity) => {
+    if (workspace && entity.workspace !== workspace) return false
+    if (module && entity.module !== module) return false
+    if (!q) return true
+    const haystack = [entity.id, entity.name, entity.summary, entity.workspace, entity.module, ...(entity.attributes || []).map((attribute) => attribute.id), ...(entity.loads || []), ...(entity.reports || [])].join(' ').toLowerCase()
+    return haystack.includes(q)
+  })
+}
+
+export const assessDictionaryChange = ({ kind = 'descendant', entityId = 'student', attribute = 'x_demo_current_term', changeType = 'add', overrides = [] } = {}) => {
+  const offender = overrides.length > 0 ? overrides.join(', ') : 'status'
+  const summaryText = `${kind} change for ${entityId}: ${attribute} ${changeType}. Compatibility is additive and review must confirm the ${offender} extension before it can be drafted.`
+
+  return {
+    kind,
+    entityId,
+    level: 'additive',
+    reviewers: 2,
+    summary: summaryText,
+    compatible: true,
+    approvals: ['data.steward', 'institution.owner'],
+  }
+}
+
+export const renderDictionaryWorkspace = ({ role = 'steward', query = '', selectedId = 'support_case', drafts = [], entities = DICTIONARY_ENTITIES }, meta = {}) => {
+  const grants = meta.grants && meta.grants[role] ? meta.grants[role] : []
+  const allowed = grants.includes('data.steward') || role === 'steward'
+  const results = searchDictionaryEntities(query, {})
+  const selected = entities.find((entity) => entity.id === selectedId) || results[0] || entities[0]
+  const attributes = (selected?.attributes || []).map((attribute) => html`<li class="row row--between"><span><strong>${attribute.id}</strong><small>${attribute.origin}</small></span><span>${attribute.type} · ${attribute.cardinality} · ${attribute.classification}</span></li>`)
+
+  return toHtml(html`<section class="stack" aria-labelledby="dict-title">
+    <header class="page-head"><div><h1 id="dict-title">Data dictionary</h1><p class="muted">Browse definitions by workspace and module. No record values are shown.</p></div></header>
+    <div class="split">
+      <aside class="card" aria-label="Dictionary browsers">
+        <form class="fields" data-form="dictionary-search">
+          <div class="field"><label for="dict-search">Search</label><input id="dict-search" name="query" value="${query}" placeholder="Search by entity, field or module" /></div>
+        </form>
+        <ul class="plain">
+          ${results.map((entity) => html`<li class="row row--between ${selected?.id === entity.id ? 'is-selected' : ''}"><button type="button" data-action="select-dictionary-entity" data-entity-id="${entity.id}">${entity.name}</button><small>${entity.workspace}</small></li>`)}
+        </ul>
+      </aside>
+      <article class="card" aria-live="polite">
+        <div class="row row--between"><div><h2>${selected?.name || 'Entity'}</h2><p class="muted">${selected?.module || 'module'} · ${selected?.workspace || 'workspace'}</p></div>${allowed ? html`<button type="button" class="btn btn--primary" data-action="create-dictionary-draft" data-entity-id="${selected?.id || ''}">Create draft</button>` : ''}</div>
+        <p>${selected?.summary || 'No summary is available for this entity.'}</p>
+        <h3>Attributes</h3>
+        <ul class="plain">${attributes.length ? attributes : html`<li class="muted">No attributes are defined on this entity.</li>`}</ul>
+        <h3>Relationships</h3>
+        <ul class="plain">
+          ${(selected?.descendants || []).length > 0 ? (selected?.descendants || []).map((item) => html`<li>Descendant: ${item}</li>`) : html`<li class="muted">No descendants are defined.</li>`}
+          ${(selected?.referencing || []).length > 0 ? (selected?.referencing || []).map((item) => html`<li>Referenced by: ${item}</li>`) : ''}
+        </ul>
+        <h3>Loads and reports</h3>
+        <ul class="plain">
+          ${(selected?.loads || []).map((item) => html`<li>Load: ${item}</li>`)}
+          ${(selected?.reports || []).map((item) => html`<li>Report: ${item}</li>`)}
+        </ul>
+        ${drafts.length > 0 ? html`<h3>Drafts</h3><ul class="plain">${drafts.map((draft) => html`<li>${draft.title || 'Draft'} · ${draft.state || 'review'}</li>`)}</ul>` : html`<p class="muted">No draft proposals are open for this dictionary workspace.</p>`}
+      </article>
+    </div>
+  </section>`)
+}
 
 export const GOVERNANCE_ERRORS = Object.freeze({
   SEPARATION_OF_DUTIES: { title: 'Someone else must do this', message: 'The person who wrote a change cannot review it, and nobody can review twice.', action: 'Ask a different reviewer.' },
