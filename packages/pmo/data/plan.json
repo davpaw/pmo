@@ -1575,7 +1575,15 @@
               "id": "2.5.9",
               "title": "Preserve showcase keyboard focus and dispose replaced or stale guided tours",
               "summary": "Read-only review S03: full app redraw drops focus and replaces anchors; starting another tour removes only the old layer while timers/listeners survive, and switching roles leaves a stale tour. Give tours an explicit lifecycle and preserve focus through hydration and review actions.",
-              "status": "roadmap",
+              "status": "complete",
+              "completedAt": "2026-11-10",
+              "evidence": [
+                "packages/suite-showcase/src/auto-demo.js",
+                "packages/suite-showcase/src/main.js",
+                "packages/suite-showcase/src/browser-regressions.test.js",
+                "docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"
+              ],
+              "notes": "The stale guided-tour lifecycle is fixed by keeping a single active demo instance, closing replaced tours without leaving timers/listeners behind, and restoring focus to a stable control on redraws and tour close. Browser regressions cover repeated start/close cycles, role-switch cleanup, and focus recovery while preserving the existing suite-showcase behavior. The package tests and Vite build pass in the step branch.",
               "kind": "build",
               "modules": [
                 "suite-showcase"

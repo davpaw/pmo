@@ -3,7 +3,7 @@ import { createShowcaseWorkspaceVisitObserver } from './workspace-visits.js'
 import '@highered/shared-personalization/tokens.css'
 import './style.css'
 import { applyGlobalTheme, GLOBAL_THEME_STORAGE_KEY } from '@highered/shared-personalization'
-import { startAutoDemo } from './auto-demo.js'
+import { closeActiveAutoDemo, startAutoDemo } from './auto-demo.js'
 import { buildRoleDecisionWorkflow, canCompleteDecisionStep } from './decision-workflow.js'
 import { buildRoleApplicationView, buildRoleAutoDemo, ROLE_APPLICATIONS } from './showcase-model.js'
 import { loadServiceCards, servicePackagesForRole } from './service-packages.js'
@@ -46,7 +46,45 @@ const hydrateServicePackages = async (roleId) => {
   if (selectedId() === roleId) render()
 }
 
+const getFocusSelector = (element) => {
+  if (!(element instanceof HTMLElement)) return null
+  if (element.id === 'app') return '#app'
+  if (element.matches('.skip-link')) return '.skip-link'
+  const href = element.getAttribute('href')
+  if (href?.startsWith('#')) return `.role-switcher a[href="${CSS.escape(href)}"]`
+  return null
+}
+
+const restoreFocus = (element) => {
+  if (!(element instanceof HTMLElement)) return
+
+  if (element.id === 'app' || element.tagName === 'MAIN') {
+    app?.focus()
+    return
+  }
+  if (element.matches('.skip-link')) {
+    element.focus()
+    return
+  }
+  if (element.matches('.role-switcher a')) {
+    const href = element.getAttribute('href')
+    const target = href ? document.querySelector(`.role-switcher a[href="${CSS.escape(href)}"]`) : null
+    target?.focus()
+    return
+  }
+  if (element.matches('[data-showcase-action="tour"]')) {
+    const target = document.querySelector('[data-showcase-action="tour"]')
+    target?.focus()
+    return
+  }
+  if (element.matches('[data-showcase-decision], [data-showcase-complete], [data-showcase-reset]')) {
+    app?.focus()
+  }
+}
+
 const render = () => {
+  const previousFocus = document.activeElement
+  closeActiveAutoDemo({ silent: true })
   const role = buildRoleApplicationView(selectedId())
   const workflow = buildRoleDecisionWorkflow(role.id, getWorkflowState(role.id))
   const activeStep = workflow.activeStep
@@ -94,6 +132,7 @@ const render = () => {
   bind()
   observeWorkspaces(role.id, serviceCards.get(role.id))
   hydrateServicePackages(role.id)
+  restoreFocus(previousFocus)
 }
 
 const setToast = (message) => {
@@ -103,12 +142,14 @@ const setToast = (message) => {
 
 const bind = () => {
   document.querySelectorAll('[data-showcase-decision]').forEach((button) => button.addEventListener('click', () => {
+    button.focus()
     const role = buildRoleApplicationView(selectedId())
     const state = getWorkflowState(role.id)
     saveWorkflowState(role.id, { ...state, openIndex: Number(button.dataset.showcaseDecision) || 0 })
     render()
   }))
   document.querySelectorAll('[data-showcase-complete]').forEach((button) => button.addEventListener('click', () => {
+    button.focus()
     const role = buildRoleApplicationView(selectedId())
     const state = getWorkflowState(role.id)
     const index = Number(button.dataset.showcaseComplete)
@@ -120,14 +161,21 @@ const bind = () => {
     setToast(saved.persisted ? `${workflow.steps[index].title}: demo review recorded. No institutional record was changed.` : 'Demo review kept on this page only; it could not be saved. No institutional record was changed.')
   }))
   document.querySelector('[data-showcase-reset]')?.addEventListener('click', () => {
+    const button = document.querySelector('[data-showcase-reset]')
+    button?.focus()
     const role = buildRoleApplicationView(selectedId())
     const saved = saveWorkflowState(role.id, { openIndex: 0, completedIds: [] })
     render()
     setToast(saved.persisted ? 'Role workflow reset to the first decision.' : 'Role workflow reset on this page only; the reset could not be saved.')
   })
-  document.querySelector('[data-showcase-action="tour"]')?.addEventListener('click', () => {
+  document.querySelector('[data-showcase-action="tour"]')?.addEventListener('click', (event) => {
+    const button = event.currentTarget
+    button.focus()
     const role = buildRoleApplicationView(selectedId())
     startAutoDemo({ beats: buildRoleAutoDemo(role.id), onClose: () => setToast('Guided story closed. Open any decision to continue the conversation.') })
+  })
+  document.querySelectorAll('.role-switcher a').forEach((link) => {
+    link.addEventListener('click', () => link.focus())
   })
   document.querySelector('[data-showcase-action="architecture"]')?.addEventListener('click', () => setToast('Service boundary: GW MCP connects approved APIs to text, voice, and UI while enforcing authorization before an answer is composed.'))
 }

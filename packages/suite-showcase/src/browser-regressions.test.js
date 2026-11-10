@@ -138,4 +138,22 @@ test('real showcase navigation, keyboard skip and workflow storage recovery', { 
     await p.evaluate("document.querySelector('[data-showcase-complete=\"0\"]').click()")
     assert.equal(await p.evaluate("document.querySelector('[data-showcase-complete]').dataset.showcaseComplete"), '1')
   })
+
+  await t.test('a tour closes cleanly, restores focus and does not outlive a role switch', async () => {
+    const p = await page('')
+    await p.evaluate("document.querySelector('[data-showcase-action=\"tour\"]').focus()")
+    await p.evaluate("document.querySelector('[data-showcase-action=\"tour\"]').click()")
+    assert.equal(await p.evaluate("document.querySelectorAll('.auto-demo-layer').length"), 1)
+    assert.equal(await p.evaluate("document.activeElement.matches('[data-showcase-action=\"tour\"]')"), true)
+
+    await p.evaluate("document.querySelector('.role-switcher a[href=\"#campus-operations\"]').click()")
+    await p.wait("document.querySelectorAll('.auto-demo-layer').length === 0")
+    assert.equal(await p.evaluate("document.activeElement.matches('.role-switcher a[href=\"#campus-operations\"]')"), true)
+
+    await p.evaluate("document.querySelector('[data-showcase-action=\"tour\"]').focus()")
+    await p.evaluate("document.querySelector('[data-showcase-action=\"tour\"]').click()")
+    await p.evaluate("document.querySelector('[data-auto-demo-close]').click()")
+    await p.wait("document.querySelectorAll('.auto-demo-layer').length === 0")
+    assert.equal(await p.evaluate("document.activeElement.matches('[data-showcase-action=\"tour\"]')"), true)
+  })
 })

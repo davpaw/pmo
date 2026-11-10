@@ -2,6 +2,8 @@
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
 
+let activeAutoDemo = null
+
 export const normalizeAutoDemoIndex = (index, count) => {
   if (!count) return 0
   return ((Number(index) || 0) % count + count) % count
@@ -16,13 +18,23 @@ const escapeHtml = (value) => String(value ?? '')
   .replace(/"/g, '&quot;')
   .replace(/'/g, '&#39;')
 
+export const closeActiveAutoDemo = ({ silent = false } = {}) => {
+  if (!activeAutoDemo) return false
+  const current = activeAutoDemo
+  activeAutoDemo = null
+  current.close({ silent })
+  return true
+}
+
 export const startAutoDemo = ({ beats = [], onClose = () => {} } = {}) => {
-  document.querySelector('.auto-demo-layer')?.remove()
+  if (activeAutoDemo) activeAutoDemo.close({ silent: true })
   if (!beats.length) return null
 
+  const restoreFocus = document.activeElement instanceof HTMLElement ? document.activeElement : document.querySelector('#app')
   let index = 0
   let timer = null
   let cursorHistory = []
+  let closed = false
   const layer = document.createElement('section')
   layer.className = 'auto-demo-layer'
   layer.setAttribute('aria-label', 'Guided demo overlay')
@@ -32,10 +44,17 @@ export const startAutoDemo = ({ beats = [], onClose = () => {} } = {}) => {
     if (timer) window.clearTimeout(timer)
     timer = null
   }
-  const close = () => {
+  const close = ({ silent = false } = {}) => {
+    if (closed) return
+    closed = true
     stopTimer()
+    activeAutoDemo = null
     layer.remove()
-    onClose()
+    if (!silent) onClose()
+    if (!silent) {
+      const focusTarget = restoreFocus && document.contains(restoreFocus) ? restoreFocus : document.querySelector('#app')
+      focusTarget?.focus?.()
+    }
   }
   const targetFor = (beat) => document.querySelector(`[data-demo-anchor="${beat.anchor}"]`)
   const position = (beat) => {
@@ -58,6 +77,7 @@ export const startAutoDemo = ({ beats = [], onClose = () => {} } = {}) => {
     timer = window.setTimeout(() => show(index + 1), beats[index].duration)
   }
   const show = (nextIndex) => {
+    if (closed) return
     index = normalizeAutoDemoIndex(nextIndex, beats.length)
     const beat = beats[index]
     const point = position(beat)
@@ -71,11 +91,12 @@ export const startAutoDemo = ({ beats = [], onClose = () => {} } = {}) => {
         <h2>${escapeHtml(beat.title)}</h2><p>${escapeHtml(beat.body)}</p>
         <div class="auto-demo-controls"><button type="button" class="secondary-button" data-auto-demo-prev ${index === 0 ? 'disabled' : ''}>Back</button><button type="button" class="primary-button" data-auto-demo-next>${index === beats.length - 1 ? 'Replay' : 'Next'}</button></div>
       </article>`
-    layer.querySelector('[data-auto-demo-close]')?.addEventListener('click', close)
+    layer.querySelector('[data-auto-demo-close]')?.addEventListener('click', () => close())
     layer.querySelector('[data-auto-demo-prev]')?.addEventListener('click', () => show(index - 1))
     layer.querySelector('[data-auto-demo-next]')?.addEventListener('click', () => show(index === beats.length - 1 ? 0 : index + 1))
     schedule()
   }
+  activeAutoDemo = { close }
   show(0)
   return { close, next: () => show(index + 1), previous: () => show(index - 1) }
 }
