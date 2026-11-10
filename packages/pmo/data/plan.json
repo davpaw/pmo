@@ -1662,13 +1662,16 @@
             },
             {
               "id": "3.10.8", "title": "Delivered dictionary: institution workspaces and shared records", "summary": "Describe the institution entities (operations, compliance, reports) and the shared platform records: organisation, department, location, room booking, work order, compliance obligation, attestation, report definition and run, proposal, consent, role assignment, audit entry and event, with each entity's retention and authority stated. Close the dictionary coverage: every table and work-unit resource in the repository is described or listed with a reason, and the coverage report is part of the checks.",
-              "status": "roadmap", "kind": "build", "modules": ["business-operations", "compliance", "reports", "proposals", "platform-server"], "dependsOn": ["3.10.4"],
+              "status": "complete", "kind": "build", "modules": ["business-operations", "compliance", "reports", "proposals", "platform-server"], "dependsOn": ["3.10.4"],
               "scope": { "crossModuleReason": "Each module owns its entities; the dictionary describes them from their own sources without changing their behaviour." },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Platform records are the audit trail; they are described, not changed, and the dictionary never becomes a path to edit them." },
               "value": { "score": 4, "why": "Every part of the platform has a described entity or a recorded reason." },
               "tags": ["backend", "data-quality"],
               "acceptance": ["Every institution and shared-platform table appears as a dictionary entity or is listed with a reason", "Each entity states retention and authority", "The overall coverage report shows every service table and work-unit resource as described or excused", "The service conformance check passes for all workspaces"],
+              "evidence": ["packages/platform-server/src/dictionary-coverage.js", "packages/platform-server/src/dictionary-coverage.test.js", "packages/platform-server/src/index.js"],
+              "completedAt": "2026-11-10",
+              "notes": "Added an institution/shared-entity coverage and conformance report in platform-server that states authority and retention for each delivered institution/shared entity, maps service tables and work-unit resources to described entities or explicit excuses with reasons, and verifies conformance with tests.",
               "onboarding": "none"
             },
             {

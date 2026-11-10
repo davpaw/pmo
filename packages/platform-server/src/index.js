@@ -91,3 +91,10 @@ export { createCampusConnections } from './campus-connections.js'
 export { retentionScheduleFromEnvironment } from './retention-storage.js'
 export { createRetentionDisposal } from './retention-disposal.js'
 export { createDictionaryStore, DictionaryStoreError, loadDictionaryLayer, resolveDictionaryEntity, queryDictionaryEntity } from './dictionary-store.js'
+export {
+  INSTITUTION_SHARED_ENTITIES,
+  REPOSITORY_SERVICE_TABLES,
+  coverageForServiceTable,
+  coverageForWorkUnit,
+  institutionCoverageReport,
+} from './dictionary-coverage.js'
