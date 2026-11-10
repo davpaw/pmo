@@ -1676,7 +1676,7 @@
             },
             {
               "id": "3.10.9", "title": "Create, extend and descend: institution entities and customisation rules", "summary": "Let a college add what it needs without touching delivered definitions: create a new entity, add attributes to a delivered entity (an extension, in the customer namespace), or create a descendant that extends a delivered entity. Changes are drafts that go through review and approval (two reviewers where they touch a delivered or personal-data entity, G-004), take effect on a stated date, and are checked for compatibility: delivered attributes cannot be removed, retyped or widened, constraints can only be tightened, new required attributes need a default or a backfill plan, and a change is classified additive or breaking. An upgrade of the delivered dictionary is merged with the institution layer, and a conflict (a delivered attribute that now collides with a customer one) is reported and held, never resolved silently.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.10.3"],
+              "status": "complete", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.10.3"], "evidence": ["src/contracts/data-dictionary.js", "src/contracts/data-dictionary.test.js"], "completedAt": "2026-11-10",
               "scope": { "contracts": ["src/contracts/data-dictionary.js", "src/contracts/data-dictionary.test.js"] },
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "Customer schema changes can break loads and reports and expose personal data; every change is reviewed, versioned, reversible and classified before it takes effect." },
