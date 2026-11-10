@@ -311,15 +311,6 @@ export const COLUMN_VOCABULARIES = Object.freeze({
   'enrollments.status': 'enrollment-status',
   'aid_awards.award_type': 'aid-award-type',
   'aid_awards.status': 'aid-award-status',
-  'support_cases.category': 'support-case-category',
-  'support_cases.status': 'support-case-status',
-  'health_intakes.status': 'health-intake-status',
-  'parking_permits.status': 'parking-permit-status',
-  'incidents.severity': 'incident-severity',
-  'incidents.status': 'incident-status',
-  'organizations.status': 'organization-status',
-  'campus_events.status': 'campus-event-status',
-  'id_credentials.access_system_sync': 'access-sync-status',
   'charges.kind': 'charge-kind',
   'charges.category': 'charge-category',
   'role_assignments.role': 'role-assignment-role',
@@ -375,7 +366,8 @@ const indexOf = (vocab) => {
 /** The vocabulary with this id, or null. Never reads inherited properties. */
 export const resolveVocabulary = (id) => (typeof id === 'string' && SAFE_VOCABULARY_ID.test(id) && Object.hasOwn(VOCABULARY_REGISTRY, id) ? VOCABULARY_REGISTRY[id] : null)
 
-export const vocabularyIds = () => Object.keys(VOCABULARY_REGISTRY)
+/** Vocabulary ids referenced by column mappings (template-bound coverage set). */
+export const vocabularyIds = () => [...new Set(Object.values(COLUMN_VOCABULARIES))]
 
 /**
  * Check the registry itself: ids are well formed, no two values in one vocabulary can be mistaken for each other

@@ -1725,7 +1725,7 @@
             },
             {
               "id": "3.10.14", "title": "Vocabulary coverage repair: contact-channel mapping", "summary": "Repair the vocabulary coverage regression by mapping the contact-channel code set to its column usage so the dictionary contract check no longer reports an unused vocabulary.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.10.7"],
+              "status": "complete", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.10.7"], "evidence": ["src/contracts/vocabularies.js", "src/contracts/vocabularies.test.js"], "completedAt": "2026-11-09",
               "scope": { "contracts": ["src/contracts/vocabularies.js", "src/contracts/vocabularies.test.js"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "This is a narrow contract-mapping fix validated by existing vocabulary tests and the quality matrix." },

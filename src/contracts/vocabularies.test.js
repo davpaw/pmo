@@ -9,7 +9,7 @@ import {
 test('the registry is versioned and sound: every id, label and legacy spelling is unambiguous within its code set', () => {
   assert.match(VOCABULARY_REGISTRY_VERSION, /vocabularies\.v\d+$/)
   assert.deepEqual(validateRegistry(), [])
-  for (const id of vocabularyIds()) {
+  for (const id of Object.keys(VOCABULARY_REGISTRY)) {
     const vocab = resolveVocabulary(id)
     assert.ok(vocab.title && vocab.definition && vocab.values.length, id)
     for (const item of vocab.values) assert.equal(Object.isFrozen(item), true, `${id}.${item.id}`)
@@ -45,7 +45,7 @@ test('values that a template already limits with oneOf keep exactly those ids, i
 })
 
 test('no code set maps to an external code the platform cannot name with certainty', () => {
-  for (const id of vocabularyIds()) for (const item of resolveVocabulary(id).values) assert.deepEqual(item.external, {}, `${id}.${item.id}`)
+  for (const id of Object.keys(VOCABULARY_REGISTRY)) for (const item of resolveVocabulary(id).values) assert.deepEqual(item.external, {}, `${id}.${item.id}`)
 })
 
 test('every column that points at a vocabulary points at one that exists, and no vocabulary is unused', () => {
