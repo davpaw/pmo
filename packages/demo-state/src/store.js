@@ -73,6 +73,7 @@ export const readState = () => {
 }
 
 let channel = null
+const listeners = new Set()
 const getChannel = () => {
   if (channel !== null) return channel
   try {
@@ -91,6 +92,16 @@ const getChannel = () => {
   return channel
 }
 
+const notifyListeners = (state) => {
+  for (const listener of Array.from(listeners)) {
+    try {
+      listener(normalizeState(state))
+    } catch {
+      // individual listeners are isolated from one another
+    }
+  }
+}
+
 export const writeState = (next) => {
   const state = normalizeState(next)
   if (hasStorage()) {
@@ -98,6 +109,7 @@ export const writeState = (next) => {
       globalThis.localStorage.setItem(STORE_KEY, JSON.stringify(state))
     } catch {
       // a full or blocked store must not take the demo down
+      return null
     }
   }
   const bus = getChannel()
@@ -108,6 +120,7 @@ export const writeState = (next) => {
       // a closed channel is not fatal
     }
   }
+  notifyListeners(state)
   return state
 }
 
@@ -153,10 +166,11 @@ export const update = (change, event) => {
   if (event?.type) {
     next.events = [
       ...next.events,
-      { type: event.type, detail: event.detail || '', at },
+      { type: event.type, detail: event.detail || '', at, payload: { ...(event.payload || {}) } },
     ].slice(-100)
   }
   const written = writeState(next)
+  if (written === null) return null
   if (envelope) getEventBackbone().publish(envelope)
   return written
 }
@@ -168,6 +182,7 @@ export const update = (change, event) => {
  * @returns {() => void} unsubscribe
  */
 export const subscribe = (listener) => {
+  listeners.add(listener)
   const onMessage = (event) => {
     if (event?.data?.type === 'demo-state') listener(normalizeState(event.data.state))
   }
@@ -180,6 +195,7 @@ export const subscribe = (listener) => {
     globalThis.addEventListener('storage', onStorage)
   }
   return () => {
+    listeners.delete(listener)
     if (bus) bus.removeEventListener('message', onMessage)
     if (typeof globalThis.removeEventListener === 'function') {
       globalThis.removeEventListener('storage', onStorage)

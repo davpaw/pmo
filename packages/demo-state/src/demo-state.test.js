@@ -5,7 +5,7 @@ import {
   STORE_KEY, emptyState, readState, writeState, normalizeState, clearState,
   applyStudentOverride, acceptOfferAndMatriculate, confirmAid,
   selectRegistrationPlan, respondToWaitlistOffer, submitRegistration, startTerm,
-  getRoster, publishCampusMessages, getCampusMessages, getEvents,
+  getRoster, publishCampusMessages, getCampusMessages, getEvents, subscribe,
 } from './index.js'
 import { SCENARIOS, getScenario, loadScenario, resetScenario } from './scenarios.js'
 import { buildPortalLifecycleStatus } from '../../student-portal/src/lifecycle-status.js'
@@ -233,6 +233,47 @@ test('published messages keep only the fields a student surface renders', () => 
   const [message] = getCampusMessages()
   assert.ok(!('aiReview' in message), 'internal review notes must not reach students')
   assert.ok(!('internalNote' in message))
+})
+
+test('a failed write is not broadcast and does not change the persisted state', () => {
+  const saved = globalThis.localStorage.setItem
+  globalThis.localStorage.setItem = () => { throw new Error('disk full') }
+  const seen = []
+  const stop = subscribe((state) => seen.push(state.scenario))
+
+  const result = writeState({ ...emptyState(), scenario: 'narrative-b' })
+  stop()
+
+  globalThis.localStorage.setItem = saved
+  assert.equal(result, null)
+  assert.equal(readState().scenario, null)
+  assert.deepEqual(seen, [])
+})
+
+test('registration events keep the selected plan when the submit call leaves planId implicit', () => {
+  loadScenario('narrative-b')
+  selectRegistrationPlan('enrollee', 'plan-b', { name: 'Mateo' })
+  const before = getEvents().at(-1)
+  submitRegistration('enrollee', { name: 'Mateo Brooks', courses: ['CHEM-201'] })
+  const latest = getEvents().at(-1)
+  assert.equal(readState().students.enrollee.registrationPlanId, 'plan-b')
+  assert.equal(before.type, 'registration.plan_selected')
+  assert.equal(latest.payload.planId, 'plan-b')
+})
+
+test('campus messages are hidden before startDate and after endDate, with inclusive boundaries', () => {
+  const now = new Date('2026-01-15T12:00:00Z')
+  const state = {
+    ...emptyState(),
+    campusMessages: [
+      { id: 'before', title: 'Before', status: 'approved', startDate: '2026-01-16', endDate: '2026-01-20' },
+      { id: 'live', title: 'Live', status: 'approved', startDate: '2026-01-10', endDate: '2026-01-20' },
+      { id: 'end', title: 'End', status: 'approved', startDate: '2026-01-01', endDate: '2026-01-15' },
+      { id: 'no-end', title: 'Forever', status: 'approved', startDate: '2026-01-01' },
+    ],
+  }
+  const titles = getCampusMessages(state, now).map((message) => message.title)
+  assert.deepEqual(titles, ['Live', 'End', 'Forever'])
 })
 
 test('clearState empties the store', () => {

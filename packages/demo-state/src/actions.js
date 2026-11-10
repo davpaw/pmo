@@ -146,9 +146,10 @@ export const submitRegistration = (studentId, { name = 'Student', planId = '', c
   }
   return update((state) => {
     const current = state.students[studentId] || {}
+    const resolvedPlanId = planId || current.registrationPlanId || ''
     state.students[studentId] = {
       ...current,
-      registrationPlanId: planId || current.registrationPlanId || '',
+      registrationPlanId: resolvedPlanId,
       submittedAt: new Date().toISOString(),
       status: { ...(current.status || {}), ...statusPatch },
     }
@@ -163,7 +164,10 @@ export const submitRegistration = (studentId, { name = 'Student', planId = '', c
     type: 'registration.submitted',
     detail: `${name} submitted registration${courses.length ? ` for ${courses.join(', ')}` : ''}`,
     entityRefs: [...studentRef(studentId), ...courses.map((course) => ({ type: 'course', id: course }))],
-    payload: { statusPatch, planId, courses },
+    payload: { statusPatch, planId: (() => {
+      const existing = readState().students?.[studentId]?.registrationPlanId || ''
+      return planId || existing || ''
+    })(), courses },
   })
 }
 
@@ -199,6 +203,7 @@ export const publishCampusMessages = (messages = []) =>
         type: String(message.type || 'announcement'),
         source: String(message.source || 'campus-office'),
         audience: String(message.audience || 'all-students'),
+        status: 'approved',
         startDate: String(message.startDate || ''),
         endDate: String(message.endDate || ''),
       }))
@@ -212,9 +217,15 @@ export const publishCampusMessages = (messages = []) =>
 /** Approved, in-window campus messages for a student surface. */
 export const getCampusMessages = (state = readState(), now = new Date()) =>
   (state.campusMessages || []).filter((message) => {
-    if (!message.endDate) return true
-    const end = new Date(`${message.endDate}T23:59:59`)
-    return Number.isNaN(end.getTime()) ? true : end >= now
+    if (!message || message.status !== 'approved') return false
+
+    const startDate = message.startDate ? new Date(`${message.startDate}T00:00:00`) : null
+    if (startDate && !Number.isNaN(startDate.getTime()) && startDate > now) return false
+
+    const endDate = message.endDate ? new Date(`${message.endDate}T23:59:59`) : null
+    if (endDate && !Number.isNaN(endDate.getTime()) && endDate < now) return false
+
+    return true
   })
 
 /* ---------------------------------------------------------------- trace */

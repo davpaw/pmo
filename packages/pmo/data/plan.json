@@ -1163,7 +1163,7 @@
               "id": "2.4.5",
               "title": "Keep demo state writes, local observers and action events coherent",
               "summary": "Read-only review D05-D06: failed writes report changes while readState remains old, same-tab subscribers are not notified, registration events lose the resolved selected plan, and future campus messages appear before startDate. Correct state/action contracts with failure-path regressions.",
-              "status": "roadmap",
+              "status": "complete",
               "kind": "build",
               "modules": [
                 "demo-state"
@@ -1203,6 +1203,13 @@
                 "Messages are hidden before startDate and after endDate with defined inclusive boundaries",
                 "Existing demo-state tests and new failure-path tests pass"
               ],
+              "evidence": [
+                "packages/demo-state/src/store.js",
+                "packages/demo-state/src/actions.js",
+                "packages/demo-state/src/demo-state.test.js"
+              ],
+              "completedAt": "2026-11-10",
+              "notes": "Failed writes now fail closed, same-tab listeners stay coherent, registration events keep the resolved planId, and campus messages respect both date boundaries; the demo-state suite passes.",
               "onboarding": "none"
             }
           ]
