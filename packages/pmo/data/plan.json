@@ -6518,7 +6518,7 @@
               "id": "3.10.11",
               "title": "Publish the dictionary: schema export, entity browser metadata and classification feeds",
               "summary": "Publish what the dictionary knows to the places that need it: a machine-readable export (JSON Schema and an OpenAPI components section) of every entity with its inheritance; the public entity metadata the PMO entity browser reads, generated from the dictionary instead of hand-written declarations and within the same privacy ceiling (6.1.4x); the classification list the AI-egress gate and the field-level read policies use, so a new field is classified before it exists; the report catalog's dimensions and measures (an attribute may be declared a dimension or a measure with its allowed purposes); and retention rules for each entity.",
-              "status": "roadmap",
+              "status": "complete",
               "kind": "build",
               "modules": [
                 "platform-server",
@@ -6560,7 +6560,21 @@
                 "An attribute can be declared a report dimension or measure with its allowed purposes, and the report catalog reads it",
                 "Each entity's retention rule is available to the retention job"
               ],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": [
+                "src/contracts/data-dictionary.js",
+                "src/contracts/ai-context.js",
+                "src/contracts/pmo-entities.js",
+                "packages/customer-onboarding/src/pmo-metadata.js",
+                "packages/customer-onboarding/src/pmo-metadata.test.js",
+                "packages/platform-server/src/dictionary-store.js",
+                "packages/platform-server/src/dictionary-coverage.js",
+                "packages/platform-server/src/dictionary-coverage.test.js",
+                "packages/reports/src/designer.test.js",
+                "packages/reports/src/governance.test.js"
+              ],
+              "completedAt": "2026-11-10",
+              "notes": "The dictionary is the authoritative source for schema publication, public entity metadata, AI egress classification, report catalog dimensions/measures, and retention rules. The current branch includes the contract and consumer coverage, and the validation suites for platform-server, customer-onboarding, and the affected report/policy checks pass together."
             },
             {
               "id": "3.10.12",
