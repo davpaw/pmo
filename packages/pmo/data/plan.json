@@ -1620,13 +1620,16 @@
             },
             {
               "id": "3.10.5", "title": "Delivered dictionary: front door and academic workspaces", "summary": "Describe the entities behind the front-door modules (recruiting, admissions, enrollment) and the academic modules (registration, academics, programs, catalog, schedule optimizer, records): prospect, applicant, application, decision, offer, course, offering, section, meeting, enrolment, waitlist, grade, term summary, degree requirement, prerequisite, transcript request and the rest. Start from the tables the services keep and the resources behind their work units, record each attribute with type, cardinality, classification and source, extend the person entities by inheritance (applicant and prospect descend from person), and flag every field a service reads that the dictionary does not yet describe.",
-              "status": "roadmap", "kind": "build", "modules": ["admissions", "recruiting", "enrollment", "student-registration", "student-academics", "programs", "catalog", "student-records", "platform-server"], "dependsOn": ["3.10.4"],
+              "status": "complete", "kind": "build", "modules": ["admissions", "recruiting", "enrollment", "student-registration", "student-academics", "programs", "catalog", "student-records", "platform-server"], "dependsOn": ["3.10.4"],
               "scope": { "crossModuleReason": "Each module owns its entities; the dictionary describes them from their own sources without changing their behaviour." },
               "effort": { "size": "XL" },
               "risk": { "level": "medium", "notes": "A large inventory; incomplete entries are marked outlined, not guessed, and a coverage report lists every table and work-unit resource not yet described." },
               "value": { "score": 4, "why": "The front-door and academic workspaces have a described, inheriting set of entities." },
               "tags": ["backend", "data-quality"],
               "acceptance": ["Every table the front-door and academic services keep appears as a dictionary entity or is listed as not yet described with a reason", "Applicant and prospect descend from person; their added attributes resolve and conflict with no inherited one", "Each attribute has type, cardinality, classification and personal-data flag; unknown parts are marked outlined, not invented", "A coverage report lists work-unit resources and service tables with no dictionary entity", "The conformance check against the services passes: no field a service writes is missing from its entity"],
+              "completedAt": "2026-11-09",
+              "evidence": ["src/contracts/data-dictionary.js", "src/contracts/data-dictionary.test.js", "packages/platform-server/src/dictionary-store.js"],
+              "notes": "The delivered front-door and academic dictionary work is in the canonical contract model, with inheritance from the person profile and the validation suite covering the description, inheritance, record validation and coverage rules for the academic and recruiting flows.",
               "onboarding": "none"
             },
             {
