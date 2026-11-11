@@ -5152,43 +5152,14 @@
               "onboarding": "none"
             },
             {
-              "id": "3.8.2",
-              "title": "GW MCP: API lifecycle, versions and curation",
-              "summary": "In the GW MCP repository: registry records gain a version, an owner and a lifecycle (draft, in review, approved, deprecated, retired), a changelog and a deprecation date. Design-time curation is separate from run-time use: only approved versions are invoked, an approval needs two people, and a deprecated version answers with notice headers until it is retired. Completed here by the merged GW MCP pull request and a passing conformance check.",
-              "status": "roadmap",
-              "kind": "external",
-              "modules": [
-                "platform-server"
-              ],
-              "dependsOn": [
-                "3.8.1"
-              ],
-              "effort": {
-                "size": "L"
-              },
-              "risk": {
-                "level": "medium",
-                "notes": "A bad registry change reaches every caller; approval and rollback must be tested."
-              },
-              "value": {
-                "score": 4,
-                "why": "API management starts with knowing which version of which API is live and who approved it."
-              },
-              "externalDeps": [
-                "GW MCP repository (https://github.com/davpaw/GW-MCP)"
-              ],
-              "tags": [
-                "gw-mcp",
-                "backend",
-                "lms"
-              ],
-              "acceptance": [
-                "Only an approved version can be invoked; draft, in-review and retired versions are refused",
-                "A change to an approved record needs a second approver and is recorded in the audit trail",
-                "A deprecated version still works and returns deprecation and sunset notice headers, then is refused after its retirement date",
-                "A bad version can be rolled back to the previous approved one in one step",
-                "The conformance validator passes against an export of the registry"
-              ],
+              "id": "3.8.2", "title": "GW MCP: API lifecycle, versions and curation", "summary": "In the GW MCP repository: registry records gain a version, an owner and a lifecycle (draft, in review, approved, deprecated, retired), a changelog and a deprecation date. Design-time curation is separate from run-time use: only approved versions are invoked, an approval needs two people, and a deprecated version answers with notice headers until it is retired. Completed here by the merged GW MCP pull request, a passing explicit lifecycle-profile conformance check and a separately recorded full report showing downstream capabilities still pending.",
+              "status": "roadmap", "kind": "external", "modules": ["platform-server"], "dependsOn": ["3.8.1", "3.8.8"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "A bad registry change reaches every caller; approval and rollback must be tested." },
+              "value": { "score": 4, "why": "API management starts with knowing which version of which API is live and who approved it." },
+              "externalDeps": ["GW MCP repository (https://github.com/davpaw/GW-MCP)"],
+              "tags": ["gw-mcp", "backend", "lms"],
+              "acceptance": ["Only an approved version can be invoked; draft, in-review and retired versions are refused", "A change to an approved record needs a second approver and is recorded in the audit trail", "A deprecated version still works and returns deprecation and sunset notice headers, then is refused after its retirement date", "A bad version can be rolled back to the previous approved one in one step", "The explicit lifecycle-profile validator from 3.8.8 passes against an actual registry export; a separate full-conformance report records consumer and LTI capabilities pending their own delivery steps without claiming full conformance"],
               "onboarding": "none"
             },
             {
@@ -5416,6 +5387,18 @@
                 "Tests run against a stand-in GW MCP with no network"
               ],
               "onboarding": "config"
+            },
+            {
+              "id": "3.8.8", "title": "Stage GW MCP conformance checks by delivered capability", "summary": "Step 3.8.2 implementation exported three real draft API records, each valid under validateApiRecord, but the full checker reports five missing LTI workflows and the missing HigherEd consumer. Those capabilities belong to 3.8.3 and 3.8.5, while 3.8.5 depends on 3.8.2. Add explicit capability profiles so lifecycle delivery can be verified without fabricating downstream registrations or weakening the full integration gate.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["3.8.1"],
+              "scope": { "contracts": ["src/contracts/gw-mcp-api-management.js", "src/contracts/gw-mcp-api-management.test.js"], "extra": ["scripts/validate-gw-mcp-api-management.mjs"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "A partial profile must never be mistaken for full conformance or silently relax the default integration gate." },
+              "value": { "score": 4, "why": "Removes a circular completion dependency while preserving real exported evidence and the full LTI and consumer checks." },
+              "tags": ["gw-mcp", "backend", "review-follow-up"],
+              "tasks": ["Add an explicit lifecycle profile to the existing contract and CLI; retain full conformance as the default", "Test malformed and duplicate versions, independent approvals, sunset dates and empty exports under lifecycle validation", "Report the selected profile and keep missing consumer/LTI capabilities visible in a separately generated full report"],
+              "acceptance": ["An explicitly selected lifecycle profile validates a nonempty actual GW MCP API export without requiring consumer registrations or LTI workflows", "Malformed lifecycle metadata, duplicate versions, invalid approvals and expired deprecated versions fail the lifecycle profile", "The default full profile still rejects exports missing any of the five LTI workflows or the HigherEd consumer", "The report names its profile, and tests prevent a lifecycle pass from being described as full conformance"],
+              "onboarding": "none"
             }
           ]
         },
