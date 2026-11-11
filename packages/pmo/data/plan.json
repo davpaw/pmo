@@ -14300,7 +14300,7 @@
               "id": "7.3.4",
               "title": "Executors for records and student ID proposals",
               "summary": "For the beta propose units of these modules (7 propose units), the owning service applies the approved decision to its record and hands the action package to the outbox. Each refuses a proposal that was not approved and a second execution of the same one.",
-              "status": "roadmap",
+              "status": "complete",
               "kind": "build",
               "modules": [
                 "student-records",
@@ -14333,6 +14333,16 @@
                 "Each execution writes an audit event with the policy version and approvers",
                 "Only the owning module's executor changes its records (no cross-module writes)"
               ],
+              "evidence": [
+                "packages/student-records/src/actions.js",
+                "packages/student-records/src/actions.test.js",
+                "packages/student-id/src/actions.js",
+                "packages/student-id/src/actions.test.js",
+                "packages/platform-server/src/owner-executors.test.js",
+                "packages/platform-server/src/api.js"
+              ],
+              "completedAt": "2026-11-10",
+              "notes": "The student-records and student-id packages each own their approved-proposal executors, and the platform proposal gate records execution only after the owning module accepts the approved step. The verification suite covers refusal of unapproved or re-run proposals and the platform action ledger for policy versions and approvers.",
               "onboarding": "none"
             },
             {
