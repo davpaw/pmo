@@ -1,0 +1,189 @@
+{
+  "version": "2026-08-06",
+  "apis": [
+    {
+      "id": "grades.student-self",
+      "version": "1.0.0",
+      "owner": "school-registry-operators",
+      "author": "legacy-import",
+      "lifecycle": "draft",
+      "approvals": [],
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "at": "2026-11-10T00:00:00Z",
+          "summary": "Imported as draft; independent review required before invocation."
+        }
+      ],
+      "deprecation": null,
+      "scopes": [
+        "school.grades.read"
+      ],
+      "egress": [
+        {
+          "scheme": "https",
+          "host": "sis.example.edu"
+        }
+      ],
+      "name": "My Grades",
+      "description": "Return grades for the authenticated student requestor.",
+      "tags": [
+        "grades",
+        "my grades",
+        "student"
+      ],
+      "requiredContext": [
+        "requesterId",
+        "studentId",
+        "authenticated"
+      ],
+      "requiredParameters": [
+        "year",
+        "semester"
+      ],
+      "responseFields": [
+        "studentId",
+        "courseId",
+        "courseName",
+        "period",
+        "grade"
+      ],
+      "authRule": {
+        "allowRoles": [
+          "ROLE_STUDENT"
+        ],
+        "scope": "self",
+        "requiresAuthentication": true
+      },
+      "endpoint": {
+        "method": "GET",
+        "path": "/sis/grades/student",
+        "sourceSystem": "student-information-system"
+      }
+    },
+    {
+      "id": "grades.teacher-class",
+      "version": "1.0.0",
+      "owner": "school-registry-operators",
+      "author": "legacy-import",
+      "lifecycle": "draft",
+      "approvals": [],
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "at": "2026-11-10T00:00:00Z",
+          "summary": "Imported as draft; independent review required before invocation."
+        }
+      ],
+      "deprecation": null,
+      "scopes": [
+        "school.grades.read"
+      ],
+      "egress": [
+        {
+          "scheme": "https",
+          "host": "sis.example.edu"
+        }
+      ],
+      "name": "My Class Grades",
+      "description": "Return grades for students in classes assigned to the requesting teacher.",
+      "tags": [
+        "grades",
+        "class grades",
+        "teacher",
+        "students"
+      ],
+      "requiredContext": [
+        "requesterId",
+        "teacherClassIds",
+        "authenticated"
+      ],
+      "requiredParameters": [
+        "classId",
+        "year",
+        "semester"
+      ],
+      "responseFields": [
+        "studentId",
+        "courseId",
+        "courseName",
+        "period",
+        "grade"
+      ],
+      "authRule": {
+        "allowRoles": [
+          "ROLE_TEACHER"
+        ],
+        "scope": "teacher-classes",
+        "requiresAuthentication": true
+      },
+      "endpoint": {
+        "method": "GET",
+        "path": "/sis/grades/class",
+        "sourceSystem": "student-information-system"
+      }
+    },
+    {
+      "id": "grades.admin-all",
+      "version": "1.0.0",
+      "owner": "school-registry-operators",
+      "author": "legacy-import",
+      "lifecycle": "draft",
+      "approvals": [],
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "at": "2026-11-10T00:00:00Z",
+          "summary": "Imported as draft; independent review required before invocation."
+        }
+      ],
+      "deprecation": null,
+      "scopes": [
+        "school.grades.read"
+      ],
+      "egress": [
+        {
+          "scheme": "https",
+          "host": "sis.example.edu"
+        }
+      ],
+      "name": "All Grades",
+      "description": "Return grades across students, classes, and terms for administrators.",
+      "tags": [
+        "grades",
+        "all grades",
+        "admin",
+        "analytics"
+      ],
+      "requiredContext": [
+        "requesterId",
+        "authenticated"
+      ],
+      "requiredParameters": [
+        "year"
+      ],
+      "responseFields": [
+        "studentId",
+        "classId",
+        "courseId",
+        "courseName",
+        "period",
+        "grade"
+      ],
+      "authRule": {
+        "allowRoles": [
+          "ROLE_ADMIN"
+        ],
+        "scope": "all",
+        "requiresAuthentication": true
+      },
+      "endpoint": {
+        "method": "GET",
+        "path": "/sis/grades/admin",
+        "sourceSystem": "student-information-system"
+      }
+    }
+  ],
+  "consumers": [],
+  "curationAudit": []
+}

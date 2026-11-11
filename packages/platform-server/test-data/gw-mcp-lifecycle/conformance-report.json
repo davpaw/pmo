@@ -1,0 +1,34 @@
+{
+  "checkedAt": "2026-11-10",
+  "repository": "https://github.com/davpaw/GW-MCP",
+  "pullRequest": "https://github.com/davpaw/GW-MCP/pull/1",
+  "head": "1a3142b13302d75a8b9c2e060af52fa3d3aca6c9",
+  "apiRecords": {
+    "count": 3,
+    "errors": []
+  },
+  "fullConformance": {
+    "ok": false,
+    "errors": [],
+    "missing": [
+      "workflow lti.nrps.members.list is not registered as an approved version",
+      "workflow lti.ags.lineitems.list is not registered as an approved version",
+      "workflow lti.ags.lineitems.read is not registered as an approved version",
+      "workflow lti.ags.lineitems.create is not registered as an approved version",
+      "workflow lti.ags.scores.post is not registered as an approved version",
+      "consumer highered-platform is not registered"
+    ],
+    "extra": []
+  },
+  "delivery": "awaiting upstream review/merge and staged-conformance plan approval; not complete",
+  "verification": {
+    "gwMcp": "pnpm build and pnpm test pass: 12 tests",
+    "higherEdPlatform": "844 passed, 9 skipped",
+    "higherEdFull": "npm test failed three PMO assertions; stable focused rerun passed freshness and retained two snapshot-size failures",
+    "scope": "pmo check passed",
+    "upstream": "pmo upstream check --verify-remote passed",
+    "finish": "awaiting review / merge; completion refused because in_progress",
+    "planPullRequest": "https://github.com/davpaw/HigherEd/pull/333",
+    "trackingPullRequest": "https://github.com/davpaw/HigherEd/pull/334"
+  }
+}

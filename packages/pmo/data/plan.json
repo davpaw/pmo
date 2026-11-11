@@ -5166,7 +5166,12 @@
               "externalDeps": ["GW MCP repository (https://github.com/davpaw/GW-MCP)"],
               "tags": ["gw-mcp", "backend", "lms"],
               "acceptance": ["Only an approved version can be invoked; draft, in-review and retired versions are refused", "A change to an approved record needs a second approver and is recorded in the audit trail", "A deprecated version still works and returns deprecation and sunset notice headers, then is refused after its retirement date", "A bad version can be rolled back to the previous approved one in one step", "The explicit lifecycle-profile validator from 3.8.8 passes against an actual registry export; a separate full-conformance report records consumer and LTI capabilities pending their own delivery steps without claiming full conformance"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": [
+                "packages/platform-server/test-data/gw-mcp-lifecycle/registry-export.json",
+                "packages/platform-server/test-data/gw-mcp-lifecycle/conformance-report.json"
+              ],
+              "notes": "Implementation proposed in https://github.com/davpaw/GW-MCP/pull/1 (head 1a3142b): versioned immutable registry records, offline OS-account curation with two independent non-author approvals, atomic snapshot/audit publication, active-version selection and rollback, REST/MCP/school/external-catalog lifecycle enforcement, sunset refusal and notice headers. GW MCP build and 12 tests pass. Legacy entries are imported as drafts, with no invented approval history. Actual export has 3 valid API records; full conformance fails with 0 errors, 6 missing, 0 extra because five LTI workflows and the HigherEd consumer belong to later steps (including 3.8.5, which depends on 3.8.2). Plan PR https://github.com/davpaw/HigherEd/pull/333 adds 3.8.8 and stages this completion gate; no full-conformance or completion claim. Awaiting upstream review/merge and conformance correction. No non-blocking questions were listed. Platform-server tests: 844 passed, 9 skipped. Full npm test outside the sandbox passed root and smoke checks but failed three PMO assertions: two cached snapshot-size bounds and one freshness digest during concurrent worktree/PR refresh. A stable focused rerun passed freshness and reproduced the two size failures. No PMO source changed. Scope check and upstream check --verify-remote pass; check --for-pr and finish correctly refuse completion because the step remains in_progress. Tracking draft: https://github.com/davpaw/HigherEd/pull/334."
             },
             {
               "id": "3.8.3",
