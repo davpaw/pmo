@@ -14353,7 +14353,7 @@
               "id": "7.3.5",
               "title": "Executors for finance, aid and eligibility proposals",
               "summary": "For the beta propose units of these modules (7 propose units), the owning service applies the approved decision to its record and hands the action package to the outbox. Each refuses a proposal that was not approved and a second execution of the same one.",
-              "status": "roadmap",
+              "status": "complete",
               "kind": "build",
               "modules": [
                 "finance-operations",
@@ -14387,6 +14387,16 @@
                 "Each execution writes an audit event with the policy version and approvers",
                 "Only the owning module's executor changes its records (no cross-module writes)"
               ],
+              "evidence": [
+                "packages/finance-operations/src/actions.js",
+                "packages/finance-operations/src/actions.test.js",
+                "packages/student-aid/src/actions.js",
+                "packages/student-aid/src/actions.test.js",
+                "packages/aid-eligibility/src/actions.js",
+                "packages/aid-eligibility/src/actions.test.js"
+              ],
+              "completedAt": "2026-11-11",
+              "notes": "The finance, student-aid and aid-eligibility owner executors now enforce approval validity, expiry and replay protection, and write the policy-version and approver metadata expected by the execution contract. The focused regression suite passes for the approved, expired and replayed proposal cases.",
               "onboarding": "none"
             },
             {
