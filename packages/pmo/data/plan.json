@@ -7736,7 +7736,7 @@
               "id": "4.5.7",
               "title": "Onboarding plan drift test",
               "summary": "A test fails when a setting setup-orchestrator records, or an entity or feed the platform import API accepts, is missing from the onboarding plan and its templates.",
-              "status": "roadmap",
+              "status": "complete",
               "modules": [
                 "customer-onboarding",
                 "setup-orchestrator"
@@ -7766,7 +7766,16 @@
                 "Any exception is named in the test with a reason",
                 "Nothing in the plan changes for an installation that uses none of the new settings"
               ],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-11-11",
+              "evidence": [
+                "packages/customer-onboarding/src/setup-coverage.js",
+                "packages/customer-onboarding/src/onboarding-drift.js",
+                "packages/customer-onboarding/src/onboarding-drift.test.js",
+                "packages/setup-orchestrator/scripts/onboarding-inventory.mjs",
+                "packages/setup-orchestrator/src/onboarding-inventory.test.js"
+              ],
+              "notes": "Explicit setup prompt, credential-reference and environment coverage links to onboarding items. Drift checks compare live adapter prompts and import API inventory with templates, keys and waves; mutations prove omissions fail. Ed-Fi composite feed has a named exception linking its four entity templates. Optional setup detail preserves existing profile plans and estimates. Validation: customer-onboarding 114, setup-orchestrator 126 and catalog 100 tests pass; PMO validation and scope checks pass. Full npm test finishes with only the two previously documented PMO cached-snapshot size assertions (150089 characters versus the 120000 limit); no PMO source or private caches changed. GitHub Actions jobs cannot start because of the account billing/spending limit. PR #341 awaits review/merge; remote upstream and finish checks verified the pushed implementation."
             },
             {
               "id": "4.5.8",

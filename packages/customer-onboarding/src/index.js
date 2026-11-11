@@ -21,3 +21,6 @@ export const customerOnboardingPackage = {
 }
 
 export default customerOnboardingPackage
+
+export { SETUP_COVERAGE } from './setup-coverage.js'
+export { FEED_TEMPLATES, FEED_EXCEPTIONS, onboardingDrift } from './onboarding-drift.js'

@@ -1,0 +1,372 @@
+/** Explicit onboarding ownership. Update alongside adapter changes; never derive this from adapters at runtime. */
+export const SETUP_COVERAGE = {
+  "ai-router": {
+    "prompts": [
+      "ai_router_base_url",
+      "ai_router_token_reference",
+      "ai_router_token_reference_revoked"
+    ],
+    "environment": [
+      "HIGHERED_AI_AIROUTER_BASE_URL",
+      "HIGHERED_AI_AIROUTER_TOKEN"
+    ],
+    "step": "deploy.airouter"
+  },
+  "audit-signing": {
+    "prompts": [
+      "audit_signing_key_reference",
+      "audit_signing_key_reference_revoked"
+    ],
+    "environment": [
+      "PLATFORM_AUDIT_HMAC_KEY"
+    ],
+    "step": "deploy.audit"
+  },
+  "audit-checkpoint": {
+    "prompts": [
+      "audit_checkpoint_location",
+      "audit_checkpoint_rewriter"
+    ],
+    "environment": [
+      "PLATFORM_AUDIT_CHECKPOINT_FILE"
+    ],
+    "step": "deploy.audit"
+  },
+  "campus-connections": {
+    "prompts": [
+      "campus_audiences_consent",
+      "campus_audiences_enabled",
+      "campus_audiences_token_reference",
+      "campus_audiences_token_reference_revoked",
+      "campus_audiences_url",
+      "campus_calendar_consent",
+      "campus_calendar_enabled",
+      "campus_calendar_token_reference",
+      "campus_calendar_token_reference_revoked",
+      "campus_calendar_url",
+      "campus_dining_consent",
+      "campus_dining_enabled",
+      "campus_dining_token_reference",
+      "campus_dining_token_reference_revoked",
+      "campus_dining_url",
+      "campus_marketcircle_consent",
+      "campus_marketcircle_enabled",
+      "campus_marketcircle_token_reference",
+      "campus_marketcircle_token_reference_revoked",
+      "campus_marketcircle_url",
+      "campus_messages_consent",
+      "campus_messages_enabled",
+      "campus_messages_token_reference",
+      "campus_messages_token_reference_revoked",
+      "campus_messages_url",
+      "campus_organizations_consent",
+      "campus_organizations_enabled",
+      "campus_organizations_token_reference",
+      "campus_organizations_token_reference_revoked",
+      "campus_organizations_url",
+      "campus_parking_consent",
+      "campus_parking_enabled",
+      "campus_parking_token_reference",
+      "campus_parking_token_reference_revoked",
+      "campus_parking_url",
+      "campus_reports_consent",
+      "campus_reports_enabled",
+      "campus_reports_token_reference",
+      "campus_reports_token_reference_revoked",
+      "campus_reports_url"
+    ],
+    "environment": [
+      "HIGHERED_AUDIENCES_CONSENT",
+      "HIGHERED_AUDIENCES_TOKEN",
+      "HIGHERED_AUDIENCES_URL",
+      "HIGHERED_CALENDAR_CONSENT",
+      "HIGHERED_CALENDAR_TOKEN",
+      "HIGHERED_CALENDAR_URL",
+      "HIGHERED_DINING_CONSENT",
+      "HIGHERED_DINING_TOKEN",
+      "HIGHERED_DINING_URL",
+      "HIGHERED_MARKETCIRCLE_CONSENT",
+      "HIGHERED_MARKETCIRCLE_TOKEN",
+      "HIGHERED_MARKETCIRCLE_URL",
+      "HIGHERED_MESSAGES_CONSENT",
+      "HIGHERED_MESSAGES_TOKEN",
+      "HIGHERED_MESSAGES_URL",
+      "HIGHERED_ORGANIZATIONS_CONSENT",
+      "HIGHERED_ORGANIZATIONS_TOKEN",
+      "HIGHERED_ORGANIZATIONS_URL",
+      "HIGHERED_PARKING_CONSENT",
+      "HIGHERED_PARKING_TOKEN",
+      "HIGHERED_PARKING_URL",
+      "HIGHERED_REPORTS_CONSENT",
+      "HIGHERED_REPORTS_TOKEN",
+      "HIGHERED_REPORTS_URL"
+    ],
+    "step": "integrate.campus-connections"
+  },
+  "catalog": {
+    "prompts": [
+      "catalog_import_format",
+      "catalog_import_source_name",
+      "catalog_query_indexing",
+      "catalog_refresh_cadence",
+      "catalog_source_profile",
+      "catalog_source_reference",
+      "catalog_source_transport",
+      "catalog_start",
+      "catalog_term",
+      "institution_name",
+      "program_model",
+      "scheduler_handoff"
+    ],
+    "environment": [],
+    "step": "discover.answers"
+  },
+  "certificate-documents": {
+    "prompts": [
+      "certificate_issuer_name",
+      "certificate_signing_key_reference",
+      "certificate_signing_key_reference_revoked"
+    ],
+    "environment": [
+      "HIGHERED_CERTIFICATE_ISSUER",
+      "HIGHERED_CERTIFICATE_SIGNING_KEY"
+    ],
+    "step": "deploy.certificates"
+  },
+  "database": {
+    "prompts": [
+      "database_credential_reference",
+      "database_credential_reference_revoked",
+      "database_migrated"
+    ],
+    "environment": [
+      "HIGHERED_DATABASE_URL",
+      "NODE_ENV",
+      "PLATFORM_DEMONSTRATION_DATA"
+    ],
+    "step": "deploy.database"
+  },
+  "edfi": {
+    "prompts": [
+      "edfi_base_url",
+      "edfi_client_id_reference",
+      "edfi_client_id_reference_revoked",
+      "edfi_client_secret_reference",
+      "edfi_client_secret_reference_revoked",
+      "edfi_read_only_access"
+    ],
+    "environment": [
+      "EDFI_BASE_URL",
+      "EDFI_CLIENT_ID",
+      "EDFI_CLIENT_SECRET"
+    ],
+    "step": "configure.edfi"
+  },
+  "feedback": {
+    "prompts": [
+      "feedback_gateway_origins",
+      "feedback_jira_base_url",
+      "feedback_jira_issue_type",
+      "feedback_jira_project",
+      "feedback_jira_service_account",
+      "feedback_jira_token_reference",
+      "feedback_jira_token_reference_revoked",
+      "feedback_jira_workflow_confirmed",
+      "feedback_reviewer_tokens_reference",
+      "feedback_reviewer_tokens_reference_revoked"
+    ],
+    "environment": [
+      "FEEDBACK_ORIGINS",
+      "FEEDBACK_TOKENS",
+      "JIRA_API_TOKEN",
+      "JIRA_BASE_URL",
+      "JIRA_EMAIL",
+      "JIRA_FEEDBACK_ISSUE_TYPE",
+      "JIRA_FEEDBACK_PROJECT"
+    ],
+    "step": "configure.run"
+  },
+  "lti": {
+    "prompts": [
+      "lti_authorization_endpoint",
+      "lti_client_id",
+      "lti_client_secret_issued",
+      "lti_client_secret_reference",
+      "lti_client_secret_reference_revoked",
+      "lti_deployment_ids",
+      "lti_email_domains",
+      "lti_email_ownership",
+      "lti_email_trust",
+      "lti_issuer",
+      "lti_jwks_uri",
+      "lti_lms_product",
+      "lti_registrations_file",
+      "lti_token_endpoint",
+      "lti_tool_key_id",
+      "lti_tool_private_key_reference",
+      "lti_tool_private_key_reference_revoked"
+    ],
+    "environment": [
+      "PLATFORM_LTI_REGISTRATIONS_FILE",
+      "PLATFORM_LTI_TOOL_KEY_ID",
+      "PLATFORM_LTI_TOOL_PRIVATE_KEY"
+    ],
+    "step": "identity.idp"
+  },
+  "notifications": {
+    "prompts": [
+      "notify_consent",
+      "notify_enabled",
+      "notify_token_reference",
+      "notify_token_reference_revoked",
+      "notify_url"
+    ],
+    "environment": [
+      "HIGHERED_NOTIFY_CONSENT",
+      "HIGHERED_NOTIFY_TOKEN",
+      "HIGHERED_NOTIFY_URL"
+    ],
+    "step": "integrate.notifications"
+  },
+  "action-outbox": {
+    "prompts": [
+      "outbox_consent",
+      "outbox_enabled",
+      "outbox_token_reference",
+      "outbox_token_reference_revoked",
+      "outbox_url"
+    ],
+    "environment": [
+      "HIGHERED_OUTBOX_CONSENT",
+      "HIGHERED_OUTBOX_TOKEN",
+      "HIGHERED_OUTBOX_URL"
+    ],
+    "step": "integrate.action-outbox"
+  },
+  "pmo-agent": {
+    "prompts": [
+      "pmo_agent_base_url",
+      "pmo_agent_key_reference",
+      "pmo_agent_key_reference_revoked",
+      "pmo_agent_model"
+    ],
+    "environment": [
+      "PMO_AGENT_API_KEY",
+      "PMO_AGENT_BASE_URL",
+      "PMO_AGENT_MODEL"
+    ],
+    "step": "configure.run"
+  },
+  "pmo-upstream": {
+    "prompts": [
+      "pmo_upstream_auth",
+      "pmo_upstream_revision",
+      "pmo_upstream_token_reference",
+      "pmo_upstream_token_reference_revoked"
+    ],
+    "environment": [],
+    "step": "configure.pmo-upstream"
+  },
+  "institution-policy-data": {
+    "prompts": [
+      "institution_policy_approved",
+      "institution_policy_file",
+      "institution_policy_json"
+    ],
+    "environment": [],
+    "step": "identity.policy"
+  },
+  "reports-library": {
+    "prompts": [
+      "reports_seal_key_reference",
+      "reports_seal_key_reference_revoked"
+    ],
+    "environment": [
+      "HIGHERED_AI_BACKUP_MODEL_BALANCED",
+      "HIGHERED_AI_BACKUP_MODEL_CAREFUL",
+      "HIGHERED_AI_BACKUP_MODEL_FAST",
+      "HIGHERED_AI_PRIMARY_MODEL_BALANCED",
+      "HIGHERED_AI_PRIMARY_MODEL_CAREFUL",
+      "HIGHERED_AI_PRIMARY_MODEL_FAST",
+      "HIGHERED_REPORTS_SEAL_KEY"
+    ],
+    "step": "deploy.reports"
+  },
+  "retention": {
+    "prompts": [
+      "retention_approval_authority",
+      "retention_schedule_file"
+    ],
+    "environment": [
+      "PLATFORM_RETENTION_SCHEDULE_FILE"
+    ],
+    "step": "configure.retention"
+  },
+  "scheduler": {
+    "prompts": [
+      "scheduler_api_base_url",
+      "scheduler_token_reference"
+    ],
+    "environment": [],
+    "step": "deploy.scheduler"
+  },
+  "sign-in": {
+    "prompts": [
+      "sign_in_client_id",
+      "sign_in_client_secret_issued",
+      "sign_in_client_secret_reference",
+      "sign_in_client_secret_reference_revoked",
+      "sign_in_idle_seconds",
+      "sign_in_issuer",
+      "sign_in_max_seconds",
+      "sign_in_provider_profile",
+      "sign_in_redirect_uri",
+      "sign_in_role_claim",
+      "sign_in_session_secret_reference",
+      "sign_in_session_secret_reference_revoked"
+    ],
+    "environment": [
+      "PLATFORM_OIDC_CLIENT_ID",
+      "PLATFORM_OIDC_CLIENT_SECRET",
+      "PLATFORM_OIDC_ISSUER",
+      "PLATFORM_OIDC_PROVIDER_PROFILE",
+      "PLATFORM_OIDC_REDIRECT_URI",
+      "PLATFORM_OIDC_ROLE_CLAIM",
+      "PLATFORM_OIDC_STUB",
+      "PLATFORM_SESSION_IDLE_SECONDS",
+      "PLATFORM_SESSION_MAX_SECONDS",
+      "PLATFORM_SESSION_SECRET"
+    ],
+    "step": "identity.idp"
+  },
+  "solver": {
+    "prompts": [
+      "solver_service_url",
+      "solver_token_reference",
+      "solver_token_reference_revoked"
+    ],
+    "environment": [
+      "SCHEDULE_SOLVER_TOKEN_REFERENCE",
+      "SCHEDULE_SOLVER_URL"
+    ],
+    "step": "configure.solver"
+  },
+  "step-up": {
+    "prompts": [
+      "step_up_message_model",
+      "step_up_message_model_choice",
+      "step_up_provider_key_reference",
+      "step_up_provider_key_reference_revoked",
+      "step_up_provider_route",
+      "step_up_provider_url"
+    ],
+    "environment": [
+      "HIGHERED_AI_AIROUTER_ENABLED",
+      "HIGHERED_STEPUP_MESSAGE_MODEL",
+      "HIGHERED_STEPUP_PROVIDER",
+      "HIGHERED_STEPUP_PROVIDER_KEY",
+      "HIGHERED_STEPUP_PROVIDER_URL"
+    ],
+    "step": "identity.idp"
+  }
+}

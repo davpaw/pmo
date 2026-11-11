@@ -1,3 +1,4 @@
+import { SETUP_COVERAGE } from './setup-coverage.js'
 import { betaEntityPlan } from './beta-entities.js'
 import { IDENTITY_PROVIDERS, identityProvider } from './identity-providers.js'
 import { API_FEEDS, ENTITIES, entityNames } from './templates.js'
@@ -299,6 +300,13 @@ export const buildOnboardingPlan = (input = {}) => {
     step('golive.cutover', 'golive', 'Final delta import and turn schedules on', 'human', [30, 60, 120], { attention: 40, dependsOn: ['golive.activate'], tool: 'scheduler', support: 'manual', how: 'run the import flow once, then enable the schedules' }),
   )
 
+  // Optional setup detail leaves existing profiles and their estimates unchanged.
+  for (const module of input.setupModules || []) {
+    const coverage = SETUP_COVERAGE[module]
+    const item = steps.find(item => item.id === coverage?.step)
+    if (!item) throw new Error(`No onboarding plan item for selected setup module ${module}`)
+    item.settings = [...(item.settings || []), ...coverage.prompts, ...coverage.environment]
+  }
   const plan = { profile, steps: steps.map((item) => ({ ...item, minutes: item.minutes })), phases: PHASES.map((phase) => ({ ...phase })), data: { entities: betaEntityPlan() } }
   return { ...plan, ...schedulePlan(plan) }
 }
@@ -393,6 +401,7 @@ export const renderPlanText = (plan, { detail = true } = {}) => {
       const mark = item.support === 'gap' ? ' !' : critical.has(item.id) ? ' *' : '  '
       lines.push(`  ${mark} ${item.title}`)
       lines.push(`       ${OWNER_LABEL[item.owner]}${item.gate ? ', approval' : ''} | ${formatMinutes(item.minutes.typical)} (${formatMinutes(item.minutes.min)} to ${formatMinutes(item.minutes.max)}) | ${item.tool || ''}`)
+      if (item.settings?.length) lines.push(`       Setup settings: ${item.settings.join(', ')}`)
       if (item.how) lines.push(`       ${item.how}`)
       if (item.gap) lines.push(`       GAP: ${item.gap}`)
     }
