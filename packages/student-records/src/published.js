@@ -43,7 +43,7 @@ export const recordsTablesFromPublished = (source) => {
   const students = source.datasetRows('students').map((row) => ({
     id: String(row.student_id), name: { first: row.first_name, last: row.last_name, preferred: row.first_name },
     email: row.email, major: programs.get(String(row.program_code)) || String(row.program_code), status: String(row.status).toLowerCase(),
-    directoryOptOut: true,
+    directoryOptOut: row.directory_opt_out === true || row.directory_opt_out === 'true' || row.directoryOptOut === true || row.directoryOptOut === 'true',
   }))
   return { transcripts, students, transcriptRequests: transcriptRequestsFromPublished(source), releaseConsents: releaseConsentsFromPublished(source) }
 }

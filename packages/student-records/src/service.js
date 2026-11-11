@@ -13,6 +13,8 @@ const gpa = (rows) => {
   return credits ? round2(counted.reduce((total, row) => total + row.points * row.credits, 0) / credits) : null
 }
 
+const parseBoolean = (value) => value === true || value === 'true' || value === 1 || value === '1'
+
 export const createRecordsService = (dataset = defaultDataset()) => {
   const base = createServiceFacade(RECORDS_WORKSPACE_ID, dataset)
   const { transcripts, transcriptRequests, releaseConsents, students } = base.tables
@@ -21,6 +23,18 @@ export const createRecordsService = (dataset = defaultDataset()) => {
 
   return Object.freeze({
     ...base,
+    /** Public directory entries are limited to the institution’s designated fields. */
+    directory: () => students
+      .filter((member) => !parseBoolean(member.directoryOptOut))
+      .map((member) => ({
+        name: {
+          first: String(member.name?.first ?? ''),
+          last: String(member.name?.last ?? ''),
+          ...(member.name?.preferred ? { preferred: String(member.name.preferred) } : {}),
+        },
+        status: String(member.status ?? '').toLowerCase(),
+        program: String(member.major ?? member.program ?? member.school ?? ''),
+      })),
     /** An unofficial transcript for one student: courses by term, term and cumulative GPA. */
     transcript: (studentId) => {
       const person = student(studentId)
@@ -81,6 +95,7 @@ export const createRecordsService = (dataset = defaultDataset()) => {
 
 /** Read handlers for the platform API: a student reaches only their own record; the platform resolves `subject`. */
 export const createRecordsReadHandlers = (service = createRecordsService()) => Object.freeze({
+  'highered.records.directory': () => ({ found: true, entries: service.directory() }),
   'highered.records.transcript': ({ subject }) => {
     const transcript = service.transcript(subject)
     if (!transcript) return { found: false, message: 'No academic record is on file for this person.' }

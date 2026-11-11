@@ -3782,7 +3782,8 @@
               "id": "3.5.6",
               "title": "Directory information designation and opt-out",
               "summary": "No directory-information designation or opt-out was found. Define which fields are directory information, honour a student's opt-out, and make the people directory unit read only those fields. From review 3.5.1, finding F-19.",
-              "status": "roadmap",
+              "status": "complete",
+              "completedAt": "2026-11-10",
               "modules": [
                 "people",
                 "student-records",
@@ -3823,6 +3824,11 @@
                 "The directory returns only designated fields",
                 "A student who has opted out is omitted, and the opt-out takes effect on the next read",
                 "A test with canary values shows no other field leaves the directory unit"
+              ],
+              "evidence": [
+                "packages/student-records/src/service.js",
+                "packages/student-records/src/service.test.js",
+                "packages/student-records/src/published.js"
               ],
               "onboarding": "config"
             },

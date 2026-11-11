@@ -94,3 +94,42 @@ test('reading attendance changes nothing', () => {
   answer.recent.length = 0
   assert.equal(JSON.stringify(rows), before)
 })
+
+test('the public student directory only exposes name, status and program, and omits opt-outs', () => {
+  const withOptOut = createRecordsService({
+    ...dataset,
+    tables: {
+      ...dataset.tables,
+      students: [
+        { ...dataset.tables.students[0], directoryOptOut: false },
+        { ...dataset.tables.students[1], directoryOptOut: true },
+        { ...dataset.tables.students[2], name: { first: 'Zoe', last: 'Ng' }, status: 'on-leave', directoryOptOut: false, major: 'Design' },
+      ],
+    },
+  })
+
+  const directory = withOptOut.directory()
+  const keys = Object.keys(directory[0]).sort()
+  assert.deepEqual(keys, ['name', 'program', 'status'])
+  assert.ok(directory.every((entry) => entry.status === 'active' || entry.status === 'on-leave'))
+  assert.equal(directory.some((entry) => entry.name.first === dataset.tables.students[1].name.first), false)
+  assert.ok(directory.some((entry) => entry.program === 'Design'))
+})
+
+test('the public directory handler reads only designated student fields and never exposes opt-outs', () => {
+  const source = createRecordsReadHandlers(createRecordsService({
+    ...dataset,
+    tables: {
+      ...dataset.tables,
+      students: [
+        { ...dataset.tables.students[0], directoryOptOut: false },
+        { ...dataset.tables.students[1], directoryOptOut: true },
+      ],
+    },
+  }))
+  const answer = source['highered.records.directory']({})
+  assert.equal(answer.found, true)
+  assert.ok(answer.entries.length > 0)
+  assert.deepEqual(Object.keys(answer.entries[0]).sort(), ['name', 'program', 'status'])
+  assert.equal(answer.entries.some((entry) => entry.name.first === dataset.tables.students[1].name.first), false)
+})
