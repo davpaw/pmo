@@ -1,9 +1,14 @@
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { spawnSync } from 'node:child_process'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   API_LIFECYCLE_STATES, API_LIFECYCLE_TRANSITIONS, API_MANAGEMENT_RULES, GW_MCP_API_MANAGEMENT_SAMPLE_EXPORT, GW_MCP_RESPONSIBILITIES,
   GW_MCP_TRACKING_RULE, INVOKABLE_STATES, LTI_SCOPES, LTI_WORKFLOWS, LTI_WORKFLOW_IDS, PLATFORM_CONSUMER_ID,
-  checkRegistryExport, validateApiRecord, validateConsumer, validateUsageRecord,
+  checkRegistryConformance, checkRegistryExport, validateApiRecord, validateConsumer, validateUsageRecord,
 } from './gw-mcp-api-management.js'
 
 const clone = () => structuredClone(GW_MCP_API_MANAGEMENT_SAMPLE_EXPORT)
@@ -160,4 +165,73 @@ test('no secret, key or personal value appears anywhere in the contract or its s
   const serialized = JSON.stringify(GW_MCP_API_MANAGEMENT_SAMPLE_EXPORT)
   assert.doesNotMatch(serialized, /BEGIN [A-Z ]*PRIVATE KEY|Bearer |client_secret/)
   assert.match(serialized, /northstar\.example\.edu|lms\.example\.edu/)
+})
+
+const lifecycleExport = () => {
+  const record = structuredClone(GW_MCP_API_MANAGEMENT_SAMPLE_EXPORT.apis[0])
+  return { apis: [{ ...record, id: 'school.grades', lifecycle: 'draft', approvals: [] }] }
+}
+const lifecycleCheck = (value) => checkRegistryConformance(value, { profile: 'lifecycle', now: NOW })
+
+test('explicit lifecycle profile accepts non-LTI records without consumers; full remains the default', () => {
+  const registry = lifecycleExport()
+  assert.deepEqual(lifecycleCheck(registry), { profile: 'lifecycle', ok: true, errors: [], missing: [], extra: [] })
+  const full = checkRegistryConformance({ ...registry, consumers: [] }, { now: NOW })
+  assert.equal(full.profile, 'full')
+  assert.equal(full.ok, false)
+  assert.equal(full.missing.length, 6)
+  assert.equal(checkRegistryConformance(registry, { profile: 'typo' }).ok, false)
+})
+
+test('lifecycle rejects empty exports, malformed records, metadata, approvals and duplicate versions', () => {
+  for (const value of [null, {}, { apis: [] }, { apis: [null] }, { apis: [false] }, { apis: [[]] }]) assert.equal(lifecycleCheck(value).ok, false)
+  for (const change of [
+    { version: 'latest' }, { lifecycle: 'live' }, { owner: {} }, { author: '' },
+    { changelog: [] }, { changelog: [null] }, { approvals: {} },
+    { approvals: [{ by: '', at: NOW }] }, { approvals: [{ by: 'b', at: 'yesterday' }] },
+    { lifecycle: 'approved', approvals: [{ by: 'b', at: NOW }] },
+    { lifecycle: 'approved', approvals: [{ by: 'b', at: NOW }, { by: 'b', at: NOW }] },
+    { author: 'b', lifecycle: 'approved', approvals: [{ by: 'b', at: NOW }, { by: 'c', at: NOW }] },
+  ]) {
+    const registry = lifecycleExport(); Object.assign(registry.apis[0], change)
+    assert.equal(lifecycleCheck(registry).ok, false, JSON.stringify(change))
+  }
+  const duplicate = lifecycleExport(); duplicate.apis.push(structuredClone(duplicate.apis[0]))
+  assert.match(lifecycleCheck(duplicate).errors.join('\n'), /duplicate API version/)
+})
+
+test('lifecycle approves independent reviews and rejects expired or unordered deprecation dates', () => {
+  const registry = { apis: [structuredClone(GW_MCP_API_MANAGEMENT_SAMPLE_EXPORT.apis[0])] }
+  assert.equal(lifecycleCheck(registry).ok, true)
+  registry.apis[0].lifecycle = 'deprecated'
+  registry.apis[0].deprecation = { noticeAt: NOW, sunsetAt: '2027-01-01T00:00:00Z' }
+  assert.equal(lifecycleCheck(registry).ok, true)
+  for (const dates of [
+    { noticeAt: NOW, sunsetAt: NOW },
+    { noticeAt: '2026-11-01T00:00:00Z', sunsetAt: '2026-11-02T00:00:00Z' },
+    { noticeAt: 'bad', sunsetAt: '2027-01-01T00:00:00Z' },
+    { noticeAt: '2028-01-01T00:00:00Z', sunsetAt: '2027-01-01T00:00:00Z' },
+  ]) {
+    registry.apis[0].deprecation = dates
+    assert.equal(lifecycleCheck(registry).ok, false)
+  }
+})
+
+test('CLI requires explicit lifecycle selection and a file, labels every profile, and retains full failures', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'gw-conformance-'))
+  try {
+    const file = path.join(dir, 'registry.json')
+    writeFileSync(file, JSON.stringify({ ...lifecycleExport(), consumers: [] }))
+    const run = (...args) => spawnSync(process.execPath, [fileURLToPath(new URL('../../scripts/validate-gw-mcp-api-management.mjs', import.meta.url)), ...args], { encoding: 'utf8' })
+    const partial = run('--profile', 'lifecycle', file)
+    assert.equal(partial.status, 0, partial.stderr)
+    assert.match(partial.stdout, /ok \[profile=lifecycle\]/)
+    const full = run(file)
+    assert.equal(full.status, 1)
+    assert.match(full.stdout, /FAIL \[profile=full\]/)
+    assert.match(full.stdout, /6 missing/)
+    for (const args of [['--profile', 'lifecycle'], ['--profile', 'unknown', file], ['--profile'], ['--profile', 'full', '--profile', 'lifecycle', file]]) assert.equal(run(...args).status, 2)
+    writeFileSync(file, '{bad')
+    assert.equal(run('--profile', 'lifecycle', file).status, 2)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
 })

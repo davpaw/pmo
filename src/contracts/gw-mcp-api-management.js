@@ -81,7 +81,7 @@ export const LTI_WORKFLOW_IDS = Object.freeze(LTI_WORKFLOWS.map((workflow) => wo
 /** Where the work is tracked and what completes a GW MCP step here. */
 export const GW_MCP_TRACKING_RULE = Object.freeze({
   repository: GW_MCP_REPOSITORY,
-  rule: 'GW MCP work is built, reviewed and merged in the GW MCP repository. Each is tracked here as an external step (3.8.2 to 3.8.6) and is completed by recording the merged GW MCP pull request in the step notes and a passing conformance check (npm run validate:gw-mcp-api-management -- <registry export>) in the evidence. HigherEd does not change the GW MCP repository.',
+  rule: 'GW MCP work is built, reviewed and merged in the GW MCP repository. Each is tracked here as an external step (3.8.2 to 3.8.6) and is completed by recording the merged GW MCP pull request in the step notes and a passing conformance check in the evidence. Step 3.8.2 explicitly uses --profile lifecycle with an actual export and records a separate full-profile report; a lifecycle pass does not claim consumer or LTI integration readiness. All other steps retain the default full conformance check (npm run validate:gw-mcp-api-management -- <registry export>). HigherEd does not change the GW MCP repository.',
   completedBy: Object.freeze(['merged-gw-mcp-pull-request', 'conformance-pass']),
   steps: Object.freeze(['3.8.2', '3.8.3', '3.8.4', '3.8.5', '3.8.6']),
 })
@@ -205,6 +205,43 @@ export const checkRegistryExport = (registryExport, { now = new Date().toISOStri
   }
   const problems = [...errors, ...missing, ...extra]
   return { ok: problems.length === 0, errors, missing, extra }
+}
+
+/** Explicit staged validation. A lifecycle pass is metadata conformance, not full integration readiness. */
+export const checkRegistryConformance = (registryExport, { profile = 'full', now = new Date().toISOString() } = {}) => {
+  if (profile === 'full') return { profile, ...checkRegistryExport(registryExport, { now }) }
+  const errors = []
+  if (profile !== 'lifecycle') return { profile, ok: false, errors: ['unknown conformance profile'], missing: [], extra: [] }
+  if (!Number.isFinite(Date.parse(now))) errors.push('a valid validation time is required')
+  const apis = Array.isArray(registryExport?.apis) ? registryExport.apis : []
+  if (!apis.length) errors.push('lifecycle conformance requires a nonempty apis list')
+  const seen = new Set()
+  const nonempty = (value) => typeof value === 'string' && value.trim().length > 0
+  const timestamp = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(value) && Number.isFinite(Date.parse(value))
+  for (const api of apis) {
+    if (!api || typeof api !== 'object' || Array.isArray(api)) { errors.push('an API record must be an object'); continue }
+    const id = nonempty(api.id) ? api.id : '(no id)'
+    for (const field of ['id', 'owner', 'author', 'version']) if (!nonempty(api[field])) errors.push(`${id}: ${field} must be nonempty text`)
+    if (!Array.isArray(api.approvals)) errors.push(`${id}: approvals must be a list`)
+    const approvals = Array.isArray(api.approvals) ? api.approvals : []
+    const reviewers = new Set()
+    for (const approval of approvals) {
+      if (!nonempty(approval?.by) || !timestamp(approval?.at)) errors.push(`${id}: each approval needs a reviewer and timestamp`)
+      if (reviewers.has(approval?.by)) errors.push(`${id}: duplicate approval reviewer`)
+      if (approval?.by === api.author) errors.push(`${id}: the author cannot approve`)
+      reviewers.add(approval?.by)
+    }
+    for (const entry of Array.isArray(api.changelog) ? api.changelog : []) {
+      if (!API_MANAGEMENT_RULES.semver.test(text(entry?.version)) || !timestamp(entry?.at) || !nonempty(entry?.summary)) errors.push(`${id}: each changelog entry needs version, timestamp and summary`)
+    }
+    if (api.lifecycle === 'deprecated' && (!timestamp(api.deprecation?.noticeAt) || !timestamp(api.deprecation?.sunsetAt) || Date.parse(api.deprecation.noticeAt) >= Date.parse(api.deprecation.sunsetAt))) errors.push(`${id}: deprecation needs valid notice and later sunset timestamps`)
+    // Normalize only the approval container to make malformed input reportable, never acceptable.
+    errors.push(...validateApiRecord({ ...api, approvals }, { now }))
+    const key = `${api.id}@${api.version}`
+    if (seen.has(key)) errors.push(`duplicate API version ${key}`)
+    seen.add(key)
+  }
+  return { profile, ok: errors.length === 0, errors, missing: [], extra: [] }
 }
 
 /** A conforming export, used by the validator's default run and by tests, which change one thing at a time. */

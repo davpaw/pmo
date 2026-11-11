@@ -5400,17 +5400,62 @@
               "onboarding": "config"
             },
             {
-              "id": "3.8.8", "title": "Stage GW MCP conformance checks by delivered capability", "summary": "Step 3.8.2 implementation exported three real draft API records, each valid under validateApiRecord, but the full checker reports five missing LTI workflows and the missing HigherEd consumer. Those capabilities belong to 3.8.3 and 3.8.5, while 3.8.5 depends on 3.8.2. Add explicit capability profiles so lifecycle delivery can be verified without fabricating downstream registrations or weakening the full integration gate.",
-              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["3.8.1"],
-              "scope": { "contracts": ["src/contracts/gw-mcp-api-management.js", "src/contracts/gw-mcp-api-management.test.js"], "extra": ["scripts/validate-gw-mcp-api-management.mjs"] },
-              "effort": { "size": "S" },
-              "risk": { "level": "medium", "notes": "A partial profile must never be mistaken for full conformance or silently relax the default integration gate." },
-              "value": { "score": 4, "why": "Removes a circular completion dependency while preserving real exported evidence and the full LTI and consumer checks." },
-              "tags": ["gw-mcp", "backend", "review-follow-up"],
-              "tasks": ["Add an explicit lifecycle profile to the existing contract and CLI; retain full conformance as the default", "Test malformed and duplicate versions, independent approvals, sunset dates and empty exports under lifecycle validation", "Report the selected profile and keep missing consumer/LTI capabilities visible in a separately generated full report"],
-              "acceptance": ["An explicitly selected lifecycle profile validates a nonempty actual GW MCP API export without requiring consumer registrations or LTI workflows", "Malformed lifecycle metadata, duplicate versions, invalid approvals and expired deprecated versions fail the lifecycle profile", "The default full profile still rejects exports missing any of the five LTI workflows or the HigherEd consumer", "The report names its profile, and tests prevent a lifecycle pass from being described as full conformance"],
-              "onboarding": "none"
-            }
+                "id": "3.8.8",
+                "title": "Stage GW MCP conformance checks by delivered capability",
+                "summary": "Step 3.8.2 implementation exported three real draft API records, each valid under validateApiRecord, but the full checker reports five missing LTI workflows and the missing HigherEd consumer. Those capabilities belong to 3.8.3 and 3.8.5, while 3.8.5 depends on 3.8.2. Add explicit capability profiles so lifecycle delivery can be verified without fabricating downstream registrations or weakening the full integration gate.",
+                "status": "complete",
+                "kind": "build",
+                "modules": [
+                  "root-app"
+                ],
+                "dependsOn": [
+                  "3.8.1"
+                ],
+                "scope": {
+                  "contracts": [
+                    "src/contracts/gw-mcp-api-management.js",
+                    "src/contracts/gw-mcp-api-management.test.js"
+                  ],
+                  "extra": [
+                    "scripts/validate-gw-mcp-api-management.mjs"
+                  ]
+                },
+                "effort": {
+                  "size": "S"
+                },
+                "risk": {
+                  "level": "medium",
+                  "notes": "A partial profile must never be mistaken for full conformance or silently relax the default integration gate."
+                },
+                "value": {
+                  "score": 4,
+                  "why": "Removes a circular completion dependency while preserving real exported evidence and the full LTI and consumer checks."
+                },
+                "tags": [
+                  "gw-mcp",
+                  "backend",
+                  "review-follow-up"
+                ],
+                "tasks": [
+                  "Add an explicit lifecycle profile to the existing contract and CLI; retain full conformance as the default",
+                  "Test malformed and duplicate versions, independent approvals, sunset dates and empty exports under lifecycle validation",
+                  "Report the selected profile and keep missing consumer/LTI capabilities visible in a separately generated full report"
+                ],
+                "acceptance": [
+                  "An explicitly selected lifecycle profile validates a nonempty actual GW MCP API export without requiring consumer registrations or LTI workflows",
+                  "Malformed lifecycle metadata, duplicate versions, invalid approvals and expired deprecated versions fail the lifecycle profile",
+                  "The default full profile still rejects exports missing any of the five LTI workflows or the HigherEd consumer",
+                  "The report names its profile, and tests prevent a lifecycle pass from being described as full conformance"
+                ],
+                "onboarding": "none",
+                "completedAt": "2026-11-10",
+                "evidence": [
+                  "src/contracts/gw-mcp-api-management.js",
+                  "src/contracts/gw-mcp-api-management.test.js",
+                  "scripts/validate-gw-mcp-api-management.mjs"
+                ],
+                "notes": "Adds explicit lifecycle metadata conformance, requiring a nonempty actual export and validating malformed records, author/reviewer identity, approval timestamps, duplicate versions, changelog entries and deprecation ordering/expiry. CLI labels full/lifecycle; lifecycle requires a file and unknown profiles fail closed. Default full checker and its LTI/consumer requirements remain intact. All 17 focused contract/CLI tests pass. The merged GW MCP PR1 export passes lifecycle with 0 errors; the separate full profile still reports its 6 downstream missing capabilities. No non-blocking questions, new configuration or PMO source changes. Full required CI is the merge gate; local full suite is running."
+              }
           ]
         },
         {
