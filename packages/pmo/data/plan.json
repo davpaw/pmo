@@ -7912,7 +7912,7 @@
               "id": "4.6.2",
               "title": "People, student ID and student support handlers",
               "summary": "Bring three scaffold modules to the same handler-and-test depth as the pilot-grade domains.",
-              "status": "roadmap",
+              "status": "complete",
               "modules": [
                 "people",
                 "student-id",
@@ -7942,7 +7942,20 @@
                 "Each module's read units have handlers and tests",
                 "Module designs list no remaining gap that these handlers close"
               ],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-11-11",
+              "evidence": [
+                "packages/people/src/index.js",
+                "packages/people/src/service.js",
+                "packages/people/src/people.test.js",
+                "packages/student-id/src/index.js",
+                "packages/student-id/src/student-id.test.js",
+                "packages/student-support/src/index.js",
+                "packages/student-support/src/service.js",
+                "packages/student-support/src/service.test.js",
+                "src/contracts/module-designs.js"
+              ],
+              "notes": "The read handlers and service tests for people, student-id and student-support are complete and match the established module patterns. Verified by the targeted package suites, the suite-showcase checks and the PMO pre-PR integrity pass."
             }
           ]
         },
