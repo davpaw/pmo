@@ -1745,7 +1745,7 @@
               },
               "risk": {
                 "level": "high",
-                "notes": "An account-switch race can disclose one person\u2019s synchronized browser values to another account."
+                "notes": "An account-switch race can disclose one person’s synchronized browser values to another account."
               },
               "value": {
                 "score": 5,
@@ -2546,7 +2546,7 @@
               },
               "risk": {
                 "level": "low",
-                "notes": "Public facts; officers\u2019 contact details only where the club published them. Reads only; no state changes."
+                "notes": "Public facts; officers’ contact details only where the club published them. Reads only; no state changes."
               },
               "value": {
                 "score": 3,
@@ -6193,7 +6193,7 @@
                 "packages/platform-server/src/dictionary-store.test.js",
                 "src/contracts/data-dictionary.js"
               ],
-              "notes": "The runtime dictionary store now loads delivered and institution layers, resolves inherited attributes with origin, keeps history/as-of reads intact, validates definitions and records, answers classification and dependency queries, and stamps each record with the dictionary version it was written under. The focused runtime test suite verifies the store against the contract\u2019s inheritance and compatibility rules.",
+              "notes": "The runtime dictionary store now loads delivered and institution layers, resolves inherited attributes with origin, keeps history/as-of reads intact, validates definitions and records, answers classification and dependency queries, and stamps each record with the dictionary version it was written under. The focused runtime test suite verifies the store against the contract’s inheritance and compatibility rules.",
               "onboarding": "none"
             },
             {
@@ -6853,7 +6853,8 @@
                 "catalog",
                 "platform-server",
                 "setup-orchestrator",
-                "customer-onboarding"
+                "customer-onboarding",
+                "student-registration"
               ],
               "dependsOn": [
                 "3.2.4"
@@ -8110,7 +8111,7 @@
               ],
               "tasks": [
                 "Close or restate: recruiting: The platform policy still asks for approval on every campaign. The per-kind limit applies in the pilot and the agent, not yet in the platform policy engine.",
-                "Close or restate: programs: The dean\u2019s escalation point is applied in the pilot and the agent; the platform policy engine always names the committee.",
+                "Close or restate: programs: The dean’s escalation point is applied in the pilot and the agent; the platform policy engine always names the committee.",
                 "Close or restate: catalog: The publication gate is applied in the pilot; the platform policy engine names one approver and cannot express the thresholds.",
                 "Close or restate: schedule-optimizer: The gate and the handoff approver are applied in the pilot; the platform policy engine names one approver and cannot express the thresholds.",
                 "Close or restate: finances: The plan terms are applied in the pilot; the platform policy engine names one approver and cannot express them.",
@@ -8711,10 +8712,10 @@
               ],
               "tasks": [
                 "Close or restate: admissions: Decision criteria (the minimum GPA) live in pilot code, not in policy data.",
-                "Close or restate: aid-eligibility: The thresholds are illustrative; the institution\u2019s SAP policy governs real decisions.",
+                "Close or restate: aid-eligibility: The thresholds are illustrative; the institution’s SAP policy governs real decisions.",
                 "Close or restate: aid-eligibility: SAP shared policies can be produced from the rule, but the platform does not seed them.",
-                "Close or restate: people: Only three separation pairs are protected by default; the institution\u2019s own duty matrix is not modeled.",
-                "Close or restate: campus-life: The screening terms are a short fixed list; the institution\u2019s own conduct standard is not modeled."
+                "Close or restate: people: Only three separation pairs are protected by default; the institution’s own duty matrix is not modeled.",
+                "Close or restate: campus-life: The screening terms are a short fixed list; the institution’s own conduct standard is not modeled."
               ],
               "acceptance": [
                 "Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision",
@@ -9134,7 +9135,7 @@
                 "Close or restate: support: The platform holds a support-referral consent scope but no per-case consent record; the caseload counts cases that need a consent check.",
                 "Close or restate: student-id: Card production (printing, pickup, activation) is not designed.",
                 "Close or restate: student-id: Credentials carry no timestamps, so photo and sync wait times cannot be measured.",
-                "Close or restate: people: Role grants and access reviews are decided in the pilot inbox, but the pilot does not write them back to the platform\u2019s role tables.",
+                "Close or restate: people: Role grants and access reviews are decided in the pilot inbox, but the pilot does not write them back to the platform’s role tables.",
                 "Close or restate: people: Reviews are opened by hand; no schedule or expiry is modeled."
               ],
               "acceptance": [
@@ -12018,7 +12019,7 @@
                 "docs/ENTITY-BROWSER-PMO-AGENT-PLAN.md"
               ],
               "completedAt": "2026-11-07",
-              "notes": "External delivery verified 2026-11-07: upstream plan PR10 merge76330250a51bcb55433579f952855a9e260f003d is plan-only; browser4.2.2 PR15 main merge8f4ba3f1ea4d2846e25cb2a6a8785be0fa64ea86 (tested2f2e40f512ef8b24689205057f2d48b37c3d837a, root259/259); Agent4.2.3 PR16 main mergee63809480b602214658c78427c43caf800165770 at2026-11-07T22:10:01Z (testedb9bbd5187d7c36b2728a108cb1647ece3d8a70a6). Fresh fetched configured upstream main contains both merges; Agent source/config diff from tested head is empty, rerun standalone271/271 and combined targeted42/42, upstream exact-head Node20.19/22.13/24 guard/quality/secret checks green. Prior Agent merge blocker resolved by separately authorized upstream workflow. Existing scoped doc records immutable manifests, closed v1 public JSON/root/shared-service binding, ids/snapshot/citations/pinned always-unverified model protocol, bounds/no evaluation/privacy fixtures, complete/partial/unsupported/truncated/conflict behavior and actual accessibility-tree/keyboard smoke (not full VoiceOver). No generic compatibility defect found; fixed JSON, bounded language parsing, pattern-based privacy and citation membership are not automatic extraction, universal PII detection or semantic proof. HigherEd shared-UI/root/ports/chunk production binding and full privacy/accessibility evaluation remain in approved6.1.41\u20136.1.45; none implemented here. Assumption: plan approval alone cannot clear delivery; no automatic PR10 merge. Fresh host validate/check/upstream remote/diff checks pass; local PMO256/258 retains two cached snapshot-size failures, root241/259 retains18 macOS Chrome no-result failures before packages. Required exact-head PR282 checks and remotely verified main finish gate host delivery. Evidence-only changes; no generic source/receipts/config edits, source copying, upstream merge in this resume, deployment or worktree cleanup.",
+              "notes": "External delivery verified 2026-11-07: upstream plan PR10 merge76330250a51bcb55433579f952855a9e260f003d is plan-only; browser4.2.2 PR15 main merge8f4ba3f1ea4d2846e25cb2a6a8785be0fa64ea86 (tested2f2e40f512ef8b24689205057f2d48b37c3d837a, root259/259); Agent4.2.3 PR16 main mergee63809480b602214658c78427c43caf800165770 at2026-11-07T22:10:01Z (testedb9bbd5187d7c36b2728a108cb1647ece3d8a70a6). Fresh fetched configured upstream main contains both merges; Agent source/config diff from tested head is empty, rerun standalone271/271 and combined targeted42/42, upstream exact-head Node20.19/22.13/24 guard/quality/secret checks green. Prior Agent merge blocker resolved by separately authorized upstream workflow. Existing scoped doc records immutable manifests, closed v1 public JSON/root/shared-service binding, ids/snapshot/citations/pinned always-unverified model protocol, bounds/no evaluation/privacy fixtures, complete/partial/unsupported/truncated/conflict behavior and actual accessibility-tree/keyboard smoke (not full VoiceOver). No generic compatibility defect found; fixed JSON, bounded language parsing, pattern-based privacy and citation membership are not automatic extraction, universal PII detection or semantic proof. HigherEd shared-UI/root/ports/chunk production binding and full privacy/accessibility evaluation remain in approved6.1.41–6.1.45; none implemented here. Assumption: plan approval alone cannot clear delivery; no automatic PR10 merge. Fresh host validate/check/upstream remote/diff checks pass; local PMO256/258 retains two cached snapshot-size failures, root241/259 retains18 macOS Chrome no-result failures before packages. Required exact-head PR282 checks and remotely verified main finish gate host delivery. Evidence-only changes; no generic source/receipts/config edits, source copying, upstream merge in this resume, deployment or worktree cleanup.",
               "scope": {
                 "docs": [
                   "docs/ENTITY-BROWSER-PMO-AGENT-PLAN.md"
@@ -14036,7 +14037,7 @@
                 "scripts/serve-platform.mjs"
               ],
               "completedAt": "2026-10-24",
-              "notes": "A signed-in person is matched, on every request, to exactly one published student or staff record by the email the provider verified (whole address, case-folded; no trimming, plus-tag removal, Unicode folding or domain matching). Their record id is the actor id for my reads, proposals, consent and the access log; the audit ledger keeps the provider subject (actor.subject) and records platform.person_matched / platform.person_unmatched by ids and reasons only, once per change of outcome. No match, no verified email, or more than one record (two students, or a student and a staff member) means signed in with no record, under id unmatched:<subject>, so a subject that looks like a record id is still no one\u2019s. The reconciliation report lists ambiguous addresses by record id. Simulated Google subjects are now opaque numbers and the seed people resolve through GOOGLE_SEED_RECORDS (demonstration mode only). Assumptions: matching applies to provider actors, not development tokens; Jo Both has only a staff record (one address on two records is ambiguous); the proxy and refused seed people have no record; a provider that sends no verified email (the generic stub) links to no record. Open: a proxy has no person record, so a student cannot yet name a real proxy by a record id (follow-up).",
+              "notes": "A signed-in person is matched, on every request, to exactly one published student or staff record by the email the provider verified (whole address, case-folded; no trimming, plus-tag removal, Unicode folding or domain matching). Their record id is the actor id for my reads, proposals, consent and the access log; the audit ledger keeps the provider subject (actor.subject) and records platform.person_matched / platform.person_unmatched by ids and reasons only, once per change of outcome. No match, no verified email, or more than one record (two students, or a student and a staff member) means signed in with no record, under id unmatched:<subject>, so a subject that looks like a record id is still no one’s. The reconciliation report lists ambiguous addresses by record id. Simulated Google subjects are now opaque numbers and the seed people resolve through GOOGLE_SEED_RECORDS (demonstration mode only). Assumptions: matching applies to provider actors, not development tokens; Jo Both has only a staff record (one address on two records is ambiguous); the proxy and refused seed people have no record; a provider that sends no verified email (the generic stub) links to no record. Open: a proxy has no person record, so a student cannot yet name a real proxy by a record id (follow-up).",
               "onboarding": "none"
             },
             {
