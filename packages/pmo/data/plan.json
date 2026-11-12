@@ -14423,43 +14423,14 @@
               "onboarding": "none"
             },
             {
-              "id": "7.3.6",
-              "title": "Executors for people, compliance and reports proposals",
-              "summary": "For the beta propose units of these modules (7 propose units), the owning service applies the approved decision to its record and hands the action package to the outbox. Each refuses a proposal that was not approved and a second execution of the same one.",
-              "status": "roadmap",
-              "kind": "build",
-              "modules": [
-                "people",
-                "compliance",
-                "reports",
-                "platform-server"
-              ],
-              "dependsOn": [
-                "7.3.2"
-              ],
-              "scope": {
-                "crossModuleReason": "Each package owns its own executors (G-005); run as one branch per package, with the platform server wiring them."
-              },
-              "effort": {
-                "size": "L"
-              },
-              "risk": {
-                "level": "high",
-                "notes": "Executors change records or money; each is the only code allowed to, and must be idempotent and audited (G-003)."
-              },
-              "value": {
-                "score": 5,
-                "why": "Turns approved proposals into recorded decisions on the owning module's data."
-              },
-              "tags": [
-                "beta"
-              ],
-              "acceptance": [
-                "Every beta propose unit of these modules has an executor with tests",
-                "An unapproved, expired or already-executed proposal is refused",
-                "Each execution writes an audit event with the policy version and approvers",
-                "Only the owning module's executor changes its records (no cross-module writes)"
-              ],
+              "id": "7.3.6", "title": "Executors for people, compliance and reports proposals", "summary": "For the beta propose units of these modules (7 propose units), the owning service applies the approved decision to its record and hands the action package to the outbox. Each refuses a proposal that was not approved and a second execution of the same one.",
+              "status": "roadmap", "kind": "build", "modules": ["people", "compliance", "reports", "platform-server"], "dependsOn": ["7.3.2"],
+              "scope": { "crossModuleReason": "People, Compliance and Reports own their executors; platform-server composes them through injected domain modules. The launcher must wire the owners and the root report-host regression must exercise full approved proposals.", "extra": ["scripts/serve-platform.mjs", "test/report-host.test.js"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Executors change records or money; each is the only code allowed to, and must be idempotent and audited (G-003)." },
+              "value": { "score": 5, "why": "Turns approved proposals into recorded decisions on the owning module's data." },
+              "tags": ["beta"],
+              "acceptance": ["Every beta propose unit of these modules has an executor with tests", "An unapproved, expired or already-executed proposal is refused", "Each execution writes an audit event with the policy version and approvers", "Only the owning module's executor changes its records (no cross-module writes)"],
               "onboarding": "none"
             },
             {
