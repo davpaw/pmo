@@ -10024,95 +10024,27 @@
           "summary": "Pilots use seeded local data today.",
           "steps": [
             {
-              "id": "5.2.1",
-              "title": "Platform API adapter in the pilot kernel with student and advisor pilots",
-              "summary": "A kernel part that reads and proposes through the platform API when configured, falling back to seeded local data. Prove it with the student and advisor pilots.",
-              "status": "roadmap",
-              "modules": [
-                "pilot-kernel",
-                "pilot-student",
-                "pilot-advisor",
-                "setup-orchestrator",
-                "customer-onboarding"
-              ],
-              "dependsOn": [
-                "3.2.3"
-              ],
-              "scope": {
-                "crossModuleReason": "The adapter is in the kernel; two roles prove it without touching the rest."
-              },
-              "effort": {
-                "size": "L"
-              },
-              "risk": {
-                "level": "high",
-                "notes": "The kernel is shared by every pilot; the adapter must be opt-in and not change defaults."
-              },
-              "value": {
-                "score": 5,
-                "why": "First pilots running on real server data instead of seeds."
-              },
-              "tags": [
-                "backend",
-                "beta",
-                "ui"
-              ],
-              "env": {
-                "keys": [
-                  "VITE_PLATFORM_API_URL",
-                  "VITE_PLATFORM_DEV_TOKEN"
-                ],
-                "services": [
-                  "platform-server"
-                ]
-              },
-              "acceptance": [
-                "With no platform URL both pilots behave exactly as today",
-                "With the URL set both read through the API and propose through the desk",
-                "Boundary tests still pass: roles never import each other"
-              ],
+              "id": "5.2.1", "title": "Platform API adapter in the pilot kernel with student and advisor pilots", "summary": "Deliver the opt-in API transport and shared requests domain, then connect student and advisor reads, consent, request creation and decision inboxes. Local seeds are used only when no platform URL is configured; configured API failures never fall back to demo records.",
+              "status": "roadmap", "modules": ["pilot-kernel", "pilot-student", "pilot-advisor", "setup-orchestrator", "customer-onboarding", "pilot-requests"], "dependsOn": ["3.2.3", "3.4.6", "7.2.6", "7.3.8"],
+              "scope": { "crossModuleReason": "The kernel transport and shared requests service must change with both beta consumers; setup and onboarding document API and identity configuration.", "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "The kernel is shared by every pilot; the adapter must be opt-in and not change defaults." },
+              "value": { "score": 5, "why": "First pilots running on real server data instead of seeds." },
+              "tags": ["backend", "beta", "ui"],
+              "env": { "keys": ["VITE_PLATFORM_API_URL", "VITE_PLATFORM_DEV_TOKEN"], "services": ["platform-server"] },
+              "acceptance": ["With no platform URL both pilots behave exactly as today", "With the URL set both read through the API and propose through the desk", "Boundary tests still pass: roles never import each other", "pilot-requests reads and updates server proposals, consent and authorized access history in configured mode; approvals and execution remain distinct server states.", "Production uses configured sign-in and server role mapping; dev bearer credentials are local-only, never production build secrets.", "Expired session, step-up, missing data, permission denial and network failure preserve honest UI states without seeded fallback.", "Student and advisor journeys run against the real server; repeated submission and role/subject isolation have regression coverage."],
               "onboarding": "config"
             },
             {
-              "id": "5.2.2",
-              "title": "Remaining pilots on the platform API",
-              "summary": "Roll the adapter across the other role and domain pilots. The registrar screen moved to step 7.6.1 so the three beta roles ship together.",
-              "status": "roadmap",
-              "modules": [
-                "pilot-policy",
-                "pilot-auditor",
-                "pilot-operations",
-                "pilot-executive",
-                "pilot-applicant",
-                "pilot-admissions",
-                "pilot-aid",
-                "pilot-services",
-                "pilot-campus"
-              ],
-              "dependsOn": [
-                "5.2.1"
-              ],
-              "scope": {
-                "crossModuleReason": "One mechanical change per pilot using the 5.2.1 adapter; split by role if the review grows."
-              },
-              "effort": {
-                "size": "L"
-              },
-              "risk": {
-                "level": "medium",
-                "notes": "Mechanical but wide."
-              },
-              "value": {
-                "score": 1,
-                "why": "Every role sees the same facts as the server. Frozen until after the GA beta."
-              },
-              "tags": [
-                "post-beta"
-              ],
-              "acceptance": [
-                "Each listed pilot works with and without a platform URL",
-                "Boundary tests pass"
-              ],
+              "id": "5.2.2", "title": "Verify all remaining pilots on the platform API in the suite", "summary": "Rollout acceptance gate after per-package migrations 5.2.6–5.2.22. Covers all fifteen non-beta role/domain packages, including the previously omitted recruiting, programs, catalog, scheduler, money and reports pilots. Historical references to 5.2.2 remain references to this rollout gate. Preserve the post-beta sequence.",
+              "status": "roadmap", "modules": ["pilot-suite"], "dependsOn": ["7.6.2", "5.2.6", "5.2.7", "5.2.8", "5.2.9", "5.2.10", "5.2.11", "5.2.12", "5.2.13", "5.2.14", "5.2.15", "5.2.16", "5.2.17", "5.2.18", "5.2.19", "5.2.20", "5.2.21", "5.2.22"],
+              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Mechanical but wide." },
+              "value": { "score": 1, "why": "Every role sees the same facts as the server. Frozen until after the GA beta." },
+              "tags": ["post-beta"],
+              "tasks": ["Exercise every composed role with its mapped server identity; the demo role switcher must not grant server authority.", "Verify standalone and composed API configuration and clear subject-specific state when identities change.", "Run npm run test --workspace @highered/pilot-suite and record the all-role journey matrix."],
+              "acceptance": ["Every role in suiteModules has a recorded API-backed read and applicable proposal journey, with explicit unavailable-feature states.", "Switching identities cannot leak records, draft reasons, cached answers or grants from the prior identity.", "All standalone pilots retain the labelled local demonstration with no URL; configured API errors never fall back to seeds.", "Boundary tests pass; the composition layer contains no domain business rules."],
               "onboarding": "none"
             },
             {
@@ -10266,6 +10198,227 @@
                 "Catalog is rebuilt and committed",
                 "Boundary tests (G-012) still enforce role isolation"
               ],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.6", "title": "Lifecycle domain on the platform API", "summary": "Application, admissions, aid and matriculation state comes from authorized server reads; transitions submit governed proposals and reload their server outcome. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-lifecycle"], "dependsOn": ["5.2.1"],
+              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
+              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
+              "tags": ["post-beta", "backend", "ui"],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "env": { "services": ["platform-server"] },
+              "acceptance": ["Application, admissions, aid and matriculation state comes from authorized server reads; transitions submit governed proposals and reload their server outcome.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.7", "title": "Governance domain on the platform API", "summary": "Policy drafts, simulation, independent review and publication use server versions; dictionary browsing and draft creation use authorized definition-only endpoints. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-governance"], "dependsOn": ["5.2.1"],
+              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
+              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
+              "tags": ["post-beta", "backend", "ui"],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "env": { "services": ["platform-server"] },
+              "acceptance": ["Policy drafts, simulation, independent review and publication use server versions; dictionary browsing and draft creation use authorized definition-only endpoints.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.8", "title": "Policy studio pilot on the platform API", "summary": "Draft, simulate, review and publish a policy with independent reviewers and stale-version rejection. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-policy"], "dependsOn": ["5.2.7"],
+              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
+              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
+              "tags": ["post-beta", "backend", "ui"],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "env": { "services": ["platform-server"] },
+              "acceptance": ["Draft, simulate, review and publish a policy with independent reviewers and stale-version rejection.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.9", "title": "Audit pilot on the platform API", "summary": "Read and verify authorized server audit evidence with redaction and explicit incomplete-history reporting; expose no mutation controls. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-auditor"], "dependsOn": ["5.2.1"],
+              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
+              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
+              "tags": ["post-beta", "backend", "ui"],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "env": { "services": ["platform-server"] },
+              "acceptance": ["Read and verify authorized server audit evidence with redaction and explicit incomplete-history reporting; expose no mutation controls.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Audit remains read-only; unauthorized actors cannot query restricted evidence, and redaction and incomplete-history results have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.10", "title": "Operations pilot on the platform API", "summary": "Read server health and exception state and use authorized policy review; demo fault injection and local ledger recovery cannot act as production recovery. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-operations"], "dependsOn": ["5.2.7"],
+              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
+              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
+              "tags": ["post-beta", "backend", "ui"],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "env": { "services": ["platform-server"] },
+              "acceptance": ["Read server health and exception state and use authorized policy review; demo fault injection and local ledger recovery cannot act as production recovery.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.11", "title": "Executive pilot on the platform API", "summary": "Read forecasts and manage authorized report subscriptions with suppressed aggregates and explicit delivery status. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-executive"], "dependsOn": ["5.2.1", "7.3.6"],
+              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
+              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
+              "tags": ["post-beta", "backend", "ui"],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "env": { "services": ["platform-server"] },
+              "acceptance": ["Read forecasts and manage authorized report subscriptions with suppressed aggregates and explicit delivery status.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.12", "title": "Applicant pilot on the platform API", "summary": "Read only the signed-in applicant journey and notices; submit allowed application and offer responses and refresh authoritative status. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-applicant"], "dependsOn": ["5.2.6"],
+              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
+              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
+              "tags": ["post-beta", "backend", "ui"],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "env": { "services": ["platform-server"] },
+              "acceptance": ["Read only the signed-in applicant journey and notices; submit allowed application and offer responses and refresh authoritative status.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.13", "title": "Admissions pilot on the platform API", "summary": "Read the authorized application queue and submit admissions decisions with server criteria, capacity checks and independent approval where required. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-admissions"], "dependsOn": ["5.2.6"],
+              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
+              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
+              "tags": ["post-beta", "backend", "ui"],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "env": { "services": ["platform-server"] },
+              "acceptance": ["Read the authorized application queue and submit admissions decisions with server criteria, capacity checks and independent approval where required.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.14", "title": "Applicant aid pilot on the platform API", "summary": "Read aid packages and appeals and submit permitted aid proposals; distinguish applicant aid from continuing-student eligibility. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-aid"], "dependsOn": ["5.2.6", "7.3.5"],
+              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
+              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
+              "tags": ["post-beta", "backend", "ui"],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "env": { "services": ["platform-server"] },
+              "acceptance": ["Read aid packages and appeals and submit permitted aid proposals; distinguish applicant aid from continuing-student eligibility.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.15", "title": "Services pilot on the platform API", "summary": "Connect support routing/referrals, ID replacement/access-fix and card production, access decisions and certification schedules for each of the four service roles. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-services"], "dependsOn": ["5.2.1", "7.3.4", "7.3.6"],
+              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
+              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
+              "tags": ["post-beta", "backend", "ui"],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "env": { "services": ["platform-server"] },
+              "acceptance": ["Connect support routing/referrals, ID replacement/access-fix and card production, access decisions and certification schedules for each of the four service roles.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.16", "title": "Campus pilot on the platform API", "summary": "Connect housing, dining, parking, safety, events and moderation reads and decisions for all six campus roles; restrict sensitive incidents and disclosures. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-campus"], "dependsOn": ["5.2.1"],
+              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
+              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
+              "tags": ["post-beta", "backend", "ui"],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "env": { "services": ["platform-server"] },
+              "acceptance": ["Connect housing, dining, parking, safety, events and moderation reads and decisions for all six campus roles; restrict sensitive incidents and disclosures.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.17", "title": "Recruiting pilot on the platform API", "summary": "Connect pipeline, campaign and targeting views for recruiter, enrollment manager and talent lead; server policy and consent govern audience selection and sending. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-recruiting"], "dependsOn": ["5.2.1"],
+              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
+              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
+              "tags": ["post-beta", "backend", "ui"],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "env": { "services": ["platform-server"] },
+              "acceptance": ["Connect pipeline, campaign and targeting views for recruiter, enrollment manager and talent lead; server policy and consent govern audience selection and sending.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.18", "title": "Programs pilot on the platform API", "summary": "Connect revisions, impact, program reviews and committee/dean decisions; server policy chooses reviewers and escalation thresholds. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-programs"], "dependsOn": ["5.2.1"],
+              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
+              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
+              "tags": ["post-beta", "backend", "ui"],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "env": { "services": ["platform-server"] },
+              "acceptance": ["Connect revisions, impact, program reviews and committee/dean decisions; server policy chooses reviewers and escalation thresholds.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.19", "title": "Catalog pilot on the platform API", "summary": "Connect releases, source review and publication gates; publication requests use server approval and execution status. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-catalog"], "dependsOn": ["5.2.1", "7.3.3"],
+              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
+              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
+              "tags": ["post-beta", "backend", "ui"],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "env": { "services": ["platform-server"] },
+              "acceptance": ["Connect releases, source review and publication gates; publication requests use server approval and execution status.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.20", "title": "Scheduler pilot on the platform API", "summary": "Connect scenario, decision inbox and hand-off gates to server data and draft proposals; no local action publishes sections. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-scheduler"], "dependsOn": ["5.2.1", "7.3.3"],
+              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
+              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
+              "tags": ["post-beta", "backend", "ui"],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "env": { "services": ["platform-server"] },
+              "acceptance": ["Connect scenario, decision inbox and hand-off gates to server data and draft proposals; no local action publishes sections.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.21", "title": "Money pilot on the platform API", "summary": "Connect eligibility, exceptions, disbursement, multi-year aid, accounts, reconciliation and plan checks for reviewer, director and accounts roles; changes use governed server outcomes. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-money"], "dependsOn": ["5.2.1", "7.3.5"],
+              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
+              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
+              "tags": ["post-beta", "backend", "ui"],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "env": { "services": ["platform-server"] },
+              "acceptance": ["Connect eligibility, exceptions, disbursement, multi-year aid, accounts, reconciliation and plan checks for reviewer, director and accounts roles; changes use governed server outcomes.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.22", "title": "Reports pilot on the platform API", "summary": "Connect report design/library and metric proposals for institutional research and data stewards; preserve suppression, purpose limits and independent review. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-reports"], "dependsOn": ["5.2.7", "7.3.6"],
+              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
+              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
+              "tags": ["post-beta", "backend", "ui"],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "env": { "services": ["platform-server"] },
+              "acceptance": ["Connect report design/library and metric proposals for institutional research and data stewards; preserve suppression, purpose limits and independent review.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
               "onboarding": "none"
             }
           ]

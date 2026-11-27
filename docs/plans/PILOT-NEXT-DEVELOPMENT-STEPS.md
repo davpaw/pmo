@@ -1,0 +1,49 @@
+# Next development steps for every pilot module
+
+Planning review: 2026-11-27. Based on origin/main at 8cd6dfd, the PMO plan, pilot-suite/src/suite.js, the kernel platform/read-state code and role/domain entry points. This is a source and planning review, not a live-service or comprehensive runtime audit.
+
+## Priority and dependencies
+
+1. Implement 7.3.8 (execute route), then 5.2.1 (kernel + requests + student/advisor). The existing platform part tracks read/session states and a demonstration audit ledger; it is not yet the API transport. Shared requests currently owns local proposal and consent mutations, so it must be in adapter scope.
+2. Implement 7.6.1 (registrar), then 7.4.5 (accessibility) and 7.6.2 (real-server/Postgres journeys). The latter also requires 7.5.4 and its other recorded prerequisites. Re-run brief/start for live eligibility.
+3. After the GA beta, deliver shared lifecycle and governance integration, then independent module slices below. Finish with the 5.2.2 suite rollout gate. Completed backend steps are reusable foundations, not proof that screens use them.
+4. Keep 7.9.8 student profile behind 7.9.2; keep 4.4.10 real-term scheduler work behind its registrar-extract and storage decisions. Neither is replaced by API integration.
+
+Assumptions: “each pilot module” covers all 24 pilot-* packages. Preserve current beta priorities and post-beta freezes; reuse configured server identity, setup and existing work units. No new feature commitments, package rename, deployment or prototype retirement are implied. Missing server operations must become scoped follow-up work, never local production simulations. No blockers need answers merely to propose this plan.
+
+## Package-by-package next work
+
+| Package | Next step | Concrete outcome |
+| --- | --- | --- |
+| pilot-kernel | 5.2.1 | API transport, sign-in/session recovery and honest read states. |
+| pilot-requests | 5.2.1 | Server proposals, consent and access history; no local production approvals. |
+| pilot-student | 5.2.1 → 7.4.5 / 7.6.2; later 7.9.8 | Own records and requests on the API, accessible journey, then private profile controls. |
+| pilot-advisor | 5.2.1 → 7.4.5 / 7.6.2 | Authorized advisee reads and server decision inbox with consent and subject isolation. |
+| pilot-registrar | 7.6.1 → 7.4.5 / 7.6.2 | Records, enrollment and corrections through signed-in, step-up-protected server flows. |
+| pilot-lifecycle | 5.2.6 | Shared authoritative application-to-matriculation state. |
+| pilot-governance | 5.2.7 | Server policy lifecycle and dictionary definition/draft operations. |
+| pilot-policy | 5.2.8 | Draft, simulate, review and publish a policy with independent reviewers and stale-version rejection. |
+| pilot-auditor | 5.2.9 | Read and verify authorized server audit evidence with redaction and explicit incomplete-history reporting; expose no mutation controls. |
+| pilot-operations | 5.2.10 | Read server health and exception state and use authorized policy review; demo fault injection and local ledger recovery cannot act as production recovery. |
+| pilot-executive | 5.2.11 | Read forecasts and manage authorized report subscriptions with suppressed aggregates and explicit delivery status. |
+| pilot-applicant | 5.2.12 | Read only the signed-in applicant journey and notices; submit allowed application and offer responses and refresh authoritative status. |
+| pilot-admissions | 5.2.13 | Read the authorized application queue and submit admissions decisions with server criteria, capacity checks and independent approval where required. |
+| pilot-aid | 5.2.14 | Read aid packages and appeals and submit permitted aid proposals; distinguish applicant aid from continuing-student eligibility. |
+| pilot-services | 5.2.15 | Connect support routing/referrals, ID replacement/access-fix and card production, access decisions and certification schedules for each of the four service roles. |
+| pilot-campus | 5.2.16 | Connect housing, dining, parking, safety, events and moderation reads and decisions for all six campus roles; restrict sensitive incidents and disclosures. |
+| pilot-recruiting | 5.2.17 | Connect pipeline, campaign and targeting views for recruiter, enrollment manager and talent lead; server policy and consent govern audience selection and sending. |
+| pilot-programs | 5.2.18 | Connect revisions, impact, program reviews and committee/dean decisions; server policy chooses reviewers and escalation thresholds. |
+| pilot-catalog | 5.2.19 | Connect releases, source review and publication gates; publication requests use server approval and execution status. |
+| pilot-scheduler | 5.2.20 | Connect scenario, decision inbox and hand-off gates to server data and draft proposals; no local action publishes sections. |
+| pilot-money | 5.2.21 | Connect eligibility, exceptions, disbursement, multi-year aid, accounts, reconciliation and plan checks for reviewer, director and accounts roles; changes use governed server outcomes. |
+| pilot-reports | 5.2.22 | Connect report design/library and metric proposals for institutional research and data stewards; preserve suppression, purpose limits and independent review. |
+| pilot-suite | 5.2.2 after module migrations | All-role composition acceptance, identity isolation and boundary checks. |
+| pilot-ui | 5.2.3 | Keep frozen; decide the parity and archive bar after adapter delivery. |
+
+## Review findings and acceptance
+
+The former 5.2.2 named nine packages and omitted six domain pilots. It now remains the rollout gate so historical references stay meaningful, while 5.2.6–5.2.22 own reviewable shared-domain and per-package implementation. This avoids repeatedly editing shared domains in competing role branches. 5.2.1 now declares pilot-requests and the execute-route dependency rather than leaving local proposal mutation outside scope.
+
+Every migration must inventory its routes/actions, reuse existing authorized operations, show unavailable states honestly, and prove configured and standalone behavior. The server remains authoritative for role checks, policy, consent, approvals and execution. Read-only audit journeys do not acquire writes merely to satisfy generic migration checks. Tests cover denied identity, missing data, expiry, retries and stale decisions where applicable, plus keyboard/focus behavior and role boundaries. New backend functionality or configuration requires reviewed scope and setup coverage before implementation.
+
+No completed step is reopened. The package naming decision (5.2.4/5.2.5) remains separate. Scheduler API integration (5.2.20) does not claim a real registrar shadow run; 4.4.10 retains that work and its blocking questions. Services and campus historical references to 5.2.2 resolve through their new slices (5.2.15 and 5.2.16) into the retained suite gate.
