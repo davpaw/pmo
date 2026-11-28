@@ -1,3 +1,5 @@
+import { createDictionaryStore } from './dictionary-store.js'
+import { createPlatformStorage } from './file-storage.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -581,4 +583,26 @@ test('with a checkpoint location the server records checkpoints there, and a led
   assert.doesNotMatch(refused.output, /Development tokens/, 'no token is printed when the start is refused')
   assert.equal(fs.readFileSync(checkpointFile, 'utf8'), before, 'a refused start does not touch the checkpoint file')
   assert.equal(JSON.parse(fs.readFileSync(ledgerFile, 'utf8')).length, entries.length - 3, 'nor the ledger')
+})
+
+
+test('7.3.11 real launcher serves the existing published dictionary and keeps drafts unapplied', async t => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'highered-dictionary-'))
+  const storage = createPlatformStorage({ root: dataDir })
+  const store = createDictionaryStore({ storage: storage.records })
+  store.load({ version: 1, namespace: 'x_test_', types: [], extensions: [], entities: [{
+    id: 'course', kind: 'delivered', module: 'catalog', workspace: 'catalog', title: 'Course', description: 'Course definition.', status: 'approved', version: 1,
+    owner: 'registrar', source: 'catalog', supply: 'import', holdsPersonalData: false, changesOverTime: false, businessKeys: ['course_id'],
+    attributes: [{ name: 'course_id', type: 'string', cardinality: 'one', description: 'Course identifier.', classification: 'public', personalData: false }],
+  }] })
+  const server = await startServer({ PLATFORM_DATA_DIR: dataDir }, undefined, true)
+  t.after(async () => { await server.stop(); fs.rmSync(dataDir, { recursive: true, force: true }) })
+  const listing = await server.call('admin-demo', 'GET', '/v1/platform/dictionary')
+  assert.equal(listing.status, 200)
+  assert.equal(listing.body.data.entities[0].id, 'course')
+  assert.equal((await server.call('student-full', 'GET', '/v1/platform/dictionary')).status, 403)
+  const request = { requestId: 'launcher-request-1', expectedVersion: 1, kind: 'extension', definition: { id: 'x_test_course', target: 'course', attributes: [{ name: 'x_test_note', type: 'string', cardinality: 'optional', description: 'Institution note definition.', classification: 'public', personalData: false }] } }
+  const draft = await server.call('admin-demo', 'POST', '/v1/platform/dictionary/drafts', { body: request })
+  assert.equal(draft.status, 201, JSON.stringify(draft.body))
+  assert.equal((await server.call('admin-demo', 'GET', '/v1/platform/dictionary/entities/course')).body.data.entity.attributes.length, 1)
 })

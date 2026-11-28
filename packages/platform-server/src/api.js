@@ -1,3 +1,4 @@
+import { createDictionaryApi, DictionaryApiError } from './dictionary-api.js'
 import { createPersonProfileStore, ProfileError } from './person-profile-store.js'
 import { AUTH_CONTEXT, hasRecentStepUp } from './auth-context.js'
 import { HEALTH_READ_CONSENT } from '../../../src/contracts/services-policies.js'
@@ -260,6 +261,7 @@ export const createPlatformApi = ({
     canDeleteHandoff: (personId, key) => retention.canDeleteHandoff(personId, key),
     assertStateMutable: (personId, key, ruleId = 'state.handoffs') => retention.assertNotHeld({ ruleId, id: JSON.stringify([personId,key]), subjectIds: [personId] }),
   })
+  const dictionary = createDictionaryApi({ storage: storage.records, audit, failed: () => storage.failed(), now })
   const policies = createPolicyRegistry({ storage: storage.policy, audit, now, workUnits })
   policies.seed(seedPolicies)
   policies.seedMissing(additionalSeedPolicies)
@@ -1344,6 +1346,17 @@ export const createPlatformApi = ({
     import: imports.discard(params.id, { actor, rationale: body.rationale }),
   }), { writes: true })
 
+  // Definition-only dictionary boundary. No source records are read by these handlers.
+  const DICTIONARY_READERS = [PLATFORM_ROLES.DATA_STEWARD, PLATFORM_ROLES.ADMIN]
+  route('GET', '/v1/platform/dictionary', requireRole(...DICTIONARY_READERS), ({ query }) => respond(200, { data: dictionary.list(query) }))
+  route('GET', '/v1/platform/dictionary/entities/:id', requireRole(...DICTIONARY_READERS), ({ params }) => respond(200, { data: dictionary.detail(params.id) }))
+  route('GET', '/v1/platform/dictionary/drafts', requireRole(...DICTIONARY_READERS), () => respond(200, dictionary.listDrafts()))
+  route('POST', '/v1/platform/dictionary/drafts', requireRole(...DICTIONARY_READERS), ({ actor, body }) => {
+    if (actor.kind !== 'person') return failure(403, 'DICTIONARY_PERSON_REQUIRED', 'A person must propose a dictionary change.')
+    const result = dictionary.createDraft(actor, body)
+    return respond(result.replay ? 200 : 201, result)
+  }, { writes: true })
+
   // policy lifecycle
   const AUTHORS = [PLATFORM_ROLES.POLICY_AUTHOR, PLATFORM_ROLES.POLICY_REVIEWER, PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN]
   route('GET', '/v1/platform/policies', requireRole(...AUTHORS), ({ query }) => respond(200, {
@@ -1472,6 +1485,7 @@ export const createPlatformApi = ({
     if (error instanceof ProposalError) return failure(PROPOSAL_STATUS[error.code] || 409, error.code, error.message, error.details)
     if (error instanceof PolicyWorkflowError) return failure(POLICY_STATUS[error.code] || 409, error.code, error.message)
     if (error instanceof RetentionError) return failure(error.status, error.code, error.message)
+    if (error instanceof DictionaryApiError) return failure(error.status, error.code, error.message)
     if (error instanceof ProfileError) return failure(error.status, error.code, error.message)
     if (error instanceof ConsentError) return failure(400, error.code, error.message)
     if (error instanceof NotificationError) return failure(400, error.code, error.message)
@@ -1486,7 +1500,7 @@ export const createPlatformApi = ({
 
   const executionsInFlight = new Set()
   const api = {
-    audit, eventStore, consent, authorizations, assignments, privateWorkspaces, policies, proposals, imports, profiles, state, freeText, retention, notifications: notifier,
+    audit, eventStore, dictionary, consent, authorizations, assignments, privateWorkspaces, policies, proposals, imports, profiles, state, freeText, retention, notifications: notifier,
     /** An owner calls after its successful decision is persisted. Disconnected owners are refused, not simulated. */
     recordOwnerDecision: (owner, id) => serviceEvents.record(owner, id),
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */

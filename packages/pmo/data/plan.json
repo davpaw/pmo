@@ -14890,16 +14890,66 @@
               "onboarding": "data"
             },
             {
-              "id": "7.3.11", "title": "Expose authorized definition-only dictionary reads and drafts", "summary": "5.2.7 requires dictionary HTTP reads and draft creation, but the platform only exports a dictionary store and the current governance UI is local. Add versioned definition-only endpoints over the existing dictionary contracts/store; drafts must never apply a schema change.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.10.3", "3.10.9", "3.10.11"],
-              "scope": { "extra": ["scripts/serve-platform.mjs"], "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"], "onboardingReason": "Existing dictionary entity definitions and storage are covered by customer-onboarding and dictionary steps 3.10.3-3.10.11; this step adds no setting, credential, imported data or new runtime location." },
-              "effort": { "size": "M" },
-              "risk": { "level": "high", "notes": "Schema browsing must expose definitions only; authoring must be role-gated and persist drafts without applying them." },
-              "value": { "score": 5, "why": "Provides the missing server boundary required by governance experience migration." },
-              "tags": ["backend", "privacy", "parity"],
-              "tasks": ["Expose authenticated dictionary list/search and entity detail routes with version metadata and no record values.", "Add draft creation/list routes using contract compatibility checks, expected dictionary versions and persistent draft ids.", "Wire the published dictionary source in the real launcher and preserve no-data semantics when no definition is loaded."],
-              "acceptance": ["Authorized stewards and administrators can browse definitions with classification, origin, references and descendants; unauthorized roles receive no definitions.", "Draft creation accepts only supported definition shapes, checks expected version and compatibility, and returns a durable draft id; it never applies or publishes a schema change.", "Raw records and private values cannot enter dictionary responses or audit events.", "Regression tests cover stale versions, duplicate submission, invalid definitions, denied roles and restart persistence.", "Real launcher wiring is covered with isolated data and no new credentials or configuration."],
-              "onboarding": "none"
+              "id": "7.3.11",
+              "title": "Expose authorized definition-only dictionary reads and drafts",
+              "summary": "5.2.7 requires dictionary HTTP reads and draft creation, but the platform only exports a dictionary store and the current governance UI is local. Add versioned definition-only endpoints over the existing dictionary contracts/store; drafts must never apply a schema change.",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "platform-server"
+              ],
+              "dependsOn": [
+                "3.10.3",
+                "3.10.9",
+                "3.10.11"
+              ],
+              "scope": {
+                "extra": [
+                  "scripts/serve-platform.mjs"
+                ],
+                "docs": [
+                  "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+                ],
+                "onboardingReason": "Existing dictionary entity definitions and storage are covered by customer-onboarding and dictionary steps 3.10.3-3.10.11; this step adds no setting, credential, imported data or new runtime location."
+              },
+              "effort": {
+                "size": "M"
+              },
+              "risk": {
+                "level": "high",
+                "notes": "Schema browsing must expose definitions only; authoring must be role-gated and persist drafts without applying them."
+              },
+              "value": {
+                "score": 5,
+                "why": "Provides the missing server boundary required by governance experience migration."
+              },
+              "tags": [
+                "backend",
+                "privacy",
+                "parity"
+              ],
+              "tasks": [
+                "Expose authenticated dictionary list/search and entity detail routes with version metadata and no record values.",
+                "Add draft creation/list routes using contract compatibility checks, expected dictionary versions and persistent draft ids.",
+                "Wire the published dictionary source in the real launcher and preserve no-data semantics when no definition is loaded."
+              ],
+              "acceptance": [
+                "Authorized stewards and administrators can browse definitions with classification, origin, references and descendants; unauthorized roles receive no definitions.",
+                "Draft creation accepts only supported definition shapes, checks expected version and compatibility, and returns a durable draft id; it never applies or publishes a schema change.",
+                "Raw records and private values cannot enter dictionary responses or audit events.",
+                "Regression tests cover stale versions, duplicate submission, invalid definitions, denied roles and restart persistence.",
+                "Real launcher wiring is covered with isolated data and no new credentials or configuration."
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-11-27",
+              "evidence": [
+                "packages/platform-server/src/dictionary-api.js",
+                "packages/platform-server/src/dictionary-api.test.js",
+                "packages/platform-server/src/api.js",
+                "packages/platform-server/src/serve-wiring.test.js",
+                "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+              ],
+              "notes": "Authorized definition-only HTTP reads and persistent unapplied drafts use the existing dictionary/records store. Expected versions, compatibility checks and actor/request-id replay protection are enforced. Real launcher coverage verifies published definitions and no schema application. No new settings or credentials; schema publication remains separate."
             }
           ]
         },
