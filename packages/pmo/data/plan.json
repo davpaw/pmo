@@ -10092,48 +10092,15 @@
               "onboarding": "none"
             },
             {
-              "id": "5.2.4",
-              "title": "Decide the name that replaces \"pilot\" in package names",
-              "summary": "\"Pilot\" now means three things: a customer pilot, pilot-grade maturity and the 24 pilot-* role and domain packages. Pick the replacement name for the packages and the term for maturity so a customer pilot is the only pilot.",
-              "status": "roadmap",
-              "kind": "decision",
-              "modules": [
-                "pmo"
-              ],
-              "effort": {
-                "size": "XS"
-              },
-              "risk": {
-                "level": "low",
-                "notes": "Decision only."
-              },
-              "value": {
-                "score": 2,
-                "why": "Removes a term that causes confusion in plans, guardrails and customer conversations."
-              },
-              "tags": [
-                "naming"
-              ],
-              "questions": [
-                {
-                  "id": "Q1",
-                  "ask": "What should the pilot-* packages be called (for example experience-*, app-* or role-*)?",
-                  "why": "The name is used in every package, import, guardrail selector and the catalog.",
-                  "blocking": true,
-                  "default": "experience"
-                },
-                {
-                  "id": "Q2",
-                  "ask": "What replaces \"pilot-grade\" for maturity (for example prototype-grade or beta-grade)?",
-                  "why": "Plan text and docs use it for the server and stores.",
-                  "blocking": false,
-                  "default": "prototype-grade"
-                }
-              ],
-              "acceptance": [
-                "The package prefix and the maturity term are recorded in docs",
-                "The migration list of renamed packages is written down"
-              ],
+              "id": "5.2.4", "title": "Decide the name that replaces \"pilot\" in package names", "summary": "\"Pilot\" now means three things: a customer pilot, pilot-grade maturity and the 24 pilot-* role and domain packages. Pick the replacement name for the packages and the term for maturity so a customer pilot is the only pilot. Owner decision on 2026-11-27: use experience-* for packages and prototype-grade for maturity. Record the decision and migration inventory in docs/EXPERIENCE-PACKAGE-DECISION.md.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"],
+              "scope": { "docs": ["docs/EXPERIENCE-PACKAGE-DECISION.md"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 2, "why": "Removes a term that causes confusion in plans, guardrails and customer conversations." },
+              "tags": ["naming"],
+              "questions": [{ "id": "Q1", "ask": "What should the pilot-* packages be called (for example experience-*, app-* or role-*)?", "why": "The name is used in every package, import, guardrail selector and the catalog.", "blocking": true, "default": "experience" }, { "id": "Q2", "ask": "What replaces \"pilot-grade\" for maturity (for example prototype-grade or beta-grade)?", "why": "Plan text and docs use it for the server and stores.", "blocking": false, "default": "prototype-grade" }],
+              "acceptance": ["The package prefix and the maturity term are recorded in docs", "The migration list of renamed packages is written down"],
               "onboarding": "none"
             },
             {
