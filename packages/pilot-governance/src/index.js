@@ -1,3 +1,4 @@
+export { createGovernanceApi, governanceResources } from './api.js'
 import { definePart, personOf } from '@highered/pilot-kernel'
 import { html, toHtml } from '@highered/shared-ui'
 import {
