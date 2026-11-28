@@ -232,3 +232,11 @@ Phases 1 and 3 can proceed in parallel after Phase 0. Phase 6 inbox work can sta
 2. Is the target a demo, a pilot with a real institution, or a production platform? This sets how early Phase 7 work starts.
 3. Should agents be implemented in this repo or through AIRouter and GW MCP, with HigherEd keeping only contracts, policy, and execution?
 4. What are the approval thresholds and consent rules the first institution needs (financial, grade changes, disclosures)?
+
+## Prototype retirement decision — 2026-11-27 (5.2.3)
+
+The owner agreed that `pilot-ui` may be archived only after **all current journeys work through the platform API, accessibility checks pass, and role-isolation checks pass**. The suite verification step 5.2.2 is the delivery gate; individual adapter merges, including 5.2.1, do not establish full parity.
+
+The retirement date is the first verified delivery date after that gate passes, not the date of this decision. Until the evidence exists, the prototype stays frozen and available as the reference. Record the actual archive date and evidence in the PMO when the archive is carried out. No archive date is asserted today, and this decision removes no files or routes.
+
+The parity review must cover the current journey inventory across all roles, approved server outcomes rather than local mutations, unavailable and denied states without seeded fallback, keyboard access and focus recovery, meaningful labels and error messages, and cross-role/subject isolation. The API-backed suite must preserve the useful journey before its prototype counterpart is retired.

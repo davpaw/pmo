@@ -10111,7 +10111,7 @@
               "id": "5.2.3",
               "title": "Decide when pilot-ui is retired",
               "summary": "pilot-ui is the frozen proven prototype. Decide the parity bar after which it is archived.",
-              "status": "roadmap",
+              "status": "complete",
               "kind": "decision",
               "modules": [
                 "pilot-ui"
@@ -10149,7 +10149,12 @@
               "acceptance": [
                 "The parity bar and date are recorded in the alignment plan"
               ],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-11-27",
+              "evidence": [
+                "docs/AI-NATIVE-ALIGNMENT-PLAN.md"
+              ],
+              "notes": "Owner agreed: archive only after all current journeys work on the API and accessibility/role-isolation checks pass. Decision date 2026-11-27; actual retirement date is conditional on verified 5.2.2 delivery. No archive performed."
             },
             {
               "id": "5.2.4",
