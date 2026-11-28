@@ -73,6 +73,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight' }) => {
       return { ok: true }
     },
     async ask(text) {
+      if (current().platform?.readOnly) return { ok: false, code: 'READ_ONLY' }
       if (!permitted(current()) || pending) return deny()
       const utterance = String(text ?? '').trim().slice(0, 280)
       if (!utterance) return { ok: false, code: 'EMPTY' }
@@ -89,6 +90,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight' }) => {
       } finally { pending = false }
     },
     async submitSuggestion() {
+      if (current().platform?.readOnly) return { ok: false, code: 'READ_ONLY' }
       if (!permitted(current()) || pending || !state.suggestion || state.submission) return { ok: false, code: 'NOT_READY' }
       const suggestion = state.suggestion
       const generation = epoch
@@ -111,6 +113,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight' }) => {
       if (generation === epoch) emit({ detail: record(response) })
     },
     async change(path, body, method = 'POST') {
+      if (current().platform?.readOnly) return { ok: false, code: 'READ_ONLY' }
       if (!permitted(current()) || pending) return deny()
       // Only paths declared by the owning domain can be used by its controls.
       const domain = current().platform.domain

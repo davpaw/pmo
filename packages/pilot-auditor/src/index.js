@@ -1,3 +1,4 @@
+import { auditApi, auditResources } from './api.js'
 import { LEDGER_FILTERS, defineModule, roleOf, routeAssistant } from '@highered/pilot-kernel'
 import { RETENTION } from './data.js'
 import { renderAudit } from './views.js'
@@ -13,6 +14,7 @@ export const AUDIT_ROUTE = Object.freeze({ id: 'audit', label: 'Audit', icon: 'â
  */
 export const auditorModule = defineModule({
   id: 'auditor',
+  platform: { roles: ['auditor'], readOnly: true, routes: { audit: auditResources }, domain: auditApi },
   role: roleOf('auditor', 'audit'),
   routes: [AUDIT_ROUTE],
   views: { audit: renderAudit },

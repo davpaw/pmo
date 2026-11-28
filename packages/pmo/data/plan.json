@@ -10362,17 +10362,66 @@
               "onboarding": "none"
             },
             {
-              "id": "5.2.9", "title": "Audit pilot on the platform API", "summary": "Read and verify authorized server audit evidence with redaction and explicit incomplete-history reporting; expose no mutation controls. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-auditor", "pilot-kernel"], "dependsOn": ["5.2.1"],
-              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"], "crossModuleReason": "The audit experience must expose no mutation controls. The kernel needs an explicit read-only configured-host mode that hides the intent submission form and refuses write calls, alongside the audit consumer and its regression tests." },
-              "effort": { "size": "M" },
-              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
-              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
-              "tags": ["post-beta", "backend", "ui"],
-              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
-              "env": { "services": ["platform-server"] },
-              "acceptance": ["Read and verify authorized server audit evidence with redaction and explicit incomplete-history reporting; expose no mutation controls.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Audit remains read-only; unauthorized actors cannot query restricted evidence, and redaction and incomplete-history results have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
-              "onboarding": "none"
+              "id": "5.2.9",
+              "title": "Audit pilot on the platform API",
+              "summary": "Read and verify authorized server audit evidence with redaction and explicit incomplete-history reporting; expose no mutation controls. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "pilot-auditor",
+                "pilot-kernel"
+              ],
+              "dependsOn": [
+                "5.2.1"
+              ],
+              "scope": {
+                "docs": [
+                  "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+                ],
+                "crossModuleReason": "The audit experience must expose no mutation controls. The kernel needs an explicit read-only configured-host mode that hides the intent submission form and refuses write calls, alongside the audit consumer and its regression tests."
+              },
+              "effort": {
+                "size": "M"
+              },
+              "risk": {
+                "level": "medium",
+                "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+              },
+              "value": {
+                "score": 1,
+                "why": "Completes an explicit pilot delivery slice after the GA beta."
+              },
+              "tags": [
+                "post-beta",
+                "backend",
+                "ui"
+              ],
+              "tasks": [
+                "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+                "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+                "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."
+              ],
+              "env": {
+                "services": [
+                  "platform-server"
+                ]
+              },
+              "acceptance": [
+                "Read and verify authorized server audit evidence with redaction and explicit incomplete-history reporting; expose no mutation controls.",
+                "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+                "Audit remains read-only; unauthorized actors cannot query restricted evidence, and redaction and incomplete-history results have regression coverage.",
+                "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+                "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-11-27",
+              "evidence": [
+                "packages/pilot-auditor/src/api.js",
+                "packages/pilot-auditor/src/api.test.js",
+                "packages/pilot-auditor/src/api-live.test.js",
+                "packages/pilot-kernel/src/api-host.js",
+                "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+              ]
             },
             {
               "id": "5.2.10", "title": "Operations pilot on the platform API", "summary": "Read server health and exception state and use authorized policy review; demo fault injection and local ledger recovery cannot act as production recovery. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
