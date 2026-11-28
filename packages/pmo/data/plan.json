@@ -10337,7 +10337,7 @@
             },
             {
               "id": "5.2.7", "title": "Governance domain on the platform API", "summary": "Policy drafts, simulation, independent review and publication use server versions; dictionary browsing and draft creation use authorized definition-only endpoints. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-governance"], "dependsOn": ["5.2.1"],
+              "status": "roadmap", "kind": "build", "modules": ["pilot-governance"], "dependsOn": ["5.2.1", "7.3.11"],
               "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
@@ -14888,6 +14888,18 @@
               "tasks": ["Inventory each missing operation and its existing source record before changing contracts.", "Add guarded proposal/read routes and owning execution or verified delivery, preserving the authority and audit gates.", "Update onboarding for any new source fields or entities; use existing credential references."],
               "acceptance": ["Initial application submission, whole-package aid release/response and registration hold clearance have explicit governed operations with authorized persistent results.", "Admissions/enrollment proposals expose execution or verified delivery outcomes, never local simulated completion.", "Authorized notification read receipts persist without exposing other people’s notices.", "Server tests cover denied roles, cross-subject access, revoked consent, stale versions, duplicate execution and restart durability.", "Setup and onboarding cover any changed entity schema without storing secret values."],
               "onboarding": "data"
+            },
+            {
+              "id": "7.3.11", "title": "Expose authorized definition-only dictionary reads and drafts", "summary": "5.2.7 requires dictionary HTTP reads and draft creation, but the platform only exports a dictionary store and the current governance UI is local. Add versioned definition-only endpoints over the existing dictionary contracts/store; drafts must never apply a schema change.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["3.10.3", "3.10.9", "3.10.11"],
+              "scope": { "extra": ["scripts/serve-platform.mjs"], "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"], "onboardingReason": "Existing dictionary entity definitions and storage are covered by customer-onboarding and dictionary steps 3.10.3-3.10.11; this step adds no setting, credential, imported data or new runtime location." },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Schema browsing must expose definitions only; authoring must be role-gated and persist drafts without applying them." },
+              "value": { "score": 5, "why": "Provides the missing server boundary required by governance experience migration." },
+              "tags": ["backend", "privacy", "parity"],
+              "tasks": ["Expose authenticated dictionary list/search and entity detail routes with version metadata and no record values.", "Add draft creation/list routes using contract compatibility checks, expected dictionary versions and persistent draft ids.", "Wire the published dictionary source in the real launcher and preserve no-data semantics when no definition is loaded."],
+              "acceptance": ["Authorized stewards and administrators can browse definitions with classification, origin, references and descendants; unauthorized roles receive no definitions.", "Draft creation accepts only supported definition shapes, checks expected version and compatibility, and returns a durable draft id; it never applies or publishes a schema change.", "Raw records and private values cannot enter dictionary responses or audit events.", "Regression tests cover stale versions, duplicate submission, invalid definitions, denied roles and restart persistence.", "Real launcher wiring is covered with isolated data and no new credentials or configuration."],
+              "onboarding": "none"
             }
           ]
         },
