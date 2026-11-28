@@ -343,3 +343,16 @@ test('through the API: revoking a browser identity rejects its cookies and allow
   world.clock.time += 1000
   assert.equal((await read(await login())).status, 200)
 })
+
+test('browser sessions retain trusted MFA time without renewing it on cookie use', async () => {
+  const { withAuthContext, hasRecentStepUp } = await import('./auth-context.js')
+  const world = setup()
+  const actor = withAuthContext({ id: 'mfa-person', roles: ['registrar'], kind: 'person' }, { stepUpAt: START })
+  const issued = world.signIn.issueSession({ actor })
+  const headers = { cookie: cookieOf(issued.cookies) }
+  assert.equal(hasRecentStepUp(world.signIn.authenticate(headers), world.now()), true)
+  world.clock.time += 301000
+  assert.equal(hasRecentStepUp(world.signIn.authenticate(headers), world.now()), false)
+  const plain = world.signIn.issueSession({ actor: { id: 'plain', roles: ['registrar'], stepUpAt: world.now() } })
+  assert.equal(hasRecentStepUp(world.signIn.authenticate({ cookie: cookieOf(plain.cookies) }), world.now()), false)
+})

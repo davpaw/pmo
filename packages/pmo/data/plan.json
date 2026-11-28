@@ -14661,7 +14661,7 @@
               "id": "7.3.8",
               "title": "Execute route: run an approved proposal through its owning executors",
               "summary": "No HTTP route calls executeApprovedProposal yet. Add POST /v1/platform/proposals/:id/execute for an approving role, passing the signed-in person's verified step-up session to the proposal gate, so an approved proposal reaches the owning module's executor (7.3.3) once and is audited. Without it the executors cannot be reached from the product.",
-              "status": "roadmap",
+              "status": "complete",
               "kind": "build",
               "modules": [
                 "platform-server"
@@ -14699,7 +14699,15 @@
                 "Execution writes the platform.action_executed ledger event and the proposal shows its executed state and result ids",
                 "A failed executor leaves the proposal approved and reports the code, and the route is covered by an API test through the harness"
               ],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-11-27",
+              "evidence": [
+                "packages/platform-server/src/api.js",
+                "packages/platform-server/src/proposal-execute.test.js",
+                "packages/platform-server/src/oidc.test.js",
+                "packages/platform-server/src/sign-in.test.js"
+              ],
+              "notes": "Any role listed in proposal approvals may execute. Recent signed MFA evidence is required for browser/OIDC execution. Concurrent and replay calls are refused; executor failures preserve approval. Platform tests pass (862 passed, 9 optional skips); repository suite retains two reproduced baseline PMO snapshot-size failures."
             },
             {
               "id": "7.3.9",

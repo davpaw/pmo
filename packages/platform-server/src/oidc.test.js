@@ -167,3 +167,16 @@ test('the platform revokes signed provider tokens, including an unseen token iss
   const fresh = makeToken({ claims: claimsFor({ iat: time / 1000, exp: time / 1000 + 3600 }) })
   assert.equal((await h.call(fresh, 'GET', '/v1/platform/consent')).status, 200)
 })
+
+test('only signed MFA authentication evidence grants a recent step-up; token issuance is insufficient', async () => {
+  const { AUTH_CONTEXT, hasRecentStepUp } = await import('./auth-context.js')
+  const auth = make()
+  for (const claims of [{}, { amr: ['pwd'], auth_time: at }, { amr: ['mfa'] }, { amr: ['mfa'], auth_time: at + 1 }, { amr: ['mfa'], auth_time: at - 301 }]) {
+    const actor = auth.authenticate(bearer(makeToken({ claims: claimsFor(claims) })))
+    assert.equal(hasRecentStepUp(actor, NOW), false)
+  }
+  const actor = auth.authenticate(bearer(makeToken({ claims: claimsFor({ amr: ['pwd', 'mfa'], auth_time: at - 30 }) })))
+  assert.equal(hasRecentStepUp(actor, NOW), true)
+  assert.equal(actor[AUTH_CONTEXT].stepUpAt, new Date((at - 30) * 1000).toISOString())
+  assert.ok(!JSON.stringify(actor).includes('stepUpAt'))
+})

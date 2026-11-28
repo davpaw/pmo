@@ -1,5 +1,5 @@
 import { createPersonProfileStore, ProfileError } from './person-profile-store.js'
-import { AUTH_CONTEXT } from './auth-context.js'
+import { AUTH_CONTEXT, hasRecentStepUp } from './auth-context.js'
 import { HEALTH_READ_CONSENT } from '../../../src/contracts/services-policies.js'
 import { createAccessSessions, sessionLimitsFromEnvironment, REVOCATION_REASONS } from './access-sessions.js'
 import { createApprovedDelivery } from './approved-delivery.js'
@@ -381,7 +381,9 @@ export const createPlatformApi = ({
       if (lastOutcome.size > 10000) lastOutcome.clear()
       lastOutcome.set(provider.subject, signature)
     }
-    return { ...resolved, roles: personRoles(resolved, now()) }
+    const matched = { ...resolved, roles: personRoles(resolved, now()) }
+    if (actor[AUTH_CONTEXT]) Object.defineProperty(matched, AUTH_CONTEXT, { value: actor[AUTH_CONTEXT] })
+    return matched
   }
 
   // ---- authorization helpers -------------------------------------------------
@@ -549,13 +551,13 @@ export const createPlatformApi = ({
       auditEvent('platform.sign_in', result.actor, [{ type: 'person', id: result.actor.id }], { roles: result.actor.roles })
       return redirect(result.returnTo, result.cookies)
     }, { public: true })
-    route('GET', '/v1/platform/auth/session', anyone, ({ actor }) => respond(200, { actor: { id: actor.id, roles: actor.roles, ...(actor.person ? { person: actor.person } : {}) }, scopes: actor.lti ? [] : scopesForRoles(actor.roles), ...(actor.lti ? { lti: { course: actor.lti.contextId, roles: [...actor.lti.ltiRoles] } } : {}) }), { lti: { action: 'self' } })
     route('POST', '/v1/platform/auth/logout', anyone, ({ actor, headers }) => {
       const { cookies } = signIn.end(headers)
       auditEvent('platform.sign_out', actor, [{ type: 'person', id: actor.id }], {})
       return respond(200, { signedOut: true }, { 'set-cookie': cookies })
     }, { lti: { action: 'self' } })
   }
+  route('GET', '/v1/platform/auth/session', anyone, ({ actor }) => respond(200, { stepUpVerified: hasRecentStepUp(actor, now()), actor: { id: actor.id, roles: actor.roles, ...(actor.person ? { person: actor.person } : {}) }, scopes: actor.lti ? [] : scopesForRoles(actor.roles), ...(actor.lti ? { lti: { course: actor.lti.contextId, roles: [...actor.lti.ltiRoles] } } : {}) }), { lti: { action: 'self' } })
   if (stubIdentityProvider) {
     // The token endpoint is reached in memory by the platform itself (stubIdentityProvider.fetch), never over HTTP.
     const prefix = '/v1/platform/stub-idp'
@@ -1118,6 +1120,30 @@ export const createPlatformApi = ({
   route('POST', '/v1/platform/retention/disposal/:id/run', requireRole(PLATFORM_ROLES.ADMIN, 'registrar'), ({ actor, params }) => respond(200, { job: retention.run(actor, params.id) }), { writes: true, proposals: true })
 
   // Delivery is an explicit retryable handoff to the GW MCP, not a claim that the channel has sent it.
+  // Canonical execution API: approval, live consent and verified recent MFA are independent gates.
+  route('POST', '/v1/platform/proposals/:id/execute', anyone, async ({ actor, params, body, channel }) => {
+    const found = proposalOr404(actor, params.id)
+    if (found.response) return found.response
+    const record = found.record
+    if (actor.kind !== 'person' || !canReadDetail(actor, record) || !hasRole(actor, ...record.approvals.map(a => a.role))) return failure(403, 'NOT_AN_APPROVER', 'Only an approving role can execute this action.')
+    const stale = staleRevision(actor, record, body)
+    if (stale) return stale
+    if (!hasRecentStepUp(actor, now())) return failure(403, 'STEP_UP_REQUIRED', 'Sign in with recent multi-factor verification before executing.')
+    const lost = consentLost(record)
+    if (lost.length) return failure(409, 'CONSENT_WITHDRAWN', 'Consent was withdrawn after approval.', { scopes: lost })
+    const held = scopesForRoles(actor.roles)
+    const writable = record.steps.map(workspaceOfStep).filter(id => id && held.includes(`highered:workspace:${id}:propose`)).map(id => `highered:workspace:${id}:write`)
+    try {
+      const done = await api.executeApprovedProposal(params.id, { actor, channel,
+        session: { authenticated: true, subjectId: actor.id, roles: actor.roles, scopes: [...held, ...writable], stepUpVerified: true } })
+      return respond(200, { proposal: projectProposal(actor, done) })
+    } catch (error) {
+      if (error?.code === 'ACTION_HANDLER_MISSING') return failure(501, error.code, 'Nothing is connected to carry this out yet.')
+      if (error instanceof ProposalError) throw error
+      return failure(409, 'EXECUTION_FAILED', 'The owning executor refused the action; review its status before retrying.', { code: /^[A-Z][A-Z0-9_]{0,63}$/.test(error?.code || '') ? error.code : 'EXECUTOR_FAILED' })
+    }
+  }, { writes: true, proposals: true })
+
   route('POST', '/v1/platform/proposals/:id/deliver', anyone, async ({ actor, params }) => {
     const found = proposalOr404(actor, params.id)
     if (found.response) return found.response
@@ -1251,13 +1277,16 @@ export const createPlatformApi = ({
 
   // Carry out an approved proposal through the proposal gate, which checks policy again and the gateway's write scope for every
   // workspace it touches. The person who ran it is recorded on the proposal and in the ledger. It is run by someone who asked for
-  // it or decided it, and only by a role the owning workspace admits. The web channel is the authenticated session; any other channel has no step-up here.
+  // it or decided it, and only by a role the owning workspace admits. Legacy local-only developer tokens retain demo behavior;
+  // browser/OIDC sessions need the same verified MFA as /execute, so the legacy URL cannot bypass the production gate.
   route('POST', '/v1/platform/proposals/:id/run', anyone, async ({ actor, params, body, channel }) => {
     const found = proposalOr404(actor, params.id)
     if (found.response) return found.response
     const stale = staleRevision(actor, found.record, body)
     if (stale) return stale
     const record = found.record
+    const legacyLocalToken = actor[AUTH_CONTEXT]?.kind === 'token'
+    if (!legacyLocalToken && !hasRecentStepUp(actor, now())) return failure(403, 'STEP_UP_REQUIRED', 'Sign in with recent multi-factor verification before executing.')
     const involved = requesterOf(record) === actor.id || isOnTask(actor, record) || hasRole(actor, ...record.approvals.map((item) => item.role))
     if (!involved) return failure(403, 'NOT_AN_APPROVER', 'You are not an approver for this proposal.')
     if (record.status !== 'approved') return failure(409, 'NOT_APPROVED', `The proposal is ${record.status.replace(/_/g, ' ')}; only an approved proposal can run.`)
@@ -1267,11 +1296,10 @@ export const createPlatformApi = ({
       // A role that reaches a workspace is admitted to write there only through this approved grant; no other route gives the write scope.
       const held = scopesForRoles(actor.roles)
       const writable = record.steps.map(workspaceOfStep).filter((workspaceId) => workspaceId && held.includes(`highered:workspace:${workspaceId}:propose`)).map((workspaceId) => `highered:workspace:${workspaceId}:write`)
-      const done = await proposals.execute(params.id, {
+      const done = await api.executeApprovedProposal(params.id, {
         actor,
         channel,
-        session: { authenticated: true, subjectId: actor.id, roles: actor.roles, scopes: [...held, ...writable], stepUpVerified: channel === 'web' },
-        executor: ({ proposal, grant }) => createProposalExecutor(actionHandlers, { onExecuted: recordExecution })({ proposal, grant, actor }),
+        session: { authenticated: true, subjectId: actor.id, roles: actor.roles, scopes: [...held, ...writable], stepUpVerified: channel === 'web' && (legacyLocalToken || hasRecentStepUp(actor, now())) },
       })
       return respond(200, { proposal: projectProposal(actor, done) })
     } catch (error) {
@@ -1456,6 +1484,7 @@ export const createPlatformApi = ({
     return failure(500, 'INTERNAL_ERROR', 'The request could not be completed.', { requestId })
   }
 
+  const executionsInFlight = new Set()
   const api = {
     audit, eventStore, consent, authorizations, assignments, privateWorkspaces, policies, proposals, imports, profiles, state, freeText, retention, notifications: notifier,
     /** An owner calls after its successful decision is persisted. Disconnected owners are refused, not simulated. */
@@ -1463,10 +1492,14 @@ export const createPlatformApi = ({
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */
     consentFor: (subjectId) => consent.scopesFor(subjectId),
     /** Trusted gateway seam for an approved action; the proposal service records execution or failure in the audit chain. */
-    executeApprovedProposal: (id, { actor, session, channel = 'web' }) => proposals.execute(id, {
-      actor, session, channel,
-      executor: ({ proposal, grant }) => createProposalExecutor(actionHandlers, { onExecuted: recordExecution })({ proposal, grant, actor }),
-    }),
+    async executeApprovedProposal(id, { actor, session, channel = 'web' }) {
+      if (executionsInFlight.has(id)) throw new ProposalError('EXECUTION_IN_PROGRESS', 'This proposal is already being executed.')
+      executionsInFlight.add(id)
+      try {
+        return await proposals.execute(id, { actor, session, channel,
+          executor: ({ proposal, grant }) => createProposalExecutor(actionHandlers, { onExecuted: recordExecution })({ proposal, grant, actor }) })
+      } finally { executionsInFlight.delete(id) }
+    },
 
     async handle({ method = 'GET', path = '/', query = {}, headers = {}, body = null, ip = 'unknown' } = {}) {
       const requestId = globalThis.crypto.randomUUID()
