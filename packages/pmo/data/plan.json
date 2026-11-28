@@ -15748,140 +15748,39 @@
               "notes": "Implemented the server profile store and self-service/read/legal-correction routes on the versioned records envelope. Person ownership is enforced independently of role; import and office edits cannot replace chosen name, pronouns, pronunciation or visibility. Writes require expectedVersion; legal corrections require an evidence reference and the owning office. Current and historical values stay in records; audit carries actor, field names and version only. Staff views reuse records access reasons and assignments; proxies require existing signed records authorization plus explicit profile sharing for personal display values. Published student/staff legal records bootstrap missing profiles; the import seam rejects person-owned patches. No new configuration; uses existing records/ledger storage. Profile regression tests 13/13 and platform suite 857 passed, 9 optional skips. Whole-repository run outside the sandbox passes all 390 root tests, including Chrome smoke; package tests expose four catalog missing-external-fixture failures (all 100 catalog tests pass with the CI fixture) and two PMO snapshot-size failures reproduced on the unchanged pilot-plan checkout. Exact-head CI remains required; no generic PMO source was changed. Wider template integration, display-name rollout, contact data and profile UI remain their separate PR 301 steps. No blocking or default questions for this step."
             },
             {
-              "id": "7.9.3",
-              "title": "One display-name resolver, used by every surface that names a person",
-              "summary": "Review of people and demographic data, 2026-11-08, finding F-2. The platform discards chosen names: student-records hard-codes preferred = first_name, the ID card, advising, staff directory, communications (a {{first_name}} token) and LMS rosters each build a name their own way, and the demo data's preferred names are never read. Add one resolver that returns the right name for a surface and audience (legal for transcripts, diplomas, federal aid, tax and immigration documents; chosen for classrooms, rosters, email, advising, the ID card and the directory), honouring visibility, and replace the ad hoc name building in student-records, people, student-id, communications and the LTI launch and roster display. Message templates and generated text never assume a gender; pronouns are used only where the person shows them.",
-              "status": "roadmap",
-              "kind": "build",
-              "modules": [
-                "student-records",
-                "people",
-                "student-id",
-                "platform-server"
-              ],
-              "dependsOn": [
-                "7.9.2"
-              ],
-              "scope": {
-                "crossModuleReason": "Each package builds names for its own surface today; the resolver replaces those local choices with one decision."
-              },
-              "effort": {
-                "size": "L"
-              },
-              "risk": {
-                "level": "medium",
-                "notes": "Many surfaces change at once; a missed one keeps showing a legal name the person asked not to be shown, so each surface has a test."
-              },
-              "value": {
-                "score": 5,
-                "why": "The chosen name and pronouns a person sets actually appear where they matter."
-              },
-              "tags": [
-                "backend",
-                "privacy",
-                "beta"
-              ],
-              "acceptance": [
-                "One resolver decides the name for a surface and audience, with a test per surface and audience",
-                "student-records no longer replaces a chosen name with the legal first name",
-                "Transcripts, diplomas, federal aid and tax documents use the legal name; classrooms, rosters, email, advising, the ID card and the directory use the chosen name, unless visibility says otherwise",
-                "Message templates have no gendered text and use the person's pronouns only where shown",
-                "A search finds a person by legal, former and chosen name for staff who may see all three",
-                "Existing tests that built names inline now use the resolver"
-              ],
+              "id": "7.9.3", "title": "One display-name resolver, used by every surface that names a person", "summary": "Review of people and demographic data, 2026-11-08, finding F-2. The platform discards chosen names: student-records hard-codes preferred = first_name, the ID card, advising, staff directory, communications (a {{first_name}} token) and LMS rosters each build a name their own way, and the demo data's preferred names are never read. Add one resolver that returns the right name for a surface and audience (legal for transcripts, diplomas, federal aid, tax and immigration documents; chosen for classrooms, rosters, email, advising, the ID card and the directory), honouring visibility, and replace the ad hoc name building in student-records, people, student-id, communications and the LTI launch and roster display. Message templates and generated text never assume a gender; pronouns are used only where the person shows them.",
+              "status": "roadmap", "kind": "build", "modules": ["student-records", "people", "student-id", "platform-server"], "dependsOn": ["7.9.2", "7.9.9"],
+              "scope": { "crossModuleReason": "Each package builds names for its own surface today; the resolver replaces those local choices with one decision. The shared pure resolver lives under contracts; the explicit root correspondence template files consume its authorized display name. Platform-server owns simulated-LMS roster integration.", "contracts": ["src/contracts/person-display-name.js", "src/contracts/person-display-name.test.js"], "extra": ["src/application-status-cohorts.js", "src/application-status-cohorts.test.js", "package-lock.json"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Many surfaces change at once; a missed one keeps showing a legal name the person asked not to be shown, so each surface has a test." },
+              "value": { "score": 5, "why": "The chosen name and pronouns a person sets actually appear where they matter." },
+              "tags": ["backend", "privacy", "beta"],
+              "tasks": ["Declare @highered/synthetic-data in each consumer package that imports the fixtures; change package-lock.json only with those package dependency edits."],
+              "acceptance": ["One resolver decides the name for a surface and audience, with a test per surface and audience", "student-records no longer replaces a chosen name with the legal first name", "Transcripts, diplomas, federal aid and tax documents use the legal name; classrooms, rosters, email, advising, the ID card and the directory use the chosen name, unless visibility says otherwise", "Message templates have no gendered text and use the person's pronouns only where shown", "A search finds a person by legal, former and chosen name for staff who may see all three", "Existing tests that built names inline now use the resolver", "Name-resolver and simulated-LMS tests consume the deterministic synthetic people from 7.9.9."],
               "onboarding": "none"
             },
             {
-              "id": "7.9.4",
-              "title": "Load people data: CSV templates and the Ed-Fi mapping",
-              "summary": "Review of people and demographic data, 2026-11-08, finding F-3, F-5. The student template has seven columns, both first_name and last_name are required (a one-name person cannot load), the staff template has one name column, and onboarding forbids dates of birth by blanket rule. The Ed-Fi mapping reads three student fields and ignores the demographic, language, address, telephone and email-type data the SIS holds. Add person-profile templates and map the matching Ed-Fi fields (student name parts, sex, races, ethnicity, languages, addresses, telephones, electronic mail types, and chosen name where the SIS exposes one), with the field-level rules from 7.9.1: optional fields stay optional, \"declined\" and \"unknown\" are distinct, an import never overwrites a person-owned field, and each template says who owns it. Names load as UTF-8 with the original characters kept (byte order marks tolerated, Unicode normalised for matching only).",
-              "status": "roadmap",
-              "kind": "build",
-              "modules": [
-                "customer-onboarding",
-                "file-ingestion-manager",
-                "setup-orchestrator"
-              ],
-              "dependsOn": [
-                "7.9.2",
-                "3.9.3"
-              ],
-              "scope": {
-                "crossModuleReason": "The templates, the SIS mapping and the setup choices describe and load the same fields, so they change together."
-              },
-              "effort": {
-                "size": "L"
-              },
-              "risk": {
-                "level": "medium",
-                "notes": "A wider student file raises the chance of loading sensitive data by mistake; each column has a classification and an owner, and optional demographic columns are off until a college turns them on."
-              },
-              "value": {
-                "score": 5,
-                "why": "Real colleges can send the data the profile needs, in the shapes their systems already produce."
-              },
-              "tags": [
-                "backend",
-                "privacy",
-                "beta",
-                "onboarding"
-              ],
-              "acceptance": [
-                "A person with one name loads; first and last name are no longer both required",
-                "Staff load with given and family name as well as a display name",
-                "The Ed-Fi mapping report lists every demographic, language, address, telephone and email-type field it reads and every one it deliberately ignores",
-                "Optional demographic columns are off unless the college enables them in setup, and each states its owner and classification",
-                "A load never overwrites chosen name, pronouns, pronunciation or visibility, and the load report counts what it skipped",
-                "Names with accents, apostrophes, hyphens, non-Latin scripts and a byte order mark load unchanged and match after normalisation",
-                "No date of birth, social security or tax number column exists in any template"
-              ],
+              "id": "7.9.4", "title": "Load people data: CSV templates and the Ed-Fi mapping", "summary": "Review of people and demographic data, 2026-11-08, finding F-3, F-5. The student template has seven columns, both first_name and last_name are required (a one-name person cannot load), the staff template has one name column, and onboarding forbids dates of birth by blanket rule. The Ed-Fi mapping reads three student fields and ignores the demographic, language, address, telephone and email-type data the SIS holds. Add person-profile templates and map the matching Ed-Fi fields (student name parts, sex, races, ethnicity, languages, addresses, telephones, electronic mail types, and chosen name where the SIS exposes one), with the field-level rules from 7.9.1: optional fields stay optional, \"declined\" and \"unknown\" are distinct, an import never overwrites a person-owned field, and each template says who owns it. Names load as UTF-8 with the original characters kept (byte order marks tolerated, Unicode normalised for matching only).",
+              "status": "roadmap", "kind": "build", "modules": ["customer-onboarding", "file-ingestion-manager", "setup-orchestrator", "platform-server"], "dependsOn": ["7.9.2", "3.9.3", "7.9.9"],
+              "scope": { "crossModuleReason": "The templates, the SIS mapping and the setup choices describe and load the same fields, so they change together. Platform-server publishes imported legal data into the profile store while preserving person-owned values and records skip counts.", "extra": ["package-lock.json"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "A wider student file raises the chance of loading sensitive data by mistake; each column has a classification and an owner, and optional demographic columns are off until a college turns them on." },
+              "value": { "score": 5, "why": "Real colleges can send the data the profile needs, in the shapes their systems already produce." },
+              "tags": ["backend", "privacy", "beta", "onboarding"],
+              "tasks": ["Declare @highered/synthetic-data in each consumer package that imports the fixtures; change package-lock.json only with those package dependency edits."],
+              "acceptance": ["A person with one name loads; first and last name are no longer both required", "Staff load with given and family name as well as a display name", "The Ed-Fi mapping report lists every demographic, language, address, telephone and email-type field it reads and every one it deliberately ignores", "Optional demographic columns are off unless the college enables them in setup, and each states its owner and classification", "A load never overwrites chosen name, pronouns, pronunciation or visibility, and the load report counts what it skipped", "Names with accents, apostrophes, hyphens, non-Latin scripts and a byte order mark load unchanged and match after normalisation", "No date of birth, social security or tax number column exists in any template", "Import tests use the deterministic synthetic people from 7.9.9, including the single-name and non-ASCII cases."],
               "onboarding": "data"
             },
             {
-              "id": "7.9.5",
-              "title": "Classify and govern sensitive demographic fields",
-              "summary": "Review of people and demographic data, 2026-11-08, finding F-6, F-7. Today the AI-egress protected-name list covers race and ethnicity but not sex, gender, pronouns, citizenship, veteran or military status, first-generation status, language or marital status, and the recruiting workbench filters students by gender with no policy and no source field. Extend the classification so a new field cannot exist without one (G-006), add policy-engine rules (data, not code, G-004) for who may read each sensitive field, for what purpose and for how long, make pronouns and chosen name display data that a model may be given only with the person's consent, keep sex, gender identity, race, ethnicity, citizenship and veteran status reporting-only, and either govern or remove the recruiting gender filter. Outreach never uses a protected characteristic (the rule module-designs already states for staff and professor outreach).",
-              "status": "roadmap",
-              "kind": "build",
-              "modules": [
-                "policy-engine",
-                "platform-server"
-              ],
-              "dependsOn": [
-                "7.9.1",
-                "3.5.6"
-              ],
-              "scope": {
-                "crossModuleReason": "The decision point lives in policy-engine and the model-egress and field gates live in platform-server.",
-                "contracts": [
-                  "src/contracts/ai-context.js",
-                  "src/contracts/ai-context.test.js"
-                ]
-              },
-              "effort": {
-                "size": "L"
-              },
-              "risk": {
-                "level": "high",
-                "notes": "Sensitive fields are the ones that cause harm if misused; a missed classification is a leak to a model or a targeting rule."
-              },
-              "value": {
-                "score": 5,
-                "why": "Lets the platform hold the fields at all without exposing them."
-              },
-              "tags": [
-                "backend",
-                "privacy",
-                "beta",
-                "compliance"
-              ],
-              "acceptance": [
-                "The protected-name list and the field classification cover every field in person-profile.js, with a test that fails when a field has none",
-                "Restricted and sensitive fields never appear in a model request, and the withheld list names the field class, not the value",
-                "Policies state who may read each sensitive field, for which purposes and with what expiry, explain their decisions and carry effective dates",
-                "The recruiting gender filter is governed by a policy and a source field, or removed, and outreach selection by a protected characteristic is refused",
-                "Pronouns and chosen name reach a model only with the person's consent"
-              ],
+              "id": "7.9.5", "title": "Classify and govern sensitive demographic fields", "summary": "Review of people and demographic data, 2026-11-08, finding F-6, F-7. Today the AI-egress protected-name list covers race and ethnicity but not sex, gender, pronouns, citizenship, veteran or military status, first-generation status, language or marital status, and the recruiting workbench filters students by gender with no policy and no source field. Extend the classification so a new field cannot exist without one (G-006), add policy-engine rules (data, not code, G-004) for who may read each sensitive field, for what purpose and for how long, make pronouns and chosen name display data that a model may be given only with the person's consent, keep sex, gender identity, race, ethnicity, citizenship and veteran status reporting-only, and either govern or remove the recruiting gender filter. Outreach never uses a protected characteristic (the rule module-designs already states for staff and professor outreach).",
+              "status": "roadmap", "kind": "build", "modules": ["policy-engine", "platform-server"], "dependsOn": ["7.9.1", "3.5.6"],
+              "scope": { "crossModuleReason": "The decision point lives in policy-engine and the model-egress and field gates live in platform-server. The existing gender filter spans the explicitly named root recruiting state, controls, audience estimates and Logmap payload; removing it must change those together.", "contracts": ["src/contracts/ai-context.js", "src/contracts/ai-context.test.js"], "extra": ["src/campus-map-model.js", "src/recruiting-editors.js", "src/recruiting-workbench.js", "src/recruiting-workspace.js", "src/integrations/logmap-client.js", "src/recruiting-workbench.test.js", "src/recruiting-editors.test.js", "src/integrations/logmap-client.test.js"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Sensitive fields are the ones that cause harm if misused; a missed classification is a leak to a model or a targeting rule." },
+              "value": { "score": 5, "why": "Lets the platform hold the fields at all without exposing them." },
+              "tags": ["backend", "privacy", "beta", "compliance"],
+              "tasks": ["Cover every person-profile field in the classification and egress tests.", "Remove the ungoverned gender filter from the root recruiting state, rendered controls, estimated audiences and external payload; stale saved filter values must have no effect.", "Test policy purpose/expiry, consent-only display data and refusal of protected-characteristic outreach without sending any real campaign."],
+              "acceptance": ["The protected-name list and the field classification cover every field in person-profile.js, with a test that fails when a field has none", "Restricted and sensitive fields never appear in a model request, and the withheld list names the field class, not the value", "Policies state who may read each sensitive field, for which purposes and with what expiry, explain their decisions and carry effective dates", "The recruiting gender filter is governed by a policy and a source field, or removed, and outreach selection by a protected characteristic is refused", "Pronouns and chosen name reach a model only with the person's consent"],
               "onboarding": "none"
             },
             {
@@ -15998,41 +15897,13 @@
               "onboarding": "none"
             },
             {
-              "id": "7.9.9",
-              "title": "Demo and synthetic data that exercises people data",
-              "summary": "Review of people and demographic data, 2026-11-08, finding F-10. The demo data has no non-ASCII names, no single-name person, no pronouns and a preferred name nobody reads, so none of these failures can show up in a demo or a test. Generate synthetic people (staff, students, applicants, proxies) with accents and non-Latin scripts, hyphens and apostrophes, single names, long names, family-name-first order, former names, chosen names, a spread of pronouns (including none and free text), contact details, languages, emergency contacts and demographic values at realistic rates, all on reserved example domains and flagged as synthetic. The same people feed the import tests, the simulated LMS and the demo screens.",
-              "status": "roadmap",
-              "kind": "build",
-              "modules": [
-                "synthetic-data"
-              ],
-              "dependsOn": [
-                "7.9.1",
-                "3.9.2"
-              ],
-              "effort": {
-                "size": "M"
-              },
-              "risk": {
-                "level": "low",
-                "notes": "Test data only; it must stay obviously synthetic and carry no real person."
-              },
-              "value": {
-                "score": 4,
-                "why": "Demos and tests show the real cases, so the gaps cannot return unnoticed."
-              },
-              "tags": [
-                "backend",
-                "testing",
-                "beta"
-              ],
-              "acceptance": [
-                "The generator produces people with accents, non-Latin scripts, single names, long names, hyphens, apostrophes, family-name-first order and former names",
-                "A spread of pronouns, chosen names, languages and contact details appears at stated rates",
-                "Demographic values follow the contract's code sets and include declined and unknown",
-                "Every address and domain is reserved or example, and each record is marked synthetic",
-                "The import and name-resolver tests use these people"
-              ],
+              "id": "7.9.9", "title": "Demo and synthetic data that exercises people data", "summary": "Review of people and demographic data, 2026-11-08, finding F-10. The demo data has no non-ASCII names, no single-name person, no pronouns and a preferred name nobody reads, so none of these failures can show up in a demo or a test. Generate synthetic people (staff, students, applicants, proxies) with accents and non-Latin scripts, hyphens and apostrophes, single names, long names, family-name-first order, former names, chosen names, a spread of pronouns (including none and free text), contact details, languages, emergency contacts and demographic values at realistic rates, all on reserved example domains and flagged as synthetic. The same people feed the import tests, the simulated LMS and the demo screens. This step owns the reusable generator and fixtures only. Import and resolver consumers adopt those fixtures in 7.9.4 and 7.9.3 respectively, after they exist; simulated-LMS integration belongs to 7.9.3 alongside roster display.",
+              "status": "roadmap", "kind": "build", "modules": ["synthetic-data"], "dependsOn": ["7.9.1", "3.9.2"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Test data only; it must stay obviously synthetic and carry no real person." },
+              "value": { "score": 4, "why": "Demos and tests show the real cases, so the gaps cannot return unnoticed." },
+              "tags": ["backend", "testing", "beta"],
+              "acceptance": ["The generator produces people with accents, non-Latin scripts, single names, long names, hyphens, apostrophes, family-name-first order and former names", "A spread of pronouns, chosen names, languages and contact details appears at stated rates", "Demographic values follow the contract's code sets and include declined and unknown", "Every address and domain is reserved or example, and each record is marked synthetic", "A deterministic exported person-profile fixture API passes the person-profile contract and is reusable by the import, name-resolver and simulated-LMS tests; 7.9.3 and 7.9.4 own their consumer adoption."],
               "onboarding": "none"
             },
             {
