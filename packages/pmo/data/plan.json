@@ -15704,7 +15704,7 @@
               "id": "7.9.2",
               "title": "Profile store and self-service: chosen name, pronouns and visibility",
               "summary": "Review of people and demographic data, 2026-11-08, finding F-1, F-2. Keep each person's profile in the records store with who set each value, when and from where, a history, and one precedence rule: the person owns chosen name, pronouns, pronunciation and visibility, so an import or a registrar edit never overwrites them, and the registrar owns legal name and records a change with its evidence. Add the signed-in person's own read and update routes (a student or a staff member reads and changes only their own), a registrar and an authorised-staff view that respects the visibility the person chose, and an audit record of each change that carries no name or pronoun values.",
-              "status": "roadmap",
+              "status": "complete",
               "kind": "build",
               "modules": [
                 "platform-server"
@@ -15738,7 +15738,14 @@
                 "A profile survives a restart and keeps its history",
                 "Tests cover each audience and each refusal offline"
               ],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-11-27",
+              "evidence": [
+                "packages/platform-server/src/person-profile-store.js",
+                "packages/platform-server/src/person-profile.test.js",
+                "packages/platform-server/src/api.js"
+              ],
+              "notes": "Implemented the server profile store and self-service/read/legal-correction routes on the versioned records envelope. Person ownership is enforced independently of role; import and office edits cannot replace chosen name, pronouns, pronunciation or visibility. Writes require expectedVersion; legal corrections require an evidence reference and the owning office. Current and historical values stay in records; audit carries actor, field names and version only. Staff views reuse records access reasons and assignments; proxies require existing signed records authorization plus explicit profile sharing for personal display values. Published student/staff legal records bootstrap missing profiles; the import seam rejects person-owned patches. No new configuration; uses existing records/ledger storage. Profile regression tests 13/13 and platform suite 857 passed, 9 optional skips. Whole-repository run outside the sandbox passes all 390 root tests, including Chrome smoke; package tests expose four catalog missing-external-fixture failures (all 100 catalog tests pass with the CI fixture) and two PMO snapshot-size failures reproduced on the unchanged pilot-plan checkout. Exact-head CI remains required; no generic PMO source was changed. Wider template integration, display-name rollout, contact data and profile UI remain their separate PR 301 steps. No blocking or default questions for this step."
             },
             {
               "id": "7.9.3",

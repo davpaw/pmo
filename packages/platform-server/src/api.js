@@ -1,3 +1,4 @@
+import { createPersonProfileStore, ProfileError } from './person-profile-store.js'
 import { AUTH_CONTEXT } from './auth-context.js'
 import { HEALTH_READ_CONSENT } from '../../../src/contracts/services-policies.js'
 import { createAccessSessions, sessionLimitsFromEnvironment, REVOCATION_REASONS } from './access-sessions.js'
@@ -58,7 +59,7 @@ const FREE_TEXT_KEY = 'free-text-v1'
 const AUDIT_KEY = 'audit-v1'
 const EVENTS_KEY = 'events-v1'
 const MAX_PAGE = 500
-const RESERVED_EVENT_PREFIXES = ['proposal.', 'policy.', 'consent.', 'access.', 'platform.', 'import.', 'state.']
+const RESERVED_EVENT_PREFIXES = ['profile.', 'proposal.', 'policy.', 'consent.', 'access.', 'platform.', 'import.', 'state.']
 /** Workspaces whose proposals only the person, the named staff (see access-scope.js), and the approvers on the task may see;
  *  admin and auditor roles do not bypass this: they see counts. */
 const MAX_TRACKED_KEYS = 10_000
@@ -226,6 +227,16 @@ export const createPlatformApi = ({
   const consent = createConsentStore({ storage: storage.records, audit, now })
   const authorizations = createAuthorizationStore({ storage: storage.records, audit, now, workUnits })
   const imports = createImportStore({ storage: storage.records, audit, now })
+  const profiles = createPersonProfileStore({ storage: storage.records, audit, now, sourceFor: (id) => {
+    const students = imports.datasetRows('students').filter(row => String(row.student_id) === id)
+    const staff = imports.datasetRows('staff').filter(row => String(row.staff_id) === id)
+    if (students.length + staff.length !== 1) return null
+    const row = students[0] || staff[0]
+    const envelope = imports.versions.current(students.length ? 'students' : 'staff', id)
+    const batch = envelope?.loadId ? imports.list().find(batch => batch.id === envelope.loadId) : null
+    return { kind: students.length ? 'student' : 'staff', legal: { full: students.length ? [row.first_name, row.last_name].filter(Boolean).join(' ') : row.name },
+      provenance: { actorId: batch?.publishedBy ?? null, source: envelope?.sourceSystem || 'published-record', at: envelope?.updatedAt ?? null, loadId: envelope?.loadId ?? null } }
+  } })
   // A student's program comes from the published student data, so a program assignment follows a change of program.
   let programIndex = { version: null, byStudent: new Map() }
   const programOf = (studentId) => {
@@ -711,6 +722,35 @@ export const createPlatformApi = ({
     auditEvent('platform.recovered', actor, [{ type: 'platform', id: 'storage' }], {})
     return respond(200, { recovered: true, ledger: audit.verify(), writable: !storage.failed() })
   })
+
+  // Profile ownership is resolved from the authenticated actor, never a body-supplied person id or audience.
+  const profilePerson = (actor) => actor.kind === 'person' && (!actor.person || actor.person.status === 'matched')
+    ? null : failure(403, 'PROFILE_PERSON_REQUIRED', 'A matched person must sign in.')
+  const profileBody = (body, keys) => Object.keys(body).every(key => keys.includes(key))
+  route('GET', '/v1/platform/profile', profilePerson, ({ actor }) => respond(200, profiles.self(actor.id)))
+  route('GET', '/v1/platform/profile/history', profilePerson, ({ actor }) => respond(200, { history: profiles.history(actor.id) }))
+  route('PUT', '/v1/platform/profile', profilePerson, ({ actor, body }) => {
+    if (!profileBody(body, ['changes', 'expectedVersion'])) return failure(400, 'PROFILE_BODY_INVALID', 'Send changes and expectedVersion only.')
+    return respond(200, profiles.updateSelf(actor.id, body.changes, { actor, expectedVersion: body.expectedVersion }))
+  }, { writes: true })
+  route('GET', '/v1/platform/profiles/:person', profilePerson, ({ actor, params, query }) => {
+    if (actor.id === params.person) return respond(200, profiles.self(actor.id))
+    // The existing records authorization gates admission; visibility further narrows the returned fields.
+    const unit = workUnits.find(unit => unit.workspaceId === 'records' && unit.id.endsWith('.transcript'))
+    if (!unit) return failure(503, 'PROFILE_ACCESS_UNAVAILABLE', 'Record access is not configured.')
+    const access = resolveSubject(actor, params.person, unit, query.accessReason)
+    if (access.response) return access.response
+    const proxy = hasRole(actor, PLATFORM_ROLES.PROXY)
+    const legal = query.context === 'transcript'
+    if (legal && !hasRole(actor, 'registrar')) return failure(403, 'PROFILE_VIEW_DENIED', 'A legal-record view needs the registrar role.')
+    if (query.context && !['transcript', 'advising', 'proxy-portal'].includes(query.context)) return failure(400, 'PROFILE_CONTEXT_INVALID', 'Choose an available profile context.')
+    return respond(200, profiles.view(access.subject, { viewer: proxy ? 'proxy' : 'staff-with-need', context: proxy ? 'proxy-portal' : legal ? 'transcript' : 'advising' }))
+  })
+  route('PUT', '/v1/platform/profiles/:person/legal', requireRole('registrar', 'hr-office'), ({ actor, params, body }) => {
+    if (!profileBody(body, ['changes', 'expectedVersion', 'evidenceRef'])) return failure(400, 'PROFILE_BODY_INVALID', 'Send changes, expectedVersion and an evidence reference only.')
+    if (actor.kind !== 'person') return failure(403, 'PROFILE_PERSON_REQUIRED', 'A person must adopt the legal correction.')
+    return respond(200, profiles.updateLegal(params.person, body.changes, { actor, writer: hasRole(actor, 'hr-office') ? 'hr' : 'registrar', expectedVersion: body.expectedVersion, evidenceRef: body.evidenceRef }))
+  }, { writes: true })
 
   // Who has looked at my record: every staff and proxy access entry that names me, with who, what, and why.
   // A proxy's reason is the purpose the student signed.
@@ -1404,6 +1444,7 @@ export const createPlatformApi = ({
     if (error instanceof ProposalError) return failure(PROPOSAL_STATUS[error.code] || 409, error.code, error.message, error.details)
     if (error instanceof PolicyWorkflowError) return failure(POLICY_STATUS[error.code] || 409, error.code, error.message)
     if (error instanceof RetentionError) return failure(error.status, error.code, error.message)
+    if (error instanceof ProfileError) return failure(error.status, error.code, error.message)
     if (error instanceof ConsentError) return failure(400, error.code, error.message)
     if (error instanceof NotificationError) return failure(400, error.code, error.message)
     if (error instanceof AuthorizationError) return failure(error.status, error.code, error.message)
@@ -1416,7 +1457,7 @@ export const createPlatformApi = ({
   }
 
   const api = {
-    audit, eventStore, consent, authorizations, assignments, privateWorkspaces, policies, proposals, imports, state, freeText, retention, notifications: notifier,
+    audit, eventStore, consent, authorizations, assignments, privateWorkspaces, policies, proposals, imports, profiles, state, freeText, retention, notifications: notifier,
     /** An owner calls after its successful decision is persisted. Disconnected owners are refused, not simulated. */
     recordOwnerDecision: (owner, id) => serviceEvents.record(owner, id),
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */
