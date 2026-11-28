@@ -43,3 +43,5 @@ export const createLifecyclePart = ({ admissionsCriteria } = {}) => {
 }
 
 export const lifecyclePart = createLifecyclePart()
+
+export { lifecycleResources, LIFECYCLE_API_ACTIONS, LIFECYCLE_API_UNAVAILABLE, createLifecycleApi } from './api.js'

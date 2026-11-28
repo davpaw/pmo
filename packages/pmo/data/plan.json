@@ -10276,17 +10276,64 @@
               "onboarding": "none"
             },
             {
-              "id": "5.2.6", "title": "Lifecycle domain on the platform API", "summary": "Application, admissions, aid and matriculation state comes from authorized server reads; transitions submit governed proposals and reload their server outcome. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-lifecycle"], "dependsOn": ["5.2.1"],
-              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
-              "effort": { "size": "M" },
-              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
-              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
-              "tags": ["post-beta", "backend", "ui"],
-              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
-              "env": { "services": ["platform-server"] },
-              "acceptance": ["Application, admissions, aid and matriculation state comes from authorized server reads; transitions submit governed proposals and reload their server outcome.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
-              "onboarding": "none"
+              "id": "5.2.6",
+              "title": "Lifecycle domain on the platform API",
+              "summary": "Application, admissions, aid and matriculation state comes from authorized server reads; transitions submit governed proposals and reload their server outcome. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "pilot-lifecycle"
+              ],
+              "dependsOn": [
+                "5.2.1"
+              ],
+              "scope": {
+                "docs": [
+                  "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+                ]
+              },
+              "effort": {
+                "size": "M"
+              },
+              "risk": {
+                "level": "medium",
+                "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+              },
+              "value": {
+                "score": 1,
+                "why": "Completes an explicit pilot delivery slice after the GA beta."
+              },
+              "tags": [
+                "post-beta",
+                "backend",
+                "ui"
+              ],
+              "tasks": [
+                "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+                "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+                "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."
+              ],
+              "env": {
+                "services": [
+                  "platform-server"
+                ]
+              },
+              "acceptance": [
+                "Application, admissions, aid and matriculation state comes from authorized server reads; transitions submit governed proposals and reload their server outcome.",
+                "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+                "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.",
+                "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+                "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-11-27",
+              "evidence": [
+                "packages/pilot-lifecycle/src/api.js",
+                "packages/pilot-lifecycle/src/api.test.js",
+                "packages/pilot-lifecycle/src/api-live.test.js",
+                "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+              ],
+              "notes": "Shared lifecycle API resources and proposal controls for consumer adapters in 5.2.12-5.2.14 and 7.6.1. Real launcher verifies server proposal ids, no local lifecycle transition and duplicate submission protection. Missing owning operations are explicit; plan/experience-parity-gaps adds 7.3.10 and gates full suite parity. No new settings or credentials."
             },
             {
               "id": "5.2.7", "title": "Governance domain on the platform API", "summary": "Policy drafts, simulation, independent review and publication use server versions; dictionary browsing and draft creation use authorized definition-only endpoints. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
