@@ -10363,8 +10363,8 @@
             },
             {
               "id": "5.2.9", "title": "Audit pilot on the platform API", "summary": "Read and verify authorized server audit evidence with redaction and explicit incomplete-history reporting; expose no mutation controls. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-auditor"], "dependsOn": ["5.2.1"],
-              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "status": "roadmap", "kind": "build", "modules": ["pilot-auditor", "pilot-kernel"], "dependsOn": ["5.2.1"],
+              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"], "crossModuleReason": "The audit experience must expose no mutation controls. The kernel needs an explicit read-only configured-host mode that hides the intent submission form and refuses write calls, alongside the audit consumer and its regression tests." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
               "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
