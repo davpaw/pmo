@@ -10097,7 +10097,7 @@
             },
             {
               "id": "5.2.2", "title": "Verify all remaining pilots on the platform API in the suite", "summary": "Rollout acceptance gate after per-package migrations 5.2.6–5.2.22. Covers all fifteen non-beta role/domain packages, including the previously omitted recruiting, programs, catalog, scheduler, money and reports pilots. Historical references to 5.2.2 remain references to this rollout gate. Preserve the post-beta sequence.",
-              "status": "roadmap", "modules": ["pilot-suite"], "dependsOn": ["7.6.2", "5.2.6", "5.2.7", "5.2.8", "5.2.9", "5.2.10", "5.2.11", "5.2.12", "5.2.13", "5.2.14", "5.2.15", "5.2.16", "5.2.17", "5.2.18", "5.2.19", "5.2.20", "5.2.21", "5.2.22"],
+              "status": "roadmap", "modules": ["pilot-suite"], "dependsOn": ["7.6.2", "5.2.6", "5.2.7", "5.2.8", "5.2.9", "5.2.10", "5.2.11", "5.2.12", "5.2.13", "5.2.14", "5.2.15", "5.2.16", "5.2.17", "5.2.18", "5.2.19", "5.2.20", "5.2.21", "5.2.22", "7.3.10"],
               "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Mechanical but wide." },
@@ -14829,6 +14829,18 @@
                 "Each module's executor is still the only code that writes its records, and each store is read through that module only"
               ],
               "onboarding": "none"
+            },
+            {
+              "id": "7.3.10", "title": "Close lifecycle server gaps required by experience parity", "summary": "The 5.2.6 route/action inventory found missing server operations for initial application submission, whole-package aid release/response, registration hold clearance and notification read receipts. Add contract-backed owning operations and persistent outcomes; connect existing admissions/enrollment proposal operations to owning executors or verified delivery outcomes before the experience parity gate can pass.",
+              "status": "roadmap", "kind": "build", "modules": ["admissions", "enrollment", "student-aid", "student-registration", "platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["7.3.8", "7.3.9"],
+              "scope": { "crossModuleReason": "Lifecycle parity spans the owning admissions, enrollment, aid and registration records, platform routing and notification state, and onboarding for source entities.", "extra": ["scripts/serve-platform.mjs"], "contracts": ["src/contracts/gw-mcp-work-units.js", "src/contracts/gw-mcp-work-units.test.js", "src/contracts/front-door-policies.js", "src/contracts/front-door-policies.test.js", "src/contracts/academic-policies.js", "src/contracts/academic-policies.test.js"], "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
+              "effort": { "size": "XL" },
+              "risk": { "level": "high", "notes": "These operations affect applications, aid and registration; only owning services may change records after authorization and approval, with durable replay protection." },
+              "value": { "score": 5, "why": "Prevents prototype retirement while connected lifecycle journeys still lack real server outcomes." },
+              "tags": ["backend", "parity"],
+              "tasks": ["Inventory each missing operation and its existing source record before changing contracts.", "Add guarded proposal/read routes and owning execution or verified delivery, preserving the authority and audit gates.", "Update onboarding for any new source fields or entities; use existing credential references."],
+              "acceptance": ["Initial application submission, whole-package aid release/response and registration hold clearance have explicit governed operations with authorized persistent results.", "Admissions/enrollment proposals expose execution or verified delivery outcomes, never local simulated completion.", "Authorized notification read receipts persist without exposing other people’s notices.", "Server tests cover denied roles, cross-subject access, revoked consent, stale versions, duplicate execution and restart durability.", "Setup and onboarding cover any changed entity schema without storing secret values."],
+              "onboarding": "data"
             }
           ]
         },
