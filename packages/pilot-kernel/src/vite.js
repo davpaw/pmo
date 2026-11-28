@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
  */
 export const pilotViteConfig = ({ port, metaUrl }) => ({
   base: '/',
+  envDir: fileURLToPath(new URL('../../../', import.meta.url)),
   server: { port, strictPort: true, fs: { allow: [fileURLToPath(new URL('../', metaUrl))] } },
   preview: { port: port - 1000, strictPort: true },
 })

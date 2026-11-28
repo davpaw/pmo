@@ -1,3 +1,4 @@
+import { createApiHost } from './api-host.js'
 import { ROLE_DIRECTORY } from './roles.js'
 import { platformPart } from './platform.js'
 import { appendEntry } from './ledger.js'
@@ -42,8 +43,9 @@ const mergeUnique = (label, parts, pick) => {
  * A clash in state keys, actions, drawer topics or bindings throws, so two
  * modules can never silently overwrite each other.
  */
-export const createHost = ({ modules, clock = () => new Date(), theme = 'daylight', role, tour } = {}) => {
+export const createHost = ({ modules, clock = () => new Date(), theme = 'daylight', role, tour, platform } = {}) => {
   if (!modules?.length) throw new Error('A host needs at least one module')
+  if (platform?.url) return createApiHost({ modules, platform, theme })
   const roleModules = modules.filter((module) => module.role)
   if (!roleModules.length) throw new Error('A host needs at least one module with a role')
   const byRole = new Map()

@@ -1,3 +1,5 @@
+import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
+import { apiRequests, requestResources } from '@highered/pilot-requests'
 import { html } from '@highered/shared-ui'
 import { defineModule, readGate, roleOf } from '@highered/pilot-kernel'
 import { consentChip, fieldChips, minimizationFor, requestsPart, scopeLabel } from '@highered/pilot-requests'
@@ -88,7 +90,24 @@ const STUDENT_READ_UNITS = Object.freeze({
   },
 })
 
+const apiRead = (id) => {
+  const unit = GW_MCP_WORK_UNIT_REGISTRY.find((item) => item.id === id)
+  return { id, label: unit.label, path: unit.api.path }
+}
+
 export const studentModule = defineModule({
+  platform: {
+    roles: ['student'], domain: apiRequests,
+    routes: {
+      home: [requestResources.proposals],
+      schedule: [apiRead('highered.registration.schedule')],
+      requests: [requestResources.proposals],
+      progress: [apiRead(STUDENT_READS.progress)],
+      money: [apiRead(STUDENT_READS.balance), apiRead(STUDENT_READS.aid)],
+      'academic-support': [apiRead('highered.support.case-status')],
+      trust: [requestResources.consent, requestResources.access],
+    },
+  },
   id: 'student',
   requires: [requestsPart],
   role: roleOf('student', 'home'),

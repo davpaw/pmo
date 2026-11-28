@@ -10,6 +10,7 @@ import { answerSetupPrompt, assessSetupReadiness, createSetupRun, installSetupMo
 
 const AT = '2026-10-21T10:00:00Z'
 const ANSWERS = {
+  experience_api_url: 'https://platform.northstar.edu',
   sign_in_provider_profile: 'okta',
   sign_in_issuer: 'https://northstar.okta.com/oauth2/default',
   sign_in_role_claim: 'groups',
@@ -36,14 +37,14 @@ test('setup asks for the provider, its issuer and role claim, the client, the re
     asked.push(prompt.id)
     run = answer(run, prompt.id, ANSWERS[prompt.id])
   }
-  assert.deepEqual(asked, ['sign_in_provider_profile', 'sign_in_issuer', 'sign_in_role_claim', 'sign_in_client_id', 'sign_in_redirect_uri', 'sign_in_client_secret_issued', 'sign_in_client_secret_reference', 'sign_in_session_secret_reference', 'sign_in_idle_seconds', 'sign_in_max_seconds'])
+  assert.deepEqual(asked, ['sign_in_provider_profile', 'sign_in_issuer', 'sign_in_role_claim', 'sign_in_client_id', 'sign_in_redirect_uri', 'sign_in_client_secret_issued', 'sign_in_client_secret_reference', 'sign_in_session_secret_reference', 'sign_in_idle_seconds', 'sign_in_max_seconds', 'experience_api_url'])
 })
 
 test('a public client is never asked for a client secret', () => {
   let run = fresh()
   for (const id of ['sign_in_provider_profile', 'sign_in_issuer', 'sign_in_role_claim', 'sign_in_client_id', 'sign_in_redirect_uri']) run = answer(run, id, ANSWERS[id])
   run = answer(run, 'sign_in_client_secret_issued', 'no')
-  assert.deepEqual(signInSetupAdapter.getPrompts(run).map((prompt) => prompt.id), ['sign_in_session_secret_reference', 'sign_in_idle_seconds', 'sign_in_max_seconds'])
+  assert.deepEqual(signInSetupAdapter.getPrompts(run).map((prompt) => prompt.id), ['sign_in_session_secret_reference', 'sign_in_idle_seconds', 'sign_in_max_seconds', 'experience_api_url'])
   run = answer(run, 'sign_in_session_secret_reference', ANSWERS.sign_in_session_secret_reference)
   run = setModuleConfiguration(run, { moduleId: 'sign-in', config: signInSetupAdapter.buildConfig(run), at: AT }).run
   assert.deepEqual(signInSetupAdapter.validate(run), [])
@@ -203,4 +204,15 @@ test('the local authentik stack is recorded with references to nothing but how e
   assert.match(resources.localAuthentik.swapAtDelivery, /Never deploy/)
   assert.ok(idpProfile(SIGN_IN_LOCAL_AUTHENTIK.profile).issuerPattern.test(SIGN_IN_LOCAL_AUTHENTIK.issuer))
   assert.deepEqual(resources.localOnlyEnvKeys, ['PLATFORM_OIDC_STUB'])
+})
+
+
+test('experience configuration uses HTTPS and never accepts credentials in the URL', () => {
+  assert.equal(signInSetupAdapter.buildConfig(answered()).experienceApiUrl, 'https://platform.northstar.edu')
+  for (const url of ['http://college.example', 'https://user:pass@college.example', 'https://college.example?token=value']) {
+    assert.match(signInSetupAdapter.validate(answered({ ...ANSWERS, experience_api_url: url })).join(' '), /Experience API address/)
+  }
+  const offline = answered({ ...ANSWERS, experience_api_url: '' })
+  assert.equal(signInSetupAdapter.getPrompts(offline).some(prompt => prompt.id === 'experience_api_url'), false)
+  assert.equal(signInSetupAdapter.install(offline).resources.experience.apiUrl, '')
 })

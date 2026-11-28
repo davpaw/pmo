@@ -1,3 +1,4 @@
+import { renderApiApp } from './api-view.js'
 import { html, raw, toHtml } from '@highered/shared-ui'
 import { THEME_OPTIONS } from './themes.js'
 import { renderSessionBanner } from './reads.js'
@@ -97,6 +98,7 @@ const renderFooter = (state, meta) => html`<footer class="proto-foot">
 
 /** Renders the whole app for the current role from what the loaded modules declare. */
 export const renderApp = (state, meta) => {
+  if (state.remote) return renderApiApp(state, meta)
   const routes = meta.routes[state.role]
   const view = meta.views[state.role][routes.some((item) => item.id === state.route) ? state.route : roleOf(state, meta).landing]
   return html`<a class="skip" href="#main">Skip to content</a>

@@ -30,6 +30,7 @@ export const mountHost = ({ root, store }) => {
   let lastView = ''
   let clearIntent = false
   let drawerWasOpen = false
+  let previousActor = null
   const ui = { focusMain: () => { focusMainIfLost = true }, focusAfter: (selector) => { focusAfter = selector } }
 
   /** Typed text survives a re-render, so a toast or a status change never wipes a half-written reason. */
@@ -40,7 +41,10 @@ export const mountHost = ({ root, store }) => {
     const active = document.activeElement
     const activeSelector = focusAfter || (root.contains(active) ? selectorFor(active) : null)
     const intentValue = clearIntent ? '' : root.querySelector('#intent-input')?.value || ''
-    const drafts = readDrafts()
+    const actor = state.remote ? state.actor?.id : null
+    const identityChanged = actor && previousActor && actor !== previousActor
+    const drafts = identityChanged ? {} : readDrafts()
+    if (actor) previousActor = actor
     const caret = active?.id === 'intent-input' ? active.selectionStart : null
     const fallback = focusMainIfLost
     focusAfter = null
@@ -51,7 +55,7 @@ export const mountHost = ({ root, store }) => {
     root.innerHTML = toHtml(renderApp(state, meta))
 
     const intent = root.querySelector('#intent-input')
-    if (intent) intent.value = intentValue
+    if (intent) intent.value = identityChanged ? '' : intentValue
     for (const [id, value] of Object.entries(drafts)) {
       const field = root.querySelector(`#${CSS.escape(id)}`)
       if (field) field.value = value
@@ -166,7 +170,7 @@ export const mountHost = ({ root, store }) => {
 
 /** Runs a set of modules in the page: one module alone, or the whole pilot. */
 export const bootstrap = ({ modules, tour, root = document.querySelector('#app') }) => {
-  const store = createHost({ modules, tour, theme: readGlobalTheme() || 'daylight' })
+  const store = createHost({ modules, tour, theme: readGlobalTheme() || 'daylight', platform: { url: import.meta.env.VITE_PLATFORM_API_URL, returnPath: location.pathname + location.hash, development: import.meta.env.DEV, devToken: import.meta.env.DEV ? import.meta.env.VITE_PLATFORM_DEV_TOKEN : undefined } })
   mountHost({ root, store })
   return store
 }

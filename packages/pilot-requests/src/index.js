@@ -171,3 +171,5 @@ export const decisionQueueIntent = {
 }
 
 export const decisionInboxRoute = Object.freeze({ id: 'inbox', label: 'Decisions', icon: '✓' })
+
+export { apiRequests, requestResources } from './api.js'

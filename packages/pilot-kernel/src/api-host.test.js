@@ -1,0 +1,63 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createHost } from './host.js'
+import { renderAppHtml } from './shell.js'
+
+const module = { id: 'test', role: { id: 'viewer', landing: 'home', label: 'Viewer' }, routes: [{ id: 'home', label: 'Records' }], state: () => { throw Error('Seed state must never be constructed') }, platform: { roles: ['reader'], routes: { home: [{ id: 'records', label: 'your records', path: '/v1/test' }] } } }
+const response = (body, status = 200) => ({ status, json: async () => body })
+const rig = (handler) => createHost({ modules: [module], platform: { url: 'https://college.example', fetchImpl: async (url, options) => handler(new URL(url).pathname, options) } })
+
+test('configured mode constructs no seeds and renders only authorized server records', async () => {
+  const store = rig((path) => response(path.endsWith('session') ? { actor: { id: 'person-a', roles: ['reader'] } } : { data: { found: true, name: '<img src=x onerror=alert(1)>' } }))
+  await store.ready
+  const markup = renderAppHtml(store.getState(), store.meta)
+  assert.match(markup, /&lt;img/)
+  assert.doesNotMatch(markup, /Alex Rivera|Fixture data|onerror=alert\(1\)>/)
+  assert.equal(store.setRole('other').ok, false)
+  assert.equal(store.chooseOption, undefined)
+})
+
+test('denied identity performs no reads; expired data clears actor and resources', async () => {
+  let reads = 0
+  const denied = rig((path) => { if (!path.endsWith('session')) reads++; return response({ actor: { id: 'person-a', roles: ['other'] } }) })
+  await denied.ready
+  assert.equal(reads, 0)
+  assert.equal(denied.getState().identity.status, 'denied')
+  const expired = rig((path) => path.endsWith('session') ? response({ actor: { id: 'person-a', roles: ['reader'] } }) : response({ error: { code: 'AUTHENTICATION_REQUIRED' } }, 401))
+  await expired.ready
+  assert.equal(expired.getState().actor, null)
+  assert.deepEqual(expired.getState().resources, {})
+})
+
+test('repeated submission cannot make a second proposal, including uncertain responses', async () => {
+  let writes = 0
+  for (const fail of [false, true]) {
+    const store = rig((path) => {
+      if (path.endsWith('session')) return response({ actor: { id: 'person-a', roles: ['reader'] } })
+      if (path.endsWith('/ai/route')) return response({ service: { method: 'POST', path: '/v1/request', label: 'Request', effect: 'propose' } })
+      if (path === '/v1/request') { writes++; if (fail) throw Error('connection lost'); return response({ proposal: { id: 'p1', status: 'awaiting_approval' } }, 202) }
+      return response({ data: { found: false } })
+    })
+    await store.ready
+    await store.ask('Request help')
+    const before = writes
+    await Promise.all([store.submitSuggestion(), store.submitSuggestion()])
+    await store.submitSuggestion()
+    assert.equal(writes, before + 1)
+    assert.equal(store.getState().submission.status, fail ? 'failed' : 'loaded')
+  }
+})
+
+test('old read responses cannot overwrite a refreshed identity', async () => {
+  let resolveOld, session = 0
+  const store = rig((path) => {
+    if (path.endsWith('session')) return response({ actor: { id: `person-${++session}`, roles: ['reader'] } })
+    if (session === 1) return new Promise(resolve => { resolveOld = resolve })
+    return response({ data: { name: 'new person' } })
+  })
+  while (!resolveOld) await new Promise(resolve => setTimeout(resolve, 1))
+  await store.refresh()
+  resolveOld(response({ data: { name: 'old private record' } }))
+  await store.ready
+  assert.doesNotMatch(JSON.stringify(store.getState()), /old private record/)
+})

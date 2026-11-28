@@ -10024,16 +10024,76 @@
           "summary": "Pilots use seeded local data today.",
           "steps": [
             {
-              "id": "5.2.1", "title": "Platform API adapter in the pilot kernel with student and advisor pilots", "summary": "Deliver the opt-in API transport and shared requests domain, then connect student and advisor reads, consent, request creation and decision inboxes. Local seeds are used only when no platform URL is configured; configured API failures never fall back to demo records.",
-              "status": "roadmap", "modules": ["pilot-kernel", "pilot-student", "pilot-advisor", "setup-orchestrator", "customer-onboarding", "pilot-requests"], "dependsOn": ["3.2.3", "3.4.6", "7.2.6", "7.3.8"],
-              "scope": { "crossModuleReason": "The kernel transport and shared requests service must change with both beta consumers; setup and onboarding document API and identity configuration.", "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
-              "effort": { "size": "L" },
-              "risk": { "level": "high", "notes": "The kernel is shared by every pilot; the adapter must be opt-in and not change defaults." },
-              "value": { "score": 5, "why": "First pilots running on real server data instead of seeds." },
-              "tags": ["backend", "beta", "ui"],
-              "env": { "keys": ["VITE_PLATFORM_API_URL", "VITE_PLATFORM_DEV_TOKEN"], "services": ["platform-server"] },
-              "acceptance": ["With no platform URL both pilots behave exactly as today", "With the URL set both read through the API and propose through the desk", "Boundary tests still pass: roles never import each other", "pilot-requests reads and updates server proposals, consent and authorized access history in configured mode; approvals and execution remain distinct server states.", "Production uses configured sign-in and server role mapping; dev bearer credentials are local-only, never production build secrets.", "Expired session, step-up, missing data, permission denial and network failure preserve honest UI states without seeded fallback.", "Student and advisor journeys run against the real server; repeated submission and role/subject isolation have regression coverage."],
-              "onboarding": "config"
+              "id": "5.2.1",
+              "title": "Platform API adapter in the pilot kernel with student and advisor pilots",
+              "summary": "Deliver the opt-in API transport and shared requests domain, then connect student and advisor reads, consent, request creation and decision inboxes. Local seeds are used only when no platform URL is configured; configured API failures never fall back to demo records.",
+              "status": "complete",
+              "modules": [
+                "pilot-kernel",
+                "pilot-student",
+                "pilot-advisor",
+                "setup-orchestrator",
+                "customer-onboarding",
+                "pilot-requests"
+              ],
+              "dependsOn": [
+                "3.2.3",
+                "3.4.6",
+                "7.2.6",
+                "7.3.8"
+              ],
+              "scope": {
+                "crossModuleReason": "The kernel transport and shared requests service must change with both beta consumers; setup and onboarding document API and identity configuration.",
+                "docs": [
+                  "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+                ]
+              },
+              "effort": {
+                "size": "L"
+              },
+              "risk": {
+                "level": "high",
+                "notes": "The kernel is shared by every pilot; the adapter must be opt-in and not change defaults."
+              },
+              "value": {
+                "score": 5,
+                "why": "First pilots running on real server data instead of seeds."
+              },
+              "tags": [
+                "backend",
+                "beta",
+                "ui"
+              ],
+              "env": {
+                "keys": [
+                  "VITE_PLATFORM_API_URL",
+                  "VITE_PLATFORM_DEV_TOKEN"
+                ],
+                "services": [
+                  "platform-server"
+                ]
+              },
+              "acceptance": [
+                "With no platform URL both pilots behave exactly as today",
+                "With the URL set both read through the API and propose through the desk",
+                "Boundary tests still pass: roles never import each other",
+                "pilot-requests reads and updates server proposals, consent and authorized access history in configured mode; approvals and execution remain distinct server states.",
+                "Production uses configured sign-in and server role mapping; dev bearer credentials are local-only, never production build secrets.",
+                "Expired session, step-up, missing data, permission denial and network failure preserve honest UI states without seeded fallback.",
+                "Student and advisor journeys run against the real server; repeated submission and role/subject isolation have regression coverage."
+              ],
+              "onboarding": "config",
+              "completedAt": "2026-11-27",
+              "evidence": [
+                "packages/pilot-kernel/src/api-host.js",
+                "packages/pilot-kernel/src/api-host.test.js",
+                "packages/pilot-student/src/api-live.test.js",
+                "packages/pilot-advisor/src/api-live.test.js",
+                "packages/pilot-requests/src/api.js",
+                "packages/setup-orchestrator/src/sign-in-adapter.js",
+                "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+              ],
+              "notes": "Opt-in API host never constructs seeded state. Server identity, reads, consent, proposal revisions and execution gates are used by student/advisor experiences. No college URL or credential supplied: use isolated real-server/offline verification; live college verification not run. Production build excludes development token. Other role adapters remain separate steps."
             },
             {
               "id": "5.2.2", "title": "Verify all remaining pilots on the platform API in the suite", "summary": "Rollout acceptance gate after per-package migrations 5.2.6–5.2.22. Covers all fifteen non-beta role/domain packages, including the previously omitted recruiting, programs, catalog, scheduler, money and reports pilots. Historical references to 5.2.2 remain references to this rollout gate. Preserve the post-beta sequence.",

@@ -64,9 +64,9 @@ test('API entity inventory and dining import types all have usable templates', (
 })
 
 test('profiles using none of the setup detail retain the complete existing plan', () => {
-  // Captured from the approved base before adding coverage detail.
+  // Reviewed after adding connected-experience configuration to identity setup (5.2.1).
   const existing = [{}, { scheduler: false, documents: 0, entities: [], feeds: [] }].map(buildOnboardingPlan)
-  assert.equal(createHash('sha256').update(JSON.stringify(existing)).digest('hex'), '3ce51367e32ec4ba3839d845a6377f42aca54b248ec95df12beffdf1b991201a')
+  assert.equal(createHash('sha256').update(JSON.stringify(existing)).digest('hex'), 'ac454e858cf79f52e4cc21ef1df5166461e53f99588e7556c5cc5a5131ff177d')
   for (const profile of [{}, { scheduler: false, documents: 0, entities: [], feeds: [] }]) {
     assert.deepEqual(buildOnboardingPlan(profile), buildOnboardingPlan({ ...profile, setupModules: [] }))
     assert.equal(buildOnboardingPlan(profile).steps.some(item => item.settings), false)

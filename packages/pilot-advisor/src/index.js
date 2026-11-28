@@ -1,3 +1,4 @@
+import { apiRequests, requestResources } from '@highered/pilot-requests'
 import { defineModule, readGate, roleOf, routeAssistant } from '@highered/pilot-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/pilot-requests'
 
@@ -9,6 +10,7 @@ export const ADVISOR_READS = Object.freeze({ queue: 'platform.proposals' })
  * recorded and checked against the student's consent by the requests domain.
  */
 export const advisorModule = defineModule({
+  platform: { roles: ['advisor'], domain: apiRequests, routes: { inbox: [requestResources.inbox] } },
   id: 'advisor',
   requires: [requestsPart],
   role: roleOf('advisor', 'inbox'),

@@ -125,6 +125,7 @@ export const signInSetupAdapter = {
       ...ask('PLATFORM_SESSION_SECRET', 'What vault reference holds the session signing secret? (at least 32 random characters)', 'vault://institution/sign-in/session-secret'),
       ...ask('PLATFORM_SESSION_IDLE_SECONDS', 'After how many idle seconds must a person sign in again? (60–86400; default 1800)', '1800'),
       ...ask('PLATFORM_SESSION_MAX_SECONDS', 'What is the absolute lifetime in seconds? (at least idle, at most 604800; default 28800)', '28800'),
+      ...(!Object.hasOwn(answers, 'experience_api_url') ? [{ id: 'experience_api_url', label: 'Which HTTPS platform address should the experiences use? Leave blank for offline demos.', kind: 'text', required: false, placeholder: 'https://platform.example.edu' }] : []),
       ...revocationPrompts(run, CREDENTIALS.filter(({ id }) => id !== SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_CLIENT_SECRET || answers[SIGN_IN_CLIENT_SECRET_ISSUED_PROMPT] === 'yes')),
     ]
   },
@@ -133,6 +134,7 @@ export const signInSetupAdapter = {
     const hasClientSecret = answers[SIGN_IN_CLIENT_SECRET_ISSUED_PROMPT] === 'yes'
     const profile = idpProfile(answers[SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_PROVIDER_PROFILE])
     return {
+      experienceApiUrl: String(answers.experience_api_url || '').trim(),
       idleSeconds: Number(answers.sign_in_idle_seconds ?? 1800),
       maxSeconds: Number(answers.sign_in_max_seconds ?? 28800),
       providerProfile: answers[SIGN_IN_ENV_PROMPTS.PLATFORM_OIDC_PROVIDER_PROFILE] || '',
@@ -153,6 +155,7 @@ export const signInSetupAdapter = {
     const used = CREDENTIALS.filter(({ envKey }) => envKey !== 'PLATFORM_OIDC_CLIENT_SECRET' || config.hasClientSecret)
     return {
       resources: {
+        experience: { apiUrl: config.experienceApiUrl, environment: 'VITE_PLATFORM_API_URL', signIn: 'Use the college session and server role mapping. Host behind the same origin or an approved credentialed CORS origin.', development: 'VITE_PLATFORM_DEV_TOKEN is optional and local-only; never set it for production. Replace it by restarting the local server and removing the old local reference. Do not record its value in setup.' },
         sessionLimits: { idleSeconds: config.idleSeconds, maxSeconds: config.maxSeconds },
         sessionSecurityRoutine: SIGN_IN_SESSION_ROUTINE,
         connectionState: 'configured_not_activated',
@@ -179,6 +182,9 @@ export const signInSetupAdapter = {
   validate(run) {
     const config = run.moduleConfig?.['sign-in'] || this.buildConfig(run)
     const findings = []
+    if (config.experienceApiUrl) {
+      try { const url = new URL(config.experienceApiUrl); if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) findings.push('Experience API address must use HTTPS without credentials, query or fragment') } catch { findings.push('Experience API address must be a URL') }
+    }
     if (!Number.isInteger(config.idleSeconds) || config.idleSeconds < 60 || config.idleSeconds > 86400) findings.push('Idle timeout must be 60–86400 whole seconds')
     if (!Number.isInteger(config.maxSeconds) || config.maxSeconds < config.idleSeconds || config.maxSeconds > 604800) findings.push('Maximum lifetime must be at least idle and at most 604800 whole seconds')
     const profile = idpProfile(config.providerProfile)

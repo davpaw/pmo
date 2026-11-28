@@ -312,6 +312,7 @@ export const SETUP_COVERAGE = {
   },
   "sign-in": {
     "prompts": [
+      "experience_api_url",
       "sign_in_client_id",
       "sign_in_client_secret_issued",
       "sign_in_client_secret_reference",

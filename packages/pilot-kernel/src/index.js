@@ -13,3 +13,5 @@ export { renderApp, renderAppHtml } from './shell.js'
 export {
   BLOCKING_STATUSES, READ_STATUS, SESSION_STATUSES, classifyRead, readGate, readWording, renderReadNotice, renderSessionBanner,
 } from './reads.js'
+
+export { renderApiRecord } from './api-view.js'
