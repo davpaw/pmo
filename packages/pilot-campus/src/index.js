@@ -10,6 +10,7 @@ import {
   announcementProposal, campusLifeData, screenAnnouncement,
 } from './data.js'
 import { renderAnnouncements, renderDining, renderEvents, renderHousing, renderModeration, renderParking, renderSafety } from './views.js'
+import { campusApi, campusResources } from './api.js'
 
 export * from './data.js'
 export { renderAnnouncements, renderDining, renderEvents, renderHousing, renderModeration, renderParking, renderSafety } from './views.js'
@@ -170,6 +171,7 @@ export const CAMPUS_ROUTES = Object.freeze({
 /** Housing coordinator: open beds, arrivals, and the accessible reserve. */
 export const housingCoordinatorModule = defineModule({
   id: 'housing-coordinator',
+  platform: { roles: ['housing-coordinator'], routes: campusResources['housing-coordinator'], domain: campusApi },
   requires: [housingPart, roommatePart],
   role: roleOf('housing-coordinator', 'housing'),
   routes: [CAMPUS_ROUTES.housing],
@@ -189,6 +191,7 @@ export const housingCoordinatorModule = defineModule({
 /** Dining manager: how plans are pacing against the term, and the tolerance. */
 export const diningManagerModule = defineModule({
   id: 'dining-manager',
+  platform: { roles: ['dining-manager'], routes: campusResources['dining-manager'], domain: campusApi },
   requires: [diningPart],
   role: roleOf('dining-manager', 'dining'),
   routes: [CAMPUS_ROUTES.dining],
@@ -208,6 +211,7 @@ export const diningManagerModule = defineModule({
 /** Parking manager: which lots are crowded, and what crowded means. */
 export const parkingManagerModule = defineModule({
   id: 'parking-manager',
+  platform: { roles: ['parking-manager'], routes: campusResources['parking-manager'], domain: campusApi },
   requires: [parkingPart, finePart],
   role: roleOf('parking-manager', 'parking'),
   routes: [CAMPUS_ROUTES.parking],
@@ -227,6 +231,7 @@ export const parkingManagerModule = defineModule({
 /** Safety responder: the counts that matter for follow-up, and when overdue work escalates. */
 export const safetyResponderModule = defineModule({
   id: 'safety-responder',
+  platform: { roles: ['safety-responder'], routes: campusResources['safety-responder'], domain: campusApi },
   requires: [safetyPart, disclosurePart],
   role: roleOf('safety-responder', 'safety'),
   routes: [CAMPUS_ROUTES.safety],
@@ -246,6 +251,7 @@ export const safetyResponderModule = defineModule({
 /** Events moderator: what students can see, and drafting announcements for approval. */
 export const eventsModeratorModule = defineModule({
   id: 'events-moderator',
+  platform: { roles: ['events-moderator'], routes: campusResources['events-moderator'], domain: campusApi },
   requires: [announcementPart, moderationPart],
   role: roleOf('events-moderator', 'announcements'),
   routes: [CAMPUS_ROUTES.announcements, CAMPUS_ROUTES.events, CAMPUS_ROUTES.moderation],
@@ -266,6 +272,7 @@ export const eventsModeratorModule = defineModule({
 /** Student affairs: decides announcements after seeing the audience size and the screening. */
 export const studentAffairsModule = defineModule({
   id: 'student-affairs',
+  platform: { roles: ['student-affairs'], routes: campusResources['student-affairs'], domain: campusApi },
   requires: [announcementPart, moderationPart],
   role: roleOf('student-affairs', 'inbox'),
   routes: [decisionInboxRoute, CAMPUS_ROUTES.announcements, CAMPUS_ROUTES.moderation],

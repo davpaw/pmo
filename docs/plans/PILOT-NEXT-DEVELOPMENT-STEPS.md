@@ -11,6 +11,12 @@ Planning review: 2026-11-27. Based on origin/main at 8cd6dfd, the PMO plan, pilo
 
 Assumptions: “each pilot module” covers all 24 pilot-* packages. Preserve current beta priorities and post-beta freezes; reuse configured server identity, setup and existing work units. No new feature commitments, package rename, deployment or prototype retirement are implied. Missing server operations must become scoped follow-up work, never local production simulations. No blockers need answers merely to propose this plan.
 
+### Campus API mapping (5.2.16)
+
+Each of the six connected roles loads only its authorized office data. Housing reads available rooms and roommate matches; dining reads menu/service; parking reads availability; safety reads incident counts and disclosure requests; the events moderator reads published events, moderation reports and their own announcement proposals; student affairs reads its decision inbox and moderation reports. Incoming housing, dining, parking, safety and student-affairs decisions come from the server inbox. The UI filters to each office's work units and sends approve or reject with the proposal id, the revision shown and a reason. The moderator submits a campus-message proposal; student affairs must approve it before any publication. No unapproved message is presented as published.
+
+Prototype rule edits for accessible beds, roommate matching, dining pace, parking crowding/fines, incident escalation, disclosure windows and moderation thresholds have no corresponding server proposal operation. They are unavailable in configured mode. The server may also report unpublished office records as not loaded; the UI does not substitute local fixtures. A real isolated server test confirms moderator, student-affairs and safety role boundaries and an unapproved announcement. Existing platform sign-in and setup are reused.
+
 ## Package-by-package next work
 
 | Package | Next step | Concrete outcome |
