@@ -1,5 +1,20 @@
 import { defineModule, roleOf, routeAssistant } from '@highered/pilot-kernel'
-import { governancePart, renderStudio, studioIntent, studioRoute } from '@highered/pilot-governance'
+import { createGovernanceApi, governancePart, governanceResources, renderStudio, studioIntent, studioRoute } from '@highered/pilot-governance'
+
+// The studio's two reads and five actions are owned by the platform policy
+// lifecycle. The server decides who may draft, simulate, submit, review and
+// publish; the local governance part remains the standalone demonstration.
+const policyApi = createGovernanceApi({ author: true, reviewer: true })
+const policyDomain = {
+  ...policyApi,
+  render(id, body, state) {
+    const roles = state.actor?.roles || []
+    return createGovernanceApi({
+      author: roles.includes('policy-author'),
+      reviewer: roles.includes('policy-reviewer'),
+    }).render(id, body)
+  },
+}
 
 /**
  * Policy author module: draft a policy change, replay it on past cases, and
@@ -7,6 +22,11 @@ import { governancePart, renderStudio, studioIntent, studioRoute } from '@higher
  */
 export const policyModule = defineModule({
   id: 'policy',
+  platform: {
+    roles: ['policy-author', 'policy-reviewer'],
+    routes: { studio: [governanceResources.policies, governanceResources.drafts] },
+    domain: policyDomain,
+  },
   requires: [governancePart],
   role: roleOf('policy', 'studio'),
   routes: [studioRoute],

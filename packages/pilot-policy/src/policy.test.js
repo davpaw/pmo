@@ -63,3 +63,61 @@ test('the policy author has no platform powers and asks only about policy', () =
   assert.equal(store.getState().answer.title, 'Try asking for a screen')
 })
 
+const response = (body, status = 200) => ({ status, json: async () => body })
+const remote = (roles, handler) => createHost({
+  modules: [policyModule],
+  platform: {
+    url: 'https://college.example',
+    fetchImpl: async (url, options) => url.endsWith('/auth/session')
+      ? response({ actor: { id: 'signed-in-person', roles } })
+      : handler(new URL(url).pathname, options),
+  },
+})
+
+test('configured studio reads server policies and drafts, with role-specific controls', async () => {
+  const paths = []
+  const handler = (path) => {
+    paths.push(path)
+    return response(path.endsWith('/drafts')
+      ? { drafts: [{ id: 'server-draft', status: 'in-review', policy: { title: 'Server review' } }] }
+      : { active: [{ id: 'server-rule', title: 'Server policy', version: 3 }] })
+  }
+  const author = remote(['policy-author'], handler)
+  await author.ready
+  assert.deepEqual(paths, ['/v1/platform/policies', '/v1/platform/policies/drafts'])
+  assert.equal(author.getState().remote, true)
+  assert.match(page(author), /Server policy/)
+  assert.match(page(author), /Create policy draft/)
+  assert.match(page(author), /href="#main"|href=&quot;#main&quot;/)
+  assert.match(page(author), /<label>Effective date<input/)
+  assert.doesNotMatch(page(author), /Record review|Transfer overload limit/)
+
+  const reviewer = remote(['policy-reviewer'], handler)
+  await reviewer.ready
+  assert.match(page(reviewer), /Server review|Record review/)
+  assert.match(page(reviewer), /Record review/)
+  assert.doesNotMatch(page(reviewer), /Create policy draft|Ask server to proceed/)
+})
+
+test('configured failures and denied identity never show seeded studio data or local mutations', async () => {
+  for (const status of [206, 403, 404, 503]) {
+    const store = remote(['policy-author'], () => response({ error: { code: `HTTP_${status}` } }, status))
+    await store.ready
+    assert.doesNotMatch(page(store), /Transfer overload limit|Create policy draft/)
+    assert.equal(store.getState().resources.policies.status === 'loaded', false)
+    assert.equal(typeof store.createDraft, 'undefined')
+  }
+  const offline = remote(['policy-author'], () => { throw Error('offline') })
+  await offline.ready
+  assert.doesNotMatch(page(offline), /Transfer overload limit|Create policy draft/)
+  const denied = remote(['student'], () => response({ active: [] }))
+  await denied.ready
+  assert.equal(denied.getState().identity.status, 'denied')
+  assert.doesNotMatch(page(denied), /Transfer overload limit|Create policy draft/)
+
+  const expired = remote(['policy-author'], () => response({ error: { code: 'SESSION_EXPIRED' } }, 401))
+  await expired.ready
+  assert.equal(expired.getState().actor, null)
+  assert.doesNotMatch(page(expired), /Transfer overload limit|Create policy draft/)
+})
+
