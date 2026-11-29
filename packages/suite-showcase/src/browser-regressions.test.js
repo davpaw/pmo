@@ -47,7 +47,7 @@ const launch = async (t) => {
   const profile = await mkdtemp(join(tmpdir(), 'highered-showcase-test-'))
   const child = spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
   const exited = new Promise((resolve) => child.once('exit', resolve))
-  t.after(async () => { child.kill(); await exited; await rm(profile, { recursive: true, force: true }) })
+  t.after(async () => { child.kill(); await exited; await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }) })
   const endpoint = await new Promise((resolve, reject) => {
     let output = ''
     const timer = setTimeout(() => reject(new Error(`Chrome did not start: ${output.slice(-1000)}`)), 15000)
@@ -141,8 +141,10 @@ test('real showcase navigation, keyboard skip and workflow storage recovery', { 
 
   await t.test('a tour closes cleanly, restores focus and does not outlive a role switch', async () => {
     const p = await page('')
+    await p.wait("!!document.querySelector('[data-showcase-action=\"tour\"]')")
     await p.evaluate("document.querySelector('[data-showcase-action=\"tour\"]').focus()")
     await p.evaluate("document.querySelector('[data-showcase-action=\"tour\"]').click()")
+    await p.wait("document.querySelectorAll('.auto-demo-layer').length === 1")
     assert.equal(await p.evaluate("document.querySelectorAll('.auto-demo-layer').length"), 1)
     assert.equal(await p.evaluate("document.activeElement.matches('[data-showcase-action=\"tour\"]')"), true)
 
@@ -150,8 +152,10 @@ test('real showcase navigation, keyboard skip and workflow storage recovery', { 
     await p.wait("document.querySelectorAll('.auto-demo-layer').length === 0")
     assert.equal(await p.evaluate("document.activeElement.matches('.role-switcher a[href=\"#campus-operations\"]')"), true)
 
+    await p.wait("!!document.querySelector('[data-showcase-action=\"tour\"]')")
     await p.evaluate("document.querySelector('[data-showcase-action=\"tour\"]').focus()")
     await p.evaluate("document.querySelector('[data-showcase-action=\"tour\"]').click()")
+    await p.wait("!!document.querySelector('[data-auto-demo-close]')")
     await p.evaluate("document.querySelector('[data-auto-demo-close]').click()")
     await p.wait("document.querySelectorAll('.auto-demo-layer').length === 0")
     assert.equal(await p.evaluate("document.activeElement.matches('[data-showcase-action=\"tour\"]')"), true)
