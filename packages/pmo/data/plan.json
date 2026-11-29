@@ -1103,8 +1103,9 @@
             },
             {
               "id": "2.3.5", "title": "Public commercial landing page on the root shell", "summary": "Turn the root entry (src/main.js) into a public, static commercial marketing page: a non-interactive site (cards and basic in-page navigation only) that presents the platform through its key concepts (platform, AI, design, sustainability, community-driven development, functionality depth and breadth, innovations, and how it differs from traditional providers) and a data-driven showcase of modules and capabilities generated from the in-repo catalog/design metadata, so new modules sweep in automatically. It builds to static assets Vercel can host and is the foundation of a larger marketing site built later. The full interactive demo already lives on its own entry off the root path (2.3.6), so the root index can become the public page without losing the demo or its route and narrative coverage. The pilots are not affected.",
-              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["2.3.6"],
+              "status": "complete", "completedAt": "2026-02-14", "kind": "build", "modules": ["root-app"], "dependsOn": ["2.3.6"],
               "scope": { "extra": ["test/smoke/**", "test/smoke.test.js"] },
+              "evidence": ["src/main.js", "src/landing-view.js", "src/landing.css", "src/landing.test.js", "index.html", "test/smoke/runner.js", "test/smoke.test.js"],
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Replaces the root app bootstrap, so the root smoke and test:root suites that mounted the demo app must be updated with it." },
               "value": { "score": 4, "why": "The root preview becomes the public front door prospective customers see; today it opens the internal demo instead of a commercial page." },

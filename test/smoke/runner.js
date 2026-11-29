@@ -234,6 +234,20 @@ export const SURFACES = [
       },
     },
   },
+  {
+    name: 'commercial-landing',
+    // The root entry is now the public static marketing page (index.html). It
+    // renders a topbar, hero, the data-driven #platform showcase, the concept
+    // sections and the outcomes row — well above this floor.
+    minNodes: { '': 150 },
+    workspace: null,
+    dist: 'dist',
+    // the root path serves the landing; the interactive demo lives on the
+    // demo.html entry (see the opening-portal surface above)
+    mount: '/',
+    entry: '',
+    routes: [''],
+  },
 ]
 
 export const buildSurface = (surface) => {

@@ -1,29 +1,25 @@
 import './tokens.css'
 import './style.css'
+import './landing.css'
 import { GLOBAL_THEME_IDS, GLOBAL_THEME_STORAGE_KEY } from '@highered/shared-personalization'
-import { startStateSyncIfConfigured, subscribe as subscribeDemoState } from '@highered/demo-state'
-import { root, STORAGE_KEYS } from './app-constants.js'
-import { renderApp } from './app-render.js'
+import { html, toHtml, raw } from '@highered/shared-ui'
+import { app, root, STORAGE_KEYS } from './app-constants.js'
+import { renderLandingHtml } from './landing-view.js'
 
-const initialTheme = window.localStorage.getItem(STORAGE_KEYS.theme) || 'midnight'
+// The root entry is the public, static commercial landing page. The full
+// interactive demo lives on its own entry (demo.html, served off /demo). This
+// page renders cards and in-page anchor navigation only — it never mounts or
+// links into a live module runtime.
+const initialTheme = window.localStorage.getItem(STORAGE_KEYS.theme) || 'daylight'
 root.setAttribute('data-theme', initialTheme)
 if (GLOBAL_THEME_IDS.includes(initialTheme)) {
   window.localStorage.setItem(GLOBAL_THEME_STORAGE_KEY, initialTheme)
 } else {
   window.localStorage.removeItem(GLOBAL_THEME_STORAGE_KEY)
 }
-window.addEventListener('hashchange', renderApp)
-renderApp()
 
-// Re-render when another surface changes shared state, so a student action in
-// the portal shows up on the registrar and educator surfaces live.
-subscribeDemoState(() => {
-  renderApp()
-})
+// renderLandingHtml() returns a string that escapes every interpolated value
+// itself (see src/landing-view.js); it enters the html`` shell via raw(), the
+// same sanctioned sink the opening-portal shell uses for its sub-renderers.
+app.innerHTML = toHtml(html`${raw(renderLandingHtml())}`)
 
-// Keep this person's preferences and hand-offs in step with the platform server.
-// Off unless a platform address and a token are configured (see startStateSyncIfConfigured).
-startStateSyncIfConfigured({
-  baseUrl: import.meta.env.VITE_PLATFORM_API_URL,
-  devToken: import.meta.env.DEV ? import.meta.env.VITE_PLATFORM_DEV_TOKEN : undefined,
-})
