@@ -2,6 +2,7 @@ import { defineModule, roleOf, routeAssistant } from '@highered/pilot-kernel'
 import { lifecyclePart } from '@highered/pilot-lifecycle'
 import { renderAidQueue } from './views.js'
 import { renderAidAppeals } from './appeals-view.js'
+import { aidApi, aidResources } from './api.js'
 
 export const AID_ROUTE = Object.freeze({ id: 'aid', label: 'Aid packages', icon: '$' })
 export const AID_APPEALS_ROUTE = Object.freeze({ id: 'aid-appeals', label: 'Appeals', icon: '!' })
@@ -12,6 +13,11 @@ export const AID_APPEALS_ROUTE = Object.freeze({ id: 'aid-appeals', label: 'Appe
  */
 export const aidModule = defineModule({
   id: 'aid',
+  platform: {
+    roles: ['financial_aid_reviewer', 'aid-director'],
+    routes: { aid: [aidResources.inbox], 'aid-appeals': [aidResources.inbox, aidResources.proposals] },
+    domain: aidApi,
+  },
   requires: [lifecyclePart],
   role: roleOf('aid', 'aid'),
   routes: [AID_ROUTE, AID_APPEALS_ROUTE],

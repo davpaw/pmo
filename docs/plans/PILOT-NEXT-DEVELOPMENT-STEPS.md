@@ -72,6 +72,12 @@ Before implementation, the current lifecycle actions were checked against the wo
 
 Initial application submission, releasing/holding an entire aid package, clearing a registration hold and marking the prototype's local notices read have no equivalent registered operation. They remain explicitly unavailable in connected mode. The loan-decision route covers a loan response only, not acceptance of a whole grant/scholarship package. Document submission accepts an existing evidence reference; it does not upload file bytes or claim that a document was received. These gaps must be resolved by the owning services before the full parity/retirement gate can pass. Consumer adapters are delivered separately in 5.2.12–5.2.14 and 7.6.1.
 
+### Applicant aid API mapping (5.2.14)
+
+Aid staff read an identified person's applicant status, award summary and continuing-student eligibility through separate authorized reads, each requiring a record reference and an access reason. The aid appeals route reads the signed-in review inbox and visible proposals, showing only student-aid appeals and eligibility exceptions. A reviewer approves or rejects an inbox request by server proposal id and the revision they saw; the server checks independent review and rejects stale decisions. A financial aid reviewer may submit an eligibility rule simulation proposal; the returned id and status are shown without claiming the rule was applied. A real isolated server with no published institution facts refuses that proposal under policy, and the connected screen keeps the refusal and makes no local award change.
+
+Direct release or hold of a whole applicant package, the prototype's file-opening event and its account notice are unavailable in the connected API. The route states the package gap and never substitutes the seeded applicant list. The local demonstration remains available when no platform URL is configured. Existing sign-in and setup cover these calls.
+
 ### Dictionary API prerequisite (7.3.11)
 
 The platform reads the existing published dictionary from its records store. `GET /v1/platform/dictionary` supports definition search by `q`, `module` and `workspace`; `GET /v1/platform/dictionary/entities/:id` returns effective attribute definitions, origins, descendants and references. Only data stewards and institution administrators can use these routes. An unpublished dictionary reports `found: false, notLoaded: true`; no fixture is substituted.
