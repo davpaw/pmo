@@ -40,6 +40,10 @@ Assumptions: “each pilot module” covers all 24 pilot-* packages. Preserve cu
 | pilot-suite | 5.2.2 after module migrations | All-role composition acceptance, identity isolation and boundary checks. |
 | pilot-ui | 5.2.3 | Keep frozen; decide the parity and archive bar after adapter delivery. |
 
+### Admissions API mapping (5.2.13)
+
+The connected applications route reads the authorized queue at `GET /v1/admissions/queue`. A reader submits a decision recommendation through `POST /v1/admissions/decision/proposals` with the application reference, recommendation, subject, access reason and rationale. The server checks published criteria, capacity and required independent approval; the UI shows the returned proposal id and lifecycle status and refreshes the queue. It never treats a proposal as an issued decision. No connected operation exposes the prototype's local file-opening event or direct applicant notice action; those remain local demonstration behavior only. No new configuration is needed.
+
 ## Review findings and acceptance
 
 The former 5.2.2 named nine packages and omitted six domain pilots. It now remains the rollout gate so historical references stay meaningful, while 5.2.6–5.2.22 own reviewable shared-domain and per-package implementation. This avoids repeatedly editing shared domains in competing role branches. 5.2.1 now declares pilot-requests and the execute-route dependency rather than leaving local proposal mutation outside scope.
