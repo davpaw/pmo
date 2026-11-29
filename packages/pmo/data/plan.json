@@ -1623,6 +1623,17 @@
                 "Tour close restores focus and DOM/browser lifecycle tests pass alongside existing tests and build"
               ],
               "onboarding": "none"
+            },
+            {
+              "id": "2.5.10", "title": "Stabilize suite-showcase browser regressions across CI Node versions", "summary": "The full quality matrix exposes browser-test failures unrelated to feature changes: Node 24 can click the guided-tour close control before it exists, and Node 22 can fail Chrome-profile teardown with ENOTEMPTY. Make the real-browser regression deterministic and teardown reliable so unrelated pull requests are not blocked by these tests.",
+              "status": "roadmap", "kind": "build", "modules": ["suite-showcase"], "dependsOn": ["2.5.9"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "The regression harness launches real headless Chrome and owns temporary-profile lifecycle; changes must preserve coverage of tour close, role switching, and focus while making synchronization and teardown deterministic." },
+              "value": { "score": 4, "why": "The repository-wide Node test matrix is a required check for every pull request; flaky showcase tests block unrelated changes from merging." },
+              "tags": ["ci", "test-reliability", "showcase"],
+              "tasks": ["Add explicit browser synchronization around tour reopening and close-control availability; retain assertions for focus and role-switch cleanup", "Make Chrome process/profile teardown deterministic and robust against ENOTEMPTY without leaving browser processes behind", "Run the suite-showcase tests repeatedly on Node 22.13 and Node 24, then run the repository quality checks"],
+              "acceptance": ["The real-browser showcase regression passes repeatedly on Node 22.13 and Node 24 without null-element clicks or ENOTEMPTY profile cleanup errors", "The regression continues to verify tour close, role-switch cleanup, and focus restoration", "The suite-showcase package test command passes, and the full required CI Node matrix passes"],
+              "onboarding": "none"
             }
           ]
         }
