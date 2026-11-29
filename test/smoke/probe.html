@@ -19,6 +19,9 @@ const width = Number(params.get('w') || 1280)
 const settle = Number(params.get('settle') || 2500)
 const route = params.get('route') || ''
 const mount = params.get('mount') || '/'
+// An optional entry file (for example demo.html) served on the same mount; when
+// set the probe loads it instead of the mount's index.html.
+const entry = params.get('entry') || ''
 
 const findings = { xssHits: [], consoleErrors: [], pageErrors: [] }
 window.__xss = (where) => {
@@ -123,5 +126,5 @@ frame.addEventListener('load', () => {
   }, settle)
 })
 
-frame.src = route ? `${mount}#${route}` : mount
+frame.src = route ? `${mount}${entry}#${route}` : `${mount}${entry}`
 </script>

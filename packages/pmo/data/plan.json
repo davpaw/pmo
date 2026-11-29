@@ -1116,7 +1116,7 @@
             },
             {
               "id": "2.3.6", "title": "Move the interactive demo to its own entry, off the root path", "summary": "Boot the full interactive demo (role switch, every route and the cross-surface narrative) from a dedicated entry served off the root path, and move the root smoke, route-sweep and narrative coverage onto it, so a later step can turn the root entry into a public marketing page without losing the demo or the guards that protect it. The demo app code is reused unchanged and the per-module pilots are not affected.",
-              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["2.3.4"],
+              "status": "complete", "kind": "build", "modules": ["root-app"], "dependsOn": ["2.3.4"],
               "scope": { "extra": ["test/smoke/**", "test/smoke.test.js", "scripts/serve-demo.mjs", "demo.html"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "The demo bootstrap and the three opening-portal smoke tests (per-route render, route sweep and narrative B) move together; the demo app code itself is reused unchanged." },
@@ -1125,7 +1125,9 @@
               "questions": [{ "id": "demo-entry-path", "ask": "Where should the demo entry live?", "why": "The demo needs a stable path once the root index becomes the public page.", "blocking": false, "default": "A demo.html entry served off the root path (for example /demo), built alongside the root entry in vite.config.js." }],
               "tasks": ["Add a dedicated demo entry (demo.html plus its bootstrap) that mounts the existing root demo app unchanged, built alongside the root entry in vite.config.js.", "Serve the demo entry off the root path in scripts/serve-demo.mjs, alongside the other surfaces.", "Repoint the opening-portal smoke surface, the route-sweep check and the narrative-B hand-off test from the root path to the demo entry.", "Confirm the route sweep still checks the demo's routes and narrative B still hands off across surfaces from the demo entry."],
               "acceptance": ["The full interactive demo (role switch, every route and the cross-surface narrative) is reachable from its own entry served off the root path, not from the root index.html", "The opening-portal smoke surface, the route-sweep check (at least 70 routes) and the narrative-B hand-off test all run against the demo entry and pass", "The root index.html and src/main.js are unchanged by this step", "npm run test:root passes"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-02-14",
+              "evidence": ["demo.html", "src/demo-main.js", "vite.config.js", "scripts/serve-demo.mjs", "test/smoke/runner.js", "test/smoke/probe.html", "test/smoke/sweep.html", "test/smoke/narrative.html"]
             }
           ]
         },

@@ -88,6 +88,10 @@ export const SURFACES = [
     // served under this path by scripts/serve-demo.mjs, so every surface
     // shares one origin and therefore shares state
     mount: '/',
+    // The interactive demo lives at its own entry (demo.html) off the root
+    // path; the probe loads it from here while the root index.html is free to
+    // become a different page.
+    entry: 'demo.html',
     // gradebook fields are user-typed, persisted, and rendered unescaped;
     // rosterText/ocrText sit inside <textarea>, so they need a breakout payload
     routes: ['', 'overview', 'inbox', 'student/records', 'teacher/records', 'student/support',
@@ -316,7 +320,7 @@ export const probeSurface = async (surface, { width = 1280, settle = 2500, seed 
       throw new Error(`demo server did not answer on ${DEMO_PORT}`)
     }
 
-    const query = new URLSearchParams({ w: String(width), settle: String(settle), route, mount: surface.mount })
+    const query = new URLSearchParams({ w: String(width), settle: String(settle), route, mount: surface.mount, entry: surface.entry || '' })
     if (seed && surface.fixtures) {
       query.set('fixtures', Buffer.from(JSON.stringify(surface.fixtures), 'utf8').toString('base64'))
     }
@@ -368,7 +372,7 @@ export const sweepRoutes = async (surface) => {
     const dom = runChrome(chrome, [
       '--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars',
       '--window-size=1260,600', '--virtual-time-budget=90000', '--dump-dom',
-      `http://127.0.0.1:${DEMO_PORT}${surface.mount}_smoke/sweep.html?mount=${encodeURIComponent(surface.mount)}`,
+      `http://127.0.0.1:${DEMO_PORT}${surface.mount}_smoke/sweep.html?mount=${encodeURIComponent(surface.mount)}&entry=${encodeURIComponent(surface.entry || '')}`,
     ])
 
     const match = dom.match(/<pre id="out">([\s\S]*?)<\/pre>/)

@@ -87,6 +87,13 @@ const portFromArgv = () => {
   return Number.isInteger(value) && value > 0 ? value : 4180
 }
 
+// The interactive demo ships as a second entry of the root build (demo.html).
+// Serve it at a clean /demo path in addition to /demo.html, so the demo has its
+// own address off the root path and the root index.html is free to become
+// something else.
+const rewriteForDemoEntry = (pathname) =>
+  pathname === '/demo' || pathname === '/demo/' ? '/demo.html' : pathname
+
 const resolveFile = async (pathname) => {
   const mount = MOUNTS.find((entry) => pathname.startsWith(entry.prefix))
   if (!mount) return null
@@ -147,7 +154,7 @@ const server = createServer(async (request, response) => {
     }
     return
   }
-  const file = await resolveFile(decodeURIComponent(url.pathname))
+  const file = await resolveFile(rewriteForDemoEntry(decodeURIComponent(url.pathname)))
 
   if (!file) {
     response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
@@ -176,5 +183,6 @@ server.listen(port, '127.0.0.1', () => {
   for (const mount of [...MOUNTS].reverse()) {
     process.stdout.write(`  ${mount.label.padEnd(16)} ${base}${mount.prefix}\n`)
   }
+  process.stdout.write(`  ${'Interactive demo'.padEnd(16)} ${base}/demo\n`)
   process.stdout.write('\n  Ctrl+C to stop\n\n')
 })

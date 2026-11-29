@@ -5,7 +5,10 @@
 const f = document.getElementById('f');
 const results = [];
 let routes = [];
-f.src = new URLSearchParams(location.search).get('mount') || '/';
+const sweepParams = new URLSearchParams(location.search);
+const sweepMount = sweepParams.get('mount') || '/';
+const sweepEntry = sweepParams.get('entry') || '';
+f.src = sweepMount + sweepEntry;
 f.addEventListener('load', function first() {
   f.removeEventListener('load', first);
   setTimeout(async () => {
