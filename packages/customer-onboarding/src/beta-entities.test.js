@@ -14,6 +14,14 @@ test('every beta unit says which entities it needs, and nothing else is listed',
   assert.ok(betaUnits.length >= 50)
 })
 
+test('the records directory reads the existing students import, like the other record reads', () => {
+  assert.deepEqual(BETA_UNIT_NEEDS['highered.records.directory'], ['students'])
+  const supplied = betaEntityPlan().find((item) => item.id === 'students')
+  assert.equal(supplied.kind, 'import')
+  assert.equal(supplied.template, 'in the import templates')
+  assert.ok(supplied.units.includes('highered.records.directory'), 'students covers the records directory')
+})
+
 test('4.7.27: governed card and People decisions use existing imported beta entities', () => {
   const expected = {
     'highered.identity.card-advance': ['id_credentials', 'students'],

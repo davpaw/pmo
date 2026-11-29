@@ -85,6 +85,26 @@ test('before anything is published the reads show the demonstration data', async
   }
 })
 
+test('the authenticated records directory returns designated fields and respects directory opt-outs', async () => {
+  const rows = {
+    students: [
+      { student_id: 'student-1', first_name: 'Ada', last_name: 'Lovelace', directory_opt_out: false, email: 'private@example.edu', program_code: 'CS', status: 'active' },
+      { student_id: 'student-2', first_name: 'Grace', last_name: 'Hopper', directory_opt_out: true, email: 'hidden@example.edu', program_code: 'CS', status: 'active' },
+    ],
+    programs: [{ program_code: 'CS', title: 'Computer Science' }],
+    grades: [{ student_id: 'student-1', term_code: 'F26', course_code: 'CS 101', credits: 3, grade: 'A' }],
+  }
+  const handlers = createRecordsReadHandlersFromPublished({ datasetRows: (entity) => rows[entity] ?? [] })
+  const h = createHarness({ apiOptions: { readHandlers: handlers } })
+
+  const unauthenticated = await h.call(null, 'GET', '/v1/records/directory')
+  assert.equal(unauthenticated.status, 401)
+  const response = await h.call('student-1', 'GET', '/v1/records/directory')
+  assert.equal(response.status, 200, JSON.stringify(response.body))
+  assert.deepEqual(response.body.data.entries, [{ name: { first: 'Ada', last: 'Lovelace', preferred: 'Ada' }, status: 'active', program: 'Computer Science' }])
+  assert.doesNotMatch(JSON.stringify(response.body), /private@example|hidden@example|Grace|Hopper/)
+})
+
 test('published requests, consents, plans, refunds and verifications are what a student sees, and only their own', async () => {
   const h = harness()
   await loadBase(h)

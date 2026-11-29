@@ -170,6 +170,7 @@ const units = [
 
   work('records', 'transcript', 'read', 'View an authorized transcript', ['Show my unofficial transcript', 'What grades are on my record?']),
   work('records', 'attendance', 'read', 'View authorized attendance history', ['Show my attendance in biology', 'Was I marked absent yesterday?']),
+  work('records', 'directory', 'read', 'Find students who have not opted out of directory information', ['Find a student by name', 'Show the public student directory']),
   work('records', 'record-request', 'propose', 'Request an official record', ['Send my transcript to this school', 'Request enrollment verification']),
   work('records', 'record-correction', 'propose', 'Request a records correction', ['Report an incorrect grade', 'Correct my legal name']),
   work('records', 'disclosure', 'propose', 'Manage FERPA disclosure consent', ['Authorize my parent to view this record', 'Revoke a records release']),

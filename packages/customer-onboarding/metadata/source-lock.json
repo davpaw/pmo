@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "metadataSha256": "1d7d444589e590a9cab22959e7aa643a5f9bbb153590ef8ed580d3525caff416",
+  "metadataSha256": "1ad6255e63f7eee4bfe95afb927c0ce206de202c4935c384102aa9c8f6291e6c",
   "entities": 33,
   "sources": [
     { "path": "packages/customer-onboarding/src/templates.js", "sha256": "428984002d1dea6deff03d12171a098e454c94e7ca73233ff6484d4fb4feaa39", "revision": null, "schemaVersion": null, "status": "supported" },
-    { "path": "packages/customer-onboarding/src/beta-entities.js", "sha256": "4a77d2ac0fbc3e690b8998df66fdad573bbb5726fc76610ad5ffa31f439f34f1", "revision": null, "schemaVersion": null, "status": "supported" },
+    { "path": "packages/customer-onboarding/src/beta-entities.js", "sha256": "12050d38306743d3eee7245619be4823abaedce70d2622a333d8b0220bc87a52", "revision": null, "schemaVersion": null, "status": "supported" },
     { "path": "packages/setup-orchestrator/src/catalog-import.js", "sha256": "9b76b6d6ad83372b376c287cfb6c35645b86f42802ee0a09682839e0cb5ad42b", "revision": null, "schemaVersion": null, "status": "supported" },
-    { "path": "src/contracts/gw-mcp-work-units.js", "sha256": "12c725ecbcfbe97402dacdc7696a8bb511139ec707e5e1dc2b19550a821e257e", "revision": null, "schemaVersion": null, "status": "supported" },
+    { "path": "src/contracts/gw-mcp-work-units.js", "sha256": "6cad9828ec9683aa66cb93d4cc76e7f551f902a233b6df06a6a753012ea5a6ee", "revision": null, "schemaVersion": null, "status": "supported" },
     { "path": "src/contracts/student-lifecycle.js", "sha256": "480c0c3a95730eb089bd4387793ea48d208c7ddb45e375e8c84667fbb55f18cf", "revision": null, "schemaVersion": null, "status": "scoped-non-field" },
     { "path": "src/contracts/module-designs.js", "sha256": "04357dae0980958c4aeb534daddd56aed868e8dde40e7cc0f882d75acab92150", "revision": null, "schemaVersion": null, "status": "scoped-non-field" },
     { "path": "packages/synthetic-data/src/gen/people.js", "sha256": "d854388eadde535e36086ae59f3129a7e46cda5b8afb840bca0ed956103718ff", "revision": null, "schemaVersion": null, "status": "partial-member-names" }

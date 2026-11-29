@@ -37,6 +37,16 @@ test('every unit declares a known api.status, and the mounted routes are no long
   assert.deepEqual(validateGatewayMcpWorkUnits({ workUnits: broken }), [`work unit ${broken[0].id} has an invalid api.status: live`])
 })
 
+test('the student records directory is one distinct records-owned read route', () => {
+  const directory = GW_MCP_WORK_UNIT_REGISTRY.filter((unit) => unit.id === 'highered.records.directory')
+  assert.equal(directory.length, 1)
+  assert.deepEqual(
+    { moduleId: directory[0].moduleId, workspaceId: directory[0].workspaceId, effect: directory[0].effect, method: directory[0].api.method, path: directory[0].api.path },
+    { moduleId: 'records', workspaceId: 'records', effect: 'read', method: 'GET', path: '/v1/records/directory' },
+  )
+  assert.equal(GW_MCP_WORK_UNIT_REGISTRY.some((unit) => unit.id === 'highered.people.directory'), true)
+})
+
 test('Dorms captures resident work including RA, laundry, visitors, maintenance, and package storage', () => {
   const ids = new Set(GW_MCP_WORK_UNIT_REGISTRY.filter((unit) => unit.moduleId === 'dorms').map((unit) => unit.id))
   for (const id of ['available-rooms', 'resident-assistant', 'ra-message', 'laundry-reservation', 'visitor-registration', 'maintenance-request', 'package-status']) {

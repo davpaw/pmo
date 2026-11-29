@@ -17,8 +17,8 @@
       "shared": 16,
       "tooling": 2
     },
-    "capabilities": 155,
-    "read": 65,
+    "capabilities": 156,
+    "read": 66,
     "propose": 90,
     "agents": 13,
     "agentsDefined": 13,
@@ -4870,6 +4870,19 @@
       "method": "POST",
       "path": "/v1/records/certificate-conferral",
       "proposalPath": "/v1/records/certificate-conferral/proposals",
+      "agent": "registrar-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.records.directory",
+      "module": "student-records",
+      "phase": "beta",
+      "label": "Find students who have not opted out of directory information",
+      "effect": "read",
+      "registryStatus": "mounted",
+      "method": "GET",
+      "path": "/v1/records/directory",
+      "proposalPath": null,
       "agent": "registrar-agent",
       "agentDefined": true
     },

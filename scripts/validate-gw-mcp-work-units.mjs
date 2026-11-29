@@ -25,6 +25,9 @@ import { createSupportReadHandlers } from '../packages/student-support/src/index
 import { createStudentHealthReadHandlers } from '../packages/student-health/src/index.js'
 import { createIdReadHandlers } from '../packages/student-id/src/index.js'
 import { createPeopleReadHandlers } from '../packages/people/src/index.js'
+import { createOperationsReadHandlers, createOperationsService } from '../packages/business-operations/src/index.js'
+import { createComplianceReadHandlersFromPublished } from '../packages/compliance/src/index.js'
+import { defaultDataset } from '../packages/synthetic-data/src/index.js'
 
 const packagesDirectory = fileURLToPath(new URL('../packages', import.meta.url))
 const directories = await readdir(packagesDirectory, { withFileTypes: true })
@@ -67,6 +70,8 @@ const readHandlers = {
   ...createSafetyReadHandlers(),
   ...createCampusLifeReadHandlers(),
   ...createReportsReadHandlers(),
+  ...createOperationsReadHandlers(createOperationsService(defaultDataset())),
+  ...createComplianceReadHandlersFromPublished(null),
 }
 const coverage = workUnitCoverage({ workUnits: GW_MCP_WORK_UNIT_REGISTRY, readHandlers })
 const { counts } = coverage
