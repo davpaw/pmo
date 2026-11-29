@@ -1,0 +1,47 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import net from 'node:net'
+import { createHost, renderAppHtml } from '@highered/pilot-kernel'
+import { operationsModule } from './index.js'
+
+const freePort = () => new Promise(resolve => {
+  const server = net.createServer().listen(0, '127.0.0.1', () => {
+    const port = server.address().port
+    server.close(() => resolve(port))
+  })
+})
+
+test('operations reads a real server and keeps unpublished facility data distinct from demo facts', { timeout: 40000 }, async t => {
+  const root = fileURLToPath(new URL('../../../', import.meta.url))
+  const dir = await mkdtemp(join(tmpdir(), 'operations-api-'))
+  const port = await freePort()
+  const child = spawn(process.execPath, ['--import', 'data:text/javascript,process.loadEnvFile=()=>{}', 'scripts/serve-platform.mjs'], {
+    cwd: root,
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: 'test', PLATFORM_HOST: '127.0.0.1', PLATFORM_PORT: String(port), PLATFORM_DATA_DIR: dir, PLATFORM_DEV_TOKENS: 'true', PLATFORM_DEMONSTRATION_DATA: 'false', HIGHERED_DATABASE_URL: '', PLATFORM_OIDC_STUB: '', PLATFORM_OIDC_ISSUER: '', HIGHERED_INSTITUTION_POLICY_FILE: '' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  let output = ''
+  child.stdout.on('data', chunk => { output += chunk })
+  child.stderr.on('data', () => {})
+  const exited = new Promise(resolve => child.once('exit', resolve))
+  t.after(async () => { child.kill(); await exited; await rm(dir, { recursive: true, force: true }) })
+  const deadline = Date.now() + 30000
+  while (!/^\s+exec-demo[^\n]+\n/m.test(output)) {
+    assert.ok(child.exitCode === null && Date.now() < deadline, 'isolated platform starts')
+    await new Promise(resolve => setTimeout(resolve, 50))
+  }
+  const token = /^\s+admin-demo\s+\S+\s+(\S+)/m.exec(output)?.[1]
+  assert.ok(token)
+  const store = createHost({ modules: [operationsModule], platform: { url: `http://127.0.0.1:${port}`, development: true, devToken: token } })
+  await store.ready
+  const state = store.getState()
+  assert.equal(state.resources.health.status, 'loaded')
+  assert.equal(state.resources['audit-verify'].status, 'loaded')
+  assert.equal(state.resources['facility-status'].status, 'not-loaded')
+  assert.doesNotMatch(renderAppHtml(state, store.meta), /Gamma Hall|Inject a ledger fault|Recover from backup/)
+})

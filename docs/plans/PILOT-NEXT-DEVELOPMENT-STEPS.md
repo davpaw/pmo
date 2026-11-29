@@ -84,6 +84,12 @@ Connected audit reads `/audit`, `/audit/verify`, `/events`, `/retention` and `/r
 
 The shared configured host now supports a read-only workspace: it hides the intent/submission controls and refuses write methods even when called directly. Native labelled read forms, the shared skip link and refresh control support keyboard use and error recovery. Tests cover isolated real-server evidence reads, role denial, expiry, redaction, incomplete/truncated history and the unchanged standalone demonstration. Interactive browser inspection was unavailable in this environment; the repository's browser smoke checks remain part of verification.
 
+### Operations API mapping (5.2.10)
+
+The connected operations route reads `/v1/platform/health` for overall status, `/v1/platform/audit/verify` for ledger integrity and `/v1/operations/facility-status` for recorded building and maintenance state. The connected studio reads `/v1/platform/policies?history=true` and `/v1/platform/policies/drafts`; a signed-in policy reviewer may submit a reasoned review against a server draft id. The server checks the role and independent review rules. An institution administrator without the reviewer role sees no review control.
+
+The server has no combined campus exception board, per-service latency, event backlog or rate-limit totals equivalent to the local demonstration. Fault injection and recovery are also unavailable as connected operations. The route states these gaps and never constructs demo data or local recovery actions when configured. Without a platform URL, the original standalone operations demonstration remains available. No new settings are required.
+
 ### Governance API mapping (5.2.7)
 
 The governance domain exposes shared connected controls for the policy, operations and reporting consumers. Policies and published version history come from `/v1/platform/policies`; draft creation, adoption, simulation, submission, independent review and publication use `/v1/platform/policies/drafts`. Threshold edits preserve the published policy's authority, safeguards and version. Server simulation and lifecycle responses are authoritative; a saved draft is not publication. Uncertain writes are retained without automatic replay, while a confirmed refusal may be explicitly retried after its prerequisite changes.

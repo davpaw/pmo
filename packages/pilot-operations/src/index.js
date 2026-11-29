@@ -1,10 +1,39 @@
-import { defineModule, roleOf, routeAssistant } from '@highered/pilot-kernel'
-import { governancePart, renderStudio, studioIntent, studioRoute } from '@highered/pilot-governance'
+import { defineModule, renderApiRecord, roleOf, routeAssistant } from '@highered/pilot-kernel'
+import { createGovernanceApi, governancePart, governanceResources, renderStudio, studioIntent, studioRoute } from '@highered/pilot-governance'
+import { html } from '@highered/shared-ui'
 import { renderOps } from './views.js'
 
 export * from './data.js'
 
 export const OPS_ROUTE = Object.freeze({ id: 'ops', label: 'Operations', icon: '⚙' })
+
+const operationsResources = Object.freeze([
+  { id: 'health', label: 'Platform health', path: '/v1/platform/health' },
+  { id: 'audit-verify', label: 'Audit integrity', path: '/v1/platform/audit/verify' },
+  { id: 'facility-status', label: 'Facility status and maintenance', path: '/v1/operations/facility-status' },
+])
+const reviewApi = createGovernanceApi({ reviewer: true })
+const canReview = store => store.getState().actor?.roles?.includes('policy-reviewer')
+const operationsApi = {
+  ...reviewApi,
+  submit(store, path, body) {
+    return canReview(store) ? reviewApi.submit(store, path, body) : { ok: false, code: 'ROLE_REQUIRED' }
+  },
+  bindings: {
+    ...reviewApi.bindings,
+    submit: {
+      'api-policy-review': (store, form) => canReview(store)
+        ? reviewApi.bindings.submit['api-policy-review'](store, form)
+        : { ok: false, code: 'ROLE_REQUIRED' },
+    },
+  },
+  render(id, body, state) {
+    if (id === 'health') return html`${renderApiRecord(body)}<p>The server reports overall health only. Per-service latency, event backlog and rate-limit counts are not available here.</p>`
+    if (id === 'audit-verify') return html`${renderApiRecord(body)}<p>Recovery and fault injection are not available from this connected workspace.</p>`
+    if (id === 'facility-status') return html`${renderApiRecord(body)}<p>Facility status includes recorded maintenance. A combined campus exception board is not available from the server.</p>`
+    return createGovernanceApi({ reviewer: state.actor?.roles?.includes('policy-reviewer') }).render(id, body)
+  },
+}
 
 /**
  * Operations module: platform health, the audit ledger's integrity, and the
@@ -13,6 +42,11 @@ export const OPS_ROUTE = Object.freeze({ id: 'ops', label: 'Operations', icon: '
  */
 export const operationsModule = defineModule({
   id: 'operations',
+  platform: {
+    roles: ['institution-admin', 'policy-reviewer'],
+    routes: { ops: operationsResources, studio: [governanceResources.policies, governanceResources.drafts] },
+    domain: operationsApi,
+  },
   requires: [governancePart],
   role: roleOf('admin', 'ops'),
   routes: [OPS_ROUTE, studioRoute],

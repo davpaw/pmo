@@ -10503,7 +10503,7 @@
             },
             {
               "id": "5.2.10", "title": "Operations pilot on the platform API", "summary": "Read server health and exception state and use authorized policy review; demo fault injection and local ledger recovery cannot act as production recovery. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-operations"], "dependsOn": ["5.2.7"],
+              "status": "complete", "kind": "build", "modules": ["pilot-operations"], "dependsOn": ["5.2.7"],
               "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
@@ -10512,7 +10512,9 @@
               "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
               "env": { "services": ["platform-server"] },
               "acceptance": ["Read server health and exception state and use authorized policy review; demo fault injection and local ledger recovery cannot act as production recovery.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-11-28",
+              "evidence": ["packages/pilot-operations/src/index.js", "packages/pilot-operations/src/operations.test.js", "packages/pilot-operations/src/api-live.test.js", "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"]
             },
             {
               "id": "5.2.11", "title": "Executive pilot on the platform API", "summary": "Read forecasts and manage authorized report subscriptions with suppressed aggregates and explicit delivery status. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
