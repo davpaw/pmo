@@ -1100,6 +1100,18 @@
                 "Narrative B headless test still passes"
               ],
               "onboarding": "none"
+            },
+            {
+              "id": "2.3.5", "title": "Public commercial landing page on the root shell", "summary": "Turn the root entry (src/main.js) into a public, static marketing page whose #platform section describes the platform and its modules from the in-repo module catalog data, so the root preview (4170) serves the commercial website. The full interactive demo stays in the per-module pilots and studios.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["2.3.4"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Replaces the root app bootstrap, so the root smoke and test:root suites that mounted the demo app must be updated with it." },
+              "value": { "score": 4, "why": "The root preview becomes the public front door prospective customers see; today it opens the internal demo instead of a commercial page." },
+              "tags": ["ui"],
+              "questions": [{ "id": "demo-reachability", "ask": "Should the demo app stay reachable from the root shell?", "why": "The marketing page replaces the demo as the root entry.", "blocking": false, "default": "No; the demo lives in the per-module pilots and studios and is not linked from the public page." }],
+              "tasks": ["Replace the root app bootstrap in src/main.js with the marketing landing shell (topbar, hero, differentiators, outcomes) and load src/landing.css.", "Build the #platform section from the in-repo module catalog/design metadata, one card per module, with no launch or runtime controls.", "Update index.html for the landing shell.", "Replace or update the root smoke/test:root coverage so it asserts the marketing page and the #platform module cards render."],
+              "acceptance": ["The root entry (src/main.js) renders a public marketing landing page with a #platform section instead of the internal demo app", "The #platform section is generated from the in-repo module catalog/design metadata (one card per module), not a hand-duplicated list", "The page is static marketing content and contains no control that launches, mounts or links into a live module runtime", "A test asserts the #platform section renders a card per catalog module and exposes no launch control", "npm run test:root passes"],
+              "onboarding": "none"
             }
           ]
         },
