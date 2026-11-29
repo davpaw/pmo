@@ -13457,6 +13457,18 @@
                 "Executable phase 6.1.54 scope, format/authority rules, test matrix and rollout gates in docs/ENTITY-PERSISTENCE-CHANGE-ASSESSMENT-PLAN.md are satisfied with actual evidence; no plan approval implies field/schema approval"
               ],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.55", "title": "Raise the repository minimum runtime to Node 24", "summary": "Node 24 already runs in the full quality matrix, but PMO preflight still accepts Node 20.19 and other workflows run Node 22. Establish Node 24 as the minimum consistently across local setup guidance, PMO preflight, GitHub Actions runtime and action versions, strict deprecation testing, and the linked Vercel runtime audit.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "extra": [".github/workflows/ci.yml", ".github/workflows/pmo-guard.yml", ".github/workflows/pmo-upstream.yml", ".github/workflows/secret-scan.yml", ".nvmrc"], "docs": ["README.md", "AGENTS.md", "docs/PMO-INSTRUCTIONS-UI-AUDIT.md"], "onboardingReason": "No application configuration is introduced. Vercel runtime review is a read-only audit of existing HigherEd-linked projects; any setting change remains unapproved and outside this step." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changing the supported runtime floor affects contributors, CI gates, PMO preflight and hosted project expectations. Validate strict deprecation behavior on the full suite and do not claim inaccessible Vercel settings are verified." },
+              "value": { "score": 4, "why": "A single current runtime floor reduces compatibility ambiguity and keeps required CI and local contributor workflows aligned." },
+              "tags": ["node", "ci", "runtime", "toolchain"],
+              "tasks": ["Declare a root Node 24 pin and update local setup documentation and PMO's minimum Node preflight with boundary tests", "Align full-test, PMO, guard and upstream CI jobs to Node 24; upgrade all checkout/setup-node action references to Node 24-compatible v7 releases", "Run the full Node 24 test suite with NODE_OPTIONS=--throw-deprecation and resolve first-party deprecation failures without silently suppressing them", "Run clean npm ci, builds, PMO checks and repository validators on Node 24", "Audit HigherEd-linked Vercel projects for runtime updates using read-only account/project inventory when access is available; record unavailable settings as unverified, and do not deploy"],
+              "acceptance": ["Local runtime guidance and the root version-manager pin specify Node 24; PMO preflight rejects versions below 24.0.0 and accepts Node 24", "Every repository Node setup workflow uses Node 24 and Node 24-compatible checkout/setup-node actions; CI no longer claims Node 20 or Node 22 support", "The complete root and workspace test suite passes under Node 24 with NODE_OPTIONS=--throw-deprecation, and all builds and repository validators pass", "A clean npm ci, PMO validation and step PR scope checks pass without an unrelated package-lock change", "HigherEd-linked Vercel projects are either verified at the approved Node runtime or explicitly recorded as unverified; no deployment is triggered"],
+              "onboarding": "none"
             }
           ]
         },
