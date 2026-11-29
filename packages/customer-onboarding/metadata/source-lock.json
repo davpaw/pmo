@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "metadataSha256": "1ad6255e63f7eee4bfe95afb927c0ce206de202c4935c384102aa9c8f6291e6c",
+  "metadataSha256": "cfb80f0347552f4a31158774485d701fee27fd5103e0e914cd57295db8dc46b7",
   "entities": 33,
   "sources": [
     { "path": "packages/customer-onboarding/src/templates.js", "sha256": "428984002d1dea6deff03d12171a098e454c94e7ca73233ff6484d4fb4feaa39", "revision": null, "schemaVersion": null, "status": "supported" },
@@ -9,6 +9,6 @@
     { "path": "src/contracts/gw-mcp-work-units.js", "sha256": "6cad9828ec9683aa66cb93d4cc76e7f551f902a233b6df06a6a753012ea5a6ee", "revision": null, "schemaVersion": null, "status": "supported" },
     { "path": "src/contracts/student-lifecycle.js", "sha256": "480c0c3a95730eb089bd4387793ea48d208c7ddb45e375e8c84667fbb55f18cf", "revision": null, "schemaVersion": null, "status": "scoped-non-field" },
     { "path": "src/contracts/module-designs.js", "sha256": "04357dae0980958c4aeb534daddd56aed868e8dde40e7cc0f882d75acab92150", "revision": null, "schemaVersion": null, "status": "scoped-non-field" },
-    { "path": "packages/synthetic-data/src/gen/people.js", "sha256": "d854388eadde535e36086ae59f3129a7e46cda5b8afb840bca0ed956103718ff", "revision": null, "schemaVersion": null, "status": "partial-member-names" }
+    { "path": "packages/synthetic-data/src/gen/people.js", "sha256": "d30a8270aeb2059cd119325b1cef2fa9fd060d1961a3e6b15fa3f66c49b33450", "revision": null, "schemaVersion": null, "status": "partial-member-names" }
   ]
 }

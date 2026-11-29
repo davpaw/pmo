@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { PITT_CATALOG, SERVICE_IDS, createServices, generateDataset } from './index.js'
+import { PITT_CATALOG, PERSON_PROFILE_RATES, SERVICE_IDS, createServices, generateDataset, generatePersonProfileFixtures } from './index.js'
+import { validatePersonProfile } from '../../../src/contracts/person-profile.js'
 import { meetingsOverlap } from './time.js'
 
 const dataset = generateDataset()
@@ -145,6 +146,72 @@ test('enrollment scenarios state their assumptions', () => {
   assert.ok(reply.data.assumptions.baseline > 0)
   assert.ok(reply.citations.some((line) => /assumed/.test(line)))
   assert.ok(reply.data.scenarioB >= reply.data.scenarioA)
+})
+
+test('synthetic people include diverse names and profile metadata', () => {
+  const data = generateDataset({ seed: 17, students: 300 })
+  const { students, staff } = data.tables
+  assert.ok(students.some((student) => student.name.familyNameFirst || student.name.formerNames?.length))
+  assert.ok(students.some((student) => student.name.chosenName || student.name.pronouns))
+  assert.ok(students.some((student) => student.contact?.preferredLanguage))
+  assert.ok(students.some((student) => student.emergencyContact?.relationship))
+  assert.ok(staff.some((member) => member.name.familyNameFirst || /[éáñüß]/u.test(member.name.first)))
+})
+
+test('person-profile fixtures cover each role and deterministically include name edge cases', () => {
+  const fixtures = generatePersonProfileFixtures({ seed: 'profile-fixtures-v1' })
+  assert.deepEqual(fixtures, generatePersonProfileFixtures({ seed: 'profile-fixtures-v1' }))
+  assert.deepEqual([...new Set(fixtures.map((person) => person.kind))].sort(), ['applicant', 'proxy', 'staff', 'student'])
+  assert.ok(fixtures.every((person) => person.synthetic && person.profile.personId.startsWith('SYN-')))
+  assert.ok(fixtures.some(({ profile }) => !profile.names.legal.family), 'single-name person')
+  assert.ok(fixtures.some(({ profile }) => profile.names.legal.full.length > 40), 'long name')
+  assert.ok(fixtures.some(({ familyNameFirst }) => familyNameFirst), 'family-name-first person')
+  assert.ok(fixtures.some(({ profile }) => profile.names.former?.length), 'former name')
+  assert.ok(fixtures.some(({ profile }) => /[^\u0000-\u007f]/u.test(profile.names.legal.full)), 'non-ASCII name')
+  assert.ok(fixtures.some(({ profile }) => profile.names.legal.full.includes('-')), 'hyphenated name')
+  assert.ok(fixtures.some(({ profile }) => /['’]/u.test(profile.names.legal.full)), 'apostrophe name')
+  assert.ok(fixtures.every(({ profile }) => validatePersonProfile(profile).ok), 'all profiles satisfy the shared contract')
+})
+
+test('person-profile fixture rates, reserved contact values and optional states are coherent', () => {
+  const fixtures = generatePersonProfileFixtures({ seed: 91, counts: { staff: 400, student: 600, applicant: 300, proxy: 200 } })
+  const total = fixtures.length
+  const rate = (predicate) => fixtures.filter(predicate).length / total
+  const near = (observed, expected, tolerance = 0.06) => assert.ok(Math.abs(observed - expected) <= tolerance, `${observed} should be near ${expected}`)
+
+  near(rate(({ profile }) => profile.names.former?.length), PERSON_PROFILE_RATES.formerName)
+  near(rate(({ profile }) => profile.names.chosen.state === 'provided'), PERSON_PROFILE_RATES.chosenName)
+  near(rate(({ profile }) => profile.pronouns.state === 'provided'), PERSON_PROFILE_RATES.pronounsProvided)
+  near(rate(({ profile }) => profile.contact.preferredLanguage.state === 'provided'), PERSON_PROFILE_RATES.preferredLanguage)
+  near(rate(({ profile }) => profile.contact.phones?.length), PERSON_PROFILE_RATES.phone)
+  near(rate(({ profile }) => profile.contact.addresses?.length), PERSON_PROFILE_RATES.address)
+  near(rate(({ profile }) => profile.emergencyContacts?.length), PERSON_PROFILE_RATES.emergencyContact)
+  near(rate(({ profile }) => profile.demographics.races.state === 'provided'), PERSON_PROFILE_RATES.raceProvided)
+  near(rate(({ profile }) => profile.demographics.genderIdentity.state === 'provided'), PERSON_PROFILE_RATES.genderIdentityProvided)
+  assert.ok(fixtures.some(({ profile }) => profile.pronouns.state === 'provided' && profile.pronouns.value.kind === 'free-text'))
+  assert.ok(fixtures.some(({ profile }) => profile.pronouns.state === 'provided' && profile.pronouns.value.kind === 'name-only'))
+  assert.ok(fixtures.some(({ profile }) => profile.names.chosen.state === 'declined'))
+  assert.ok(fixtures.some(({ profile }) => profile.demographics.races.state === 'unknown' || profile.demographics.races.state === 'declined'))
+
+  for (const { email, profile } of fixtures) {
+    assert.match(email, /^[^@]+@(?:staff|students|applicants|proxies)\.example\.org$/)
+    for (const contact of profile.contact.addresses || []) assert.equal(contact.country, 'US')
+    for (const phone of profile.contact.phones || []) assert.match(phone.number, /^\+1 \(202\) 555-01\d\d$/)
+    for (const contact of profile.emergencyContacts || []) {
+      assert.match(contact.phone, /^\+1 \(202\) 555-01\d\d$/)
+      assert.match(contact.email, /@contacts\.example\.org$/)
+    }
+    assert.equal('dateOfBirth' in profile, false)
+    assert.equal('socialSecurityNumber' in profile, false)
+    assert.equal('taxIdentifier' in profile, false)
+  }
+})
+
+test('person-profile fixture generator validates counts and rejects unknown roles', () => {
+  assert.throws(() => generatePersonProfileFixtures({ counts: { alumnus: 2 } }), /Unknown synthetic person kind/)
+  assert.throws(() => generatePersonProfileFixtures({ counts: { student: -1 } }), /integer from 0 to 10000/)
+  assert.throws(() => generatePersonProfileFixtures({ counts: { student: 1.5 } }), /integer from 0 to 10000/)
+  assert.deepEqual(generatePersonProfileFixtures({ counts: { staff: 0, student: 0, applicant: 0, proxy: 0 } }), [])
 })
 
 test('workforce candidates are deterministic, hold no protected attributes, and do not disturb other tables', () => {

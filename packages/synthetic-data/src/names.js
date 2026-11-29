@@ -6,6 +6,8 @@ export const FIRST_NAMES = [
   'Jamal', 'Jin', 'Joaquin', 'Kai', 'Kayla', 'Leila', 'Liam', 'Lucia', 'Malik', 'Maya', 'Mei', 'Mateo', 'Nadia', 'Noah',
   'Nora', 'Olivia', 'Omar', 'Priya', 'Quinn', 'Rafael', 'Rhea', 'Ravi', 'Sana', 'Sofia', 'Tariq', 'Tessa', 'Theo', 'Uma',
   'Victor', 'Wen', 'Xavier', 'Yara', 'Zane', 'Zoe', 'Avery', 'Jordan', 'Morgan', 'Riley', 'Sam', 'Taylor', 'Devon', 'Skye',
+  'Sofía', 'Nicolás', 'Renée', 'José', 'Mäia', 'Noé', 'Léa', 'Aiko', 'Kōji', 'Ximena', 'Mina', 'Søren', 'Amina',
+  'Milo', 'Ari', 'Khalil', 'Zuri', 'Marta', 'Hugo', 'Iris', 'Carmen', 'Nia', 'Tariq', 'Björk', 'Leonie', 'Ariya', 'Ming',
 ]
 
 export const LAST_NAMES = [
@@ -14,6 +16,8 @@ export const LAST_NAMES = [
   'Kaplan', 'Khan', 'Kim', 'Kowalski', 'Lam', 'Lopez', 'Madison', 'Mbeki', 'Mehta', 'Moreno', 'Nakamura', 'Nguyen', 'Novak',
   'Okafor', 'Ortiz', 'Park', 'Patel', 'Petrov', 'Quinn', 'Rahman', 'Reyes', 'Rossi', 'Sandoval', 'Singh', 'Sullivan', 'Tanaka',
   'Torres', 'Tran', 'Underwood', 'Vasquez', 'Wagner', 'Walker', 'Xu', 'Yamamoto', 'Yilmaz', 'Zhang', 'Zielinski',
+  'Fernández', 'Nguyễn', 'O’Neill', 'Müller', 'Sørensen', 'van der Meer', 'de la Cruz', 'da Silva', 'Björk', 'García', 'Sánchez',
+  'Adebayo', 'Nakamoto', 'Patil', 'Ibarra', 'Kowalczyk', 'Jabari', 'Al-Hassan', 'van Houten', 'D’Aubray', 'López', 'Hernández',
 ]
 
 export const HIGH_SCHOOLS = [

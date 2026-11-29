@@ -11,13 +11,42 @@ const STAFF_ROLES = [
   ['events-moderator', 2], ['it-administrator', 3],
 ]
 
-const personName = (random) => {
+const pronouns = ['she/her', 'he/him', 'they/them', 'ze/zir']
+const languages = ['English', 'Spanish', 'French', 'Arabic', 'Mandarin', 'Hindi', 'Amharic', 'Portuguese', 'Korean']
+const chosenNames = ['Ari', 'Luna', 'Milo', 'Noor', 'Sage', 'Jules', 'Em', 'Rae', 'Nico', 'Zuri']
+const relationships = ['parent', 'guardian', 'spouse', 'partner', 'sibling', 'friend', 'roommate', 'caregiver']
+
+const personName = (random, profileRandom = random) => {
   const first = random.pick(FIRST_NAMES)
   const last = random.pick(LAST_NAMES)
-  return { first, last }
+  const familyNameFirst = profileRandom.chance(0.18)
+  const name = {
+    first,
+    last,
+    preferred: profileRandom.chance(0.12) ? profileRandom.pick(FIRST_NAMES) : first,
+    ...(familyNameFirst ? { familyNameFirst: true } : {}),
+    ...(profileRandom.chance(0.14) ? { formerNames: [profileRandom.pick(FIRST_NAMES), profileRandom.pick(LAST_NAMES)] } : {}),
+    ...(profileRandom.chance(0.2) ? { chosenName: profileRandom.pick(chosenNames) } : {}),
+    ...(profileRandom.chance(0.35) ? { pronouns: profileRandom.pick(pronouns) } : {}),
+  }
+  if (familyNameFirst) name.displayName = `${last}, ${first}`
+  else name.displayName = `${first} ${last}`
+  return name
 }
 
 const emailOf = (name, serial, domain) => `${name.first}.${name.last}${serial}`.toLowerCase().replace(/[^a-z0-9.]/g, '') + `@${domain}`
+
+const contactProfile = (random, name, serial, domain) => ({
+  email: emailOf(name, serial, domain),
+  phone: `+1 (412) ${String(200 + serial).padStart(7, '0')}`,
+  preferredLanguage: random.pick(languages),
+})
+
+const emergencyContact = (random, name) => ({
+  name: `${random.pick(FIRST_NAMES)} ${random.pick(LAST_NAMES)}`,
+  relationship: random.pick(relationships),
+  phone: `+1 (412) ${String(500 + (name.first.length + name.last.length) * 3).padStart(7, '0')}`,
+})
 
 /** Staff: advisors per school, instructors per subject, and the operating roles every service needs. */
 export const generatePeople = (ctx) => {
@@ -25,8 +54,10 @@ export const generatePeople = (ctx) => {
   let serial = 1
   const staff = []
   const addStaff = (role, extra = {}) => {
-    const name = personName(random)
-    const entry = { id: `E${pad(serial, 5)}`, name, email: emailOf(name, serial, 'staff.example.org'), role, ...extra }
+    const profileRandom = random.fork(`person-profile:staff:${serial}`)
+    const name = personName(random, profileRandom)
+    const contact = contactProfile(profileRandom, name, serial, 'staff.example.org')
+    const entry = { id: `E${pad(serial, 5)}`, name, email: contact.email, contact, role, ...extra }
     serial += 1
     staff.push(entry)
     return entry
@@ -50,16 +81,25 @@ export const generatePeople = (ctx) => {
   const students = []
   ctx.ability = new Map()
   for (let i = 0; i < ctx.studentCount; i += 1) {
-    const name = personName(random)
+    const id = `S${pad(1000001 + i, 7)}`
+    const profileRandom = random.fork(`person-profile:student:${id}`)
+    const name = personName(random, profileRandom)
     const major = random.pick(majors)
     const cohortYear = random.weighted(cohorts)
     const residency = random.weighted([['in-state', 58], ['out-of-state', 32], ['international', 10]])
-    const id = `S${pad(1000001 + i, 7)}`
+    const email = emailOf(name, 1000001 + i, 'students.example.org')
+    const contact = contactProfile(profileRandom, name, 1000001 + i, 'students.example.org')
     ctx.ability.set(id, Math.round((random.chance(0.07) ? random.bell(1.0, 1.9) : random.bell(2.0, 3.95)) * 100) / 100)
     students.push({
       id,
-      name: { ...name, preferred: random.chance(0.1) ? random.pick(FIRST_NAMES) : name.first },
-      email: emailOf(name, 1000001 + i, 'students.example.org'),
+      name: {
+        ...name,
+        preferred: random.chance(0.1) ? random.pick(FIRST_NAMES) : name.first,
+        ...(profileRandom.chance(0.12) ? { formerNames: [profileRandom.pick(FIRST_NAMES), profileRandom.pick(LAST_NAMES)] } : {}),
+      },
+      email,
+      contact,
+      emergencyContact: profileRandom.chance(0.82) ? emergencyContact(profileRandom, name) : undefined,
       cohortYear,
       major: major.name,
       school: major.school,
