@@ -23,6 +23,7 @@ export {
   policyExplanations,
   roleProfilesAt,
 } from './role-policies.js'
+export { DICTIONARY_GOVERNANCE_POLICIES, evaluateDictionaryChange } from './dictionary-governance.js'
 
 export const policyEnginePackage = {
   name: '@highered/policy-engine',

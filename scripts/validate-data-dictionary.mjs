@@ -3,6 +3,7 @@
 //
 //   node scripts/validate-data-dictionary.mjs [dictionary.json] [--entity <id>] [--json] [--warnings] [--strict]
 //   node scripts/validate-data-dictionary.mjs --classify <before.json> <after.json> [--upstream]
+//   node scripts/validate-data-dictionary.mjs --drift
 //
 // With no file it checks a small built-in sample (a person parent, student and section, an address composite and a
 // college layer), which keeps the model, the standard and this script honest with each other. It prints each problem
@@ -14,6 +15,8 @@
 // 2 the command line or a file could not be read.
 import fs from 'node:fs'
 import path from 'node:path'
+import { createDictionaryStore, DictionaryStoreError } from '../packages/platform-server/src/dictionary-store.js'
+import { checkDictionaryFieldDrift } from '../packages/platform-server/src/dictionary-governance.js'
 import { DATA_DICTIONARY_VERSION, classifyChange, resolveEntity, validateDictionary } from '../src/contracts/data-dictionary.js'
 
 const args = process.argv.slice(2)
@@ -66,6 +69,32 @@ const SAMPLE = {
     entity('x_sample_alumnus', { kind: 'descendant', extends: 'student', module: 'student-records', attributes: [personal('x_sample_class_year', 'integer', { cardinality: 'optional' })] }),
   ],
   extensions: [],
+}
+
+if (flag('drift')) {
+  const storage = new Map()
+  const store = createDictionaryStore({ storage: {
+    getItem: key => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, String(value)),
+  } })
+  store.load(SAMPLE)
+  const normal = checkDictionaryFieldDrift(SAMPLE, [{ entityId: 'section', field: 'section_id', location: 'dictionary drift probe' }])
+  const legacy = checkDictionaryFieldDrift(SAMPLE, [{ entityId: 'section', field: 'legacy_flag', location: 'dictionary drift probe' }], {
+    legacyGaps: [{ entityId: 'section', field: 'legacy_flag', owner: 'registrar', dueDate: '2027-01-31' }],
+  })
+  let writeRejected = false
+  try {
+    store.writeRecord('section', { section_id: 'sample', undocumented_field: 'do-not-print' })
+  } catch (error) {
+    writeRejected = error instanceof DictionaryStoreError && error.code === 'RECORD_INVALID' && error.message.includes('undocumented_field')
+  }
+  const drift = checkDictionaryFieldDrift(SAMPLE, [{ entityId: 'section', field: 'undocumented_field', location: 'dictionary drift probe' }])
+  if (!normal.ok || !legacy.ok || legacy.warnings[0]?.owner !== 'registrar' || !writeRejected || drift.ok || !drift.errors[0]?.message.includes('undocumented_field')) {
+    console.error('Dictionary drift gate failed: new undocumented fields must be named and rejected; legacy gaps need an owner and due date.')
+    process.exit(1)
+  }
+  console.log('Dictionary drift gate passed: described fields resolve; new undocumented fields are named and rejected; legacy gaps are warnings with owner and due date.')
+  process.exit(0)
 }
 
 const source = positional[0] ? readJson(positional[0]) : SAMPLE

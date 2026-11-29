@@ -1,10 +1,11 @@
 import fs, { rmSync } from 'node:fs'
+import path from 'node:path'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHarness } from './test-harness.js'
 
 const attr = name => ({ name, type: 'string', cardinality: 'one', description: 'A definition field.', classification: 'public', personalData: false, authority: 'college', retention: 'P7Y' })
-const entity = (id = 'person', kind = 'delivered') => ({ id, kind, module: 'people', workspace: 'people', title: 'Person definition', description: 'Describes the person record.', status: 'approved', version: 1, owner: 'registrar', source: 'college', supply: 'import', holdsPersonalData: false, changesOverTime: true, businessKeys: ['person_id'], attributes: [attr('person_id')] })
+const entity = (id = 'person', kind = 'delivered') => ({ id, kind, module: 'people', workspace: 'people', title: 'Person definition', description: 'Describes the person record.', status: 'approved', version: 1, owner: 'registrar', source: 'college', supply: 'import', holdsPersonalData: true, changesOverTime: true, businessKeys: ['person_id'], attributes: [attr('person_id')] })
 const seed = h => h.api.dictionary.store.load({ version: 1, namespace: 'x_test_', types: [], extensions: [], entities: [entity()] })
 const body = () => ({ requestId: 'request-0001', expectedVersion: 1, kind: 'extension', definition: { id: 'x_test_extension', target: 'person', attributes: [{ ...attr('x_test_note'), cardinality: 'optional' }] } })
 
@@ -76,4 +77,59 @@ test('institution and descendant drafts are validated without publishing either 
   const invalid = await h.call('steward-1', 'POST', '/v1/platform/dictionary/drafts', { body: { requestId: 'new-version-0001', expectedVersion: 1, kind: 'entity', definition: { ...institution, version: 2 } } })
   assert.equal(invalid.body.error.code, 'DICTIONARY_ENTITY_VERSION_CONFLICT')
   assert.equal(h.api.dictionary.store.current().entities.length, 1)
+})
+
+test('dictionary policies attach independent privacy reviews and unsupported field names', async t => {
+  const h = createHarness(); t.after(() => rmSync(h.dir, { recursive: true, force: true })); seed(h)
+  const personal = body()
+  personal.definition.attributes[0] = { ...attr('x_test_email'), cardinality: 'optional', classification: 'identity', personalData: true }
+  const response = await h.call('steward-1', 'POST', '/v1/platform/dictionary/drafts', { body: personal })
+  assert.equal(response.status, 201, JSON.stringify(response.body))
+  assert.deepEqual(response.body.draft.requiredReviews.map(item => item.attribute), ['x_test_email'])
+  assert.deepEqual(response.body.draft.requiredReviews[0].roles, ['data-steward', 'privacy-officer'])
+  const draftEvent = h.api.audit.entries().find(entry => entry.event.type === 'dictionary.draft_requested')
+  assert.ok(draftEvent.event.policyVersions.some(item => item.id === 'dictionary.personal-data.review'))
+  assert.doesNotMatch(JSON.stringify(draftEvent), /private-record-value|x_test_email/)
+
+  const unsupported = body()
+  unsupported.definition.attributes[0].storageColumn = 'raw_value'
+  const rejected = await h.call('steward-1', 'POST', '/v1/platform/dictionary/drafts', { body: unsupported })
+  assert.equal(rejected.status, 400)
+  assert.equal(rejected.body.error.code, 'DICTIONARY_FIELD_UNDESCRIBED')
+  assert.match(rejected.body.error.message, /storageColumn/)
+})
+
+test('the governance report identifies definition gaps and tracked legacy drift without returning records', async t => {
+  const h = createHarness({ apiOptions: { dictionaryLegacyGaps: [{ entityId: 'person', field: 'legacy_flag', owner: 'registrar', dueDate: '2027-01-31' }] } })
+  t.after(() => rmSync(h.dir, { recursive: true, force: true })); seed(h)
+  const response = await h.call('steward-1', 'GET', '/v1/platform/dictionary/governance-report')
+  assert.equal(response.status, 200)
+  assert.equal(response.body.data.version, 1)
+  assert.equal(response.body.data.findings[0].code, 'legacy-undocumented-field')
+  assert.equal(response.body.data.findings[0].owner, 'registrar')
+  assert.equal(response.body.data.findings[0].dueDate, '2027-01-31')
+  assert.equal((await h.call('auditor-1', 'GET', '/v1/platform/dictionary/governance-report')).status, 403)
+  assert.doesNotMatch(JSON.stringify(response.body), /student@example|record-value/)
+})
+
+test('legacy metadata gaps remain readable and reportable without blocking a strictly described new draft', async t => {
+  const h = createHarness(); t.after(() => rmSync(h.dir, { recursive: true, force: true })); seed(h)
+  const file = path.join(h.dir, 'records', 'dictionary-v1.json')
+  const stored = JSON.parse(fs.readFileSync(file, 'utf8'))
+  stored.dictionary.entities[0].owner = ''
+  stored.dictionary.entities[0].description = ''
+  stored.dictionary.entities[0].attributes[0].description = ''
+  stored.dictionary.entities[0].attributes[0].classification = ''
+  fs.writeFileSync(file, JSON.stringify(stored))
+  h.restart()
+
+  const report = await h.call('steward-1', 'GET', '/v1/platform/dictionary/governance-report')
+  const codes = report.body.data.findings.map(item => item.code)
+  assert.ok(codes.includes('missing-owner'))
+  assert.ok(codes.includes('missing-entity-description'))
+  assert.ok(codes.includes('missing-attribute-description'))
+  assert.ok(codes.includes('missing-classification'))
+  assert.equal((await h.call('steward-1', 'GET', '/v1/platform/dictionary')).status, 200)
+  const created = await h.call('steward-1', 'POST', '/v1/platform/dictionary/drafts', { body: body() })
+  assert.equal(created.status, 201, JSON.stringify(created.body))
 })

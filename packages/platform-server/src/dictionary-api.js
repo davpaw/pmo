@@ -1,7 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { createDictionaryStore } from './dictionary-store.js'
+import { dictionaryForValidation, dictionaryGovernanceReport, isValidDictionaryOrLegacyMetadata } from './dictionary-governance.js'
 import { validateDictionary, resolveEntity, classifyChange } from '../../../src/contracts/data-dictionary.js'
 import { createEvent } from '../../../src/contracts/event.js'
+import { evaluateDictionaryChange } from '@highered/policy-engine'
 
 const ENTITY = new Set('id kind extends module workspace title description status version abstract owner source supply holdsPersonalData changesOverTime businessKeys attributes relationships lifecycle'.split(' '))
 const ATTRIBUTE = new Set('name type cardinality description label classification personalData authority sourceOfTruth retention deprecated vocabulary unit composite allowedValues min max minLength maxLength pattern required minItems maxItems tightens'.split(' '))
@@ -9,6 +11,7 @@ const RELATIONSHIP = new Set('name to cardinality ownership description tightens
 const EXTENSION = new Set(['id', 'target', 'attributes', 'relationships'])
 const clone = value => JSON.parse(JSON.stringify(value))
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value)
+const text = value => typeof value === 'string' && value.trim().length > 0
 const select = (value, keys) => Object.fromEntries(Object.entries(value || {}).filter(([key]) => keys.has(key)))
 const canonical = value => Array.isArray(value) ? value.map(canonical) : object(value) ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value
 const fingerprint = value => createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex')
@@ -17,6 +20,7 @@ export class DictionaryApiError extends Error {
 }
 const fail = (status, code, message) => { throw new DictionaryApiError(status, code, message) }
 const strict = (value, keys) => object(value) && Object.keys(value).every(key => keys.has(key))
+const unsupportedKeys = (value, keys) => object(value) ? Object.keys(value).filter(key => !keys.has(key)).sort() : []
 const definitionOnly = definition => {
   const out = select(definition, ENTITY)
   if (definition?.attributes) out.attributes = definition.attributes.map(attribute => ({ ...select(attribute, ATTRIBUTE), ...(attribute.origin ? { origin: select(attribute.origin, new Set(['layer', 'entity'])) } : {}) }))
@@ -30,15 +34,24 @@ const validShape = (definition, kind) => strict(definition, kind === 'extension'
   && (!definition.lifecycle || strict(definition.lifecycle, new Set(['initial', 'states', 'terminal'])))
 
 /** No record reader is accepted here. Only the existing published dictionary and unapplied drafts are accessed. */
-export const createDictionaryApi = ({ storage, audit, failed = () => false, now = () => new Date().toISOString() }) => {
-  const store = createDictionaryStore({ storage, now })
+export const createDictionaryApi = ({ storage, audit, failed = () => false, now = () => new Date().toISOString(), legacyGaps = [] }) => {
+  const store = createDictionaryStore({ storage, audit, now, legacyGaps })
   const key = 'dictionary-drafts-v1'
   const doc = () => {
     try {
       if (failed()) throw Error()
       const value = store.reload()
-      if (value.dictionary && (value.version < 1 || !validateDictionary(value.dictionary).ok)) throw Error()
+      if (value.dictionary && (value.version < 1 || (!validateDictionary(value.dictionary).ok && !isValidDictionaryOrLegacyMetadata(value.dictionary)))) throw Error()
       return value
+    } catch { return fail(503, 'DICTIONARY_UNAVAILABLE', 'The dictionary store is unavailable.') }
+  }
+  const reportDoc = () => {
+    try {
+      if (failed()) throw Error()
+      const current = store.reload()
+      if (!current.dictionary) return current
+      if ((current.version < 1) || !isValidDictionaryOrLegacyMetadata(current.dictionary)) throw Error()
+      return current
     } catch { return fail(503, 'DICTIONARY_UNAVAILABLE', 'The dictionary store is unavailable.') }
   }
   const drafts = () => {
@@ -50,7 +63,7 @@ export const createDictionaryApi = ({ storage, audit, failed = () => false, now 
       return rows
     } catch { return fail(503, 'DICTIONARY_UNAVAILABLE', 'The dictionary draft store is unavailable.') }
   }
-  const publicDraft = draft => clone(select(draft, new Set(['id', 'status', 'actorId', 'expectedVersion', 'kind', 'definition', 'compatibility', 'createdAt', 'applied'])))
+  const publicDraft = draft => clone(select(draft, new Set(['id', 'status', 'actorId', 'expectedVersion', 'kind', 'definition', 'compatibility', 'createdAt', 'applied', 'requiredReviews', 'policyVersions'])))
   const summary = value => ({ version: value.version || 0, updatedAt: value.updatedAt || null })
   const missing = value => ({ ...summary(value), found: false, notLoaded: true })
   const result = {
@@ -67,7 +80,7 @@ export const createDictionaryApi = ({ storage, audit, failed = () => false, now 
     detail(id) {
       const current = doc()
       if (!current.dictionary) return missing(current)
-      const resolved = resolveEntity(current.dictionary, id)
+      const resolved = resolveEntity(dictionaryForValidation(current.dictionary), id)
       if (!resolved.ok) return fail(404, 'DICTIONARY_ENTITY_NOT_FOUND', 'The entity is not in the published dictionary.')
       const related = store.query(id)
       return { ...summary(current), found: true, entity: definitionOnly(resolved.entity), descendants: related.descendants, references: related.references }
@@ -75,9 +88,26 @@ export const createDictionaryApi = ({ storage, audit, failed = () => false, now 
     listDrafts() {
       return { ...summary(doc()), drafts: drafts().map(publicDraft) }
     },
+    governanceReport() {
+      const current = reportDoc()
+      if (!current.dictionary) return missing(current)
+      return { ...dictionaryGovernanceReport(current.dictionary, { generatedAt: now(), legacyGaps }), version: current.version }
+    },
     createDraft(actor, body) {
       const run = () => {
-        if (!strict(body, new Set(['requestId', 'expectedVersion', 'kind', 'definition'])) || !/^[A-Za-z0-9_-]{8,100}$/.test(body.requestId || '') || !['entity', 'descendant', 'extension'].includes(body.kind) || !Number.isInteger(body.expectedVersion) || !validShape(body.definition, body.kind)) return fail(400, 'DICTIONARY_DRAFT_INVALID', 'Send a request id, dictionary version and supported definition fields only.')
+        const bodyKeys = new Set(['requestId', 'expectedVersion', 'kind', 'definition'])
+        const definitionKeys = body?.kind === 'extension' ? EXTENSION : ENTITY
+        const unsupported = [
+          ...unsupportedKeys(body, bodyKeys),
+          ...unsupportedKeys(body?.definition, definitionKeys),
+          ...(Array.isArray(body?.definition?.attributes) ? body.definition.attributes.flatMap(attribute => unsupportedKeys(attribute, ATTRIBUTE)) : []),
+          ...(Array.isArray(body?.definition?.relationships) ? body.definition.relationships.flatMap(relationship => unsupportedKeys(relationship, RELATIONSHIP)) : []),
+        ]
+        if (unsupported.length) return fail(400, 'DICTIONARY_FIELD_UNDESCRIBED', `Unsupported dictionary field(s): ${[...new Set(unsupported)].sort().join(', ')}.`)
+        if (!strict(body, bodyKeys) || !/^[A-Za-z0-9_-]{8,100}$/.test(body.requestId || '') || !['entity', 'descendant', 'extension'].includes(body.kind) || !Number.isInteger(body.expectedVersion) || !validShape(body.definition, body.kind)) return fail(400, 'DICTIONARY_DRAFT_INVALID', 'Send a request id, dictionary version and supported definition fields only.')
+        const layer = body.kind === 'descendant' ? 'descendant' : 'institution'
+        const governance = evaluateDictionaryChange({ actor, layer, definition: body.definition, now: now() })
+        if (!governance.allowed) return fail(403, 'DICTIONARY_POLICY_DENIED', governance.explanation)
         const current = doc()
         const rows = drafts()
         const digest = fingerprint({ expectedVersion: body.expectedVersion, kind: body.kind, definition: body.definition })
@@ -100,17 +130,17 @@ export const createDictionaryApi = ({ storage, audit, failed = () => false, now 
           if (existing?.kind === 'delivered') return fail(403, 'DICTIONARY_DELIVERED_IMMUTABLE', 'Use an extension or descendant of a delivered definition.')
           candidate.entities = [...candidate.entities.filter(entity => entity.id !== definition.id), definition]
         }
-        const validation = validateDictionary(candidate)
-        if (!validation.ok) return fail(400, 'DICTIONARY_DEFINITION_INVALID', 'The definition does not satisfy the dictionary contract or inheritance rules.')
+        const candidateForValidation = dictionaryForValidation(candidate, { legacySource: current.dictionary })
+        if (!validateDictionary(candidate).ok && !validateDictionary(candidateForValidation).ok) return fail(400, 'DICTIONARY_DEFINITION_INVALID', 'The definition does not satisfy the dictionary contract or inheritance rules.')
         const target = body.kind === 'extension' ? definition.target : definition.id
-        const before = resolveEntity(current.dictionary, target)
-        const after = resolveEntity(candidate, target)
+        const before = resolveEntity(dictionaryForValidation(current.dictionary), target)
+        const after = resolveEntity(candidateForValidation, target)
         const compatibility = before.ok ? classifyChange(before.entity, after.entity) : { level: 'additive', reasons: [] }
         if (compatibility.level === 'refused') return fail(409, 'DICTIONARY_CHANGE_REFUSED', 'The change weakens or replaces a protected definition.')
-        const draft = { id: `dictionary-draft-${randomUUID()}`, status: 'draft', actorId: actor.id, requestId: body.requestId, fingerprint: digest, expectedVersion: current.version, kind: body.kind, definition, compatibility, createdAt: now(), applied: false }
+        const draft = { id: `dictionary-draft-${randomUUID()}`, status: 'draft', actorId: actor.id, requestId: body.requestId, fingerprint: digest, expectedVersion: current.version, kind: body.kind, definition, compatibility, requiredReviews: governance.requiredReviews, policyVersions: governance.policyVersions, createdAt: now(), applied: false }
         const next = [...rows, draft]
         try {
-          audit?.append({ event: createEvent({ type: 'dictionary.draft_requested', actor: { kind: 'person', id: actor.id }, at: now(), entityRefs: [{ type: 'dictionary-draft', id: draft.id }], payload: { dictionaryVersion: current.version, definitionId: definition.id, kind: body.kind, fingerprint: digest } }) })
+          audit?.append({ event: createEvent({ type: 'dictionary.draft_requested', actor: { kind: 'person', id: actor.id }, at: now(), entityRefs: [{ type: 'dictionary-draft', id: draft.id }, { type: 'dictionary-entity', id: target }], policyVersions: governance.policyVersions, payload: { dictionaryVersion: current.version, entityVersion: Number.isInteger(definition.version) ? definition.version : null, kind: body.kind, fingerprint: digest, requiredReviewCount: governance.requiredReviews.length } }) })
           if (failed()) throw Error()
           storage.setItem(key, JSON.stringify(next))
           if (failed() || fingerprint(drafts()) !== fingerprint(next)) throw Error()

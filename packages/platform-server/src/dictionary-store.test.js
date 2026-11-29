@@ -114,4 +114,36 @@ test('a record is validated against its entity and carries the dictionary versio
   assert.equal(written.__source, 'record-write')
   assert.ok(typeof written.__writtenAt === 'string')
   assert.throws(() => store.writeRecord('student', { person_id: 'p1', first_name: 'Ada', status: 'unknown' }), (error) => error instanceof DictionaryStoreError && error.code === 'RECORD_INVALID')
+  assert.throws(() => store.writeRecord('student', { person_id: 'p1', first_name: 'Ada', status: 'active', unlisted_field: 'private-value' }), (error) => {
+    assert.equal(error.code, 'RECORD_INVALID')
+    assert.match(error.message, /unlisted_field/)
+    assert.doesNotMatch(error.message, /private-value/)
+    assert.deepEqual(error.details.unknownFields, ['unlisted_field'])
+    return true
+  })
+})
+
+test('dictionary revisions are value-free audited facts with entity versions, actor and policy versions', () => {
+  const storage = memory()
+  const events = []
+  const store = createDictionaryStore({ storage, audit: { append: ({ event }) => events.push(event) }, now: () => '2026-11-28T12:00:00.000Z' })
+  store.load(makeDictionary(), null, { source: 'dictionary-load' })
+  const first = events[0]
+  assert.equal(first.type, 'dictionary.changed')
+  assert.deepEqual(first.entityRefs.map((item) => item.id), ['person', 'student'])
+  assert.equal(first.payload.dictionaryVersion, 1)
+  assert.equal(first.payload.entityVersions[0].version, 1)
+  assert.equal(first.actor.kind, 'system')
+  assert.ok(first.policyVersions.some((item) => item.id === 'dictionary.institution.change'))
+  assert.doesNotMatch(JSON.stringify(first), /private-value|Ada|first_name/)
+
+  const institution = makeDictionary()
+  institution.entities.push(base('x_demo_club', { kind: 'institution', businessKeys: ['x_demo_club_id'], attributes: [attr('x_demo_club_id', 'string')] }))
+  store.load(institution, null, { source: 'institution-layer', actor: { kind: 'person', id: 'steward-1' }, policyVersions: [{ id: 'dictionary.institution.change', version: 1 }] })
+  assert.equal(events.length, 2)
+  assert.deepEqual(events[1].actor, { kind: 'person', id: 'steward-1' })
+  assert.equal(events[1].payload.previousVersion, 1)
+  assert.equal(events[1].payload.dictionaryVersion, 2)
+  assert.ok(events[1].entityRefs.some((item) => item.id === 'x_demo_club'))
+  assert.doesNotMatch(JSON.stringify(events[1]), /private-value|Ada|first_name/)
 })

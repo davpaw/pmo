@@ -1,4 +1,7 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
+import { createEvent } from '../../../src/contracts/event.js'
+import { DICTIONARY_GOVERNANCE_POLICIES } from '@highered/policy-engine'
+import { checkDictionaryFieldDrift, dictionaryForValidation, isValidDictionaryOrLegacyMetadata } from './dictionary-governance.js'
 import {
   DATA_DICTIONARY_VERSION,
   resolveEntity,
@@ -39,6 +42,8 @@ const buildDictionary = ({ delivered = null, institution = null, namespace = nul
 
 export const createDictionaryStore = ({
   storage,
+  audit = null,
+  legacyGaps = [],
   keyFor = () => 'dictionary-v1',
   now = () => new Date().toISOString(),
   newId = () => randomUUID(),
@@ -69,10 +74,10 @@ export const createDictionaryStore = ({
     return doc
   }
 
-  const withVersion = (dictionary, source = 'load') => {
+  const withVersion = (dictionary, source = 'load', { actor = null, policyVersions = [], legacySource = null } = {}) => {
     const next = clone(dictionary)
     const result = validateDictionary(next)
-    if (!result.ok) throw new DictionaryStoreError('DICTIONARY_INVALID', 'The dictionary did not validate.', { errors: result.errors })
+    if (!result.ok && (!legacySource || !isValidDictionaryOrLegacyMetadata(next, { legacySource }))) throw new DictionaryStoreError('DICTIONARY_INVALID', 'The dictionary did not validate.', { errors: result.errors })
     const doc = loadDoc()
     const entry = {
       version: (doc.version || 0) + 1,
@@ -90,6 +95,23 @@ export const createDictionaryStore = ({
       dictionary: clone(next),
       history,
     }
+    const recordedPolicyVersions = Array.isArray(policyVersions) && policyVersions.length
+      ? policyVersions
+      : DICTIONARY_GOVERNANCE_POLICIES.map(({ id, version }) => ({ id, version }))
+    audit?.append({ event: createEvent({
+      type: 'dictionary.changed',
+      actor: actor || { kind: 'system', id: source },
+      at: entry.at,
+      entityRefs: next.entities.filter((item) => item?.id).map((item) => ({ type: 'dictionary-entity', id: item.id })),
+      policyVersions: recordedPolicyVersions,
+      payload: {
+        previousVersion: doc.version || 0,
+        dictionaryVersion: entry.version,
+        source,
+        entityVersions: next.entities.filter((item) => item?.id).map(({ id, version }) => ({ id, version: Number.isInteger(version) ? version : null })),
+        fingerprint: createHash('sha256').update(JSON.stringify(next)).digest('hex'),
+      },
+    }) })
     return saveDoc(saved)
   }
 
@@ -113,9 +135,9 @@ export const createDictionaryStore = ({
       return snapshotAt(String(date))
     },
     load(delivered, institution = null, options = {}) {
-      const { namespace = null, source = 'dictionary-load' } = options
+      const { namespace = null, source = 'dictionary-load', actor = null, policyVersions = [] } = options
       const dictionary = buildDictionary({ delivered, institution, namespace })
-      const doc = withVersion(dictionary, source)
+      const doc = withVersion(dictionary, source, { actor, policyVersions })
       return { version: doc.version, updatedAt: doc.updatedAt, dictionary: clone(doc.dictionary), history: clone(doc.history) }
     },
     appendLayer(layer, options = {}) {
@@ -126,13 +148,13 @@ export const createDictionaryStore = ({
       next.types = [...asList(current.types), ...asList(layer.types)]
       next.extensions = [...asList(current.extensions), ...asList(layer.extensions)]
       next.namespace = layer.namespace ?? current.namespace ?? null
-      const saved = withVersion(next, options.source || 'institution-layer')
+      const saved = withVersion(next, options.source || 'institution-layer', { actor: options.actor, policyVersions: options.policyVersions || [], legacySource: current })
       return { version: saved.version, updatedAt: saved.updatedAt, dictionary: clone(saved.dictionary) }
     },
     resolve(entityId, { at = null } = {}) {
       const current = at ? snapshotAt(String(at)) : this.current()
       if (!current) return { ok: false, errors: [{ code: 'no_dictionary', path: '', message: 'There is no current dictionary to resolve.' }], entity: null }
-      return resolveEntity(current, entityId)
+      return resolveEntity(dictionaryForValidation(current), entityId)
     },
     validateDefinition(entity) {
       return validateDictionary({ version: DATA_DICTIONARY_VERSION, entities: [entity], types: [] })
@@ -147,17 +169,18 @@ export const createDictionaryStore = ({
     query(entityId) {
       const current = this.current()
       if (!current) return { ok: false, errors: [{ code: 'no_dictionary', path: '', message: 'No dictionary is loaded.' }], descendants: [], references: [], attributes: [] }
-      const index = indexDictionary(current)
+      const validated = dictionaryForValidation(current)
+      const index = indexDictionary(validated)
       const descendants = [...index.entities.keys()].filter((id) => {
         if (id === entityId) return false
-        const chain = resolveEntity(current, id)
+        const chain = resolveEntity(validated, id)
         if (!chain.ok) return false
         return chain.entity.chain.some((item) => item.id === entityId)
       })
       const references = [...index.entities.values()].filter((entity) => (entity.relationships || []).some((relationship) => relationship.to === entityId)).map((entity) => entity.id)
       const byClassification = []
       for (const entity of [...index.entities.values()].sort((a, b) => a.id.localeCompare(b.id))) {
-        const resolved = resolveEntity(current, entity.id)
+        const resolved = resolveEntity(validated, entity.id)
         if (!resolved.ok) continue
         for (const attribute of resolved.entity.attributes) {
           byClassification.push({ entityId: entity.id, attribute: attribute.name, classification: attribute.classification, personalData: attribute.personalData })
@@ -175,8 +198,9 @@ export const createDictionaryStore = ({
       const current = at ? snapshotAt(String(at)) : this.current()
       if (!current) return []
       const result = []
-      for (const entity of [...indexDictionary(current).entities.values()]) {
-        const resolved = resolveEntity(current, entity.id)
+      const validated = dictionaryForValidation(current)
+      for (const entity of [...indexDictionary(validated).entities.values()]) {
+        const resolved = resolveEntity(validated, entity.id)
         if (!resolved.ok) continue
         for (const attribute of resolved.entity.attributes) {
           if (attribute.classification === classification) result.push({ entityId: entity.id, name: attribute.name, origin: attribute.origin })
@@ -187,9 +211,29 @@ export const createDictionaryStore = ({
     writeRecord(entityId, record, { at = now(), source = 'record-write', dictionaryVersion = this.current()?.version ?? DATA_DICTIONARY_VERSION } = {}) {
       const { ok, entity } = this.resolve(entityId)
       if (!ok || !entity) throw new DictionaryStoreError('UNKNOWN_ENTITY', 'The entity is not in the loaded dictionary.')
+      const usages = record !== null && typeof record === 'object' && !Array.isArray(record)
+        ? Object.keys(record).map((field) => ({ entityId, field, location: source }))
+        : []
+      const drift = checkDictionaryFieldDrift(this.current(), usages, { legacyGaps })
+      const unknownFields = drift.errors.filter((item) => item.code === 'undocumented-field').map((item) => item.field).sort()
+      if (unknownFields.length) {
+        throw new DictionaryStoreError('RECORD_INVALID', `The record for ${entityId} contains fields not described by its dictionary entity: ${unknownFields.join(', ')}.`, { unknownFields })
+      }
+      const untrackedLegacy = drift.errors.filter((item) => item.code === 'legacy-gap-untracked')
+      if (untrackedLegacy.length) {
+        const fields = untrackedLegacy.map((item) => item.field).sort()
+        throw new DictionaryStoreError('RECORD_INVALID', `Legacy fields require an owner and due date before they can be used: ${fields.join(', ')}.`, { unknownFields: fields })
+      }
       const result = validateRecord(entity, record)
       if (!result.ok) {
-        throw new DictionaryStoreError('RECORD_INVALID', 'The record failed the entity validation rules.', { reasons: result.reasons })
+        const declared = new Set(entity.attributes.map((attribute) => attribute.name))
+        const unknownFields = record !== null && typeof record === 'object' && !Array.isArray(record)
+          ? Object.keys(record).filter((name) => !declared.has(name)).sort()
+          : []
+        const message = unknownFields.length
+          ? `The record for ${entityId} contains fields not described by its dictionary entity: ${unknownFields.join(', ')}.`
+          : 'The record failed the entity validation rules.'
+        throw new DictionaryStoreError('RECORD_INVALID', message, { reasons: result.reasons, ...(unknownFields.length ? { unknownFields } : {}) })
       }
       const stamped = { ...record, __dictionaryVersion: dictionaryVersion || this.current()?.version || DATA_DICTIONARY_VERSION, __entityId: entityId, __writtenAt: at, __source: source }
       return stamped

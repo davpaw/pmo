@@ -159,6 +159,8 @@ export const createPlatformApi = ({
   ownerDecisionReaders = {},
   /** Trusted People read-back, refreshed on every request. It never accepts role changes from request data. */
   personRoles = (actor) => actor.roles,
+  /** Tracked legacy dictionary drift, each item requiring an owner and due date. */
+  dictionaryLegacyGaps = [],
   /** Public, document-only transcript verification. It must return no academic record content. */
   transcriptVerificationHandler = null,
   /** Reaches the configured AI models for speech and text. Without one, requests are read by the built-in rules. */
@@ -261,7 +263,7 @@ export const createPlatformApi = ({
     canDeleteHandoff: (personId, key) => retention.canDeleteHandoff(personId, key),
     assertStateMutable: (personId, key, ruleId = 'state.handoffs') => retention.assertNotHeld({ ruleId, id: JSON.stringify([personId,key]), subjectIds: [personId] }),
   })
-  const dictionary = createDictionaryApi({ storage: storage.records, audit, failed: () => storage.failed(), now })
+  const dictionary = createDictionaryApi({ storage: storage.records, audit, failed: () => storage.failed(), now, legacyGaps: dictionaryLegacyGaps })
   const policies = createPolicyRegistry({ storage: storage.policy, audit, now, workUnits })
   policies.seed(seedPolicies)
   policies.seedMissing(additionalSeedPolicies)
@@ -1350,6 +1352,7 @@ export const createPlatformApi = ({
   const DICTIONARY_READERS = [PLATFORM_ROLES.DATA_STEWARD, PLATFORM_ROLES.ADMIN]
   route('GET', '/v1/platform/dictionary', requireRole(...DICTIONARY_READERS), ({ query }) => respond(200, { data: dictionary.list(query) }))
   route('GET', '/v1/platform/dictionary/entities/:id', requireRole(...DICTIONARY_READERS), ({ params }) => respond(200, { data: dictionary.detail(params.id) }))
+  route('GET', '/v1/platform/dictionary/governance-report', requireRole(...DICTIONARY_READERS), () => respond(200, { data: dictionary.governanceReport() }))
   route('GET', '/v1/platform/dictionary/drafts', requireRole(...DICTIONARY_READERS), () => respond(200, dictionary.listDrafts()))
   route('POST', '/v1/platform/dictionary/drafts', requireRole(...DICTIONARY_READERS), ({ actor, body }) => {
     if (actor.kind !== 'person') return failure(403, 'DICTIONARY_PERSON_REQUIRED', 'A person must propose a dictionary change.')

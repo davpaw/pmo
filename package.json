@@ -28,6 +28,7 @@
     "check:oidc": "node scripts/check-oidc.mjs",
     "validate:lti": "node scripts/validate-lti.mjs",
     "validate:data-dictionary": "node scripts/validate-data-dictionary.mjs",
+    "validate:data-dictionary:drift": "node scripts/validate-data-dictionary.mjs --drift",
     "validate:person-profile": "node scripts/validate-person-profile.mjs",
     "validate:entity-design": "node scripts/validate-entity-design.mjs",
     "validate:entity-design:gate": "node scripts/validate-entity-design.mjs --gate",
