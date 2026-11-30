@@ -33,6 +33,7 @@
  */
 import { createHash, createPublicKey, generateKeyPairSync, randomBytes, sign, verify } from 'node:crypto'
 import { LTI_VERSION, LTI_SERVICES } from '../../../src/contracts/lti.js'
+import { generatePersonProfileFixtures } from '@highered/synthetic-data'
 
 export const LTI_SIM_ISSUER = 'https://lms.northstar.example.edu'
 export const LTI_SIM_BASE = 'https://lms.northstar.example.edu/sim'
@@ -84,15 +85,23 @@ const oauthError = (status, error, description) => json(status, { error, error_d
 
 /** The people of the simulation. Staff and learners use different reserved domains. */
 const human = (login, name, email, sourcedid) => Object.freeze({ login, sub: opaque(login), name, givenName: name.split(' ')[0], familyName: name.split(' ').slice(1).join(' '), email, sourcedid, picture: `https://avatars.example.invalid/${login}` })
+// The simulated LMS carries the deterministic synthetic people from step 7.9.9 rather than hand-invented names, so the
+// name a roster or launch presents is the same seeded person the rest of the suite uses. The logins, reserved-domain
+// emails and source ids stay fixed, because the launch, linking and roster tests address people by those.
+const SIM_FIXTURES = generatePersonProfileFixtures({ seed: 'lti-sim' })
+const simName = (profile) => { const { given, family } = profile.names.legal; return [given, family].filter(Boolean).join(' ') }
+const simNames = (kind) => SIM_FIXTURES.filter((fixture) => fixture.kind === kind).map((fixture) => simName(fixture.profile))
+const SIM_STUDENT_NAMES = simNames('student')
+const SIM_STAFF_NAMES = simNames('staff')
 export const LTI_SIM_PEOPLE = Object.freeze([
-  human('learner-1', 'Maya Student', `maya.student@${LTI_SIM_STUDENT_DOMAIN}`, 'S1000001'),
-  human('learner-2', 'Lee Student', `lee.student@${LTI_SIM_STUDENT_DOMAIN}`, 'S1000002'),
-  human('learner-3', 'Noor Newstudent', `noor.newstudent@${LTI_SIM_STUDENT_DOMAIN}`, 'S1000003'),
-  human('instructor', 'Ines Instructor', `ines.instructor@${LTI_SIM_STAFF_DOMAIN}`, 'E90101'),
-  human('assistant', 'Tobi Assistant', `tobi.assistant@${LTI_SIM_STAFF_DOMAIN}`, 'E90102'),
-  human('developer', 'Dev Content', `dev.content@${LTI_SIM_STAFF_DOMAIN}`, 'E90103'),
-  human('lms-admin', 'Ada Lmsadmin', `ada.lmsadmin@${LTI_SIM_STAFF_DOMAIN}`, 'E90104'),
-  human('nobody', 'Nia Notenrolled', `nia.notenrolled@${LTI_SIM_STUDENT_DOMAIN}`, 'S1000099'),
+  human('learner-1', SIM_STUDENT_NAMES[0], `maya.student@${LTI_SIM_STUDENT_DOMAIN}`, 'S1000001'),
+  human('learner-2', SIM_STUDENT_NAMES[1], `lee.student@${LTI_SIM_STUDENT_DOMAIN}`, 'S1000002'),
+  human('learner-3', SIM_STUDENT_NAMES[2], `noor.newstudent@${LTI_SIM_STUDENT_DOMAIN}`, 'S1000003'),
+  human('instructor', SIM_STAFF_NAMES[0], `ines.instructor@${LTI_SIM_STAFF_DOMAIN}`, 'E90101'),
+  human('assistant', SIM_STAFF_NAMES[1], `tobi.assistant@${LTI_SIM_STAFF_DOMAIN}`, 'E90102'),
+  human('developer', SIM_STAFF_NAMES[2], `dev.content@${LTI_SIM_STAFF_DOMAIN}`, 'E90103'),
+  human('lms-admin', SIM_STAFF_NAMES[3], `ada.lmsadmin@${LTI_SIM_STAFF_DOMAIN}`, 'E90104'),
+  human('nobody', SIM_STUDENT_NAMES[3], `nia.notenrolled@${LTI_SIM_STUDENT_DOMAIN}`, 'S1000099'),
 ])
 const person = (login) => LTI_SIM_PEOPLE.find((item) => item.login === login)
 

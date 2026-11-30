@@ -20,6 +20,7 @@
     "@highered/model-gateway": "file:../model-gateway",
     "@highered/policy-engine": "file:../policy-engine",
     "@highered/proposals": "file:../proposals",
+    "@highered/synthetic-data": "file:../synthetic-data",
     "pg": "^8.23.1"
   }
 }

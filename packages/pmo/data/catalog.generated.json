@@ -2306,7 +2306,8 @@
         "demo-state",
         "model-gateway",
         "policy-engine",
-        "proposals"
+        "proposals",
+        "synthetic-data"
       ],
       "dependents": [],
       "policies": [],
@@ -3547,6 +3548,7 @@
         "food-plans",
         "parking",
         "people",
+        "platform-server",
         "programs",
         "recruiting",
         "reports",

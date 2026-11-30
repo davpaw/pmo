@@ -1,6 +1,7 @@
 import { createEnvelopeStore, EnvelopeError } from './record-envelope-store.js'
 import { createEvent } from '../../../src/contracts/event.js'
-import { validatePersonProfile, mayView, writeDecision, NAME_USE_RULES } from '../../../src/contracts/person-profile.js'
+import { validatePersonProfile, writeDecision, NAME_USE_RULES } from '../../../src/contracts/person-profile.js'
+import { resolveDisplayName } from '../../../src/contracts/person-display-name.js'
 
 export const PROFILE_COLLECTION = 'person-profiles-v1'
 const SELF_FIELDS = ['names.chosen', 'names.pronunciation', 'pronouns', 'visibility.chosenName', 'visibility.pronouns', 'visibility.pronunciation', 'visibility.shareWithProxy']
@@ -105,11 +106,10 @@ export const createPersonProfileStore = ({ storage, audit, now = () => new Date(
       const rule = NAME_USE_RULES[context]
       if (!rule || !['staff-with-need', 'instructor-of-my-courses', 'campus', 'proxy'].includes(viewer)) throw new ProfileError('PROFILE_VIEW_DENIED', 403)
       const { profile } = baseFor(personId)
-      const visible = (field) => mayView({ viewer, visibility: profile.visibility?.[field], shareWithProxy: profile.visibility?.shareWithProxy })
-      const chosen = !rule.legalOnly && visible('chosenName') && profile.names.chosen?.state === 'provided'
-      const result = { personId, displayName: chosen ? profile.names.chosen.value : profile.names.legal.full, nameKind: chosen ? 'chosen' : 'legal' }
-      if (!rule.legalOnly && rule.showsPronouns && visible('pronouns') && profile.pronouns) result.pronouns = clone(profile.pronouns)
-      if (!rule.legalOnly && visible('pronunciation') && profile.names.pronunciation) result.pronunciation = clone(profile.names.pronunciation)
+      const resolved = resolveDisplayName({ profile, context, viewer })
+      const result = { personId, displayName: resolved.displayName, nameKind: resolved.nameKind }
+      if (resolved.pronouns) result.pronouns = resolved.pronouns
+      if (resolved.pronunciation) result.pronunciation = resolved.pronunciation
       return result
     },
   }

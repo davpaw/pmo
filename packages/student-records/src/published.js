@@ -41,7 +41,7 @@ export const recordsTablesFromPublished = (source) => {
   if (!transcripts.length) return null
   const programs = new Map(source.datasetRows('programs').map((program) => [String(program.program_code), program.title]))
   const students = source.datasetRows('students').map((row) => ({
-    id: String(row.student_id), name: { first: row.first_name, last: row.last_name, preferred: row.first_name },
+    id: String(row.student_id), name: { first: row.first_name, last: row.last_name, ...(row.preferred_name ? { preferred: String(row.preferred_name) } : {}) },
     email: row.email, major: programs.get(String(row.program_code)) || String(row.program_code), status: String(row.status).toLowerCase(),
     directoryOptOut: row.directory_opt_out === true || row.directory_opt_out === 'true' || row.directoryOptOut === true || row.directoryOptOut === 'true',
   }))

@@ -15,6 +15,13 @@ test('nothing published means no tables, so the demonstration data stays', () =>
   assert.equal(recordsTablesFromPublished(source({ students: [STUDENT] })), null)
 })
 
+test('a published student carries a chosen name only when the college publishes one, never a copy of the legal first name', () => {
+  const none = recordsTablesFromPublished(source({ students: [STUDENT], grades: GRADES })).students[0]
+  assert.equal('preferred' in none.name, false)
+  const chosen = recordsTablesFromPublished(source({ students: [{ ...STUDENT, preferred_name: 'Andy' }], grades: GRADES })).students[0]
+  assert.equal(chosen.name.preferred, 'Andy')
+})
+
 test('points come from the file, else the standard scale; a grade the scale does not cover has none', () => {
   const rows = transcriptsFromPublished(source({ grades: [...GRADES, { student_id: 'S1', term_code: 'F26', course_code: 'X', credits: 3, grade: 'B', points: 2.5 }] }))
   assert.deepEqual(rows.map((row) => row.points), [4, 3.3, null, null, 2.5])
