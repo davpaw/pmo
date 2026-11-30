@@ -91,8 +91,19 @@ const portFromArgv = () => {
 // Serve it at a clean /demo path in addition to /demo.html, so the demo has its
 // own address off the root path and the root index.html is free to become
 // something else.
-const rewriteForDemoEntry = (pathname) =>
-  pathname === '/demo' || pathname === '/demo/' ? '/demo.html' : pathname
+//
+// The marketing site's dedicated topic pages ship as their own static entries
+// (platform.html, ai.html, …). Serve each one at both its clean path (/platform)
+// and its .html path, so the shared navigation works however a page is reached.
+const MARKETING_PAGES = ['platform', 'ai', 'policy', 'workflow', 'integration', 'features']
+
+const rewriteForDemoEntry = (pathname) => {
+  if (pathname === '/demo' || pathname === '/demo/') return '/demo.html'
+  for (const page of MARKETING_PAGES) {
+    if (pathname === `/${page}` || pathname === `/${page}/`) return `/${page}.html`
+  }
+  return pathname
+}
 
 const resolveFile = async (pathname) => {
   const mount = MOUNTS.find((entry) => pathname.startsWith(entry.prefix))

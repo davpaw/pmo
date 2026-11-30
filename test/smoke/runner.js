@@ -74,6 +74,32 @@ const XT = (label) => `__XSSESC__:${label}`      // textarea-breakout payload
  * a generic payload object is discarded and the probe reports a false pass.
  * These were derived by reading each app's normalizer.
  */
+/**
+ * The dedicated marketing pages (step 2.3.7). Each is its own static entry of
+ * the root build (platform.html, ai.html, …), served off the root path, sharing
+ * the landing's navigation shell. They render cards and cross-page navigation
+ * only — no runtime, so no fixtures.
+ */
+const MARKETING_PAGE_FLOORS = {
+  platform: 200,
+  ai: 60,
+  policy: 60,
+  workflow: 60,
+  integration: 60,
+  features: 200,
+}
+
+const MARKETING_PAGE_SURFACES = Object.keys(MARKETING_PAGE_FLOORS).map((page) => ({
+  name: `marketing-${page}`,
+  minNodes: { '': MARKETING_PAGE_FLOORS[page] },
+  workspace: null,
+  dist: 'dist',
+  // the root path serves these entries; the probe loads the page's own .html
+  mount: '/',
+  entry: `${page}.html`,
+  routes: [''],
+}))
+
 export const SURFACES = [
   {
     name: 'opening-portal',
@@ -248,6 +274,7 @@ export const SURFACES = [
     entry: '',
     routes: [''],
   },
+  ...MARKETING_PAGE_SURFACES,
 ]
 
 export const buildSurface = (surface) => {

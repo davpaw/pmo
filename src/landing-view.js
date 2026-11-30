@@ -99,8 +99,23 @@ const OUTCOMES = Object.freeze([
   { value: 'Policy-as-data', label: 'who approves is versioned, never hard-coded' },
 ])
 
+/**
+ * The marketing site's primary navigation, shared by every page. Each entry is
+ * a static route Vercel can host (a built *.html entry); the links move between
+ * marketing pages only and never point at a live module runtime.
+ */
+export const NAV_ITEMS = Object.freeze([
+  { id: 'home', href: '/', label: 'Home' },
+  { id: 'platform', href: '/platform.html', label: 'Platform' },
+  { id: 'ai', href: '/ai.html', label: 'AI' },
+  { id: 'policy', href: '/policy.html', label: 'Policy' },
+  { id: 'workflow', href: '/workflow.html', label: 'Workflow' },
+  { id: 'integration', href: '/integration.html', label: 'Integration' },
+  { id: 'features', href: '/features.html', label: 'Features' },
+])
+
 /** Cards grouped by family, in family order, covering every design card once. */
-const showcaseByFamily = () =>
+export const showcaseByFamily = () =>
   DESIGN_FAMILIES.map((family) => ({
     family,
     cards: MODULE_DESIGNS.filter((card) => card.family === family.id),
@@ -158,13 +173,15 @@ const outcomeCardHtml = (outcome) => `
             <p class="stat-card__label">${escapeHtml(outcome.label)}</p>
           </div>`
 
-const topbarHtml = () => `
+const navLinkHtml = (item, active) =>
+  `<a href="${escapeHtml(item.href)}"${item.id === active ? ' aria-current="page"' : ''}>${escapeHtml(item.label)}</a>`
+
+/** The shared topbar. `active` marks the current page in the navigation. */
+export const topbarHtml = (active = 'home') => `
       <header class="topbar">
-        <a class="brand" href="#top">highered</a>
-        <nav class="topnav" aria-label="Sections">
-          <a href="#platform">Platform</a>
-          <a href="#approach">Approach</a>
-          <a href="#outcomes">Outcomes</a>
+        <a class="brand" href="/">highered</a>
+        <nav class="topnav" aria-label="Primary">
+          ${NAV_ITEMS.map((item) => navLinkHtml(item, active)).join('')}
         </nav>
       </header>`
 
@@ -202,15 +219,18 @@ const outcomesHtml = () => `
         </div>
       </section>`
 
-const footerHtml = () => `
+export const footerHtml = () => `
       <footer class="site-footer">
+        <nav class="site-footer__nav" aria-label="Footer">
+          ${NAV_ITEMS.map((item) => `<a href="${escapeHtml(item.href)}">${escapeHtml(item.label)}</a>`).join('')}
+        </nav>
         <p>highered — a community-driven platform for the whole student lifecycle.</p>
       </footer>`
 
 /** The full static landing page as one HTML string. */
 export const renderLandingHtml = () => `
     <div class="landing">
-      ${topbarHtml()}
+      ${topbarHtml('home')}
       <main class="landing__main">
         ${heroHtml()}
         ${platformShowcaseHtml()}

@@ -1132,7 +1132,9 @@
             },
             {
               "id": "2.3.7", "title": "Expand the commercial marketing site with dedicated topic pages", "summary": "Grow the public static landing (2.3.5) into a multi-page marketing site: a shared navigation/footer shell plus dedicated static pages for Platform, AI, Policy, Workflow, Integration and Features & capabilities, with an enriched home page that links into each. Every page is non-interactive (cards and navigation between marketing pages only), never launches or links into a live runtime, and builds to static assets Vercel can host. The Platform and Features pages keep generating their module and capability content from the in-repo design metadata, so new modules sweep in automatically. The interactive demo (2.3.6) and the per-module pilots are not affected.",
-              "status": "roadmap", "kind": "build", "modules": ["root-app"], "dependsOn": ["2.3.5"],
+              "status": "complete", "kind": "build", "modules": ["root-app"], "dependsOn": ["2.3.5"],
+              "completedAt": "2026-11-29",
+              "evidence": ["src/landing-view.js", "src/marketing-view.js", "src/marketing-main.js", "src/landing.css", "src/marketing.test.js", "src/landing.test.js", "platform.html", "ai.html", "policy.html", "workflow.html", "integration.html", "features.html", "vite.config.js", "scripts/serve-demo.mjs", "test/smoke/runner.js", "test/smoke.test.js"],
               "scope": { "extra": ["test/smoke/**", "test/smoke.test.js", "scripts/serve-demo.mjs", "ai.html", "policy.html", "workflow.html", "integration.html", "platform.html", "features.html"] },
               "effort": { "size": "L" },
               "risk": { "level": "low", "notes": "Static marketing pages only, built as additional vite entries; no runtime behaviour, and no changes to the interactive demo or the pilots." },

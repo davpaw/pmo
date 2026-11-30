@@ -45,11 +45,17 @@ test('the landing page exposes no control that launches or links a live runtime'
   assert.doesNotMatch(html, /\son\w+=/i, 'no inline event handlers')
   assert.doesNotMatch(html, /<script\b/i, 'no inline scripts')
 
-  // every link is in-page anchor navigation; nothing points at a module runtime
+  // navigation is in-page anchors or links to other static marketing pages;
+  // nothing points at a module runtime or the interactive demo
   const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((match) => match[1])
-  assert.ok(hrefs.length > 0, 'the page has navigation anchors')
+  assert.ok(hrefs.length > 0, 'the page has navigation links')
   for (const href of hrefs) {
-    assert.ok(href.startsWith('#'), `href ${href} must be an in-page anchor`)
+    assert.ok(
+      href.startsWith('#') || href.startsWith('/'),
+      `href ${href} must be an in-page anchor or a static marketing page`,
+    )
+    assert.doesNotMatch(href, /^\/demo\b/, `href ${href} must not link into the interactive demo`)
+    assert.doesNotMatch(href, /^https?:/i, `href ${href} must not link off-site to a runtime`)
   }
   assert.doesNotMatch(html, /\/demo\b/, 'does not link into the interactive demo runtime')
 })

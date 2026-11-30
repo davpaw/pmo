@@ -22,7 +22,13 @@ const chrome = findChrome()
 const skip = chrome ? false : 'no Chrome found (set CHROME_PATH to enable smoke tests)'
 
 test('smoke: all surfaces build', { skip, timeout: 180000 }, () => {
+  // Several surfaces are entries of the same build (the root app ships the home
+  // landing, the marketing pages and the demo). Build each distinct target once.
+  const built = new Set()
   for (const surface of SURFACES) {
+    const key = surface.workspace || 'root'
+    if (built.has(key)) continue
+    built.add(key)
     buildSurface(surface)
   }
 })

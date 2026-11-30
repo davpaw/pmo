@@ -27,13 +27,20 @@ export default defineConfig({
   server: { port: 5170, strictPort: true },
   preview: { port: 4170, strictPort: true },
   build: {
-    // Two entries ship from this app: index.html (the root shell) and
-    // demo.html (the full interactive demo, served off the root path by
-    // scripts/serve-demo.mjs). Listing both keeps the demo a first-class build
-    // output once the root index.html is repurposed.
+    // The marketing site ships as static entries: index.html (the home
+    // landing), the dedicated topic pages (platform/ai/policy/workflow/
+    // integration/features), and demo.html (the full interactive demo, served
+    // off the root path by scripts/serve-demo.mjs). Listing each one keeps it a
+    // first-class static build output Vercel can host.
     rollupOptions: {
       input: {
         main: resolve(here, 'index.html'),
+        platform: resolve(here, 'platform.html'),
+        ai: resolve(here, 'ai.html'),
+        policy: resolve(here, 'policy.html'),
+        workflow: resolve(here, 'workflow.html'),
+        integration: resolve(here, 'integration.html'),
+        features: resolve(here, 'features.html'),
         demo: resolve(here, 'demo.html'),
       },
     },
