@@ -10730,6 +10730,16 @@
               "env": { "services": ["platform-server"] },
               "acceptance": ["Connect report design/library and metric proposals for institutional research and data stewards; preserve suppression, purpose limits and independent review.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
               "onboarding": "none"
+            },
+            {
+              "id": "5.2.23", "title": "Stabilize pilot-suite Vercel install command", "summary": "Add repository Vercel configuration for pilot-suite so deployments install and build within the package workspace and avoid npm idealTree tracker conflicts from cross-prefix install commands.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-suite"], "dependsOn": ["5.2.1"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Build/deploy metadata only for one module; no runtime product behavior change." },
+              "value": { "score": 3, "why": "Restores reliable pilot-suite deployment and removes a recurring deployment blocker." },
+              "tags": ["deploy", "post-beta"],
+              "acceptance": ["pilot-suite includes explicit Vercel install/build/output configuration in-repo", "Deployment no longer relies on cross-prefix npm install command", "pilot-suite build still succeeds with the new configuration"],
+              "onboarding": "none"
             }
           ]
         },
