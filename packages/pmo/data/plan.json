@@ -4250,6 +4250,16 @@
                 "A start script test shows a ledger shorter than its checkpoint is refused with the recovery text"
               ],
               "onboarding": "config"
+            },
+            {
+              "id": "3.5.14", "title": "Record the IT administrator's approval of the retention schedule", "summary": "3.5.5 shipped the retention schedule and disposal job, but the periods in use are proposed, not approved, and the report says so. Obtain approval from the institution's IT administrator, record the approver role, the approved periods and the date, and turn the not-approved label off only on that record.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"], "dependsOn": ["3.5.5"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Retention periods are an institutional and legal decision; shipping disposal on unapproved periods risks deleting records that must be kept." },
+              "value": { "score": 4, "why": "Lets the product state an approved schedule instead of a proposed one, which compliance reviewers and the public FAQ depend on." },
+              "questions": [{ "id": "retention-approver", "ask": "Is the IT administrator the sole approver, or must the registrar or counsel concur where a state schedule applies?", "why": "Retention periods can carry legal obligations beyond IT.", "blocking": false, "default": "The IT administrator approves; where a state or accreditor schedule applies, its periods are used as the minimum." }],
+              "acceptance": ["An approval record names the approver role (IT administrator), the approved periods per record class and the date, without personal contact details", "The retention report states approved only when that record exists and otherwise keeps stating the schedule is not approved", "Disposal remains limited to the approved list and a legal hold still suspends it"],
+              "onboarding": "none"
             }
           ]
         },
@@ -4419,6 +4429,16 @@
                 "No-consent requests carry no student-specific fields; filtering is applied at the network boundary"
               ],
               "onboarding": "none"
+            },
+            {
+              "id": "3.6.5", "title": "Route Query catalog retrieval through the platform and remove the browser Query token", "summary": "3.6.3 moved AIRouter calls behind the platform, but the browser still reads VITE_QUERY_ACCESS_TOKEN for catalog retrieval (src/services/query-catalog-service.js, packages/catalog). Add a platform route that holds the Query token, applies consent and the egress allowlist, and record the server-side secret reference in setup.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "catalog", "root-app", "setup-orchestrator"], "dependsOn": ["3.6.3"],
+              "scope": { "extra": [".env.example", "packages/pmo/data/project.json", "src/services/query-catalog-service.js"], "crossModuleReason": "The server route holds the token; the catalog and root app must call it and stop reading VITE_QUERY_ACCESS_TOKEN; setup records the server-side secret (G-031).", "onboardingReason": "The Query token reference is recorded in setup-orchestrator, which already lists server-held secrets; customer onboarding data is unaffected." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A bundled token is readable by any site visitor; removing it changes how the catalog reaches Query and must keep the mock fallback honest." },
+              "value": { "score": 4, "why": "Completes the claim that no model or retrieval token ships in the browser build." },
+              "acceptance": ["No VITE_QUERY_ACCESS_TOKEN is read by src or packages and a test fails if it reappears", "Browser catalog retrieval reaches a platform route that applies consent and the egress allowlist and audits refusals without text", "The Query token is read by the platform server only and setup records it as a secret reference with how it is rotated", "Until this step and 3.5.8 are complete, public marketing copy does not describe browser-token or free-text redaction details; the marketing project tracks this as an internal-only disclosure"],
+              "onboarding": "config"
             }
           ]
         },
@@ -7904,6 +7924,16 @@
                 "Tests cover the template, instantiation and the validator"
               ],
               "onboarding": "config"
+            },
+            {
+              "id": "4.5.9", "title": "Verify the Ed-Fi SIS connector during implementation against the Ed-Fi integration standard", "summary": "The Ed-Fi connector (4.5.3, 4.5.5) is verified only against a test double. As part of each customer implementation, run it against that institution's SIS through the established Ed-Fi ODS/API standard, record the vendor and version actually verified, the mapping gaps and what failed, and name only vendors with a recorded run.",
+              "status": "roadmap", "kind": "build", "modules": ["file-ingestion-manager"], "dependsOn": ["4.5.6"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Needs a partner tenant and credentials, and vendor Ed-Fi implementations differ; failures are likely and must be recorded, not hidden." },
+              "value": { "score": 5, "why": "Evaluators ask which SIS it connects to; no named vendor can be claimed until a live sync is recorded." },
+              "questions": [{ "id": "sis-partner", "ask": "Which SIS does the first implementation use?", "why": "The vendor and version are recorded when the run happens.", "blocking": false, "default": "Whichever SIS the first design partner uses, reached through its Ed-Fi ODS/API." }],
+              "acceptance": ["Each implementation runs a sync of terms, students, sections and enrollments through the Ed-Fi standard and records the vendor and version, without record contents", "Mapping gaps and rejected-row counts per entity are recorded", "The set of vendors named as verified equals the set with a recorded run"],
+              "onboarding": "none"
             }
           ]
         },
@@ -15376,6 +15406,17 @@
                 "Automated checks run in CI and a manual keyboard and screen-reader pass is recorded"
               ],
               "onboarding": "none"
+            },
+            {
+              "id": "7.4.6", "title": "Independent legal review of the FERPA, HIPAA and privacy posture", "summary": "The only compliance review is automated (3.5.1) and states that it is not legal sign-off. Commission review by counsel or a privacy specialist of the FERPA, HIPAA and applicable privacy-regime posture, record the findings and add fix steps for anything material.",
+              "status": "roadmap", "kind": "external", "modules": ["compliance"], "dependsOn": ["3.5.14"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Findings may require design changes; the review scope must not be limited to what already passes." },
+              "value": { "score": 5, "why": "Institutional affairs and compliance buyers need more than an automated review before relying on any compliance statement." },
+              "externalDeps": ["Counsel or a privacy specialist engaged by the project owner"],
+              "questions": [{ "id": "legal-reviewer", "ask": "Who commissions and performs the legal review, and which regimes are in scope?", "why": "Scope depends on the first design partner's jurisdiction.", "blocking": true }],
+              "acceptance": ["A written review covers FERPA, HIPAA where student health data is held, and the regimes named by the first partner", "Each material finding becomes a plan step or a recorded acceptance by the owner", "Public copy may cite the review only for what the written report says"],
+              "onboarding": "none"
             }
           ]
         },
@@ -15970,6 +16011,27 @@
                 "Template changes found during the run are applied and tested"
               ],
               "onboarding": "none"
+            },
+            {
+              "id": "7.7.5", "title": "Define the design-partner pilot offer: scope, timeline, staffing and responsibilities", "summary": "No pilot timeline, staffing model or division of responsibilities is written down, so prospective institutions cannot be told what a pilot involves. Define one pilot slice, its duration, what the institution and HigherEd each provide, acceptance, and exit criteria, consistent with the beta scope in 7.1.1.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"], "dependsOn": ["7.1.1"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "An offer that outruns delivery capacity creates commitments the beta cannot meet." },
+              "value": { "score": 5, "why": "Chancellors and provosts ask what a pilot involves; the honest answer today is 'not established'." },
+              "questions": [{ "id": "pilot-slice", "ask": "Which slice is the first pilot (for example registration with advisor and registrar approval), and how many terms?", "why": "The slice sets duration, staffing and data needs.", "blocking": false, "default": "Registration with advisor and registrar approval for one term, per the 7.1.1 beta scope." }],
+              "acceptance": ["A written offer states scope, duration, institution responsibilities, HigherEd responsibilities and exit criteria", "The offer states no price (pricing stays in 7.8.2) and no outcome figure (7.8.3)", "Marketing may describe the pilot only in terms the offer states"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.7.6", "title": "Validate non-traditional program rules, forecasts and aid and tuition simulations on a design partner's real term", "summary": "Program configuration for credit, competency, exam, portfolio and hybrid programs, the on-time-graduation forecast and the aid and tuition simulations are proven on synthetic data only. Run them against one real term's actuals from a design partner and record accuracy, gaps and what was wrong, without record contents.",
+              "status": "roadmap", "kind": "external", "modules": ["simulation"], "dependsOn": ["7.7.1", "4.4.10"],
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Real data may disagree with the models; results must be recorded as found, including failures." },
+              "value": { "score": 5, "why": "Provosts and CFOs need evidence that simulations match reality before any accuracy claim is made." },
+              "externalDeps": ["A design-partner term of real enrollment, aid and account data under a data agreement"],
+              "questions": [{ "id": "real-term-partner", "ask": "Which design partner supplies the term, and under what data agreement?", "why": "Real data cannot be used without an agreement.", "blocking": false, "default": "The first design partner from 7.7.3, under its data processing agreement; the step waits until that exists." }],
+              "acceptance": ["Forecast, aid impact and tuition impact are compared with the term's actuals and the error is recorded per measure", "Each program type the partner runs is configured and any rule that could not be expressed is listed", "No accuracy claim is published unless a recorded result supports it"],
+              "onboarding": "none"
             }
           ]
         },
@@ -16051,6 +16113,16 @@
                 "A data processing agreement and subprocessor list exist",
                 "Pricing and packaging are decided"
               ],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.8.3", "title": "Define outcome measures and the evidence required before publishing ROI or customer-outcome claims", "summary": "7.8.2 decides pricing and packaging, but nothing defines what outcome evidence (time to register, exceptions resolved, on-time graduation, staff hours) must exist before a return-on-investment claim is published. Define the measures, the baseline method, the minimum evidence and who signs off.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"], "dependsOn": ["7.8.1"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Unmeasured ROI claims mislead buyers and conflict with the rule against invented customer metrics." },
+              "value": { "score": 4, "why": "Gives marketing a defined bar for the cost and return answers instead of 'not established'." },
+              "questions": [{ "id": "roi-measures", "ask": "Which outcomes will the first design partner measure, and over what baseline period?", "why": "Measures need a baseline before the beta begins.", "blocking": false, "default": "Registration exceptions resolved, hours per exception, and registrations completed without a manual step, against the prior term." }],
+              "acceptance": ["Outcome measures, baseline method and minimum evidence are documented", "Marketing may publish an ROI figure only when a recorded measurement meets that bar", "Pricing from 7.8.2 is referenced, not duplicated"],
               "onboarding": "none"
             }
           ]
