@@ -18,6 +18,15 @@ test('the registrar module runs alone with six screens and opens on decisions', 
   }
 })
 
+test('the registrar connected mode declares API resources for every registrar screen', () => {
+  const routes = registrarModule.platform.routes
+  for (const route of ['inbox', 'studio', 'enrollment', 'record-corrections', 'publication-gate', 'scenario-gate']) {
+    assert.ok(Array.isArray(routes[route]), route)
+    assert.ok(routes[route].length > 0, route)
+    for (const resource of routes[route]) assert.equal(typeof resource.path, 'string', `${route}:${resource.id}`)
+  }
+})
+
 test('the enrollment page lists the hold and a form to clear it', () => {
   const store = standalone()
   store.navigate('enrollment')

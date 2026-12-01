@@ -1,9 +1,10 @@
 import { defineModule, readGate, roleOf, routeAssistant } from '@highered/pilot-kernel'
-import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/pilot-requests'
-import { governancePart, renderStudio, studioIntent, studioRoute } from '@highered/pilot-governance'
+import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestResources, requestsPart } from '@highered/pilot-requests'
+import { governancePart, governanceResources, renderStudio, studioIntent, studioRoute } from '@highered/pilot-governance'
 import { lifecyclePart } from '@highered/pilot-lifecycle'
 import { CATALOG_ROUTES, catalogPart, renderPublicationRules } from '@highered/pilot-catalog'
 import { SCHEDULER_ROUTES, renderScheduleGate, schedulerPart } from '@highered/pilot-scheduler'
+import { createRegistrarApi, registrarResources } from './api.js'
 import { renderEnrollment } from './views-enrollment.js'
 import { renderRecordCorrections } from './correction-view.js'
 
@@ -13,12 +14,26 @@ export const REGISTRAR_READS = Object.freeze({ queue: 'platform.proposals', pipe
 export const ENROLLMENT_ROUTE = Object.freeze({ id: 'enrollment', label: 'Enrollment', icon: '☷' })
 export const CORRECTIONS_ROUTE = Object.freeze({ id: 'record-corrections', label: 'Corrections', icon: '✎' })
 
+const registrarApi = createRegistrarApi()
+
 /**
  * Registrar module: decisions that change capacity or records, review of
  * policy changes, and the enrollment pipeline with its holds. The registrar
  * clears a hold only with a reason, and only the holds this office owns.
  */
 export const registrarModule = defineModule({
+  platform: {
+    roles: ['registrar'],
+    domain: registrarApi,
+    routes: {
+      inbox: [requestResources.inbox],
+      studio: [governanceResources.policies, governanceResources.drafts],
+      enrollment: [registrarResources.pipeline],
+      'record-corrections': [registrarResources.corrections],
+      'publication-gate': [registrarResources.publicationGate],
+      'scenario-gate': [registrarResources.scenarioGate],
+    },
+  },
   id: 'registrar',
   requires: [requestsPart, governancePart, lifecyclePart, catalogPart, schedulerPart],
   role: roleOf('registrar', 'inbox'),
