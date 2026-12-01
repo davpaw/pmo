@@ -10733,7 +10733,8 @@
             },
             {
               "id": "5.2.23", "title": "Stabilize pilot-suite Vercel install command", "summary": "Add repository Vercel configuration for pilot-suite so deployments install and build within the package workspace and avoid npm idealTree tracker conflicts from cross-prefix install commands.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-suite"], "dependsOn": ["5.2.1"],
+              "status": "complete", "completedAt": "2026-12-01", "kind": "build", "modules": ["pilot-suite"], "dependsOn": ["5.2.1"],
+              "evidence": ["packages/pilot-suite/vercel.json", "packages/pilot-suite/.gitignore"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Build/deploy metadata only for one module; no runtime product behavior change." },
               "value": { "score": 3, "why": "Restores reliable pilot-suite deployment and removes a recurring deployment blocker." },
