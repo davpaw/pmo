@@ -4250,6 +4250,16 @@
                 "A start script test shows a ledger shorter than its checkpoint is refused with the recovery text"
               ],
               "onboarding": "config"
+            },
+            {
+              "id": "3.5.14", "title": "Record the records officer's approval of the retention schedule", "summary": "3.5.5 shipped the retention schedule and disposal job, but the periods in use are proposed, not approved, and the report says so. Obtain approval from the records officer or registrar, record who approved which periods and when, and turn the 'not approved' label off only on that record.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"], "dependsOn": ["3.5.5"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Retention periods are an institutional and legal decision; shipping disposal on unapproved periods risks deleting records that must be kept." },
+              "value": { "score": 4, "why": "Lets the product state an approved schedule instead of a proposed one, which compliance reviewers and the public FAQ depend on." },
+              "questions": [{ "id": "retention-approver", "ask": "Who is the records officer who approves the schedule, and does a state or accreditor schedule apply?", "why": "The periods are a legal decision that engineering cannot make.", "blocking": true }],
+              "acceptance": ["An approval record names the approver role, the approved periods per record class and the date, without personal contact details", "The retention report states 'approved' only when that record exists and otherwise keeps stating the schedule is not approved", "Disposal remains limited to the approved list and a legal hold still suspends it"],
+              "onboarding": "none"
             }
           ]
         },
@@ -4419,6 +4429,16 @@
                 "No-consent requests carry no student-specific fields; filtering is applied at the network boundary"
               ],
               "onboarding": "none"
+            },
+            {
+              "id": "3.6.5", "title": "Route Query catalog retrieval through the platform and remove the browser Query token", "summary": "3.6.3 moved AIRouter calls behind the platform, but the browser still reads VITE_QUERY_ACCESS_TOKEN for catalog retrieval (src/services/query-catalog-service.js, packages/catalog). Add a platform route that holds the Query token, applies consent and the egress allowlist, and record the server-side secret reference in setup.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "catalog", "root-app", "setup-orchestrator"], "dependsOn": ["3.6.3"],
+              "scope": { "extra": [".env.example", "packages/pmo/data/project.json", "src/services/query-catalog-service.js"], "crossModuleReason": "The server route holds the token; the catalog and root app must call it and stop reading VITE_QUERY_ACCESS_TOKEN; setup records the server-side secret (G-031).", "onboardingReason": "The Query token reference is recorded in setup-orchestrator, which already lists server-held secrets; customer onboarding data is unaffected." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A bundled token is readable by any site visitor; removing it changes how the catalog reaches Query and must keep the mock fallback honest." },
+              "value": { "score": 4, "why": "Completes the claim that no model or retrieval token ships in the browser build." },
+              "acceptance": ["No VITE_QUERY_ACCESS_TOKEN is read by src or packages and a test fails if it reappears", "Browser catalog retrieval reaches a platform route that applies consent and the egress allowlist and audits refusals without text", "The Query token is read by the platform server only and setup records it as a secret reference with how it is rotated"],
+              "onboarding": "config"
             }
           ]
         },
@@ -7904,6 +7924,17 @@
                 "Tests cover the template, instantiation and the validator"
               ],
               "onboarding": "config"
+            },
+            {
+              "id": "4.5.9", "title": "Verify the Ed-Fi SIS connector against a live tenant and name the supported systems", "summary": "4.5.3 and 4.5.5 built and configured an Ed-Fi ODS/API connector verified only against a test double; no real SIS or vendor has been connected. Run a sync against a real tenant from a design partner, record the verified vendor and version, the mapping gaps and what failed, and publish only verified names.",
+              "status": "roadmap", "kind": "external", "modules": ["file-ingestion-manager"], "dependsOn": ["4.5.6"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Needs a partner tenant and credentials, and vendor Ed-Fi implementations differ; failures are likely and must be recorded, not hidden." },
+              "value": { "score": 5, "why": "Evaluators ask which SIS it connects to; no named vendor can be claimed until a live sync is recorded." },
+              "externalDeps": [{ "name": "A design-partner SIS tenant with read-only Ed-Fi credentials" }],
+              "questions": [{ "id": "sis-partner", "ask": "Which institution and SIS (vendor, version, Ed-Fi support) will host the live verification?", "why": "No SIS has been named; verification needs a real tenant.", "blocking": true }],
+              "acceptance": ["A live sync of terms, students, sections and enrollments completes against a named vendor and version, recorded without record contents", "Mapping gaps and rejected-row counts per entity are recorded", "The set of vendors that may be named publicly equals the set verified by a recorded run"],
+              "onboarding": "none"
             }
           ]
         },
@@ -16051,6 +16082,16 @@
                 "A data processing agreement and subprocessor list exist",
                 "Pricing and packaging are decided"
               ],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.8.3", "title": "Define outcome measures and the evidence required before publishing ROI or customer-outcome claims", "summary": "7.8.2 decides pricing and packaging, but nothing defines what outcome evidence (time to register, exceptions resolved, on-time graduation, staff hours) must exist before a return-on-investment claim is published. Define the measures, the baseline method, the minimum evidence and who signs off.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"], "dependsOn": ["7.8.1"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Unmeasured ROI claims mislead buyers and conflict with the rule against invented customer metrics." },
+              "value": { "score": 4, "why": "Gives marketing a defined bar for the cost and return answers instead of 'not established'." },
+              "questions": [{ "id": "roi-measures", "ask": "Which outcomes will the first design partner measure, and over what baseline period?", "why": "Measures need a baseline before the beta begins.", "blocking": false, "default": "Registration exceptions resolved, hours per exception, and registrations completed without a manual step, against the prior term." }],
+              "acceptance": ["Outcome measures, baseline method and minimum evidence are documented", "Marketing may publish an ROI figure only when a recorded measurement meets that bar", "Pricing from 7.8.2 is referenced, not duplicated"],
               "onboarding": "none"
             }
           ]
