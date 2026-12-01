@@ -4252,13 +4252,13 @@
               "onboarding": "config"
             },
             {
-              "id": "3.5.14", "title": "Record the records officer's approval of the retention schedule", "summary": "3.5.5 shipped the retention schedule and disposal job, but the periods in use are proposed, not approved, and the report says so. Obtain approval from the records officer or registrar, record who approved which periods and when, and turn the 'not approved' label off only on that record.",
+              "id": "3.5.14", "title": "Record the IT administrator's approval of the retention schedule", "summary": "3.5.5 shipped the retention schedule and disposal job, but the periods in use are proposed, not approved, and the report says so. Obtain approval from the institution's IT administrator, record the approver role, the approved periods and the date, and turn the not-approved label off only on that record.",
               "status": "roadmap", "kind": "decision", "modules": ["pmo"], "dependsOn": ["3.5.5"],
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "Retention periods are an institutional and legal decision; shipping disposal on unapproved periods risks deleting records that must be kept." },
               "value": { "score": 4, "why": "Lets the product state an approved schedule instead of a proposed one, which compliance reviewers and the public FAQ depend on." },
-              "questions": [{ "id": "retention-approver", "ask": "Who is the records officer who approves the schedule, and does a state or accreditor schedule apply?", "why": "The periods are a legal decision that engineering cannot make.", "blocking": true }],
-              "acceptance": ["An approval record names the approver role, the approved periods per record class and the date, without personal contact details", "The retention report states 'approved' only when that record exists and otherwise keeps stating the schedule is not approved", "Disposal remains limited to the approved list and a legal hold still suspends it"],
+              "questions": [{ "id": "retention-approver", "ask": "Is the IT administrator the sole approver, or must the registrar or counsel concur where a state schedule applies?", "why": "Retention periods can carry legal obligations beyond IT.", "blocking": false, "default": "The IT administrator approves; where a state or accreditor schedule applies, its periods are used as the minimum." }],
+              "acceptance": ["An approval record names the approver role (IT administrator), the approved periods per record class and the date, without personal contact details", "The retention report states approved only when that record exists and otherwise keeps stating the schedule is not approved", "Disposal remains limited to the approved list and a legal hold still suspends it"],
               "onboarding": "none"
             }
           ]
@@ -7926,14 +7926,13 @@
               "onboarding": "config"
             },
             {
-              "id": "4.5.9", "title": "Verify the Ed-Fi SIS connector against a live tenant and name the supported systems", "summary": "4.5.3 and 4.5.5 built and configured an Ed-Fi ODS/API connector verified only against a test double; no real SIS or vendor has been connected. Run a sync against a real tenant from a design partner, record the verified vendor and version, the mapping gaps and what failed, and publish only verified names.",
-              "status": "roadmap", "kind": "external", "modules": ["file-ingestion-manager"], "dependsOn": ["4.5.6"],
+              "id": "4.5.9", "title": "Verify the Ed-Fi SIS connector during implementation against the Ed-Fi integration standard", "summary": "The Ed-Fi connector (4.5.3, 4.5.5) is verified only against a test double. As part of each customer implementation, run it against that institution's SIS through the established Ed-Fi ODS/API standard, record the vendor and version actually verified, the mapping gaps and what failed, and name only vendors with a recorded run.",
+              "status": "roadmap", "kind": "build", "modules": ["file-ingestion-manager"], "dependsOn": ["4.5.6"],
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "Needs a partner tenant and credentials, and vendor Ed-Fi implementations differ; failures are likely and must be recorded, not hidden." },
               "value": { "score": 5, "why": "Evaluators ask which SIS it connects to; no named vendor can be claimed until a live sync is recorded." },
-              "externalDeps": ["A design-partner SIS tenant with read-only Ed-Fi credentials"],
-              "questions": [{ "id": "sis-partner", "ask": "Which institution and SIS (vendor, version, Ed-Fi support) will host the live verification?", "why": "No SIS has been named; verification needs a real tenant.", "blocking": true }],
-              "acceptance": ["A live sync of terms, students, sections and enrollments completes against a named vendor and version, recorded without record contents", "Mapping gaps and rejected-row counts per entity are recorded", "The set of vendors that may be named publicly equals the set verified by a recorded run"],
+              "questions": [{ "id": "sis-partner", "ask": "Which SIS does the first implementation use?", "why": "The vendor and version are recorded when the run happens.", "blocking": false, "default": "Whichever SIS the first design partner uses, reached through its Ed-Fi ODS/API." }],
+              "acceptance": ["Each implementation runs a sync of terms, students, sections and enrollments through the Ed-Fi standard and records the vendor and version, without record contents", "Mapping gaps and rejected-row counts per entity are recorded", "The set of vendors named as verified equals the set with a recorded run"],
               "onboarding": "none"
             }
           ]
@@ -16030,7 +16029,7 @@
               "risk": { "level": "high", "notes": "Real data may disagree with the models; results must be recorded as found, including failures." },
               "value": { "score": 5, "why": "Provosts and CFOs need evidence that simulations match reality before any accuracy claim is made." },
               "externalDeps": ["A design-partner term of real enrollment, aid and account data under a data agreement"],
-              "questions": [{ "id": "real-term-partner", "ask": "Which design partner supplies the term, and under what data agreement?", "why": "Real data cannot be used without an agreement.", "blocking": true }],
+              "questions": [{ "id": "real-term-partner", "ask": "Which design partner supplies the term, and under what data agreement?", "why": "Real data cannot be used without an agreement.", "blocking": false, "default": "The first design partner from 7.7.3, under its data processing agreement; the step waits until that exists." }],
               "acceptance": ["Forecast, aid impact and tuition impact are compared with the term's actuals and the error is recorded per measure", "Each program type the partner runs is configured and any rule that could not be expressed is listed", "No accuracy claim is published unless a recorded result supports it"],
               "onboarding": "none"
             }
