@@ -410,6 +410,7 @@ const state = {
   aiAnswer: '',
   portalAiAnswer: '',
   safetyNotice: '',
+  headerMenuOpen: false,
   activeWidgetId: null,
   widgetDialogOpen: false,
   widgetDialogPreviewId: null,
@@ -1378,6 +1379,9 @@ const renderThemePicker = ({ compact = false } = {}) => `
 `
 
 const iconSvg = (glyph) => {
+  if (glyph === 'menu') {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
+  }
   if (glyph === 'microphone') {
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V7a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3z"/><path d="M6 11a6 6 0 0 0 12 0"/><path d="M12 17v4M9 21h6"/></svg>'
   }
@@ -3256,11 +3260,30 @@ const render = () => {
           <div class="chips">${roleTags.map((label) => `<span class="chip">${label}</span>`).join('')}</div>
         </div>
         <div class="hero-actions">
-          ${renderThemePicker({ compact: true })}
-          <button type="button" class="top-action-pill" data-action="open-safety" aria-label="Open campus safety options">
-            <span class="icon-glyph">${iconSvg('shield')}</span>
-            <span>Safety</span>
-          </button>
+          <div class="header-menu" data-header-menu-root>
+            <button
+              type="button"
+              class="menu-button"
+              data-action="toggle-header-menu"
+              aria-expanded="${state.headerMenuOpen ? 'true' : 'false'}"
+              aria-label="Open portal menu"
+              title="Portal menu"
+            >
+              <span class="icon-glyph">${iconSvg('menu')}</span>
+            </button>
+            ${state.headerMenuOpen ? `
+              <aside class="header-menu-popover widget" role="menu" aria-label="Portal menu">
+                <section>
+                  <p class="header-menu-label">Theme</p>
+                  ${renderThemePicker()}
+                </section>
+                <button type="button" class="top-action-pill header-menu-action" data-action="open-safety" aria-label="Open campus safety options">
+                  <span class="icon-glyph">${iconSvg('shield')}</span>
+                  <span>Safety</span>
+                </button>
+              </aside>
+            ` : ''}
+          </div>
         </div>
       </header>
 
@@ -4594,7 +4617,13 @@ const bind = () => {
   })
 
   document.querySelector('[data-action="open-safety"]')?.addEventListener('click', () => {
+    state.headerMenuOpen = false
     openWidget('safety')
+    render()
+  })
+
+  document.querySelector('[data-action="toggle-header-menu"]')?.addEventListener('click', () => {
+    state.headerMenuOpen = !state.headerMenuOpen
     render()
   })
 
@@ -4644,6 +4673,7 @@ const bind = () => {
         return
       }
       state.themeId = nextThemeId
+      state.headerMenuOpen = false
       writeTheme()
       render()
     })

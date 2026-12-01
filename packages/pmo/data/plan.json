@@ -10765,7 +10765,8 @@
             },
             {
               "id": "5.3.3", "title": "Move theme selection behind the student portal hamburger menu", "summary": "Reintroduce the closed PR #383 student-portal intent on a valid scope: move theme controls out of the main page chrome into the hamburger navigation so mobile and desktop behavior stay consistent, keyboard reachable and non-overlapping with portal content.",
-              "status": "roadmap", "kind": "build", "modules": ["student-portal"], "dependsOn": ["5.3.1"],
+              "status": "complete", "completedAt": "2026-12-01", "kind": "build", "modules": ["student-portal"], "dependsOn": ["5.3.1"],
+              "evidence": ["packages/student-portal/src/main.js", "packages/student-portal/src/style.css"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "UI-only change in one module, but must preserve accessibility, focus order and existing portal interactions." },
               "value": { "score": 3, "why": "Restores requested UX behavior through a PMO-compliant scoped step and unblocks a clean implementation PR." },
