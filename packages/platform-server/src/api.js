@@ -22,6 +22,7 @@ import { evaluateThresholdRead } from './threshold-facts.js'
 import { ProposalError, REDACTION_REASONS, adjustSteps, createFreeTextStore, createProposalService } from '@highered/proposals'
 import { asProposer, createModelGateway, redactText, resolveModelConfig } from '@highered/model-gateway'
 import { CATALOG_SEARCH_CONSENT, createCatalogRetrieval, minimizeCatalogSearch } from './catalog-retrieval.js'
+import { LOCATION_CONSENT, createCampusMapService, parseNear } from './campus-map.js'
 import { INTERFACE_CHANNELS, authorizeGatewayMcpRequest } from '../../../src/contracts/gw-mcp.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { getAgentForWorkUnit } from '../../../src/contracts/agent.js'
@@ -168,6 +169,7 @@ export const createPlatformApi = ({
   modelGateway = createModelGateway({ config: resolveModelConfig({}) }),
   /** Reaches Query for cited catalog passages (catalog-retrieval.js). It holds the Query token; without one the routes answer 501. */
   catalogRetrieval = createCatalogRetrieval(),
+  campusMaps = createCampusMapService(),
   /** Keeps saved reports across restarts and wakes the report runner (report-host.js). Without one there are no report routes. */
   reportHost = null,
   /** Browser sign-in with the college's provider (sign-in.js). Without one there are no sign-in routes. */
@@ -918,6 +920,32 @@ export const createPlatformApi = ({
     })
     return done.ok ? respond(200, { results: done.results }) : retrievalFailure(done)
   }, { writes: true })
+
+  // campus maps (step 5.3.5): layers and features are filtered by the caller's roles before they leave; a restricted layer
+  // answers like an unknown one. Searching near a point needs the caller's own location consent. Layer reads and refusals
+  // are audited by campus, layer and outcome, never by coordinates. Every answer says when the data is simulated.
+  const CAMPUS_MESSAGES = {
+    CAMPUS_NOT_FOUND: 'There is no campus map with that id.',
+    LAYER_NOT_FOUND: 'There is no layer with that id on this campus for your role.',
+    NEAR_INVALID: 'Send near as latitude,longitude.',
+    RADIUS_INVALID: 'Send radius as whole metres from 1 to 2000.',
+    CONSENT_REQUIRED: 'Turn on precise location in your settings to search near a place.',
+  }
+  const campusFailure = (done) => failure(done.status, done.code, CAMPUS_MESSAGES[done.code] ?? 'The campus map could not be read.', done.code === 'CONSENT_REQUIRED' ? { consentScope: LOCATION_CONSENT } : undefined)
+  route('GET', '/v1/platform/campus-maps', anyone, async () => respond(200, (await campusMaps.campuses()).body))
+  route('GET', '/v1/platform/campus-maps/:campus', anyone, async ({ actor, params }) => {
+    const done = await campusMaps.campus(params.campus, actor.roles)
+    return done.status === 200 ? respond(200, done.body) : campusFailure(done)
+  })
+  route('GET', '/v1/platform/campus-maps/:campus/layers/:layer', anyone, async ({ actor, params, query }) => {
+    const done = await campusMaps.layer(params.campus, params.layer, actor.roles, parseNear(query ?? {}), consent.scopesFor(actor.id))
+    if (done.audit) {
+      const where = { campus: params.campus, layer: params.layer }
+      if (done.status === 200) auditEvent('platform.campus_map_read', actor, [{ type: 'person', id: actor.id }], { ...where, ...done.audit })
+      else auditEvent('platform.campus_map_refused', actor, [{ type: 'person', id: actor.id }], { ...where, reason: done.audit.refused })
+    }
+    return done.status === 200 ? respond(200, done.body) : campusFailure(done)
+  })
 
   // reports: design, save and run a report. A model may draft the definition only with the author's guidance consent and only from
   // the sentence (identifiers masked); publishing and subscribing are work-unit proposals, executed by the report action handlers

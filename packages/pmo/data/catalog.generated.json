@@ -978,7 +978,7 @@
       "id": "map-views",
       "name": "@highered/map-views",
       "title": "Map views",
-      "summary": "Provider-neutral map layers, viewport state, markers and rubber-band selections derived from LogMap patterns.",
+      "summary": "Provider-neutral map layers, viewport state, markers and rubber-band selections derived from LogMap patterns, plus the campus map data structure and a simulated Pitt Oakland campus.",
       "kind": "shared",
       "scope": "shared",
       "version": "0.1.0",
@@ -993,7 +993,8 @@
       "dev": null,
       "dependsOn": [],
       "dependents": [
-        "catalog"
+        "catalog",
+        "platform-server"
       ],
       "policies": [
         "The service object stays available as the named mapViewService export."
@@ -1209,6 +1210,7 @@
       "dev": null,
       "dependsOn": [
         "demo-state",
+        "map-views",
         "model-gateway",
         "policy-engine",
         "proposals",
