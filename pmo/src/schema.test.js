@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { validateGuardrails, validatePlan, compareIds } from './schema.js'
+import { resolvePlanRenames, validateModuleRenames } from './renames.js'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const read = (path) => JSON.parse(readFileSync(join(ROOT, path), 'utf8'))
@@ -18,7 +19,10 @@ const openStep = (overrides = {}) => ({
 const planWith = (...steps) => ({ workstreams: [{ id: '1', title: 'W', summary: 's', epics: [{ id: '1.1', title: 'E', summary: 's', steps }] }] })
 
 test('the real plan, guardrails and evidence paths are valid', () => {
-  assert.deepEqual(validatePlan(read('pmo/data/plan.json'), { moduleIds, pathExists: exists }), [])
+  // A host that renamed modules keeps its history; validate it through the rename table.
+  const { moduleRenames } = read('pmo/data/project.json')
+  assert.deepEqual(validateModuleRenames(moduleRenames, { moduleIds }), [])
+  assert.deepEqual(validatePlan(resolvePlanRenames(read('pmo/data/plan.json'), moduleRenames), { moduleIds, pathExists: exists }), [])
   assert.deepEqual(validateGuardrails(read('pmo/data/guardrails.json'), { pathExists: exists }), [])
 })
 

@@ -688,7 +688,7 @@
             },
             {
               "id": "6.1.13", "title": "Real-data tests apply the host module rename table", "summary": "Follow-up to 6.1.11: schema.test validates the real plan without moduleRenames, and cli.test fixtures copy the real project.json, whose rename targets do not exist in the fixture. A host that declares renames fails both. Resolve renames in the real-plan test and validate the table there; drop moduleRenames from copied fixture projects.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.12"],
+              "status": "complete", "completedAt": "2026-12-02", "evidence": ["pmo/src/schema.test.js","pmo/src/node/cli.test.js"], "notes": "schema.test validates the real plan through moduleRenames and checks the table; cli.test fixtures drop the host rename table. Verified against HigherEd, which declares 25 renames.", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.12"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Test-only change." },
               "value": { "score": 3, "why": "Hosts that rename modules keep a green PMO suite." },

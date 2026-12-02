@@ -39,6 +39,9 @@ const sandbox = () => {
   sh('config', 'user.name', 'pmo')
   sh('config', 'commit.gpgsign', 'false')
   for (const name of ['project.json', 'guardrails.json']) write(`pmo/data/${name}`, readFileSync(join(DATA, name), 'utf8'))
+  // The fixture has its own packages, so the real project's module renames do not apply to it.
+  const fixtureProject = JSON.parse(readFileSync(join(DATA, 'project.json'), 'utf8'))
+  if (fixtureProject.moduleRenames) { delete fixtureProject.moduleRenames; write('pmo/data/project.json', `${JSON.stringify(fixtureProject, null, 2)}\n`) }
   write('pmo/data/plan.json', JSON.stringify(fixturePlan(), null, 2))
   write('pmo/data/catalog.generated.json', JSON.stringify(FIXTURE_CATALOG))
   write('pmo/data/modules.json', JSON.stringify({ version: 1, modules: FIXTURE_MODULES }))
