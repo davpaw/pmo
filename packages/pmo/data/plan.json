@@ -7531,61 +7531,15 @@
               "onboarding": "none"
             },
             {
-              "id": "4.4.10",
-              "title": "Real-term shadow run, Scheduler screen and draft persistence",
-              "summary": "Replaces the synthetic term with a registrar extract, adds a pilot-scheduler screen for the shadow report and hand-off control, and persists drafts, the decision log and the forecast registry.",
-              "status": "roadmap",
-              "kind": "build",
-              "modules": [
-                "schedule-optimizer",
-                "ui-scheduler",
-                "customer-onboarding",
-                "setup-orchestrator"
-              ],
-              "dependsOn": [
-                "4.4.6",
-                "4.4.9"
-              ],
-              "scope": {
-                "crossModuleReason": "The screen lives in pilot-scheduler and reads the optimizer's shadow report, and the registrar extract is a new onboarding entity (G-031)."
-              },
-              "effort": {
-                "size": "L"
-              },
-              "risk": {
-                "level": "medium",
-                "notes": "Needs a real registrar extract and a storage decision; the extract must carry no student-level data (G-006)."
-              },
-              "value": {
-                "score": 1,
-                "why": "The only step that tests the optimizer against what the registrar actually ran. Frozen until after the GA beta."
-              },
-              "tags": [
-                "post-beta",
-                "scheduling"
-              ],
-              "questions": [
-                {
-                  "id": "registrar-extract",
-                  "ask": "Which term and extract format will the registrar supply?",
-                  "why": "Needs real data and a registrar partner.",
-                  "blocking": true
-                },
-                {
-                  "id": "draft-storage",
-                  "ask": "Where are drafts, the decision log and the forecast registry stored?",
-                  "why": "Sets the persistence adapter and the storage registry entries.",
-                  "blocking": true
-                }
-              ],
-              "acceptance": [
-                "A registrar extract maps to the optimizer input; rows that cannot be mapped are listed, not dropped",
-                "The Scheduler screen shows the shadow report, the comparison and the hand-off control, with the same gates as the module",
-                "Drafts, the decision log and the forecast registry survive a restart",
-                "The report states that outcomes are compared with the registrar's actual term, with the figures used",
-                "The registrar extract is an onboarding entity with a template, a key and a wave, and the onboarding plan lists it",
-                "Any storage key or setting is declared in the storage registry and the setup orchestrator (G-015, G-031)"
-              ],
+              "id": "4.4.10", "title": "Real-term shadow run, Scheduler screen and draft persistence", "summary": "Replaces the synthetic term with a registrar extract, adds a ui-scheduler screen for the shadow report and hand-off control, and persists drafts, the decision log and the forecast registry.",
+              "status": "roadmap", "kind": "build", "modules": ["schedule-optimizer", "ui-scheduler", "customer-onboarding", "setup-orchestrator"], "dependsOn": ["4.4.6", "4.4.9"],
+              "scope": { "crossModuleReason": "The screen lives in ui-scheduler and reads the optimizer's shadow report, and the registrar extract is a new onboarding entity (G-031)." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Needs a real registrar extract and a storage decision; the extract must carry no student-level data (G-006)." },
+              "value": { "score": 1, "why": "The only step that tests the optimizer against what the registrar actually ran. Frozen until after the GA beta." },
+              "tags": ["post-beta", "scheduling"],
+              "questions": [{ "id": "registrar-extract", "ask": "Which term and extract format will the registrar supply?", "why": "Needs real data and a registrar partner.", "blocking": true }, { "id": "draft-storage", "ask": "Where are drafts, the decision log and the forecast registry stored?", "why": "Sets the persistence adapter and the storage registry entries.", "blocking": true }],
+              "acceptance": ["A registrar extract maps to the optimizer input; rows that cannot be mapped are listed, not dropped", "The Scheduler screen shows the shadow report, the comparison and the hand-off control, with the same gates as the module", "Drafts, the decision log and the forecast registry survive a restart", "The report states that outcomes are compared with the registrar's actual term, with the figures used", "The registrar extract is an onboarding entity with a template, a key and a wave, and the onboarding plan lists it", "Any storage key or setting is declared in the storage registry and the setup orchestrator (G-015, G-031)"],
               "onboarding": "data"
             }
           ]
@@ -10246,7 +10200,7 @@
               "risk": { "level": "medium", "notes": "Mechanical but wide." },
               "value": { "score": 1, "why": "Every role sees the same facts as the server. Frozen until after the GA beta." },
               "tags": ["post-beta"],
-              "tasks": ["Exercise every composed role with its mapped server identity; the demo role switcher must not grant server authority.", "Verify standalone and composed API configuration and clear subject-specific state when identities change.", "Run npm run test --workspace @highered/pilot-suite and record the all-role journey matrix."],
+              "tasks": ["Exercise every composed role with its mapped server identity; the demo role switcher must not grant server authority.", "Verify standalone and composed API configuration and clear subject-specific state when identities change.", "Run npm run test --workspace @highered/ui-suite and record the all-role journey matrix."],
               "acceptance": ["Every role in suiteModules has a recorded API-backed read and applicable proposal journey, with explicit unavailable-feature states.", "Switching identities cannot leak records, draft reasons, cached answers or grants from the prior identity.", "All standalone pilots retain the labelled local demonstration with no URL; configured API errors never fall back to seeds.", "Boundary tests pass; the composition layer contains no domain business rules."],
               "onboarding": "none"
             },
@@ -10585,7 +10539,7 @@
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
               "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
               "tags": ["post-beta", "backend", "ui"],
-              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."],
               "env": { "services": ["platform-server"] },
               "acceptance": ["Read forecasts and manage authorized report subscriptions with suppressed aggregates and explicit delivery status.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
               "onboarding": "none"
@@ -10598,7 +10552,7 @@
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
               "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
               "tags": ["post-beta", "backend", "ui"],
-              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."],
               "env": { "services": ["platform-server"] },
               "acceptance": ["Read only the signed-in applicant journey and notices; submit allowed application and offer responses and refresh authoritative status.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
               "onboarding": "none"
@@ -10641,7 +10595,7 @@
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
               "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
               "tags": ["post-beta", "backend", "ui"],
-              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."],
               "env": { "services": ["platform-server"] },
               "acceptance": ["Connect support routing/referrals, ID replacement/access-fix and card production, access decisions and certification schedules for each of the four service roles.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
               "onboarding": "none"
@@ -10669,7 +10623,7 @@
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
               "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
               "tags": ["post-beta", "backend", "ui"],
-              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."],
               "env": { "services": ["platform-server"] },
               "acceptance": ["Connect pipeline, campaign and targeting views for recruiter, enrollment manager and talent lead; server policy and consent govern audience selection and sending.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
               "onboarding": "none"
@@ -10682,7 +10636,7 @@
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
               "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
               "tags": ["post-beta", "backend", "ui"],
-              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."],
               "env": { "services": ["platform-server"] },
               "acceptance": ["Connect revisions, impact, program reviews and committee/dean decisions; server policy chooses reviewers and escalation thresholds.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
               "onboarding": "none"
@@ -10695,7 +10649,7 @@
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
               "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
               "tags": ["post-beta", "backend", "ui"],
-              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."],
               "env": { "services": ["platform-server"] },
               "acceptance": ["Connect releases, source review and publication gates; publication requests use server approval and execution status.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
               "onboarding": "none"
@@ -10708,7 +10662,7 @@
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
               "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
               "tags": ["post-beta", "backend", "ui"],
-              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."],
               "env": { "services": ["platform-server"] },
               "acceptance": ["Connect scenario, decision inbox and hand-off gates to server data and draft proposals; no local action publishes sections.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
               "onboarding": "none"
@@ -10721,7 +10675,7 @@
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
               "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
               "tags": ["post-beta", "backend", "ui"],
-              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."],
               "env": { "services": ["platform-server"] },
               "acceptance": ["Connect eligibility, exceptions, disbursement, multi-year aid, accounts, reconciliation and plan checks for reviewer, director and accounts roles; changes use governed server outcomes.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
               "onboarding": "none"
@@ -10734,7 +10688,7 @@
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
               "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
               "tags": ["post-beta", "backend", "ui"],
-              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."],
+              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."],
               "env": { "services": ["platform-server"] },
               "acceptance": ["Connect report design/library and metric proposals for institutional research and data stewards; preserve suppression, purpose limits and independent review.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
               "onboarding": "none"
@@ -13775,48 +13729,15 @@
               "onboarding": "none"
             },
             {
-              "id": "6.2.5",
-              "title": "Annotator in the pilot shell and demo surfaces",
-              "summary": "Load the feedback installer from the pilot shell and the root demo, with the environment and a reviewer token per audience, and mark private regions so no text is captured from them.",
-              "status": "roadmap",
-              "modules": [
-                "ui-prototype",
-                "root-app"
-              ],
-              "dependsOn": [
-                "6.2.4"
-              ],
-              "scope": {
-                "crossModuleReason": "The pilot shell and the root demo are separate surfaces that must both load the installer; the change in each is a few lines."
-              },
-              "effort": {
-                "size": "S"
-              },
-              "risk": {
-                "level": "medium",
-                "notes": "pilot-ui is frozen without a step that names it; tokens in a page are visible to everyone who can open it, so they only allow filing a note."
-              },
-              "value": {
-                "score": 1,
-                "why": "Puts the capture where reviewers already are. Frozen until after the GA beta."
-              },
-              "tags": [
-                "post-beta"
-              ],
-              "questions": [
-                {
-                  "id": "feedback-surfaces",
-                  "ask": "Which surfaces show the Feedback button?",
-                  "why": "Sets which pages load the installer.",
-                  "default": "Pilot and demo only; production waits for 6.2.6.",
-                  "blocking": false
-                }
-              ],
-              "acceptance": [
-                "The Feedback button and Alt+Shift+F open the overlay on a pilot page and the demo",
-                "Elements marked data-private are never read",
-                "No token appears in a committed file"
-              ],
+              "id": "6.2.5", "title": "Annotator in the pilot shell and demo surfaces", "summary": "Load the feedback installer from the pilot shell and the root demo, with the environment and a reviewer token per audience, and mark private regions so no text is captured from them.",
+              "status": "roadmap", "modules": ["ui-prototype", "root-app"], "dependsOn": ["6.2.4"],
+              "scope": { "crossModuleReason": "The pilot shell and the root demo are separate surfaces that must both load the installer; the change in each is a few lines." },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "ui-prototype is frozen without a step that names it; tokens in a page are visible to everyone who can open it, so they only allow filing a note." },
+              "value": { "score": 1, "why": "Puts the capture where reviewers already are. Frozen until after the GA beta." },
+              "tags": ["post-beta"],
+              "questions": [{ "id": "feedback-surfaces", "ask": "Which surfaces show the Feedback button?", "why": "Sets which pages load the installer.", "default": "Pilot and demo only; production waits for 6.2.6.", "blocking": false }],
+              "acceptance": ["The Feedback button and Alt+Shift+F open the overlay on a pilot page and the demo", "Elements marked data-private are never read", "No token appears in a committed file"],
               "onboarding": "none"
             },
             {
