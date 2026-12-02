@@ -668,7 +668,7 @@
             },
             {
               "id": "6.1.11", "title": "Keep plan history valid when a host renames a module", "summary": "A host that renames a package (for example pilot-kernel to ui-kernel) cannot keep its plan valid: completed steps name the old module id and evidence paths, plan branches may not edit completed steps, and step branches may not edit other steps. Add project.json moduleRenames ({ from, to, fromPath, toPath, step }) and resolve it when the plan is loaded and compared, so old ids and evidence paths read as current ones in validate, check, brief and the app, and an edit that only swaps an old id for its new id is not a change.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete", "completedAt": "2026-12-02", "evidence": ["pmo/src/renames.js","pmo/src/renames.test.js","pmo/src/cli.js","pmo/src/main.js"], "notes": "project.json moduleRenames is resolved by src/renames.js when the CLI and app load the plan and when check compares the base plan, so renamed module ids, evidence paths and scope paths stay valid without editing history. validate reports invalid rename tables.", "kind": "build", "modules": ["pmo"],
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Resolution must not hide real edits: plan integrity compares resolved base and head, so only id swaps that the rename table explains may compare equal. Rename records are validated for unknown targets, cycles and duplicates." },
               "value": { "score": 4, "why": "Hosts can rename packages without rewriting completed history or bypassing the plan checks." },
