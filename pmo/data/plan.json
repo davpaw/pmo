@@ -698,7 +698,7 @@
             },
             {
               "id": "6.1.14", "title": "Decisions tab lists answers still needed", "summary": "Blocking questions sit inside step detail pages, so a decision that stops work is not visible where decisions are made. Add an Answers needed section at the top of the Decisions tab: one entry per open step with a blocking question, showing the question, why it matters, the default and a link to the step. Steps with only non-blocking questions, and completed steps, are not listed.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete", "completedAt": "2026-12-02", "evidence": ["pmo/src/views.js", "pmo/src/views.test.js"], "kind": "build", "modules": ["pmo"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Read-only view change in the PMO app." },
               "value": { "score": 3, "why": "Puts what the owner must answer next to the ranked list of what to work on. Requested by HigherEd step 6.1.22." },

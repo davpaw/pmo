@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { toHtml } from './ui/index.js'
 import { indexPlan } from './plan.js'
-import { DEFAULT_UI, NAV, parseRoute, renderRoute } from './views.js'
+import { DEFAULT_UI, NAV, answersNeeded, parseRoute, renderRoute } from './views.js'
 
 // Plan and guardrail prose quotes the leak it guards against; neutralise it so the leak check stays meaningful.
 const load = (name) => JSON.parse(readFileSync(fileURLToPath(new URL(`../data/${name}`, import.meta.url)), 'utf8').replaceAll('[object Object]', 'an object placeholder'))
@@ -81,4 +81,32 @@ test('pending PRs appear as decisions and claim branches remain readable and esc
  const gitOut=render('#/git',{...ctx,repositoryState:{generatedAt:new Date().toISOString(),branch:'step/1.1.2-long-name',head:'abc123',clean:false,branches:[]}})
  assert.match(gitOut,/step\/1\.1\.2-long-name/)
  assert.match(gitOut,/Uncommitted local changes/)
+})
+
+test('the Decisions tab lists answers still needed, excludes the rest, and says when nothing waits', () => {
+  const q = (ask, blocking, extra = {}) => ({ id: ask.toLowerCase().replace(/\W+/g, '-'), ask, blocking, ...extra })
+  const withQuestions = structuredClone(plan)
+  const steps = withQuestions.workstreams.flatMap((w) => w.epics.flatMap((e) => e.steps))
+  for (const s of steps) delete s.questions
+  const open = steps.filter((s) => s.status !== 'complete')
+  const done = steps.find((s) => s.status === 'complete')
+  assert.ok(open.length >= 2 && done, 'the plan has two open steps and a completed one')
+  open[0].questions = [q('Which vendor holds the keys', true, { why: 'Contracts differ', default: 'Keep the current vendor' }), q('Colour of the badge', false, { default: 'blue' })]
+  open[1].questions = [q('Only a style choice', false, { default: 'plain' })]
+  done.questions = [q('Asked after completion', true, { why: 'History' })]
+  const indexed = indexPlan(withQuestions)
+  assert.deepEqual(answersNeeded(indexed).map((e) => e.id), [open[0].id])
+  const out = render('#/decisions', { ...ctx, plan: withQuestions, index: indexed })
+  const section = out.slice(out.indexOf('Answers needed'), out.indexOf('</section>', out.indexOf('Answers needed')))
+  assert.ok(out.indexOf('Answers needed') < out.indexOf('Open steps ranked'), 'listed above the ranking')
+  assert.match(section, /Which vendor holds the keys/)
+  assert.match(section, /Why it matters: Contracts differ/)
+  assert.match(section, /Default: Keep the current vendor/)
+  assert.ok(section.includes(`href="#/steps/${open[0].id}"`), 'links to the step')
+  for (const absent of ['Colour of the badge', 'Only a style choice', 'Asked after completion']) assert.ok(!section.includes(absent), absent)
+
+  for (const s of steps) delete s.questions
+  const empty = render('#/decisions', { ...ctx, plan: withQuestions, index: indexPlan(withQuestions) })
+  assert.match(empty, /Answers needed/)
+  assert.match(empty, /No open step is waiting on an answer\./)
 })

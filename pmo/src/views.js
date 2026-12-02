@@ -186,6 +186,22 @@ const prTracking = (ctx, stepId = null) => {
 }
 
 // --------------------------------------------------------------- decisions
+// ---------------------------------------------------------------- decisions
+/** Open steps whose blocking questions must be answered before work can start, with why and the default. */
+export const answersNeeded = (index) => [...index.steps.values()]
+  .filter(({ step }) => isOpen(step))
+  .map(({ id, step }) => ({ id, title: step.title, questions: (step.questions ?? []).filter((q) => q.blocking) }))
+  .filter((entry) => entry.questions.length)
+
+const answersNeededSection = (index) => {
+  const waiting = answersNeeded(index)
+  return section('Answers needed', waiting.length
+    ? html`<ul class="answers-needed">${waiting.map(({ id, title, questions }) => html`<li>${stepLink(id, title)}<ul>${questions.map((q) => html`<li><strong>${q.ask}</strong>
+      ${q.why ? html`<div class="muted">Why it matters: ${q.why}</div>` : ''}
+      <div class="muted">Default: ${q.default ? q.default : 'none, an answer is required'}</div></li>`)}</ul></li>`)}</ul>`
+    : html`<p class="muted">No open step is waiting on an answer.</p>`)
+}
+
 const decisionsView = (ctx, ui) => {
   const { index, plan } = ctx
   const f = ui.decisions
@@ -194,7 +210,7 @@ const decisionsView = (ctx, ui) => {
     status: f.status === 'all' ? undefined : [f.status],
     workstream: f.workstream === 'all' ? undefined : f.workstream,
   })
-  return html`${awaitingMergeQueue(ctx)}${prTracking(ctx)}<p class="muted">Open steps ranked by decision score: value x 10 / effort points, discounted by risk (low x1, medium x0.8, high x0.6). Ties break on how much work the step unblocks.</p>
+  return html`${answersNeededSection(index)}${awaitingMergeQueue(ctx)}${prTracking(ctx)}<p class="muted">Open steps ranked by decision score: value x 10 / effort points, discounted by risk (low x1, medium x0.8, high x0.6). Ties break on how much work the step unblocks.</p>
     <div class="filters">
       ${select('decisions.status', f.status, [['all', 'all open'], ['incomplete', 'incomplete'], ['roadmap', 'roadmap'], ['in_progress', 'in progress']], 'Status')}
       ${select('decisions.workstream', f.workstream, [['all', 'all'], ...plan.workstreams.map((w) => [w.id, `${w.id}. ${w.title}`])], 'Workstream')}
