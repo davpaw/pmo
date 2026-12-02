@@ -19,7 +19,7 @@ The plan of record is `packages/pmo/data/plan.json`; the app that shows it is `n
 - Never commit directly to `main`. Hooks (`npm run pmo:hooks`) check locally and can be bypassed; the `pmo-guard` workflow is the check of record.
 - New functionality that needs configuration, keys, tokens, URLs or locations is added to `packages/setup-orchestrator` in the same change or in a step it names. Setup records secret references, never values, and says how a credential is rotated (G-031). An accepted `scope.onboardingReason` must identify existing coverage when the onboarding modules are omitted.
 - Every agent updates the PMO when a task ends: step status, `evidence` and `completedAt` in `plan.json`, or the follow-up added as a plan change, then `npm run pmo -- check` (G-032).
-- Do not deploy to Vercel (`vercel`, `vercel deploy`, `vercel --prod`, deploy hooks, or any build or release step that triggers a deployment) unless the user explicitly tells you to. Building, testing and pushing branches do not include deploying.
+- Deploy to Vercel or to any environment other than the local machine (previews, staging, production, cloud hosts, deploy hooks, or any build or release step that deploys) only after the user confirms that deployment. Approval for one deployment does not carry to the next. Local builds, tests, dev servers and pushing a branch are not deployments; when a push or merge will start an automatic deployment (for example the Vercel Git integration on merge to main), say so (G-035).
 - Foundational rules are in `packages/pmo/data/guardrails.json` (G-001 onward), each with its source document and how it is enforced.
 
 ## Changing the plan

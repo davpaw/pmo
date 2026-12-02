@@ -13628,7 +13628,9 @@
             },
             {
               "id": "6.1.58", "title": "Require confirmation before deploying to Vercel or any non-local environment", "summary": "AGENTS.md forbids Vercel deployments unless the user explicitly asks. The owner widened the rule: an agent deploys to Vercel or to any environment other than the local machine only after the user confirms that deployment. Record it in AGENTS.md and as guardrail G-035.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete",
+          "evidence": ["AGENTS.md", "packages/pmo/data/guardrails.json"],
+          "completedAt": "2026-12-02", "kind": "build", "modules": ["pmo"],
               "scope": { "docs": ["AGENTS.md"] },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Documentation and guardrail data only; no deployment or CI behaviour changes." },
