@@ -886,6 +886,17 @@
                 "The adapter's modify and run work in server mode and the local desk is unchanged"
               ],
               "onboarding": "none"
+            },
+            {
+              "id": "2.2.9", "title": "Speech and SMS channel interface verified with a provider", "summary": "The SMS and voice command gateway and step-up authentication exist (2.2.5) but are tested with stand-ins. Connect a speech and SMS provider through the existing channel contract, run the registration, status and approval journeys by voice and text, and record what works and fails.",
+              "status": "roadmap", "kind": "external", "modules": ["intent-experience"], "dependsOn": ["2.2.5"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Speech recognition errors near approvals are a safety issue; step-up must stay mandatory." },
+              "value": { "score": 4, "why": "Multi-channel (web, SMS, voice) is a headline claim that needs a real run." },
+              "tags": ["tech-section"],
+              "questions": [{ "id": "voice-provider", "ask": "Which SMS and voice provider is used for the verification?", "why": "The run needs a real account.", "blocking": false, "default": "The provider already used by the SMSAuth and logmap-channels projects." }],
+              "acceptance": ["A student status question and an advisor approval complete by SMS and by voice through a real provider, with step-up", "Misrecognition and refusal cases are recorded and handled without executing anything", "Provider choice and keys are recorded in setup as references"],
+              "onboarding": "none"
             }
           ]
         },
@@ -7934,6 +7945,16 @@
               "questions": [{ "id": "sis-partner", "ask": "Which SIS does the first implementation use?", "why": "The vendor and version are recorded when the run happens.", "blocking": false, "default": "Whichever SIS the first design partner uses, reached through its Ed-Fi ODS/API." }],
               "acceptance": ["Each implementation runs a sync of terms, students, sections and enrollments through the Ed-Fi standard and records the vendor and version, without record contents", "Mapping gaps and rejected-row counts per entity are recorded", "The set of vendors named as verified equals the set with a recorded run"],
               "onboarding": "none"
+            },
+            {
+              "id": "4.5.10", "title": "Module replacement, extension and integration for an institution, with a worked example", "summary": "Module overlays (settings, replacements, digest-bound patches) exist but there is no documented, tested path for an institution to replace a module, extend it, or integrate an existing system in its place. Document the three routes and prove each with a worked example.",
+              "status": "roadmap", "kind": "build", "modules": ["setup-orchestrator"], "dependsOn": ["4.5.5"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Overlay behaviour must not be described beyond what the code supports; unknown cases must be listed." },
+              "value": { "score": 4, "why": "Answers 'replace or integrate?' with something checked." },
+              "tags": ["tech-section"],
+              "acceptance": ["Replace, extend and integrate each have a worked example run against the platform", "The supported overlay operations are listed and everything else is stated as unsupported", "Tests fail if the documented operations drift from the code"],
+              "onboarding": "none"
             }
           ]
         },
@@ -10771,6 +10792,16 @@
               "tags": ["deploy", "post-beta"],
               "acceptance": ["pilot-suite includes explicit Vercel install/build/output configuration in-repo", "Deployment no longer relies on cross-prefix npm install command", "pilot-suite build still succeeds with the new configuration"],
               "onboarding": "none"
+            },
+            {
+              "id": "5.2.24", "title": "Workflow designer on the platform API", "summary": "The flow designer is a tested library with simulation, but there is no workflow editor screen for staff. Build a workflow designer pilot: draft a workflow from plain English, edit the graph, simulate branches, and send it for review, like the policy studio.",
+              "status": "roadmap", "kind": "build", "modules": ["flow-designer"], "dependsOn": ["5.3.3"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "A graph editor can create workflows that bypass approval unless it is bound to the same policy and proposal gates." },
+              "value": { "score": 5, "why": "The workflow editor is a core part of the configuration-centric claim." },
+              "tags": ["tech-section"],
+              "acceptance": ["A staff user drafts, edits, simulates and submits a workflow for review on the platform API", "A workflow cannot activate without review and cannot bypass an approval gate", "Keyboard operation and labels are tested"],
+              "onboarding": "none"
             }
           ]
         },
@@ -10813,6 +10844,16 @@
               "value": { "score": 3, "why": "Restores requested UX behavior through a PMO-compliant scoped step and unblocks a clean implementation PR." },
               "tags": ["ui", "accessibility"],
               "acceptance": ["Theme selection is available from the hamburger menu and no longer appears in the previous location.", "Keyboard navigation reaches and changes theme from the menu with visible focus and no trapped focus.", "Student portal tests cover menu-open, theme-change and persistence behavior across viewport sizes."],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.3.4", "title": "Mobile experience for students and approvers", "summary": "There is no mobile product: pilots are responsive web screens only. Make the student and advisor experiences installable and usable on phones (installable web app, touch targets, offline states that say when data may be stale), and test on real devices.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-student"], "dependsOn": ["5.3.3"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Offline behaviour near approvals must never imply a decision was recorded when it was not." },
+              "value": { "score": 4, "why": "Students and advisors work from phones; evaluators ask about mobile." },
+              "tags": ["tech-section"],
+              "acceptance": ["Student and advisor journeys complete on a phone-sized screen and can be installed", "Offline and stale states are explicit and never show an unsubmitted decision as recorded", "Run on at least one real iOS and one real Android device, recorded"],
               "onboarding": "none"
             }
           ]
@@ -15690,6 +15731,28 @@
                 "The runbook covers each alert from the observability step",
                 "Support tiers, hours and response targets are agreed and published to partners"
               ],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.5.8", "title": "Kubernetes deployment for a college: manifests, scale-out and rolling upgrade", "summary": "Only a container image and install (7.5.1) are planned and the repository has a mock Kubernetes client, not deployment manifests. Add reviewed Kubernetes manifests (or a Helm chart) for one college deployment: stateless platform server replicas, Postgres connection, secrets by reference, readiness and liveness checks, horizontal scaling and a rolling upgrade, with a test cluster run recorded.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.5.1"],
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Cluster behaviour (scaling, secrets, upgrades) differs by provider; claims must come from a recorded run." },
+              "value": { "score": 4, "why": "Lets IT teams run HigherEd on the container platform they already operate." },
+              "tags": ["tech-section"],
+              "questions": [{ "id": "k8s-target", "ask": "Which Kubernetes distribution is the first target?", "why": "Manifests and verification depend on it.", "blocking": false, "default": "A standard upstream-conformant cluster such as kind or a managed service; vendor-specific features are out of scope." }],
+              "acceptance": ["Manifests or a chart deploy the server, migrations and setup references to a test cluster", "Replicas scale out and a rolling upgrade completes without losing requests, recorded", "Secrets are references, never values, and the run records what was and was not verified"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.5.9", "title": "Git-managed institutional configuration with PMO checks", "summary": "Policies, workflows, module settings and overlays are held in the product today, not as reviewed files in the institution's Git. Define and build an institution configuration repository: policies and workflows as versioned files, changes by branch and review, PMO scope and evidence checks, and apply/rollback into a deployment.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo", "setup-orchestrator"], "dependsOn": ["7.4.1"],
+              "scope": { "crossModuleReason": "The PMO checks and the setup orchestrator both take part; setup applies what the PMO-checked repository declares (G-031)." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "A second source of truth for policy can drift from the running system unless apply and verify are one path." },
+              "value": { "score": 5, "why": "Lets an institution (and its AI tools) change the product the same governed way HigherEd itself is built." },
+              "tags": ["tech-section"],
+              "acceptance": ["Policies, workflows and settings export to files in a configuration repository and re-apply identically", "A change goes through a branch, review and PMO checks before it reaches a deployment, with rollback", "The running system reports which configuration revision it is using"],
               "onboarding": "none"
             }
           ]
