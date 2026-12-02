@@ -4129,42 +4129,14 @@
               "onboarding": "config"
             },
             {
-              "id": "3.5.11",
-              "title": "Encrypt records at rest and document key rotation",
-              "summary": "The record store holds people's data unencrypted at the application level. Encrypt personal records before they are written (with a key from the college's secret store, referenced and never stored by setup), support rotating the key without downtime, and record how a lost or rotated key is handled. File and Postgres stores both go through it.",
-              "status": "roadmap",
-              "kind": "build",
-              "modules": [
-                "platform-server",
-                "setup-orchestrator"
-              ],
-              "dependsOn": [
-                "3.2.6"
-              ],
-              "scope": {
-                "crossModuleReason": "The stores encrypt; setup records the key reference and how it is rotated (G-031).",
-                "onboardingReason": "The key reference is set in the setup orchestrator, which the onboarding plan already lists as a settings step."
-              },
-              "effort": {
-                "size": "L"
-              },
-              "risk": {
-                "level": "high",
-                "notes": "A mistake can make records unreadable; rotation must be tested with a restore."
-              },
-              "value": {
-                "score": 4,
-                "why": "A stolen disk or backup should not expose students' records."
-              },
-              "tags": [
-                "beta"
-              ],
-              "acceptance": [
-                "Personal records are unreadable in the file and Postgres stores without the key",
-                "The key is a reference in setup, never a value, and setup says how it is rotated",
-                "Rotating the key leaves every record readable, proven by a test and a restore",
-                "Starting without a key outside local mode is refused"
-              ],
+              "id": "3.5.11", "title": "Encrypt records at rest and document key rotation", "summary": "The record store holds people's data unencrypted at the application level. Encrypt personal records before they are written (with a key from the college's secret store, referenced and never stored by setup), support rotating the key without downtime, and record how a lost or rotated key is handled. File and Postgres stores both go through it.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["3.2.6"],
+              "scope": { "crossModuleReason": "The stores encrypt; setup records the key reference and how it is rotated (G-031); customer-onboarding setup coverage lists the new record key prompts and environment, which the onboarding drift check requires." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "A mistake can make records unreadable; rotation must be tested with a restore." },
+              "value": { "score": 4, "why": "A stolen disk or backup should not expose students' records." },
+              "tags": ["beta"],
+              "acceptance": ["Personal records are unreadable in the file and Postgres stores without the key", "The key is a reference in setup, never a value, and setup says how it is rotated", "Rotating the key leaves every record readable, proven by a test and a restore", "Starting without a key outside local mode is refused"],
               "onboarding": "config"
             },
             {
