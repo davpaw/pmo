@@ -1,0 +1,313 @@
+export { createGovernanceApi, governanceResources } from './api.js'
+import { definePart, personOf } from '@highered/ui-kernel'
+import { html, toHtml } from '@highered/shared-ui'
+import {
+  POLICIES, assessPolicyChange, isValidValue, policyById, reviewersRequired, simulatePolicy,
+} from './policies.js'
+import { renderStudio } from './views.js'
+
+export * from './policies.js'
+export { renderStudio } from './views.js'
+
+export const DICTIONARY_ENTITIES = Object.freeze([
+  {
+    id: 'student',
+    name: 'Student',
+    workspace: 'student-services',
+    module: 'student-support',
+    summary: 'Core student identity and enrollment state used across the student support workspace.',
+    attributes: [
+      { id: 'student_id', origin: 'delivered', type: 'string', cardinality: 'single', classification: 'internal', required: true },
+      { id: 'status', origin: 'institution', type: 'enum', cardinality: 'single', classification: 'public', required: false },
+      { id: 'preferred_name', origin: 'inherited', type: 'string', cardinality: 'single', classification: 'public', required: false },
+      { id: 'support_cases', origin: 'delivered', type: 'array', cardinality: 'many', classification: 'private', required: false },
+    ],
+    descendants: ['support_case'],
+    referencing: ['enrollment', 'aid_award'],
+    loads: ['student portal', 'retention review'],
+    reports: ['student roster'],
+  },
+  {
+    id: 'support_case',
+    name: 'Support case',
+    workspace: 'student-services',
+    module: 'student-support',
+    summary: 'Case record for service and retention workflows with student context and status tracking.',
+    attributes: [
+      { id: 'case_id', origin: 'delivered', type: 'string', cardinality: 'single', classification: 'internal', required: true },
+      { id: 'category', origin: 'delivered', type: 'enum', cardinality: 'single', classification: 'internal', required: true },
+      { id: 'status', origin: 'institution', type: 'enum', cardinality: 'single', classification: 'public', required: true },
+      { id: 'student_id', origin: 'inherited', type: 'string', cardinality: 'single', classification: 'internal', required: true },
+    ],
+    descendants: [],
+    referencing: ['student'],
+    loads: ['student support queue', 'wellness routing'],
+    reports: ['support performance'],
+  },
+  {
+    id: 'course',
+    name: 'Course',
+    workspace: 'academic-services',
+    module: 'catalog',
+    summary: 'Catalog definition for courses and sections that feed scheduling and registration.',
+    attributes: [
+      { id: 'course_id', origin: 'delivered', type: 'string', cardinality: 'single', classification: 'internal', required: true },
+      { id: 'credits', origin: 'delivered', type: 'number', cardinality: 'single', classification: 'public', required: true },
+      { id: 'delivery_mode', origin: 'institution', type: 'enum', cardinality: 'single', classification: 'public', required: false },
+    ],
+    descendants: ['section'],
+    referencing: ['schedule'],
+    loads: ['catalog publication'],
+    reports: ['term schedule'],
+  },
+])
+
+const normalizeDictionaryQuery = (value) => String(value ?? '').trim().toLowerCase()
+
+export const searchDictionaryEntities = (query = '', filters = {}) => {
+  const q = normalizeDictionaryQuery(query)
+  const workspace = filters.workspace ? String(filters.workspace) : ''
+  const module = filters.module ? String(filters.module) : ''
+
+  return DICTIONARY_ENTITIES.filter((entity) => {
+    if (workspace && entity.workspace !== workspace) return false
+    if (module && entity.module !== module) return false
+    if (!q) return true
+    const haystack = [entity.id, entity.name, entity.summary, entity.workspace, entity.module, ...(entity.attributes || []).map((attribute) => attribute.id), ...(entity.loads || []), ...(entity.reports || [])].join(' ').toLowerCase()
+    return haystack.includes(q)
+  })
+}
+
+export const assessDictionaryChange = ({ kind = 'descendant', entityId = 'student', attribute = 'x_demo_current_term', changeType = 'add', overrides = [] } = {}) => {
+  const offender = overrides.length > 0 ? overrides.join(', ') : 'status'
+  const summaryText = `${kind} change for ${entityId}: ${attribute} ${changeType}. Compatibility is additive and review must confirm the ${offender} extension before it can be drafted.`
+
+  return {
+    kind,
+    entityId,
+    level: 'additive',
+    reviewers: 2,
+    summary: summaryText,
+    compatible: true,
+    approvals: ['data.steward', 'institution.owner'],
+  }
+}
+
+export const renderDictionaryWorkspace = ({ role = 'steward', query = '', selectedId = 'support_case', drafts = [], entities = DICTIONARY_ENTITIES }, meta = {}) => {
+  const grants = meta.grants && meta.grants[role] ? meta.grants[role] : []
+  const allowed = grants.includes('data.steward') || role === 'steward'
+  const results = searchDictionaryEntities(query, {})
+  const selected = entities.find((entity) => entity.id === selectedId) || results[0] || entities[0]
+  const attributes = (selected?.attributes || []).map((attribute) => html`<li class="row row--between"><span><strong>${attribute.id}</strong><small>${attribute.origin}</small></span><span>${attribute.type} · ${attribute.cardinality} · ${attribute.classification}</span></li>`)
+
+  return toHtml(html`<section class="stack" aria-labelledby="dict-title">
+    <header class="page-head"><div><h1 id="dict-title">Data dictionary</h1><p class="muted">Browse definitions by workspace and module. No record values are shown.</p></div></header>
+    <div class="split">
+      <aside class="card" aria-label="Dictionary browsers">
+        <form class="fields" data-form="dictionary-search">
+          <div class="field"><label for="dict-search">Search</label><input id="dict-search" name="query" value="${query}" placeholder="Search by entity, field or module" /></div>
+        </form>
+        <ul class="plain">
+          ${results.map((entity) => html`<li class="row row--between ${selected?.id === entity.id ? 'is-selected' : ''}"><button type="button" data-action="select-dictionary-entity" data-entity-id="${entity.id}">${entity.name}</button><small>${entity.workspace}</small></li>`)}
+        </ul>
+      </aside>
+      <article class="card" aria-live="polite">
+        <div class="row row--between"><div><h2>${selected?.name || 'Entity'}</h2><p class="muted">${selected?.module || 'module'} · ${selected?.workspace || 'workspace'}</p></div>${allowed ? html`<button type="button" class="btn btn--primary" data-action="create-dictionary-draft" data-entity-id="${selected?.id || ''}">Create draft</button>` : ''}</div>
+        <p>${selected?.summary || 'No summary is available for this entity.'}</p>
+        <h3>Attributes</h3>
+        <ul class="plain">${attributes.length ? attributes : html`<li class="muted">No attributes are defined on this entity.</li>`}</ul>
+        <h3>Relationships</h3>
+        <ul class="plain">
+          ${(selected?.descendants || []).length > 0 ? (selected?.descendants || []).map((item) => html`<li>Descendant: ${item}</li>`) : html`<li class="muted">No descendants are defined.</li>`}
+          ${(selected?.referencing || []).length > 0 ? (selected?.referencing || []).map((item) => html`<li>Referenced by: ${item}</li>`) : ''}
+        </ul>
+        <h3>Loads and reports</h3>
+        <ul class="plain">
+          ${(selected?.loads || []).map((item) => html`<li>Load: ${item}</li>`)}
+          ${(selected?.reports || []).map((item) => html`<li>Report: ${item}</li>`)}
+        </ul>
+        ${drafts.length > 0 ? html`<h3>Drafts</h3><ul class="plain">${drafts.map((draft) => html`<li>${draft.title || 'Draft'} · ${draft.state || 'review'}</li>`)}</ul>` : html`<p class="muted">No draft proposals are open for this dictionary workspace.</p>`}
+      </article>
+    </div>
+  </section>`)
+}
+
+export const GOVERNANCE_ERRORS = Object.freeze({
+  SEPARATION_OF_DUTIES: { title: 'Someone else must do this', message: 'The person who wrote a change cannot review it, and nobody can review twice.', action: 'Ask a different reviewer.' },
+  OUT_OF_RANGE: { title: 'Value out of range', message: 'The value must be a whole number inside the allowed range.', action: 'Pick a value inside the range.' },
+  NO_CHANGE: { title: 'Nothing to change', message: 'The new value matches the current policy.', action: 'Pick a different value.' },
+  DRAFT_EXISTS: { title: 'A draft is already open', message: 'Only one open draft is allowed for each policy.', action: 'Finish or reject the open draft first.' },
+  NOT_SIMULATED: { title: 'Simulate first', message: 'A change must be replayed against past cases before it goes to review.', action: 'Run the simulation, then submit.' },
+  INVARIANT_VIOLATION: { title: 'A safeguard check failed', message: 'This value breaks a hard limit on the policy, so it cannot go to review.', action: 'Change the value so every safeguard check passes, then simulate again.' },
+  ALREADY_REVIEWED: { title: 'Already reviewed', message: 'You have already recorded a review on this draft.', action: 'Another reviewer is needed.' },
+  STALE_DRAFT: { title: 'Policy has changed', message: 'The policy was updated after this draft was written.', action: 'Start a new draft from the current version.' },
+})
+
+/**
+ * Governance domain: the policy studio. A change is drafted, replayed on past
+ * cases, reviewed by someone other than the author, and then published.
+ *
+ * Roles are never named here. A module opts in with grants:
+ *   policy.author   may start, simulate, submit and publish drafts
+ *   policy.review   may approve or reject a submitted draft
+ */
+export const governancePart = definePart({
+  id: 'governance',
+  errors: GOVERNANCE_ERRORS,
+  ledgerSeed: [
+    { ago: 3100, actor: `${personOf('policy')} (Policy author)`, action: 'policy.published', subject: 'pol-waitlist', summary: 'Waitlist offer window set to 24 hours (version 1)' },
+  ],
+
+  state: () => ({
+    policies: POLICIES.map((policy) => ({ id: policy.id, value: policy.param.value, version: policy.version })),
+    drafts: [],
+  }),
+
+  actions: (ctx) => {
+    const draftById = (id) => ctx.get().drafts.find((draft) => draft.id === id)
+    const updateDraft = (id, change) => ctx.get().drafts.map((draft) => (draft.id === id ? { ...draft, ...change(draft) } : draft))
+    const stamp = (draft, label) => [...draft.timeline, { at: ctx.nowIso(), label }]
+    const currentValue = (policyId) => ctx.get().policies.find((entry) => entry.id === policyId)
+    const { denied, refuse, paused, degraded, flash, record } = ctx
+
+    return {
+      createDraft(policyId, value) {
+        if (!ctx.can('policy.author')) return denied()
+        const policy = policyById(policyId)
+        if (!policy) return { ok: false, code: 'NOT_FOUND' }
+        if (degraded()) return paused()
+        const next = Number(value)
+        const current = currentValue(policyId)
+        if (!isValidValue(policy, next)) return refuse('OUT_OF_RANGE')
+        if (next === current.value) return refuse('NO_CHANGE')
+        if (ctx.get().drafts.some((draft) => draft.policyId === policyId && ['draft', 'simulated', 'in-review', 'approved'].includes(draft.status))) return refuse('DRAFT_EXISTS')
+        const draft = {
+          id: ctx.newId('draft'), policyId, baseVersion: current.version, currentValue: current.value, newValue: next,
+          authorRole: ctx.role(), status: 'draft', simulation: null, assessment: null, required: null, approvals: [], rejection: null,
+          timeline: [{ at: ctx.nowIso(), label: `${personOf(ctx.role())} started a draft: ${policy.param.label} ${current.value} to ${next}` }],
+        }
+        ctx.set({ drafts: [...ctx.get().drafts, draft], ...record('policy.draft', policyId, `${policy.name}: ${current.value} to ${next} ${policy.param.unit}`), ...flash('Draft started. Simulate it next.') })
+        return { ok: true, id: draft.id }
+      },
+
+      setDraftValue(id, value) {
+        if (!ctx.can('policy.author')) return denied()
+        const draft = draftById(id)
+        if (!draft) return { ok: false, code: 'NOT_FOUND' }
+        if (!['draft', 'simulated'].includes(draft.status)) return refuse('NOT_READY')
+        if (degraded()) return paused()
+        const policy = policyById(draft.policyId)
+        const next = Number(value)
+        if (!isValidValue(policy, next)) return refuse('OUT_OF_RANGE')
+        if (next === draft.currentValue) return refuse('NO_CHANGE')
+        ctx.set({
+          drafts: updateDraft(id, (d) => ({ newValue: next, status: 'draft', simulation: null, assessment: null, required: null, timeline: stamp(d, `Value changed to ${next}. The simulation must be run again.`) })),
+          ...flash('Value saved. Run the simulation again.', 'warn'),
+        })
+        return { ok: true }
+      },
+
+      simulateDraft(id) {
+        if (!ctx.can('policy.author')) return denied()
+        const draft = draftById(id)
+        if (!draft) return { ok: false, code: 'NOT_FOUND' }
+        if (!['draft', 'simulated'].includes(draft.status)) return refuse('NOT_READY')
+        if (degraded()) return paused()
+        const policy = policyById(draft.policyId)
+        const simulation = simulatePolicy(policy, draft.currentValue, draft.newValue)
+        const required = reviewersRequired(policy, simulation)
+        const assessment = assessPolicyChange(policy, draft.currentValue, draft.newValue)
+        ctx.set({
+          drafts: updateDraft(id, (d) => ({ status: 'simulated', simulation, assessment, required, timeline: stamp(d, `Simulated on ${simulation.total} past cases: ${simulation.changed} would change${assessment.blocking ? '. A safeguard check failed.' : ''}`) })),
+          ...record('policy.simulated', draft.policyId, `${simulation.direction} change, ${simulation.changed} of ${simulation.total} past cases differ${assessment.blocking ? '; safeguard check failed' : ''}`),
+          ...flash(assessment.blocking ? 'Simulation done. A safeguard check failed, so this cannot go to review.' : `Simulation done. ${required} ${required === 1 ? 'reviewer' : 'reviewers'} needed.`, assessment.blocking ? 'warn' : undefined),
+        })
+        return { ok: true }
+      },
+
+      submitDraft(id) {
+        if (!ctx.can('policy.author')) return denied()
+        const draft = draftById(id)
+        if (!draft) return { ok: false, code: 'NOT_FOUND' }
+        if (draft.status !== 'simulated' || draft.simulation?.newValue !== draft.newValue) return refuse(draft.status === 'draft' ? 'NOT_SIMULATED' : 'NOT_READY')
+        if (draft.assessment?.blocking) return refuse('INVARIANT_VIOLATION')
+        if (degraded()) return paused()
+        ctx.set({
+          drafts: updateDraft(id, (d) => ({ status: 'in-review', timeline: stamp(d, 'Submitted for review') })),
+          ...record('policy.submitted', draft.policyId, `Submitted: needs ${draft.required} ${draft.required === 1 ? 'reviewer' : 'reviewers'}`),
+          ...flash('Submitted for review'),
+        })
+        return { ok: true }
+      },
+
+      reviewDraft(id, decision, note) {
+        if (!ctx.can('policy.review')) return refuse('SEPARATION_OF_DUTIES')
+        if (!['approve', 'reject'].includes(decision)) return { ok: false, code: 'UNKNOWN_DECISION' }
+        const draft = draftById(id)
+        if (!draft) return { ok: false, code: 'NOT_FOUND' }
+        if (draft.status !== 'in-review') return refuse('NOT_READY')
+        if (degraded()) return paused()
+        if (draft.approvals.some((entry) => entry.role === ctx.role())) return refuse('ALREADY_REVIEWED')
+        const why = ctx.reasonOf(note)
+        if (why.length < 3) return ctx.fail('ACCESS_REASON_REQUIRED', { flash: flash('A reason is required to review.', 'warn').flash })
+        const role = ctx.role()
+        const reviewer = personOf(role)
+        const policy = policyById(draft.policyId)
+        if (decision === 'reject') {
+          ctx.set({
+            drafts: updateDraft(id, (d) => ({ status: 'rejected', rejection: { role, by: reviewer, note: why }, timeline: stamp(d, `${reviewer} rejected: ${why}`) })),
+            ...record('policy.rejected', draft.policyId, `${policy.name}: ${why}`),
+            ...flash('Rejected. The author sees your reason.', 'warn'),
+          })
+          return { ok: true }
+        }
+        const approvals = [...draft.approvals, { role, by: reviewer, note: why, at: ctx.nowIso() }]
+        const complete = approvals.length >= draft.required
+        ctx.set({
+          drafts: updateDraft(id, (d) => ({
+            approvals, status: complete ? 'approved' : 'in-review',
+            timeline: stamp(d, `${reviewer} approved (${approvals.length} of ${draft.required}): ${why}`),
+          })),
+          ...record('policy.reviewed', draft.policyId, `${policy.name}: approval ${approvals.length} of ${draft.required}`),
+          ...flash(complete ? 'All reviews are in. The author can publish.' : `Approval recorded. ${draft.required - approvals.length} more needed.`),
+        })
+        return { ok: true }
+      },
+
+      publishDraft(id) {
+        if (!ctx.can('policy.author')) return denied()
+        const draft = draftById(id)
+        if (!draft) return { ok: false, code: 'NOT_FOUND' }
+        if (draft.status !== 'approved') return refuse('NOT_READY')
+        if (degraded()) return paused()
+        const current = currentValue(draft.policyId)
+        if (current.version !== draft.baseVersion) return refuse('STALE_DRAFT')
+        const policy = policyById(draft.policyId)
+        ctx.set({
+          policies: ctx.get().policies.map((entry) => (entry.id === draft.policyId ? { ...entry, value: draft.newValue, version: entry.version + 1 } : entry)),
+          drafts: updateDraft(id, (d) => ({ status: 'published', timeline: stamp(d, `Published as version ${current.version + 1}`) })),
+          ...record('policy.published', draft.policyId, `${policy.name} set to ${draft.newValue} ${policy.param.unit} (version ${current.version + 1})`),
+          ...flash(`Published. ${policy.name} is now version ${current.version + 1}.`),
+        })
+        return { ok: true }
+      },
+    }
+  },
+
+  bindings: {
+    click: {
+      'simulate-draft': (store, el) => store.simulateDraft(el.dataset.id),
+      'submit-draft': (store, el, ui) => { ui.focusMain(); store.submitDraft(el.dataset.id) },
+      'publish-draft': (store, el, ui) => { ui.focusMain(); store.publishDraft(el.dataset.id) },
+    },
+    submit: {
+      'new-draft': (store, form) => store.createDraft(form.dataset.id, form.elements.value.value),
+      'draft-value': (store, form) => store.setDraftValue(form.dataset.id, form.elements.value.value),
+      review: (store, form, event) => store.reviewDraft(form.dataset.id, event.submitter?.value, form.elements.note.value),
+    },
+  },
+})
+
+/** The studio intent every role that opens the studio shares. */
+export const studioIntent = { id: 'studio', match: /polic|draft|simulat|reviewer|publish|rule/, route: 'studio' }
+export const studioRoute = Object.freeze({ id: 'studio', label: 'Policy studio', icon: '§' })

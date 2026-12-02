@@ -1,0 +1,44 @@
+import { CONSENT_SCOPES } from './data.js'
+import { html, raw } from '@highered/shared-ui'
+import { renderApiRecord } from '@highered/ui-kernel'
+
+export const requestResources = Object.freeze({
+  proposals: { id: 'proposals', label: 'Your requests', path: '/v1/platform/proposals' },
+  inbox: { id: 'inbox', label: 'Decision inbox', path: '/v1/platform/inbox' },
+  consent: { id: 'consent', label: 'Your permissions', path: '/v1/platform/consent' },
+  access: { id: 'access', label: 'Who accessed your record', path: '/v1/platform/access-log' },
+})
+const proposalCard = (proposal, state) => html`<article class="card"><h3>${proposal.intent?.goal || proposal.goal || proposal.id}</h3><p>Status: <strong>${proposal.status}</strong></p>
+  <button class="btn" data-action="api-detail" data-id="${proposal.id}">Review current details</button>
+  ${proposal.intent ? html`<details><summary>Request, policy and audit details</summary>${renderApiRecord(proposal)}</details>` : ''}
+  ${proposal.revision && proposal.intent ? html`<form data-form="api-decision" data-id="${proposal.id}" data-revision="${proposal.revision}">
+    <label for="reason-${proposal.id}">Reason</label><textarea id="reason-${proposal.id}" name="rationale" required maxlength="2000"></textarea>
+    ${proposal.status === 'awaiting_approval' ? html`<button class="btn" name="decision" value="approve">Approve</button><button class="btn" name="decision" value="reject">Decline or withdraw</button>` : ''}
+    ${proposal.status === 'approved' ? html`<p>Approval is recorded. Execution requires a recent verified second factor and an approving role.</p><button class="btn" name="decision" value="execute">Execute approved request</button>` : ''}
+  </form>` : ''}</article>`
+
+export const apiRequests = Object.freeze({
+  allows: (path, method) => (path === '/v1/platform/consent' && method === 'PUT') || (/^\/v1\/platform\/proposals\/[^/?#]+\/(approve|reject|execute)$/.test(path) && method === 'POST') || (/^\/v1\/platform\/proposals\/[^/?#]+$/.test(path) && method === 'GET'),
+  render(id, data, state) {
+    if (id === 'detail') return proposalCard(data.proposal, state)
+    if (id === 'proposals') return data.proposals?.length ? html`${data.proposals.map((item) => proposalCard(item, state))}` : html`<p>You have no requests on file.</p>`
+    if (id === 'inbox') return html`<h3>Waiting for a decision</h3>${data.queue?.length ? data.queue.map((item) => proposalCard(item, state)) : html`<p>No decisions are waiting.</p>`}<h3>Recent decisions</h3>${(data.recent || []).map((item) => proposalCard(item, state))}`
+    if (id === 'consent') {
+      const held = new Set(data.scopes || [])
+      const choices = [...CONSENT_SCOPES, ...[...held].filter(scope => !CONSENT_SCOPES.some(item => item.id === scope)).map(scope => ({ id: scope, label: scope, releases: 'Permission previously granted on your account.' }))]
+      return html`<form data-form="api-consent"><fieldset><legend>What you allow</legend>${choices.map(scope => html`<label><input type="checkbox" name="scope" value="${scope.id}" ${held.has(scope.id) ? raw('checked') : ''} />${scope.label}<p>${scope.releases}</p></label>`)}</fieldset><p>Removing a permission revokes it on the server.</p><button class="btn">Save permissions</button></form>`
+    }
+    return undefined
+  },
+  bindings: {
+    click: { 'api-detail': (store, el) => store.loadDetail(`/v1/platform/proposals/${encodeURIComponent(el.dataset.id)}`) },
+    submit: {
+      'api-consent': (store, form) => store.change('/v1/platform/consent', { scopes: [...form.querySelectorAll('input[name=scope]:checked')].map(input => input.value) }, 'PUT'),
+      'api-decision': (store, form, event) => {
+        const action = event.submitter?.value
+        if (!['approve', 'reject', 'execute'].includes(action)) return
+        return store.change(`/v1/platform/proposals/${encodeURIComponent(form.dataset.id)}/${action}`, { rationale: form.elements.rationale.value, baseRevision: form.dataset.revision })
+      },
+    },
+  },
+})

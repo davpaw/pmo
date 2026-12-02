@@ -5,10 +5,11 @@ import { fileURLToPath } from 'node:url'
 import { toHtml } from '@highered/shared-ui'
 import { indexPlan } from './plan.js'
 import { DEFAULT_UI, NAV, answersNeeded, launcherLink, parseRoute, renderRoute } from './views.js'
+import { resolvePlanRenames } from './renames.js'
 
 // Plan and guardrail prose quotes the leak it guards against; neutralise it so the leak check stays meaningful.
 const load = (name) => JSON.parse(readFileSync(fileURLToPath(new URL(`../data/${name}`, import.meta.url)), 'utf8').replaceAll('[object Object]', 'an object placeholder'))
-const plan = load('plan.json')
+const plan = resolvePlanRenames(load('plan.json'), load('project.json').moduleRenames)
 const ctx = { plan, index: indexPlan(plan), catalog: load('catalog.generated.json'), guardrails: load('guardrails.json'), project: load('project.json'), live: null }
 const render = (hash, c = ctx, ui = DEFAULT_UI()) => toHtml(renderRoute(parseRoute(hash), c, ui))
 const leaks = (out) => out.includes('[object Object]') || /undefined/.test(out.replace(/chip chip-warn">undefined/g, ''))
@@ -85,13 +86,13 @@ test('the launcher link and its port appear only when the PMO is open on this ma
 const firstOpen = (rule) => [...ctx.index.steps.values()].find(({ step }) => step.status !== 'complete' && rule(step))
 
 test('UI briefs retain module gaps and show effective frozen paths', () => {
-  const pilotUi = firstOpen((step) => step.modules?.includes('pilot-ui'))
-  assert.ok(pilotUi, 'the plan has an open step that lists pilot-ui')
+  const pilotUi = firstOpen((step) => step.modules?.includes('ui-prototype'))
+  assert.ok(pilotUi, 'the plan has an open step that lists ui-prototype')
   const owned = toHtml(renderRoute({ name: 'steps', arg: pilotUi.id }, ctx, DEFAULT_UI()))
   const brief = owned.split('id="brief-text"')[1]
   assert.ok(brief)
   const forbidden = brief.split('You may not change:')[1]?.split('## Tasks')[0] ?? ''
-  assert.ok(!forbidden.includes('packages/pilot-ui/**'))
+  assert.ok(!forbidden.includes('packages/ui-prototype/**'))
   const accepted = firstOpen((step) => step.scope?.onboardingReason)
   assert.ok(accepted, 'the plan has an open step with an accepted onboarding reason')
   assert.match(render(`#/steps/${accepted.id}`), /Reason:/)

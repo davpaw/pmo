@@ -1,0 +1,22 @@
+{
+  "name": "@highered/ui-prototype",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pilot UI: a clickable, fixture-backed prototype of the one-shell design (intent bar, next move, proposals, privacy centre). Runs beside the existing portals; replaces nothing.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/shared-personalization": "file:../shared-personalization",
+    "@highered/shared-ui": "file:../shared-ui"
+  },
+  "devDependencies": {
+    "vite": "^8.2.2"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": true
+}

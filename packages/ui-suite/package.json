@@ -1,0 +1,48 @@
+{
+  "name": "@highered/ui-suite",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pilot suite: the composition shell. Loads every pilot role module into one host. Contains no role logic of its own.",
+  "main": "./src/suite.js",
+  "exports": {
+    ".": "./src/suite.js"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/ui-admissions": "file:../ui-admissions",
+    "@highered/ui-advisor": "file:../ui-advisor",
+    "@highered/ui-aid": "file:../ui-aid",
+    "@highered/ui-applicant": "file:../ui-applicant",
+    "@highered/ui-auditor": "file:../ui-auditor",
+    "@highered/ui-catalog": "file:../ui-catalog",
+    "@highered/ui-executive": "file:../ui-executive",
+    "@highered/ui-kernel": "file:../ui-kernel",
+    "@highered/ui-operations": "file:../ui-operations",
+    "@highered/ui-policy": "file:../ui-policy",
+    "@highered/ui-money": "file:../ui-money",
+    "@highered/ui-campus": "file:../ui-campus",
+    "@highered/ui-services": "file:../ui-services",
+    "@highered/ui-programs": "file:../ui-programs",
+    "@highered/ui-recruiting": "file:../ui-recruiting",
+    "@highered/ui-reports": "file:../ui-reports",
+    "@highered/ui-registrar": "file:../ui-registrar",
+    "@highered/ui-scheduler": "file:../ui-scheduler",
+    "@highered/ui-student": "file:../ui-student",
+    "@highered/shared-ui": "file:../shared-ui"
+  },
+  "devDependencies": {
+    "@highered/people": "file:../people",
+    "@highered/ui-lifecycle": "file:../ui-lifecycle",
+    "vite": "^8.2.2"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": [
+    "./src/main.js"
+  ]
+}

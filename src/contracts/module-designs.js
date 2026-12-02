@@ -92,7 +92,7 @@ const admissions = Object.freeze({
   wave: 1,
   persona: Object.freeze({ primary: 'admissions-reader', also: Object.freeze(['applicant', 'admissions-director']) }),
   headline: 'Which files are ready for a decision, and what is blocking the rest?',
-  assets: Object.freeze({ widget: 'admissions', studios: Object.freeze([]), pilot: 'pilot-admissions' }),
+  assets: Object.freeze({ widget: 'admissions', studios: Object.freeze([]), pilot: 'ui-admissions' }),
   asks: Object.freeze([
     { as: 'applicant', say: 'What document is still missing?', workUnitId: A('admissions', 'application-status') },
     { as: 'applicant', say: 'Do I meet the minimum GPA?', workUnitId: A('admissions', 'requirements') },
@@ -166,7 +166,7 @@ const recruiting = Object.freeze({
   wave: 1,
   persona: Object.freeze({ primary: 'recruiter', also: Object.freeze(['enrollment-manager', 'talent-lead']) }),
   headline: 'Which territories and cohorts are under-yielding, and who may we contact?',
-  assets: Object.freeze({ widget: null, studios: Object.freeze(['recruitment-geo-studio']), pilot: 'pilot-recruiting' }),
+  assets: Object.freeze({ widget: null, studios: Object.freeze(['recruitment-geo-studio']), pilot: 'ui-recruiting' }),
   asks: Object.freeze([
     { as: 'recruiter', say: 'How many prospects are in this campaign?', workUnitId: A('recruiting', 'cohort') },
     { as: 'recruiter', say: 'Show high-fit prospects in Ohio', workUnitId: A('recruiting', 'cohort') },
@@ -245,7 +245,7 @@ const enrollment = Object.freeze({
   wave: 1,
   persona: Object.freeze({ primary: 'enrollment-manager', also: Object.freeze(['admitted-student', 'financial_aid_reviewer']) }),
   headline: 'How many admitted students will enroll, and what would move that number?',
-  assets: Object.freeze({ widget: 'enrollment', studios: Object.freeze(['enrollment-acceptance-studio']), pilot: 'pilot-admissions' }),
+  assets: Object.freeze({ widget: 'enrollment', studios: Object.freeze(['enrollment-acceptance-studio']), pilot: 'ui-admissions' }),
   asks: Object.freeze([
     { as: 'admitted-student', say: 'When does my offer expire?', workUnitId: A('enrollment', 'offer') },
     { as: 'admitted-student', say: 'Accept my offer', workUnitId: A('enrollment', 'acceptance') },
@@ -318,7 +318,7 @@ const programs = Object.freeze({
   wave: 2,
   persona: Object.freeze({ primary: 'curriculum-lead', also: Object.freeze(['curriculum-committee', 'dean', 'registrar', 'student']) }),
   headline: 'What does this curriculum change affect before the committee votes?',
-  assets: Object.freeze({ widget: null, studios: Object.freeze([]), pilot: 'pilot-programs' }),
+  assets: Object.freeze({ widget: null, studios: Object.freeze([]), pilot: 'ui-programs' }),
   asks: Object.freeze([
     { as: 'student', say: 'What does the data science major require?', workUnitId: A('programs', 'program-details') },
     { as: 'student', say: 'What is the recommended course sequence?', workUnitId: A('programs', 'curriculum-map') },
@@ -397,7 +397,7 @@ const registration = freezeDeep({
   wave: 2,
   persona: { primary: 'registrar', also: ['student', 'advisor'] },
   headline: 'Which sections can I take, and who is blocked from registering?',
-  assets: { widget: 'registration', studios: ['registration-studio'], pilot: 'pilot-registrar' },
+  assets: { widget: 'registration', studios: ['registration-studio'], pilot: 'ui-registrar' },
   asks: [
     { as: 'student', say: 'Show my schedule', workUnitId: A('registration', 'schedule') },
     { as: 'student', say: 'What classes fit my work hours?', workUnitId: A('registration', 'schedule') },
@@ -495,7 +495,7 @@ const academics = freezeDeep({
   wave: 2,
   persona: { primary: 'advisor', also: ['student'] },
   headline: 'What do I still need to graduate, and can I still graduate on time?',
-  assets: { widget: 'academics', studios: [], pilot: 'pilot-advisor' },
+  assets: { widget: 'academics', studios: [], pilot: 'ui-advisor' },
   asks: [
     { as: 'student', say: 'What requirements do I have left?', workUnitId: A('academics', 'degree-progress') },
     { as: 'student', say: 'Can I graduate this year?', workUnitId: A('academics', 'degree-progress') },
@@ -574,7 +574,7 @@ const catalog = freezeDeep({
   wave: 2,
   persona: { primary: 'catalog-manager', also: ['registrar'] },
   headline: 'Which catalog release is published, and which conflicts need review?',
-  assets: { widget: 'catalog-browser', studios: [], pilot: 'pilot-catalog' },
+  assets: { widget: 'catalog-browser', studios: [], pilot: 'ui-catalog' },
   asks: [
     { as: 'student', say: 'Find calculus courses', workUnitId: A('catalog', 'course-search') },
     { as: 'student', say: 'Show courses for computer science', workUnitId: A('catalog', 'course-search') },
@@ -648,7 +648,7 @@ const scheduleOptimizer = freezeDeep({
   wave: 2,
   persona: { primary: 'scheduler', also: ['registrar'] },
   headline: 'Which schedule scenario serves demand best without breaking a hard constraint?',
-  assets: { widget: 'schedule', studios: ['class-schedule-studio'], pilot: 'pilot-scheduler' },
+  assets: { widget: 'schedule', studios: ['class-schedule-studio'], pilot: 'ui-scheduler' },
   asks: [
     { as: 'scheduler', say: 'Show the balanced schedule scenario', workUnitId: A('schedule-optimizer', 'scenario') },
     { as: 'scheduler', say: 'Which offerings could not be assigned?', workUnitId: A('schedule-optimizer', 'scenario') },
@@ -734,7 +734,7 @@ const records = freezeDeep({
   wave: 2,
   persona: { primary: 'registrar', also: ['student'] },
   headline: 'Who may see my record, and what has been released?',
-  assets: { widget: 'records', studios: [], pilot: 'pilot-registrar' },
+  assets: { widget: 'records', studios: [], pilot: 'ui-registrar' },
   asks: [
     { as: 'student', say: 'Show my unofficial transcript', workUnitId: A('records', 'transcript') },
     { as: 'student', say: 'What grades are on my record?', workUnitId: A('records', 'transcript') },
@@ -826,7 +826,7 @@ const finances = freezeDeep({
   wave: 2,
   persona: { primary: 'student-accounts', also: ['student'] },
   headline: 'What do I owe, and what happens to it if my plan changes?',
-  assets: { widget: 'finances', studios: ['finance-studio'], pilot: 'pilot-money' },
+  assets: { widget: 'finances', studios: ['finance-studio'], pilot: 'ui-money' },
   asks: [
     { as: 'student', say: 'What do I owe?', workUnitId: A('finances', 'account-balance') },
     { as: 'student', say: 'Explain this charge', workUnitId: A('finances', 'account-balance') },
@@ -897,7 +897,7 @@ const studentAid = freezeDeep({
   wave: 2,
   persona: { primary: 'financial_aid_reviewer', also: ['student', 'student-accounts'] },
   headline: 'What aid do I have, and what is still pending?',
-  assets: { widget: null, studios: [], pilot: 'pilot-aid' },
+  assets: { widget: null, studios: [], pilot: 'ui-aid' },
   asks: [
     { as: 'student', say: 'What aid did I receive?', workUnitId: A('student-aid', 'aid-summary') },
     { as: 'student', say: 'What is still pending?', workUnitId: A('student-aid', 'aid-summary') },
@@ -974,7 +974,7 @@ const aidEligibility = freezeDeep({
   wave: 2,
   persona: { primary: 'financial_aid_reviewer', also: ['aid-director', 'student'] },
   headline: 'Why am I eligible, and what would change that?',
-  assets: { widget: null, studios: [], pilot: 'pilot-money' },
+  assets: { widget: null, studios: [], pilot: 'ui-money' },
   asks: [
     { as: 'student', say: 'Why am I eligible for this grant?', workUnitId: A('aid-eligibility', 'eligibility') },
     { as: 'student', say: 'What would make me ineligible?', workUnitId: A('aid-eligibility', 'eligibility') },
@@ -1045,7 +1045,7 @@ const support = freezeDeep({
   wave: 2,
   persona: { primary: 'support-coach', also: ['student'] },
   headline: 'Who owns my request, and what happens next?',
-  assets: { widget: 'support', studios: [], pilot: 'pilot-services' },
+  assets: { widget: 'support', studios: [], pilot: 'ui-services' },
   asks: [
     { as: 'student', say: 'What is happening with my case?', workUnitId: A('support', 'case-status') },
     { as: 'student', say: 'Who owns my request?', workUnitId: A('support', 'case-status') },
@@ -1110,7 +1110,7 @@ const studentHealth = freezeDeep({
   wave: 2,
   persona: { primary: 'health-staff', also: ['student'] },
   headline: 'When is my appointment, and am I cleared?',
-  assets: { widget: 'student-health', studios: [], pilot: 'pilot-health' },
+  assets: { widget: 'student-health', studios: [], pilot: 'ui-health' },
   asks: [
     { as: 'student', say: 'When is my health appointment?', workUnitId: A('student-health', 'appointment') },
     { as: 'student', say: 'Am I cleared for immunizations?', workUnitId: A('student-health', 'immunization') },
@@ -1172,7 +1172,7 @@ const studentId = freezeDeep({
   wave: 2,
   persona: { primary: 'id-office', also: ['student'] },
   headline: 'Is my ID active, and what does it open?',
-  assets: { widget: 'student-id', studios: [], pilot: 'pilot-services' },
+  assets: { widget: 'student-id', studios: [], pilot: 'ui-services' },
   asks: [
     { as: 'student', say: 'Is my student ID active?', workUnitId: A('student-id', 'credential-status') },
     { as: 'student', say: 'What access does my ID have?', workUnitId: A('student-id', 'credential-status') },
@@ -1243,7 +1243,7 @@ const people = freezeDeep({
   wave: 2,
   persona: { primary: 'department-admin', also: ['institution-admin'] },
   headline: 'Who holds which role, and which access needs review?',
-  assets: { widget: null, studios: [], pilot: 'pilot-services' },
+  assets: { widget: null, studios: [], pilot: 'ui-services' },
   asks: [
     { as: 'employee', say: 'Who is the dean of students?', workUnitId: A('people', 'directory') },
     { as: 'employee', say: 'Find the registrar’s office', workUnitId: A('people', 'directory') },
@@ -1313,7 +1313,7 @@ const dorms = freezeDeep({
   wave: 2,
   persona: { primary: 'housing-staff', also: ['student'] },
   headline: 'Where do I live, and what is happening in my building?',
-  assets: { widget: 'dorms', studios: ['housing-match-studio', 'housing-arrival-studio'], pilot: 'pilot-campus' },
+  assets: { widget: 'dorms', studios: ['housing-match-studio', 'housing-arrival-studio'], pilot: 'ui-campus' },
   asks: [
     { as: 'student', say: 'Where am I assigned?', workUnitId: A('dorms', 'assignment') },
     { as: 'student', say: 'Who is my roommate?', workUnitId: A('dorms', 'assignment') },
@@ -1388,7 +1388,7 @@ const foodPlans = freezeDeep({
   wave: 2,
   persona: { primary: 'dining-staff', also: ['student'] },
   headline: 'What is my balance, and am I on pace?',
-  assets: { widget: 'food-plans', studios: ['dining-plan-studio', 'dining-operations-studio'], pilot: 'pilot-campus' },
+  assets: { widget: 'food-plans', studios: ['dining-plan-studio', 'dining-operations-studio'], pilot: 'ui-campus' },
   asks: [
     { as: 'student', say: 'What is my dining balance?', workUnitId: A('food-plans', 'meal-plan-balance') },
     { as: 'student', say: 'How many meal swipes remain?', workUnitId: A('food-plans', 'meal-plan-balance') },
@@ -1459,7 +1459,7 @@ const parking = freezeDeep({
   wave: 2,
   persona: { primary: 'parking-office', also: ['student'] },
   headline: 'Where can I park now?',
-  assets: { widget: 'parking', studios: [], pilot: 'pilot-campus' },
+  assets: { widget: 'parking', studios: [], pilot: 'ui-campus' },
   asks: [
     { as: 'student', say: 'Where can I park now?', workUnitId: A('parking', 'availability') },
     { as: 'student', say: 'Is the garage full?', workUnitId: A('parking', 'availability') },
@@ -1540,7 +1540,7 @@ const safety = freezeDeep({
   wave: 2,
   persona: { primary: 'safety-officer', also: ['student'] },
   headline: 'Which incidents are open, and which follow-ups are overdue?',
-  assets: { widget: null, studios: [], pilot: 'pilot-campus' },
+  assets: { widget: null, studios: [], pilot: 'ui-campus' },
   asks: [
     { as: 'student', say: 'What should I do in an emergency?', workUnitId: A('safety', 'emergency-guidance') },
     { as: 'student', say: 'Where is the nearest safe location?', workUnitId: A('safety', 'emergency-guidance') },
@@ -1619,7 +1619,7 @@ const campusLife = freezeDeep({
   wave: 2,
   persona: { primary: 'student-affairs', also: ['student'] },
   headline: 'What is happening, and what needs a moderator?',
-  assets: { widget: 'messages', studios: [], pilot: 'pilot-campus' },
+  assets: { widget: 'messages', studios: [], pilot: 'ui-campus' },
   asks: [
     { as: 'student', say: 'What is happening tonight?', workUnitId: A('campus-life', 'event-search') },
     { as: 'student', say: 'Find events for new students', workUnitId: A('campus-life', 'event-search') },
@@ -1689,7 +1689,7 @@ const reports = freezeDeep({
   wave: 2,
   persona: { primary: 'institutional-research', also: ['executive', 'data-steward'] },
   headline: 'What changed since last week, and can I trust the number?',
-  assets: { widget: null, studios: [], pilot: 'pilot-reports' },
+  assets: { widget: null, studios: [], pilot: 'ui-reports' },
   asks: [
     { as: 'executive', say: 'How many students are registered?', workUnitId: A('reports', 'metric') },
     { as: 'executive', say: 'What is fall yield by campus?', workUnitId: A('reports', 'metric') },
@@ -1762,7 +1762,7 @@ const reports = freezeDeep({
 })
 
 const OUTLINES = [
-  outline('operations', { persona: 'operations-manager', headline: 'What is broken or at risk across campus operations?', pilot: 'pilot-operations', tier: 'aggregate', gaps: [] }),
+  outline('operations', { persona: 'operations-manager', headline: 'What is broken or at risk across campus operations?', pilot: 'ui-operations', tier: 'aggregate', gaps: [] }),
   outline('compliance', { persona: 'compliance-officer', headline: 'Which obligations are due, and who has not completed them?', tier: 'aggregate', wave: 2, gaps: [] }),
 ]
 

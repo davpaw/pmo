@@ -19,18 +19,18 @@ import { pathToFileURL } from 'node:url'
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const importFile = (path) => import(pathToFileURL(path).href)
 
-const PILOT_DOMAINS = new Set(['pilot-requests', 'pilot-governance', 'pilot-lifecycle'])
+const PILOT_DOMAINS = new Set(['ui-requests', 'ui-governance', 'ui-lifecycle'])
 const TOOLING_PACKAGES = new Set(['pmo', 'module-launcher'])
 const APP_PACKAGES = new Set(['student-portal', 'campus-life', 'file-ingestion-manager', 'suite-showcase', 'flow-designer', 'student-shell'])
 
 const classify = ({ id, scope }, domainPackages) => {
   if (TOOLING_PACKAGES.has(id)) return 'tooling'
   if (domainPackages.has(id)) return 'domain'
-  if (id === 'pilot-kernel') return 'pilot-kernel'
-  if (id === 'pilot-suite') return 'pilot-suite'
-  if (id === 'pilot-ui') return 'pilot-prototype'
-  if (PILOT_DOMAINS.has(id)) return 'pilot-domain'
-  if (id.startsWith('pilot-')) return 'pilot-role'
+  if (id === 'ui-kernel') return 'ui-kernel'
+  if (id === 'ui-suite') return 'ui-suite'
+  if (id === 'ui-prototype') return 'ui-prototype'
+  if (PILOT_DOMAINS.has(id)) return 'ui-domain'
+  if (id.startsWith('ui-')) return 'ui-role'
   if (id.startsWith('shared-') || scope === 'shared') return 'shared'
   if (APP_PACKAGES.has(id)) return 'app'
   return 'platform'
@@ -55,7 +55,7 @@ const loadManifest = async (dir, name) => {
       if (value && typeof value === 'object' && value.name === name && value.scope) return value
     }
   } catch {
-    // Browser-only entry (pilot-ui, suite-showcase): the manifest is simply absent.
+    // Browser-only entry (ui-prototype, suite-showcase): the manifest is simply absent.
   }
   return null
 }
@@ -97,8 +97,8 @@ export const buildCatalog = async ({ root, modulesFile }) => {
     const domain = domainByPackage.get(id)
     const design = domain ? designByDomain.get(domain.id) : null
     const kind = classify({ id, scope: manifest?.scope }, domainPackages)
-    const override = overrides.modules[id] ?? (id.startsWith('pilot-') ? overrides.pilotDefaults : {})
-    const pilotId = design?.assets?.pilot ?? (domain && ids.includes(`pilot-${id.replace(/^student-/, '')}`) ? `pilot-${id.replace(/^student-/, '')}` : null)
+    const override = overrides.modules[id] ?? (id.startsWith('ui-') ? overrides.pilotDefaults : {})
+    const pilotId = design?.assets?.pilot ?? (domain && ids.includes(`ui-${id.replace(/^student-/, '')}`) ? `ui-${id.replace(/^student-/, '')}` : null)
     const hasDev = Boolean(pkg.scripts?.dev)
     return {
       id,

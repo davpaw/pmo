@@ -7538,7 +7538,7 @@
               "kind": "build",
               "modules": [
                 "schedule-optimizer",
-                "pilot-scheduler",
+                "ui-scheduler",
                 "customer-onboarding",
                 "setup-orchestrator"
               ],
@@ -10240,7 +10240,7 @@
             },
             {
               "id": "5.2.2", "title": "Verify all remaining pilots on the platform API in the suite", "summary": "Rollout acceptance gate after per-package migrations 5.2.6–5.2.22. Covers all fifteen non-beta role/domain packages, including the previously omitted recruiting, programs, catalog, scheduler, money and reports pilots. Historical references to 5.2.2 remain references to this rollout gate. Preserve the post-beta sequence.",
-              "status": "roadmap", "modules": ["pilot-suite"], "dependsOn": ["7.6.2", "5.2.6", "5.2.7", "5.2.8", "5.2.9", "5.2.10", "5.2.11", "5.2.12", "5.2.13", "5.2.14", "5.2.15", "5.2.16", "5.2.17", "5.2.18", "5.2.19", "5.2.20", "5.2.21", "5.2.22", "7.3.10"],
+              "status": "roadmap", "modules": ["ui-suite"], "dependsOn": ["7.6.2", "5.2.6", "5.2.7", "5.2.8", "5.2.9", "5.2.10", "5.2.11", "5.2.12", "5.2.13", "5.2.14", "5.2.15", "5.2.16", "5.2.17", "5.2.18", "5.2.19", "5.2.20", "5.2.21", "5.2.22", "7.3.10"],
               "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Mechanical but wide." },
@@ -10356,7 +10356,7 @@
             },
             {
               "id": "5.2.5", "title": "Rename the pilot-* packages and update every reference", "summary": "Rename the 24 pilot-* packages to ui-* (owner decision 2026-12-02, superseding experience-*): pilot-ui becomes ui-prototype and every other pilot-<name> becomes ui-<name>. Update imports, guardrail selectors (kind:pilot-*, module:pilot-*), the catalog, module attachment, boundary tests, plan module references and docs. Done in one step so the tree is never half renamed.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-admissions", "pilot-advisor", "pilot-aid", "pilot-applicant", "pilot-auditor", "pilot-campus", "pilot-catalog", "pilot-executive", "pilot-governance", "pilot-kernel", "pilot-lifecycle", "pilot-money", "pilot-operations", "pilot-policy", "pilot-programs", "pilot-recruiting", "pilot-registrar", "pilot-reports", "pilot-requests", "pilot-scheduler", "pilot-services", "pilot-student", "pilot-suite", "pilot-ui", "pilot-health"], "dependsOn": ["5.2.4", "5.2.25", "6.1.57"],
+              "status": "complete", "completedAt": "2026-12-02", "evidence": ["packages/ui-kernel/src/index.js","packages/ui-suite/src/boundaries.test.js","packages/ui-prototype/src/main.js","packages/pmo/data/project.json","packages/pmo/data/modules.json","packages/pmo/data/guardrails.json"], "notes": "Renamed the 25 pilot-* packages (pilot-health included) to ui-*, with pilot-ui becoming ui-prototype; updated imports, file: dependencies, root scripts (dev:ui-*; dev:pilot became dev:ui-prototype), catalog kinds and guardrail selectors (ui-kernel, ui-suite, ui-prototype, ui-domain, ui-role), frozen paths, contracts, boundary and render-safety tests, the module-design validator, AGENTS.md and the feedback examples. project.json moduleRenames keeps completed history valid (6.1.57). Test-only imports that were never declared are now devDependencies. integrity.lock.json still names the old packages and is regenerated on a release branch. The owner must point the Vercel project for the suite at packages/ui-suite.", "kind": "build", "modules": ["pilot-admissions", "pilot-advisor", "pilot-aid", "pilot-applicant", "pilot-auditor", "pilot-campus", "pilot-catalog", "pilot-executive", "pilot-governance", "pilot-kernel", "pilot-lifecycle", "pilot-money", "pilot-operations", "pilot-policy", "pilot-programs", "pilot-recruiting", "pilot-registrar", "pilot-reports", "pilot-requests", "pilot-scheduler", "pilot-services", "pilot-student", "pilot-suite", "pilot-ui", "pilot-health"], "dependsOn": ["5.2.4", "5.2.25", "6.1.57"],
               "scope": { "crossModuleReason": "A rename changes every package that carries the prefix and everything that imports or lists them: root scripts, contracts, the root manifest test, the render-safety surface list, the PMO module map, frozen paths, guardrail selectors and the host catalog adapter.", "extra": ["package.json", "package-lock.json", "src/contracts/gw-mcp-work-units.js", "src/contracts/module-designs.js", "test/module-manifests.test.js", "packages/shared-ui/src/render-safety.test.js", "packages/pmo/data/project.json", "packages/pmo/data/modules.json", "packages/pmo/data/guardrails.json", "packages/pmo/src/node/catalog-build.js", "packages/pmo/src/views.test.js", "scripts/validate-module-designs.mjs", "AGENTS.md", "packages/pmo/data/jira.json", "packages/feedback/src/annotation.js", "packages/feedback/src/feedback.test.js", "packages/pmo/src/schema.test.js", "packages/pmo/src/node/cli.test.js", "packages/customer-onboarding/metadata/source-lock.json", "packages/pilot-*/**", "packages/pmo/data/upstream.json"], "upstreamExceptions": [{ "path": "src/views.test.js", "reason": "HigherEd-specific test that renders briefs from the host plan and catalog; it names the pilot-ui module, which this step renames to ui-prototype. The davpaw/pmo copy uses its own fixtures." }, { "path": "src/node/catalog-build.js", "reason": "Host-owned catalog adapter (listed under hostOwned in upstream.json): it classifies HigherEd packages by the pilot- prefix and names pilot-kernel, pilot-suite, pilot-ui and the pilot domains, which this step renames to ui-*. davpaw/pmo has no HigherEd package names." }] },
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "Touches every pilot package path, the frozen pilot-ui glob and guardrail selectors. History stays valid through project.json moduleRenames (6.1.57). integrity.lock.json is regenerated afterwards on a release branch. The Vercel project that builds pilot-suite must have its root directory changed to packages/ui-suite by the owner." },
@@ -10579,7 +10579,7 @@
             },
             {
               "id": "5.2.11", "title": "Executive pilot on the platform API", "summary": "Read forecasts and manage authorized report subscriptions with suppressed aggregates and explicit delivery status. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-executive"], "dependsOn": ["5.2.1", "7.3.6"],
+              "status": "roadmap", "kind": "build", "modules": ["ui-executive"], "dependsOn": ["5.2.1", "7.3.6"],
               "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
@@ -10592,7 +10592,7 @@
             },
             {
               "id": "5.2.12", "title": "Applicant pilot on the platform API", "summary": "Read only the signed-in applicant journey and notices; submit allowed application and offer responses and refresh authoritative status. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-applicant"], "dependsOn": ["5.2.6"],
+              "status": "roadmap", "kind": "build", "modules": ["ui-applicant"], "dependsOn": ["5.2.6"],
               "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
@@ -10635,7 +10635,7 @@
             },
             {
               "id": "5.2.15", "title": "Services pilot on the platform API", "summary": "Connect support routing/referrals, ID replacement/access-fix and card production, access decisions and certification schedules for each of the four service roles. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-services"], "dependsOn": ["5.2.1", "7.3.4", "7.3.6"],
+              "status": "roadmap", "kind": "build", "modules": ["ui-services"], "dependsOn": ["5.2.1", "7.3.4", "7.3.6"],
               "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
@@ -10663,7 +10663,7 @@
             },
             {
               "id": "5.2.17", "title": "Recruiting pilot on the platform API", "summary": "Connect pipeline, campaign and targeting views for recruiter, enrollment manager and talent lead; server policy and consent govern audience selection and sending. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-recruiting"], "dependsOn": ["5.2.1"],
+              "status": "roadmap", "kind": "build", "modules": ["ui-recruiting"], "dependsOn": ["5.2.1"],
               "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
@@ -10676,7 +10676,7 @@
             },
             {
               "id": "5.2.18", "title": "Programs pilot on the platform API", "summary": "Connect revisions, impact, program reviews and committee/dean decisions; server policy chooses reviewers and escalation thresholds. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-programs"], "dependsOn": ["5.2.1"],
+              "status": "roadmap", "kind": "build", "modules": ["ui-programs"], "dependsOn": ["5.2.1"],
               "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
@@ -10689,7 +10689,7 @@
             },
             {
               "id": "5.2.19", "title": "Catalog pilot on the platform API", "summary": "Connect releases, source review and publication gates; publication requests use server approval and execution status. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-catalog"], "dependsOn": ["5.2.1", "7.3.3"],
+              "status": "roadmap", "kind": "build", "modules": ["ui-catalog"], "dependsOn": ["5.2.1", "7.3.3"],
               "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
@@ -10702,7 +10702,7 @@
             },
             {
               "id": "5.2.20", "title": "Scheduler pilot on the platform API", "summary": "Connect scenario, decision inbox and hand-off gates to server data and draft proposals; no local action publishes sections. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-scheduler"], "dependsOn": ["5.2.1", "7.3.3"],
+              "status": "roadmap", "kind": "build", "modules": ["ui-scheduler"], "dependsOn": ["5.2.1", "7.3.3"],
               "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
@@ -10715,7 +10715,7 @@
             },
             {
               "id": "5.2.21", "title": "Money pilot on the platform API", "summary": "Connect eligibility, exceptions, disbursement, multi-year aid, accounts, reconciliation and plan checks for reviewer, director and accounts roles; changes use governed server outcomes. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-money"], "dependsOn": ["5.2.1", "7.3.5"],
+              "status": "roadmap", "kind": "build", "modules": ["ui-money"], "dependsOn": ["5.2.1", "7.3.5"],
               "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
@@ -10728,7 +10728,7 @@
             },
             {
               "id": "5.2.22", "title": "Reports pilot on the platform API", "summary": "Connect report design/library and metric proposals for institutional research and data stewards; preserve suppression, purpose limits and independent review. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-reports"], "dependsOn": ["5.2.7", "7.3.6"],
+              "status": "roadmap", "kind": "build", "modules": ["ui-reports"], "dependsOn": ["5.2.7", "7.3.6"],
               "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
@@ -10817,7 +10817,7 @@
             },
             {
               "id": "5.3.4", "title": "Mobile experience for students and approvers", "summary": "There is no mobile product: pilots are responsive web screens only. Make the student and advisor experiences installable and usable on phones (installable web app, touch targets, offline states that say when data may be stale), and test on real devices.",
-              "status": "roadmap", "kind": "build", "modules": ["pilot-student"], "dependsOn": ["5.3.3"],
+              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["5.3.3"],
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Offline behaviour near approvals must never imply a decision was recorded when it was not." },
               "value": { "score": 4, "why": "Students and advisors work from phones; evaluators ask about mobile." },
@@ -13777,7 +13777,7 @@
               "summary": "Load the feedback installer from the pilot shell and the root demo, with the environment and a reviewer token per audience, and mark private regions so no text is captured from them.",
               "status": "roadmap",
               "modules": [
-                "pilot-ui",
+                "ui-prototype",
                 "root-app"
               ],
               "dependsOn": [
@@ -15191,7 +15191,7 @@
             },
             {
               "id": "7.3.10", "title": "Close lifecycle server gaps required by experience parity", "summary": "The 5.2.6 route/action inventory found missing server operations for initial application submission, whole-package aid release/response, registration hold clearance and notification read receipts. Add contract-backed owning operations and persistent outcomes; connect existing admissions/enrollment proposal operations to owning executors or verified delivery outcomes before the experience parity gate can pass.",
-              "status": "roadmap", "kind": "build", "modules": ["admissions", "enrollment", "student-aid", "student-registration", "platform-server", "setup-orchestrator", "customer-onboarding", "pilot-lifecycle", "pilot-kernel"], "dependsOn": ["7.3.8", "7.3.9"],
+              "status": "roadmap", "kind": "build", "modules": ["admissions", "enrollment", "student-aid", "student-registration", "platform-server", "setup-orchestrator", "customer-onboarding", "ui-lifecycle", "ui-kernel"], "dependsOn": ["7.3.8", "7.3.9"],
               "scope": { "crossModuleReason": "Lifecycle parity spans the owning admissions, enrollment, aid and registration records, platform routing and notification state, and onboarding for source entities. The lifecycle adapter must send the observed server revision and expose the new governed operations and private notice receipts in the same change. The kernel must allow an explicitly confirmed empty application record to render its initial-submission control without treating failed or unpublished data as empty.", "extra": ["scripts/serve-platform.mjs"], "contracts": ["src/contracts/gw-mcp-work-units.js", "src/contracts/gw-mcp-work-units.test.js", "src/contracts/front-door-policies.js", "src/contracts/front-door-policies.test.js", "src/contracts/academic-policies.js", "src/contracts/academic-policies.test.js"], "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "These operations affect applications, aid and registration; only owning services may change records after authorization and approval, with durable replay protection." },
@@ -15425,9 +15425,9 @@
               "status": "roadmap",
               "kind": "build",
               "modules": [
-                "pilot-student",
-                "pilot-advisor",
-                "pilot-registrar",
+                "ui-student",
+                "ui-advisor",
+                "ui-registrar",
                 "shared-ui"
               ],
               "dependsOn": [
@@ -15834,7 +15834,7 @@
               "kind": "build",
               "modules": [
                 "platform-server",
-                "pilot-kernel"
+                "ui-kernel"
               ],
               "dependsOn": [
                 "7.6.1",
@@ -16467,7 +16467,7 @@
               "status": "roadmap",
               "kind": "build",
               "modules": [
-                "pilot-student"
+                "ui-student"
               ],
               "dependsOn": [
                 "7.9.2"

@@ -30,7 +30,7 @@
     "packages/pmo/data/catalog.generated.json"
   ],
   "frozenPaths": [
-    { "glob": "packages/pilot-ui/**", "reason": "The pilot shell is shared by every pilot module. Change it only in a step that lists it under modules." , "unlessModule": "pilot-ui" },
+    { "glob": "packages/ui-prototype/**", "reason": "The pilot shell is shared by every pilot module. Change it only in a step that lists it under modules." , "unlessModule": "ui-prototype" },
     { "glob": "packages/shared-personalization/src/tokens.css", "reason": "Design tokens are shared by every surface. Add a theme block through a step that lists shared-personalization.", "unlessModule": "shared-personalization" },
     { "glob": "integrity.lock.json", "reason": "Regenerated only on a release/* branch with npm run integrity:update.", "allowOnBranchKind": "release" },
     { "glob": ".env", "reason": "Secrets and local config never enter a step. Use .env.local." },
@@ -54,7 +54,7 @@
     { "id": "gw-mcp-work-units", "run": "npm run validate:gw-mcp-work-units", "modules": [], "paths": ["src/contracts/gw-mcp-work-units.js", "packages/policy-engine", "packages/proposals"] },
     { "id": "workspace-studios", "run": "npm run validate:workspace-studios", "modules": [], "paths": ["src/contracts/workspace-studios.js"] },
     { "id": "module-designs", "run": "npm run validate:module-designs", "modules": [], "paths": ["src/contracts/module-designs.js"] },
-    { "id": "module-attachment", "run": "npm run validate:module-attachment", "modules": ["pilot-kernel", "pilot-suite", "pilot-ui", "student-shell"], "paths": ["src/contracts/module-attachment.js"] },
+    { "id": "module-attachment", "run": "npm run validate:module-attachment", "modules": ["ui-kernel", "ui-suite", "ui-prototype", "student-shell"], "paths": ["src/contracts/module-attachment.js"] },
     { "id": "integrity", "run": "npm run integrity:verify", "modules": [], "paths": ["integrity.lock.json"], "advisory": true }
   ],
   "ports": {
@@ -73,5 +73,32 @@
       "No change outside the declared scope; no frozen path touched",
       "Assumptions made for non-blocking questions are listed in the PR description"
     ]
-  }
+  },
+  "moduleRenames": [
+    { "from": "pilot-admissions", "to": "ui-admissions", "fromPath": "packages/pilot-admissions", "toPath": "packages/ui-admissions", "step": "5.2.5" },
+    { "from": "pilot-advisor", "to": "ui-advisor", "fromPath": "packages/pilot-advisor", "toPath": "packages/ui-advisor", "step": "5.2.5" },
+    { "from": "pilot-aid", "to": "ui-aid", "fromPath": "packages/pilot-aid", "toPath": "packages/ui-aid", "step": "5.2.5" },
+    { "from": "pilot-applicant", "to": "ui-applicant", "fromPath": "packages/pilot-applicant", "toPath": "packages/ui-applicant", "step": "5.2.5" },
+    { "from": "pilot-auditor", "to": "ui-auditor", "fromPath": "packages/pilot-auditor", "toPath": "packages/ui-auditor", "step": "5.2.5" },
+    { "from": "pilot-campus", "to": "ui-campus", "fromPath": "packages/pilot-campus", "toPath": "packages/ui-campus", "step": "5.2.5" },
+    { "from": "pilot-catalog", "to": "ui-catalog", "fromPath": "packages/pilot-catalog", "toPath": "packages/ui-catalog", "step": "5.2.5" },
+    { "from": "pilot-executive", "to": "ui-executive", "fromPath": "packages/pilot-executive", "toPath": "packages/ui-executive", "step": "5.2.5" },
+    { "from": "pilot-governance", "to": "ui-governance", "fromPath": "packages/pilot-governance", "toPath": "packages/ui-governance", "step": "5.2.5" },
+    { "from": "pilot-health", "to": "ui-health", "fromPath": "packages/pilot-health", "toPath": "packages/ui-health", "step": "5.2.5" },
+    { "from": "pilot-kernel", "to": "ui-kernel", "fromPath": "packages/pilot-kernel", "toPath": "packages/ui-kernel", "step": "5.2.5" },
+    { "from": "pilot-lifecycle", "to": "ui-lifecycle", "fromPath": "packages/pilot-lifecycle", "toPath": "packages/ui-lifecycle", "step": "5.2.5" },
+    { "from": "pilot-money", "to": "ui-money", "fromPath": "packages/pilot-money", "toPath": "packages/ui-money", "step": "5.2.5" },
+    { "from": "pilot-operations", "to": "ui-operations", "fromPath": "packages/pilot-operations", "toPath": "packages/ui-operations", "step": "5.2.5" },
+    { "from": "pilot-policy", "to": "ui-policy", "fromPath": "packages/pilot-policy", "toPath": "packages/ui-policy", "step": "5.2.5" },
+    { "from": "pilot-programs", "to": "ui-programs", "fromPath": "packages/pilot-programs", "toPath": "packages/ui-programs", "step": "5.2.5" },
+    { "from": "pilot-recruiting", "to": "ui-recruiting", "fromPath": "packages/pilot-recruiting", "toPath": "packages/ui-recruiting", "step": "5.2.5" },
+    { "from": "pilot-registrar", "to": "ui-registrar", "fromPath": "packages/pilot-registrar", "toPath": "packages/ui-registrar", "step": "5.2.5" },
+    { "from": "pilot-reports", "to": "ui-reports", "fromPath": "packages/pilot-reports", "toPath": "packages/ui-reports", "step": "5.2.5" },
+    { "from": "pilot-requests", "to": "ui-requests", "fromPath": "packages/pilot-requests", "toPath": "packages/ui-requests", "step": "5.2.5" },
+    { "from": "pilot-scheduler", "to": "ui-scheduler", "fromPath": "packages/pilot-scheduler", "toPath": "packages/ui-scheduler", "step": "5.2.5" },
+    { "from": "pilot-services", "to": "ui-services", "fromPath": "packages/pilot-services", "toPath": "packages/ui-services", "step": "5.2.5" },
+    { "from": "pilot-student", "to": "ui-student", "fromPath": "packages/pilot-student", "toPath": "packages/ui-student", "step": "5.2.5" },
+    { "from": "pilot-suite", "to": "ui-suite", "fromPath": "packages/pilot-suite", "toPath": "packages/ui-suite", "step": "5.2.5" },
+    { "from": "pilot-ui", "to": "ui-prototype", "fromPath": "packages/pilot-ui", "toPath": "packages/ui-prototype", "step": "5.2.5" }
+  ]
 }

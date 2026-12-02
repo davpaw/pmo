@@ -24,12 +24,12 @@ const packageDirs = readdirSync(PACKAGES, { withFileTypes: true })
 const readPackageJson = (dir) =>
   JSON.parse(readFileSync(join(PACKAGES, dir, 'package.json'), 'utf8'))
 
-// The pilot-* packages are a second family. They are built on pilot-kernel's
+// The ui-* packages (formerly pilot-*) are a second family. They are built on ui-kernel's
 // defineModule / definePart, which carry their own contract (an id, plus routes
 // and a role for a module or state for a part), so they do not export a
 // `{ name, scope, title, summary }` manifest. They are held to that contract here
 // instead of being skipped.
-const isPilot = (dir) => dir.startsWith('pilot-')
+const isPilot = (dir) => dir.startsWith('ui-')
 const pilotDefinitions = (mod) => Object.entries(mod)
   .flatMap(([key, value]) => (Array.isArray(value) ? value.map((item) => [key, item]) : [[key, value]]))
   .filter(([, value]) => value && typeof value === 'object' && typeof value.id === 'string'

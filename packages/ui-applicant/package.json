@@ -1,0 +1,27 @@
+{
+  "name": "@highered/ui-applicant",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pilot module: the applicant experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/ui-kernel": "file:../ui-kernel",
+    "@highered/ui-lifecycle": "file:../ui-lifecycle",
+    "@highered/shared-ui": "file:../shared-ui"
+  },
+  "devDependencies": {
+    "vite": "^8.2.2"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": ["./src/dev.js"]
+}

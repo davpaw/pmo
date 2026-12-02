@@ -601,63 +601,63 @@
       ],
       "dependsOn": []
     },
-    "pilot-ui": {
+    "ui-prototype": {
       "maturity": "prototype",
       "tags": [
         "post-beta",
         "ui"
       ],
       "owns": [
-        "packages/pilot-ui/**"
+        "packages/ui-prototype/**"
       ],
       "dependsOn": [
         "shared-personalization",
         "shared-ui"
       ]
     },
-    "pilot-kernel": {
+    "ui-kernel": {
       "maturity": "delivered",
       "tags": [
         "beta",
         "ui"
       ],
       "owns": [
-        "packages/pilot-kernel/**"
+        "packages/ui-kernel/**"
       ],
       "dependsOn": [
         "shared-personalization",
         "shared-ui"
       ]
     },
-    "pilot-suite": {
+    "ui-suite": {
       "maturity": "delivered",
       "tags": [
         "post-beta",
         "ui"
       ],
       "owns": [
-        "packages/pilot-suite/**"
+        "packages/ui-suite/**"
       ],
       "dependsOn": [
-        "pilot-admissions",
-        "pilot-advisor",
-        "pilot-aid",
-        "pilot-applicant",
-        "pilot-auditor",
-        "pilot-campus",
-        "pilot-catalog",
-        "pilot-executive",
-        "pilot-kernel",
-        "pilot-money",
-        "pilot-operations",
-        "pilot-policy",
-        "pilot-programs",
-        "pilot-recruiting",
-        "pilot-registrar",
-        "pilot-reports",
-        "pilot-scheduler",
-        "pilot-services",
-        "pilot-student",
+        "ui-admissions",
+        "ui-advisor",
+        "ui-aid",
+        "ui-applicant",
+        "ui-auditor",
+        "ui-campus",
+        "ui-catalog",
+        "ui-executive",
+        "ui-kernel",
+        "ui-money",
+        "ui-operations",
+        "ui-policy",
+        "ui-programs",
+        "ui-recruiting",
+        "ui-registrar",
+        "ui-reports",
+        "ui-scheduler",
+        "ui-services",
+        "ui-student",
         "shared-ui"
       ]
     },
@@ -676,7 +676,7 @@
         "shared-ui"
       ]
     },
-    "pilot-advisor": {
+    "ui-advisor": {
       "maturity": "pilot-grade",
       "tags": [
         "beta",
@@ -684,15 +684,15 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-advisor/**"
+        "packages/ui-advisor/**"
       ],
       "dependsOn": [
-        "pilot-kernel",
-        "pilot-requests",
+        "ui-kernel",
+        "ui-requests",
         "shared-ui"
       ]
     },
-    "pilot-catalog": {
+    "ui-catalog": {
       "maturity": "pilot-grade",
       "tags": [
         "beta",
@@ -700,16 +700,16 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-catalog/**"
+        "packages/ui-catalog/**"
       ],
       "dependsOn": [
         "catalog",
-        "pilot-kernel",
-        "pilot-requests",
+        "ui-kernel",
+        "ui-requests",
         "shared-ui"
       ]
     },
-    "pilot-governance": {
+    "ui-governance": {
       "maturity": "pilot-grade",
       "tags": [
         "beta",
@@ -717,14 +717,14 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-governance/**"
+        "packages/ui-governance/**"
       ],
       "dependsOn": [
-        "pilot-kernel",
+        "ui-kernel",
         "shared-ui"
       ]
     },
-    "pilot-lifecycle": {
+    "ui-lifecycle": {
       "maturity": "pilot-grade",
       "tags": [
         "beta",
@@ -732,14 +732,14 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-lifecycle/**"
+        "packages/ui-lifecycle/**"
       ],
       "dependsOn": [
-        "pilot-kernel",
+        "ui-kernel",
         "shared-ui"
       ]
     },
-    "pilot-registrar": {
+    "ui-registrar": {
       "maturity": "pilot-grade",
       "tags": [
         "beta",
@@ -747,19 +747,19 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-registrar/**"
+        "packages/ui-registrar/**"
       ],
       "dependsOn": [
-        "pilot-catalog",
-        "pilot-governance",
-        "pilot-kernel",
-        "pilot-lifecycle",
-        "pilot-requests",
-        "pilot-scheduler",
+        "ui-catalog",
+        "ui-governance",
+        "ui-kernel",
+        "ui-lifecycle",
+        "ui-requests",
+        "ui-scheduler",
         "shared-ui"
       ]
     },
-    "pilot-requests": {
+    "ui-requests": {
       "maturity": "pilot-grade",
       "tags": [
         "beta",
@@ -767,14 +767,14 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-requests/**"
+        "packages/ui-requests/**"
       ],
       "dependsOn": [
-        "pilot-kernel",
+        "ui-kernel",
         "shared-ui"
       ]
     },
-    "pilot-scheduler": {
+    "ui-scheduler": {
       "maturity": "pilot-grade",
       "tags": [
         "beta",
@@ -782,16 +782,16 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-scheduler/**"
+        "packages/ui-scheduler/**"
       ],
       "dependsOn": [
-        "pilot-kernel",
-        "pilot-requests",
+        "ui-kernel",
+        "ui-requests",
         "schedule-optimizer",
         "shared-ui"
       ]
     },
-    "pilot-student": {
+    "ui-student": {
       "maturity": "pilot-grade",
       "tags": [
         "beta",
@@ -799,11 +799,11 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-student/**"
+        "packages/ui-student/**"
       ],
       "dependsOn": [
-        "pilot-kernel",
-        "pilot-requests",
+        "ui-kernel",
+        "ui-requests",
         "shared-ui"
       ]
     },
@@ -818,7 +818,7 @@
       ],
       "dependsOn": []
     },
-    "pilot-admissions": {
+    "ui-admissions": {
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
@@ -826,15 +826,15 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-admissions/**"
+        "packages/ui-admissions/**"
       ],
       "dependsOn": [
-        "pilot-kernel",
-        "pilot-lifecycle",
+        "ui-kernel",
+        "ui-lifecycle",
         "shared-ui"
       ]
     },
-    "pilot-aid": {
+    "ui-aid": {
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
@@ -842,15 +842,15 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-aid/**"
+        "packages/ui-aid/**"
       ],
       "dependsOn": [
-        "pilot-kernel",
-        "pilot-lifecycle",
+        "ui-kernel",
+        "ui-lifecycle",
         "shared-ui"
       ]
     },
-    "pilot-applicant": {
+    "ui-applicant": {
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
@@ -858,15 +858,15 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-applicant/**"
+        "packages/ui-applicant/**"
       ],
       "dependsOn": [
-        "pilot-kernel",
-        "pilot-lifecycle",
+        "ui-kernel",
+        "ui-lifecycle",
         "shared-ui"
       ]
     },
-    "pilot-auditor": {
+    "ui-auditor": {
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
@@ -874,14 +874,14 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-auditor/**"
+        "packages/ui-auditor/**"
       ],
       "dependsOn": [
-        "pilot-kernel",
+        "ui-kernel",
         "shared-ui"
       ]
     },
-    "pilot-campus": {
+    "ui-campus": {
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
@@ -889,20 +889,20 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-campus/**"
+        "packages/ui-campus/**"
       ],
       "dependsOn": [
         "campus-life",
         "dorms",
         "food-plans",
         "parking",
-        "pilot-kernel",
-        "pilot-requests",
+        "ui-kernel",
+        "ui-requests",
         "safety",
         "shared-ui"
       ]
     },
-    "pilot-executive": {
+    "ui-executive": {
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
@@ -910,15 +910,15 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-executive/**"
+        "packages/ui-executive/**"
       ],
       "dependsOn": [
-        "pilot-kernel",
-        "pilot-requests",
+        "ui-kernel",
+        "ui-requests",
         "shared-ui"
       ]
     },
-    "pilot-health": {
+    "ui-health": {
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
@@ -926,16 +926,16 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-health/**"
+        "packages/ui-health/**"
       ],
       "dependsOn": [
-        "pilot-kernel",
+        "ui-kernel",
         "shared-personalization",
         "shared-ui",
         "student-health"
       ]
     },
-    "pilot-money": {
+    "ui-money": {
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
@@ -943,17 +943,17 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-money/**"
+        "packages/ui-money/**"
       ],
       "dependsOn": [
         "aid-eligibility",
         "finance-operations",
-        "pilot-kernel",
-        "pilot-requests",
+        "ui-kernel",
+        "ui-requests",
         "shared-ui"
       ]
     },
-    "pilot-operations": {
+    "ui-operations": {
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
@@ -961,15 +961,15 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-operations/**"
+        "packages/ui-operations/**"
       ],
       "dependsOn": [
-        "pilot-governance",
-        "pilot-kernel",
+        "ui-governance",
+        "ui-kernel",
         "shared-ui"
       ]
     },
-    "pilot-policy": {
+    "ui-policy": {
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
@@ -977,15 +977,15 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-policy/**"
+        "packages/ui-policy/**"
       ],
       "dependsOn": [
-        "pilot-governance",
-        "pilot-kernel",
+        "ui-governance",
+        "ui-kernel",
         "shared-ui"
       ]
     },
-    "pilot-programs": {
+    "ui-programs": {
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
@@ -993,16 +993,16 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-programs/**"
+        "packages/ui-programs/**"
       ],
       "dependsOn": [
-        "pilot-kernel",
-        "pilot-requests",
+        "ui-kernel",
+        "ui-requests",
         "programs",
         "shared-ui"
       ]
     },
-    "pilot-recruiting": {
+    "ui-recruiting": {
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
@@ -1010,16 +1010,16 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-recruiting/**"
+        "packages/ui-recruiting/**"
       ],
       "dependsOn": [
-        "pilot-kernel",
-        "pilot-requests",
+        "ui-kernel",
+        "ui-requests",
         "recruiting",
         "shared-ui"
       ]
     },
-    "pilot-reports": {
+    "ui-reports": {
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
@@ -1027,16 +1027,16 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-reports/**"
+        "packages/ui-reports/**"
       ],
       "dependsOn": [
-        "pilot-kernel",
-        "pilot-requests",
+        "ui-kernel",
+        "ui-requests",
         "reports",
         "shared-ui"
       ]
     },
-    "pilot-services": {
+    "ui-services": {
       "maturity": "pilot-grade",
       "tags": [
         "lifecycle",
@@ -1044,12 +1044,12 @@
         "ui"
       ],
       "owns": [
-        "packages/pilot-services/**"
+        "packages/ui-services/**"
       ],
       "dependsOn": [
         "people",
-        "pilot-kernel",
-        "pilot-requests",
+        "ui-kernel",
+        "ui-requests",
         "shared-ui",
         "student-id",
         "student-support"

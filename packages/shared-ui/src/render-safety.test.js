@@ -18,10 +18,10 @@ import { join } from 'node:path'
 
 const PACKAGES_DIR = fileURLToPath(new URL('../..', import.meta.url))
 
-const WEB_SURFACES = ['campus-life', 'file-ingestion-manager', 'student-portal', 'pilot-ui',
-  'pilot-kernel', 'pilot-requests', 'pilot-governance', 'pilot-lifecycle', 'pilot-suite',
-  'pilot-student', 'pilot-advisor', 'pilot-policy', 'pilot-registrar', 'pilot-auditor',
-  'pilot-health', 'pilot-operations', 'pilot-executive', 'pilot-applicant', 'pilot-admissions', 'pilot-aid', 'pmo', 'feedback']
+const WEB_SURFACES = ['campus-life', 'file-ingestion-manager', 'student-portal', 'ui-prototype',
+  'ui-kernel', 'ui-requests', 'ui-governance', 'ui-lifecycle', 'ui-suite',
+  'ui-student', 'ui-advisor', 'ui-policy', 'ui-registrar', 'ui-auditor',
+  'ui-health', 'ui-operations', 'ui-executive', 'ui-applicant', 'ui-admissions', 'ui-aid', 'pmo', 'feedback']
 
 const REPO = fileURLToPath(new URL('../../..', import.meta.url))
 

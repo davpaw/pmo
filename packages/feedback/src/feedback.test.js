@@ -13,11 +13,11 @@ const note = (over = {}) => ({
   comment: 'Move the Apply button above the fold.\nIt is hidden on a laptop.',
   category: 'change',
   environment: 'demo',
-  module: 'pilot-student',
+  module: 'ui-student',
   page: { url: 'https://demo.example.edu/student/?token=abc123#/home?x=1', title: 'Student home' },
   viewport: { width: 1280, height: 800, scrollX: 0, scrollY: 40, pixelRatio: 2 },
   rect: { x: 100, y: 120, width: 300, height: 200 },
-  targets: [{ tag: 'button', label: 'Apply', heading: 'Next steps', selector: 'main > section > button', module: 'pilot-student' }],
+  targets: [{ tag: 'button', label: 'Apply', heading: 'Next steps', selector: 'main > section > button', module: 'ui-student' }],
   ...over,
 })
 
@@ -32,7 +32,7 @@ test('a note is validated, tidied and stripped of query strings', () => {
   assert.equal(annotation.page.route, '#/home')
   assert.ok(!JSON.stringify(annotation).includes('abc123'))
   assert.deepEqual(annotation.rect.fractions, { x: 0.0781, y: 0.15, width: 0.2344, height: 0.25 })
-  assert.equal(annotation.module, 'pilot-student')
+  assert.equal(annotation.module, 'ui-student')
 })
 
 test('a note with no area means the whole screen', () => {
@@ -87,7 +87,7 @@ test('the Jira issue carries labels, a summary, the area and the data block', ()
   const { annotation } = normalizeAnnotation(note())
   const { fields } = buildFeedbackIssue(annotation, config, { id: 'demo-reviewers', role: 'reviewer' })
   assert.equal(fields.project.key, 'HEDFB')
-  assert.deepEqual(fields.labels, ['feedback', 'env-demo', 'cat-change', 'module-pilot-student'])
+  assert.deepEqual(fields.labels, ['feedback', 'env-demo', 'cat-change', 'module-ui-student'])
   assert.ok(!fields.summary.includes('\n') && fields.summary.length <= 120)
   const text = JSON.stringify(fields.description)
   assert.ok(text.includes('Acceptance criteria') && text.includes(ACCEPTANCE_PLACEHOLDER))
@@ -115,7 +115,7 @@ test('an issue round-trips into a change request, and Jira text is treated as da
   assert.equal(open.key, 'HEDFB-12')
   assert.equal(open.acceptance, '')
   assert.equal(open.environment, 'demo')
-  assert.equal(open.module, 'pilot-student')
+  assert.equal(open.module, 'ui-student')
   assert.equal(open.url, 'https://example.atlassian.net/browse/HEDFB-12')
   assert.match(open.comment, /Move the Apply button above the fold\. \/ It is hidden/)
   assert.deepEqual(open.area, { x: 0.0781, y: 0.15, width: 0.2344, height: 0.25 })
@@ -236,7 +236,7 @@ test('the gateway files a note and answers with the key only', async () => {
     assert.equal(response.headers.get('access-control-allow-origin'), 'https://demo.example.edu')
     assert.deepEqual(await response.json(), { ok: true, key: 'HEDFB-9', url: 'https://example.atlassian.net/browse/HEDFB-9' })
     assert.equal(app.issues.length, 1)
-    assert.deepEqual(app.events[0], { type: 'feedback.created', actor: 'demo', role: 'reviewer', key: 'HEDFB-9', environment: 'demo', module: 'pilot-student' })
+    assert.deepEqual(app.events[0], { type: 'feedback.created', actor: 'demo', role: 'reviewer', key: 'HEDFB-9', environment: 'demo', module: 'ui-student' })
   } finally { app.close() }
 })
 

@@ -1,0 +1,33 @@
+{
+  "name": "@highered/ui-money",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pilot module: the money family. An aid reviewer proposes eligibility thresholds within the impact gate the aid director sets, the director decides, and student accounts sets the payment-plan terms. Runs alone (npm run dev) and plugs into the pilot suite.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/aid-eligibility": "file:../aid-eligibility",
+    "@highered/finance-operations": "file:../finance-operations",
+    "@highered/ui-kernel": "file:../ui-kernel",
+    "@highered/ui-requests": "file:../ui-requests",
+    "@highered/shared-ui": "file:../shared-ui",
+    "@highered/student-aid": "file:../student-aid"
+  },
+  "devDependencies": {
+    "@highered/ui-operations": "file:../ui-operations",
+    "vite": "^8.2.2"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": [
+    "./src/dev.js"
+  ]
+}

@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "metadataSha256": "cfb80f0347552f4a31158774485d701fee27fd5103e0e914cd57295db8dc46b7",
+  "metadataSha256": "071b0a6217c92d65a7f10838f078bf551029ed7273917d2196cd1d73a3264b60",
   "entities": 33,
   "sources": [
     { "path": "packages/customer-onboarding/src/templates.js", "sha256": "428984002d1dea6deff03d12171a098e454c94e7ca73233ff6484d4fb4feaa39", "revision": null, "schemaVersion": null, "status": "supported" },
     { "path": "packages/customer-onboarding/src/beta-entities.js", "sha256": "12050d38306743d3eee7245619be4823abaedce70d2622a333d8b0220bc87a52", "revision": null, "schemaVersion": null, "status": "supported" },
     { "path": "packages/setup-orchestrator/src/catalog-import.js", "sha256": "9b76b6d6ad83372b376c287cfb6c35645b86f42802ee0a09682839e0cb5ad42b", "revision": null, "schemaVersion": null, "status": "supported" },
-    { "path": "src/contracts/gw-mcp-work-units.js", "sha256": "6cad9828ec9683aa66cb93d4cc76e7f551f902a233b6df06a6a753012ea5a6ee", "revision": null, "schemaVersion": null, "status": "supported" },
+    { "path": "src/contracts/gw-mcp-work-units.js", "sha256": "126cd85a0e787a080d9543a8eccf497d1ac624d1cb80c182bffa94a8ecda16d5", "revision": null, "schemaVersion": null, "status": "supported" },
     { "path": "src/contracts/student-lifecycle.js", "sha256": "480c0c3a95730eb089bd4387793ea48d208c7ddb45e375e8c84667fbb55f18cf", "revision": null, "schemaVersion": null, "status": "scoped-non-field" },
-    { "path": "src/contracts/module-designs.js", "sha256": "04357dae0980958c4aeb534daddd56aed868e8dde40e7cc0f882d75acab92150", "revision": null, "schemaVersion": null, "status": "scoped-non-field" },
+    { "path": "src/contracts/module-designs.js", "sha256": "4ac6fdedf9d63dcd335c0dd6fbb5a99481d416ea605c7aa0751c526a4f62d068", "revision": null, "schemaVersion": null, "status": "scoped-non-field" },
     { "path": "packages/synthetic-data/src/gen/people.js", "sha256": "d30a8270aeb2059cd119325b1cef2fa9fd060d1961a3e6b15fa3f66c49b33450", "revision": null, "schemaVersion": null, "status": "partial-member-names" }
   ]
 }

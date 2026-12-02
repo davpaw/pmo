@@ -126,7 +126,7 @@ export const normalizeAnnotation = (input) => {
   if (!CATEGORIES.includes(category)) errors.push(`category must be one of ${CATEGORIES.join(', ')}`)
 
   const module = input.module === undefined || input.module === null || input.module === '' ? null : String(input.module)
-  if (module !== null && !MODULE_ID.test(module)) errors.push('module must be a package id such as pilot-student')
+  if (module !== null && !MODULE_ID.test(module)) errors.push('module must be a package id such as ui-student')
 
   const page = normalizePage(input.page)
   if (!page) errors.push('page.url must be an http or https address')

@@ -1,0 +1,55 @@
+import { createRecruitingService } from '@highered/recruiting'
+import { personOf, roleLabel } from '@highered/ui-kernel'
+
+export const RECRUITING_ERRORS = Object.freeze({
+  DRAFT_REJECTED: { title: 'Message not allowed', message: 'The message breaks a rule for this kind of outreach.', action: 'Change the wording shown below and try again.' },
+  CHANNEL_NOT_ALLOWED: { title: 'Channel not allowed', message: 'This kind of outreach cannot use that channel.', action: 'Choose one of the channels listed for the kind.' },
+  EMPTY_AUDIENCE: { title: 'Nobody to contact', message: 'Nobody who matches has agreed to this channel.', action: 'Widen the audience or choose another channel.' },
+  AUDIENCE_CHANGED: { title: 'The audience changed', message: 'Who this campaign reaches is not what was approved.', action: 'Create the campaign again so it is reviewed as it stands.' },
+  TARGET_REJECTED: { title: 'Setting not allowed', message: 'That setting is outside what is allowed for this kind.', action: 'Read the limits shown beside the field.' },
+  CAMPAIGN_INVALID: { title: 'Campaign needs a name', message: 'A campaign needs a name of 1 to 80 characters.', action: 'Add a name and try again.' },
+})
+
+let service = null
+/** The recruiting records, built the first time a screen needs them. */
+export const recruitingData = () => (service ||= createRecruitingService())
+
+export const audienceOf = (kind, channel) => recruitingData().audienceForKind(kind, channel)
+export const pipelineOf = (kind) => recruitingData().pipelineForKind(kind)
+
+/** A campaign's status follows its proposal: it cannot send until the approver has decided. */
+export const campaignStatus = (state, campaign) => {
+  if (campaign.sentAt) return 'sent'
+  if (!campaign.proposalId) return 'ready'
+  const proposal = state.proposals.find((item) => item.id === campaign.proposalId)
+  if (!proposal || proposal.status === 'pending') return 'awaiting-approval'
+  return proposal.status === 'approved' ? 'ready' : 'declined'
+}
+
+export const STATUS_CHIP = Object.freeze({
+  'awaiting-approval': ['Awaiting approval', 'warn'],
+  ready: ['Ready to send', 'ok'],
+  declined: ['Declined', 'danger'],
+  sent: ['Sent', 'info'],
+})
+
+/** The proposal an approver sees for a campaign that needs approval. */
+export const campaignProposal = ({ id, kind, campaign, audience, now }) => ({
+  id, kind: 'campaign', title: `Campaign: ${campaign.name}`, subjectName: `${kind.label} outreach`, subjectIsYou: false,
+  requestedAt: now, due: '1d', status: 'pending', approverRole: audience.approval.approverRole, scopes: [],
+  plan: [`Send “${campaign.subject}” by ${campaign.channel} to ${audience.size} ${kind.label.toLowerCase()} contacts`],
+  rationale: [audience.approval.reason, `${audience.excludedDuplicates} duplicates and ${audience.excludedNoConsent} people who have not agreed to ${campaign.channel} are left out`],
+  citations: [`Target kind rules: ${kind.label}`, 'Consent held for each contact'],
+  impact: { audience: `${audience.size} people`, channel: campaign.channel, 'left out': `${audience.excludedDuplicates + audience.excludedNoConsent}`, 'approval limit': kind.autoSendBelow === 0 ? 'Always' : `${kind.autoSendBelow} people` },
+  trace: [
+    { rule: audience.approval.reason, outcome: 'needs-review' },
+    { rule: 'Contacts who have not agreed to the channel are left out', outcome: 'pass' },
+    { rule: 'Duplicate records are left out', outcome: 'pass' },
+    { rule: 'The recruiter cannot approve their own campaign', outcome: 'pass' },
+  ],
+  decision: null, closedReason: null,
+  timeline: [
+    { at: now, label: `${personOf('recruiter')} asked to send this campaign` },
+    { at: now, label: `Policy: ${roleLabel(audience.approval.approverRole).toLowerCase()} approval required` },
+  ],
+})

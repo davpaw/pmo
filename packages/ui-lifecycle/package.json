@@ -1,0 +1,20 @@
+{
+  "name": "@highered/ui-lifecycle",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pilot domain: application, review, offer, aid, notices, enrollment and registration. Used by the applicant, admissions, aid and registrar modules. Imports only the kernel.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/ui-kernel": "file:../ui-kernel",
+    "@highered/shared-ui": "file:../shared-ui"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": false
+}

@@ -8,14 +8,14 @@
     "byKind": {
       "app": 5,
       "domain": 24,
-      "pilot-domain": 3,
-      "pilot-kernel": 1,
-      "pilot-prototype": 1,
-      "pilot-role": 19,
-      "pilot-suite": 1,
       "platform": 1,
       "shared": 16,
-      "tooling": 2
+      "tooling": 2,
+      "ui-domain": 3,
+      "ui-kernel": 1,
+      "ui-prototype": 1,
+      "ui-role": 19,
+      "ui-suite": 1
     },
     "capabilities": 156,
     "read": 66,
@@ -72,9 +72,9 @@
         "gapRecords": []
       },
       "pilot": {
-        "package": "pilot-admissions",
+        "package": "ui-admissions",
         "dev": {
-          "command": "npm run dev:pilot-admissions",
+          "command": "npm run dev:ui-admissions",
           "port": 5189,
           "previewPort": 4189,
           "base": "/"
@@ -148,7 +148,7 @@
       ],
       "dependents": [
         "agent-runtime",
-        "pilot-money"
+        "ui-money"
       ],
       "policies": [
         "Institutional Methodology is the default internal needs model for this implementation so award decisions can remain explainable and institution-specific.",
@@ -178,9 +178,9 @@
         "gapRecords": []
       },
       "pilot": {
-        "package": "pilot-money",
+        "package": "ui-money",
         "dev": {
-          "command": "npm run dev:pilot-money",
+          "command": "npm run dev:ui-money",
           "port": 5195,
           "previewPort": 4195,
           "base": "/"
@@ -206,7 +206,7 @@
       "dev": null,
       "dependsOn": [],
       "dependents": [
-        "pilot-operations"
+        "ui-operations"
       ],
       "policies": [
         "Business operations should coordinate work without becoming the source of truth for academic or student-record decisions.",
@@ -230,9 +230,9 @@
         "gapRecords": []
       },
       "pilot": {
-        "package": "pilot-operations",
+        "package": "ui-operations",
         "dev": {
-          "command": "npm run dev:pilot-operations",
+          "command": "npm run dev:ui-operations",
           "port": 5186,
           "previewPort": 4186,
           "base": "/"
@@ -267,7 +267,7 @@
         "synthetic-data"
       ],
       "dependents": [
-        "pilot-campus"
+        "ui-campus"
       ],
       "policies": [
         "Message content is author-supplied and must be escaped wherever it renders; the widget feed is a student-facing surface.",
@@ -302,9 +302,9 @@
         ]
       },
       "pilot": {
-        "package": "pilot-campus",
+        "package": "ui-campus",
         "dev": {
-          "command": "npm run dev:pilot-campus",
+          "command": "npm run dev:ui-campus",
           "port": 5197,
           "previewPort": 4197,
           "base": "/"
@@ -342,8 +342,8 @@
       ],
       "dependents": [
         "agent-runtime",
-        "pilot-catalog",
-        "student-registration"
+        "student-registration",
+        "ui-catalog"
       ],
       "policies": [
         "Published catalog revisions and their cost relations are effective-dated and never silently rewritten.",
@@ -392,9 +392,9 @@
         ]
       },
       "pilot": {
-        "package": "pilot-catalog",
+        "package": "ui-catalog",
         "dev": {
-          "command": "npm run dev:pilot-catalog",
+          "command": "npm run dev:ui-catalog",
           "port": 5193,
           "previewPort": 4193,
           "base": "/"
@@ -540,7 +540,7 @@
         "synthetic-data"
       ],
       "dependents": [
-        "pilot-campus"
+        "ui-campus"
       ],
       "policies": [
         "Housing options reveal only published availability and fit rationale; they do not disclose other residents or sensitive accommodation details.",
@@ -585,9 +585,9 @@
         ]
       },
       "pilot": {
-        "package": "pilot-campus",
+        "package": "ui-campus",
         "dev": {
-          "command": "npm run dev:pilot-campus",
+          "command": "npm run dev:ui-campus",
           "port": 5197,
           "previewPort": 4197,
           "base": "/"
@@ -642,9 +642,9 @@
         "gapRecords": []
       },
       "pilot": {
-        "package": "pilot-admissions",
+        "package": "ui-admissions",
         "dev": {
-          "command": "npm run dev:pilot-admissions",
+          "command": "npm run dev:ui-admissions",
           "port": 5189,
           "previewPort": 4189,
           "base": "/"
@@ -746,7 +746,7 @@
         "synthetic-data"
       ],
       "dependents": [
-        "pilot-money"
+        "ui-money"
       ],
       "policies": [
         "Finance actions should be traceable to the originating lifecycle event, student record, and posting approval path.",
@@ -783,9 +783,9 @@
         ]
       },
       "pilot": {
-        "package": "pilot-money",
+        "package": "ui-money",
         "dev": {
-          "command": "npm run dev:pilot-money",
+          "command": "npm run dev:ui-money",
           "port": 5195,
           "previewPort": 4195,
           "base": "/"
@@ -848,8 +848,8 @@
         "synthetic-data"
       ],
       "dependents": [
-        "pilot-campus",
-        "suite-showcase"
+        "suite-showcase",
+        "ui-campus"
       ],
       "policies": [
         "Read-only over the synthetic dataset; projections omit what a role is not entitled to see."
@@ -881,9 +881,9 @@
         ]
       },
       "pilot": {
-        "package": "pilot-campus",
+        "package": "ui-campus",
         "dev": {
-          "command": "npm run dev:pilot-campus",
+          "command": "npm run dev:ui-campus",
           "port": 5197,
           "previewPort": 4197,
           "base": "/"
@@ -1087,8 +1087,8 @@
         "synthetic-data"
       ],
       "dependents": [
-        "pilot-campus",
-        "suite-showcase"
+        "suite-showcase",
+        "ui-campus"
       ],
       "policies": [
         "Read-only over the synthetic dataset; projections omit what a role is not entitled to see."
@@ -1120,9 +1120,9 @@
         ]
       },
       "pilot": {
-        "package": "pilot-campus",
+        "package": "ui-campus",
         "dev": {
-          "command": "npm run dev:pilot-campus",
+          "command": "npm run dev:ui-campus",
           "port": 5197,
           "previewPort": 4197,
           "base": "/"
@@ -1151,8 +1151,8 @@
         "synthetic-data"
       ],
       "dependents": [
-        "pilot-services",
-        "suite-showcase"
+        "suite-showcase",
+        "ui-services"
       ],
       "policies": [
         "Read-only over the synthetic dataset; projections omit what a role is not entitled to see."
@@ -1177,1110 +1177,15 @@
         "gapRecords": []
       },
       "pilot": {
-        "package": "pilot-services",
+        "package": "ui-services",
         "dev": {
-          "command": "npm run dev:pilot-services",
+          "command": "npm run dev:ui-services",
           "port": 5196,
           "previewPort": 4196,
           "base": "/"
         },
         "version": "0.0.0"
       }
-    },
-    {
-      "id": "pilot-admissions",
-      "name": "@highered/pilot-admissions",
-      "title": "Pilot module: the admissions experience",
-      "summary": "Pilot module: the admissions experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
-      "kind": "pilot-role",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "lifecycle",
-        "post-beta",
-        "ui"
-      ],
-      "phase": "post-beta",
-      "path": "packages/pilot-admissions",
-      "hasTests": true,
-      "dev": {
-        "command": "npm run dev:pilot-admissions",
-        "port": 5189,
-        "previewPort": 4189,
-        "base": "/"
-      },
-      "dependsOn": [
-        "pilot-kernel",
-        "pilot-lifecycle",
-        "shared-ui"
-      ],
-      "dependents": [
-        "pilot-suite"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "composition",
-        "reason": "Admissions role surface; the admissions module owns actions."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null,
-      "pilotFor": [
-        "admissions",
-        "enrollment"
-      ]
-    },
-    {
-      "id": "pilot-advisor",
-      "name": "@highered/pilot-advisor",
-      "title": "Pilot module: the advisor experience",
-      "summary": "Pilot module: the advisor experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
-      "kind": "pilot-role",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "beta",
-        "lifecycle",
-        "ui"
-      ],
-      "phase": "beta",
-      "path": "packages/pilot-advisor",
-      "hasTests": true,
-      "dev": {
-        "command": "npm run dev:pilot-advisor",
-        "port": 5182,
-        "previewPort": 4182,
-        "base": "/"
-      },
-      "dependsOn": [
-        "pilot-kernel",
-        "pilot-requests",
-        "shared-ui"
-      ],
-      "dependents": [
-        "pilot-suite"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "composition",
-        "reason": "Advisor role surface; child modules own actions."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null,
-      "pilotFor": [
-        "student-academics"
-      ]
-    },
-    {
-      "id": "pilot-aid",
-      "name": "@highered/pilot-aid",
-      "title": "Pilot module: the financial aid experience",
-      "summary": "Pilot module: the financial aid experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
-      "kind": "pilot-role",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "lifecycle",
-        "post-beta",
-        "ui"
-      ],
-      "phase": "post-beta",
-      "path": "packages/pilot-aid",
-      "hasTests": true,
-      "dev": {
-        "command": "npm run dev:pilot-aid",
-        "port": 5190,
-        "previewPort": 4190,
-        "base": "/"
-      },
-      "dependsOn": [
-        "pilot-kernel",
-        "pilot-lifecycle",
-        "shared-ui"
-      ],
-      "dependents": [
-        "pilot-suite"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "composition",
-        "reason": "Aid role surface; aid modules own actions."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null,
-      "pilotFor": [
-        "student-aid"
-      ]
-    },
-    {
-      "id": "pilot-applicant",
-      "name": "@highered/pilot-applicant",
-      "title": "Pilot module: the applicant experience",
-      "summary": "Pilot module: the applicant experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
-      "kind": "pilot-role",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "lifecycle",
-        "post-beta",
-        "ui"
-      ],
-      "phase": "post-beta",
-      "path": "packages/pilot-applicant",
-      "hasTests": true,
-      "dev": {
-        "command": "npm run dev:pilot-applicant",
-        "port": 5188,
-        "previewPort": 4188,
-        "base": "/"
-      },
-      "dependsOn": [
-        "pilot-kernel",
-        "pilot-lifecycle",
-        "shared-ui"
-      ],
-      "dependents": [
-        "pilot-suite"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "composition",
-        "reason": "Applicant role surface; child modules own actions."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null
-    },
-    {
-      "id": "pilot-auditor",
-      "name": "@highered/pilot-auditor",
-      "title": "Pilot module: the auditor experience",
-      "summary": "Pilot module: the auditor experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
-      "kind": "pilot-role",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "lifecycle",
-        "post-beta",
-        "ui"
-      ],
-      "phase": "post-beta",
-      "path": "packages/pilot-auditor",
-      "hasTests": true,
-      "dev": {
-        "command": "npm run dev:pilot-auditor",
-        "port": 5185,
-        "previewPort": 4185,
-        "base": "/"
-      },
-      "dependsOn": [
-        "pilot-kernel",
-        "shared-ui"
-      ],
-      "dependents": [
-        "pilot-suite"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "composition",
-        "reason": "Auditor role surface; it reads and owns no source-of-truth work."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null
-    },
-    {
-      "id": "pilot-campus",
-      "name": "@highered/pilot-campus",
-      "title": "Pilot module: the campus family",
-      "summary": "Pilot module: the campus family. A housing coordinator sets the accessible-bed reserve, the dining manager sets how far an account may drift from the term's pace, the parking manager sets when a lot counts as crowded, a safety responder sets when an overdue follow-up is escalated, and an events moderator drafts campus announcements that student affairs approves after seeing the audience and the screening. Runs alone (npm run dev) and plugs into the pilot suite.",
-      "kind": "pilot-role",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "lifecycle",
-        "post-beta",
-        "ui"
-      ],
-      "phase": "post-beta",
-      "path": "packages/pilot-campus",
-      "hasTests": true,
-      "dev": {
-        "command": "npm run dev:pilot-campus",
-        "port": 5197,
-        "previewPort": 4197,
-        "base": "/"
-      },
-      "dependsOn": [
-        "campus-life",
-        "dorms",
-        "food-plans",
-        "parking",
-        "pilot-kernel",
-        "pilot-requests",
-        "safety",
-        "shared-ui"
-      ],
-      "dependents": [
-        "pilot-suite"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "composition",
-        "reason": "Housing coordinator, dining manager, parking manager, safety responder, events moderator and student affairs role surfaces for the accessible reserve, pace tolerance, crowded threshold, escalation window and announcement approval; the dorms, food-plans, parking, safety and campus-life domains own the rules."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null,
-      "pilotFor": [
-        "campus-life",
-        "dorms",
-        "food-plans",
-        "parking",
-        "safety"
-      ]
-    },
-    {
-      "id": "pilot-catalog",
-      "name": "@highered/pilot-catalog",
-      "title": "Pilot module: a catalog release goes to the registrar only when the publication gate the registrar sets is met",
-      "summary": "Pilot module: a catalog release goes to the registrar only when the publication gate the registrar sets is met. Runs alone (npm run dev) and plugs into the pilot suite.",
-      "kind": "pilot-role",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "beta",
-        "lifecycle",
-        "ui"
-      ],
-      "phase": "beta",
-      "path": "packages/pilot-catalog",
-      "hasTests": true,
-      "dev": {
-        "command": "npm run dev:pilot-catalog",
-        "port": 5193,
-        "previewPort": 4193,
-        "base": "/"
-      },
-      "dependsOn": [
-        "catalog",
-        "pilot-kernel",
-        "pilot-requests",
-        "shared-ui"
-      ],
-      "dependents": [
-        "pilot-registrar",
-        "pilot-suite"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "composition",
-        "reason": "Catalog manager role surface for releases and the registrar publication gate; the catalog domain owns the conflicts and the gate rules."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null,
-      "pilotFor": [
-        "catalog"
-      ]
-    },
-    {
-      "id": "pilot-executive",
-      "name": "@highered/pilot-executive",
-      "title": "Pilot module: the executive experience",
-      "summary": "Pilot module: the executive experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
-      "kind": "pilot-role",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "lifecycle",
-        "post-beta",
-        "ui"
-      ],
-      "phase": "post-beta",
-      "path": "packages/pilot-executive",
-      "hasTests": true,
-      "dev": {
-        "command": "npm run dev:pilot-executive",
-        "port": 5187,
-        "previewPort": 4187,
-        "base": "/"
-      },
-      "dependsOn": [
-        "pilot-kernel",
-        "pilot-requests",
-        "shared-ui"
-      ],
-      "dependents": [
-        "pilot-suite"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "composition",
-        "reason": "Executive role surface; it reads and owns no source-of-truth work."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null
-    },
-    {
-      "id": "pilot-governance",
-      "name": "@highered/pilot-governance",
-      "title": "Pilot domain: the policy studio (drafts, simulation, separation of duties, publishing)",
-      "summary": "Pilot domain: the policy studio (drafts, simulation, separation of duties, publishing). Used by the policy, registrar and operations modules. Imports only the kernel.",
-      "kind": "pilot-domain",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "beta",
-        "lifecycle",
-        "ui"
-      ],
-      "phase": "beta",
-      "path": "packages/pilot-governance",
-      "hasTests": true,
-      "dev": null,
-      "dependsOn": [
-        "pilot-kernel",
-        "shared-ui"
-      ],
-      "dependents": [
-        "pilot-operations",
-        "pilot-policy",
-        "pilot-registrar"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "utility",
-        "reason": "Shared pilot governance mechanism; domain modules own the work."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null
-    },
-    {
-      "id": "pilot-health",
-      "name": "@highered/pilot-health",
-      "title": "Status-only synthetic student health pilot with explicit consent and health-staff review",
-      "summary": "Status-only synthetic student health pilot with explicit consent and health-staff review.",
-      "kind": "pilot-role",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "lifecycle",
-        "post-beta",
-        "ui"
-      ],
-      "phase": "post-beta",
-      "path": "packages/pilot-health",
-      "hasTests": true,
-      "dev": {
-        "command": "npm --workspace @highered/pilot-health run dev",
-        "port": 5175,
-        "previewPort": 4175,
-        "base": "/"
-      },
-      "dependsOn": [
-        "pilot-kernel",
-        "shared-personalization",
-        "shared-ui",
-        "student-health"
-      ],
-      "dependents": [],
-      "policies": [],
-      "excluded": {
-        "classification": "composition",
-        "reason": "Synthetic health role pilot; student-health owns the status and request boundaries."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null,
-      "pilotFor": [
-        "student-health"
-      ]
-    },
-    {
-      "id": "pilot-kernel",
-      "name": "@highered/pilot-kernel",
-      "title": "Pilot kernel: the shell, store composition, audit ledger and degraded mode shared by every pilot role module",
-      "summary": "Pilot kernel: the shell, store composition, audit ledger and degraded mode shared by every pilot role module. Imports no other pilot package.",
-      "kind": "pilot-kernel",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "delivered",
-      "tags": [
-        "beta",
-        "ui"
-      ],
-      "phase": "beta",
-      "path": "packages/pilot-kernel",
-      "hasTests": true,
-      "dev": null,
-      "dependsOn": [
-        "shared-personalization",
-        "shared-ui"
-      ],
-      "dependents": [
-        "pilot-admissions",
-        "pilot-advisor",
-        "pilot-aid",
-        "pilot-applicant",
-        "pilot-auditor",
-        "pilot-campus",
-        "pilot-catalog",
-        "pilot-executive",
-        "pilot-governance",
-        "pilot-health",
-        "pilot-lifecycle",
-        "pilot-money",
-        "pilot-operations",
-        "pilot-policy",
-        "pilot-programs",
-        "pilot-recruiting",
-        "pilot-registrar",
-        "pilot-reports",
-        "pilot-requests",
-        "pilot-scheduler",
-        "pilot-services",
-        "pilot-student",
-        "pilot-suite"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "utility",
-        "reason": "Pilot shell, store composition, audit ledger and degraded mode shared by every pilot role module."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null
-    },
-    {
-      "id": "pilot-lifecycle",
-      "name": "@highered/pilot-lifecycle",
-      "title": "Pilot domain: application, review, offer, aid, notices, enrollment and registration",
-      "summary": "Pilot domain: application, review, offer, aid, notices, enrollment and registration. Used by the applicant, admissions, aid and registrar modules. Imports only the kernel.",
-      "kind": "pilot-domain",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "beta",
-        "lifecycle",
-        "ui"
-      ],
-      "phase": "beta",
-      "path": "packages/pilot-lifecycle",
-      "hasTests": true,
-      "dev": null,
-      "dependsOn": [
-        "pilot-kernel",
-        "shared-ui"
-      ],
-      "dependents": [
-        "pilot-admissions",
-        "pilot-aid",
-        "pilot-applicant",
-        "pilot-registrar"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "utility",
-        "reason": "Shared lifecycle state model; domain modules own the transitions."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null
-    },
-    {
-      "id": "pilot-money",
-      "name": "@highered/pilot-money",
-      "title": "Pilot module: the money family",
-      "summary": "Pilot module: the money family. An aid reviewer proposes eligibility thresholds within the impact gate the aid director sets, the director decides, and student accounts sets the payment-plan terms. Runs alone (npm run dev) and plugs into the pilot suite.",
-      "kind": "pilot-role",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "lifecycle",
-        "post-beta",
-        "ui"
-      ],
-      "phase": "post-beta",
-      "path": "packages/pilot-money",
-      "hasTests": true,
-      "dev": {
-        "command": "npm run dev:pilot-money",
-        "port": 5195,
-        "previewPort": 4195,
-        "base": "/"
-      },
-      "dependsOn": [
-        "aid-eligibility",
-        "finance-operations",
-        "pilot-kernel",
-        "pilot-requests",
-        "shared-ui",
-        "student-aid"
-      ],
-      "dependents": [
-        "pilot-suite"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "composition",
-        "reason": "Aid reviewer, aid director and student accounts role surfaces for eligibility thresholds, the director impact gate and payment-plan terms; the aid-eligibility and finance-operations domains own the rules."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null,
-      "pilotFor": [
-        "aid-eligibility",
-        "finance-operations"
-      ]
-    },
-    {
-      "id": "pilot-operations",
-      "name": "@highered/pilot-operations",
-      "title": "Pilot module: the operations experience",
-      "summary": "Pilot module: the operations experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
-      "kind": "pilot-role",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "lifecycle",
-        "post-beta",
-        "ui"
-      ],
-      "phase": "post-beta",
-      "path": "packages/pilot-operations",
-      "hasTests": true,
-      "dev": {
-        "command": "npm run dev:pilot-operations",
-        "port": 5186,
-        "previewPort": 4186,
-        "base": "/"
-      },
-      "dependsOn": [
-        "business-operations",
-        "pilot-governance",
-        "pilot-kernel",
-        "shared-ui"
-      ],
-      "dependents": [
-        "pilot-suite"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "composition",
-        "reason": "Operations role surface; the operations module owns actions."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null,
-      "pilotFor": [
-        "business-operations"
-      ]
-    },
-    {
-      "id": "pilot-policy",
-      "name": "@highered/pilot-policy",
-      "title": "Pilot module: the policy author experience",
-      "summary": "Pilot module: the policy author experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
-      "kind": "pilot-role",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "lifecycle",
-        "post-beta",
-        "ui"
-      ],
-      "phase": "post-beta",
-      "path": "packages/pilot-policy",
-      "hasTests": true,
-      "dev": {
-        "command": "npm run dev:pilot-policy",
-        "port": 5184,
-        "previewPort": 4184,
-        "base": "/"
-      },
-      "dependsOn": [
-        "pilot-governance",
-        "pilot-kernel",
-        "shared-ui"
-      ],
-      "dependents": [
-        "pilot-suite"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "utility",
-        "reason": "Shared pilot policy rules; domain modules own the policies and the work."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null
-    },
-    {
-      "id": "pilot-programs",
-      "name": "@highered/pilot-programs",
-      "title": "Pilot module: curriculum changes with their impact as counts, reviewed by the curriculum committee or, above a point the dean sets, by the dean",
-      "summary": "Pilot module: curriculum changes with their impact as counts, reviewed by the curriculum committee or, above a point the dean sets, by the dean. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
-      "kind": "pilot-role",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "lifecycle",
-        "post-beta",
-        "ui"
-      ],
-      "phase": "post-beta",
-      "path": "packages/pilot-programs",
-      "hasTests": true,
-      "dev": {
-        "command": "npm run dev:pilot-programs",
-        "port": 5192,
-        "previewPort": 4192,
-        "base": "/"
-      },
-      "dependsOn": [
-        "pilot-kernel",
-        "pilot-requests",
-        "programs",
-        "shared-ui"
-      ],
-      "dependents": [
-        "pilot-suite"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "composition",
-        "reason": "Curriculum lead, committee and dean role surfaces for requirement changes; the programs domain owns the review rules and impact."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null,
-      "pilotFor": [
-        "programs"
-      ]
-    },
-    {
-      "id": "pilot-recruiting",
-      "name": "@highered/pilot-recruiting",
-      "title": "Pilot module: recruiting for configurable target kinds (student, international, medical, staff, professor and more), with approvals",
-      "summary": "Pilot module: recruiting for configurable target kinds (student, international, medical, staff, professor and more), with approvals. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
-      "kind": "pilot-role",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "lifecycle",
-        "post-beta",
-        "ui"
-      ],
-      "phase": "post-beta",
-      "path": "packages/pilot-recruiting",
-      "hasTests": true,
-      "dev": {
-        "command": "npm run dev:pilot-recruiting",
-        "port": 5191,
-        "previewPort": 4191,
-        "base": "/"
-      },
-      "dependsOn": [
-        "pilot-kernel",
-        "pilot-requests",
-        "recruiting",
-        "shared-ui"
-      ],
-      "dependents": [
-        "pilot-suite"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "composition",
-        "reason": "Recruiter and approver role surfaces for configurable target kinds; the recruiting domain owns the actions."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null,
-      "pilotFor": [
-        "recruiting"
-      ]
-    },
-    {
-      "id": "pilot-registrar",
-      "name": "@highered/pilot-registrar",
-      "title": "Pilot module: the registrar experience",
-      "summary": "Pilot module: the registrar experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
-      "kind": "pilot-role",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "beta",
-        "lifecycle",
-        "ui"
-      ],
-      "phase": "beta",
-      "path": "packages/pilot-registrar",
-      "hasTests": true,
-      "dev": {
-        "command": "npm run dev:pilot-registrar",
-        "port": 5183,
-        "previewPort": 4183,
-        "base": "/"
-      },
-      "dependsOn": [
-        "pilot-catalog",
-        "pilot-governance",
-        "pilot-kernel",
-        "pilot-lifecycle",
-        "pilot-requests",
-        "pilot-scheduler",
-        "shared-ui"
-      ],
-      "dependents": [
-        "pilot-suite"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "composition",
-        "reason": "Registrar role surface; records and registration modules own actions."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null,
-      "pilotFor": [
-        "student-records",
-        "student-registration"
-      ]
-    },
-    {
-      "id": "pilot-reports",
-      "name": "@highered/pilot-reports",
-      "title": "Pilot module: the AI-driven report designer",
-      "summary": "Pilot module: the AI-driven report designer. An institutional research analyst describes a report in a sentence, sees it drafted from the governed metric catalog and previewed, and sends it to a data steward, who publishes it. Agents then re-run the saved definition on a schedule or on a condition. Runs alone (npm run dev) and plugs into the pilot suite.",
-      "kind": "pilot-role",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "lifecycle",
-        "post-beta",
-        "ui"
-      ],
-      "phase": "post-beta",
-      "path": "packages/pilot-reports",
-      "hasTests": true,
-      "dev": {
-        "command": "npm --workspace @highered/pilot-reports run dev",
-        "port": 5198,
-        "previewPort": 4198,
-        "base": "/"
-      },
-      "dependsOn": [
-        "pilot-kernel",
-        "pilot-requests",
-        "reports",
-        "shared-ui"
-      ],
-      "dependents": [
-        "pilot-suite"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "composition",
-        "reason": "Institutional research and data steward surfaces for designing a report from a sentence, publishing it, and running it by agents; the reports domain owns the catalog, definitions and runner."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null,
-      "pilotFor": [
-        "reports"
-      ]
-    },
-    {
-      "id": "pilot-requests",
-      "name": "@highered/pilot-requests",
-      "title": "Pilot domain: requests that need a person to approve, consent choices, and the record-access log",
-      "summary": "Pilot domain: requests that need a person to approve, consent choices, and the record-access log. Used by the student, advisor, registrar and executive modules. Imports only the kernel.",
-      "kind": "pilot-domain",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "beta",
-        "lifecycle",
-        "ui"
-      ],
-      "phase": "beta",
-      "path": "packages/pilot-requests",
-      "hasTests": true,
-      "dev": null,
-      "dependsOn": [
-        "pilot-kernel",
-        "shared-ui"
-      ],
-      "dependents": [
-        "pilot-advisor",
-        "pilot-campus",
-        "pilot-catalog",
-        "pilot-executive",
-        "pilot-money",
-        "pilot-programs",
-        "pilot-recruiting",
-        "pilot-registrar",
-        "pilot-reports",
-        "pilot-scheduler",
-        "pilot-services",
-        "pilot-student"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "utility",
-        "reason": "Shared request model; domain modules own the work being requested."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null
-    },
-    {
-      "id": "pilot-scheduler",
-      "name": "@highered/pilot-scheduler",
-      "title": "Pilot module: a schedule scenario goes to the registrar only when the scenario gate the registrar sets is met, then to the scheduling office as a review-only handoff",
-      "summary": "Pilot module: a schedule scenario goes to the registrar only when the scenario gate the registrar sets is met, then to the scheduling office as a review-only handoff. Runs alone (npm run dev) and plugs into the pilot suite.",
-      "kind": "pilot-role",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "beta",
-        "lifecycle",
-        "ui"
-      ],
-      "phase": "beta",
-      "path": "packages/pilot-scheduler",
-      "hasTests": true,
-      "dev": {
-        "command": "npm run dev:pilot-scheduler",
-        "port": 5194,
-        "previewPort": 4194,
-        "base": "/"
-      },
-      "dependsOn": [
-        "pilot-kernel",
-        "pilot-requests",
-        "schedule-optimizer",
-        "shared-ui"
-      ],
-      "dependents": [
-        "pilot-registrar",
-        "pilot-suite"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "composition",
-        "reason": "Scheduler role surface for schedule scenarios, what-if assumptions and the registrar scenario gate; the schedule-optimizer domain owns the checks."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null,
-      "pilotFor": [
-        "schedule-optimizer"
-      ]
-    },
-    {
-      "id": "pilot-services",
-      "name": "@highered/pilot-services",
-      "title": "Pilot module: the student-services family",
-      "summary": "Pilot module: the student-services family. A support coach sets how long a case may wait, the ID office sets which access systems must be in sync before a card is issued, a department administrator asks for role changes that the access administrator decides after a separation-of-duties check, and the access administrator opens access reviews that departments certify. Runs alone (npm run dev) and plugs into the pilot suite.",
-      "kind": "pilot-role",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "lifecycle",
-        "post-beta",
-        "ui"
-      ],
-      "phase": "post-beta",
-      "path": "packages/pilot-services",
-      "hasTests": true,
-      "dev": {
-        "command": "npm run dev:pilot-services",
-        "port": 5196,
-        "previewPort": 4196,
-        "base": "/"
-      },
-      "dependsOn": [
-        "people",
-        "pilot-kernel",
-        "pilot-requests",
-        "shared-ui",
-        "student-id",
-        "student-support"
-      ],
-      "dependents": [
-        "pilot-suite"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "composition",
-        "reason": "Support coach, ID office, department administrator and access administrator role surfaces for the case-wait rule, the card issue rule, role requests with a separation check, and access reviews; the student-support, student-id and people domains own the rules."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null,
-      "pilotFor": [
-        "people",
-        "student-id",
-        "student-support"
-      ]
-    },
-    {
-      "id": "pilot-student",
-      "name": "@highered/pilot-student",
-      "title": "Pilot module: the student experience",
-      "summary": "Pilot module: the student experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
-      "kind": "pilot-role",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "pilot-grade",
-      "tags": [
-        "beta",
-        "lifecycle",
-        "ui"
-      ],
-      "phase": "beta",
-      "path": "packages/pilot-student",
-      "hasTests": true,
-      "dev": {
-        "command": "npm run dev:pilot-student",
-        "port": 5181,
-        "previewPort": 4181,
-        "base": "/"
-      },
-      "dependsOn": [
-        "pilot-kernel",
-        "pilot-requests",
-        "shared-ui"
-      ],
-      "dependents": [
-        "pilot-suite"
-      ],
-      "policies": [],
-      "excluded": {
-        "classification": "composition",
-        "reason": "Student role surface; child modules own actions."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null
-    },
-    {
-      "id": "pilot-suite",
-      "name": "@highered/pilot-suite",
-      "title": "Pilot suite: the composition shell",
-      "summary": "Pilot suite: the composition shell. Loads every pilot role module into one host. Contains no role logic of its own.",
-      "kind": "pilot-suite",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "delivered",
-      "tags": [
-        "post-beta",
-        "ui"
-      ],
-      "phase": "post-beta",
-      "path": "packages/pilot-suite",
-      "hasTests": true,
-      "dev": {
-        "command": "npm run dev:pilot-suite",
-        "port": 5180,
-        "previewPort": 4180,
-        "base": "/"
-      },
-      "dependsOn": [
-        "pilot-admissions",
-        "pilot-advisor",
-        "pilot-aid",
-        "pilot-applicant",
-        "pilot-auditor",
-        "pilot-campus",
-        "pilot-catalog",
-        "pilot-executive",
-        "pilot-kernel",
-        "pilot-money",
-        "pilot-operations",
-        "pilot-policy",
-        "pilot-programs",
-        "pilot-recruiting",
-        "pilot-registrar",
-        "pilot-reports",
-        "pilot-scheduler",
-        "pilot-services",
-        "pilot-student",
-        "shared-ui"
-      ],
-      "dependents": [],
-      "policies": [],
-      "excluded": {
-        "classification": "composition",
-        "reason": "Pilot composition of the role modules; child modules own actions."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null
-    },
-    {
-      "id": "pilot-ui",
-      "name": "@highered/pilot-ui",
-      "title": "Pilot UI: a clickable, fixture-backed prototype of the one-shell design (intent bar, next move, proposals, privacy centre)",
-      "summary": "Pilot UI: a clickable, fixture-backed prototype of the one-shell design (intent bar, next move, proposals, privacy centre). Runs beside the existing portals; replaces nothing.",
-      "kind": "pilot-prototype",
-      "scope": null,
-      "version": "0.0.0",
-      "maturity": "prototype",
-      "tags": [
-        "post-beta",
-        "ui"
-      ],
-      "phase": "post-beta",
-      "path": "packages/pilot-ui",
-      "hasTests": true,
-      "dev": {
-        "command": "npm run dev:pilot",
-        "port": 5174,
-        "previewPort": 4174,
-        "base": "/"
-      },
-      "dependsOn": [
-        "shared-personalization",
-        "shared-ui"
-      ],
-      "dependents": [],
-      "policies": [],
-      "excluded": {
-        "classification": "utility",
-        "reason": "Shared pilot rendering components."
-      },
-      "gateway": null,
-      "design": null,
-      "pilot": null
     },
     {
       "id": "platform-server",
@@ -2413,8 +1318,8 @@
       ],
       "dependents": [
         "agent-runtime",
-        "pilot-programs",
-        "suite-showcase"
+        "suite-showcase",
+        "ui-programs"
       ],
       "policies": [
         "Read-only over the synthetic dataset; projections omit what a role is not entitled to see."
@@ -2439,9 +1344,9 @@
         "gapRecords": []
       },
       "pilot": {
-        "package": "pilot-programs",
+        "package": "ui-programs",
         "dev": {
-          "command": "npm run dev:pilot-programs",
+          "command": "npm run dev:ui-programs",
           "port": 5192,
           "previewPort": 4192,
           "base": "/"
@@ -2507,8 +1412,8 @@
       ],
       "dependents": [
         "agent-runtime",
-        "pilot-recruiting",
-        "suite-showcase"
+        "suite-showcase",
+        "ui-recruiting"
       ],
       "policies": [
         "Read-only over the synthetic dataset; projections omit what a role is not entitled to see."
@@ -2533,9 +1438,9 @@
         "gapRecords": []
       },
       "pilot": {
-        "package": "pilot-recruiting",
+        "package": "ui-recruiting",
         "dev": {
-          "command": "npm run dev:pilot-recruiting",
+          "command": "npm run dev:ui-recruiting",
           "port": 5191,
           "previewPort": 4191,
           "base": "/"
@@ -2563,8 +1468,8 @@
         "synthetic-data"
       ],
       "dependents": [
-        "pilot-reports",
-        "suite-showcase"
+        "suite-showcase",
+        "ui-reports"
       ],
       "policies": [
         "Read-only over the synthetic dataset; projections omit what a role is not entitled to see."
@@ -2589,9 +1494,9 @@
         "gapRecords": []
       },
       "pilot": {
-        "package": "pilot-reports",
+        "package": "ui-reports",
         "dev": {
-          "command": "npm --workspace @highered/pilot-reports run dev",
+          "command": "npm --workspace @highered/ui-reports run dev",
           "port": 5198,
           "previewPort": 4198,
           "base": "/"
@@ -2663,8 +1568,8 @@
         "synthetic-data"
       ],
       "dependents": [
-        "pilot-campus",
-        "suite-showcase"
+        "suite-showcase",
+        "ui-campus"
       ],
       "policies": [
         "Read-only over the synthetic dataset; projections omit what a role is not entitled to see."
@@ -2704,9 +1609,9 @@
         ]
       },
       "pilot": {
-        "package": "pilot-campus",
+        "package": "ui-campus",
         "dev": {
-          "command": "npm run dev:pilot-campus",
+          "command": "npm run dev:ui-campus",
           "port": 5197,
           "previewPort": 4197,
           "base": "/"
@@ -2737,7 +1642,7 @@
       ],
       "dependents": [
         "catalog",
-        "pilot-scheduler"
+        "ui-scheduler"
       ],
       "policies": [
         "Catalog releases, academic requirements, room inventory, and instructor availability are versioned inputs to schedule planning.",
@@ -2777,9 +1682,9 @@
         ]
       },
       "pilot": {
-        "package": "pilot-scheduler",
+        "package": "ui-scheduler",
         "dev": {
-          "command": "npm run dev:pilot-scheduler",
+          "command": "npm run dev:ui-scheduler",
           "port": 5194,
           "previewPort": 4194,
           "base": "/"
@@ -2846,11 +1751,11 @@
       "dev": null,
       "dependsOn": [],
       "dependents": [
-        "pilot-health",
-        "pilot-kernel",
-        "pilot-ui",
         "pmo",
-        "suite-showcase"
+        "suite-showcase",
+        "ui-health",
+        "ui-kernel",
+        "ui-prototype"
       ],
       "policies": [
         "A theme is a complete set of THEME_TOKENS. A surface must not read a colour that is not one of them, and must not define a colour literal outside them.",
@@ -2886,32 +1791,32 @@
       "dev": null,
       "dependsOn": [],
       "dependents": [
-        "pilot-admissions",
-        "pilot-advisor",
-        "pilot-aid",
-        "pilot-applicant",
-        "pilot-auditor",
-        "pilot-campus",
-        "pilot-catalog",
-        "pilot-executive",
-        "pilot-governance",
-        "pilot-health",
-        "pilot-kernel",
-        "pilot-lifecycle",
-        "pilot-money",
-        "pilot-operations",
-        "pilot-policy",
-        "pilot-programs",
-        "pilot-recruiting",
-        "pilot-registrar",
-        "pilot-reports",
-        "pilot-requests",
-        "pilot-scheduler",
-        "pilot-services",
-        "pilot-student",
-        "pilot-suite",
-        "pilot-ui",
-        "pmo"
+        "pmo",
+        "ui-admissions",
+        "ui-advisor",
+        "ui-aid",
+        "ui-applicant",
+        "ui-auditor",
+        "ui-campus",
+        "ui-catalog",
+        "ui-executive",
+        "ui-governance",
+        "ui-health",
+        "ui-kernel",
+        "ui-lifecycle",
+        "ui-money",
+        "ui-operations",
+        "ui-policy",
+        "ui-programs",
+        "ui-prototype",
+        "ui-recruiting",
+        "ui-registrar",
+        "ui-reports",
+        "ui-requests",
+        "ui-scheduler",
+        "ui-services",
+        "ui-student",
+        "ui-suite"
       ],
       "policies": [
         "Any value that did not originate in code — form input, uploaded file content or name, stored state — must be escaped before it reaches innerHTML.",
@@ -3002,9 +1907,9 @@
         "gapRecords": []
       },
       "pilot": {
-        "package": "pilot-advisor",
+        "package": "ui-advisor",
         "dev": {
-          "command": "npm run dev:pilot-advisor",
+          "command": "npm run dev:ui-advisor",
           "port": 5182,
           "previewPort": 4182,
           "base": "/"
@@ -3032,7 +1937,7 @@
         "synthetic-data"
       ],
       "dependents": [
-        "pilot-money"
+        "ui-money"
       ],
       "policies": [
         "Aid status should come from the integration contract and not be duplicated as local business logic.",
@@ -3058,9 +1963,9 @@
         "gapRecords": []
       },
       "pilot": {
-        "package": "pilot-aid",
+        "package": "ui-aid",
         "dev": {
-          "command": "npm run dev:pilot-aid",
+          "command": "npm run dev:ui-aid",
           "port": 5190,
           "previewPort": 4190,
           "base": "/"
@@ -3089,8 +1994,8 @@
         "synthetic-data"
       ],
       "dependents": [
-        "pilot-health",
-        "suite-showcase"
+        "suite-showcase",
+        "ui-health"
       ],
       "policies": [
         "Read-only over the synthetic dataset; projections omit what a role is not entitled to see."
@@ -3125,9 +2030,9 @@
         ]
       },
       "pilot": {
-        "package": "pilot-health",
+        "package": "ui-health",
         "dev": {
-          "command": "npm --workspace @highered/pilot-health run dev",
+          "command": "npm --workspace @highered/ui-health run dev",
           "port": 5175,
           "previewPort": 4175,
           "base": "/"
@@ -3155,8 +2060,8 @@
         "synthetic-data"
       ],
       "dependents": [
-        "pilot-services",
-        "suite-showcase"
+        "suite-showcase",
+        "ui-services"
       ],
       "policies": [
         "Read-only over the synthetic dataset; projections omit what a role is not entitled to see."
@@ -3188,9 +2093,9 @@
         ]
       },
       "pilot": {
-        "package": "pilot-services",
+        "package": "ui-services",
         "dev": {
-          "command": "npm run dev:pilot-services",
+          "command": "npm run dev:ui-services",
           "port": 5196,
           "previewPort": 4196,
           "base": "/"
@@ -3294,9 +2199,9 @@
         ]
       },
       "pilot": {
-        "package": "pilot-registrar",
+        "package": "ui-registrar",
         "dev": {
-          "command": "npm run dev:pilot-registrar",
+          "command": "npm run dev:ui-registrar",
           "port": 5183,
           "previewPort": 4183,
           "base": "/"
@@ -3364,9 +2269,9 @@
         ]
       },
       "pilot": {
-        "package": "pilot-registrar",
+        "package": "ui-registrar",
         "dev": {
-          "command": "npm run dev:pilot-registrar",
+          "command": "npm run dev:ui-registrar",
           "port": 5183,
           "previewPort": 4183,
           "base": "/"
@@ -3428,7 +2333,7 @@
         "synthetic-data"
       ],
       "dependents": [
-        "pilot-services"
+        "ui-services"
       ],
       "policies": [
         "Support actions should be conversational, calm, and explicit about what is happening next.",
@@ -3461,9 +2366,9 @@
         ]
       },
       "pilot": {
-        "package": "pilot-services",
+        "package": "ui-services",
         "dev": {
-          "command": "npm run dev:pilot-services",
+          "command": "npm run dev:ui-services",
           "port": 5196,
           "previewPort": 4196,
           "base": "/"
@@ -3568,6 +2473,1101 @@
       "excluded": {
         "classification": "utility",
         "reason": "Synthetic dataset and the read-only service facade the domain packages build on; it owns no institutional work."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null
+    },
+    {
+      "id": "ui-admissions",
+      "name": "@highered/ui-admissions",
+      "title": "Pilot module: the admissions experience",
+      "summary": "Pilot module: the admissions experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/ui-admissions",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-admissions",
+        "port": 5189,
+        "previewPort": 4189,
+        "base": "/"
+      },
+      "dependsOn": [
+        "shared-ui",
+        "ui-kernel",
+        "ui-lifecycle"
+      ],
+      "dependents": [
+        "ui-suite"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Admissions role surface; the admissions module owns actions."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null,
+      "pilotFor": [
+        "admissions",
+        "enrollment"
+      ]
+    },
+    {
+      "id": "ui-advisor",
+      "name": "@highered/ui-advisor",
+      "title": "Pilot module: the advisor experience",
+      "summary": "Pilot module: the advisor experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "lifecycle",
+        "ui"
+      ],
+      "phase": "beta",
+      "path": "packages/ui-advisor",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-advisor",
+        "port": 5182,
+        "previewPort": 4182,
+        "base": "/"
+      },
+      "dependsOn": [
+        "shared-ui",
+        "ui-kernel",
+        "ui-requests"
+      ],
+      "dependents": [
+        "ui-suite"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Advisor role surface; child modules own actions."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null,
+      "pilotFor": [
+        "student-academics"
+      ]
+    },
+    {
+      "id": "ui-aid",
+      "name": "@highered/ui-aid",
+      "title": "Pilot module: the financial aid experience",
+      "summary": "Pilot module: the financial aid experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/ui-aid",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-aid",
+        "port": 5190,
+        "previewPort": 4190,
+        "base": "/"
+      },
+      "dependsOn": [
+        "shared-ui",
+        "ui-kernel",
+        "ui-lifecycle"
+      ],
+      "dependents": [
+        "ui-suite"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Aid role surface; aid modules own actions."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null,
+      "pilotFor": [
+        "student-aid"
+      ]
+    },
+    {
+      "id": "ui-applicant",
+      "name": "@highered/ui-applicant",
+      "title": "Pilot module: the applicant experience",
+      "summary": "Pilot module: the applicant experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/ui-applicant",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-applicant",
+        "port": 5188,
+        "previewPort": 4188,
+        "base": "/"
+      },
+      "dependsOn": [
+        "shared-ui",
+        "ui-kernel",
+        "ui-lifecycle"
+      ],
+      "dependents": [
+        "ui-suite"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Applicant role surface; child modules own actions."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null
+    },
+    {
+      "id": "ui-auditor",
+      "name": "@highered/ui-auditor",
+      "title": "Pilot module: the auditor experience",
+      "summary": "Pilot module: the auditor experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/ui-auditor",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-auditor",
+        "port": 5185,
+        "previewPort": 4185,
+        "base": "/"
+      },
+      "dependsOn": [
+        "shared-ui",
+        "ui-kernel"
+      ],
+      "dependents": [
+        "ui-suite"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Auditor role surface; it reads and owns no source-of-truth work."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null
+    },
+    {
+      "id": "ui-campus",
+      "name": "@highered/ui-campus",
+      "title": "Pilot module: the campus family",
+      "summary": "Pilot module: the campus family. A housing coordinator sets the accessible-bed reserve, the dining manager sets how far an account may drift from the term's pace, the parking manager sets when a lot counts as crowded, a safety responder sets when an overdue follow-up is escalated, and an events moderator drafts campus announcements that student affairs approves after seeing the audience and the screening. Runs alone (npm run dev) and plugs into the pilot suite.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/ui-campus",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-campus",
+        "port": 5197,
+        "previewPort": 4197,
+        "base": "/"
+      },
+      "dependsOn": [
+        "campus-life",
+        "dorms",
+        "food-plans",
+        "parking",
+        "safety",
+        "shared-ui",
+        "ui-kernel",
+        "ui-requests"
+      ],
+      "dependents": [
+        "ui-suite"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Housing coordinator, dining manager, parking manager, safety responder, events moderator and student affairs role surfaces for the accessible reserve, pace tolerance, crowded threshold, escalation window and announcement approval; the dorms, food-plans, parking, safety and campus-life domains own the rules."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null,
+      "pilotFor": [
+        "campus-life",
+        "dorms",
+        "food-plans",
+        "parking",
+        "safety"
+      ]
+    },
+    {
+      "id": "ui-catalog",
+      "name": "@highered/ui-catalog",
+      "title": "Pilot module: a catalog release goes to the registrar only when the publication gate the registrar sets is met",
+      "summary": "Pilot module: a catalog release goes to the registrar only when the publication gate the registrar sets is met. Runs alone (npm run dev) and plugs into the pilot suite.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "lifecycle",
+        "ui"
+      ],
+      "phase": "beta",
+      "path": "packages/ui-catalog",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-catalog",
+        "port": 5193,
+        "previewPort": 4193,
+        "base": "/"
+      },
+      "dependsOn": [
+        "catalog",
+        "shared-ui",
+        "ui-kernel",
+        "ui-requests"
+      ],
+      "dependents": [
+        "ui-registrar",
+        "ui-suite"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Catalog manager role surface for releases and the registrar publication gate; the catalog domain owns the conflicts and the gate rules."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null,
+      "pilotFor": [
+        "catalog"
+      ]
+    },
+    {
+      "id": "ui-executive",
+      "name": "@highered/ui-executive",
+      "title": "Pilot module: the executive experience",
+      "summary": "Pilot module: the executive experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/ui-executive",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-executive",
+        "port": 5187,
+        "previewPort": 4187,
+        "base": "/"
+      },
+      "dependsOn": [
+        "shared-ui",
+        "ui-kernel",
+        "ui-requests"
+      ],
+      "dependents": [
+        "ui-suite"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Executive role surface; it reads and owns no source-of-truth work."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null
+    },
+    {
+      "id": "ui-governance",
+      "name": "@highered/ui-governance",
+      "title": "Pilot domain: the policy studio (drafts, simulation, separation of duties, publishing)",
+      "summary": "Pilot domain: the policy studio (drafts, simulation, separation of duties, publishing). Used by the policy, registrar and operations modules. Imports only the kernel.",
+      "kind": "ui-domain",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "lifecycle",
+        "ui"
+      ],
+      "phase": "beta",
+      "path": "packages/ui-governance",
+      "hasTests": true,
+      "dev": null,
+      "dependsOn": [
+        "shared-ui",
+        "ui-kernel"
+      ],
+      "dependents": [
+        "ui-operations",
+        "ui-policy",
+        "ui-registrar"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "utility",
+        "reason": "Shared pilot governance mechanism; domain modules own the work."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null
+    },
+    {
+      "id": "ui-health",
+      "name": "@highered/ui-health",
+      "title": "Status-only synthetic student health pilot with explicit consent and health-staff review",
+      "summary": "Status-only synthetic student health pilot with explicit consent and health-staff review.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/ui-health",
+      "hasTests": true,
+      "dev": {
+        "command": "npm --workspace @highered/ui-health run dev",
+        "port": 5175,
+        "previewPort": 4175,
+        "base": "/"
+      },
+      "dependsOn": [
+        "shared-personalization",
+        "shared-ui",
+        "student-health",
+        "ui-kernel"
+      ],
+      "dependents": [],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Synthetic health role pilot; student-health owns the status and request boundaries."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null,
+      "pilotFor": [
+        "student-health"
+      ]
+    },
+    {
+      "id": "ui-kernel",
+      "name": "@highered/ui-kernel",
+      "title": "Pilot kernel: the shell, store composition, audit ledger and degraded mode shared by every pilot role module",
+      "summary": "Pilot kernel: the shell, store composition, audit ledger and degraded mode shared by every pilot role module. Imports no other pilot package.",
+      "kind": "ui-kernel",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "delivered",
+      "tags": [
+        "beta",
+        "ui"
+      ],
+      "phase": "beta",
+      "path": "packages/ui-kernel",
+      "hasTests": true,
+      "dev": null,
+      "dependsOn": [
+        "shared-personalization",
+        "shared-ui"
+      ],
+      "dependents": [
+        "ui-admissions",
+        "ui-advisor",
+        "ui-aid",
+        "ui-applicant",
+        "ui-auditor",
+        "ui-campus",
+        "ui-catalog",
+        "ui-executive",
+        "ui-governance",
+        "ui-health",
+        "ui-lifecycle",
+        "ui-money",
+        "ui-operations",
+        "ui-policy",
+        "ui-programs",
+        "ui-recruiting",
+        "ui-registrar",
+        "ui-reports",
+        "ui-requests",
+        "ui-scheduler",
+        "ui-services",
+        "ui-student",
+        "ui-suite"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "utility",
+        "reason": "Pilot shell, store composition, audit ledger and degraded mode shared by every pilot role module."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null
+    },
+    {
+      "id": "ui-lifecycle",
+      "name": "@highered/ui-lifecycle",
+      "title": "Pilot domain: application, review, offer, aid, notices, enrollment and registration",
+      "summary": "Pilot domain: application, review, offer, aid, notices, enrollment and registration. Used by the applicant, admissions, aid and registrar modules. Imports only the kernel.",
+      "kind": "ui-domain",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "lifecycle",
+        "ui"
+      ],
+      "phase": "beta",
+      "path": "packages/ui-lifecycle",
+      "hasTests": true,
+      "dev": null,
+      "dependsOn": [
+        "shared-ui",
+        "ui-kernel"
+      ],
+      "dependents": [
+        "ui-admissions",
+        "ui-aid",
+        "ui-applicant",
+        "ui-registrar"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "utility",
+        "reason": "Shared lifecycle state model; domain modules own the transitions."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null
+    },
+    {
+      "id": "ui-money",
+      "name": "@highered/ui-money",
+      "title": "Pilot module: the money family",
+      "summary": "Pilot module: the money family. An aid reviewer proposes eligibility thresholds within the impact gate the aid director sets, the director decides, and student accounts sets the payment-plan terms. Runs alone (npm run dev) and plugs into the pilot suite.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/ui-money",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-money",
+        "port": 5195,
+        "previewPort": 4195,
+        "base": "/"
+      },
+      "dependsOn": [
+        "aid-eligibility",
+        "finance-operations",
+        "shared-ui",
+        "student-aid",
+        "ui-kernel",
+        "ui-requests"
+      ],
+      "dependents": [
+        "ui-suite"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Aid reviewer, aid director and student accounts role surfaces for eligibility thresholds, the director impact gate and payment-plan terms; the aid-eligibility and finance-operations domains own the rules."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null,
+      "pilotFor": [
+        "aid-eligibility",
+        "finance-operations"
+      ]
+    },
+    {
+      "id": "ui-operations",
+      "name": "@highered/ui-operations",
+      "title": "Pilot module: the operations experience",
+      "summary": "Pilot module: the operations experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/ui-operations",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-operations",
+        "port": 5186,
+        "previewPort": 4186,
+        "base": "/"
+      },
+      "dependsOn": [
+        "business-operations",
+        "shared-ui",
+        "ui-governance",
+        "ui-kernel"
+      ],
+      "dependents": [
+        "ui-suite"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Operations role surface; the operations module owns actions."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null,
+      "pilotFor": [
+        "business-operations"
+      ]
+    },
+    {
+      "id": "ui-policy",
+      "name": "@highered/ui-policy",
+      "title": "Pilot module: the policy author experience",
+      "summary": "Pilot module: the policy author experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/ui-policy",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-policy",
+        "port": 5184,
+        "previewPort": 4184,
+        "base": "/"
+      },
+      "dependsOn": [
+        "shared-ui",
+        "ui-governance",
+        "ui-kernel"
+      ],
+      "dependents": [
+        "ui-suite"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "utility",
+        "reason": "Shared pilot policy rules; domain modules own the policies and the work."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null
+    },
+    {
+      "id": "ui-programs",
+      "name": "@highered/ui-programs",
+      "title": "Pilot module: curriculum changes with their impact as counts, reviewed by the curriculum committee or, above a point the dean sets, by the dean",
+      "summary": "Pilot module: curriculum changes with their impact as counts, reviewed by the curriculum committee or, above a point the dean sets, by the dean. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/ui-programs",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-programs",
+        "port": 5192,
+        "previewPort": 4192,
+        "base": "/"
+      },
+      "dependsOn": [
+        "programs",
+        "shared-ui",
+        "ui-kernel",
+        "ui-requests"
+      ],
+      "dependents": [
+        "ui-suite"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Curriculum lead, committee and dean role surfaces for requirement changes; the programs domain owns the review rules and impact."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null,
+      "pilotFor": [
+        "programs"
+      ]
+    },
+    {
+      "id": "ui-prototype",
+      "name": "@highered/ui-prototype",
+      "title": "Pilot UI: a clickable, fixture-backed prototype of the one-shell design (intent bar, next move, proposals, privacy centre)",
+      "summary": "Pilot UI: a clickable, fixture-backed prototype of the one-shell design (intent bar, next move, proposals, privacy centre). Runs beside the existing portals; replaces nothing.",
+      "kind": "ui-prototype",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "prototype",
+      "tags": [
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/ui-prototype",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-prototype",
+        "port": 5174,
+        "previewPort": 4174,
+        "base": "/"
+      },
+      "dependsOn": [
+        "shared-personalization",
+        "shared-ui"
+      ],
+      "dependents": [],
+      "policies": [],
+      "excluded": {
+        "classification": "utility",
+        "reason": "Shared pilot rendering components."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null
+    },
+    {
+      "id": "ui-recruiting",
+      "name": "@highered/ui-recruiting",
+      "title": "Pilot module: recruiting for configurable target kinds (student, international, medical, staff, professor and more), with approvals",
+      "summary": "Pilot module: recruiting for configurable target kinds (student, international, medical, staff, professor and more), with approvals. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/ui-recruiting",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-recruiting",
+        "port": 5191,
+        "previewPort": 4191,
+        "base": "/"
+      },
+      "dependsOn": [
+        "recruiting",
+        "shared-ui",
+        "ui-kernel",
+        "ui-requests"
+      ],
+      "dependents": [
+        "ui-suite"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Recruiter and approver role surfaces for configurable target kinds; the recruiting domain owns the actions."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null,
+      "pilotFor": [
+        "recruiting"
+      ]
+    },
+    {
+      "id": "ui-registrar",
+      "name": "@highered/ui-registrar",
+      "title": "Pilot module: the registrar experience",
+      "summary": "Pilot module: the registrar experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "lifecycle",
+        "ui"
+      ],
+      "phase": "beta",
+      "path": "packages/ui-registrar",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-registrar",
+        "port": 5183,
+        "previewPort": 4183,
+        "base": "/"
+      },
+      "dependsOn": [
+        "shared-ui",
+        "ui-catalog",
+        "ui-governance",
+        "ui-kernel",
+        "ui-lifecycle",
+        "ui-requests",
+        "ui-scheduler"
+      ],
+      "dependents": [
+        "ui-suite"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Registrar role surface; records and registration modules own actions."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null,
+      "pilotFor": [
+        "student-records",
+        "student-registration"
+      ]
+    },
+    {
+      "id": "ui-reports",
+      "name": "@highered/ui-reports",
+      "title": "Pilot module: the AI-driven report designer",
+      "summary": "Pilot module: the AI-driven report designer. An institutional research analyst describes a report in a sentence, sees it drafted from the governed metric catalog and previewed, and sends it to a data steward, who publishes it. Agents then re-run the saved definition on a schedule or on a condition. Runs alone (npm run dev) and plugs into the pilot suite.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/ui-reports",
+      "hasTests": true,
+      "dev": {
+        "command": "npm --workspace @highered/ui-reports run dev",
+        "port": 5198,
+        "previewPort": 4198,
+        "base": "/"
+      },
+      "dependsOn": [
+        "reports",
+        "shared-ui",
+        "ui-kernel",
+        "ui-requests"
+      ],
+      "dependents": [
+        "ui-suite"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Institutional research and data steward surfaces for designing a report from a sentence, publishing it, and running it by agents; the reports domain owns the catalog, definitions and runner."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null,
+      "pilotFor": [
+        "reports"
+      ]
+    },
+    {
+      "id": "ui-requests",
+      "name": "@highered/ui-requests",
+      "title": "Pilot domain: requests that need a person to approve, consent choices, and the record-access log",
+      "summary": "Pilot domain: requests that need a person to approve, consent choices, and the record-access log. Used by the student, advisor, registrar and executive modules. Imports only the kernel.",
+      "kind": "ui-domain",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "lifecycle",
+        "ui"
+      ],
+      "phase": "beta",
+      "path": "packages/ui-requests",
+      "hasTests": true,
+      "dev": null,
+      "dependsOn": [
+        "shared-ui",
+        "ui-kernel"
+      ],
+      "dependents": [
+        "ui-advisor",
+        "ui-campus",
+        "ui-catalog",
+        "ui-executive",
+        "ui-money",
+        "ui-programs",
+        "ui-recruiting",
+        "ui-registrar",
+        "ui-reports",
+        "ui-scheduler",
+        "ui-services",
+        "ui-student"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "utility",
+        "reason": "Shared request model; domain modules own the work being requested."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null
+    },
+    {
+      "id": "ui-scheduler",
+      "name": "@highered/ui-scheduler",
+      "title": "Pilot module: a schedule scenario goes to the registrar only when the scenario gate the registrar sets is met, then to the scheduling office as a review-only handoff",
+      "summary": "Pilot module: a schedule scenario goes to the registrar only when the scenario gate the registrar sets is met, then to the scheduling office as a review-only handoff. Runs alone (npm run dev) and plugs into the pilot suite.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "lifecycle",
+        "ui"
+      ],
+      "phase": "beta",
+      "path": "packages/ui-scheduler",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-scheduler",
+        "port": 5194,
+        "previewPort": 4194,
+        "base": "/"
+      },
+      "dependsOn": [
+        "schedule-optimizer",
+        "shared-ui",
+        "ui-kernel",
+        "ui-requests"
+      ],
+      "dependents": [
+        "ui-registrar",
+        "ui-suite"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Scheduler role surface for schedule scenarios, what-if assumptions and the registrar scenario gate; the schedule-optimizer domain owns the checks."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null,
+      "pilotFor": [
+        "schedule-optimizer"
+      ]
+    },
+    {
+      "id": "ui-services",
+      "name": "@highered/ui-services",
+      "title": "Pilot module: the student-services family",
+      "summary": "Pilot module: the student-services family. A support coach sets how long a case may wait, the ID office sets which access systems must be in sync before a card is issued, a department administrator asks for role changes that the access administrator decides after a separation-of-duties check, and the access administrator opens access reviews that departments certify. Runs alone (npm run dev) and plugs into the pilot suite.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/ui-services",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-services",
+        "port": 5196,
+        "previewPort": 4196,
+        "base": "/"
+      },
+      "dependsOn": [
+        "people",
+        "shared-ui",
+        "student-id",
+        "student-support",
+        "ui-kernel",
+        "ui-requests"
+      ],
+      "dependents": [
+        "ui-suite"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Support coach, ID office, department administrator and access administrator role surfaces for the case-wait rule, the card issue rule, role requests with a separation check, and access reviews; the student-support, student-id and people domains own the rules."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null,
+      "pilotFor": [
+        "people",
+        "student-id",
+        "student-support"
+      ]
+    },
+    {
+      "id": "ui-student",
+      "name": "@highered/ui-student",
+      "title": "Pilot module: the student experience",
+      "summary": "Pilot module: the student experience. Runs alone (npm run dev) and plugs into the pilot shell. Imports only the kernel and the domains it lists.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "beta",
+        "lifecycle",
+        "ui"
+      ],
+      "phase": "beta",
+      "path": "packages/ui-student",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-student",
+        "port": 5181,
+        "previewPort": 4181,
+        "base": "/"
+      },
+      "dependsOn": [
+        "shared-ui",
+        "ui-kernel",
+        "ui-requests"
+      ],
+      "dependents": [
+        "ui-suite"
+      ],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Student role surface; child modules own actions."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null
+    },
+    {
+      "id": "ui-suite",
+      "name": "@highered/ui-suite",
+      "title": "Pilot suite: the composition shell",
+      "summary": "Pilot suite: the composition shell. Loads every pilot role module into one host. Contains no role logic of its own.",
+      "kind": "ui-suite",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "delivered",
+      "tags": [
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/ui-suite",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-suite",
+        "port": 5180,
+        "previewPort": 4180,
+        "base": "/"
+      },
+      "dependsOn": [
+        "shared-ui",
+        "ui-admissions",
+        "ui-advisor",
+        "ui-aid",
+        "ui-applicant",
+        "ui-auditor",
+        "ui-campus",
+        "ui-catalog",
+        "ui-executive",
+        "ui-kernel",
+        "ui-money",
+        "ui-operations",
+        "ui-policy",
+        "ui-programs",
+        "ui-recruiting",
+        "ui-registrar",
+        "ui-reports",
+        "ui-scheduler",
+        "ui-services",
+        "ui-student"
+      ],
+      "dependents": [],
+      "policies": [],
+      "excluded": {
+        "classification": "composition",
+        "reason": "Pilot composition of the role modules; child modules own actions."
       },
       "gateway": null,
       "design": null,
@@ -5860,112 +5860,112 @@
       "preview": 4173
     },
     {
-      "module": "pilot-ui",
-      "dev": 5174,
-      "preview": 4174
-    },
-    {
       "module": "suite-showcase",
       "dev": 5174,
       "preview": 4174
     },
     {
-      "module": "pilot-health",
+      "module": "ui-prototype",
+      "dev": 5174,
+      "preview": 4174
+    },
+    {
+      "module": "ui-health",
       "dev": 5175,
       "preview": 4175
     },
     {
-      "module": "pilot-suite",
+      "module": "ui-suite",
       "dev": 5180,
       "preview": 4180
     },
     {
-      "module": "pilot-student",
+      "module": "ui-student",
       "dev": 5181,
       "preview": 4181
     },
     {
-      "module": "pilot-advisor",
+      "module": "ui-advisor",
       "dev": 5182,
       "preview": 4182
     },
     {
-      "module": "pilot-registrar",
+      "module": "ui-registrar",
       "dev": 5183,
       "preview": 4183
     },
     {
-      "module": "pilot-policy",
+      "module": "ui-policy",
       "dev": 5184,
       "preview": 4184
     },
     {
-      "module": "pilot-auditor",
+      "module": "ui-auditor",
       "dev": 5185,
       "preview": 4185
     },
     {
-      "module": "pilot-operations",
+      "module": "ui-operations",
       "dev": 5186,
       "preview": 4186
     },
     {
-      "module": "pilot-executive",
+      "module": "ui-executive",
       "dev": 5187,
       "preview": 4187
     },
     {
-      "module": "pilot-applicant",
+      "module": "ui-applicant",
       "dev": 5188,
       "preview": 4188
     },
     {
-      "module": "pilot-admissions",
+      "module": "ui-admissions",
       "dev": 5189,
       "preview": 4189
     },
     {
-      "module": "pilot-aid",
+      "module": "ui-aid",
       "dev": 5190,
       "preview": 4190
     },
     {
-      "module": "pilot-recruiting",
+      "module": "ui-recruiting",
       "dev": 5191,
       "preview": 4191
     },
     {
-      "module": "pilot-programs",
+      "module": "ui-programs",
       "dev": 5192,
       "preview": 4192
     },
     {
-      "module": "pilot-catalog",
+      "module": "ui-catalog",
       "dev": 5193,
       "preview": 4193
     },
     {
-      "module": "pilot-scheduler",
+      "module": "ui-scheduler",
       "dev": 5194,
       "preview": 4194
     },
     {
-      "module": "pilot-money",
+      "module": "ui-money",
       "dev": 5195,
       "preview": 4195
     },
     {
-      "module": "pilot-services",
+      "module": "ui-services",
       "dev": 5196,
       "preview": 4196
     },
     {
-      "module": "pilot-campus",
+      "module": "ui-campus",
       "dev": 5197,
       "preview": 4197
     },
     {
-      "module": "pilot-reports",
+      "module": "ui-reports",
       "dev": 5198,
       "preview": 4198
     },

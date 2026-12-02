@@ -13,7 +13,7 @@ const exists = (path) => access(path).then(() => true, () => false)
 const srcFiles = await readdir(join(root, 'src'))
 const knownStudios = srcFiles.filter((name) => name.endsWith('-studio.js')).map((name) => name.replace(/\.js$/, ''))
 const packageDirs = (await readdir(join(root, 'packages'), { withFileTypes: true })).filter((entry) => entry.isDirectory())
-const knownPilots = packageDirs.map((entry) => entry.name).filter((name) => name.startsWith('pilot-'))
+const knownPilots = packageDirs.map((entry) => entry.name).filter((name) => name.startsWith('ui-'))
 
 const planSteps = new Map()
 const collectSteps = (node) => {

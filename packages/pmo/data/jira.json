@@ -52,7 +52,7 @@
         "feedback": "Added to every issue the gateway files.",
         "env-<pilot|demo|prod>": "Where the note was filed.",
         "cat-<change|bug|content|question>": "What kind of note it is.",
-        "module-<package id>": "The package the screen belongs to, for example module-pilot-student.",
+        "module-<package id>": "The package the screen belongs to, for example module-ui-student.",
         "pmo-handed-off": "Set by `pmo changes handoff`; the approved-changes query skips these."
       },
       "components": "Optional: one component per module id. The PMO reads labels, so components are for Jira boards only."
