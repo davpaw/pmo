@@ -675,6 +675,16 @@
               "tags": ["plan", "hosts"],
               "acceptance": ["validate accepts completed and roadmap steps that name a renamed module or evidence under its old path", "check on a step branch treats a roadmap step whose only change is an old module id replaced by its renamed id as unchanged", "Invalid rename records (unknown target, cycle, duplicate source, a source that is still a package, half-specified paths) are reported by validate", "Unit tests cover resolution of ids, chained renames, evidence paths and plan integrity"],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.12", "title": "Resolve module renames in refreshed approved plans and portable test fixtures", "summary": "Follow-up to 6.1.11: the app replaces its plan with the approved plan from pull-request state on refresh without resolving moduleRenames, so renamed modules show as unknown after a refresh. Resolve it there too, and give the renames test fixture an onboarding value so hosts with stricter step validation can run the same test unchanged.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.11"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Two assignments in main.js and one fixture field." },
+              "value": { "score": 3, "why": "Keeps the app consistent with the CLI after a refresh and lets hosts copy the test byte-for-byte." },
+              "tags": ["plan", "hosts"],
+              "acceptance": ["The app resolves moduleRenames for approved plans loaded on refresh", "src/renames.test.js passes unchanged in a host that requires onboarding"],
+              "onboarding": "none"
             }
           ]
         }
