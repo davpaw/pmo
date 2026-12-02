@@ -127,7 +127,7 @@ fetch('/data/live.json', { cache: 'no-store' })
     if (live && typeof live === 'object') {
       ctx.live = live
       if (!ctx.index.pullRequests || Date.parse(live.pullRequests?.checkedAt) > Date.parse(ctx.index.pullRequests.checkedAt)) {
-        ctx.plan = live.pullRequests?.approvedPlan || plan
+        ctx.plan = live.pullRequests?.approvedPlan ? resolvePlanRenames(live.pullRequests.approvedPlan, project.moduleRenames) : plan
         ctx.index = indexPlan(ctx.plan, { pullRequests: live.pullRequests })
       }
       render()
@@ -144,7 +144,7 @@ async function refreshPrs(force = false) {
       if (!response.ok) throw Error('unavailable')
       const state = normalizedPrState((await response.json()).pullRequests)
       if (!state) throw Error('state')
-      ctx.plan = state.approvedPlan || plan
+      ctx.plan = state.approvedPlan ? resolvePlanRenames(state.approvedPlan, project.moduleRenames) : plan
       ctx.index = indexPlan(ctx.plan, { pullRequests: state })
       ctx.prMessage = state.ok ? 'PR tracking refreshed.' : state.error
     } catch { ctx.prMessage = 'Local PR sync unavailable. Run npm run pmo -- prs sync and rebuild/refresh the PMO.' }

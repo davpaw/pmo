@@ -12,7 +12,7 @@ const RENAMES = [
 
 const step = (id, fields = {}) => ({
   id, title: `Step ${id}`, summary: 'Does a thing.', status: 'roadmap', kind: 'build', modules: ['old-kernel'],
-  effort: { size: 'S' }, risk: { level: 'low', notes: 'Small.' }, value: { score: 3, why: 'Useful.' }, acceptance: ['It works'], ...fields,
+  effort: { size: 'S' }, risk: { level: 'low', notes: 'Small.' }, value: { score: 3, why: 'Useful.' }, acceptance: ['It works'], onboarding: 'none', ...fields,
 })
 
 const planWith = (...steps) => ({

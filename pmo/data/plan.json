@@ -678,7 +678,7 @@
             },
             {
               "id": "6.1.12", "title": "Resolve module renames in refreshed approved plans and portable test fixtures", "summary": "Follow-up to 6.1.11: the app replaces its plan with the approved plan from pull-request state on refresh without resolving moduleRenames, so renamed modules show as unknown after a refresh. Resolve it there too, and give the renames test fixture an onboarding value so hosts with stricter step validation can run the same test unchanged.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.11"],
+              "status": "complete", "completedAt": "2026-12-02", "evidence": ["pmo/src/main.js","pmo/src/renames.test.js"], "notes": "The app resolves moduleRenames for approved plans loaded on refresh; the renames test fixture carries onboarding so stricter hosts run it unchanged (verified in HigherEd).", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.11"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Two assignments in main.js and one fixture field." },
               "value": { "score": 3, "why": "Keeps the app consistent with the CLI after a refresh and lets hosts copy the test byte-for-byte." },
