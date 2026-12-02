@@ -13625,6 +13625,18 @@
               "tags": ["pmo", "naming"],
               "acceptance": ["src/renames.js and src/renames.test.js match davpaw/pmo main and pass", "validate and check resolve project.json moduleRenames; an empty table changes nothing", "upstream check --verify-remote accepts a generic receipt for davpaw/pmo#33"],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.58", "title": "Require confirmation before deploying to Vercel or any non-local environment", "summary": "AGENTS.md forbids Vercel deployments unless the user explicitly asks. The owner widened the rule: an agent deploys to Vercel or to any environment other than the local machine only after the user confirms that deployment. Record it in AGENTS.md and as guardrail G-035.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "docs": ["AGENTS.md"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Documentation and guardrail data only; no deployment or CI behaviour changes." },
+              "value": { "score": 4, "why": "Deployments outside the local machine are outward-facing and hard to reverse; the current rule names Vercel only." },
+              "tags": ["beta"],
+              "tasks": ["Replace the AGENTS.md Vercel rule with one that covers Vercel and every other non-local environment (previews, staging, production, cloud hosts, deploy hooks, release steps that deploy): deploy only after the user confirms that deployment, and approval for one deployment does not carry to the next.", "Say that local builds, tests, dev servers and pushing a branch are not deployments, and that an agent says so when a push or merge will start an automatic deployment.", "Add guardrail G-035 to packages/pmo/data/guardrails.json with source AGENTS.md and manual enforcement."],
+              "acceptance": ["AGENTS.md requires user confirmation before any deployment to Vercel or another non-local environment, per deployment", "guardrails.json has G-035 stating the same rule, and npm run pmo:validate passes"],
+              "onboarding": "none"
             }
           ]
         },
