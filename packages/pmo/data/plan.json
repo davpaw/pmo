@@ -13607,7 +13607,10 @@
             },
             {
               "id": "6.1.56", "title": "Coordinate safe remediation and merge of ten blocked pull requests", "summary": "Plan a verified, gate-preserving sequence for open PRs #360–#369 against main at fb56fad79c892f1755312d6969f3007ccd77da49. Recheck reported suite-showcase browser and Chrome cleanup failures and the #368 validator failure. Causes of #360–#364 guard, upstream, and scan failures are unverified; #369 metadata drift must be verified against its current head. This decision step changes no application code and authorizes no merge or required-check bypass.",
-              "status": "roadmap", "kind": "decision", "modules": ["pmo"],
+              "status": "complete",
+          "evidence": ["packages/pmo/data/plan.json", ".github/workflows/ci.yml"],
+          "completedAt": "2026-12-02",
+          "notes": "All ten PRs merged individually into main through their own reviewed pull requests; verified on 2026-12-02 that each merge commit is an ancestor of origin/main: #360 141c939fd0, #361 bf42ab15c4, #362 bbc019c9a4, #363 8610e2b063, #364 bec543f80e, #365 c944741a7c, #366 dd8f01b3d8, #367 4beb519703, #368 ab5efe8a6d, #369 e2b1a0dac7. The scope proposals #366, #367 and #368 merged as plan changes; #367's Node 24 implementation remains open as step 6.1.55. Required checks on current main (guard, quality, secret-scan) pass. No check was bypassed by this step and no application code changed here.", "kind": "decision", "modules": ["pmo"],
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Ten concurrent PRs have interacting plan prerequisites and failing required checks. A guessed fix, unsafe retarget, stale green result, or bypass could admit unverified code. Inspect exact logs and current heads; stop if evidence or dependencies differ." },
               "value": { "score": 5, "why": "Provides an auditable route to restore required checks and deliver all ten PRs without merging on stale or incomplete evidence." },
