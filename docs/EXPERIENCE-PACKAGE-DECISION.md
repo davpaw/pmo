@@ -1,6 +1,6 @@
 # Experience package naming decision
 
-Owner decision: 2026-11-27. The owner approved experience-* as the replacement for pilot-* package names. The maturity term is prototype-grade (the non-blocking default); “pilot” remains the term for a customer trial.
+Owner decision: 2026-12-02, superseding the 2026-11-27 decision. The owner chose ui-* as the replacement for pilot-* package names (npm names are lowercase, so “UI-*” is written ui-*). pilot-ui becomes ui-prototype so it does not collide as ui-ui. The 2026-11-27 decision for experience-* is withdrawn. The maturity term is prototype-grade (the non-blocking default); “pilot” remains the term for a customer trial.
 
 The migration is step 5.2.5, after its own approved scope and prerequisite checks. This decision does not rename packages or rewrite completed PMO evidence. The release-only integrity lock must be updated on a separate release branch. Changes to current package paths must retain historical traceability.
 
@@ -8,30 +8,30 @@ The migration is step 5.2.5, after its own approved scope and prerequisite check
 
 | Current package | Replacement package |
 | --- | --- |
-| @highered/pilot-admissions | @highered/experience-admissions |
-| @highered/pilot-advisor | @highered/experience-advisor |
-| @highered/pilot-aid | @highered/experience-aid |
-| @highered/pilot-applicant | @highered/experience-applicant |
-| @highered/pilot-auditor | @highered/experience-auditor |
-| @highered/pilot-campus | @highered/experience-campus |
-| @highered/pilot-catalog | @highered/experience-catalog |
-| @highered/pilot-executive | @highered/experience-executive |
-| @highered/pilot-governance | @highered/experience-governance |
-| @highered/pilot-kernel | @highered/experience-kernel |
-| @highered/pilot-lifecycle | @highered/experience-lifecycle |
-| @highered/pilot-money | @highered/experience-money |
-| @highered/pilot-operations | @highered/experience-operations |
-| @highered/pilot-policy | @highered/experience-policy |
-| @highered/pilot-programs | @highered/experience-programs |
-| @highered/pilot-recruiting | @highered/experience-recruiting |
-| @highered/pilot-registrar | @highered/experience-registrar |
-| @highered/pilot-reports | @highered/experience-reports |
-| @highered/pilot-requests | @highered/experience-requests |
-| @highered/pilot-scheduler | @highered/experience-scheduler |
-| @highered/pilot-services | @highered/experience-services |
-| @highered/pilot-student | @highered/experience-student |
-| @highered/pilot-suite | @highered/experience-suite |
-| @highered/pilot-ui | @highered/experience-ui |
+| @highered/pilot-admissions | @highered/ui-admissions |
+| @highered/pilot-advisor | @highered/ui-advisor |
+| @highered/pilot-aid | @highered/ui-aid |
+| @highered/pilot-applicant | @highered/ui-applicant |
+| @highered/pilot-auditor | @highered/ui-auditor |
+| @highered/pilot-campus | @highered/ui-campus |
+| @highered/pilot-catalog | @highered/ui-catalog |
+| @highered/pilot-executive | @highered/ui-executive |
+| @highered/pilot-governance | @highered/ui-governance |
+| @highered/pilot-kernel | @highered/ui-kernel |
+| @highered/pilot-lifecycle | @highered/ui-lifecycle |
+| @highered/pilot-money | @highered/ui-money |
+| @highered/pilot-operations | @highered/ui-operations |
+| @highered/pilot-policy | @highered/ui-policy |
+| @highered/pilot-programs | @highered/ui-programs |
+| @highered/pilot-recruiting | @highered/ui-recruiting |
+| @highered/pilot-registrar | @highered/ui-registrar |
+| @highered/pilot-reports | @highered/ui-reports |
+| @highered/pilot-requests | @highered/ui-requests |
+| @highered/pilot-scheduler | @highered/ui-scheduler |
+| @highered/pilot-services | @highered/ui-services |
+| @highered/pilot-student | @highered/ui-student |
+| @highered/pilot-suite | @highered/ui-suite |
+| @highered/pilot-ui | @highered/ui-prototype |
 
 ## Prototype retirement
 

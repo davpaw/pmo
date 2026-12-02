@@ -10345,67 +10345,14 @@
               "notes": "Owner explicitly agreed to experience-* for package names on 2026-11-27. Used the non-blocking default prototype-grade for maturity. Documented all 24 package replacements and the separately approved prototype parity bar. No package rename or retirement is claimed by this decision."
             },
             {
-              "id": "5.2.5",
-              "title": "Rename the pilot-* packages and update every reference",
-              "summary": "Rename the 24 pilot-* packages to the name chosen in the decision step, with imports, guardrail selectors (kind:pilot-*, module:pilot-*), the catalog, module attachment, boundary tests and docs. Done in one step so the tree is never half renamed.",
-              "status": "roadmap",
-              "kind": "build",
-              "modules": [
-                "pilot-admissions",
-                "pilot-advisor",
-                "pilot-aid",
-                "pilot-applicant",
-                "pilot-auditor",
-                "pilot-campus",
-                "pilot-catalog",
-                "pilot-executive",
-                "pilot-governance",
-                "pilot-kernel",
-                "pilot-lifecycle",
-                "pilot-money",
-                "pilot-operations",
-                "pilot-policy",
-                "pilot-programs",
-                "pilot-recruiting",
-                "pilot-registrar",
-                "pilot-reports",
-                "pilot-requests",
-                "pilot-scheduler",
-                "pilot-services",
-                "pilot-student",
-                "pilot-suite",
-                "pilot-ui"
-              ],
-              "dependsOn": [
-                "5.2.4"
-              ],
-              "scope": {
-                "crossModuleReason": "A rename changes every package that carries the prefix and everything that imports them.",
-                "extra": [
-                  "package-lock.json",
-                  "integrity.lock.json"
-                ]
-              },
-              "effort": {
-                "size": "XL"
-              },
-              "risk": {
-                "level": "high",
-                "notes": "Touches every package path, frozen paths (pilot-ui, package-lock.json, integrity.lock.json) and guardrail selectors. Needs the owner to name the frozen paths and a release step for integrity.lock.json."
-              },
-              "value": {
-                "score": 2,
-                "why": "Separates the customer pilot from the code name."
-              },
-              "tags": [
-                "naming"
-              ],
-              "acceptance": [
-                "No package, import or guardrail selector uses the old prefix",
-                "npm test and npm run pmo:validate pass",
-                "Catalog is rebuilt and committed",
-                "Boundary tests (G-012) still enforce role isolation"
-              ],
+              "id": "5.2.5", "title": "Rename the pilot-* packages and update every reference", "summary": "Rename the 24 pilot-* packages to ui-* (owner decision 2026-12-02, superseding experience-*): pilot-ui becomes ui-prototype and every other pilot-<name> becomes ui-<name>. Update imports, guardrail selectors (kind:pilot-*, module:pilot-*), the catalog, module attachment, boundary tests, plan module references and docs. Done in one step so the tree is never half renamed.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-admissions", "pilot-advisor", "pilot-aid", "pilot-applicant", "pilot-auditor", "pilot-campus", "pilot-catalog", "pilot-executive", "pilot-governance", "pilot-kernel", "pilot-lifecycle", "pilot-money", "pilot-operations", "pilot-policy", "pilot-programs", "pilot-recruiting", "pilot-registrar", "pilot-reports", "pilot-requests", "pilot-scheduler", "pilot-services", "pilot-student", "pilot-suite", "pilot-ui"], "dependsOn": ["5.2.4", "5.2.25"],
+              "scope": { "crossModuleReason": "A rename changes every package that carries the prefix and everything that imports them.", "extra": ["package-lock.json", "integrity.lock.json"] },
+              "effort": { "size": "XL" },
+              "risk": { "level": "high", "notes": "Touches every package path, frozen paths (pilot-ui, package-lock.json, integrity.lock.json) and guardrail selectors. Needs the owner to name the frozen paths and a release step for integrity.lock.json." },
+              "value": { "score": 2, "why": "Separates the customer pilot from the code name." },
+              "tags": ["naming"],
+              "acceptance": ["No package, import or guardrail selector uses the old prefix", "npm test and npm run pmo:validate pass", "Catalog is rebuilt and committed", "Boundary tests (G-012) still enforce role isolation"],
               "onboarding": "none"
             },
             {
@@ -10794,13 +10741,25 @@
               "onboarding": "none"
             },
             {
-              "id": "5.2.24", "title": "Workflow designer on the platform API", "summary": "The flow designer is a tested library with simulation, but there is no workflow editor screen for staff. Build a workflow designer pilot: draft a workflow from plain English, edit the graph, simulate branches, and send it for review, like the policy studio.",
-              "status": "roadmap", "kind": "build", "modules": ["flow-designer"], "dependsOn": ["5.3.3"],
+              "id": "5.2.24", "title": "Workflow designer on the platform API", "summary": "The flow designer is a tested library with simulation, but there is no workflow editor screen for staff. Port the ringydingy Workflow Studio (davpaw/ringydingy apps/web/src studio-*, flow-canvas, flow-model) to a new plain-JS ui-workflow package on top of flow-designer: three-panel layout with outline and step palette, canvas, step inspector, validate and simulate, plain-English change requests shown as a reviewable diff, and submit for review. Never publish or activate without review. Owner decision 2026-12-02: port to plain JS, no React.",
+              "status": "roadmap", "kind": "build", "modules": ["flow-designer"], "dependsOn": ["5.3.3", "5.2.5"],
+              "scope": { "extra": ["packages/ui-workflow/**", "package.json", "package-lock.json"], "crossModuleReason": "Adds the ui-workflow surface package that renders the flow-designer library." },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "A graph editor can create workflows that bypass approval unless it is bound to the same policy and proposal gates." },
               "value": { "score": 5, "why": "The workflow editor is a core part of the configuration-centric claim." },
               "tags": ["tech-section"],
-              "acceptance": ["A staff user drafts, edits, simulates and submits a workflow for review on the platform API", "A workflow cannot activate without review and cannot bypass an approval gate", "Keyboard operation and labels are tested"],
+              "acceptance": ["A staff user drafts, edits, simulates and submits a workflow for review on the platform API", "A workflow cannot activate without review and cannot bypass an approval gate", "Plain-English change requests produce a reviewable diff and are never applied automatically", "Keyboard operation and labels are tested"],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.25", "title": "Remove theme selectors from the pilot packages and drive theme from a shared menu", "summary": "Each pilot shell (pilot-kernel) and the pilot-ui prototype render their own theme <select>. Move the theme list to shared-personalization and the theme control into one shared-ui header menu component that reads and writes the shared theme preference. Pilots render that component and keep no theme code of their own. Owner decision 2026-12-02.",
+              "status": "roadmap", "kind": "build", "modules": ["pilot-kernel", "pilot-ui", "shared-ui", "shared-personalization"], "dependsOn": ["5.3.3"],
+              "scope": { "crossModuleReason": "The theme control moves out of the pilot shells into shared-ui and the theme list moves into shared-personalization, which owns themes." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Touches the frozen pilot-ui prototype and the shell every pilot renders; the shared storage key and keyboard access must keep working." },
+              "value": { "score": 3, "why": "One theme control and one source of themes for every staff surface, matching the student portal menu." },
+              "tags": ["ui", "accessibility"],
+              "acceptance": ["No package under packages/pilot-* renders its own theme select or defines its own theme list", "The pilot shells and pilot-ui render the shared-ui theme menu, which reads and writes the shared theme preference", "Keyboard operation, labels and theme persistence of the shared menu are tested"],
               "onboarding": "none"
             }
           ]
