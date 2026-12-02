@@ -10855,6 +10855,16 @@
               "tags": ["tech-section"],
               "acceptance": ["Student and advisor journeys complete on a phone-sized screen and can be installed", "Offline and stale states are explicit and never show an unsubmitted decision as recorded", "Run on at least one real iOS and one real Android device, recorded"],
               "onboarding": "none"
+            },
+            {
+              "id": "5.3.5", "title": "Map experience for campus and transit on the platform", "summary": "Maps are a provider-neutral library (derived from LogMap patterns) and a demo visualizer only; BusMap and spatial map integrations are a stated direction. Build a campus and transit map experience on the platform API with real layers (buildings, rooms, parking, transit stops), access control by role, and an integration contract for BusMap and spatial map, verified against their services.",
+              "status": "roadmap", "kind": "build", "modules": ["map-views"], "dependsOn": ["5.3.3"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Location data is sensitive (safety, housing); layers must follow the same role and consent rules as other data." },
+              "value": { "score": 3, "why": "Maps are part of the multi-experience story." },
+              "tags": ["tech-section"],
+              "acceptance": ["A role-appropriate campus map shows real layers on the platform API", "Location layers follow role and consent rules and are audited", "BusMap and spatial map integrations are verified or stated as not verified"],
+              "onboarding": "none"
             }
           ]
         }
@@ -15753,6 +15763,17 @@
               "value": { "score": 5, "why": "Lets an institution (and its AI tools) change the product the same governed way HigherEd itself is built." },
               "tags": ["tech-section"],
               "acceptance": ["Policies, workflows and settings export to files in a configuration repository and re-apply identically", "A change goes through a branch, review and PMO checks before it reaches a deployment, with rollback", "The running system reports which configuration revision it is using"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.5.10", "title": "Decide source access and licensing for institutions that build on HigherEd", "summary": "Neither the HigherEd repository (private) nor the PMO repository davpaw/pmo (public) declares a licence, so it cannot be said that a school may build, change and run HigherEd with open tools. Decide the source-access and licensing model for institutions (including whether and how the PMO is open-sourced under its own repository and plan), and record what an institution may and may not do.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"], "dependsOn": ["7.4.1"],
+              "effort": { "size": "S" },
+              "risk": { "level": "high", "notes": "A licence is a legal and commercial commitment; marketing must not describe an open or buildable model before it is decided." },
+              "value": { "score": 5, "why": "The idea that a school can build its own software depends on it." },
+              "tags": ["tech-section"],
+              "questions": [{ "id": "licence-model", "ask": "What source-access and licensing model applies to an institution building on HigherEd, and does the PMO become open source?", "why": "Marketing language and the school-builds story depend on it.", "blocking": true }],
+              "acceptance": ["A written decision states who may read, change, run and redistribute HigherEd and the PMO, under what terms", "The PMO repository carries the decided licence through its own upstream step, or the decision records why not", "Marketing may use the decision's wording and nothing broader"],
               "onboarding": "none"
             }
           ]
