@@ -8,6 +8,7 @@
 //
 // --layout prints an entity's CSV layout (header row and child files) and its PostgreSQL DDL (step 3.10.15).
 // --delivered uses the delivered dictionary of the onboarding entities instead of a file or the built-in sample.
+// Masks may be unmasked only for roles the platform knows (KNOWN_PLATFORM_ROLES); others are errors (step 3.10.16).
 // With no file it checks a small built-in sample (a person parent, student and section, an address composite and a
 // college layer), which keeps the model, the standard and this script honest with each other. It prints each problem
 // with the entity or attribute it belongs to, then a summary. --entity prints one entity as resolved, with where each
@@ -22,6 +23,7 @@ import { createDictionaryStore, DictionaryStoreError } from '../packages/platfor
 import { checkDictionaryFieldDrift } from '../packages/platform-server/src/dictionary-governance.js'
 import { DATA_DICTIONARY_VERSION, classifyChange, csvHeader, postgresDdl, resolveEntity, resolveStorage, validateDictionary } from '../src/contracts/data-dictionary.js'
 import { deliveredDictionary } from '../packages/customer-onboarding/src/delivered-dictionary.js'
+import { KNOWN_PLATFORM_ROLES } from '../packages/platform-server/src/auth.js'
 
 const args = process.argv.slice(2)
 const flag = (name) => args.includes(`--${name}`)
@@ -63,7 +65,7 @@ const SAMPLE = {
     entity('person', {
       abstract: true, owner: 'registrar', source: 'student information system', supply: 'import', holdsPersonalData: true, changesOverTime: true, businessKeys: ['person_id'],
       attributes: [personal('person_id', 'string'), personal('first_name', 'string'), personal('last_name', 'string'), personal('email', 'email', { cardinality: 'optional' }),
-        attr('addresses', 'composite', { composite: 'address', cardinality: 'many', maxItems: 5, effectiveDating: true, preferredRule: 'at-most-one', ordering: 'preferred-first', classification: 'sensitive', personalData: true, authority: 'person' })],
+        attr('addresses', 'composite', { composite: 'address', cardinality: 'many', maxItems: 5, effectiveDating: true, preferredRule: 'at-most-one', ordering: 'preferred-first', classification: 'sensitive', personalData: true, authority: 'person', protection: { kind: 'encrypt', algorithm: 'AES-256-GCM', keyRef: 'vault://sample/column-keys/people', mask: { rule: 'full', unmaskedFor: ['registrar'] } } })],
     }),
     entity('student', { extends: 'person', module: 'student-records', workspace: 'academic', attributes: [personal('program_code', 'string'), { name: 'email', tightens: true, cardinality: 'one' }] }),
     entity('section', {
@@ -119,7 +121,7 @@ if (layoutOf) {
   }
   process.exit(0)
 }
-const result = validateDictionary(source)
+const result = validateDictionary(source, { roles: KNOWN_PLATFORM_ROLES })
 const only = value('entity')
 
 if (only) {

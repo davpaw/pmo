@@ -6,6 +6,8 @@ import {
   describeChildEntity, entityPrivacyClass, indexDictionary, inheritanceChain, isRequired, nameProblem, resolveEntity, retentionDays, toEntityDesign, validateCompositeType,
   validateDictionary, validateEntityDefinition, validateRecord,
   DEFAULT_CSV_DIALECT, classifyLayoutChange, csvHeader, csvLayout, csvTemplate, postgresDdl, relationalLayout, resolveStorage, sqlTypeFits,
+  KEY_REFERENCE, LAST_FOUR_MIN_LENGTH, MASKED, MASK_RULES, MASK_RULE_TYPES, PROTECTION_KINDS, applyMask, classifyProtectionChange, displayValue, effectiveSecurity,
+  keyRefProblem, looksLikeKeyMaterial, protectionProblems, securityProblems,
 } from './data-dictionary.js'
 import { CLASSIFICATIONS, pmoClassCeiling, validateEntityDesign } from './entity-design.js'
 
@@ -16,10 +18,13 @@ const attr = (name, type, extra = {}) => ({
   authority: 'source system', retention: 'P7Y', ...extra,
 })
 const personal = (name, type, extra = {}) => attr(name, type, { classification: 'identity', personalData: true, ...extra })
-const restricted = (name, type, extra = {}) => attr(name, type, { classification: 'restricted', personalData: true, ...extra })
-const part = (name, type, extra = {}) => ({ name, type, cardinality: 'optional', description: `The ${name.replace(/_/g, ' ')} of an address.`, classification: 'sensitive', personalData: true, ...extra })
+// Sensitive and restricted personal values carry a protection; the fixture masks them fully unless a test says otherwise.
+const MASK_FULL = Object.freeze({ kind: 'mask', mask: { rule: 'full' } })
+const AT_REST = Object.freeze({ encryptionAtRest: { required: true, keyRef: 'vault://demo/keys/records' } })
+const restricted = (name, type, extra = {}) => attr(name, type, { classification: 'restricted', personalData: true, protection: structuredClone(MASK_FULL), ...extra })
+const part = (name, type, extra = {}) => ({ name, type, cardinality: 'optional', description: `The ${name.replace(/_/g, ' ')} of an address.`, classification: 'sensitive', personalData: true, protection: structuredClone(MASK_FULL), ...extra })
 const base = (id, extra = {}) => ({
-  id, kind: 'delivered', module: 'people', workspace: 'student-services', title: id.replace(/_/g, ' '), description: `The ${id.replace(/_/g, ' ')} entity.`, status: 'approved', version: 1, ...extra,
+  id, kind: 'delivered', module: 'people', workspace: 'student-services', title: id.replace(/_/g, ' '), description: `The ${id.replace(/_/g, ' ')} entity.`, status: 'approved', version: 1, security: structuredClone(AT_REST), ...extra,
 })
 
 const addressType = () => ({
@@ -1287,4 +1292,195 @@ test('templates and PostgreSQL DDL are generated from the layouts', () => {
   assert.match(ddl, /CREATE TABLE "highered"\."section_rooms" \([\s\S]*PRIMARY KEY \("section_id", "ordinal"\)[\s\S]*ON DELETE CASCADE/)
   assert.match(ddl, /CREATE INDEX "section_term_idx"/)
   assert.ok(!/'/.test(ddl.replace(/DEFAULT '[^']*'/g, '')), 'identifiers are quoted, never spliced as literals')
+})
+
+// ---- security definitions (step 3.10.16) ---------------------------------------------------------------------------
+
+const KEY = 'vault://demo/column-keys/aid'
+const ROLES = ['registrar', 'financial_aid_reviewer', 'aid-director']
+const securedDictionary = (awardExtra = {}, attributeExtra = {}) => ({
+  version: DATA_DICTIONARY_VERSION, namespace: 'x_demo_', types: [], extensions: [],
+  entities: [base('award', {
+    module: 'student-aid', workspace: 'money', owner: 'financial aid office', source: 'aid system', supply: 'import', holdsPersonalData: true, changesOverTime: true,
+    businessKeys: ['award_id'],
+    security: { steward: 'data-steward', custodian: 'platform-operations', encryptionAtRest: { required: true, keyRef: 'vault://demo/at-rest/money' } },
+    attributes: [
+      restricted('award_id', 'string', { protection: { kind: 'mask', mask: { rule: 'last-four', unmaskedFor: ['financial_aid_reviewer'] } } }),
+      personal('email', 'email', { protection: { kind: 'mask', mask: { rule: 'partial-email', unmaskedFor: ['registrar'] } } }),
+      restricted('amount', 'money', { unit: 'USD', protection: { kind: 'encrypt', algorithm: 'AES-256-GCM', keyRef: KEY, mask: { rule: 'range-bucket', size: 100000, unmaskedFor: ['aid-director'] } } }),
+      restricted('ssn_lookup', 'string', { protection: { kind: 'hash', algorithm: 'HMAC-SHA-256', keyRef: KEY, purpose: 'lookup' } }),
+      restricted('tax_id', 'string', { protection: { kind: 'encrypt', algorithm: 'AES-256-SIV', deterministic: true, purpose: 'lookup', keyRef: KEY } }),
+      restricted('awarded_on', 'date', { protection: { kind: 'mask', mask: { rule: 'year-only', unmaskedFor: [] } } }),
+      ...Object.entries(attributeExtra).map(([name, extra]) => restricted(name, 'string', extra)),
+    ],
+    ...awardExtra,
+  })],
+})
+const award = (dictionary = securedDictionary()) => {
+  const result = resolveEntity(dictionary, 'award')
+  if (!result.ok) throw new Error(result.errors.map((e) => `${e.code} ${e.path}`).join('; '))
+  return result.entity
+}
+const securityCodes = (dictionary, options) => validateDictionary(dictionary, { roles: ROLES, ...options }).errors.map((e) => e.code)
+
+test('the dictionary accepts entity security and attribute protection; the owner defaults to the entity owner', () => {
+  const result = validateDictionary(securedDictionary(), { roles: ROLES })
+  assert.deepEqual(result.errors, [])
+  assert.deepEqual(effectiveSecurity(award()), { owner: 'financial aid office', steward: 'data-steward', custodian: 'platform-operations', encryptionAtRest: { required: true, keyRef: 'vault://demo/at-rest/money' } })
+  assert.equal(award().attributes.find((a) => a.name === 'amount').protection.kind, 'encrypt')
+  assert.deepEqual(PROTECTION_KINDS, ['none', 'mask', 'encrypt', 'hash'])
+  assert.ok(TIGHTENING_RULES.protection)
+})
+
+test('validation refuses an unprotected sensitive or restricted personal attribute (a draft is warned) and data held without encryption at rest', () => {
+  const bare = securedDictionary({}, { notes: { protection: undefined } })
+  bare.entities[0].attributes.at(-1).protection = undefined
+  delete bare.entities[0].attributes.at(-1).protection
+  assert.ok(securityCodes(bare).includes('unprotected'))
+  const none = securedDictionary({}, { notes: { protection: { kind: 'none' } } })
+  assert.ok(securityCodes(none).includes('unprotected'))
+  const draft = securedDictionary({ status: 'draft' }, { notes: { protection: { kind: 'none' } } })
+  const drafted = validateDictionary(draft, { roles: ROLES })
+  assert.ok(!drafted.errors.some((e) => e.code === 'unprotected'))
+  assert.ok(drafted.warnings.some((e) => e.code === 'unprotected'))
+  assert.ok(securityCodes(securedDictionary({ security: { owner: 'bursar' } })).includes('at_rest_required'))
+  assert.ok(securityCodes(securedDictionary({ security: { encryptionAtRest: { required: true } } })).includes('bad_key_ref'))
+  // The identity-class email needs no protection, but has one; a public attribute needs none.
+  assert.deepEqual(securityProblems(award(), { roles: ROLES }).errors, [])
+})
+
+test('validation refuses a displayed or masked hash, an unknown unmask role and key material in keyRef', () => {
+  assert.ok(securityCodes(securedDictionary({}, { digest: { protection: { kind: 'hash', keyRef: KEY, mask: { rule: 'full' } } } })).includes('hash_masked'))
+  assert.ok(securityCodes(securedDictionary({}, { digest: { protection: { kind: 'hash', keyRef: KEY, display: true } } })).includes('bad_protection'))
+  assert.ok(securityCodes(securedDictionary({}, { notes: { protection: { kind: 'mask', mask: { rule: 'full', unmaskedFor: ['janitor'] } } } })).includes('unknown_role'))
+  const material = [
+    '-----BEGIN PRIVATE KEY-----MIIEvQ',
+    '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+    'vault://demo/keys/q2Fv9XbLk3Wm8PzR1tYc7NsD4eHu6JiA',
+    'Zm9vYmFyYmF6cXV4MTIzNDU2Nzg5MEFCQ0RFRkdISUpL==',
+  ]
+  for (const keyRef of material) {
+    assert.ok(looksLikeKeyMaterial(keyRef), keyRef)
+    assert.ok(securityCodes(securedDictionary({}, { notes: { protection: { kind: 'encrypt', keyRef } } })).includes('key_material'), keyRef)
+  }
+  assert.ok(securityCodes(securedDictionary({ security: { encryptionAtRest: { required: true, keyRef: material[1] } } })).includes('key_material'))
+  for (const keyRef of ['vault://highered/column-keys/student-records', 'vault://demo/at-rest/money', 'vault://college/keys/records-2026-rotation-b']) {
+    assert.equal(keyRefProblem(keyRef), null, keyRef)
+    assert.ok(KEY_REFERENCE.test(keyRef))
+  }
+  assert.match(keyRefProblem('env:COLUMN_KEY'), /vault:\/\//)
+})
+
+test('deterministic encryption only for a declared lookup; keys only masked; mask rules fit the type; protection shape is checked', () => {
+  const codesFor = (protection, type = 'string') => protectionProblems({ name: 'x', type, protection }, 'x').map((e) => e.code)
+  assert.ok(codesFor({ kind: 'encrypt', keyRef: KEY, algorithm: 'AES-256-SIV', deterministic: true }).includes('deterministic_without_lookup'))
+  assert.ok(codesFor({ kind: 'encrypt', keyRef: KEY, algorithm: 'AES-256-GCM', deterministic: true, purpose: 'lookup' }).includes('deterministic_algorithm'))
+  assert.ok(codesFor({ kind: 'encrypt', keyRef: KEY, algorithm: 'AES-256-SIV' }).includes('deterministic_algorithm'))
+  assert.ok(codesFor({ kind: 'encrypt', keyRef: KEY, purpose: 'lookup' }).includes('bad_purpose'))
+  assert.ok(codesFor({ kind: 'encrypt', keyRef: KEY, algorithm: 'DES' }).includes('bad_algorithm'))
+  assert.ok(codesFor({ kind: 'encrypt' }).includes('bad_key_ref'))
+  assert.ok(codesFor({ kind: 'mask' }).includes('bad_mask'))
+  assert.ok(codesFor({ kind: 'mask', mask: { rule: 'year-only' } }).includes('mask_type'))
+  assert.ok(codesFor({ kind: 'mask', mask: { rule: 'range-bucket' } }, 'integer').includes('bad_mask'))
+  assert.ok(codesFor({ kind: 'mask', mask: { rule: 'full', unmaskedFor: ['a', 'a'] } }).includes('bad_unmasked_for'))
+  assert.ok(codesFor({ kind: 'mask', keyRef: KEY, mask: { rule: 'full' } }).includes('bad_protection'))
+  assert.ok(codesFor({ kind: 'secret' }).includes('bad_protection'))
+  assert.deepEqual(codesFor({ kind: 'encrypt', keyRef: KEY, algorithm: 'AES-256-SIV', deterministic: true, purpose: 'lookup' }), [])
+  const keyed = securedDictionary()
+  keyed.entities[0].attributes[0].protection = { kind: 'encrypt', keyRef: KEY }
+  assert.ok(securityCodes(keyed).includes('key_protected'))
+  for (const rule of MASK_RULES) assert.ok(MASK_RULE_TYPES[rule].length > 0)
+})
+
+test('mask rules are pure and never reveal more than the rule allows', () => {
+  const secret = 'S1234567890'
+  assert.equal(applyMask('full', secret), MASKED)
+  assert.equal(applyMask('full', 12345), MASKED)
+  assert.equal(applyMask('last-four', secret), `${MASKED}7890`)
+  for (const short of ['1234', '12345', 'abcdefg']) assert.equal(applyMask('last-four', short), MASKED, 'a short value reveals nothing')
+  assert.equal(LAST_FOUR_MIN_LENGTH, 8)
+  assert.equal(applyMask('last-four', 12345678), MASKED)
+  assert.equal(applyMask('first-initial', 'ada lovelace'), 'A.')
+  assert.equal(applyMask('first-initial', '  Émile'), 'É.')
+  assert.equal(applyMask('first-initial', '42 Main'), MASKED)
+  assert.equal(applyMask('partial-email', 'ada.lovelace@pitt.edu'), `a${MASKED}@pitt.edu`)
+  assert.equal(applyMask('partial-email', 'not-an-email'), MASKED)
+  assert.equal(applyMask('year-only', '2004-03-17'), '2004')
+  assert.equal(applyMask('year-only', '2004-03-17T10:00:00-05:00'), '2004')
+  assert.equal(applyMask('year-only', 'March 2004'), MASKED)
+  assert.equal(applyMask('range-bucket', 1234, { size: 1000 }), '1000 to 2000')
+  assert.equal(applyMask('range-bucket', { minor: 1234567, currency: 'USD' }, { size: 100000 }), '1200000 to 1300000 USD minor units')
+  assert.equal(applyMask('range-bucket', 1234), MASKED, 'no bucket size reveals nothing')
+  assert.equal(applyMask('range-bucket', 'lots', { size: 10 }), MASKED)
+  assert.equal(applyMask('full', null), null)
+  assert.throws(() => applyMask('reverse', secret), /Unknown mask rule/)
+  // No rule's output contains the whole value or more than its allowance of it.
+  for (const rule of MASK_RULES) {
+    const out = applyMask(rule, secret, { size: 10 })
+    assert.ok(!String(out).includes(secret), rule)
+    assert.ok(String(out).replaceAll('*', '').length <= 4 || rule === 'range-bucket', rule)
+  }
+  const input = { minor: 5, currency: 'USD' }
+  applyMask('range-bucket', input, { size: 10 })
+  assert.deepEqual(input, { minor: 5, currency: 'USD' }, 'the value is not changed')
+})
+
+test('displayValue shows a value only to the unmask roles, masks it for everyone else and never shows a hash', () => {
+  const attributes = Object.fromEntries(award().attributes.map((a) => [a.name, a]))
+  assert.equal(displayValue(attributes.award_id, 'AWD-2026-000123', ['student']), `${MASKED}0123`)
+  assert.equal(displayValue(attributes.award_id, 'AWD-2026-000123', ['financial_aid_reviewer']), 'AWD-2026-000123')
+  assert.equal(displayValue(attributes.amount, { minor: 250000, currency: 'USD' }, ['registrar']), '200000 to 300000 USD minor units')
+  assert.equal(displayValue(attributes.ssn_lookup, 'digest', ROLES), MASKED)
+  assert.equal(displayValue(attributes.tax_id, '123-45-6789', ['registrar']), MASKED, 'an encrypted value with no mask is fully masked')
+  assert.equal(displayValue({ name: 'open', type: 'string' }, 'value', []), 'value')
+})
+
+test('weakening a protection is breaking and a descendant may not do it; strengthening is additive', () => {
+  const mask = { kind: 'mask', mask: { rule: 'full', unmaskedFor: ['registrar'] } }
+  const encrypt = { kind: 'encrypt', keyRef: KEY, mask: { rule: 'full', unmaskedFor: ['registrar'] } }
+  assert.equal(classifyProtectionChange(encrypt, mask).level, 'breaking')
+  assert.equal(classifyProtectionChange(mask, undefined).level, 'breaking')
+  assert.match(classifyProtectionChange(mask, undefined).reasons[0].message, /data owner approves/)
+  assert.equal(classifyProtectionChange(mask, { ...mask, mask: { ...mask.mask, unmaskedFor: ['registrar', 'advisor'] } }).reasons[0].code, 'unmask_widened')
+  assert.equal(classifyProtectionChange(mask, { ...mask, mask: { rule: 'last-four', unmaskedFor: ['registrar'] } }).reasons[0].code, 'mask_weakened')
+  assert.equal(classifyProtectionChange(mask, encrypt).level, 'additive')
+  assert.equal(classifyProtectionChange(mask, { ...mask, mask: { rule: 'full', unmaskedFor: [] } }).reasons[0].code, 'unmask_narrowed')
+  assert.equal(classifyProtectionChange(mask, structuredClone(mask)).level, 'none')
+
+  const before = securedDictionary().entities[0]
+  const after = structuredClone(before)
+  after.attributes.find((a) => a.name === 'amount').protection = { kind: 'mask', mask: { rule: 'full' } }
+  const change = classifyChange(before, after)
+  assert.equal(change.level, 'breaking')
+  assert.ok(change.reasons.some((r) => r.code === 'protection_weakened' && r.path === 'award.amount'))
+  const atRest = structuredClone(before)
+  atRest.security = { encryptionAtRest: { required: false } }
+  assert.ok(classifyChange(before, atRest).reasons.some((r) => r.code === 'at_rest_removed' && r.level === 'breaking'))
+  const stronger = structuredClone(before)
+  stronger.attributes.find((a) => a.name === 'awarded_on').protection = { kind: 'encrypt', keyRef: KEY, mask: { rule: 'year-only' } }
+  assert.equal(classifyChange(before, stronger).level, 'additive')
+
+  assert.ok(checkTightening({ ...attr('x', 'string'), protection: encrypt }, { name: 'x', tightens: true, protection: mask }).some((v) => v.code === 'protection_weakened'))
+  assert.deepEqual(checkTightening({ ...attr('x', 'string'), protection: mask }, { name: 'x', tightens: true, protection: encrypt }), [])
+  const dictionary = securedDictionary()
+  dictionary.entities.push({ id: 'x_demo_award', kind: 'descendant', extends: 'award', module: 'student-aid', workspace: 'money', title: 'College award', description: 'A college award.', status: 'approved', version: 1,
+    security: { encryptionAtRest: { required: false } }, attributes: [{ name: 'amount', tightens: true, protection: { kind: 'mask', mask: { rule: 'full' } } }] })
+  const codes = validateDictionary(dictionary, { roles: ROLES }).errors.map((e) => e.code)
+  assert.ok(codes.includes('protection_weakened'))
+  assert.ok(codes.includes('at_rest_dropped'))
+})
+
+test('encrypted and hashed columns store bytes; a declared column type that cannot hold ciphertext is refused', () => {
+  const storage = resolveStorage(securedDictionary(), 'award')
+  assert.deepEqual(storage.problems, [])
+  const types = Object.fromEntries(storage.relational.columns.map((c) => [c.column, [c.sqlType, c.protection ?? 'none']]))
+  assert.deepEqual(types.amount, ['bytea', 'encrypt'])
+  assert.deepEqual(types.ssn_lookup, ['bytea', 'hash'])
+  assert.deepEqual(types.award_id, ['text', 'mask'])
+  assert.match(postgresDdl(storage.relational), /"amount" bytea NOT NULL/)
+  assert.equal(sqlTypeFits('money', 'bytea', { kind: 'encrypt' }), true)
+  assert.equal(sqlTypeFits('money', 'numeric(19,4)', { kind: 'encrypt' }), false)
+  const declared = securedDictionary({ storage: { relational: { columns: [{ attribute: 'amount', sqlType: 'numeric(19,4)' }] } } })
+  const refused = resolveStorage(declared, 'award')
+  assert.ok(refused.problems.some((p) => p.code === 'relational_type' && /bytea/.test(p.message)))
 })

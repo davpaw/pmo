@@ -161,3 +161,22 @@ test('the store keeps an entity\'s physical layout and refuses a layout that doe
   broken.entities.find((entity) => entity.id === 'person').storage = { csv: { columns: [{ attribute: 'not_an_attribute', column: 'x' }] } }
   assert.throws(() => store.load(broken, null, { namespace: 'x_demo_' }), (error) => error instanceof DictionaryStoreError && error.code === 'DICTIONARY_INVALID' && error.details?.errors?.some((item) => item.code === 'csv_unknown_attribute'))
 })
+
+test('the store refuses an unprotected restricted personal attribute and an unmask role the platform does not know (step 3.10.16)', () => {
+  const store = createDictionaryStore({ storage: memory() })
+  const secured = (protection) => {
+    const dictionary = makeDictionary()
+    const person = dictionary.entities.find((entity) => entity.id === 'person')
+    person.holdsPersonalData = true
+    person.security = { encryptionAtRest: { required: true, keyRef: 'vault://demo/at-rest/people' } }
+    person.attributes.push(attr('birth_date', 'date', { cardinality: 'optional', classification: 'restricted', personalData: true, ...(protection ? { protection } : {}) }))
+    return dictionary
+  }
+  const refusedWith = (dictionary, code) => assert.throws(() => store.load(dictionary, null, { namespace: 'x_demo_' }), (error) => error.code === 'DICTIONARY_INVALID' && error.details.errors.some((item) => item.code === code))
+  refusedWith(secured(null), 'unprotected')
+  refusedWith(secured({ kind: 'mask', mask: { rule: 'year-only', unmaskedFor: ['janitor'] } }), 'unknown_role')
+  store.load(secured({ kind: 'mask', mask: { rule: 'year-only', unmaskedFor: ['registrar'] } }), null, { namespace: 'x_demo_' })
+  const attribute = store.resolve('person').entity.attributes.find((item) => item.name === 'birth_date')
+  assert.equal(attribute.protection.mask.rule, 'year-only')
+  assert.deepEqual(store.validateDefinition(secured({ kind: 'mask', mask: { rule: 'full', unmaskedFor: ['janitor'] } }).entities[0]).errors.map((item) => item.code), ['unknown_role'])
+})

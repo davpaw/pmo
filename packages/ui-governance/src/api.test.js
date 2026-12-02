@@ -69,11 +69,19 @@ test('guided institution, descendant and extension definitions satisfy the share
   const attr = { name: 'person_id', type: 'string', cardinality: 'one', description: 'Identity key', classification: 'identity', personalData: true, authority: 'College', retention: 'P7Y' }
   const parent = { id: 'person', kind: 'delivered', module: 'people', workspace: 'people', title: 'Person', description: 'Person definition', status: 'approved', version: 1, owner: 'registrar', source: 'college', supply: 'import', holdsPersonalData: true, changesOverTime: true, businessKeys: ['person_id'], attributes: [attr] }
   for (const kind of ['entity', 'descendant', 'extension']) {
-    const values = { kind, id: `x_test_${kind}`, target: 'person', name: 'x_test_note', description: 'Note definition', type: 'string', classification: 'sensitive', personalData: 'true', authority: 'College', retention: 'P7Y', title: 'College definition', descriptionText: 'A college definition', module: 'people', workspace: 'people', owner: 'registrar', source: 'college', supply: 'authored' }
+    const values = { kind, id: `x_test_${kind}`, target: 'person', name: 'x_test_note', description: 'Note definition', type: 'string', classification: 'sensitive', personalData: 'true', authority: 'College', retention: 'P7Y', title: 'College definition', descriptionText: 'A college definition', module: 'people', workspace: 'people', owner: 'registrar', source: 'college', supply: 'authored', protection: 'mask', unmaskedFor: 'registrar, registrar' }
     await domain.bindings.submit['api-dictionary-draft'](store, form(values, { version: '1' }))
     const body = writes.at(-1)
+    assert.deepEqual((body.definition.attributes[0]).protection, { kind: 'mask', mask: { rule: 'full', unmaskedFor: ['registrar'] } })
     const document = { version: 1, namespace: 'x_test_', types: [], extensions: kind === 'extension' ? [body.definition] : [], entities: [parent, ...(kind === 'extension' ? [] : [body.definition])] }
     const validation = validateDictionary(document)
     assert.equal(validation.ok, true, JSON.stringify(validation))
   }
+  // An unprotected sensitive value is refused once it would apply to an approved entity, and encryption names a key reference.
+  await domain.bindings.submit['api-dictionary-draft'](store, form({ kind: 'extension', id: 'x_test_bare', target: 'person', name: 'x_test_bare', description: 'Bare note', type: 'string', classification: 'sensitive', personalData: 'true', authority: 'College', retention: 'P7Y', protection: 'none' }, { version: '1' }))
+  const bare = writes.at(-1).definition
+  assert.equal(bare.attributes[0].protection, undefined)
+  assert.ok(validateDictionary({ version: 1, namespace: 'x_test_', types: [], extensions: [bare], entities: [parent] }).errors.some((item) => item.code === 'unprotected'))
+  await domain.bindings.submit['api-dictionary-draft'](store, form({ kind: 'extension', id: 'x_test_sealed', target: 'person', name: 'x_test_sealed', description: 'Sealed note', type: 'string', classification: 'restricted', personalData: 'true', authority: 'College', retention: 'P7Y', protection: 'encrypt', keyRef: 'vault://test/column-keys/people' }, { version: '1' }))
+  assert.deepEqual(writes.at(-1).definition.attributes[0].protection, { kind: 'encrypt', algorithm: 'AES-256-GCM', keyRef: 'vault://test/column-keys/people', mask: { rule: 'full', unmaskedFor: [] } })
 })

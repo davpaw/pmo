@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { createDictionaryStore } from './dictionary-store.js'
 import { dictionaryForValidation, dictionaryGovernanceReport, isValidDictionaryOrLegacyMetadata } from './dictionary-governance.js'
 import { validateDictionary, resolveEntity, classifyChange } from '../../../src/contracts/data-dictionary.js'
+import { KNOWN_PLATFORM_ROLES } from './auth.js'
 import { createEvent } from '../../../src/contracts/event.js'
 import { evaluateDictionaryChange } from '@highered/policy-engine'
 
@@ -131,7 +132,7 @@ export const createDictionaryApi = ({ storage, audit, failed = () => false, now 
           candidate.entities = [...candidate.entities.filter(entity => entity.id !== definition.id), definition]
         }
         const candidateForValidation = dictionaryForValidation(candidate, { legacySource: current.dictionary })
-        if (!validateDictionary(candidate).ok && !validateDictionary(candidateForValidation).ok) return fail(400, 'DICTIONARY_DEFINITION_INVALID', 'The definition does not satisfy the dictionary contract or inheritance rules.')
+        if (!validateDictionary(candidate, { roles: KNOWN_PLATFORM_ROLES }).ok && !validateDictionary(candidateForValidation, { roles: KNOWN_PLATFORM_ROLES }).ok) return fail(400, 'DICTIONARY_DEFINITION_INVALID', 'The definition does not satisfy the dictionary contract or inheritance rules.')
         const target = body.kind === 'extension' ? definition.target : definition.id
         const before = resolveEntity(dictionaryForValidation(current.dictionary), target)
         const after = resolveEntity(candidateForValidation, target)

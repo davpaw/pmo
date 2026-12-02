@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { createEvent } from '../../../src/contracts/event.js'
 import { DICTIONARY_GOVERNANCE_POLICIES } from '@highered/policy-engine'
+import { KNOWN_PLATFORM_ROLES } from './auth.js'
 import { checkDictionaryFieldDrift, dictionaryForValidation, isValidDictionaryOrLegacyMetadata } from './dictionary-governance.js'
 import {
   DATA_DICTIONARY_VERSION,
@@ -47,6 +48,8 @@ export const createDictionaryStore = ({
   keyFor = () => 'dictionary-v1',
   now = () => new Date().toISOString(),
   newId = () => randomUUID(),
+  // Masked values may be unmasked only for roles the platform knows (step 3.10.16).
+  roles = KNOWN_PLATFORM_ROLES,
 } = {}) => {
   if (!storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function') {
     throw new TypeError('createDictionaryStore needs a storage object with getItem/setItem.')
@@ -76,7 +79,7 @@ export const createDictionaryStore = ({
 
   const withVersion = (dictionary, source = 'load', { actor = null, policyVersions = [], legacySource = null } = {}) => {
     const next = clone(dictionary)
-    const result = validateDictionary(next)
+    const result = validateDictionary(next, { roles })
     if (!result.ok && (!legacySource || !isValidDictionaryOrLegacyMetadata(next, { legacySource }))) throw new DictionaryStoreError('DICTIONARY_INVALID', 'The dictionary did not validate.', { errors: result.errors })
     const doc = loadDoc()
     const entry = {
@@ -157,7 +160,7 @@ export const createDictionaryStore = ({
       return resolveEntity(dictionaryForValidation(current), entityId)
     },
     validateDefinition(entity) {
-      return validateDictionary({ version: DATA_DICTIONARY_VERSION, entities: [entity], types: [] })
+      return validateDictionary({ version: DATA_DICTIONARY_VERSION, entities: [entity], types: [] }, { roles })
     },
     validateRecord(entityId, record) {
       const resolved = this.resolve(entityId)
