@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createPilotStore, interpret } from './store.js'
 import { renderAppHtml } from './views.js'
-import { ROLES, ROUTES, THEME_IDS } from './data.js'
+import { THEME_IDS } from '@highered/shared-personalization'
+import { ROLES, ROUTES } from './data.js'
 
 const NOW = Date.parse('2026-10-18T14:00:00Z')
 const makeStore = () => {
@@ -195,11 +196,14 @@ test('every role lands on a route it owns and every route renders', () => {
   }
 })
 
-test('the role switcher lists every role, and the theme picker lists every theme', () => {
+test('the role switcher lists every role, and the shared theme menu lists every theme', () => {
   const html = render(makeStore())
   assert.match(html, /<select id="role-select" data-change="role">/)
   assert.equal((html.match(/<option value="(student|advisor|registrar|policy|auditor|admin|executive|applicant|admissions|aid)"/g) || []).length, 10)
+  assert.match(html, /<details class="theme-menu" id="theme-menu">/)
   assert.match(html, /<select id="theme-select" data-change="theme">/)
+  assert.ok(html.indexOf('id="theme-menu"') < html.indexOf('</header>'), 'theme menu is in the header')
+  assert.ok(!html.includes('theme-pick'), 'no pilot-owned theme picker remains')
   for (const id of THEME_IDS) assert.ok(html.includes(`<option value="${id}"`), id)
 })
 

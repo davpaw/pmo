@@ -53,6 +53,27 @@ export const readGlobalTheme = (storage = globalThis?.localStorage) => {
   }
 }
 
+/** Every theme a surface may offer. `daylight` is the default and is never stored. */
+export const DEFAULT_THEME_ID = 'daylight'
+export const THEME_IDS = Object.freeze([DEFAULT_THEME_ID, ...GLOBAL_THEME_IDS])
+const THEME_LABELS = Object.freeze({ daylight: 'Daylight', midnight: 'Midnight', busmap: 'BusMap', forest: 'Forest', sunset: 'Sunset', access: 'High contrast' })
+export const THEME_OPTIONS = Object.freeze(THEME_IDS.map((id) => Object.freeze({ id, label: THEME_LABELS[id] || id })))
+
+/**
+ * Saves the shared theme choice. Returns false for an unknown theme. Storage
+ * can be blocked; the choice still applies for the session, so that is not an error.
+ */
+export const storeGlobalTheme = (id, storage = globalThis?.localStorage) => {
+  if (!THEME_IDS.includes(id)) return false
+  try {
+    if (GLOBAL_THEME_IDS.includes(id)) storage?.setItem(GLOBAL_THEME_STORAGE_KEY, id)
+    else storage?.removeItem(GLOBAL_THEME_STORAGE_KEY)
+  } catch {
+    // Blocked storage: keep the in-memory choice.
+  }
+  return true
+}
+
 export const applyGlobalTheme = (documentRoot = globalThis?.document?.documentElement) => {
   const theme = readGlobalTheme()
   if (theme && documentRoot) {

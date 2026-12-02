@@ -1,6 +1,7 @@
+import { THEME_IDS } from '@highered/shared-personalization'
 import {
   ADVISOR, ALWAYS_WITHHELD, APPROVER_FOR, CONSENT_SCOPES, DEFAULT_CONSENT, ERRORS, FINANCE, ROLES, ROUTES,
-  SCOPE_FIELDS, STUDENT, THEME_IDS, buildProgramChange, degreeFor, scheduleGroupFor, seedProposals, selectedOptionFor,
+  SCOPE_FIELDS, STUDENT, buildProgramChange, degreeFor, scheduleGroupFor, seedProposals, selectedOptionFor,
 } from './data.js'
 import {
   DEFAULT_SCENARIO, INTERVENTIONS, LEDGER_FILTERS, POLICIES, RETENTION, appendEntry, assessPolicyChange, buildIntervention, isValidValue,

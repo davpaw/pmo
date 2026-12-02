@@ -201,3 +201,24 @@ test('the opening portal stylesheet does not accumulate more literal colours', (
   assert.ok(count <= BASELINE,
     `src/style.css now has ${count} literal colours, baseline is ${BASELINE} — use tokens instead`)
 })
+
+test('theme options start with the default and cover every global theme', async () => {
+  const { THEME_IDS, THEME_OPTIONS, DEFAULT_THEME_ID, GLOBAL_THEME_IDS: globals } = await import('./index.js')
+  assert.equal(THEME_IDS[0], DEFAULT_THEME_ID)
+  assert.deepEqual(THEME_IDS.slice(1), [...globals])
+  assert.deepEqual(THEME_OPTIONS.map((option) => option.id), [...THEME_IDS])
+  for (const option of THEME_OPTIONS) assert.ok(option.label && option.label !== option.id || option.id === 'busmap', option.id)
+})
+
+test('storeGlobalTheme writes global themes, clears the default and refuses unknown ids', async () => {
+  const { storeGlobalTheme, GLOBAL_THEME_STORAGE_KEY: key } = await import('./index.js')
+  const values = new Map()
+  const storage = { setItem: (k, v) => values.set(k, v), removeItem: (k) => values.delete(k), getItem: (k) => values.get(k) ?? null }
+  assert.equal(storeGlobalTheme('forest', storage), true)
+  assert.equal(values.get(key), 'forest')
+  assert.equal(storeGlobalTheme('daylight', storage), true)
+  assert.equal(values.has(key), false)
+  assert.equal(storeGlobalTheme('neon', storage), false)
+  const blocked = { setItem: () => { throw new Error('blocked') }, removeItem: () => { throw new Error('blocked') } }
+  assert.equal(storeGlobalTheme('midnight', blocked), true)
+})

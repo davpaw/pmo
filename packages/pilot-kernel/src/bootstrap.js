@@ -1,6 +1,7 @@
+import '@highered/shared-ui/theme-menu.css'
 import './style.css'
-import { GLOBAL_THEME_IDS, GLOBAL_THEME_STORAGE_KEY, readGlobalTheme } from '@highered/shared-personalization'
-import { toHtml } from '@highered/shared-ui'
+import { GLOBAL_THEME_STORAGE_KEY, readGlobalTheme, storeGlobalTheme } from '@highered/shared-personalization'
+import { keepThemeMenuOpen, toHtml } from '@highered/shared-ui'
 import { createHost } from './host.js'
 import { renderApp } from './shell.js'
 
@@ -52,7 +53,9 @@ export const mountHost = ({ root, store }) => {
     clearIntent = false
 
     document.documentElement.setAttribute('data-theme', state.theme)
+    const restoreMenu = keepThemeMenuOpen(root)
     root.innerHTML = toHtml(renderApp(state, meta))
+    restoreMenu()
 
     const intent = root.querySelector('#intent-input')
     if (intent) intent.value = identityChanged ? '' : intentValue
@@ -97,15 +100,9 @@ export const mountHost = ({ root, store }) => {
     if (route && meta.routes[role].some((item) => item.id === route) && store.getState().route !== route) store.navigate(route)
   }
 
-  /** The theme choice is shared with the other surfaces through the same storage key. */
+  /** The shared menu's choice is saved through shared-personalization for every surface. */
   const chooseTheme = (id) => {
-    if (!store.setTheme(id).ok) return
-    try {
-      if (GLOBAL_THEME_IDS.includes(id)) localStorage.setItem(GLOBAL_THEME_STORAGE_KEY, id)
-      else localStorage.removeItem(GLOBAL_THEME_STORAGE_KEY)
-    } catch {
-      // Storage can be blocked. The theme still applies for this session.
-    }
+    if (store.setTheme(id).ok) storeGlobalTheme(id)
   }
 
   const shellClicks = {

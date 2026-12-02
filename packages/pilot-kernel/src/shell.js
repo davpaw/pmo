@@ -1,6 +1,6 @@
 import { renderApiApp } from './api-view.js'
-import { html, raw, toHtml } from '@highered/shared-ui'
-import { THEME_OPTIONS } from './themes.js'
+import { THEME_OPTIONS } from '@highered/shared-personalization'
+import { html, raw, themeMenu, toHtml } from '@highered/shared-ui'
 import { renderSessionBanner } from './reads.js'
 
 const roleOf = (state, meta) => meta.roles.find((role) => role.id === state.role) || meta.roles[0]
@@ -22,6 +22,7 @@ const renderTopbar = (state, meta) => html`<header class="topbar">
       ${meta.roles.map((role) => html`<option value="${role.id}" ${state.role === role.id ? raw('selected') : ''}>${role.label}</option>`)}
     </select>
   </div>` : html`<p class="role-switch"><strong>${roleOf(state, meta).label}</strong></p>`}
+  ${themeMenu({ options: THEME_OPTIONS, current: state.theme })}
 </header>`
 
 const renderBanner = (state, meta) => {
@@ -89,8 +90,6 @@ const renderDrawer = (state, meta) => {
 const renderFooter = (state, meta) => html`<footer class="proto-foot">
   <p><strong>Prototype.</strong> Fixture data, no network. Nothing here changes a real record.</p>
   <div class="row">
-    <div class="theme-pick field"><label for="theme-select">Theme</label>
-      <select id="theme-select" data-change="theme">${THEME_OPTIONS.map((theme) => html`<option value="${theme.id}" ${state.theme === theme.id ? raw('selected') : ''}>${theme.label}</option>`)}</select></div>
     <button type="button" class="btn btn--quiet" data-action="reset">Reset demo</button>
   </div>
   ${meta.tour.length > 0 && html`<details class="tour"><summary>Demo path</summary><ol>${meta.tour.map((line) => html`<li>${line}</li>`)}</ol></details>`}

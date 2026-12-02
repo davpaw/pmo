@@ -1,6 +1,6 @@
 import { createApiClient } from './api-client.js'
 import { classifyRead } from './reads.js'
-import { THEME_IDS } from './themes.js'
+import { THEME_IDS } from '@highered/shared-personalization'
 
 /** Configured hosts never construct local state, services, assistants or mutation actions. */
 export const createApiHost = ({ modules, platform, theme = 'daylight' }) => {

@@ -2,7 +2,7 @@ import { createApiHost } from './api-host.js'
 import { ROLE_DIRECTORY } from './roles.js'
 import { platformPart } from './platform.js'
 import { appendEntry } from './ledger.js'
-import { THEME_IDS } from './themes.js'
+import { THEME_IDS } from '@highered/shared-personalization'
 
 const MAX_UTTERANCE = 280
 const RATE_LIMIT = { count: 8, windowMs: 10_000 }

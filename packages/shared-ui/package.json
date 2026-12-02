@@ -8,11 +8,15 @@
   "exports": {
     ".": "./src/index.js",
     "./escape": "./src/escape.js",
-    "./html": "./src/html.js"
+    "./html": "./src/html.js",
+    "./theme-menu": "./src/theme-menu.js",
+    "./theme-menu.css": "./src/theme-menu.css"
   },
   "scripts": {
     "test": "node --test src/*.test.js"
   },
   "license": "UNLICENSED",
-  "sideEffects": false
+  "sideEffects": [
+    "./src/theme-menu.css"
+  ]
 }

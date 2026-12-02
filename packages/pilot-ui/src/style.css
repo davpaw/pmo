@@ -34,7 +34,7 @@ main:focus { outline: none; }
 .channel.is-active { background: var(--accent-soft); color: var(--accent-contrast, var(--text)); border-color: var(--accent); font-weight: 600; }
 .role-switch { display: inline-flex; align-items: center; gap: var(--space-2); }
 .role-switch label { font-size: 0.8rem; color: var(--text-muted); }
-.role-switch select, .theme-pick select { min-height: var(--tap-min); padding: 0 var(--space-3); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text); font: inherit; }
+.role-switch select { min-height: var(--tap-min); padding: 0 var(--space-3); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text); font: inherit; }
 
 /* Layout */
 .layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); max-width: var(--pilot-max); margin: 0 auto; gap: var(--space-5); padding: var(--space-5); align-items: start; }

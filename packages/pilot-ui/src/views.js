@@ -1,6 +1,7 @@
-import { html, raw, toHtml } from '@highered/shared-ui'
+import { THEME_OPTIONS } from '@highered/shared-personalization'
+import { html, raw, themeMenu, toHtml } from '@highered/shared-ui'
 import {
-  CONSENT_SCOPES, ERRORS, QUESTIONS, ROLES, ROUTES, THEME_OPTIONS, TODAY, scheduleGroupFor, selectedOptionFor,
+  CONSENT_SCOPES, ERRORS, QUESTIONS, ROLES, ROUTES, TODAY, scheduleGroupFor, selectedOptionFor,
 } from './data.js'
 import { minimizationFor, nextMoveFor, statusLine } from './store.js'
 import { OUTCOME, chip, renderImpact, renderTimeline, statusChip, when } from './ui.js'
@@ -43,6 +44,7 @@ const renderTopbar = (state) => html`<header class="topbar">
       ${Object.values(ROLES).map((role) => html`<option value="${role.id}" ${state.role === role.id ? raw('selected') : ''}>${role.label}</option>`)}
     </select>
   </div>
+  ${themeMenu({ options: THEME_OPTIONS, current: state.theme })}
 </header>`
 
 const renderBanner = (state) => state.platform.mode === 'degraded' && html`<div class="banner" role="alert">
@@ -292,8 +294,6 @@ const renderDrawer = (state) => {
 const renderFooter = (state) => html`<footer class="proto-foot">
   <p><strong>Prototype.</strong> Fixture data, no network. Nothing here changes a real record.</p>
   <div class="row">
-    <div class="theme-pick field"><label for="theme-select">Theme</label>
-      <select id="theme-select" data-change="theme">${THEME_OPTIONS.map((theme) => html`<option value="${theme.id}" ${state.theme === theme.id ? raw('selected') : ''}>${theme.label}</option>`)}</select></div>
     <button type="button" class="btn btn--quiet" data-action="reset">Reset demo</button>
   </div>
   <details class="tour"><summary>Demo path</summary><ol>
