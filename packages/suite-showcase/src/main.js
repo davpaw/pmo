@@ -43,7 +43,13 @@ const hydrateServicePackages = async (roleId) => {
   servicePending.add(roleId)
   serviceCards.set(roleId, await loadServiceCards(roleId))
   servicePending.delete(roleId)
-  if (selectedId() === roleId) render()
+  if (selectedId() !== roleId) return
+  // Only the card grid depends on the loaded cards. A full render would close a
+  // guided tour started while the cards were loading and replace its focus target.
+  const grid = document.querySelector('.service-grid')
+  if (!grid) return render()
+  grid.innerHTML = renderServicePackages(roleId)
+  observeWorkspaces(roleId, serviceCards.get(roleId))
 }
 
 const getFocusSelector = (element) => {

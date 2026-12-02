@@ -18,8 +18,10 @@ const connect = async (url) => {
   await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }) })
   let next = 0
   const waiting = new Map()
+  const listeners = new Set()
   socket.addEventListener('message', ({ data }) => {
     const response = JSON.parse(data)
+    if (response.method) { for (const listener of listeners) listener(response); return }
     const held = waiting.get(response.id)
     if (!held) return
     waiting.delete(response.id); clearTimeout(held.timer)
@@ -28,6 +30,7 @@ const connect = async (url) => {
   })
   return {
     socket,
+    listen(listener) { listeners.add(listener); return () => listeners.delete(listener) },
     send(method, params = {}, sessionId) {
       const id = ++next
       return new Promise((resolve, reject) => {
@@ -65,6 +68,7 @@ const launch = async (t) => {
     const { targetId } = await connection.send('Target.createTarget', { url: 'about:blank' })
     const { sessionId } = await connection.send('Target.attachToTarget', { targetId, flatten: true })
     const send = (method, params) => connection.send(method, params, sessionId)
+    const on = (method, handler) => connection.listen((event) => { if (event.sessionId === sessionId && event.method === method) handler(event.params) })
     const evaluate = async (expression) => {
       const response = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
       if (response.exceptionDetails) throw new Error(response.exceptionDetails.exception?.description || response.exceptionDetails.text)
@@ -82,7 +86,7 @@ const launch = async (t) => {
     if (setup) await send('Page.addScriptToEvaluateOnNewDocument', { source: setup })
     await send('Page.navigate', { url: `${origin}/showcase/${query}` })
     await wait("document.querySelector('.showcase-shell') && !document.querySelector('.service-card.is-loading')")
-    return { send, evaluate, wait }
+    return { send, evaluate, wait, on }
   }
 }
 
@@ -148,14 +152,33 @@ test('real showcase navigation, keyboard skip and workflow storage recovery', { 
     assert.equal(await p.evaluate("document.querySelectorAll('.auto-demo-layer').length"), 1)
     assert.equal(await p.evaluate("document.activeElement.matches('[data-showcase-action=\"tour\"]')"), true)
 
+    // Hold the next role's service packages so the tour deterministically starts while its cards are loading.
+    const held = []
+    let released = false
+    p.on('Fetch.requestPaused', ({ requestId }) => {
+      if (released) p.send('Fetch.continueRequest', { requestId }).catch(() => {})
+      else held.push(requestId)
+    })
+    await p.send('Fetch.enable', { patterns: [{ urlPattern: '*/packages/*' }] })
+
     await p.evaluate("document.querySelector('.role-switcher a[href=\"#campus-operations\"]').click()")
     await p.wait("document.querySelectorAll('.auto-demo-layer').length === 0")
     assert.equal(await p.evaluate("document.activeElement.matches('.role-switcher a[href=\"#campus-operations\"]')"), true)
+    await p.wait("!!document.querySelector('[data-showcase-action=\"tour\"]') && !!document.querySelector('.service-card.is-loading')")
+    const until = Date.now() + 15000
+    while (!held.length && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 20))
+    assert.ok(held.length > 0, 'the campus service packages are held while loading')
 
-    await p.wait("!!document.querySelector('[data-showcase-action=\"tour\"]')")
     await p.evaluate("document.querySelector('[data-showcase-action=\"tour\"]').focus()")
     await p.evaluate("document.querySelector('[data-showcase-action=\"tour\"]').click()")
     await p.wait("!!document.querySelector('[data-auto-demo-close]')")
+
+    released = true
+    await Promise.all(held.splice(0).map((requestId) => p.send('Fetch.continueRequest', { requestId })))
+    await p.wait("!document.querySelector('.service-card.is-loading')")
+    await p.send('Fetch.disable')
+    assert.equal(await p.evaluate("document.querySelectorAll('.auto-demo-layer').length"), 1, 'loading cards does not close the tour')
+    assert.equal(await p.evaluate("document.activeElement.matches('[data-showcase-action=\"tour\"]')"), true, 'loading cards keeps the tour button focused')
     await p.evaluate("document.querySelector('[data-auto-demo-close]').click()")
     await p.wait("document.querySelectorAll('.auto-demo-layer').length === 0")
     assert.equal(await p.evaluate("document.activeElement.matches('[data-showcase-action=\"tour\"]')"), true)
