@@ -566,6 +566,8 @@ export const resolveEntity = (dictionary, entityId) => {
     attributes: attributeList,
     relationships: [...relationships.values()].map(({ relationship, origin }) => ({ ...relationship, origin })),
     types: [...usedTypes.values()].sort((a, b) => compare(a.id, b.id)).map((item) => structuredClone(item)),
+    // Physical layouts belong to the stored entity itself; a descendant is stored in its own table and file.
+    ...(isObject(leaf.storage) ? { storage: structuredClone(leaf.storage) } : {}),
   }
   return { ok: true, errors: [], entity: structuredClone(resolved) }
 }
@@ -623,6 +625,14 @@ export const validateEntityDefinition = (entity, { namespace = null, types = nul
       } else out.push(...attributeProblems(attribute, path, { types }))
     })
   }
+  if (entity.storage !== undefined) {
+    if (!isObject(entity.storage) || Object.keys(entity.storage).some((key) => !['csv', 'relational'].includes(key))) add('bad_storage', 'storage holds csv and relational layouts.')
+    else {
+      if (entity.abstract === true) add('abstract_storage', 'An abstract entity is never stored, so it has no storage layout.')
+      for (const key of ['csv', 'relational']) if (entity.storage[key] !== undefined && !isObject(entity.storage[key])) add('bad_storage', `storage.${key} is an object.`)
+      for (const key of ['csv', 'relational']) if (isObject(entity.storage[key]) && entity.storage[key].columns !== undefined && !(Array.isArray(entity.storage[key].columns) && entity.storage[key].columns.every((item) => isObject(item) && typeof item.attribute === 'string'))) add('bad_storage', `storage.${key}.columns lists { attribute, column } entries.`)
+    }
+  }
   if (entity.relationships !== undefined) {
     if (!Array.isArray(entity.relationships) || entity.relationships.length > LIMITS.relationships) add('bad_relationships', `relationships is a list of at most ${LIMITS.relationships}.`)
     else entity.relationships.forEach((relationship, index) => {
@@ -632,6 +642,7 @@ export const validateEntityDefinition = (entity, { namespace = null, types = nul
       if (relationship.tightens === true) return
       if (!isText(relationship.to)) add('bad_relationship', 'A relationship names the entity it points at.', path)
       if (!CARDINALITIES.includes(relationship.cardinality)) add('bad_cardinality', `cardinality must be one of ${CARDINALITIES.join(', ')}.`, path)
+      if (relationship.keys !== undefined && !(Array.isArray(relationship.keys) && relationship.keys.length > 0 && relationship.keys.every((item) => isObject(item) && !nameProblem(item.attribute) && !nameProblem(item.targetAttribute)))) add('bad_relationship_keys', 'keys lists { attribute, targetAttribute } pairs.', path)
       if (!RELATIONSHIP_OWNERSHIP.includes(relationship.ownership)) add('bad_ownership', `ownership must be one of ${RELATIONSHIP_OWNERSHIP.join(', ')}.`, path)
       if (typeof relationship.name === 'string' && !nameProblem(relationship.name)) { const why = prefixProblem(relationship.name, entity.kind === 'delivered' ? 'delivered' : 'institution', namespace); if (why) add('namespace', why, path) }
     })
@@ -747,6 +758,13 @@ export const validateDictionary = (dictionary, { envelope } = {}) => {
     const worthSaying = (item) => item.item !== 'vocabulary' || expectsVocabulary((/\.fields\.([a-z][a-z0-9_]*)$/.exec(item.path || '') || [])[1] || '')
     for (const item of standard.errors) if (declaredHere(item)) errors.push(problem('standard', item.path, item.message))
     for (const item of standard.warnings) if (declaredHere(item) && worthSaying(item)) warnings.push(problem('standard', item.path, item.message))
+  }
+  // Physical layouts: every stored entity's CSV file and table are checked (step 3.10.15).
+  for (const resolved of entities) {
+    if (resolved.abstract) continue
+    const storage = resolveStorage(dictionary, resolved.id)
+    errors.push(...storage.problems)
+    warnings.push(...storage.warnings)
   }
   // De-duplicate identical problems that several resolutions raise.
   const key = (item) => `${item.code}|${item.path}|${item.message}`
@@ -973,4 +991,308 @@ export const classifyTypeChange = (before, after, { actor = 'institution' } = {}
   const order = { additive: 1, breaking: 2, refused: 3 }
   const level = reasons.reduce((worst, item) => ((order[item.level] || 0) > (order[worst] || 0) ? item.level : worst), 'none')
   return { level, reasons }
+}
+
+// ---- physical storage: CSV layouts and relational tables (step 3.10.15) ------------------------------------------
+//
+// An entity is described logically above; here it is given the two physical forms it takes: the CSV file a college sends
+// and the relational table it lands in. Both are DERIVED from the logical model (a column per scalar attribute, named
+// like the attribute; a column per part of a single composite, named `<attribute>_<part>`; a child file and child table
+// per many-valued attribute, keyed by the parent's business keys; the primary key from the business keys; a foreign key
+// per relationship whose keys are known). An entity may OVERRIDE any of it in `storage`:
+//
+//   storage: {
+//     csv: { fileName, dialect: { delimiter, quote, encoding, header, lineEnding }, columns: [{ attribute, part?, column, format? }] },
+//     relational: { schema, table, columns: [{ attribute, part?, column?, sqlType?, nullable?, default? }], uniqueKeys: [[column]], indexes: [{ name, columns }] },
+//   }
+//
+// csv.columns, when given, is the whole ordered list; relational.columns entries change the derived column they name.
+// A relationship states its key columns with `keys: [{ attribute, targetAttribute }]`; without them the key is taken
+// when the entity carries attributes named like the target's business keys, and otherwise no foreign key is made (a
+// warning). Abstract entities are never stored and have no layout. The record envelope (internal id, version, load,
+// effective dates) is added by the records store and is not part of these layouts.
+
+export const STORAGE_VERSION = '2026-12-02.dictionary-storage.v1'
+export const DEFAULT_SCHEMA = 'highered'
+export const DEFAULT_CSV_DIALECT = Object.freeze({ delimiter: ',', quote: '"', encoding: 'utf-8', header: true, lineEnding: '\n' })
+const CSV_ENCODINGS = Object.freeze(['utf-8'])
+const LINE_ENDINGS = Object.freeze(['\n', '\r\n'])
+const SQL_IDENTIFIER_LIMIT = 63
+
+/** How a value of each attribute type is written in a CSV cell. */
+export const CSV_FORMATS = Object.freeze({
+  string: 'text', text: 'text', email: 'email address', code: 'vocabulary id', boolean: 'true or false', integer: 'whole number', number: 'decimal number',
+  quantity: 'decimal number in the attribute unit', money: 'decimal amount in the attribute currency', date: 'YYYY-MM-DD', datetime: 'ISO 8601 date and time with offset',
+})
+
+/** The PostgreSQL type each attribute type is stored as by default, and the types an override may choose instead. */
+export const SQL_TYPES = Object.freeze({
+  string: { default: 'text', allowed: [/^text$/, /^varchar\(\d{1,5}\)$/] },
+  text: { default: 'text', allowed: [/^text$/] },
+  email: { default: 'text', allowed: [/^text$/, /^varchar\(\d{1,5}\)$/] },
+  code: { default: 'text', allowed: [/^text$/, /^varchar\(\d{1,5}\)$/] },
+  boolean: { default: 'boolean', allowed: [/^boolean$/] },
+  integer: { default: 'bigint', allowed: [/^(smallint|integer|bigint)$/] },
+  number: { default: 'numeric', allowed: [/^numeric(\(\d{1,2},\d{1,2}\))?$/, /^double precision$/] },
+  quantity: { default: 'numeric', allowed: [/^numeric(\(\d{1,2},\d{1,2}\))?$/] },
+  money: { default: 'numeric(19,4)', allowed: [/^numeric\(\d{1,2},\d{1,2}\)$/, /^bigint$/] },
+  date: { default: 'date', allowed: [/^date$/] },
+  datetime: { default: 'timestamptz', allowed: [/^timestamptz$/] },
+})
+export const sqlTypeFits = (attributeType, sqlType) => Boolean(SQL_TYPES[attributeType]?.allowed.some((pattern) => pattern.test(String(sqlType))))
+const defaultSqlType = (attribute) => (attribute.type === 'string' && Number.isInteger(attribute.maxLength) && attribute.maxLength > 0 ? `varchar(${attribute.maxLength})` : SQL_TYPES[attribute.type]?.default ?? 'text')
+
+const slot = (item) => (item.part ? `${item.attribute}.${item.part}` : item.attribute)
+
+/** The scalar values an entity row carries (one per scalar attribute or single-composite part) and its list attributes. */
+const rowShape = (resolved) => {
+  const types = new Map(asList(resolved.types).map((item) => [item.id, item]))
+  const values = []
+  const lists = []
+  for (const attribute of resolved.attributes) {
+    if (attribute.cardinality === 'many') { lists.push(attribute); continue }
+    if (attribute.type === 'composite') {
+      for (const part of compositeParts(types.get(attribute.composite))) {
+        values.push({ attribute: attribute.name, part: part.name, name: `${attribute.name}_${part.name}`, type: part.type, required: isRequired(attribute) && part.cardinality === 'one', maxLength: part.maxLength })
+      }
+    } else values.push({ attribute: attribute.name, name: attribute.name, type: attribute.type, required: isRequired(attribute), maxLength: attribute.maxLength })
+  }
+  return { values, lists }
+}
+
+/** The foreign keys of a resolved entity: [{ relationship, target, pairs: [{ attribute, targetAttribute }] }] and the relationships without keys. */
+const relationshipKeys = (dictionary, resolved) => {
+  const keyed = []
+  const unkeyed = []
+  for (const relationship of resolved.relationships) {
+    if (relationship.cardinality === 'many') continue
+    let pairs = Array.isArray(relationship.keys) ? relationship.keys.map((item) => ({ attribute: item.attribute, targetAttribute: item.targetAttribute })) : null
+    if (!pairs) {
+      const target = resolveEntity(dictionary, relationship.to)
+      const targetKeys = target.ok ? target.entity.businessKeys : []
+      const names = new Set(resolved.attributes.map((item) => item.name))
+      pairs = targetKeys.length && targetKeys.every((key) => names.has(key)) ? targetKeys.map((key) => ({ attribute: key, targetAttribute: key })) : null
+    }
+    if (pairs) keyed.push({ relationship: relationship.name, target: relationship.to, pairs })
+    else unkeyed.push(relationship.name)
+  }
+  return { keyed, unkeyed }
+}
+
+const keyColumns = (resolved) => resolved.businessKeys.map((key) => ({ attribute: key, type: resolved.attributes.find((item) => item.name === key)?.type ?? 'string' }))
+
+/** The CSV layout of a resolved entity: derived, then overridden by `storage.csv`. */
+export const csvLayout = (resolved, storage = resolved.storage) => {
+  const { values, lists } = rowShape(resolved)
+  const declared = isObject(storage?.csv) ? storage.csv : {}
+  const derived = values.map((item) => ({ attribute: item.attribute, ...(item.part ? { part: item.part } : {}), column: item.name, type: item.type, required: item.required, format: CSV_FORMATS[item.type] }))
+  const byslot = new Map(derived.map((item) => [slot(item), item]))
+  const columns = Array.isArray(declared.columns)
+    ? declared.columns.map((item) => ({ ...(byslot.get(slot(item)) ?? { type: null, required: false, format: null }), ...item }))
+    : derived
+  const parentKeys = keyColumns(resolved).map((key) => ({ attribute: key.attribute, column: key.attribute, type: key.type, required: true, format: CSV_FORMATS[key.type], parentKey: true }))
+  const children = lists.map((attribute) => {
+    const child = describeChildEntity(resolved, attribute.name)
+    return {
+      attribute: attribute.name, fileName: `${child.id}.csv`,
+      columns: [...parentKeys, ...child.columns.map((item) => ({ attribute: attribute.name, ...(attribute.type === 'composite' ? { part: item.name } : {}), column: item.name, type: item.type, required: item.required, format: CSV_FORMATS[item.type] }))],
+    }
+  })
+  return { entity: resolved.id, fileName: declared.fileName ?? `${resolved.id}.csv`, dialect: { ...DEFAULT_CSV_DIALECT, ...(isObject(declared.dialect) ? declared.dialect : {}) }, columns, children }
+}
+
+/** The relational layout of a resolved entity: derived, then overridden by `storage.relational`. */
+export const relationalLayout = (dictionary, resolved, storage = resolved.storage) => {
+  const { values, lists } = rowShape(resolved)
+  const declared = isObject(storage?.relational) ? storage.relational : {}
+  const overrides = new Map(asList(declared.columns).filter(isObject).map((item) => [slot(item), item]))
+  const columns = values.map((item) => {
+    const change = overrides.get(slot(item)) ?? {}
+    return {
+      attribute: item.attribute, ...(item.part ? { part: item.part } : {}), column: change.column ?? item.name, type: item.type,
+      sqlType: change.sqlType ?? defaultSqlType(item), nullable: change.nullable ?? !item.required, ...(change.default !== undefined ? { default: change.default } : {}),
+    }
+  })
+  const columnOf = (attribute) => columns.find((item) => item.attribute === attribute && !item.part)?.column ?? attribute
+  const table = declared.table ?? resolved.id
+  const schema = declared.schema ?? DEFAULT_SCHEMA
+  const { keyed, unkeyed } = relationshipKeys(dictionary, resolved)
+  const foreignKeys = keyed.map((item) => {
+    const target = resolveEntity(dictionary, item.target)
+    const targetLayout = target.ok ? { schema: target.entity.storage?.relational?.schema ?? DEFAULT_SCHEMA, table: target.entity.storage?.relational?.table ?? target.entity.id } : { schema: DEFAULT_SCHEMA, table: item.target }
+    const targetColumn = (name) => (target.ok ? asList(target.entity.storage?.relational?.columns).find((c) => c.attribute === name && !c.part)?.column : null) ?? name
+    return { name: `${table}_${item.relationship}_fk`.slice(0, SQL_IDENTIFIER_LIMIT), relationship: item.relationship, columns: item.pairs.map((pair) => columnOf(pair.attribute)), references: { ...targetLayout, entity: item.target, columns: item.pairs.map((pair) => targetColumn(pair.targetAttribute)) } }
+  })
+  const primaryKey = resolved.businessKeys.map(columnOf)
+  const parentKeyColumns = keyColumns(resolved).map((key) => {
+    const own = columns.find((item) => item.attribute === key.attribute && !item.part)
+    return { attribute: key.attribute, column: own?.column ?? key.attribute, type: key.type, sqlType: own?.sqlType ?? defaultSqlType(key), nullable: false, parentKey: true }
+  })
+  const children = lists.map((attribute) => {
+    const child = describeChildEntity(resolved, attribute.name)
+    const childTable = `${table}_${attribute.name}`.slice(0, SQL_IDENTIFIER_LIMIT)
+    return {
+      attribute: attribute.name, schema, table: childTable,
+      columns: [...parentKeyColumns, { attribute: attribute.name, column: 'ordinal', type: 'integer', sqlType: 'integer', nullable: false, ordinal: true },
+        ...child.columns.map((item) => ({ attribute: attribute.name, ...(attribute.type === 'composite' ? { part: item.name } : {}), column: item.name, type: item.type, sqlType: defaultSqlType(item), nullable: !item.required }))],
+      primaryKey: [...parentKeyColumns.map((item) => item.column), 'ordinal'],
+      foreignKeys: [{ name: `${childTable}_parent_fk`.slice(0, SQL_IDENTIFIER_LIMIT), columns: parentKeyColumns.map((item) => item.column), references: { schema, table, entity: resolved.id, columns: primaryKey }, onDelete: 'cascade' }],
+    }
+  })
+  const indexes = [...foreignKeys.map((item) => ({ name: `${table}_${item.relationship}_idx`.slice(0, SQL_IDENTIFIER_LIMIT), columns: item.columns })), ...asList(declared.indexes)]
+  return { entity: resolved.id, schema, table, columns, primaryKey, uniqueKeys: asList(declared.uniqueKeys), foreignKeys, indexes, children, unkeyedRelationships: unkeyed }
+}
+
+const identifierProblem = (name) => (typeof name !== 'string' || !NAME_PATTERN.test(name) || name.length > SQL_IDENTIFIER_LIMIT ? 'is not a lower-case name of up to 63 characters' : null)
+
+/** Problems with an entity's two layouts. `tables` maps entity id to its relational layout, for foreign-key checks. */
+export const storageProblems = (resolved, { csv, relational, tables = new Map(), namespace = null } = {}) => {
+  const out = []
+  const where = `${resolved.id}.storage`
+  const add = (code, path, message) => out.push(problem(code, `${where}.${path}`, message))
+  const { values } = rowShape(resolved)
+  const expected = new Set(values.map(slot))
+
+  const d = csv.dialect
+  if (typeof d.delimiter !== 'string' || d.delimiter.length !== 1 || d.delimiter === d.quote || /[\r\n]/.test(d.delimiter)) add('csv_dialect', 'csv.dialect.delimiter', 'The delimiter is one character that is not the quote or a line break.')
+  if (typeof d.quote !== 'string' || d.quote.length !== 1) add('csv_dialect', 'csv.dialect.quote', 'The quote is one character.')
+  if (!CSV_ENCODINGS.includes(d.encoding)) add('csv_dialect', 'csv.dialect.encoding', `The encoding is one of ${CSV_ENCODINGS.join(', ')}.`)
+  if (typeof d.header !== 'boolean') add('csv_dialect', 'csv.dialect.header', 'header is true or false.')
+  if (!LINE_ENDINGS.includes(d.lineEnding)) add('csv_dialect', 'csv.dialect.lineEnding', 'The line ending is LF or CRLF.')
+  if (typeof csv.fileName !== 'string' || !/^[a-z0-9][a-z0-9_.-]{0,99}\.csv$/.test(csv.fileName)) add('csv_file', 'csv.fileName', 'The file name is lower-case and ends in .csv.')
+  const mapped = (columns, kind) => {
+    const seenColumns = new Set()
+    const seenSlots = new Set()
+    for (const item of columns) {
+      const why = identifierProblem(item.column)
+      if (why) add(`${kind}_column`, `${kind}.${slot(item)}`, `The column ${why}.`)
+      if (seenColumns.has(item.column)) add(`${kind}_duplicate_column`, `${kind}.${item.column}`, 'A column appears once.')
+      seenColumns.add(item.column)
+      if (!expected.has(slot(item))) add(`${kind}_unknown_attribute`, `${kind}.${slot(item)}`, 'The column maps to no attribute of the entity.')
+      else if (seenSlots.has(slot(item))) add(`${kind}_mapped_twice`, `${kind}.${slot(item)}`, 'An attribute maps to one column.')
+      seenSlots.add(slot(item))
+    }
+    for (const name of expected) if (!seenSlots.has(name)) add(`${kind}_unmapped`, `${kind}.${name}`, 'The attribute has no column.')
+  }
+  mapped(csv.columns, 'csv')
+  mapped(relational.columns, 'relational')
+
+  for (const key of ['schema', 'table']) { const why = identifierProblem(relational[key]); if (why) add('relational_name', `relational.${key}`, `The ${key} ${why}.`) }
+  if (resolved.kind !== 'delivered' && namespace && typeof relational.table === 'string' && !relational.table.startsWith(namespace)) add('namespace', 'relational.table', `A college's table starts with its namespace ${namespace}.`)
+  for (const item of relational.columns) {
+    if (item.type && !sqlTypeFits(item.type, item.sqlType)) add('relational_type', `relational.${slot(item)}`, `${item.sqlType} cannot hold a ${item.type} value.`)
+    if (typeof item.nullable !== 'boolean') add('relational_nullable', `relational.${slot(item)}`, 'nullable is true or false.')
+  }
+  const columnNames = new Set(relational.columns.map((item) => item.column))
+  if (!relational.primaryKey.length) add('relational_primary_key', 'relational.primaryKey', 'A stored entity has a primary key (its business keys).')
+  for (const column of relational.primaryKey) {
+    const found = relational.columns.find((item) => item.column === column)
+    if (!found) add('relational_primary_key', `relational.primaryKey.${column}`, 'A primary key column is a column of the table.')
+    else if (found.nullable) add('relational_primary_key', `relational.primaryKey.${column}`, 'A primary key column is not nullable.')
+  }
+  for (const [i, unique] of relational.uniqueKeys.entries()) if (!Array.isArray(unique) || !unique.length || unique.some((column) => !columnNames.has(column))) add('relational_unique_key', `relational.uniqueKeys.${i}`, 'A unique key lists columns of the table.')
+  for (const index of relational.indexes) if (!isObject(index) || identifierProblem(index.name) || !Array.isArray(index.columns) || !index.columns.length || index.columns.some((column) => !columnNames.has(column))) add('relational_index', `relational.indexes.${index?.name ?? '#'}`, 'An index has a name and lists columns of the table.')
+  for (const key of relational.foreignKeys) {
+    const path = `relational.foreignKeys.${key.relationship}`
+    if (key.columns.some((column) => !columnNames.has(column))) add('relational_foreign_key', path, 'A foreign key uses columns of the table.')
+    const target = tables.get(key.references.entity)
+    if (!target) { add('relational_foreign_key', path, 'The foreign key points at an entity with no table.'); continue }
+    const targetKeys = [target.primaryKey, ...target.uniqueKeys].map((list) => list.join(','))
+    if (!targetKeys.includes(key.references.columns.join(','))) add('relational_foreign_key', path, 'The foreign key points at the target table\'s primary key or a unique key.')
+  }
+  return out
+}
+
+/**
+ * Both layouts of one entity, with their problems. Abstract entities have none.
+ * @returns {{ ok: boolean, csv: object|null, relational: object|null, problems: object[], warnings: object[] }}
+ */
+export const resolveStorage = (dictionary, entityId) => {
+  const result = resolveEntity(dictionary, entityId)
+  if (!result.ok) return { ok: false, csv: null, relational: null, problems: result.errors, warnings: [] }
+  if (result.entity.abstract) return { ok: true, csv: null, relational: null, problems: [], warnings: [] }
+  const csv = csvLayout(result.entity)
+  const relational = relationalLayout(dictionary, result.entity)
+  const tables = new Map()
+  for (const key of relational.foreignKeys) {
+    const target = resolveEntity(dictionary, key.references.entity)
+    if (target.ok && !target.entity.abstract) tables.set(target.entity.id, relationalLayout(dictionary, target.entity))
+  }
+  const problems = storageProblems(result.entity, { csv, relational, tables, namespace: dictionary?.namespace ?? null })
+  const warnings = relational.unkeyedRelationships.map((name) => problem('relationship_unkeyed', `${entityId}.${name}`, 'The relationship has no key columns, so no foreign key is made; add keys: [{ attribute, targetAttribute }].'))
+  return { ok: problems.length === 0, csv, relational, problems, warnings }
+}
+
+// ---- generators --------------------------------------------------------------------------------------------------
+
+const csvCell = (value, dialect) => (value.includes(dialect.delimiter) || value.includes(dialect.quote) || /[\r\n]/.test(value) ? `${dialect.quote}${value.replaceAll(dialect.quote, dialect.quote + dialect.quote)}${dialect.quote}` : value)
+
+/** The header row of a CSV layout (or of one of its child files). */
+export const csvHeader = (layout) => layout.columns.map((item) => csvCell(item.column, layout.dialect ?? DEFAULT_CSV_DIALECT)).join((layout.dialect ?? DEFAULT_CSV_DIALECT).delimiter)
+
+const EXAMPLE_VALUES = Object.freeze({ string: 'text', text: 'text', email: 'name@college.edu', code: 'code', boolean: 'true', integer: '0', number: '0', quantity: '0', money: '0.00', date: '2026-08-24', datetime: '2026-08-24T09:00:00Z' })
+
+/** A blank import template from a CSV layout: the header row and one example row of the expected types. */
+export const csvTemplate = (layout) => {
+  const dialect = layout.dialect ?? DEFAULT_CSV_DIALECT
+  return `${csvHeader(layout)}${dialect.lineEnding}${layout.columns.map((item) => csvCell(EXAMPLE_VALUES[item.type] ?? 'text', dialect)).join(dialect.delimiter)}${dialect.lineEnding}`
+}
+
+const quoteIdent = (name) => `"${String(name).replaceAll('"', '""')}"`
+const qualified = (schema, table) => `${quoteIdent(schema)}.${quoteIdent(table)}`
+const literal = (value) => (typeof value === 'number' || typeof value === 'boolean' ? String(value) : `'${String(value).replaceAll("'", "''")}'`)
+
+const tableDdl = (table) => {
+  const lines = table.columns.map((item) => `  ${quoteIdent(item.column)} ${item.sqlType}${item.nullable ? '' : ' NOT NULL'}${item.default !== undefined ? ` DEFAULT ${literal(item.default)}` : ''}`)
+  lines.push(`  PRIMARY KEY (${table.primaryKey.map(quoteIdent).join(', ')})`)
+  for (const unique of table.uniqueKeys ?? []) lines.push(`  UNIQUE (${unique.map(quoteIdent).join(', ')})`)
+  for (const key of table.foreignKeys) lines.push(`  CONSTRAINT ${quoteIdent(key.name)} FOREIGN KEY (${key.columns.map(quoteIdent).join(', ')}) REFERENCES ${qualified(key.references.schema, key.references.table)} (${key.references.columns.map(quoteIdent).join(', ')})${key.onDelete === 'cascade' ? ' ON DELETE CASCADE' : ''}`)
+  const create = `CREATE TABLE ${qualified(table.schema, table.table)} (\n${lines.join(',\n')}\n);`
+  const indexes = (table.indexes ?? []).map((index) => `CREATE INDEX ${quoteIdent(index.name)} ON ${qualified(table.schema, table.table)} (${index.columns.map(quoteIdent).join(', ')});`)
+  return [create, ...indexes].join('\n')
+}
+
+/** PostgreSQL DDL for a relational layout: the table, its child tables, keys and indexes. */
+export const postgresDdl = (layout) => [tableDdl(layout), ...layout.children.map(tableDdl)].join('\n\n')
+
+// ---- layout change classification -------------------------------------------------------------------------------
+
+/**
+ * Whether a change between two layouts of the same entity is additive or breaking for the files colleges send and the
+ * tables that hold their data. Columns are matched by the attribute (and part) they map.
+ * @returns {{ level: 'none'|'additive'|'breaking', reasons: object[] }}
+ */
+export const classifyLayoutChange = (before, after) => {
+  const reasons = []
+  const push = (level, code, path, message) => reasons.push({ level, code, path, message })
+  const compareColumns = (kind, old, next, requiredOf) => {
+    const a = new Map(old.map((item) => [slot(item), item]))
+    const b = new Map(next.map((item) => [slot(item), item]))
+    for (const [key, item] of a) {
+      const now = b.get(key)
+      if (!now) push('breaking', `${kind}_column_removed`, `${kind}.${key}`, 'A column was removed.')
+      else {
+        if (now.column !== item.column) push('breaking', `${kind}_column_renamed`, `${kind}.${key}`, 'A column was renamed.')
+        if (kind === 'relational' && now.sqlType !== item.sqlType) push('breaking', 'relational_column_retyped', `${kind}.${key}`, 'A column type changed.')
+        if (kind === 'relational' && item.nullable && !now.nullable) push('breaking', 'relational_column_required', `${kind}.${key}`, 'A nullable column became NOT NULL.')
+      }
+    }
+    for (const [key, item] of b) if (!a.has(key)) push(requiredOf(item) ? 'breaking' : 'additive', `${kind}_column_added`, `${kind}.${key}`, requiredOf(item) ? 'A new required column breaks existing files and rows.' : 'A new optional column.')
+  }
+  if (before.csv && after.csv) {
+    if (before.csv.fileName !== after.csv.fileName) push('breaking', 'csv_file_renamed', 'csv.fileName', 'The file name changed.')
+    if (JSON.stringify(before.csv.dialect) !== JSON.stringify(after.csv.dialect)) push('breaking', 'csv_dialect_changed', 'csv.dialect', 'The CSV dialect changed.')
+    compareColumns('csv', before.csv.columns, after.csv.columns, (item) => item.required)
+    if (before.csv.columns.map(slot).filter((key) => after.csv.columns.some((item) => slot(item) === key)).join() !== after.csv.columns.map(slot).filter((key) => before.csv.columns.some((item) => slot(item) === key)).join()) push('additive', 'csv_columns_reordered', 'csv.columns', 'Columns were reordered; files are read by header.')
+  }
+  if (before.relational && after.relational) {
+    if (before.relational.schema !== after.relational.schema || before.relational.table !== after.relational.table) push('breaking', 'relational_table_renamed', 'relational.table', 'The table moved or was renamed.')
+    compareColumns('relational', before.relational.columns, after.relational.columns, (item) => !item.nullable && item.default === undefined)
+    if (before.relational.primaryKey.join() !== after.relational.primaryKey.join()) push('breaking', 'relational_primary_key_changed', 'relational.primaryKey', 'The primary key changed.')
+    const keys = (layout) => new Set(layout.foreignKeys.map((item) => `${item.columns.join(',')}>${item.references.table}`))
+    const oldKeys = keys(before.relational)
+    for (const key of keys(after.relational)) if (!oldKeys.has(key)) push('breaking', 'relational_foreign_key_added', 'relational.foreignKeys', 'A new foreign key can reject rows already stored.')
+  }
+  const order = { additive: 1, breaking: 2 }
+  return { level: reasons.reduce((worst, item) => ((order[item.level] || 0) > (order[worst] || 0) ? item.level : worst), 'none'), reasons }
 }

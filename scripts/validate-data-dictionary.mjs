@@ -4,7 +4,10 @@
 //   node scripts/validate-data-dictionary.mjs [dictionary.json] [--entity <id>] [--json] [--warnings] [--strict]
 //   node scripts/validate-data-dictionary.mjs --classify <before.json> <after.json> [--upstream]
 //   node scripts/validate-data-dictionary.mjs --drift
+//   node scripts/validate-data-dictionary.mjs [dictionary.json | --delivered] --layout <entity> [--json]
 //
+// --layout prints an entity's CSV layout (header row and child files) and its PostgreSQL DDL (step 3.10.15).
+// --delivered uses the delivered dictionary of the onboarding entities instead of a file or the built-in sample.
 // With no file it checks a small built-in sample (a person parent, student and section, an address composite and a
 // college layer), which keeps the model, the standard and this script honest with each other. It prints each problem
 // with the entity or attribute it belongs to, then a summary. --entity prints one entity as resolved, with where each
@@ -17,12 +20,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createDictionaryStore, DictionaryStoreError } from '../packages/platform-server/src/dictionary-store.js'
 import { checkDictionaryFieldDrift } from '../packages/platform-server/src/dictionary-governance.js'
-import { DATA_DICTIONARY_VERSION, classifyChange, resolveEntity, validateDictionary } from '../src/contracts/data-dictionary.js'
+import { DATA_DICTIONARY_VERSION, classifyChange, csvHeader, postgresDdl, resolveEntity, resolveStorage, validateDictionary } from '../src/contracts/data-dictionary.js'
+import { deliveredDictionary } from '../packages/customer-onboarding/src/delivered-dictionary.js'
 
 const args = process.argv.slice(2)
 const flag = (name) => args.includes(`--${name}`)
 const value = (name) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : null)
-const positional = args.filter((item, index) => !item.startsWith('--') && !(index > 0 && ['--entity'].includes(args[index - 1])))
+const positional = args.filter((item, index) => !item.startsWith('--') && !(index > 0 && ['--entity', '--layout'].includes(args[index - 1])))
 
 const readJson = (file) => {
   try { return JSON.parse(fs.readFileSync(path.resolve(file), 'utf8')) } catch (error) {
@@ -97,7 +101,24 @@ if (flag('drift')) {
   process.exit(0)
 }
 
-const source = positional[0] ? readJson(positional[0]) : SAMPLE
+const source = flag('delivered') ? deliveredDictionary() : positional[0] ? readJson(positional[0]) : SAMPLE
+const layoutOf = value('layout')
+if (layoutOf) {
+  const storage = resolveStorage(source, layoutOf)
+  if (!storage.ok || !storage.csv) {
+    for (const item of storage.problems) console.error(`ERROR  ${item.path}  ${item.code}: ${item.message}`)
+    if (storage.ok) console.error(`${layoutOf} is abstract: it is never stored, so it has no layout.`)
+    process.exit(1)
+  }
+  if (flag('json')) console.log(JSON.stringify({ csv: storage.csv, relational: storage.relational, warnings: storage.warnings }, null, 2))
+  else {
+    console.log(`${storage.csv.fileName}\n  ${csvHeader(storage.csv)}`)
+    for (const child of storage.csv.children) console.log(`${child.fileName}\n  ${csvHeader({ ...child, dialect: storage.csv.dialect })}`)
+    console.log(`\n${postgresDdl(storage.relational)}`)
+    for (const item of storage.warnings) console.log(`-- warn ${item.path}  ${item.code}: ${item.message}`)
+  }
+  process.exit(0)
+}
 const result = validateDictionary(source)
 const only = value('entity')
 
@@ -125,6 +146,6 @@ if (flag('json')) {
 } else {
   for (const item of result.errors) console.log(`ERROR  ${item.path || '(dictionary)'}  ${item.code}: ${item.message}`)
   if (flag('warnings')) for (const item of result.warnings) console.log(`warn   ${item.path || '(dictionary)'}  ${item.code}: ${item.message}`)
-  console.log(`${positional[0] ? path.basename(positional[0]) : 'built-in sample'}: ${result.entities.length} entities resolved, ${result.errors.length} errors, ${result.warnings.length} warnings${result.warnings.length && !flag('warnings') ? ' (list them with --warnings)' : ''}`)
+  console.log(`${flag('delivered') ? 'delivered dictionary' : positional[0] ? path.basename(positional[0]) : 'built-in sample'}: ${result.entities.length} entities resolved, ${result.errors.length} errors, ${result.warnings.length} warnings${result.warnings.length && !flag('warnings') ? ' (list them with --warnings)' : ''}`)
 }
 process.exit(result.errors.length || (flag('strict') && result.warnings.length) ? 1 : 0)

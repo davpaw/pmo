@@ -5,6 +5,7 @@ import {
   PREFERRED_RULES, RESERVED_NAMES, TIGHTENING_RULES, attributeProblems, classifyTypeChange, unsafePattern, attributePrivacyClass, checkTightening, checkValue, childEntityId, classifyChange, countInterval,
   describeChildEntity, entityPrivacyClass, indexDictionary, inheritanceChain, isRequired, nameProblem, resolveEntity, retentionDays, toEntityDesign, validateCompositeType,
   validateDictionary, validateEntityDefinition, validateRecord,
+  DEFAULT_CSV_DIALECT, classifyLayoutChange, csvHeader, csvLayout, csvTemplate, postgresDdl, relationalLayout, resolveStorage, sqlTypeFits,
 } from './data-dictionary.js'
 import { CLASSIFICATIONS, pmoClassCeiling, validateEntityDesign } from './entity-design.js'
 
@@ -1159,4 +1160,131 @@ test('each field is reported once, at the entity that declares it, and a vocabul
   const abstract = fixture()
   delete entityIn(abstract, 'person').owner
   assert.equal(validateDictionary(abstract).errors.some((item) => item.path === 'person' && item.code === 'standard'), false, 'an abstract entity is not held to the entity declarations')
+})
+
+// ---- physical storage: CSV layouts and relational tables (step 3.10.15) --------------------------------------------
+
+/** A small stored dictionary: terms, and sections that reference a term by its key. */
+const storedDictionary = (sectionExtra = {}, termExtra = {}) => ({
+  version: DATA_DICTIONARY_VERSION, namespace: 'x_demo_', types: [addressType()], extensions: [],
+  entities: [
+    base('term', {
+      module: 'catalog', workspace: 'academic', owner: 'registrar', source: 'student information system', supply: 'import', holdsPersonalData: false, changesOverTime: false,
+      businessKeys: ['term_code'], attributes: [attr('term_code', 'string', { maxLength: 12 }), attr('start_date', 'date'), attr('end_date', 'date')], ...termExtra,
+    }),
+    base('section', {
+      module: 'catalog', workspace: 'academic', owner: 'registrar', source: 'student information system', supply: 'import', holdsPersonalData: true, changesOverTime: true,
+      businessKeys: ['section_id'],
+      attributes: [attr('section_id', 'string'), attr('term_code', 'string'), attr('capacity', 'integer', { cardinality: 'optional', min: 0 }), attr('fee', 'money', { unit: 'USD', cardinality: 'optional' }),
+        attr('mailing', 'composite', { composite: 'address', cardinality: 'optional', classification: 'sensitive', personalData: true }),
+        attr('rooms', 'string', { cardinality: 'many', maxItems: 4 })],
+      relationships: [{ name: 'term', to: 'term', cardinality: 'one', ownership: 'references' }],
+      ...sectionExtra,
+    }),
+  ],
+})
+const sectionOf = (dictionary) => {
+  const result = resolveEntity(dictionary, 'section')
+  if (!result.ok) throw new Error(`the test dictionary does not resolve: ${result.errors.map((e) => `${e.code} ${e.path}`).join('; ')}`)
+  return result.entity
+}
+
+test('layouts are derived from the logical model: columns, single composites flattened, lists as child files and tables', () => {
+  const dictionary = storedDictionary()
+  const csv = csvLayout(sectionOf(dictionary))
+  assert.deepEqual(csv.dialect, DEFAULT_CSV_DIALECT)
+  assert.equal(csv.fileName, 'section.csv')
+  assert.deepEqual(csv.columns.slice(0, 4).map((c) => c.column), ['section_id', 'term_code', 'capacity', 'fee'])
+  assert.ok(csv.columns.some((c) => c.column === 'mailing_line1' && c.attribute === 'mailing' && c.part === 'line1'))
+  assert.ok(!csv.columns.some((c) => c.attribute === 'rooms'), 'a list is not a column of the parent file')
+  assert.deepEqual(csv.children.map((c) => [c.fileName, c.columns.map((x) => x.column)]), [['section_rooms.csv', ['section_id', 'value']]])
+
+  const table = relationalLayout(dictionary, sectionOf(dictionary))
+  assert.deepEqual([table.schema, table.table, table.primaryKey], ['highered', 'section', ['section_id']])
+  const column = (name) => table.columns.find((c) => c.column === name)
+  assert.deepEqual([column('section_id').sqlType, column('section_id').nullable], ['text', false])
+  assert.deepEqual([column('capacity').sqlType, column('capacity').nullable], ['bigint', true])
+  assert.equal(column('fee').sqlType, 'numeric(19,4)')
+  assert.deepEqual(table.foreignKeys.map((k) => [k.columns, k.references.table, k.references.columns]), [[['term_code'], 'term', ['term_code']]], 'the key is taken from attributes named like the target business keys')
+  assert.deepEqual(table.children[0].primaryKey, ['section_id', 'ordinal'])
+  assert.equal(table.children[0].foreignKeys[0].onDelete, 'cascade')
+  const term = relationalLayout(dictionary, resolveEntity(dictionary, 'term').entity)
+  assert.equal(term.columns.find((c) => c.column === 'term_code').sqlType, 'varchar(12)', 'maxLength becomes the column length')
+})
+
+test('a stored dictionary validates its layouts; an abstract entity has none', () => {
+  assert.deepEqual(validateDictionary(storedDictionary()).errors, [])
+  assert.deepEqual(resolveStorage(fixture(), 'person'), { ok: true, csv: null, relational: null, problems: [], warnings: [] })
+  const unkeyed = resolveStorage(fixture(), 'section')
+  assert.ok(unkeyed.warnings.some((w) => w.code === 'relationship_unkeyed' && w.path === 'section.term'), 'no term_code attribute, so no foreign key and a warning')
+  assert.ok(validateEntityDefinition({ ...fixture().entities[0], storage: { csv: {} } }).some((p) => p.code === 'abstract_storage'))
+  assert.ok(validateEntityDefinition({ ...fixture().entities[3], storage: { parquet: {} } }).some((p) => p.code === 'bad_storage'))
+})
+
+test('overrides rename, reorder, retype and add keys; explicit relationship keys are used', () => {
+  const dictionary = storedDictionary({
+    relationships: [{ name: 'term', to: 'term', cardinality: 'one', ownership: 'references', keys: [{ attribute: 'term_code', targetAttribute: 'term_code' }] }],
+    storage: {
+      csv: { fileName: 'class_sections.csv', dialect: { delimiter: ';' }, columns: [{ attribute: 'term_code', column: 'term' }, { attribute: 'section_id', column: 'section' }, { attribute: 'capacity', column: 'capacity' }, { attribute: 'fee', column: 'fee' },
+        ...csvLayout(sectionOf(storedDictionary())).columns.filter((c) => c.attribute === 'mailing').map(({ attribute, part, column }) => ({ attribute, part, column }))] },
+      relational: { schema: 'academic', table: 'class_sections', columns: [{ attribute: 'capacity', sqlType: 'integer' }, { attribute: 'fee', sqlType: 'bigint', column: 'fee_cents' }], uniqueKeys: [['term_code', 'section_id']] },
+    },
+  })
+  const storage = resolveStorage(dictionary, 'section')
+  assert.deepEqual(storage.problems, [])
+  assert.equal(csvHeader(storage.csv).split(';').slice(0, 2).join(), 'term,section')
+  assert.deepEqual([storage.relational.schema, storage.relational.table], ['academic', 'class_sections'])
+  assert.equal(storage.relational.columns.find((c) => c.attribute === 'fee').column, 'fee_cents')
+  assert.deepEqual(storage.relational.uniqueKeys, [['term_code', 'section_id']])
+})
+
+test('mapping, naming, type, dialect and key mistakes are named problems', () => {
+  const codes = (sectionExtra) => resolveStorage(storedDictionary(sectionExtra), 'section').problems.map((p) => p.code)
+  const csvColumns = csvLayout(sectionOf(storedDictionary())).columns.map(({ attribute, part, column }) => ({ attribute, ...(part ? { part } : {}), column }))
+  assert.ok(codes({ storage: { csv: { columns: csvColumns.slice(1) } } }).includes('csv_unmapped'))
+  assert.ok(codes({ storage: { csv: { columns: [...csvColumns, { attribute: 'nope', column: 'nope' }] } } }).includes('csv_unknown_attribute'))
+  assert.ok(codes({ storage: { csv: { columns: [...csvColumns, { attribute: 'capacity', column: 'capacity_again' }] } } }).includes('csv_mapped_twice'))
+  assert.ok(codes({ storage: { csv: { columns: csvColumns.map((c) => (c.attribute === 'fee' ? { ...c, column: 'capacity' } : c)) } } }).includes('csv_duplicate_column'))
+  assert.ok(codes({ storage: { csv: { dialect: { delimiter: '"' } } } }).includes('csv_dialect'))
+  assert.ok(codes({ storage: { csv: { fileName: 'Sections.txt' } } }).includes('csv_file'))
+  assert.ok(codes({ storage: { relational: { columns: [{ attribute: 'capacity', sqlType: 'date' }] } } }).includes('relational_type'))
+  assert.ok(codes({ storage: { relational: { table: 'Bad-Name' } } }).includes('relational_name'))
+  assert.ok(codes({ storage: { relational: { columns: [{ attribute: 'section_id', nullable: true }] } } }).includes('relational_primary_key'))
+  assert.ok(codes({ storage: { relational: { uniqueKeys: [['missing']] } } }).includes('relational_unique_key'))
+  assert.ok(codes({ relationships: [{ name: 'term', to: 'term', cardinality: 'one', ownership: 'references', keys: [{ attribute: 'term_code', targetAttribute: 'start_date' }] }] }).includes('relational_foreign_key'))
+  const college = storedDictionary()
+  college.entities.push({ ...college.entities[0], id: 'x_demo_room', kind: 'institution', businessKeys: ['term_code'], storage: { relational: { table: 'rooms' } } })
+  assert.ok(resolveStorage(college, 'x_demo_room').problems.some((p) => p.code === 'namespace'), 'a college table carries its namespace')
+  assert.equal(sqlTypeFits('money', 'numeric(12,2)'), true)
+  assert.equal(sqlTypeFits('date', 'text'), false)
+})
+
+test('layout changes are classified as additive or breaking', () => {
+  const layouts = (dictionary) => { const s = resolveStorage(dictionary, 'section'); return { csv: s.csv, relational: s.relational } }
+  const before = layouts(storedDictionary())
+  const more = storedDictionary()
+  more.entities[1].attributes.push(attr('note', 'string', { cardinality: 'optional' }))
+  assert.equal(classifyLayoutChange(before, layouts(more)).level, 'additive')
+  const required = storedDictionary()
+  required.entities[1].attributes.push(attr('campus', 'string'))
+  assert.equal(classifyLayoutChange(before, layouts(required)).level, 'breaking')
+  const renamed = storedDictionary({ storage: { relational: { columns: [{ attribute: 'capacity', column: 'seats' }] } } })
+  assert.ok(classifyLayoutChange(before, layouts(renamed)).reasons.some((r) => r.code === 'relational_column_renamed' && r.level === 'breaking'))
+  const retyped = storedDictionary({ storage: { relational: { columns: [{ attribute: 'capacity', sqlType: 'integer' }] } } })
+  assert.equal(classifyLayoutChange(before, layouts(retyped)).level, 'breaking')
+  assert.equal(classifyLayoutChange(before, layouts(storedDictionary())).level, 'none')
+})
+
+test('templates and PostgreSQL DDL are generated from the layouts', () => {
+  const storage = resolveStorage(storedDictionary(), 'section')
+  const template = csvTemplate(storage.csv).split('\n')
+  assert.equal(template[0], csvHeader(storage.csv))
+  assert.equal(template[0].split(',').length, template[1].split(',').length)
+  const ddl = postgresDdl(storage.relational)
+  assert.match(ddl, /CREATE TABLE "highered"\."section" \(/)
+  assert.match(ddl, /PRIMARY KEY \("section_id"\)/)
+  assert.match(ddl, /FOREIGN KEY \("term_code"\) REFERENCES "highered"\."term" \("term_code"\)/)
+  assert.match(ddl, /CREATE TABLE "highered"\."section_rooms" \([\s\S]*PRIMARY KEY \("section_id", "ordinal"\)[\s\S]*ON DELETE CASCADE/)
+  assert.match(ddl, /CREATE INDEX "section_term_idx"/)
+  assert.ok(!/'/.test(ddl.replace(/DEFAULT '[^']*'/g, '')), 'identifiers are quoted, never spliced as literals')
 })

@@ -147,3 +147,17 @@ test('dictionary revisions are value-free audited facts with entity versions, ac
   assert.ok(events[1].entityRefs.some((item) => item.id === 'x_demo_club'))
   assert.doesNotMatch(JSON.stringify(events[1]), /private-value|Ada|first_name/)
 })
+
+test('the store keeps an entity\'s physical layout and refuses a layout that does not map its attributes (step 3.10.15)', () => {
+  const store = createDictionaryStore({ storage: memory() })
+  const withLayout = makeDictionary()
+  const person = withLayout.entities.find((entity) => entity.id === 'person')
+  person.storage = { relational: { table: 'people', columns: [{ attribute: 'person_id', sqlType: 'varchar(20)' }] } }
+  store.load(withLayout, null, { namespace: 'x_demo_' })
+  assert.equal(store.current().entities.find((entity) => entity.id === 'person').storage.relational.table, 'people')
+  assert.equal(store.resolve('person').entity.storage.relational.table, 'people')
+
+  const broken = makeDictionary()
+  broken.entities.find((entity) => entity.id === 'person').storage = { csv: { columns: [{ attribute: 'not_an_attribute', column: 'x' }] } }
+  assert.throws(() => store.load(broken, null, { namespace: 'x_demo_' }), (error) => error instanceof DictionaryStoreError && error.code === 'DICTIONARY_INVALID' && error.details?.errors?.some((item) => item.code === 'csv_unknown_attribute'))
+})
