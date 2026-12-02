@@ -8,12 +8,13 @@ import { normalizedPrState } from './pull-requests.js'
 
 import './style.css'
 import { html, toHtml } from '@highered/shared-ui'
-import plan from '../data/plan.json'
+import rawPlan from '../data/plan.json'
 import catalog from '../data/catalog.generated.json'
 import guardrails from '../data/guardrails.json'
 import project from '../data/project.json'
 import { snapshotState } from './snapshot.js'
 import { indexPlan } from './plan.js'
+import { resolvePlanRenames } from './renames.js'
 import { DEFAULT_UI, NAV, pageTitle, parseRoute, renderRoute } from './views.js'
 import { mountAgentPanel } from './agent-panel.js'
 import { createArchitectureClient } from './architecture/client.js'
@@ -28,6 +29,7 @@ let unmountEditor = null
 let renderVersion = 0
 const app = document.querySelector('#app')
 const ui = DEFAULT_UI()
+const plan = resolvePlanRenames(rawPlan, project.moduleRenames)
 const ctx = { plan, index: indexPlan(plan), catalog, guardrails, project, live: null, hostname: window.location.hostname }
 
 const frame = (route) => html`<div class="shell">
@@ -149,7 +151,7 @@ fetch('/data/live.json', { cache: 'no-store' })
     if (live && typeof live === 'object') {
       ctx.live = { ...live, ...ctx.live }
       if (!ctx.index.pullRequests || Date.parse(live.pullRequests?.checkedAt) > Date.parse(ctx.index.pullRequests.checkedAt)) {
-        ctx.plan = live.pullRequests?.approvedPlan || plan
+        ctx.plan = live.pullRequests?.approvedPlan ? resolvePlanRenames(live.pullRequests.approvedPlan, project.moduleRenames) : plan
         ctx.index = indexPlan(ctx.plan, { pullRequests: live.pullRequests })
       }
       render()
@@ -166,7 +168,7 @@ async function refreshPrs(force = false) {
       if (!response.ok) throw Error('unavailable')
       const state = normalizedPrState((await response.json()).pullRequests)
       if (!state) throw Error('state')
-      ctx.plan = state.approvedPlan || plan
+      ctx.plan = state.approvedPlan ? resolvePlanRenames(state.approvedPlan, project.moduleRenames) : plan
       ctx.index = indexPlan(ctx.plan, { pullRequests: state })
       ctx.prMessage = state.ok ? 'PR tracking refreshed.' : state.error
     } catch { ctx.prMessage = 'Local PR sync unavailable. Run npm run pmo -- prs sync and rebuild/refresh the PMO.' }

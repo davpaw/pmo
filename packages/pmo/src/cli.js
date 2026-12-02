@@ -14,6 +14,7 @@ import { buildBrief, renderBriefMarkdown } from './briefing.js'
 import { checkChangedFiles, checkCommitMessage, checkImports, checkPlanIntegrity, checkManifestChanges, checkReadyForPr, classifyBranch, scopeFor } from './isolation.js'
 import { branchNameFor, indexPlan, nextSteps, rankOpenSteps, readiness, rollup } from './plan.js'
 import { isOpen, validateGuardrails, validateJira, validatePlan } from './schema.js'
+import { resolvePlanRenames, validateModuleRenames } from './renames.js'
 import { buildCatalog } from './node/catalog-build.js'
 import { addedLines, baseRef, changedFiles, claimsFor, currentBranch, git, hasRef, mergeBase, showAt } from './node/git.js'
 import { buildLive } from './node/live.js'
@@ -50,11 +51,13 @@ const readJson = (root, path) => JSON.parse(readFileSync(join(root, path), 'utf8
 
 export const loadData = (root) => {
   const catalogPath = join(root, DATA, 'catalog.generated.json')
+  const project = readJson(root, `${DATA}/project.json`)
   return {
     pullRequests: readPrState(root),
     jira: existsSync(join(root, DATA, 'jira.json')) ? readJson(root, `${DATA}/jira.json`) : null,
-    plan: readJson(root, `${DATA}/plan.json`),
-    project: readJson(root, `${DATA}/project.json`),
+    // Plan history keeps the module ids it was written with; readers see current ids.
+    plan: resolvePlanRenames(readJson(root, `${DATA}/plan.json`), project.moduleRenames),
+    project,
     guardrails: readJson(root, `${DATA}/guardrails.json`),
     catalog: existsSync(catalogPath) ? JSON.parse(readFileSync(catalogPath, 'utf8')) : { modules: [], capabilities: [], agents: [] },
   }
@@ -86,7 +89,10 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
     return { problems, branch, notes }
   }
 
-  const planProblems = validatePlan(data.plan, { moduleIds: packageIds(root), pathExists: (p) => existsSync(join(root, p)) })
+  const planProblems = [
+    ...validateModuleRenames(project.moduleRenames, { moduleIds: packageIds(root) }),
+    ...validatePlan(data.plan, { moduleIds: packageIds(root), pathExists: (p) => existsSync(join(root, p)) }),
+  ]
   for (const message of planProblems) add('plan', message)
   const index = indexPlan(data.plan, { pullRequests: data.pullRequests })
   const step = branch.kind === 'step' ? index.steps.get(branch.stepId)?.step : null
@@ -103,7 +109,7 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
   const since = mergeBase(root, baseName)
 
   const basePlanText = showAt(root, since, PLAN_PATH)
-  const basePlan = basePlanText ? JSON.parse(basePlanText) : null
+  const basePlan = basePlanText ? resolvePlanRenames(JSON.parse(basePlanText), project.moduleRenames) : null
   if (branch.kind === 'step' && basePlan) {
     const ready = readiness(indexPlan(basePlan), branch.stepId)
     const baseStep = indexPlan(basePlan).steps.get(branch.stepId)?.step
@@ -328,6 +334,7 @@ const jiraContext = () => {
 
 const commandValidate = async ({ root, data, args, out }) => {
   const problems = [
+    ...validateModuleRenames(data.project.moduleRenames, { moduleIds: packageIds(root) }),
     ...validatePlan(data.plan, { moduleIds: packageIds(root), pathExists: (p) => existsSync(join(root, p)) }),
     ...validateGuardrails(data.guardrails, { pathExists: (p) => existsSync(join(root, p)) }),
     ...(data.jira ? validateJira(data.jira, jiraContext()) : []),

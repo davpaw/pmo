@@ -13608,7 +13608,7 @@
             },
             {
               "id": "6.1.57", "title": "Adopt upstream module renames so plan history survives a package rename", "summary": "Integrate davpaw/pmo#33 (PMO step 6.1.11): project.json moduleRenames is resolved when the plan is loaded and compared, so completed steps that name pilot-* modules and evidence paths stay valid after 5.2.5 renames the packages. Copy src/renames.js and its test, apply the same cli.js and main.js wiring to the host copy, and record a generic contribution receipt.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete", "completedAt": "2026-12-02", "evidence": ["packages/pmo/src/renames.js","packages/pmo/src/renames.test.js","packages/pmo/src/cli.js","packages/pmo/src/main.js","packages/pmo/data/upstream.json"], "notes": "Integrated davpaw/pmo#33 (6.1.11) and #35 (6.1.12) with generic receipts: src/renames.js and its test are byte-identical to upstream; host cli.js and main.js carry the same wiring. No moduleRenames are declared yet, so behaviour is unchanged until 5.2.5. Local npm test still shows the two pre-existing PMO Agent snapshot-size failures (local machine facts), which CI does not hit.", "kind": "build", "modules": ["pmo"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "No renames are declared yet, so resolution is a no-op until 5.2.5; the host cli.js and main.js differ from upstream and are patched by hand." },
               "value": { "score": 4, "why": "Unblocks the 5.2.5 rename without editing completed plan history or bypassing pmo-guard." },
