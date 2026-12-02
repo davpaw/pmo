@@ -19,6 +19,7 @@ import * as adapter17 from '../src/scheduler-adapter.js'
 import * as adapter18 from '../src/sign-in-adapter.js'
 import * as adapter19 from '../src/solver-adapter.js'
 import * as adapter20 from '../src/step-up-adapter.js'
+import * as adapter21 from '../src/query-retrieval-adapter.js'
 import { readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
@@ -44,6 +45,7 @@ const ADAPTER_MODULES = {
   'sign-in-adapter.js': adapter18,
   'solver-adapter.js': adapter19,
   'step-up-adapter.js': adapter20,
+  'query-retrieval-adapter.js': adapter21,
 }
 
 // Execute local adapters only. No installs, validation, network calls or secret values.

@@ -169,8 +169,8 @@ export const renderAcademicsWorkspace = (section, item, user) => {
       : hasLiveCatalogResponse
         ? `Query returned ${liveCatalogResults.length} cited passage${liveCatalogResults.length === 1 ? '' : 's'} from ${catalogQueryState.documents} catalog document${catalogQueryState.documents === 1 ? '' : 's'}.`
         : catalogQueryConfig.configured
-          ? 'Ready to retrieve evidence from the Query catalog service.'
-          : 'Demo evidence is shown until VITE_QUERY_SERVICE_URL is configured.'
+          ? 'Ready to retrieve cited catalog evidence through the platform.'
+          : 'Demo evidence is shown until catalog retrieval is connected through the platform.'
   const catalogAnswerView = hasLiveCatalogResponse ? {
     answer: `Query found ${liveCatalogResults.length} catalog source${liveCatalogResults.length === 1 ? '' : 's'} for “${catalogQueryState.query}”.`,
     recommendation: 'Review the cited source passages below. Catalog discovery does not confirm a section, seat, registration eligibility, or a final degree-audit result.',

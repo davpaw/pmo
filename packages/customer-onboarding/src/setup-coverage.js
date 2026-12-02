@@ -276,6 +276,18 @@ export const SETUP_COVERAGE = {
     "environment": [],
     "step": "identity.policy"
   },
+  "query-retrieval": {
+    "prompts": [
+      "query_access_token_reference",
+      "query_access_token_reference_revoked",
+      "query_service_url"
+    ],
+    "environment": [
+      "HIGHERED_QUERY_ACCESS_TOKEN",
+      "HIGHERED_QUERY_SERVICE_URL"
+    ],
+    "step": "deploy.airouter"
+  },
   "reports-library": {
     "prompts": [
       "reports_seal_key_reference",

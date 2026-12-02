@@ -21,6 +21,7 @@ import { LedgerCheckpointError, createLedgerVerifier } from './audit-checkpoint.
 import { evaluateThresholdRead } from './threshold-facts.js'
 import { ProposalError, REDACTION_REASONS, adjustSteps, createFreeTextStore, createProposalService } from '@highered/proposals'
 import { asProposer, createModelGateway, redactText, resolveModelConfig } from '@highered/model-gateway'
+import { CATALOG_SEARCH_CONSENT, createCatalogRetrieval, minimizeCatalogSearch } from './catalog-retrieval.js'
 import { INTERFACE_CHANNELS, authorizeGatewayMcpRequest } from '../../../src/contracts/gw-mcp.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { getAgentForWorkUnit } from '../../../src/contracts/agent.js'
@@ -165,6 +166,8 @@ export const createPlatformApi = ({
   transcriptVerificationHandler = null,
   /** Reaches the configured AI models for speech and text. Without one, requests are read by the built-in rules. */
   modelGateway = createModelGateway({ config: resolveModelConfig({}) }),
+  /** Reaches Query for cited catalog passages (catalog-retrieval.js). It holds the Query token; without one the routes answer 501. */
+  catalogRetrieval = createCatalogRetrieval(),
   /** Keeps saved reports across restarts and wakes the report runner (report-host.js). Without one there are no report routes. */
   reportHost = null,
   /** Browser sign-in with the college's provider (sign-in.js). Without one there are no sign-in routes. */
@@ -883,6 +886,37 @@ export const createPlatformApi = ({
     }
     if (!done.ok) return failure(done.code === 'AI_INPUT_INVALID' ? 400 : done.code === 'AI_NOT_CONFIGURED' ? 501 : 503, done.code, done.message)
     return respond(200, done.data)
+  }, { writes: true })
+
+  // Catalog retrieval through Query. The token is held here; the browser sends its platform session only. Discovery sends
+  // nothing about the person. A search sends the person's question, so it needs the guidance consent they hold on the server,
+  // is masked for identifiers and is cut down to the allowlist. Refusals and outcomes are audited without the question.
+  const retrievalFailure = (done) => done.code === 'NOT_CONFIGURED'
+    ? failure(501, 'CATALOG_RETRIEVAL_NOT_CONFIGURED', 'Catalog retrieval is not set up on this platform.')
+    : failure(done.code === 'UPSTREAM_TIMEOUT' ? 504 : 502, 'CATALOG_RETRIEVAL_UNAVAILABLE', 'The catalog retrieval service did not answer. Try again.')
+  route('GET', '/v1/platform/catalog-knowledge/documents', anyone, async () => {
+    const done = await catalogRetrieval.documents()
+    return done.ok ? respond(200, { documents: done.documents }) : retrievalFailure(done)
+  })
+  route('POST', '/v1/platform/catalog-knowledge/search', anyone, async ({ actor, body }) => {
+    const { request, problem, withheld } = minimizeCatalogSearch(body)
+    if (problem) {
+      auditEvent('platform.catalog_retrieval_refused', actor, [{ type: 'person', id: actor.id }], { reason: problem, withheld })
+      return failure(400, problem, 'Send a catalog question of up to 500 characters, with optional document ids.')
+    }
+    if (!catalogRetrieval.configured) return retrievalFailure({ code: 'NOT_CONFIGURED' })
+    const held = new Set(consent.scopesFor(actor.id))
+    if (!held.has(CATALOG_SEARCH_CONSENT)) {
+      auditEvent('platform.catalog_retrieval_refused', actor, [{ type: 'person', id: actor.id }], { reason: 'consent_required', consentScope: CATALOG_SEARCH_CONSENT, withheld })
+      return failure(403, 'CONSENT_REQUIRED', 'Turn on guidance in your AI settings to search the catalog with your question.', { consentScope: CATALOG_SEARCH_CONSENT })
+    }
+    const masked = redactText(request.query)
+    const done = await catalogRetrieval.search({ ...request, query: masked })
+    auditEvent('platform.catalog_retrieval_completed', actor, [{ type: 'person', id: actor.id }], {
+      outcome: done.ok ? 'answered' : done.code, resultCount: done.ok ? done.results.length : 0, masked: masked !== request.query,
+      documentScoped: Boolean(request.documentIds), withheld, egress: { sent: ['text'], consentScopes: [CATALOG_SEARCH_CONSENT] },
+    })
+    return done.ok ? respond(200, { results: done.results }) : retrievalFailure(done)
   }, { writes: true })
 
   // reports: design, save and run a report. A model may draft the definition only with the author's guidance consent and only from

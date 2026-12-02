@@ -93,3 +93,12 @@ test('the home page links out to every dedicated marketing page', () => {
     assert.ok(html.includes(`href="${item.href}"`), `home should link to ${item.href}`)
   }
 })
+
+// Internal-only disclosure (3.6.5, 3.5.8): until free-text protection is complete, public pages do not describe browser
+// tokens, retrieval tokens or redaction and masking of what people type.
+test('public pages do not describe browser tokens or free-text redaction details', () => {
+  const text = [renderLandingHtml(), ...PAGE_IDS.map((id) => renderPage(id))].join(' ').replace(/<[^>]+>/g, ' ')
+  for (const phrase of [/\bbrowser token/i, /\baccess token/i, /\bquery token/i, /\bVITE_[A-Z_]+/, /\bredact/i, /\bmask(?:s|ed|ing)? (?:identifiers|free text|what)/i]) {
+    assert.doesNotMatch(text, phrase)
+  }
+})
