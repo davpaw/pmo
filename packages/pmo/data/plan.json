@@ -11843,7 +11843,9 @@
               "id": "6.1.22",
               "title": "Decisions tab lists answers still needed",
               "summary": "Questions marked blocking sit inside step detail pages, so a decision that stops work (for example 5.2.4, the new name for the pilot-* packages) is not visible where decisions are made. Add an Answers needed section at the top of the Decisions tab: one entry per open step with a blocking question, showing the question, why it matters, the default, and a link to the step. Steps with only non-blocking questions are not listed.",
-              "status": "roadmap",
+              "status": "complete",
+          "evidence": ["packages/pmo/src/views.js", "packages/pmo/src/views.test.js"],
+          "completedAt": "2026-12-02",
               "kind": "build",
               "modules": [
                 "pmo"
