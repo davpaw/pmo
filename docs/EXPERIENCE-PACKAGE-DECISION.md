@@ -17,6 +17,7 @@ The migration is step 5.2.5, after its own approved scope and prerequisite check
 | @highered/pilot-catalog | @highered/ui-catalog |
 | @highered/pilot-executive | @highered/ui-executive |
 | @highered/pilot-governance | @highered/ui-governance |
+| @highered/pilot-health | @highered/ui-health |
 | @highered/pilot-kernel | @highered/ui-kernel |
 | @highered/pilot-lifecycle | @highered/ui-lifecycle |
 | @highered/pilot-money | @highered/ui-money |
