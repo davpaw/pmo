@@ -8,11 +8,12 @@ import { createRepositoryRefresher } from './repository-client.js'
 
 import './style.css'
 import { html, toHtml } from './ui/index.js'
-import plan from '../data/plan.json'
+import rawPlan from '../data/plan.json'
 import catalog from '../data/catalog.generated.json'
 import guardrails from '../data/guardrails.json'
 import project from '../data/project.json'
 import { indexPlan } from './plan.js'
+import { resolvePlanRenames } from './renames.js'
 import { DEFAULT_UI, NAV, pageTitle, parseRoute, renderRoute } from './views.js'
 import { mountAgentPanel } from './agent-panel.js'
 import { createArchitectureClient } from './architecture/client.js'
@@ -28,6 +29,7 @@ let unmountEditor = null
 let renderVersion = 0
 const app = document.querySelector('#app')
 const ui = DEFAULT_UI()
+const plan = resolvePlanRenames(rawPlan, project.moduleRenames)
 const ctx = { plan, index: indexPlan(plan), catalog, guardrails, project, live: null, hostname: window.location.hostname }
 
 const frame = (route) => html`<div class="shell">
