@@ -105,6 +105,17 @@ test('semver comparison used by the Node check', () => {
   assert.equal(semverAtLeast('20.19.0', '20.19.0'), true)
 })
 
+test('the host requires Node 24: preflight rejects 23.x and accepts 24.0.0 and later', () => {
+  assert.equal(project.node.min, '24.0.0')
+  const nodeCheck = (node) => preflightChecks({ step: { status: 'roadmap' }, ready: { blockers: [], unknown: [] }, project, facts: { env: { node, nodeModules: true, portsInUse: [] } }, ports: [] }).find((c) => c.id === 'node')
+  for (const old of ['20.19.0', '22.13.0', '23.11.1']) {
+    assert.equal(nodeCheck(old).ok, false, old)
+    assert.equal(nodeCheck(old).severity, 'block', old)
+  }
+  for (const current of ['24.0.0', '24.16.0', '26.1.0']) assert.equal(nodeCheck(current).ok, true, current)
+  assert.equal(brief('9.1.2').env.node, '>=24.0.0', 'the brief tells agents the minimum')
+})
+
 test('the brief prints the onboarding impact and, for config or data, the two modules to include', () => {
   const onboardingPlan = { workstreams: [{ id: '9', title: 'W', epics: [{ id: '9.1', title: 'E', steps: [
     fixtureStep('9.1.1', { onboarding: 'none' }),

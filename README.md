@@ -130,6 +130,8 @@ Navigation now supports domain-level, module-level, and subproject-level views, 
 
 ## Run locally
 
+Use Node 24 or newer (`.nvmrc` pins it; run `nvm use` if you use nvm).
+
 ```bash
 npm install
 npm run dev

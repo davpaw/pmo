@@ -32,6 +32,10 @@ Merge new or corrected plan scope before implementation. `pmo start` reads the r
 
 For read-only evaluations, inspect first and record findings and corrective steps on a `plan/<slug>` branch before reporting completion (G-032). Source fixes use their own step branches. Plan branches may edit PMO data and docs, but cannot edit this guide or the agent charter source. The UI shows cached plan data and separately dated worktree facts; neither proves live service health. Re-run brief/start for machine eligibility. Branch protection must be verified in GitHub; step 6.1.5 tracks activation.
 
+## Runtime
+
+Node 24 is the minimum: `.nvmrc` pins it, CI runs only Node 24, and `pmo start` refuses older versions (`node.min` in `packages/pmo/data/project.json`).
+
 ## Commands
 
 | Command | Purpose |
@@ -77,7 +81,7 @@ For read-only evaluations, inspect first and record findings and corrective step
 
 ## CI and required checks
 
-Every pull request runs pmo-guard (`guard`), the Node 22.13 / 24 full quality matrix and separate Node 20.19 PMO minimum check (`quality`), and the Gitleaks scan (`secret-scan`). Pushes to main also run quality and secret scanning. CI uses the compressed public catalog fixture in packages/pmo/test-data rather than requiring another local project.
+Every pull request runs pmo-guard (`guard`), the Node 24 full quality run and a separate Node 24.0.0 PMO minimum check (`quality`), and the Gitleaks scan (`secret-scan`). Pushes to main also run quality and secret scanning. CI uses the compressed public catalog fixture in packages/pmo/test-data rather than requiring another local project.
 
 Main is protected by two active repository rulesets (Settings > Rules). `Protect main` requires a pull request and the `guard`, `quality` and `secret-scan` checks, dismisses stale reviews on push, and blocks force pushes and deletion; repository admins can bypass it on a pull request only, never by pushing. It requires no approving review and no code-owner review today, because there is one developer and an author cannot approve their own pull request. `ProtectMain` blocks updates, requires linear history and a Production deployment, and lets the repository owner bypass it; the owner therefore merges with `gh pr merge <n> --squash --delete-branch --admin` once the checks pass. Because of that owner bypass, a direct push by the owner is not blocked by GitHub; the rule is to open a pull request anyway (steps 6.1.5 and 6.1.37). Verify with `gh api repos/davpaw/HigherEd/rules/branches/main`.
 

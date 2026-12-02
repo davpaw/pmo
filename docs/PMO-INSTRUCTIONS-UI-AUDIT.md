@@ -153,7 +153,7 @@ Implementation and delivery are distinct: a completed step on a review branch st
 | Finding | Corrective step and evidence | Delivery state |
 | --- | --- | --- |
 | F01 | 6.1.5; GitHub branch-protection API still returns HTTP 403 requiring an account capability or visibility change | Externally blocked; remains incomplete. No billing or visibility change made. |
-| F02 | 6.1.18; `.github/workflows/ci.yml`, `secret-scan.yml`, and `.github/CODEOWNERS` | On main; full Node 22.13/24 checks and a Node 20.19 PMO minimum check. |
+| F02 | 6.1.18; `.github/workflows/ci.yml`, `secret-scan.yml`, and `.github/CODEOWNERS` | On main; full Node 24 checks and a Node 24.0.0 PMO minimum check (raised by 6.1.55). |
 | F03, F08 | 6.1.19; authoritative base refresh, owner resume, historical-claim handling and regressions | On main. |
 | F04, F05, F06 | 6.1.20; `import-specifiers.js`, `isolation.test.js`, `schema.test.js` | PR #131 targets main; review required. Historical undated completions have an explicit migration exception. |
 | F07, F09, F10, F11, F13 | 6.1.21; shared gap records, effective briefs, complete focused agent context, route recovery, and `snapshot.test.js` / `snapshot-http.test.js` | Implemented on the step branch; review required. Missing, stale, malformed or mismatched facts cannot grant start eligibility. |
