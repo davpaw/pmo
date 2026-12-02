@@ -685,6 +685,16 @@
               "tags": ["plan", "hosts"],
               "acceptance": ["The app resolves moduleRenames for approved plans loaded on refresh", "src/renames.test.js passes unchanged in a host that requires onboarding"],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.13", "title": "Real-data tests apply the host module rename table", "summary": "Follow-up to 6.1.11: schema.test validates the real plan without moduleRenames, and cli.test fixtures copy the real project.json, whose rename targets do not exist in the fixture. A host that declares renames fails both. Resolve renames in the real-plan test and validate the table there; drop moduleRenames from copied fixture projects.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.12"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Test-only change." },
+              "value": { "score": 3, "why": "Hosts that rename modules keep a green PMO suite." },
+              "tags": ["plan", "hosts", "tests"],
+              "acceptance": ["schema.test validates the real plan through moduleRenames and validates the rename table", "cli.test fixtures do not carry the host rename table"],
+              "onboarding": "none"
             }
           ]
         }
