@@ -2,6 +2,7 @@ import { createPlatformStorage } from './file-storage.js'
 import { createPlatformPostgresStorage } from './postgres-storage.js'
 import { MIGRATIONS, migratePostgres } from './postgres-storage.js'
 import { createSyncConnection } from './sync-connection.js'
+import { applyRecordEncryption } from './record-encryption.js'
 
 /**
  * Chooses the durable store. With `HIGHERED_DATABASE_URL` set the platform uses
@@ -49,14 +50,21 @@ const urlFrom = (env) => String(env?.[DATABASE_URL_ENV] || '').trim()
  * and the server never migrates on its own: a database that has not been migrated stops the start with a message
  * saying so (run `npm run platform:migrate`). A failure comes back as a StorageStartError whose message has no
  * connection string in it.
- * @returns {{ storage: object, kind: 'file' | 'postgres', close: () => void }}
+ *
+ * The records store is encrypted at rest with the record key (record-encryption.js, step 3.5.11): outside local mode a
+ * missing key stops the start, and at start every record is sealed under the active key. `recordEncryption: false`
+ * opens the stores as stored, for the file-store migration, which copies sealed values unchanged.
+ * @returns {{ storage: object, kind: 'file' | 'postgres', close: () => void, encryption: object | null }}
  */
-export const openPlatformStorage = ({ env = process.env, root, ...options } = {}) => {
+export const openPlatformStorage = ({ env = process.env, root, recordEncryption = true, host = env?.PLATFORM_HOST || '127.0.0.1', ...options } = {}) => {
   const url = urlFrom(env)
+  let storage = null
   try {
-    const storage = createPlatformStorageFromEnvironment({ env, root, ...options, migrate: false })
-    return { storage, kind: url ? 'postgres' : 'file', close: () => storage.close?.() }
+    storage = createPlatformStorageFromEnvironment({ env, root, ...options, migrate: false })
+    const encryption = recordEncryption ? applyRecordEncryption(storage, { env, host }) : null
+    return { storage, kind: url ? 'postgres' : 'file', close: () => storage.close?.(), encryption }
   } catch (error) {
+    try { storage?.close?.() } catch { /* already failing */ }
     throw new StorageStartError(redact(error?.message, url))
   }
 }

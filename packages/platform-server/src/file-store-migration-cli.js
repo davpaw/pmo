@@ -2,6 +2,7 @@ import path from 'node:path'
 import { openPlatformStorage, DATABASE_URL_ENV } from './storage-select.js'
 import { createAuditSigner } from './audit-signer.js'
 import { FileStoreMigrationError, migratePilotFileStores } from './file-store-migration.js'
+import { RecordKeyError, keyringFromEnvironment } from './record-encryption.js'
 
 export const FILE_MIGRATION_HELP = `Copy a stopped pilot file-store snapshot to an empty, schema-migrated Postgres database.
 
@@ -35,12 +36,15 @@ export const runFileStoreMigrationCli = ({ argv = [], env = process.env, root = 
   let handle
   try {
     const signer = env.PLATFORM_AUDIT_HMAC_KEY ? createAuditSigner(env.PLATFORM_AUDIT_HMAC_KEY) : null
-    handle = open({ env, root }) // Existing schema only: never creates or migrates the database during a dry run.
-    const report = migratePilotFileStores({ sourceRoot: path.resolve(root, sourceRoot), destination: handle.storage, dryRun: mode !== '--apply', signer })
+    const keyring = keyringFromEnvironment(env)
+    // Existing schema only: never creates or migrates the database during a dry run. Values are copied as stored, so
+    // records sealed at rest stay sealed; the server seals any record still in clear when it next starts.
+    handle = open({ env, root, recordEncryption: false })
+    const report = migratePilotFileStores({ sourceRoot: path.resolve(root, sourceRoot), destination: handle.storage, dryRun: mode !== '--apply', signer, keyring })
     out.log(JSON.stringify(report, null, 2))
     return 0
   } catch (error) {
-    out.error(error instanceof FileStoreMigrationError ? `${error.code}: ${error.message}` : 'Migration failed. No successful import was reported. Check the connection, schema, permissions and audit signing key; no source data was changed.')
+    out.error(error instanceof FileStoreMigrationError || error instanceof RecordKeyError ? `${error.code}: ${error.message}` : 'Migration failed. No successful import was reported. Check the connection, schema, permissions and audit signing key; no source data was changed.')
     return 1
   } finally {
     handle?.close()

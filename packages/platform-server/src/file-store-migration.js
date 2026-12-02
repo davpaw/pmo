@@ -3,6 +3,7 @@ import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { verifyAuditChain } from '@highered/demo-state'
 import { STORAGE_KEY_PATTERN } from './file-storage.js'
+import { isSealed, openSealedRecord } from './record-encryption.js'
 
 const STORES = ['ledger', 'records', 'policy']
 
@@ -48,23 +49,28 @@ const readDestination = (storage) => Object.fromEntries(STORES.map((store) => [s
   Object.fromEntries(storage[store].keys().sort().map((key) => [key, storage[store].getItem(key)])),
 ]))
 
-const parseArray = (snapshot, store, key) => {
-  const raw = snapshot[store][key]
+// Records sealed at rest (step 3.5.11) are copied as they are; only the proposal history is opened, to verify it.
+const parseArray = (snapshot, store, key, keyring = null) => {
+  let raw = snapshot[store][key]
   if (raw === undefined) return []
+  if (isSealed(raw)) {
+    if (!keyring) fail('RECORD_KEY_REQUIRED', 'The records are encrypted at rest. Supply the record keys (HIGHERED_RECORD_KEY and any retired keys) to verify them before migration.')
+    try { raw = openSealedRecord(keyring, store, key, raw) } catch { fail('HISTORY_INVALID', 'An encrypted history does not open with the record keys supplied.') }
+  }
   let value
   try { value = JSON.parse(raw) } catch { fail('HISTORY_INVALID', 'Audit, event or proposal history contains unreadable JSON.') }
   if (!Array.isArray(value)) fail('HISTORY_INVALID', 'Audit, event and proposal histories must be arrays.')
   return value
 }
 
-const history = (snapshot, signer) => {
+const history = (snapshot, signer, keyring = null) => {
   const audit = parseArray(snapshot, 'ledger', 'audit-v1')
   if (audit.some((entry) => entry?.mac !== undefined) && !signer) fail('SIGNER_REQUIRED', 'This audit history is signed. Supply the existing PLATFORM_AUDIT_HMAC_KEY to verify it before migration.')
   let checked
   try { checked = verifyAuditChain(audit, { signer }) } catch { fail('AUDIT_INVALID', 'The audit chain could not be verified.') }
   if (!checked.valid) fail('AUDIT_INVALID', 'The audit chain is broken. Restore a verified source copy before migrating.')
   const events = parseArray(snapshot, 'ledger', 'events-v1')
-  const proposals = parseArray(snapshot, 'records', 'proposals-v1')
+  const proposals = parseArray(snapshot, 'records', 'proposals-v1', keyring)
   const ids = new Set()
   for (const proposal of proposals) {
     if (!proposal || typeof proposal.id !== 'string' || !proposal.id || ids.has(proposal.id)) fail('PROPOSALS_INVALID', 'Proposal history contains missing or duplicate proposal identifiers.')
@@ -94,13 +100,13 @@ const recordCounts = (values) => {
  * All writes and destination verification share a transaction and table lock. An error rolls back every store.
  * Dry run is the default and performs the same preflight without inserting a value.
  */
-export const migratePilotFileStores = ({ sourceRoot, destination, dryRun = true, signer = null } = {}) => {
+export const migratePilotFileStores = ({ sourceRoot, destination, dryRun = true, signer = null, keyring = null } = {}) => {
   if (typeof sourceRoot !== 'string' || !sourceRoot.trim()) fail('SOURCE_REQUIRED', 'A pilot-store copy location is required.')
   if (typeof dryRun !== 'boolean') fail('MODE_INVALID', 'dryRun must be a boolean.')
   if (destination?.kind !== 'postgres' || typeof destination.withMigrationTransaction !== 'function') fail('DESTINATION_INVALID', 'The destination must be the platform Postgres store.')
   const snapshot = readSnapshot(path.resolve(sourceRoot))
   const digest = fingerprint(snapshot)
-  const before = history(snapshot, signer)
+  const before = history(snapshot, signer, keyring)
   return destination.withMigrationTransaction(() => {
     const existing = readDestination(destination)
     const identical = fingerprint(existing) === digest
@@ -110,7 +116,7 @@ export const migratePilotFileStores = ({ sourceRoot, destination, dryRun = true,
     }
     const afterSnapshot = readDestination(destination)
     if ((!dryRun || identical) && fingerprint(afterSnapshot) !== digest) fail('VERIFICATION_FAILED', 'Destination values or row counts do not match; the migration was rolled back.')
-    const after = dryRun && !identical ? null : history(afterSnapshot, signer)
+    const after = dryRun && !identical ? null : history(afterSnapshot, signer, keyring)
     if (fingerprint(readSnapshot(path.resolve(sourceRoot))) !== digest) fail('SOURCE_CHANGED', 'The source changed during migration; the migration was rolled back. Stop the pilot and use a quiescent copy.')
     return {
       dryRun, alreadyMigrated: identical, sourceFingerprint: digest,

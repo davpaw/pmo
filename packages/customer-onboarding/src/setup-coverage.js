@@ -22,6 +22,18 @@ export const SETUP_COVERAGE = {
     ],
     "step": "deploy.audit"
   },
+  "record-encryption": {
+    "prompts": [
+      "record_key_reference",
+      "record_key_resealed",
+      "record_retired_keys_reference"
+    ],
+    "environment": [
+      "HIGHERED_RECORD_KEY",
+      "HIGHERED_RECORD_KEYS_RETIRED"
+    ],
+    "step": "deploy.database"
+  },
   "audit-checkpoint": {
     "prompts": [
       "audit_checkpoint_location",
