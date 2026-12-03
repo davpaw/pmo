@@ -3028,12 +3028,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "8388a7440b210d16ba07ca97a5a78b46670ff748",
-    "committedAt": "2026-12-03T10:00:36-05:00",
-    "sha256": "4e733e427ff5fbbe6984c40328b80b09ced18fc0c59317bcc69fb74280155385",
+    "commit": "c4e3bbe48b7c2060866748a592a595d5a12cf23d",
+    "committedAt": "2026-12-03T10:31:02-05:00",
+    "sha256": "82c05ee6e1a19e83e752ce250e5f0140140869f9876783f9476a40db24400669",
     "stepCounts": {
-      "complete": 295,
-      "roadmap": 86
+      "complete": 296,
+      "roadmap": 85
     },
     "modules": {
       "admissions": [

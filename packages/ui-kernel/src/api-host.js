@@ -1,27 +1,32 @@
 import { createApiClient } from './api-client.js'
 import { classifyRead } from './reads.js'
+import { checkHostViews } from './host-views.js'
 import { THEME_IDS } from '@highered/shared-personalization'
 
 /** Configured hosts never construct local state, services, assistants or mutation actions. */
-export const createApiHost = ({ modules, platform, theme = 'daylight' }) => {
+export const createApiHost = ({ modules, platform, theme = 'daylight', hostViews = [] }) => {
   const client = createApiClient(platform)
   const listeners = new Set()
   const eligible = modules.filter((module) => module.role)
   const first = eligible[0]
   let epoch = 0
   let pending = false
-  let state = { remote: true, role: first.role.id, route: first.role.landing, theme, drawer: null, flash: null, answer: null, actor: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null, submission: null, platform: { mode: 'normal' }, session: null }
+  checkHostViews(hostViews, eligible.map((module) => module.role.id))
+  let wantedView = null
+  let state = { remote: true, role: first.role.id, route: first.role.landing, hostView: null, theme, drawer: null, flash: null, answer: null, actor: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null, submission: null, platform: { mode: 'normal' }, session: null }
   const emit = (patch) => { state = { ...state, ...patch }; listeners.forEach((fn) => fn(state)) }
   const current = () => eligible.find((module) => module.role.id === state.role)
   const permitted = (module) => Boolean(state.actor && module.platform?.roles?.some((role) => state.actor.roles.includes(role)))
-  const meta = { loginUrl: client.loginUrl, roles: eligible.map((module) => module.role), routes: Object.fromEntries(eligible.map((module) => [module.role.id, module.routes])), bindings: { click: {}, change: {}, submit: {}, keyAttrs: [] }, platform: Object.fromEntries(eligible.map((module) => [module.role.id, module.platform || {}])) }
+  /** A host view opens only for an actor holding one of its audience roles; with no audience it never opens here. */
+  const viewPermitted = (view) => Boolean(state.actor && (view.audience || []).some((role) => state.actor.roles.includes(role)))
+  const meta = { loginUrl: client.loginUrl, roles: eligible.map((module) => module.role), routes: Object.fromEntries(eligible.map((module) => [module.role.id, module.routes])), bindings: { click: {}, change: {}, submit: {}, keyAttrs: [] }, platform: Object.fromEntries(eligible.map((module) => [module.role.id, module.platform || {}])), hostViews: hostViews.map(({ id, label, view, audience = [] }) => ({ id, label, view, audience })), drawers: {}, mode: 'platform' }
   const record = (response) => ({ ...classifyRead(response), ...(response.status >= 200 && response.status < 300 ? { data: response.body } : { code: response.body?.error?.code }) })
   const request = async (...args) => {
     const generation = epoch
     const response = await client.request(...args)
     if (response.status === 401 && generation === epoch) {
       ++epoch
-      emit({ actor: null, identity: record(response), resources: {}, detail: null, answer: null, submission: null, suggestion: null, flash: null })
+      emit({ actor: null, hostView: null, drawer: null, identity: record(response), resources: {}, detail: null, answer: null, submission: null, suggestion: null, flash: null })
     }
     return response
   }
@@ -33,7 +38,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight' }) => {
     setTheme(id) { if (!THEME_IDS.includes(id)) return { ok: false }; emit({ theme: id }); return { ok: true } },
     async refresh() {
       const generation = ++epoch
-      emit({ actor: null, answer: null, submission: null, flash: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null })
+      emit({ actor: null, hostView: null, drawer: null, answer: null, submission: null, flash: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null })
       const response = await request('/v1/platform/auth/session')
       if (generation !== epoch) return
       const identity = record(response)
@@ -43,6 +48,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight' }) => {
       const allowed = eligible.filter(permitted)
       if (!allowed.length) { emit({ identity: { status: 'denied' } }); return }
       if (!permitted(current())) emit({ role: allowed[0].role.id, route: allowed[0].role.landing })
+      if (wantedView) { const id = wantedView; wantedView = null; store.openHostView(id) }
       return store.load()
     },
     async load() {
@@ -62,13 +68,13 @@ export const createApiHost = ({ modules, platform, theme = 'daylight' }) => {
       const module = eligible.find((item) => item.role.id === id)
       if (!module || !permitted(module) || pending) return deny()
       ++epoch
-      emit({ role: id, route: module.role.landing, resources: {}, detail: null, suggestion: null, submission: null, flash: null })
+      emit({ role: id, route: module.role.landing, hostView: null, drawer: null, resources: {}, detail: null, suggestion: null, submission: null, flash: null })
       void store.load()
       return { ok: true }
     },
     navigate(route) {
       if (!current().routes.some((item) => item.id === route)) return { ok: false, code: 'UNKNOWN_ROUTE' }
-      emit({ route, resources: {}, detail: null, flash: null })
+      emit({ route, hostView: null, drawer: null, resources: {}, detail: null, flash: null })
       void store.load()
       return { ok: true }
     },
@@ -132,7 +138,16 @@ export const createApiHost = ({ modules, platform, theme = 'daylight' }) => {
       } finally { pending = false }
     },
     dismissAnswer() { emit({ answer: null, suggestion: null }) },
-    closeDrawer() {},
+    openHostView(id) {
+      const view = hostViews.find((item) => item.id === id)
+      if (!view) return { ok: false, code: 'UNKNOWN_VIEW' }
+      if (!state.actor && state.identity.status === 'loading') { wantedView = id; return { ok: false, code: 'PENDING' } }
+      if (!viewPermitted(view)) return deny()
+      emit({ hostView: id, drawer: null, flash: null })
+      return { ok: true }
+    },
+    openDrawer(topic, ref = null) { if (meta.drawers[topic]) emit({ drawer: { topic, ref } }) },
+    closeDrawer() { emit({ drawer: null }) },
     reset() { return store.refresh() },
     resumeSession() { return store.refresh() },
     can: () => false,
@@ -145,6 +160,22 @@ export const createApiHost = ({ modules, platform, theme = 'daylight' }) => {
     const bindings = module.platform?.domain?.bindings || {}
     Object.assign(meta.bindings.click, bindings.click)
     Object.assign(meta.bindings.submit, bindings.submit)
+  }
+  // A host view's part runs here with a small context: it may read and set its own state, nothing else.
+  const viewCtx = { get: () => state, set: (patch) => emit(patch) }
+  for (const part of hostViews.flatMap((view) => (view.part ? [view.part] : []))) {
+    const slice = part.state ? part.state(viewCtx) : {}
+    for (const key of Object.keys(slice)) if (key in state) throw new Error(`State key ${key} is declared by two parts (${part.id} and the host)`)
+    state = { ...state, ...slice }
+    const actions = part.actions ? part.actions(viewCtx) : {}
+    for (const name of Object.keys(actions)) if (name in store) throw new Error(`Action ${name} clashes with a host action`)
+    Object.assign(store, actions)
+    for (const kind of ['click', 'change', 'submit']) {
+      for (const name of Object.keys(part.bindings?.[kind] || {})) if (name in meta.bindings[kind]) throw new Error(`${kind} binding ${name} is declared twice`)
+      Object.assign(meta.bindings[kind], part.bindings?.[kind])
+    }
+    meta.bindings.keyAttrs = [...new Set([...meta.bindings.keyAttrs, ...(part.bindings?.keyAttrs || [])])]
+    Object.assign(meta.drawers, part.drawers)
   }
   store.ready = store.refresh()
   return store

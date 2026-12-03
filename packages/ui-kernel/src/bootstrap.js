@@ -81,7 +81,7 @@ export const mountHost = ({ root, store }) => {
 
     drawerWasOpen = drawerOpen
 
-    const view = `${state.role}/${state.route}`
+    const view = state.hostView || `${state.role}/${state.route}`
     if (view !== lastView) {
       if (lastView) {
         window.scrollTo(0, 0)
@@ -95,7 +95,12 @@ export const mountHost = ({ root, store }) => {
 
   const applyHash = () => {
     const [role, route] = location.hash.replace(/^#\/?/, '').split('/')
+    if ((meta.hostViews || []).some((view) => view.id === role)) {
+      if (store.getState().hostView !== role) store.openHostView(role)
+      return
+    }
     if (!meta.routes[role]) return
+    if (store.getState().hostView) store.setRole(role)
     if (store.getState().role !== role) store.setRole(role)
     if (route && meta.routes[role].some((item) => item.id === route) && store.getState().route !== route) store.navigate(route)
   }
@@ -117,7 +122,7 @@ export const mountHost = ({ root, store }) => {
     reset: (s) => { lastView = ''; s.reset() },
   }
   const clicks = { ...shellClicks, ...meta.bindings.click }
-  const changes = { role: (s, el) => s.setRole(el.value), theme: (s, el) => chooseTheme(el.value), ...meta.bindings.change }
+  const changes = { role: (s, el) => (el.value.startsWith('view:') ? s.openHostView(el.value.slice('view:'.length)) : s.setRole(el.value)), theme: (s, el) => chooseTheme(el.value), ...meta.bindings.change }
   const submits = meta.bindings.submit
 
   root.addEventListener('click', (event) => {
@@ -166,8 +171,8 @@ export const mountHost = ({ root, store }) => {
 }
 
 /** Runs a set of modules in the page: one module alone, or the whole pilot. */
-export const bootstrap = ({ modules, tour, root = document.querySelector('#app') }) => {
-  const store = createHost({ modules, tour, theme: readGlobalTheme() || 'daylight', platform: { url: import.meta.env.VITE_PLATFORM_API_URL, returnPath: location.pathname + location.hash, development: import.meta.env.DEV, devToken: import.meta.env.DEV ? import.meta.env.VITE_PLATFORM_DEV_TOKEN : undefined } })
+export const bootstrap = ({ modules, tour, hostViews = [], root = document.querySelector('#app') }) => {
+  const store = createHost({ modules, tour, hostViews, theme: readGlobalTheme() || 'daylight', platform: { url: import.meta.env.VITE_PLATFORM_API_URL, returnPath: location.pathname + location.hash, development: import.meta.env.DEV, devToken: import.meta.env.DEV ? import.meta.env.VITE_PLATFORM_DEV_TOKEN : undefined } })
   mountHost({ root, store })
   return store
 }

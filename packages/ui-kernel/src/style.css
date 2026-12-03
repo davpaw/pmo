@@ -39,6 +39,9 @@ main:focus { outline: none; }
 /* Layout */
 .layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); max-width: var(--pilot-max); margin: 0 auto; gap: var(--space-5); padding: var(--space-5); align-items: start; }
 .layout.has-drawer { grid-template-columns: 200px minmax(0, 1fr) var(--drawer-w); }
+/* A host view (no role rail) uses the full width; the narrow-screen rules below still apply. */
+.layout--host { grid-template-columns: minmax(0, 1fr); max-width: none; }
+.layout--host.has-drawer { grid-template-columns: minmax(0, 1fr) var(--drawer-w); }
 .rail { position: sticky; top: 84px; display: flex; flex-direction: column; gap: var(--space-1); }
 .rail-who { font-weight: 600; margin-bottom: var(--space-3); }
 .rail-item { display: flex; gap: var(--space-2); align-items: center; min-height: var(--tap-min); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }

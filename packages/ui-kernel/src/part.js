@@ -11,7 +11,7 @@
  *   actions     (ctx) => { name: fn } added to the store API
  *   onRoleChange (ctx) => patch applied when the role changes
  *   ledgerSeed  [{ ago, actor, action, subject, summary }] history for a fresh ledger
- *   drawers     { topic: (state, drawer) => ({ title, body }) }
+ *   drawers     { topic: (state, drawer, meta) => ({ title, body }) }
  *   bindings    { click, change, submit, keyAttrs } event handlers for this part's views
  *   role, routes, views, grants, assistant, answerExtras, tour   module-only fields
  *   reads       module-only: { unitId: { label, notLoaded?, noResult?, partial? } } the

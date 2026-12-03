@@ -10775,7 +10775,21 @@
             },
             {
               "id": "5.2.27", "title": "Module atlas screen in the suite: all modules for all roles", "summary": "A host-level destination, 'All roles · Module atlas', at the top of View as. It shows the module-by-role matrix with By role and By module layouts and a detail panel for each cell (screens, demo routes, platform scope, design intent, open and completed steps). It follows docs/design/module-atlas/mockup.html and reads only the generated atlas contract.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-suite", "ui-kernel"], "dependsOn": ["5.2.26"],
+              "status": "complete",
+              "completedAt": "2026-12-03",
+              "evidence": [
+                "packages/ui-suite/src/atlas.js",
+                "packages/ui-suite/src/atlas.test.js",
+                "packages/ui-suite/src/style.css",
+                "packages/ui-suite/src/main.js",
+                "packages/ui-kernel/src/host-views.js",
+                "packages/ui-kernel/src/host-views.test.js",
+                "packages/ui-kernel/src/host.js",
+                "packages/ui-kernel/src/api-host.js",
+                "packages/ui-kernel/src/shell.js",
+                "packages/ui-kernel/src/bootstrap.js"
+              ],
+              "notes": "The Playwright smoke test ran against a local build outside the repository (adding Playwright would change package-lock.json, which is outside this step): 17 checks passed, covering cell count against the contract, sticky headers, keyboard open and Escape, the deep link, View as, and WCAG AA text contrast in Daylight, Midnight and High contrast.", "kind": "build", "modules": ["ui-suite", "ui-kernel"], "dependsOn": ["5.2.26"],
               "scope": { "crossModuleReason": "The atlas is a host destination, not a role. The kernel host and shell must accept a non-role route (#/atlas) and list it in View as; the suite supplies the view.", "contracts": ["src/contracts/module-atlas.generated.json"], "docs": ["docs/plans/MODULE-ATLAS-DESIGN.md", "docs/design/module-atlas/mockup.html"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Touches the kernel's role-scoped routing. A host route must not grant capabilities, change the current role's grants, or let the composition layer gain role logic." },

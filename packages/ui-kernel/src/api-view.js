@@ -19,11 +19,16 @@ export const renderApiApp = (state, meta) => {
   const config = meta.platform[state.role]
   const allowed = meta.roles.filter((role) => state.actor && meta.platform[role.id]?.roles?.some((id) => state.actor.roles.includes(id)))
   const ready = state.identity.status === 'loaded' && allowed.length
+  const views = ready ? (meta.hostViews || []).filter((view) => view.audience.some((id) => state.actor.roles.includes(id))) : []
+  const hostView = state.hostView && views.find((view) => view.id === state.hostView)
+  const drawer = hostView && state.drawer && meta.drawers?.[state.drawer.topic]?.(state, state.drawer, meta)
   return html`<a class="skip" href="#main">Skip to content</a>
     <header class="topbar"><div class="brand">HigherEd</div><p>${state.actor?.id || 'Sign in to continue'}</p>
-      ${allowed.length > 1 ? html`<label>Workspace <select data-change="role">${allowed.map((role) => html`<option value="${role.id}" ${state.role === role.id ? raw('selected') : ''}>${role.label}</option>`)}</select></label>` : ''}
+      ${allowed.length > 1 || views.length ? html`<label>Workspace <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${view.label}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${role.label}</option>`)}</select></label>` : ''}
       <button class="btn" data-action="api-refresh">Refresh session and records</button>
     </header>
+    ${hostView ? html`<div class="layout layout--host ${drawer ? 'has-drawer' : ''}"><main id="main" tabindex="-1">${hostView.view(state, meta)}</main>
+      ${drawer ? html`<aside class="drawer" aria-labelledby="drawer-title"><div class="row row--between"><h2 id="drawer-title">${drawer.title}</h2><button type="button" id="drawer-close" class="btn btn--quiet" data-action="close-drawer" aria-label="Close">Close</button></div>${drawer.body}</aside>` : ''}</div>` : html`
     <div class="layout"><nav class="rail" aria-label="Main">${ready ? meta.routes[state.role].map((route) => html`<button class="rail-item" data-action="navigate" data-route="${route.id}" ${route.id === state.route ? raw('aria-current="page"') : ''}>${route.label}</button>`) : ''}</nav>
     <main id="main" tabindex="-1">
       ${!ready ? html`${renderReadNotice({ label: 'your account' }, state.identity)}<a class="btn" href="${meta.loginUrl}">Sign in with your college</a>` : html`
@@ -39,5 +44,5 @@ export const renderApiApp = (state, meta) => {
       `}
       ${state.flash ? html`<p role="status">${state.flash.text}</p>` : ''}
       <footer class="proto-foot"><p>Connected to the college platform. Permissions and changes are checked by the server.</p></footer>
-    </main></div>`
+    </main></div>`}`
 }

@@ -1,0 +1,66 @@
+/* Module atlas (host view #/atlas). Tokens only: every colour comes from shared-personalization's theme. */
+.atlas { --atlas-cell: 2rem; --atlas-fam-h: 2rem; --atlas-role-h: 9.5rem; display: grid; gap: var(--space-3); }
+.atlas h1 { margin: 0; }
+
+.atlas-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.atlas-tile { background: var(--surface-1); border: var(--border-width) solid var(--border); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); }
+.atlas-tile strong { display: block; font-size: 1.4rem; }
+.atlas-tile span { color: var(--text-muted); font-size: 0.85rem; }
+
+.atlas-controls { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.atlas-seg { display: inline-flex; gap: var(--space-1); }
+.atlas-search { display: inline-flex; gap: var(--space-2); align-items: center; }
+.atlas-search input { min-height: var(--tap-min); padding: 0 var(--space-3); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-1); color: var(--text); }
+.atlas-check { display: inline-flex; gap: var(--space-2); align-items: center; }
+
+.atlas-legend { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.atlas-chip { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); border: var(--border-width) solid var(--border); border-radius: var(--radius-pill); background: var(--surface-1); color: var(--text); font: inherit; font-size: 0.85rem; }
+.atlas-chip--toggle { cursor: pointer; min-height: var(--tap-min); }
+.atlas-chip--toggle[aria-pressed="false"] { text-decoration: line-through; color: var(--text-muted); }
+
+/* A state is a glyph and a text label, never colour alone. */
+.atlas-glyph { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: var(--radius-sm); font-weight: 700; border: var(--border-width) solid transparent; }
+.atlas-glyph--live-api, .atlas-glyph--screen { background: var(--ok-soft); color: var(--ok-text); border-color: var(--ok); }
+.atlas-glyph--pilot-fixture { background: var(--info-soft); color: var(--info-text); border-color: var(--info); }
+.atlas-glyph--demo-only { background: var(--warn-soft); color: var(--warn-text); border-color: var(--warn); }
+.atlas-glyph--no-screen-open-work, .atlas-glyph--access { background: var(--surface-2); color: var(--text); border: var(--border-width) dashed var(--border-strong); }
+.atlas-glyph--gap { background: var(--danger-soft); color: var(--danger-text); border-color: var(--danger); }
+
+.atlas-scroll { overflow: auto; max-height: 72vh; border: var(--border-width) solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); }
+.atlas-scroll:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.atlas-matrix { border-collapse: separate; border-spacing: 0; }
+.atlas-matrix td, .atlas-matrix th { border-bottom: var(--border-width) solid var(--border); padding: 0; }
+.atlas-matrix td { width: var(--atlas-cell); height: var(--atlas-cell); text-align: center; }
+.atlas-matrix .atlas-fs { border-left: 2px solid var(--border-strong); }
+
+/* Headers stay visible while scrolling: both header rows stick to the top, module names to the left. */
+.atlas-matrix thead th, .atlas-matrix thead td { position: sticky; background: var(--surface-1); z-index: 2; }
+.atlas-fam th, .atlas-fam td { top: 0; height: var(--atlas-fam-h); font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-align: left; padding: 0 var(--space-2); white-space: nowrap; }
+.atlas-roles th, .atlas-roles td { top: var(--atlas-fam-h); height: var(--atlas-role-h); vertical-align: bottom; }
+.atlas-vert { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-size: 0.8rem; font-weight: 600; padding: var(--space-1) 0; }
+.atlas-np .atlas-vert { font-style: italic; color: var(--text-muted); }
+.atlas-corner, .atlas-rowhead { position: sticky; left: 0; background: var(--surface-1); }
+.atlas-matrix thead .atlas-corner { z-index: 3; }
+.atlas-rowhead { z-index: 1; text-align: left; padding: var(--space-1) var(--space-3); min-width: 15rem; font-weight: 500; }
+.atlas-rowhead small { display: block; color: var(--text-muted); font-weight: 400; }
+.atlas-group th { position: sticky; left: 0; text-align: left; padding: var(--space-1) var(--space-3); background: var(--surface-2); color: var(--text-muted); font-size: 0.8rem; }
+
+.atlas-api { display: block; width: 0.6rem; height: 0.6rem; margin: var(--space-1) auto 0; border-radius: 50%; border: var(--border-width) solid var(--border-strong); }
+.atlas-api--complete { background: var(--ok); border-color: var(--ok); }
+.atlas-api--open { background: var(--surface-3); }
+.atlas-api--none { border-style: dashed; }
+
+.atlas-cell, .atlas-link { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.atlas-cell { display: inline-grid; place-items: center; min-width: var(--atlas-cell); min-height: var(--atlas-cell); border-radius: var(--radius-sm); }
+.atlas-link { text-align: left; text-decoration: underline; text-underline-offset: 2px; }
+.atlas-cell:focus-visible, .atlas-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+
+.atlas-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: var(--space-3); }
+.atlas-card h2 { margin: 0; font-size: 1.05rem; }
+.atlas-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.atlas-list li { display: flex; align-items: center; gap: var(--space-2); }
+
+.atlas-steps { padding-left: var(--space-4); }
+.atlas-step { display: inline-block; font-size: 0.75rem; padding: 0 var(--space-2); border-radius: var(--radius-pill); border: var(--border-width) solid var(--border); }
+.atlas-step--complete { background: var(--ok-soft); color: var(--ok-text); }
+.atlas-step--open { background: var(--surface-2); color: var(--text); }

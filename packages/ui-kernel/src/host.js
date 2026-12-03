@@ -1,4 +1,5 @@
 import { createApiHost } from './api-host.js'
+import { checkHostViews } from './host-views.js'
 import { ROLE_DIRECTORY } from './roles.js'
 import { platformPart } from './platform.js'
 import { appendEntry } from './ledger.js'
@@ -6,8 +7,8 @@ import { THEME_IDS } from '@highered/shared-personalization'
 
 const MAX_UTTERANCE = 280
 const RATE_LIMIT = { count: 8, windowMs: 10_000 }
-const CORE_KEYS = Object.freeze(['role', 'route', 'drawer', 'theme', 'answer', 'flash'])
-const CORE_ACTIONS = Object.freeze(['getState', 'subscribe', 'setRole', 'navigate', 'setTheme', 'openDrawer', 'closeDrawer', 'dismissAnswer', 'dismissFlash', 'ask', 'reset', 'interpret', 'can', 'meta'])
+const CORE_KEYS = Object.freeze(['role', 'route', 'hostView', 'drawer', 'theme', 'answer', 'flash'])
+const CORE_ACTIONS = Object.freeze(['getState', 'subscribe', 'setRole', 'navigate', 'setTheme', 'openDrawer', 'closeDrawer', 'dismissAnswer', 'dismissFlash', 'ask', 'reset', 'interpret', 'can', 'meta', 'openHostView'])
 
 const resolveParts = (modules) => {
   const ordered = []
@@ -43,9 +44,9 @@ const mergeUnique = (label, parts, pick) => {
  * A clash in state keys, actions, drawer topics or bindings throws, so two
  * modules can never silently overwrite each other.
  */
-export const createHost = ({ modules, clock = () => new Date(), theme = 'daylight', role, tour, platform } = {}) => {
+export const createHost = ({ modules, clock = () => new Date(), theme = 'daylight', role, tour, platform, hostViews = [] } = {}) => {
   if (!modules?.length) throw new Error('A host needs at least one module')
-  if (platform?.url) return createApiHost({ modules, platform, theme })
+  if (platform?.url) return createApiHost({ modules, platform, theme, hostViews })
   const roleModules = modules.filter((module) => module.role)
   if (!roleModules.length) throw new Error('A host needs at least one module with a role')
   const byRole = new Map()
@@ -54,7 +55,9 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
     byRole.set(module.role.id, module)
   }
 
-  const parts = resolveParts(modules)
+  checkHostViews(hostViews, [...byRole.keys()])
+  const hostViewById = new Map(hostViews.map((view) => [view.id, view]))
+  const parts = resolveParts([...modules, ...hostViews.flatMap((view) => (view.part ? [view.part] : []))])
   const isReadUnit = (id) => roleModules.some((module) => Object.hasOwn(module.reads || {}, id))
   const errors = mergeUnique('Error code', parts, (part) => part.errors)
   const ledgerSeed = parts.flatMap((part) => part.ledgerSeed || []).sort((a, b) => b.ago - a.ago)
@@ -95,7 +98,7 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
   }
 
   const freshState = () => {
-    const core = { role: initialRole, route: byRole.get(initialRole).role.landing, drawer: null, theme: state?.theme ?? themeId, answer: null, flash: null }
+    const core = { role: initialRole, route: byRole.get(initialRole).role.landing, hostView: null, drawer: null, theme: state?.theme ?? themeId, answer: null, flash: null }
     const slices = parts.map((part) => (part.state ? part.state(ctx) : {}))
     const merged = { ...core }
     parts.forEach((part, index) => {
@@ -134,6 +137,8 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
     errors: Object.freeze(errors),
     bindings,
     tour: Object.freeze(tour || roleModules.flatMap((module) => module.tour || [])),
+    hostViews: Object.freeze(hostViews.map(({ id, label, view }) => Object.freeze({ id, label, view }))),
+    mode: 'demo',
   })
 
   const actions = {
@@ -147,13 +152,20 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
       const module = byRole.get(id)
       if (!module) return { ok: false, code: 'UNKNOWN_ROLE' }
       const reset = parts.reduce((patch, part) => ({ ...patch, ...(part.onRoleChange ? part.onRoleChange(ctx) : {}) }), {})
-      set({ ...reset, role: id, route: module.role.landing, drawer: null, answer: null, flash: null })
+      set({ ...reset, role: id, route: module.role.landing, hostView: null, drawer: null, answer: null, flash: null })
+      return { ok: true }
+    },
+
+    /** Opens a host view. The current role and its grants stay as they are; choosing a role leaves the view. */
+    openHostView(id) {
+      if (!hostViewById.has(id)) return { ok: false, code: 'UNKNOWN_VIEW' }
+      set({ hostView: id, drawer: null, answer: null, flash: null })
       return { ok: true }
     },
 
     navigate(route) {
       if (!moduleFor().routes.some((item) => item.id === route)) return { ok: false, code: 'UNKNOWN_ROUTE' }
-      set({ route, drawer: null })
+      set({ route, hostView: null, drawer: null })
       return { ok: true }
     },
 
