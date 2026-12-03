@@ -91,3 +91,20 @@ The surface grants nothing. It reads one generated contract, `src/contracts/modu
 - 5.2.2 (verify all pilots on the platform API) can use the atlas's ● count as its progress measure.
 - 7.4.3 (authorization test matrix from the work-unit registry) should use the same role aliases as 5.2.26. Neither step should invent its own.
 - 7.9.10 (one person across roles) will need the canonical role list from 5.2.28.
+
+## 7. Planning UI work per package (workstream 8)
+
+Workstream 8, *UI development*, has one epic per catalog package (73), and each epic holds that package's UI development and modification steps.
+
+- **The 40 packages that render UI** start with *UI review and backlog for <package>*. The review checks the package's screens against its module design, the design tokens (G-011), render safety (G-010) and WCAG 2.2 AA, and records each task as a step in the epic.
+- **The 33 packages that render no screens** (domain and shared services) start with *Decide the UI surface for <package>*. The decision names where the package's UI lives, usually its pilot package from the module design.
+
+The atlas is where those steps are planned:
+
+1. **Data, step 8.4.2:** the generated contract gains every package, the modules it serves, its UI epic, and that epic's steps with status.
+2. **Screen, step 8.1.2:** a *Packages* layout, and a *Plan UI work* panel for the selected package.
+   - The panel shows the epic and its steps.
+   - It has a short form: UI development or UI modification, title, summary, size and acceptance lines.
+   - The form generates `npm run pmo -- plan add --epic <epic> --json '…'`, or the step as a `.json` download.
+
+The browser never changes the plan. The command is run on a `plan/<slug>` branch, checked by `pmo plan add --dry-run`, and merged through a reviewed PR like any plan change. The panel appears in demo and pilot mode only.

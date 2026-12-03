@@ -16573,6 +16573,1279 @@
           ]
         }
       ]
+    },
+    {
+      "id": "8",
+      "title": "UI development",
+      "summary": "One epic per package for the UI development and modification work it needs. A package with screens starts with a UI review that records its backlog; a package without screens starts by deciding where its UI lives. The Module atlas (#/atlas) shows each package's UI steps and generates the plan command for a new UI task.",
+      "epics": [
+        {
+          "id": "8.1",
+          "title": "ui-suite UI",
+          "summary": "UI development and modification tasks for Pilot suite: the composition shell (ui-suite, ui-suite).",
+          "steps": [
+            {
+              "id": "8.1.1", "title": "UI review and backlog for ui-suite", "summary": "Review the screens packages/ui-suite renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-suite"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-suite a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-suite renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.1.2", "title": "Plan UI work from the Module atlas for a selected package", "summary": "Add a Packages layout to the atlas and a 'Plan UI work' panel for a selected package. The panel shows the package's UI development epic and its steps with status, and a short form (UI development or UI modification, title, summary, size, acceptance lines) that generates the npm run pmo -- plan add --epic <epic> --json '...' command to copy, or the step as a .json file to download. The browser never changes the plan: the command is run on a plan branch and reviewed like any plan change.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite"], "dependsOn": ["8.4.2"],
+              "scope": { "contracts": ["src/contracts/module-atlas.generated.json"], "docs": ["docs/plans/MODULE-ATLAS-DESIGN.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "The generated command is pasted into a shell, so the JSON must be quoted safely; a malformed step must be caught before it is copied." },
+              "value": { "score": 3, "why": "Turns the atlas from a map into the place where UI work for any package is planned, without the browser writing to the plan." },
+              "tags": ["atlas", "ui"],
+              "questions": [{ "id": "ui-plan-visibility", "ask": "Should the Plan UI work panel appear when the suite runs against the platform API?", "why": "Plan commands are program tooling, not product.", "blocking": false, "default": "No. It appears in demo and pilot mode only, like the rest of the delivery overlay." }],
+              "tasks": ["Add a Packages layout listing every package grouped by kind with its UI epic and open and completed UI step counts, and a 'Plan UI work' action on each package and in the module panel for the packages that serve a module.", "Build the panel: the epic's steps with status, the form, and the generated command with a copy button and a .json download.", "Test that the generated JSON is accepted by npm run pmo -- plan add --epic <epic> --json ... --dry-run, and that hostile text in the form is escaped in the page and quoted safely in the command."],
+              "acceptance": ["The Packages layout lists all catalog packages, and a package can be selected from it or from a module panel.", "The Plan UI work panel shows the package's UI epic id and its steps with status and completion date.", "The form generates a step with the package in modules, kind build, the tag ui-development or ui-modification, effort, risk, value and acceptance; the command and the downloaded file pass pmo plan add --dry-run for that epic in a test.", "Text from the form is escaped in the page (G-010) and single quotes are shell-quoted in the command.", "The panel appears only in demo and pilot mode; the atlas still reads only the generated contract and grants nothing."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.2",
+          "title": "ui-kernel UI",
+          "summary": "UI development and modification tasks for Pilot kernel: the shell, store composition, audit ledger and degraded mode shared by every pilot role module (ui-kernel, ui-kernel).",
+          "steps": [
+            {
+              "id": "8.2.1", "title": "UI review and backlog for ui-kernel", "summary": "Review the screens packages/ui-kernel renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-kernel"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-kernel a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-kernel renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.3",
+          "title": "ui-prototype UI",
+          "summary": "UI development and modification tasks for Pilot UI: a clickable, fixture-backed prototype of the one-shell design (intent bar, next move, proposals, privacy centre) (ui-prototype, ui-prototype).",
+          "steps": [
+            {
+              "id": "8.3.1", "title": "UI review and backlog for ui-prototype", "summary": "Review the screens packages/ui-prototype renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-prototype"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-prototype a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-prototype renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.4",
+          "title": "root-app UI",
+          "summary": "UI development and modification tasks for Opening Portal (root app) (root-app, app).",
+          "steps": [
+            {
+              "id": "8.4.1", "title": "UI review and backlog for root-app", "summary": "Review the screens packages/(root) renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["root-app"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives root-app a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points root-app renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.4.2", "title": "Module atlas packages: every package with its UI workstream epic and steps", "summary": "Extend the generated atlas contract so the atlas can plan UI work per package. Add every catalog package with its kind, whether it renders UI, the modules it serves (module designs' pilot package and domain package), its UI development epic in workstream 8 and that epic's steps with status. The package list and epic mapping are registry data; step status is part of the plan snapshot.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app"],
+              "scope": { "extra": ["scripts/build-module-atlas.mjs", "test/module-atlas.test.js"], "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"], "docs": ["docs/plans/MODULE-ATLAS-DESIGN.md"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Adds read-only fields to a generated contract; the existing registry and plan checks cover drift." },
+              "value": { "score": 3, "why": "The atlas needs each package's UI epic id and steps to show its UI plan and generate a correct plan command." },
+              "tags": ["atlas", "ui"],
+              "tasks": ["Read packages/pmo/data/catalog.generated.json at build time for the package list, kind and title, and find each package's epic in the UI development workstream by its modules.", "Add packages[] (id, title, kind, rendersUi, modules served, uiEpic { id, title }) to the registry part and plan.packages (UI steps per package with id, title, status, completedAt) to the plan snapshot.", "Extend test/module-atlas.test.js."],
+              "acceptance": ["Every catalog package appears once in packages[] with its UI development epic; the build fails when a package has no UI epic or an epic names an unknown package.", "Each designed module lists the packages that serve it (its domain package and its pilot package).", "plan.packages lists each package's UI steps with id, title, status and completedAt; a step changing status moves only the plan snapshot, so the registry check in npm test still passes.", "No product package imports packages/pmo."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.5",
+          "title": "student-portal UI",
+          "summary": "UI development and modification tasks for Student portal (student-portal, app).",
+          "steps": [
+            {
+              "id": "8.5.1", "title": "UI review and backlog for student-portal", "summary": "Review the screens packages/student-portal renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["student-portal"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives student-portal a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points student-portal renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.6",
+          "title": "student-shell UI",
+          "summary": "UI development and modification tasks for Student shell (student-shell, app).",
+          "steps": [
+            {
+              "id": "8.6.1", "title": "UI review and backlog for student-shell", "summary": "Review the screens packages/student-shell renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["student-shell"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives student-shell a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points student-shell renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.7",
+          "title": "suite-showcase UI",
+          "summary": "UI development and modification tasks for Standalone role-specific HigherEd suite showcase for sales and solution conversations (suite-showcase, app).",
+          "steps": [
+            {
+              "id": "8.7.1", "title": "UI review and backlog for suite-showcase", "summary": "Review the screens packages/suite-showcase renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["suite-showcase"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives suite-showcase a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points suite-showcase renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.8",
+          "title": "file-ingestion-manager UI",
+          "summary": "UI development and modification tasks for File ingestion manager (file-ingestion-manager, app).",
+          "steps": [
+            {
+              "id": "8.8.1", "title": "UI review and backlog for file-ingestion-manager", "summary": "Review the screens packages/file-ingestion-manager renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["file-ingestion-manager"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives file-ingestion-manager a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points file-ingestion-manager renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.9",
+          "title": "ui-admissions UI",
+          "summary": "UI development and modification tasks for Pilot module: the admissions experience (ui-admissions, ui-role).",
+          "steps": [
+            {
+              "id": "8.9.1", "title": "UI review and backlog for ui-admissions", "summary": "Review the screens packages/ui-admissions renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-admissions"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-admissions a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-admissions renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.10",
+          "title": "ui-advisor UI",
+          "summary": "UI development and modification tasks for Pilot module: the advisor experience (ui-advisor, ui-role).",
+          "steps": [
+            {
+              "id": "8.10.1", "title": "UI review and backlog for ui-advisor", "summary": "Review the screens packages/ui-advisor renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-advisor"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-advisor a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-advisor renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.11",
+          "title": "ui-aid UI",
+          "summary": "UI development and modification tasks for Pilot module: the financial aid experience (ui-aid, ui-role).",
+          "steps": [
+            {
+              "id": "8.11.1", "title": "UI review and backlog for ui-aid", "summary": "Review the screens packages/ui-aid renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-aid"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-aid a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-aid renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.12",
+          "title": "ui-applicant UI",
+          "summary": "UI development and modification tasks for Pilot module: the applicant experience (ui-applicant, ui-role).",
+          "steps": [
+            {
+              "id": "8.12.1", "title": "UI review and backlog for ui-applicant", "summary": "Review the screens packages/ui-applicant renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-applicant"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-applicant a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-applicant renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.13",
+          "title": "ui-auditor UI",
+          "summary": "UI development and modification tasks for Pilot module: the auditor experience (ui-auditor, ui-role).",
+          "steps": [
+            {
+              "id": "8.13.1", "title": "UI review and backlog for ui-auditor", "summary": "Review the screens packages/ui-auditor renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-auditor"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-auditor a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-auditor renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.14",
+          "title": "ui-campus UI",
+          "summary": "UI development and modification tasks for Pilot module: the campus family (ui-campus, ui-role).",
+          "steps": [
+            {
+              "id": "8.14.1", "title": "UI review and backlog for ui-campus", "summary": "Review the screens packages/ui-campus renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-campus"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-campus a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-campus renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.15",
+          "title": "ui-catalog UI",
+          "summary": "UI development and modification tasks for Pilot module: a catalog release goes to the registrar only when the publication gate the registrar sets is met (ui-catalog, ui-role).",
+          "steps": [
+            {
+              "id": "8.15.1", "title": "UI review and backlog for ui-catalog", "summary": "Review the screens packages/ui-catalog renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-catalog"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-catalog a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-catalog renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.16",
+          "title": "ui-executive UI",
+          "summary": "UI development and modification tasks for Pilot module: the executive experience (ui-executive, ui-role).",
+          "steps": [
+            {
+              "id": "8.16.1", "title": "UI review and backlog for ui-executive", "summary": "Review the screens packages/ui-executive renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-executive"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-executive a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-executive renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.17",
+          "title": "ui-health UI",
+          "summary": "UI development and modification tasks for Status-only synthetic student health pilot with explicit consent and health-staff review (ui-health, ui-role).",
+          "steps": [
+            {
+              "id": "8.17.1", "title": "UI review and backlog for ui-health", "summary": "Review the screens packages/ui-health renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-health"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-health a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-health renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.18",
+          "title": "ui-money UI",
+          "summary": "UI development and modification tasks for Pilot module: the money family (ui-money, ui-role).",
+          "steps": [
+            {
+              "id": "8.18.1", "title": "UI review and backlog for ui-money", "summary": "Review the screens packages/ui-money renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-money"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-money a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-money renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.19",
+          "title": "ui-operations UI",
+          "summary": "UI development and modification tasks for Pilot module: the operations experience (ui-operations, ui-role).",
+          "steps": [
+            {
+              "id": "8.19.1", "title": "UI review and backlog for ui-operations", "summary": "Review the screens packages/ui-operations renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-operations"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-operations a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-operations renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.20",
+          "title": "ui-policy UI",
+          "summary": "UI development and modification tasks for Pilot module: the policy author experience (ui-policy, ui-role).",
+          "steps": [
+            {
+              "id": "8.20.1", "title": "UI review and backlog for ui-policy", "summary": "Review the screens packages/ui-policy renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-policy"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-policy a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-policy renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.21",
+          "title": "ui-programs UI",
+          "summary": "UI development and modification tasks for Pilot module: curriculum changes with their impact as counts, reviewed by the curriculum committee or, above a point the dean sets, by the dean (ui-programs, ui-role).",
+          "steps": [
+            {
+              "id": "8.21.1", "title": "UI review and backlog for ui-programs", "summary": "Review the screens packages/ui-programs renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-programs"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-programs a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-programs renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.22",
+          "title": "ui-recruiting UI",
+          "summary": "UI development and modification tasks for Pilot module: recruiting for configurable target kinds (student, international, medical, staff, professor and more), with approvals (ui-recruiting, ui-role).",
+          "steps": [
+            {
+              "id": "8.22.1", "title": "UI review and backlog for ui-recruiting", "summary": "Review the screens packages/ui-recruiting renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-recruiting"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-recruiting a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-recruiting renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.23",
+          "title": "ui-registrar UI",
+          "summary": "UI development and modification tasks for Pilot module: the registrar experience (ui-registrar, ui-role).",
+          "steps": [
+            {
+              "id": "8.23.1", "title": "UI review and backlog for ui-registrar", "summary": "Review the screens packages/ui-registrar renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-registrar"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-registrar a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-registrar renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.24",
+          "title": "ui-reports UI",
+          "summary": "UI development and modification tasks for Pilot module: the AI-driven report designer (ui-reports, ui-role).",
+          "steps": [
+            {
+              "id": "8.24.1", "title": "UI review and backlog for ui-reports", "summary": "Review the screens packages/ui-reports renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-reports"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-reports a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-reports renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.25",
+          "title": "ui-scheduler UI",
+          "summary": "UI development and modification tasks for Pilot module: a schedule scenario goes to the registrar only when the scenario gate the registrar sets is met, then to the scheduling office as a review-only handoff (ui-scheduler, ui-role).",
+          "steps": [
+            {
+              "id": "8.25.1", "title": "UI review and backlog for ui-scheduler", "summary": "Review the screens packages/ui-scheduler renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-scheduler"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-scheduler a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-scheduler renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.26",
+          "title": "ui-services UI",
+          "summary": "UI development and modification tasks for Pilot module: the student-services family (ui-services, ui-role).",
+          "steps": [
+            {
+              "id": "8.26.1", "title": "UI review and backlog for ui-services", "summary": "Review the screens packages/ui-services renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-services"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-services a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-services renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.27",
+          "title": "ui-student UI",
+          "summary": "UI development and modification tasks for Pilot module: the student experience (ui-student, ui-role).",
+          "steps": [
+            {
+              "id": "8.27.1", "title": "UI review and backlog for ui-student", "summary": "Review the screens packages/ui-student renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-student"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-student a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-student renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.28",
+          "title": "ui-governance UI",
+          "summary": "UI development and modification tasks for Pilot domain: the policy studio (drafts, simulation, separation of duties, publishing) (ui-governance, ui-domain).",
+          "steps": [
+            {
+              "id": "8.28.1", "title": "UI review and backlog for ui-governance", "summary": "Review the screens packages/ui-governance renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-governance"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-governance a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-governance renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.29",
+          "title": "ui-lifecycle UI",
+          "summary": "UI development and modification tasks for Pilot domain: application, review, offer, aid, notices, enrollment and registration (ui-lifecycle, ui-domain).",
+          "steps": [
+            {
+              "id": "8.29.1", "title": "UI review and backlog for ui-lifecycle", "summary": "Review the screens packages/ui-lifecycle renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-lifecycle"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-lifecycle a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-lifecycle renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.30",
+          "title": "ui-requests UI",
+          "summary": "UI development and modification tasks for Pilot domain: requests that need a person to approve, consent choices, and the record-access log (ui-requests, ui-domain).",
+          "steps": [
+            {
+              "id": "8.30.1", "title": "UI review and backlog for ui-requests", "summary": "Review the screens packages/ui-requests renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-requests"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives ui-requests a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points ui-requests renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.31",
+          "title": "campus-life UI",
+          "summary": "UI development and modification tasks for Campus life (campus-life, domain).",
+          "steps": [
+            {
+              "id": "8.31.1", "title": "UI review and backlog for campus-life", "summary": "Review the screens packages/campus-life renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["campus-life"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives campus-life a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points campus-life renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.32",
+          "title": "catalog UI",
+          "summary": "UI development and modification tasks for Academic catalog (catalog, domain).",
+          "steps": [
+            {
+              "id": "8.32.1", "title": "UI review and backlog for catalog", "summary": "Review the screens packages/catalog renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["catalog"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives catalog a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points catalog renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.33",
+          "title": "pmo UI",
+          "summary": "UI development and modification tasks for Program management (pmo, tooling).",
+          "steps": [
+            {
+              "id": "8.33.1", "title": "UI review and backlog for pmo", "summary": "Review the screens packages/pmo renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives pmo a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points pmo renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.34",
+          "title": "setup-orchestrator UI",
+          "summary": "UI development and modification tasks for Setup orchestrator (setup-orchestrator, platform).",
+          "steps": [
+            {
+              "id": "8.34.1", "title": "UI review and backlog for setup-orchestrator", "summary": "Review the screens packages/setup-orchestrator renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["setup-orchestrator"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives setup-orchestrator a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points setup-orchestrator renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.35",
+          "title": "module-launcher UI",
+          "summary": "UI development and modification tasks for Module launcher (module-launcher, tooling).",
+          "steps": [
+            {
+              "id": "8.35.1", "title": "UI review and backlog for module-launcher", "summary": "Review the screens packages/module-launcher renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["module-launcher"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives module-launcher a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points module-launcher renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.36",
+          "title": "feedback UI",
+          "summary": "UI development and modification tasks for Screen feedback (feedback, shared).",
+          "steps": [
+            {
+              "id": "8.36.1", "title": "UI review and backlog for feedback", "summary": "Review the screens packages/feedback renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["feedback"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives feedback a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points feedback renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.37",
+          "title": "shared-ui UI",
+          "summary": "UI development and modification tasks for Shared UI primitives (shared-ui, shared).",
+          "steps": [
+            {
+              "id": "8.37.1", "title": "UI review and backlog for shared-ui", "summary": "Review the screens packages/shared-ui renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["shared-ui"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives shared-ui a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points shared-ui renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.38",
+          "title": "shared-personalization UI",
+          "summary": "UI development and modification tasks for Shared personalization (shared-personalization, shared).",
+          "steps": [
+            {
+              "id": "8.38.1", "title": "UI review and backlog for shared-personalization", "summary": "Review the screens packages/shared-personalization renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["shared-personalization"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives shared-personalization a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points shared-personalization renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.39",
+          "title": "map-views UI",
+          "summary": "UI development and modification tasks for Map views (map-views, shared).",
+          "steps": [
+            {
+              "id": "8.39.1", "title": "UI review and backlog for map-views", "summary": "Review the screens packages/map-views renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["map-views"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives map-views a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points map-views renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.40",
+          "title": "flow-designer UI",
+          "summary": "UI development and modification tasks for Flow designer (flow-designer, shared).",
+          "steps": [
+            {
+              "id": "8.40.1", "title": "UI review and backlog for flow-designer", "summary": "Review the screens packages/flow-designer renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
+              "status": "roadmap", "kind": "decision", "modules": ["flow-designer"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
+              "value": { "score": 2, "why": "Gives flow-designer a tracked backlog of UI development and modification work." },
+              "tags": ["ui"],
+              "acceptance": ["The screens or entry points flow-designer renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.41",
+          "title": "admissions UI",
+          "summary": "UI development and modification tasks for Admissions (admissions, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.41.1", "title": "Decide the UI surface for admissions", "summary": "admissions renders no screens itself. Record where its UI lives (its module design names the pilot package ui-admissions), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["admissions"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including admissions, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present admissions's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.42",
+          "title": "aid-eligibility UI",
+          "summary": "UI development and modification tasks for Aid eligibility engine (aid-eligibility, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.42.1", "title": "Decide the UI surface for aid-eligibility", "summary": "aid-eligibility renders no screens itself. Record where its UI lives (its module design names the pilot package ui-money), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["aid-eligibility"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including aid-eligibility, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present aid-eligibility's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.43",
+          "title": "business-operations UI",
+          "summary": "UI development and modification tasks for Business operations (business-operations, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.43.1", "title": "Decide the UI surface for business-operations", "summary": "business-operations renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["business-operations"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including business-operations, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present business-operations's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.44",
+          "title": "compliance UI",
+          "summary": "UI development and modification tasks for Compliance (compliance, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.44.1", "title": "Decide the UI surface for compliance", "summary": "compliance renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["compliance"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including compliance, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present compliance's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.45",
+          "title": "dorms UI",
+          "summary": "UI development and modification tasks for Dorms and housing (dorms, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.45.1", "title": "Decide the UI surface for dorms", "summary": "dorms renders no screens itself. Record where its UI lives (its module design names the pilot package ui-campus), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["dorms"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including dorms, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present dorms's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.46",
+          "title": "enrollment UI",
+          "summary": "UI development and modification tasks for Enrollment (enrollment, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.46.1", "title": "Decide the UI surface for enrollment", "summary": "enrollment renders no screens itself. Record where its UI lives (its module design names the pilot package ui-admissions), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["enrollment"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including enrollment, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present enrollment's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.47",
+          "title": "finance-operations UI",
+          "summary": "UI development and modification tasks for Finance operations (finance-operations, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.47.1", "title": "Decide the UI surface for finance-operations", "summary": "finance-operations renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["finance-operations"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including finance-operations, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present finance-operations's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.48",
+          "title": "food-plans UI",
+          "summary": "UI development and modification tasks for Food plans (food-plans, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.48.1", "title": "Decide the UI surface for food-plans", "summary": "food-plans renders no screens itself. Record where its UI lives (its module design names the pilot package ui-campus), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["food-plans"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including food-plans, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present food-plans's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.49",
+          "title": "parking UI",
+          "summary": "UI development and modification tasks for Parking (parking, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.49.1", "title": "Decide the UI surface for parking", "summary": "parking renders no screens itself. Record where its UI lives (its module design names the pilot package ui-campus), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["parking"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including parking, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present parking's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.50",
+          "title": "people UI",
+          "summary": "UI development and modification tasks for People and access (people, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.50.1", "title": "Decide the UI surface for people", "summary": "people renders no screens itself. Record where its UI lives (its module design names the pilot package ui-services), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["people"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including people, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present people's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.51",
+          "title": "programs UI",
+          "summary": "UI development and modification tasks for Programs (programs, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.51.1", "title": "Decide the UI surface for programs", "summary": "programs renders no screens itself. Record where its UI lives (its module design names the pilot package ui-programs), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["programs"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including programs, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present programs's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.52",
+          "title": "recruiting UI",
+          "summary": "UI development and modification tasks for Recruiting (recruiting, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.52.1", "title": "Decide the UI surface for recruiting", "summary": "recruiting renders no screens itself. Record where its UI lives (its module design names the pilot package ui-recruiting), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["recruiting"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including recruiting, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present recruiting's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.53",
+          "title": "reports UI",
+          "summary": "UI development and modification tasks for Reports (reports, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.53.1", "title": "Decide the UI surface for reports", "summary": "reports renders no screens itself. Record where its UI lives (its module design names the pilot package ui-reports), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["reports"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including reports, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present reports's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.54",
+          "title": "safety UI",
+          "summary": "UI development and modification tasks for Safety (safety, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.54.1", "title": "Decide the UI surface for safety", "summary": "safety renders no screens itself. Record where its UI lives (its module design names the pilot package ui-campus), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["safety"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including safety, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present safety's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.55",
+          "title": "schedule-optimizer UI",
+          "summary": "UI development and modification tasks for Schedule optimizer (schedule-optimizer, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.55.1", "title": "Decide the UI surface for schedule-optimizer", "summary": "schedule-optimizer renders no screens itself. Record where its UI lives (its module design names the pilot package ui-scheduler), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["schedule-optimizer"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including schedule-optimizer, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present schedule-optimizer's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.56",
+          "title": "student-academics UI",
+          "summary": "UI development and modification tasks for Student academics (student-academics, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.56.1", "title": "Decide the UI surface for student-academics", "summary": "student-academics renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["student-academics"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including student-academics, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present student-academics's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.57",
+          "title": "student-aid UI",
+          "summary": "UI development and modification tasks for Student aid (student-aid, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.57.1", "title": "Decide the UI surface for student-aid", "summary": "student-aid renders no screens itself. Record where its UI lives (its module design names the pilot package ui-aid), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["student-aid"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including student-aid, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present student-aid's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.58",
+          "title": "student-health UI",
+          "summary": "UI development and modification tasks for Student health (student-health, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.58.1", "title": "Decide the UI surface for student-health", "summary": "student-health renders no screens itself. Record where its UI lives (its module design names the pilot package ui-health), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["student-health"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including student-health, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present student-health's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.59",
+          "title": "student-id UI",
+          "summary": "UI development and modification tasks for Student ID (student-id, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.59.1", "title": "Decide the UI surface for student-id", "summary": "student-id renders no screens itself. Record where its UI lives (its module design names the pilot package ui-services), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["student-id"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including student-id, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present student-id's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.60",
+          "title": "student-records UI",
+          "summary": "UI development and modification tasks for Student records (student-records, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.60.1", "title": "Decide the UI surface for student-records", "summary": "student-records renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["student-records"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including student-records, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present student-records's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.61",
+          "title": "student-registration UI",
+          "summary": "UI development and modification tasks for Student registration (student-registration, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.61.1", "title": "Decide the UI surface for student-registration", "summary": "student-registration renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["student-registration"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including student-registration, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present student-registration's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.62",
+          "title": "student-support UI",
+          "summary": "UI development and modification tasks for Student support (student-support, domain). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.62.1", "title": "Decide the UI surface for student-support", "summary": "student-support renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["student-support"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including student-support, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present student-support's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.63",
+          "title": "agent-runtime UI",
+          "summary": "UI development and modification tasks for Agent runtime (agent-runtime, shared). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.63.1", "title": "Decide the UI surface for agent-runtime", "summary": "agent-runtime renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["agent-runtime"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including agent-runtime, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present agent-runtime's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.64",
+          "title": "customer-onboarding UI",
+          "summary": "UI development and modification tasks for Customer onboarding (customer-onboarding, shared). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.64.1", "title": "Decide the UI surface for customer-onboarding", "summary": "customer-onboarding renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["customer-onboarding"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including customer-onboarding, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present customer-onboarding's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.65",
+          "title": "demo-state UI",
+          "summary": "UI development and modification tasks for Demo state (demo-state, shared). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.65.1", "title": "Decide the UI surface for demo-state", "summary": "demo-state renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["demo-state"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including demo-state, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present demo-state's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.66",
+          "title": "institution-twin UI",
+          "summary": "UI development and modification tasks for Institution twin (institution-twin, shared). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.66.1", "title": "Decide the UI surface for institution-twin", "summary": "institution-twin renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["institution-twin"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including institution-twin, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present institution-twin's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.67",
+          "title": "intent-experience UI",
+          "summary": "UI development and modification tasks for Intent-first experience (intent-experience, shared). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.67.1", "title": "Decide the UI surface for intent-experience", "summary": "intent-experience renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["intent-experience"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including intent-experience, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present intent-experience's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.68",
+          "title": "model-gateway UI",
+          "summary": "UI development and modification tasks for Model gateway (model-gateway, shared). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.68.1", "title": "Decide the UI surface for model-gateway", "summary": "model-gateway renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["model-gateway"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including model-gateway, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present model-gateway's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.69",
+          "title": "platform-server UI",
+          "summary": "UI development and modification tasks for Platform server (platform-server, shared). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.69.1", "title": "Decide the UI surface for platform-server", "summary": "platform-server renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["platform-server"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including platform-server, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present platform-server's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.70",
+          "title": "policy-engine UI",
+          "summary": "UI development and modification tasks for Policy decision point (policy-engine, shared). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.70.1", "title": "Decide the UI surface for policy-engine", "summary": "policy-engine renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["policy-engine"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including policy-engine, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present policy-engine's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.71",
+          "title": "proposals UI",
+          "summary": "UI development and modification tasks for Proposals and approvals (proposals, shared). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.71.1", "title": "Decide the UI surface for proposals", "summary": "proposals renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["proposals"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including proposals, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present proposals's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.72",
+          "title": "simulation UI",
+          "summary": "UI development and modification tasks for Simulation and prediction (simulation, shared). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.72.1", "title": "Decide the UI surface for simulation", "summary": "simulation renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["simulation"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including simulation, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present simulation's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        },
+        {
+          "id": "8.73",
+          "title": "synthetic-data UI",
+          "summary": "UI development and modification tasks for Synthetic institution (synthetic-data, shared). It renders no screens itself; its first step decides where its UI lives.",
+          "steps": [
+            {
+              "id": "8.73.1", "title": "Decide the UI surface for synthetic-data", "summary": "synthetic-data renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
+              "status": "roadmap", "kind": "decision", "modules": ["synthetic-data"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 1, "why": "Every package, including synthetic-data, has a recorded answer on where its UI lives." },
+              "tags": ["ui"],
+              "acceptance": ["A recorded decision names the package or packages whose screens present synthetic-data's data, or states that it needs none, with the reason.", "Any UI task found is added as a roadmap step in this epic or in the epic of the package that renders it."],
+              "onboarding": "none"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
