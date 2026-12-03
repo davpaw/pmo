@@ -17907,7 +17907,7 @@
           "steps": [
             {
               "id": "8.69.1", "title": "Decide the UI surface for platform-server", "summary": "platform-server renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["platform-server"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/platform-server/package.json", "packages/platform-server/src/lti-link-pages.js", "packages/platform-server/src/stub-idp.js", "packages/platform-server/src/api.js"], "notes": "Decision: it is an API server with no app screens (kind shared, design and pilot null). The suite and portal surfaces display its API data. It does serve a few minimal HTML pages: the LTI notice and confirm pages (lti-link-pages.js, api.js:589), the simulated LTI launch form and the stub IdP account chooser (stub-idp.js:103). All of them escape values with escapeHtml and set lang=en, an h1, a labelled code input and a real submit button, so G-010 is met. stub-idp.js:33 contains hex colours on purpose: it imitates Google's chooser for demos and tests behind a hashed CSP and is not a HigherEd product surface. Its grey text measures about 6:1. No UI task.", "kind": "decision", "modules": ["platform-server"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including platform-server, has a recorded answer on where its UI lives." },
