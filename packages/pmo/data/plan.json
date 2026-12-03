@@ -17584,7 +17584,7 @@
           "steps": [
             {
               "id": "8.50.1", "title": "Decide the UI surface for people", "summary": "people renders no screens itself. Record where its UI lives (its module design names the pilot package ui-services), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["people"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/people/package.json", "packages/people/src/index.js", "packages/people/src/service.js"], "notes": "people is a domain package with no DOM code and no colour literals in src. Its catalog design (student-services, designed, persona department-admin, no gaps) names the pilot ui-services. ui-services imports it in index.js (review and separation rules), data.js (createPeopleService, createPeopleDirectory, certifyReview, decideRoleRequest) and views.js (PROTECTED_SEPARATIONS, REVIEW_RULE_LIMITS). ui-suite and suite-showcase also depend on it. Decision: people needs no UI of its own, and no UI task was found. Its screens are reviewed under ui-services (8.26) and ui-suite (8.1).", "kind": "decision", "modules": ["people"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including people, has a recorded answer on where its UI lives." },
