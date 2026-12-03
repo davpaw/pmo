@@ -17336,7 +17336,7 @@
           "steps": [
             {
               "id": "8.36.1", "title": "UI review and backlog for feedback", "summary": "Review the screens packages/feedback renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["feedback"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/feedback/src/overlay.js", "packages/feedback/src/install.js", "packages/feedback/src/feedback.test.js"], "notes": "Screens: the injected launcher button (src/install.js) and the annotation overlay (src/overlay.js), both in shadow roots on host pages. G-010: there is no innerHTML at all; DOM calls with textContent only, links go through safeHref, and feedback is in WEB_SURFACES (passes by design). G-011: no literals; the styles use var(--token) with system-colour fallbacks (Canvas, Highlight). WCAG: textarea label, aria-label on the select, role=dialog, live status, focus-visible, 44px buttons, Escape closes the overlay and focus returns. Dragging has a single-pointer alternative ('Whole screen'). One failure: opening the overlay does not move focus into it. Backlog added by #435: 8.36.2.", "kind": "decision", "modules": ["feedback"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives feedback a tracked backlog of UI development and modification work." },
