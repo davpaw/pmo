@@ -16865,7 +16865,7 @@
           "steps": [
             {
               "id": "8.13.1", "title": "UI review and backlog for ui-auditor", "summary": "Review the screens packages/ui-auditor renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-auditor"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-auditor/src/views.js", "packages/ui-auditor/src/api.js", "packages/ui-auditor/index.html"], "notes": "Screens: index.html (lang=en, data-theme) boots src/dev.js through the ui-kernel bootstrap; the Audit route renderAudit (src/views.js) covers the ledger, chain verification, access log and retention preview, plus the live API panels in src/api.js. Tokens: grep finds no hex, rgb or hsl colour literals. The only inline style is a font size (views.js:30). Render safety: there is no innerHTML. All markup goes through html``, and raw() is used only for the constant 'selected'. ui-auditor is listed in the WEB_SURFACES render-safety test. WCAG: the filter select has id audit-filter and the paging input is inside a label. Actions are buttons, and the kernel shell provides the landmarks. No UI task is needed.", "kind": "decision", "modules": ["ui-auditor"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-auditor a tracked backlog of UI development and modification work." },
