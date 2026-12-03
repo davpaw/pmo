@@ -17448,7 +17448,7 @@
           "steps": [
             {
               "id": "8.42.1", "title": "Decide the UI surface for aid-eligibility", "summary": "aid-eligibility renders no screens itself. Record where its UI lives (its module design names the pilot package ui-money), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["aid-eligibility"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/aid-eligibility/package.json", "packages/aid-eligibility/src/index.js", "packages/aid-eligibility/README.md"], "notes": "aid-eligibility is a domain package with no DOM code and no colour literals in src. Its catalog design (money, designed, persona financial_aid_reviewer) names the pilot ui-money. ui-money imports it directly: data.js uses createEligibilityService, views.js uses ELIGIBILITY_RULE_LIMITS and IMPACT_GATE_CEILING, and index.js uses the rule-change helpers. agent-runtime also depends on it. Decision: aid-eligibility needs no UI of its own and no UI task was found. Its screens are reviewed under ui-money (8.18).", "kind": "decision", "modules": ["aid-eligibility"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including aid-eligibility, has a recorded answer on where its UI lives." },
