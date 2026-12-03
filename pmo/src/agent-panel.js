@@ -44,7 +44,7 @@ const setupHelp = (status) => html`<div class="agent-setup" role="note">
 const message = (item) => html`<div class="agent-msg agent-msg-${item.role === 'user' ? 'user' : item.error ? 'error' : 'agent'}">
   <span class="agent-who">${item.role === 'user' ? 'You' : 'PMO Agent'}</span>
   <div class="agent-text">${item.text}</div>
-  ${item.entityPin ? html`<p class="muted">Answer pinned to ${item.entityPin.entityId} · ${item.entityPin.variant} · snapshot ${item.entityPin.snapshotIdentity}</p>` : ''}
+  ${item.entityPin ? html`<p class="muted">Answer pinned to ${item.entityPin.entityId} · ${item.entityPin.variant} · snapshot ${item.entityPin.snapshotIdentity}${item.entityPin.proposal ? ` · proposal ${item.entityPin.proposal}` : ''}</p>` : ''}
   ${item.unverified ? html`<span class="chip chip-warn">Explanation unverified; citations are not automatic truth</span>` : ''}
   ${item.flagged ? html`<span class="chip chip-warn">Rules unchanged</span>` : ''}
 </div>`
