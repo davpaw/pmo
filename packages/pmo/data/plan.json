@@ -17890,7 +17890,7 @@
           "steps": [
             {
               "id": "8.68.1", "title": "Decide the UI surface for model-gateway", "summary": "model-gateway renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["model-gateway"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/model-gateway/package.json", "packages/model-gateway/src/index.js", "packages/model-gateway/src/gateway.js"], "notes": "Decision: no UI of its own. The catalog lists it as kind shared, with design and pilot null. It holds the gateway, config, protocols and the understand module, and has no html, css or innerHTML. feedback (pmo-side feedback gateway) and platform-server import it, and their surfaces show any model output. It is a server-side model access layer and needs no screen. No UI task.", "kind": "decision", "modules": ["model-gateway"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including model-gateway, has a recorded answer on where its UI lives." },
