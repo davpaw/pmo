@@ -17669,7 +17669,7 @@
           "steps": [
             {
               "id": "8.55.1", "title": "Decide the UI surface for schedule-optimizer", "summary": "schedule-optimizer renders no screens itself. Record where its UI lives (its module design names the pilot package ui-scheduler), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["schedule-optimizer"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/schedule-optimizer/package.json", "packages/schedule-optimizer/src/index.js"], "notes": "Decide: schedule-optimizer is a solver/forecast contract package with no screens; src has no markup or colour literals. Catalog design: academic family, designed, wave 2. Pilot is ui-scheduler, which references it in 4 files; platform-server serves it. Design gaps (solver not wired, engine phases 1-4 not started) are engine work tracked by step 4.4.7, not missing screens. Decision: no UI of its own is needed because ui-scheduler (epic 8.25) renders scenarios. No UI task.", "kind": "decision", "modules": ["schedule-optimizer"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including schedule-optimizer, has a recorded answer on where its UI lives." },
