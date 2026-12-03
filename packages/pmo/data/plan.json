@@ -16821,7 +16821,7 @@
           "steps": [
             {
               "id": "8.11.1", "title": "UI review and backlog for ui-aid", "summary": "Review the screens packages/ui-aid renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-aid"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-aid/src/appeals-view.js", "packages/ui-aid/src/views.js", "packages/ui-aid/src/index.js", "packages/ui-aid/src/api.js"], "notes": "Entry: index.html (lang=en) -> src/dev.js; module src/index.js has two routes: aid (src/views.js, the package queue/detail) and aid-appeals (src/appeals-view.js). Platform mode renders server reads through src/api.js. All of it uses html``, with no innerHTML and no colour literals, and it is in WEB_SURFACES. views.js passes: h1, labelled textarea, submit buttons. One real defect: in demo mode the appeals view is a static placeholder with an Open appeal button that has no data-action or binding (a dead control), it lists no appeals, and its top heading is h2 with no h1, unlike every other route. Backlog added by #435: 8.11.2.", "kind": "decision", "modules": ["ui-aid"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-aid a tracked backlog of UI development and modification work." },
