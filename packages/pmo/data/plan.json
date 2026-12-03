@@ -17465,7 +17465,7 @@
           "steps": [
             {
               "id": "8.43.1", "title": "Decide the UI surface for business-operations", "summary": "business-operations renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["business-operations"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/business-operations/package.json", "packages/business-operations/src/index.js", "packages/business-operations/src/service.js"], "notes": "business-operations is a domain package with no DOM code and no colour literals in src. Its catalog design (institution, outlined, persona operations-manager, no gaps) names the pilot ui-operations. ui-operations/src/data.js imports createOperationsService and is the only UI importer. Step 4.7.19 already delivered the operations dashboard. Decision: business-operations needs no UI of its own and no UI task was found. Its screens are reviewed under ui-operations (8.19).", "kind": "decision", "modules": ["business-operations"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including business-operations, has a recorded answer on where its UI lives." },
