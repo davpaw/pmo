@@ -13300,7 +13300,7 @@
               "id": "6.1.51",
               "title": "Coordinate upstream persistence inspector and assessment delivery",
               "summary": "Linked davpaw/pmo PR24 proposes4.2.8/9/10. Verify actual merged generic implementation and narrow HigherEd compatibility before downstream imports; plan merge alone is not delivery.",
-              "status": "roadmap",
+              "status": "complete", "evidence": ["docs/ENTITY-PERSISTENCE-CHANGE-ASSESSMENT-PLAN.md", "packages/pmo/data/upstream.json"], "completedAt": "2026-12-02", "notes": "Upstream delivery verified on davpaw/pmo main df4376c: 4.2.8 PR30, 4.2.9 PR40 (f3e05a7), 4.2.10 PR41 (df4376c); 4.2.13 PR31 last changed the reader. Source manifest with SHA-256, version 1 producer policy and three host-specific binding exceptions for 6.1.53 (highered-entities.js passes persistence; service.js and agent-panel.js take only the 4.2.10 delta) recorded in the plan document; the exceptions are approved by a separate plan change before 6.1.53.",
               "kind": "external",
               "modules": [
                 "pmo"

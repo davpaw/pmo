@@ -408,3 +408,54 @@ customer declaration review. Public persistence descriptors extend onboarding in
 needs separate approved scope and setup/rotation coverage. **Next decision:** review
 the linked plans; resolve Person attribute ownership/privacy only when proposing
 actual collection. This plan must not merge without explicit current approval.
+## 6.1.51 upstream delivery verification — 2026-12-02
+
+Verified with `gh` against davpaw/pmo `main` at `df4376c5b32675c90f7887afd4c71a0ab48f7bb6`. The proposal (plan PR 24) is not the receipt; these merged implementation PRs are.
+
+| Phase | Upstream step | Implementation PR | Merge commit | Changed paths |
+| --- | --- | --- | --- | --- |
+| A | 4.2.8 contract and reader | [#30](https://github.com/davpaw/pmo/pull/30), merged 2026-11-13 | `7664e05` (merge record `13b72b9fa94a07d4a1db745bf525a3de4e32628e`) | `pmo/src/entities.js`, `pmo/src/entity-persistence.js`, `pmo/src/entity-persistence.test.js`, `pmo/src/node/entity-scan.js`, plan doc and PMO data |
+| (A, later) | 4.2.13 local introspection, persistence extension version 2 | [#31](https://github.com/davpaw/pmo/pull/31) | `6dd4e8c` | last change to `entity-persistence.js`, `entity-persistence.test.js` and `node/entity-scan.js` (store evidence; reader accepts versions 1 and 2) |
+| B | 4.2.9 Persistence inspector and Assess change | [#40](https://github.com/davpaw/pmo/pull/40), merged 2026-12-03 04:21 UTC | `f3e05a701dd6df71167fc023e115049431e512ff` | `pmo/src/entity-assessment.js`, `pmo/src/entity-assessment.test.js`, `pmo/src/entities/viewer.jsx`, `pmo/src/style.css`, plan doc and PMO data |
+| C | 4.2.10 structured Agent change advice | [#41](https://github.com/davpaw/pmo/pull/41), merged 2026-12-03 04:40 UTC | `df4376c5b32675c90f7887afd4c71a0ab48f7bb6` | `pmo/src/agent/entity-context.js`, `pmo/src/agent/service.js`, `pmo/src/agent-panel.js`, `pmo/src/agent/entity-advice.test.js`, plan doc and PMO data |
+
+All three implementation PRs passed upstream `guard`, `quality`, `secret-scan` and tests on Node 20.19.0, 22.13.0 and 24.x at their heads. Upstream 4.2.9 records real headless-browser keyboard, mobile and reduced-motion checks and states that no actual screen-reader session was performed. Release of the new controls stays blocked on that.
+
+### Source manifest for 6.1.53 (SHA-256 of the file at `df4376c`)
+
+| Host path (`packages/pmo/…`) | Upstream path | SHA-256 | Last changed by | Import kind |
+| --- | --- | --- | --- | --- |
+| `src/entities.js` | `pmo/src/entities.js` | `052b4b3b8a58829fd5711b8b3aea82f3dd7122fca3cd20f3b6ac0618e5d844a1` | 4.2.8 | generic, exact bytes |
+| `src/entity-persistence.js` (new) | `pmo/src/entity-persistence.js` | `16dfc876c62054834267dc343cbd3a35f0ddb3252a9eaf130373eec97bd50e6b` | 4.2.13 | generic, exact bytes |
+| `src/entity-persistence.test.js` (new) | `pmo/src/entity-persistence.test.js` | `0331d36d52707e2c32a07106e78a90f1dc10fda4ee410a33cc16386aa07b06d9` | 4.2.13 | generic, exact bytes |
+| `src/node/entity-scan.js` | `pmo/src/node/entity-scan.js` | `f30bb6cf6c65201c6956efe1a1f915770610bd3ab6b05dedaaa208f23dc62c64` | 4.2.13 | generic, exact bytes |
+| `src/entity-assessment.js` (new) | `pmo/src/entity-assessment.js` | `c05a54c9c4e4d8b832e8942587d915c3b80b5f94d8fe29ee07433233cf6680a2` | 4.2.9 | generic, exact bytes |
+| `src/entity-assessment.test.js` (new) | `pmo/src/entity-assessment.test.js` | `7c0f3a4e8b2fcc0a975975ae3ba0cd2c9e394ac10f83fdfe74240d25f7ad7991` | 4.2.9 | generic, exact bytes |
+| `src/entities/viewer.jsx` | `pmo/src/entities/viewer.jsx` | `b7d24094b60f6786e54bcfb7ca2dde348f9d888beab01d20e7184daa4f34aadf` | 4.2.9 | generic, exact bytes |
+| `src/style.css` | `pmo/src/style.css` | `029a83dcf7f875db38e8c23abde98c8120f4cd218ef15fbb410d6d2ba9dbd74a` | 4.2.9 | generic, exact bytes; also carries earlier upstream style changes made after the host's base revision, to be reviewed in 6.1.53 |
+| `src/agent/entity-context.js` | `pmo/src/agent/entity-context.js` | `518328e6ed8f53f0854a72e383e75f5c98757b56c035e4fbfeba0243d2fbe1a7` | 4.2.10 | generic, exact bytes |
+| `src/agent/entity-advice.test.js` (new) | `pmo/src/agent/entity-advice.test.js` | `7a957f4d9ceaffa5fc461bac2d75e87ccf964e27dd69a47671a986f3c8117715` | 4.2.10 | generic, exact bytes |
+| `src/agent/service.js` | `pmo/src/agent/service.js` | `5c6eb813cbed178bc80b2511d75c60a20de13cace9cc9138fa83b968946f3aca` (upstream) | 4.2.10 | **host-specific**: apply only the 4.2.10 delta, see below |
+| `src/agent-panel.js` | `pmo/src/agent-panel.js` | `747d15ad56317fd2abcd968f738a59068ceaca348eae43bd56c0602c0b8c639b` (upstream) | 4.2.10 | **host-specific**: apply only the 4.2.10 delta, see below |
+
+Comparison with the attached copy on HigherEd main `a80fb2d`: the differences in `entities.js`, `node/entity-scan.js`, `entities/viewer.jsx` and `agent/entity-context.js` are exactly the upstream deliveries. `entity-persistence.js` and `entity-assessment.js` are new. Their imports resolve inside the mapped set: `entity-assessment.js` needs `entities.js` and `entity-persistence.js`, and the scanner needs only `entity-persistence.js`. None of the 4.2.13 introspection or CLI modules is needed.
+
+### Compatibility and version policy
+
+- Entity v1 is unchanged. The persistence extension is a separate closed document. The reader accepts versions 1 and 2; anything else is `unsupported-version`, and invalid, stale-base or unsupported documents contribute no facts.
+- **HigherEd produces version 1 only.** Version 2 is the store-evidence format of local introspection (upstream 4.2.12/4.2.13). HigherEd configures no `entityStores` and runs no introspection; any use would need its own approved step.
+- Limits are the upstream ones: 200 variants, 6 layers, 100 fields, 50 indexes, 100 migrations, 20 serializers, 20 evidence items per variant, 500 dependencies, 512 KiB, text at most 240 characters. The assessment rules are `entity-assessment-1`; the Agent reply protocol is versions 1 and 2.
+- The extension identity joins the snapshot identity, so Agent pins and retained history change when the persistence document changes.
+
+### Host producer boundary and the binding exceptions 6.1.53 needs
+
+- 6.1.52 owns the business extraction. `@highered/customer-onboarding` produces the version 1 persistence document from finite public sources with source-lock drift checks, as it does for entity v1. PMO generates nothing and reads no database.
+- **Binding.** The host binding `packages/pmo/src/node/highered-entities.js` (host-specific, approved in 6.1.42) passes producer metadata to `scanEntities` and stamps verified revisions onto evidence before scanning. The persistence document's `base.metadataIdentity` must equal the identity of exactly that metadata, so it can only be bound at scan time. A committed `data/entities.persistence.json` would be `stale-base` after every commit. 6.1.53 therefore needs an **approved host-specific change to `highered-entities.js`**: run the reviewed producer's persistence output and pass it as `scanEntities({ persistence })`. Identity is rebound only after the same producer run supplied both documents. No other generic exception is needed.
+- **Agent files.** `src/agent/service.js` and `src/agent-panel.js` are host-specific under the 6.1.44 exception (HigherEd transport and focused plan context). Copying the upstream bytes would drop that, so 6.1.53 needs **approved host-specific updates** that add only the 4.2.10 delta:
+  - `service.js`: tag retained history with its context key, reuse a turn only under the same key, and send only role and content;
+  - `agent-panel.js`: show the proposal identity in the answer pin.
+- These three exceptions are recorded as a plan change to 6.1.53, merged before 6.1.53 starts. This document grants no exception by itself.
+
+### Safeguards kept
+
+Existing gates are unchanged: 6.1.49 is complete (automated re-evaluation) and 6.1.50 remains the mandatory VoiceOver gate. The following stay out of scope: no live introspection, records, schema or plan writes, new credentials, ports or providers, field additions or deployments. Plan approval does not imply field or schema approval. `npm run pmo -- upstream check --verify-remote` passes on HigherEd main with the current receipts; the new receipts are written by 6.1.53 when it imports the bytes above.
