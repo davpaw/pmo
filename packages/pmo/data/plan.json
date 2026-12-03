@@ -17975,7 +17975,7 @@
           "steps": [
             {
               "id": "8.73.1", "title": "Decide the UI surface for synthetic-data", "summary": "synthetic-data renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["synthetic-data"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/synthetic-data/package.json", "packages/synthetic-data/src/index.js", "packages/synthetic-data/src/generate.js"], "notes": "Decision: no UI of its own. The catalog lists it as kind shared, with design and pilot null. It is a deterministic synthetic data generator (generate, catalog, names, prng, services) and has no html, css or innerHTML. About 25 domain packages import it, including admissions, catalog, programs, recruiting, reports and student-records, as do platform-server and customer-onboarding. Users see its data through those modules' UI packages. A data source needs no screen of its own. No UI task.", "kind": "decision", "modules": ["synthetic-data"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including synthetic-data, has a recorded answer on where its UI lives." },
