@@ -17516,7 +17516,7 @@
           "steps": [
             {
               "id": "8.46.1", "title": "Decide the UI surface for enrollment", "summary": "enrollment renders no screens itself. Record where its UI lives (its module design names the pilot package ui-admissions), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["enrollment"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/enrollment/package.json", "packages/enrollment/src/index.js", "packages/enrollment/src/planning.js"], "notes": "enrollment is a domain package with no DOM code and no colour literals in src. Its catalog design (front-door, designed, persona enrollment-manager) names the pilot ui-admissions. No UI package imports it directly. Its data reaches the screens through the ui-lifecycle API resources (enrollment.offer, enrollment.matriculation, enrollment.yield-scenario, enrollment.acceptance), which ui-admissions renders. suite-showcase lists the package and agent-runtime uses it. Decision: enrollment needs no UI of its own, and no UI task was found. Its screens are reviewed under ui-admissions (8.9).", "kind": "decision", "modules": ["enrollment"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including enrollment, has a recorded answer on where its UI lives." },
