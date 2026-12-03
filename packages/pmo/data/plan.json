@@ -17686,7 +17686,7 @@
           "steps": [
             {
               "id": "8.56.1", "title": "Decide the UI surface for student-academics", "summary": "student-academics renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["student-academics"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/student-academics/package.json", "packages/student-academics/src/index.js", "packages/student-academics/src/published.js"], "notes": "Decide: student-academics is a domain module with no screens or markup in src. Catalog design: academic family, designed, wave 2, no gaps; pilot is ui-advisor (port 5182). No UI package imports it directly. UIs reach it through platform operations (for example ui-student reads highered.academics.degree-progress), and src/portal-data-platform.js and student-portal list it. Decision: no UI of its own is needed because ui-advisor (epic 8.10) and ui-student render its data through the API and the design has no gaps. No UI task.", "kind": "decision", "modules": ["student-academics"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including student-academics, has a recorded answer on where its UI lives." },
