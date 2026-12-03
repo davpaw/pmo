@@ -17601,7 +17601,7 @@
           "steps": [
             {
               "id": "8.51.1", "title": "Decide the UI surface for programs", "summary": "programs renders no screens itself. Record where its UI lives (its module design names the pilot package ui-programs), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["programs"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/programs/package.json", "packages/programs/src/index.js", "packages/programs/src/review.js"], "notes": "programs is a domain package with no DOM code and no colour literals in src. Its review.js holds curriculum-review rules, not a view. Its catalog design (academic, designed, persona curriculum-lead, no gaps) names the pilot ui-programs. ui-programs imports it in data.js (createProgramsService), index.js (DEFAULT_REVIEW_RULES, applyReviewRulesChange) and views.js (REVIEW_ROLES), and renders with html`` from shared-ui. agent-runtime and suite-showcase also use it. Decision: programs needs no UI of its own, and no UI task was found. Its screens are reviewed under ui-programs (8.21).", "kind": "decision", "modules": ["programs"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including programs, has a recorded answer on where its UI lives." },
