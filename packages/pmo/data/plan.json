@@ -17720,7 +17720,7 @@
           "steps": [
             {
               "id": "8.58.1", "title": "Decide the UI surface for student-health", "summary": "student-health renders no screens itself. Record where its UI lives (its module design names the pilot package ui-health), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["student-health"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/student-health/package.json", "packages/student-health/src/index.js"], "notes": "Decide: student-health is a domain service (intake and immunization status only) with no screens or markup in src. Catalog design: student-services family, designed, wave 2; pilot is ui-health. ui-health, ui-requests and ui-prototype (frozen) reference it; platform-server serves it. Its only gap (no clinical record shown) is out of scope by design. Decision: no UI of its own is needed because ui-health (epic 8.17) renders it. No UI task.", "kind": "decision", "modules": ["student-health"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including student-health, has a recorded answer on where its UI lives." },
