@@ -17431,7 +17431,7 @@
           "steps": [
             {
               "id": "8.41.1", "title": "Decide the UI surface for admissions", "summary": "admissions renders no screens itself. Record where its UI lives (its module design names the pilot package ui-admissions), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["admissions"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/admissions/package.json", "packages/admissions/src/index.js"], "notes": "admissions is a domain package. It has no index.html, no DOM code and no colour literals in src, so G-010 and G-011 do not apply to it. Its catalog design (front-door, designed, persona admissions-reader) names the pilot ui-admissions. ui-admissions renders the applications queue through ui-lifecycle work units (admissions.queue, admissions.application-status, admissions.decision) over the platform API. suite-showcase lists the package and agent-runtime uses it. Decision: admissions needs no UI of its own, and no UI task was found. Its screens are reviewed under ui-admissions (8.9).", "kind": "decision", "modules": ["admissions"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including admissions, has a recorded answer on where its UI lives." },
