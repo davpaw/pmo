@@ -17048,7 +17048,7 @@
           "steps": [
             {
               "id": "8.22.1", "title": "UI review and backlog for ui-recruiting", "summary": "Review the screens packages/ui-recruiting renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-recruiting"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-recruiting/index.html", "packages/ui-recruiting/src/views.js", "packages/ui-recruiting/src/index.js"], "notes": "Screens: index.html (lang=en) -> src/dev.js; recruiter routes pipeline, campaigns, targets (src/views.js); enrollment-manager and talent-lead get the decision inbox and targets. G-011: no hex/rgb literals; bar() widths use inline percentage only. G-010: no innerHTML, every value through html`` (auto-escaping); not listed in WEB_SURFACES but has no HTML sink, so safe by design. WCAG: every input/select/textarea has a label, channel checkboxes in a fieldset with legend, aria-pressed kind tabs, alerts use role=alert, bars are aria-hidden with the count shown in text, status chips carry text. No UI task needed.", "kind": "decision", "modules": ["ui-recruiting"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-recruiting a tracked backlog of UI development and modification work." },
