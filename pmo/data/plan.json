@@ -452,7 +452,7 @@
             },
             {
               "id": "4.2.9", "title": "Add provider-free Persistence inspector and relative Assess change", "summary": "Extend existing entity inspector with scoped structure comparison, evidence-bearing blast radius, alternatives and versioned relative value/effort/risk rubric.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["4.2.8"],
+              "status": "complete", "evidence": ["pmo/src/entity-assessment.js", "pmo/src/entity-assessment.test.js", "pmo/src/entities/viewer.jsx", "docs/ENTITY-PERSISTENCE-ASSESSMENT-PLAN.md"], "completedAt": "2026-12-02", "notes": "Provider-free Persistence panel and Assess change in the existing inspector: closed metadata-only proposals, bounded sorted dependency traversal (G1-G3 rules, cycles, dedup, overflow as unknown), rubric entity-assessment-1 (value 1-5 anchors, effort XS-XL, risk low-high, unknown unrated), 23-area checklist, alternatives and review-only plan summary. Real headless Chromium keyboard, mobile and reduced-motion checks pass; actual screen-reader testing not performed, so release of the new controls stays blocked on it.", "kind": "build", "modules": ["pmo"], "dependsOn": ["4.2.8"],
               "scope": { "docs": ["docs/ENTITY-PERSISTENCE-ASSESSMENT-PLAN.md"], "onboardingReason": "Existing PMO Agent provider/setup and rotation references are unchanged; host-owned public descriptors require host onboarding review." },
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "False persisted/production authority, unsafe metadata and unbounded model advice must fail closed." },
