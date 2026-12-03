@@ -17873,7 +17873,7 @@
           "steps": [
             {
               "id": "8.67.1", "title": "Decide the UI surface for intent-experience", "summary": "intent-experience renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["intent-experience"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/intent-experience/package.json", "packages/intent-experience/src/index.js", "packages/intent-experience/src/render.js"], "notes": "Decision: no screens of its own (kind shared, design and pilot null). It does export HTML component builders in src/render.js: the intent bar, proposal card, inbox and metrics strip. I reviewed them. Every dynamic value goes through escapeHtml, and the only unescaped interpolations are numbers and fixed strings, so G-010 is met. It has no colour literals (G-011) and assigns no innerHTML; the bind functions use event delegation. Controls are labelled, actions are real buttons, sections have aria-labels and results use role=status. No other package calls these builders. student-portal imports only createDemoExperience, and student-shell and suite-showcase use only createScreensMetric. No UI task.", "kind": "decision", "modules": ["intent-experience"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including intent-experience, has a recorded answer on where its UI lives." },
