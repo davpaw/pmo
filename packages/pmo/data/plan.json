@@ -17021,7 +17021,7 @@
           "steps": [
             {
               "id": "8.21.1", "title": "UI review and backlog for ui-programs", "summary": "Review the screens packages/ui-programs renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-programs"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-programs/src/review-view.js", "packages/ui-programs/src/views.js", "packages/ui-programs/index.html"], "notes": "Screens: index.html (lang=en) -> src/dev.js; curriculum-lead routes revisions, impact, program-reviews, rules (src/views.js, src/review-view.js); committee and dean modules get the decision inbox (ui-requests) and rules. G-011: no colour literals; programs.test.js asserts no hex. G-010: no innerHTML, all output via html``; not in WEB_SURFACES but has no HTML sink, so safe by design. WCAG: labelled number input, aria-pressed tabs, chips with text. Defect: review-view.js:2 is a placeholder with hard-coded counts (4, 2) and an Open review record button that has no data-action, so it does nothing. Backlog added by #435: 8.21.2.", "kind": "decision", "modules": ["ui-programs"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-programs a tracked backlog of UI development and modification work." },
