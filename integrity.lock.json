@@ -9,7 +9,7 @@
     "@highered/campus-life": "sha256-ba3bc41c9b6eef01702972ddd37fd7b9dacc766df79a3ec077049e69bc349e06",
     "@highered/catalog": "sha256-fba3f7133c27814b9b89708f9ede7e5ebd82a00964c6d9b7a8ac0ec4dba57ed3",
     "@highered/compliance": "sha256-76beeb7363dc9a62f59fbfee61d70e552d411271256f688b0ccbef1312c613f0",
-    "@highered/customer-onboarding": "sha256-c1fe4679d1cbf3b82be6d8a8f25c1f616e6ad99a73706a6580c043757fed49aa",
+    "@highered/customer-onboarding": "sha256-84771aae8e43f891da28acaa9db21d0a7d6d2a791f56c4ad9a4c5f96b1fbdd96",
     "@highered/demo-state": "sha256-ec02aaa8363ff090ae947ac8c26a49e324b994cd1826027c3b07b94c8fda3b6e",
     "@highered/dorms": "sha256-2e52881d816bcc919d2a049539dc6b413b9772c6e8d59e36a5dcae3d8c8c83c6",
     "@highered/enrollment": "sha256-351eb85de44fa2ca5cf562550f5beb64fcae952fd08b19050c30528a0db3d9fb",
@@ -25,8 +25,8 @@
     "@highered/module-launcher": "sha256-7dbda013fdda6d61928475b4eaed54abafcefdca1b5c98f03554b85feb62a294",
     "@highered/parking": "sha256-1bcde6aeb1b3480ca73408cf4d54c602a12d285f4720696252a99e2f7987b275",
     "@highered/people": "sha256-bcf9c3b9bfc82093e7443323bbaface4e4a6a1889128929c922522da50465218",
-    "@highered/platform-server": "sha256-732c39d401cccd0661d3dc3eca604d38a906e88998de1d3720e3c88c74c7f53e",
-    "@highered/pmo": "sha256-20603aee68f5321f31a088ae3a2a34845f067f3fd4c1379d5e6a01ee21ed6390",
+    "@highered/platform-server": "sha256-3685ed661cca65217aeb625ffb7bae1e547d4f42f4a0b61f0418e599c3738863",
+    "@highered/pmo": "sha256-259bae1d03f35903be7cad88df393c63ef8ee7c11ed1132c22b3d172b2cf6db7",
     "@highered/policy-engine": "sha256-08e88f93e0189d9ab075180712eaaa2e991130651d53cb5e30384b9f79489a87",
     "@highered/programs": "sha256-b461efbe5646fef1d28e109352adc9152f8dfd5bd0e1e885904955f1045e715a",
     "@highered/proposals": "sha256-07c74b67846afb36934aae50b6fcf87b33be9cb48a947014ff9ddc89cf24f556",
@@ -34,7 +34,7 @@
     "@highered/reports": "sha256-0d0cdbf0aa05683faacd82fb81d43c000abbe2b0ea1ce5356c9532127564ee50",
     "@highered/safety": "sha256-96f4665ad340313115dbf36504f249c442c05c7370ae9e0337ea104d046ee53f",
     "@highered/schedule-optimizer": "sha256-393d35763183c6983881bbfc8ccf6984135eb6020664894a7c5ef1274d40f37a",
-    "@highered/setup-orchestrator": "sha256-bf2e3b0f0b1cae6d60d19ee36f960d5ee7eb71a45183cea17e78083ac02855cc",
+    "@highered/setup-orchestrator": "sha256-8b1307fe14f21af680676cdcd3bf5c1cccd054c9a26ae7488a50e8c4e3adccef",
     "@highered/shared-personalization": "sha256-dad7f10d3a1c073643a785303f373a583c1e866395eeaa41df63702a4e8980f1",
     "@highered/shared-ui": "sha256-59fcd2a26df7b50e47d5296020cf28042ae0a88d761a87ec9249693233c71f59",
     "@highered/simulation": "sha256-6a52d3bf6ee4762aa873b88b1356ae432b4af3332cbb5ad6108a070c3071aef5",
@@ -57,7 +57,7 @@
     "@highered/ui-campus": "sha256-09fe56a8002954446be062a7652df32da8a62a420bdd78cd5c33c24aec2616d2",
     "@highered/ui-catalog": "sha256-bff7e9e71377104d80dd63ced49ddcfd076dbc23ba868912741612fec5bb76e6",
     "@highered/ui-executive": "sha256-b87b3dd5fe33c9360d6d4a59e2dab87ec8fd8511bf239fa28ece66899a95febe",
-    "@highered/ui-governance": "sha256-940e859eb9b7b0de6e6259035c1a46e298a45154cb97d3c621c15d67f1dc8f13",
+    "@highered/ui-governance": "sha256-48f073d37c7e277ed9bac7275b372cf619f5b975c72746c3d4cf1207301ff339",
     "@highered/ui-health": "sha256-fbcaf4a6860858460d8917b65de188f96c51c4896db8b8ed217112179c2550cb",
     "@highered/ui-kernel": "sha256-ba0793e5d8f0745ba0ac12d9528916962e359d7bf2e922a0206a46b17f70f136",
     "@highered/ui-lifecycle": "sha256-d3d7ceb00ce8778697558c7eadfccd6e5f9b428cb3af60b39c3ab2b7b96590c3",
@@ -73,6 +73,6 @@
     "@highered/ui-scheduler": "sha256-2183515f5d30f9d908c04edd7ac62c1f8d93d06527ab7ff46de138e60daf486e",
     "@highered/ui-services": "sha256-0bdab510ebd31822b6da00523f3152435a282f43937f0dce75fe8c97053da833",
     "@highered/ui-student": "sha256-d83ba1bdb82c2da7f5d5688ff907c44c65fb8ddf25d7ecebd947943ea9ced737",
-    "@highered/ui-suite": "sha256-1b6039eb601bd34e67ec395b1e4df27b4bd545b961aca9eda7631b5e2075bd08"
+    "@highered/ui-suite": "sha256-8a3544c48585fcdb591680890f6de79f41a1ae50d3d935ea2d1c16f8b9a4a692"
   }
 }
