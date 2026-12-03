@@ -17805,7 +17805,7 @@
           "steps": [
             {
               "id": "8.63.1", "title": "Decide the UI surface for agent-runtime", "summary": "agent-runtime renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["agent-runtime"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/agent-runtime/package.json", "packages/agent-runtime/src/index.js", "packages/agent-runtime/src/runtime.js"], "notes": "Decision: no UI of its own. The catalog lists it as kind shared, with design and pilot null. It has no html, css or innerHTML; it is the agent runtime (assemble, workflow, reference and capacity slices). Its only importer is intent-experience, and student-portal shows that output through createDemoExperience. No UI package imports it directly. Agent results show up wherever the screens that use intent-experience render them, so this package needs no UI task.", "kind": "decision", "modules": ["agent-runtime"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including agent-runtime, has a recorded answer on where its UI lives." },
