@@ -16804,7 +16804,7 @@
           "steps": [
             {
               "id": "8.10.1", "title": "UI review and backlog for ui-advisor", "summary": "Review the screens packages/ui-advisor renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-advisor"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-advisor/index.html", "packages/ui-advisor/src/index.js", "packages/ui-advisor/src/dev.js"], "notes": "Entry: index.html (lang=en) -> src/dev.js bootstrap; src/index.js defines the advisor module only. Its single view (the decision inbox) is renderDecisionInbox from @highered/ui-requests behind a readGate, so it has no markup, CSS or innerHTML of its own. It has no colour literals, it is in WEB_SURFACES, and its read-state copy (notLoaded/noResult/partial) is plain text rendered through the kernel. Any accessibility work on the inbox belongs in ui-requests, not here. No UI task is needed.", "kind": "decision", "modules": ["ui-advisor"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-advisor a tracked backlog of UI development and modification work." },
