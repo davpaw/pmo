@@ -16633,7 +16633,7 @@
           "steps": [
             {
               "id": "8.3.1", "title": "UI review and backlog for ui-prototype", "summary": "Review the screens packages/ui-prototype renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-prototype"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-prototype/index.html", "packages/ui-prototype/src/views.js", "packages/ui-prototype/src/style.css"], "notes": "Frozen reference (G-013). Entry points: index.html (lang=en), src/main.js with a single sink, root.innerHTML = toHtml(renderApp(state)), and the views.js, views-staff.js, views-student.js and views-lifecycle.js views. Tokens: no hex, rgb or hsl in src or CSS. Render safety: every view uses html``, and raw() wraps only static attributes. It is in WEB_SURFACES, so it passes by design. WCAG: form controls have ids with labels, the steppers use aria-current=step and a check glyph rather than colour alone, the drawer scrim duplicates a Close button, and focus-visible styles are present. No UI task is needed; any future fix would need a step whose modules list ui-prototype.", "kind": "decision", "modules": ["ui-prototype"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-prototype a tracked backlog of UI development and modification work." },
