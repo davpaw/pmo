@@ -17924,7 +17924,7 @@
           "steps": [
             {
               "id": "8.70.1", "title": "Decide the UI surface for policy-engine", "summary": "policy-engine renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["policy-engine"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/policy-engine/package.json", "packages/policy-engine/src/index.js", "packages/policy-engine/src/evaluate.js"], "notes": "Decision: no UI of its own. The catalog lists it as kind shared, with design and pilot null. It holds policy evaluation, role policies, LMS policies and dictionary governance, and has no html, css or innerHTML. agent-runtime, intent-experience, proposals and platform-server import it. Policy outcomes reach users on the proposal cards and in the surfaces of ui-policy (8.20) through the platform API, not through a screen in this package. No UI task.", "kind": "decision", "modules": ["policy-engine"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including policy-engine, has a recorded answer on where its UI lives." },
