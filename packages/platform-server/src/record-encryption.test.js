@@ -149,7 +149,8 @@ test('outside local mode the server does not start without a record key; local m
   assert.match(recordKeyPolicy({ env: {} }).warning, /in clear/)
   assert.throws(() => openPlatformStorage({ env: PRODUCTION, root: tempDir() }), (error) => error instanceof StorageStartError && error.message.includes(RECORD_KEY_ENV))
   assert.throws(() => openPlatformStorage({ env: { PLATFORM_HOST: '10.0.0.5' }, root: tempDir() }), StorageStartError)
-  const production = openPlatformStorage({ env: envWith(newKey('k1'), [], PRODUCTION), root: tempDir() })
+  // Column keys (step 3.10.17) are their own requirement; this start uses a dictionary with no protected columns.
+  const production = openPlatformStorage({ env: envWith(newKey('k1'), [], PRODUCTION), root: tempDir(), dictionary: { entities: [] } })
   assert.equal(production.encryption.encrypted, true)
 
   const dir = tempDir()

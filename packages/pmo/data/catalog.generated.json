@@ -464,7 +464,9 @@
       "hasTests": true,
       "dev": null,
       "dependsOn": [],
-      "dependents": [],
+      "dependents": [
+        "platform-server"
+      ],
       "policies": [],
       "excluded": {
         "classification": "utility",
@@ -1209,6 +1211,7 @@
       "hasTests": true,
       "dev": null,
       "dependsOn": [
+        "customer-onboarding",
         "demo-state",
         "map-views",
         "model-gateway",

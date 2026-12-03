@@ -64,9 +64,9 @@ test('API entity inventory and dining import types all have usable templates', (
 })
 
 test('profiles using none of the setup detail retain the complete existing plan', () => {
-  // Reviewed after adding the record encryption key to the database step (3.5.11).
+  // Reviewed after adding the column keys and hash peppers to the database step (3.10.17).
   const existing = [{}, { scheduler: false, documents: 0, entities: [], feeds: [] }].map(buildOnboardingPlan)
-  assert.equal(createHash('sha256').update(JSON.stringify(existing)).digest('hex'), '9cd5546a8372330b3c3f343952e7d3717b9120b8c594d787fe0d226123514edc')
+  assert.equal(createHash('sha256').update(JSON.stringify(existing)).digest('hex'), 'ca3cf81b7690d829a448308eb921101ad3c72ecb8ee647164eaa1fa5c120c586')
   for (const profile of [{}, { scheduler: false, documents: 0, entities: [], feeds: [] }]) {
     assert.deepEqual(buildOnboardingPlan(profile), buildOnboardingPlan({ ...profile, setupModules: [] }))
     assert.equal(buildOnboardingPlan(profile).steps.some(item => item.settings), false)

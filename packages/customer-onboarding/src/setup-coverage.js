@@ -22,6 +22,18 @@ export const SETUP_COVERAGE = {
     ],
     "step": "deploy.audit"
   },
+  "column-protection": {
+    "prompts": [
+      "column_keys_reference",
+      "column_keys_resealed",
+      "hash_peppers_reference"
+    ],
+    "environment": [
+      "HIGHERED_COLUMN_KEYS",
+      "HIGHERED_HASH_PEPPERS"
+    ],
+    "step": "deploy.database"
+  },
   "record-encryption": {
     "prompts": [
       "record_key_reference",

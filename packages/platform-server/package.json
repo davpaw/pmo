@@ -16,6 +16,7 @@
     "migrate:files": "node scripts/migrate-files.mjs"
   },
   "dependencies": {
+    "@highered/customer-onboarding": "file:../customer-onboarding",
     "@highered/demo-state": "file:../demo-state",
     "@highered/map-views": "file:../map-views",
     "@highered/model-gateway": "file:../model-gateway",

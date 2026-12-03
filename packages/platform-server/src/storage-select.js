@@ -3,6 +3,8 @@ import { createPlatformPostgresStorage } from './postgres-storage.js'
 import { MIGRATIONS, migratePostgres } from './postgres-storage.js'
 import { createSyncConnection } from './sync-connection.js'
 import { applyRecordEncryption } from './record-encryption.js'
+import { applyFieldProtection } from './field-protection.js'
+import { deliveredDictionary } from '@highered/customer-onboarding'
 
 /**
  * Chooses the durable store. With `HIGHERED_DATABASE_URL` set the platform uses
@@ -53,16 +55,19 @@ const urlFrom = (env) => String(env?.[DATABASE_URL_ENV] || '').trim()
  *
  * The records store is encrypted at rest with the record key (record-encryption.js, step 3.5.11): outside local mode a
  * missing key stops the start, and at start every record is sealed under the active key. `recordEncryption: false`
- * opens the stores as stored, for the file-store migration, which copies sealed values unchanged.
- * @returns {{ storage: object, kind: 'file' | 'postgres', close: () => void, encryption: object | null }}
+ * opens the stores as stored, for the file-store migration, which copies sealed values unchanged. Inside the records
+ * store, the columns the data dictionary protects are sealed or hashed with their own keys (field-protection.js, step
+ * 3.10.17); `dictionary` defaults to the delivered dictionary of the onboarding entities.
+ * @returns {{ storage: object, kind: 'file' | 'postgres', close: () => void, encryption: object | null, protection: object | null }}
  */
-export const openPlatformStorage = ({ env = process.env, root, recordEncryption = true, host = env?.PLATFORM_HOST || '127.0.0.1', ...options } = {}) => {
+export const openPlatformStorage = ({ env = process.env, root, recordEncryption = true, host = env?.PLATFORM_HOST || '127.0.0.1', dictionary = null, ...options } = {}) => {
   const url = urlFrom(env)
   let storage = null
   try {
     storage = createPlatformStorageFromEnvironment({ env, root, ...options, migrate: false })
     const encryption = recordEncryption ? applyRecordEncryption(storage, { env, host }) : null
-    return { storage, kind: url ? 'postgres' : 'file', close: () => storage.close?.(), encryption }
+    const protection = recordEncryption ? applyFieldProtection(storage, { env, host, dictionary: dictionary ?? deliveredDictionary() }) : null
+    return { storage, kind: url ? 'postgres' : 'file', close: () => storage.close?.(), encryption, protection }
   } catch (error) {
     try { storage?.close?.() } catch { /* already failing */ }
     throw new StorageStartError(redact(error?.message, url))
