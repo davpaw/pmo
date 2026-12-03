@@ -17194,7 +17194,7 @@
           "steps": [
             {
               "id": "8.30.1", "title": "UI review and backlog for ui-requests", "summary": "Review the screens packages/ui-requests renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-requests"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-requests/src/ui.js", "packages/ui-requests/src/api.js", "packages/ui-requests/src/index.js"], "notes": "This domain part has no index.html. It renders the proposal queue and drawer, consent choices and the record-access log (src/ui.js, src/index.js) and the API decision and consent forms (src/api.js). The student, advisor, registrar, executive, scheduler and services modules embed them. Tokens: there are no colour literals. Render safety: there is no innerHTML. It uses html`` and raw() only for constant attributes, and the package is in WEB_SURFACES, so the test passes by design. WCAG: the queue items are buttons with aria-current, the reason textareas have labels, consent checkboxes sit in a fieldset with a legend and wrapping labels, and outcome chips carry text. No UI task is needed.", "kind": "decision", "modules": ["ui-requests"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-requests a tracked backlog of UI development and modification work." },
