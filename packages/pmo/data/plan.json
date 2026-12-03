@@ -17397,7 +17397,7 @@
           "steps": [
             {
               "id": "8.39.1", "title": "UI review and backlog for map-views", "summary": "Review the screens packages/map-views renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["map-views"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/map-views/src/map-views.js", "packages/map-views/src/campus-map.js", "packages/map-views/src/pitt-oakland.js", "packages/map-views/package.json"], "notes": "map-views has no screens. It is a provider-neutral data and geometry contract: src/map-views.js holds the viewport, layers and rubber-band selection, src/campus-map.js holds campus GeoJSON, role filtering and projection, and src/pitt-oakland.js holds simulated campus data. There is no DOM, no innerHTML and no colour literals, so G-010, G-011 and WCAG checks do not apply. The catalog package renders its data (src/main.js and src/section-calendar.js), and platform-server/src/campus-map.js serves it. Any map UI or accessibility work belongs to those surfaces. Package tests pass. No UI task needed in this package.", "kind": "decision", "modules": ["map-views"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives map-views a tracked backlog of UI development and modification work." },
