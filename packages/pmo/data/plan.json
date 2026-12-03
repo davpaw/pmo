@@ -17482,7 +17482,7 @@
           "steps": [
             {
               "id": "8.44.1", "title": "Decide the UI surface for compliance", "summary": "compliance renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["compliance"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/compliance/src/shell.js", "packages/compliance/src/index.js", "packages/compliance/package.json"], "notes": "compliance is a domain package with no DOM code and no colour literals in src. Its catalog design (institution, outlined, persona compliance-officer) has pilot: null. src/shell.js defines COMPLIANCE_ROLE_SHELL, with a home overview and five screens (overview, policies, consent, incidents, evidence), and buildComplianceHome for the overview. Grepping packages and src finds no UI package that imports @highered/compliance or renders that shell or home. The only consumers are the suite-showcase package list and the gw-mcp work-unit contract, so compliance officers have no screen. Decision: compliance needs no UI package of its own, but a host has to render its shell. The best fit is ui-operations (8.19): the same institution family, and it already serves institution-admin, one of the oversight roles. Backlog added by #435: 8.19.2.", "kind": "decision", "modules": ["compliance"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including compliance, has a recorded answer on where its UI lives." },
