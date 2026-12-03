@@ -17380,7 +17380,7 @@
           "steps": [
             {
               "id": "8.38.1", "title": "UI review and backlog for shared-personalization", "summary": "Review the screens packages/shared-personalization renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["shared-personalization"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/shared-personalization/src/tokens.css", "packages/shared-personalization/src/index.js", "packages/shared-personalization/src/contract.test.js"], "notes": "shared-personalization has no screens of its own. It owns the token source (src/tokens.css), the THEME_TOKENS contract and the theme options and storage (src/index.js). Hex values in tokens.css are the source of truth, so they are allowed under G-011. index.js has no innerHTML or DOM rendering. contract.test.js enforces token parity across themes, the contrast floor for every theme, the 44px touch-target token, surface stylesheets resolving against the contract, and no literal colours in student-facing surfaces. All tests pass. The theme menu that consumes it lives in shared-ui. No UI task needed.", "kind": "decision", "modules": ["shared-personalization"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives shared-personalization a tracked backlog of UI development and modification work." },
