@@ -17414,7 +17414,7 @@
           "steps": [
             {
               "id": "8.40.1", "title": "UI review and backlog for flow-designer", "summary": "Review the screens packages/flow-designer renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["flow-designer"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/flow-designer/src/flow-designer.js", "packages/flow-designer/src/index.js", "packages/flow-designer/package.json"], "notes": "flow-designer has no screens. src/flow-designer.js is a workspace, graph and simulation contract with no DOM, innerHTML, CSS or colour literals, so G-010, G-011 and WCAG checks do not apply. The catalog package renders its output (src/degree-audit-flow.js). schedule-optimizer and agent-runtime also consume it, but not as UI. Any visual flow UI belongs to the consuming surface. Package tests pass. No UI task needed in this package.", "kind": "decision", "modules": ["flow-designer"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives flow-designer a tracked backlog of UI development and modification work." },
