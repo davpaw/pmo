@@ -16787,7 +16787,7 @@
           "steps": [
             {
               "id": "8.9.1", "title": "UI review and backlog for ui-admissions", "summary": "Review the screens packages/ui-admissions renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-admissions"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-admissions/index.html", "packages/ui-admissions/src/views.js", "packages/ui-admissions/src/index.js"], "notes": "Entry: index.html (lang=en, data-theme) -> src/dev.js bootstrap; module in src/index.js with the applications queue/detail view in src/views.js. Rendering uses html`` from shared-ui (auto-escaped, no innerHTML in the package). There is no CSS of its own and no colour literals; styling comes from the kernel and tokens. In WEB_SURFACES, so G-010 is test-enforced. WCAG: h1 queue title then h2/h3, labelled reason textarea, decisions are submit buttons, status chips carry text (Received/Missing), and queue items are buttons with aria-current from ui-lifecycle. No UI task is needed.", "kind": "decision", "modules": ["ui-admissions"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-admissions a tracked backlog of UI development and modification work." },
