@@ -13684,6 +13684,29 @@
               "tasks": ["Upstream: add failing cases for 'What would it take to rename X to Y?' and similar lead-ins, fix changeTarget/newName parsing, merge to PMO main", "HigherEd: import the exact entity-context.js bytes with a generic receipt and keep test/pmo-persistence-agent.test.mjs green"],
               "acceptance": ["'What would it take to rename email to contact_email?' assesses rename email to contact_email", "Existing 'Rename X to Y' and 'Should we rename X to Y?' phrasings are unchanged", "pmo upstream check --verify-remote passes with the new receipt"],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.62", "title": "Remove Vercel deployments from the commit and merge process", "summary": "The owner decided on 2026-12-03 that Vercel deployments are no longer part of committing, pushing or merging; testing is done on a local build. The Git integration of the Vercel project highered (root packages/ui-suite) was disconnected on 2026-12-03, after Vercel's build rate limit failed the Vercel check on PRs during the 8.x.1 batch. Record the decision in the repository: turn off Git deployments in packages/ui-suite/vercel.json so a reconnected integration still does not deploy, rewrite the Vercel sentences in AGENTS.md (G-035 and the CI section) so a push or merge is no longer described as starting a deployment, and update G-035 in guardrails.json to match. Deploying to Vercel or any other remote environment remains a separate, explicitly confirmed action.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite"],
+              "scope": { "extra": ["packages/pmo/data/guardrails.json"], "docs": ["AGENTS.md"], "onboardingReason": "No configuration is added; a Vercel setting is turned off and documented." },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Configuration and documentation only. A later manual deploy still works through the Vercel CLI after the user confirms it." },
+              "value": { "score": 3, "why": "Merges no longer depend on or trigger a hosted deployment, so the Vercel rate limit cannot fail pull request checks or block a batch of merges." },
+              "tags": ["ci", "deployment"],
+              "acceptance": ["packages/ui-suite/vercel.json sets git.deploymentEnabled to false.", "AGENTS.md and G-035 no longer say that a push or merge starts a Vercel deployment, and still require confirmation before any deployment beyond the local machine.", "The Vercel project highered has no Git repository connected (vercel api /v9/projects/highered shows no link)."],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.63", "title": "Local image for testing the suite before merge", "summary": "Testing a change before merge is done on a local image instead of a Vercel preview (owner decision, 2026-12-03). Add a container image that builds the pilot suite (packages/ui-suite) and, optionally, the platform server from the working tree, an npm script that builds and runs it on a local port, and a smoke check against the running image. Nothing is pushed to a registry or deployed.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite"],
+              "scope": { "extra": ["Dockerfile", ".dockerignore", "package.json", "scripts/local-image.mjs"], "docs": ["AGENTS.md"], "onboardingReason": "The image uses only local configuration already covered by .env.local and the setup orchestrator; it adds no new key, URL or location." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Local only. Docker must be installed; the script must fail clearly when it is not." },
+              "value": { "score": 3, "why": "Gives a production-like local test of the built suite now that pull requests no longer get Vercel previews." },
+              "tags": ["ci", "deployment"],
+              "questions": [{ "id": "image-contents", "ask": "Should the local image include the platform server as well as the static suite?", "why": "It decides whether the image needs Node at runtime and database settings.", "blocking": false, "default": "Static suite only, served on port 8080; the platform server keeps npm run platform:serve." }],
+              "acceptance": ["npm run image:local builds an image from the working tree and serves the built suite on a local port.", "A smoke check loads the suite from the running container and fails when the page does not render.", "The script never pushes the image or deploys, and explains how to install Docker when it is missing.", "AGENTS.md names the command as the way to test a change before merge."],
+              "onboarding": "none"
             }
           ]
         },
