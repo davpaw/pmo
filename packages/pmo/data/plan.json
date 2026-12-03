@@ -17177,7 +17177,7 @@
           "steps": [
             {
               "id": "8.29.1", "title": "UI review and backlog for ui-lifecycle", "summary": "Review the screens packages/ui-lifecycle renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-lifecycle"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-lifecycle/src/ui.js", "packages/ui-lifecycle/src/api.js", "packages/ui-lifecycle/src/index.js"], "notes": "This domain part has no index.html. It renders the application, review, offer, aid, notice and registration queues and drawers (src/ui.js, src/index.js) and the live API request forms (src/api.js), and the applicant, admissions, aid and registrar modules embed them. Tokens: there are no colour literals. Render safety: there is no innerHTML. It uses html``, with raw() only for constant attributes such as required and aria-current, and the package is in WEB_SURFACES. WCAG: queue items are buttons with aria-current, API fields are wrapped in labels and the reason textarea has a label for=. No UI task is needed.", "kind": "decision", "modules": ["ui-lifecycle"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-lifecycle a tracked backlog of UI development and modification work." },
