@@ -16916,7 +16916,7 @@
           "steps": [
             {
               "id": "8.16.1", "title": "UI review and backlog for ui-executive", "summary": "Review the screens packages/ui-executive renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-executive"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-executive/src/views.js", "packages/ui-executive/src/subscriptions-view.js", "packages/ui-executive/index.html"], "notes": "Screens: index.html (lang=en) boots src/dev.js. The routes are Forecast (src/views.js, the what-if scenario sliders) and Report subscriptions (src/subscriptions-view.js). Tokens: no colour literals. Render safety: there is no innerHTML, all markup is html``, and ui-executive is listed in WEB_SURFACES. WCAG: each range slider has a label for/id with an output element showing its value (views.js:8-10), the change proposal is a button, and the kernel shell provides the landmarks. No UI task is needed.", "kind": "decision", "modules": ["ui-executive"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-executive a tracked backlog of UI development and modification work." },
