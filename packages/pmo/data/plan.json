@@ -17652,7 +17652,7 @@
           "steps": [
             {
               "id": "8.54.1", "title": "Decide the UI surface for safety", "summary": "safety renders no screens itself. Record where its UI lives (its module design names the pilot package ui-campus), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["safety"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/safety/package.json", "packages/safety/src/index.js"], "notes": "Decide: safety is a domain service with no screens or markup in src. Catalog design: campus family, designed, wave 2. Pilot is ui-campus, which references @highered/safety in 5 files; platform-server also serves it. Design gaps: triage decisions are in the platform API rather than the pilot inbox (tracked by step 5.2.2), and 'not a dispatch system' is out of scope by design. Decision: no UI of its own is needed because ui-campus (epic 8.14) renders it and the one inbox gap already has a step. No new UI task.", "kind": "decision", "modules": ["safety"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including safety, has a recorded answer on where its UI lives." },
