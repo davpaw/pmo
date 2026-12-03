@@ -17092,7 +17092,7 @@
           "steps": [
             {
               "id": "8.24.1", "title": "UI review and backlog for ui-reports", "summary": "Review the screens packages/ui-reports renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-reports"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-reports/index.html", "packages/ui-reports/src/views.js", "packages/ui-reports/src/index.js"], "notes": "Screens: index.html (lang=en) -> src/dev.js; institutional-research routes designer, library, metrics and data-steward inbox, library, metrics (src/views.js). G-011: no hex/rgb literals. G-010: no innerHTML; report titles, decision notes, rationales and agent log all go through html`` (auto-escaping); not in WEB_SURFACES but has no HTML sink, so safe by design. WCAG: all form controls labelled via field() with for/id, fieldsets with legends, real buttons, captioned result tables with th scope, basis and state shown as text, errors with role=alert. No UI task needed.", "kind": "decision", "modules": ["ui-reports"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-reports a tracked backlog of UI development and modification work." },
