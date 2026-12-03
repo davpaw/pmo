@@ -465,7 +465,7 @@
             },
             {
               "id": "4.2.10", "title": "Explain arbitrary entity changes through structured safe Agent guidance", "summary": "Extend closed4.2.7 authority protocol for bounded planning recommendations and freeform tradeoffs without restoring unsupported prose or production claims.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["4.2.9"],
+              "status": "complete", "evidence": ["pmo/src/agent/entity-context.js", "pmo/src/agent/service.js", "pmo/src/agent/entity-advice.test.js", "pmo/src/agent-panel.js", "docs/ENTITY-PERSISTENCE-ASSESSMENT-PLAN.md"], "completedAt": "2026-12-02", "notes": "Change questions resolve entity, variant, field and operation server-side and carry the provider-free 4.2.9 assessment; reply protocol v2 adds typed advice limited to supplied alternative and rule ids, withheld entirely on production, universal, legal, cost/time, rating/approval, inference or binary-forcing text; history keyed to entity/snapshot/proposal; gender or pronoun inference refused locally. Fake-provider tests only.", "kind": "build", "modules": ["pmo"], "dependsOn": ["4.2.9"],
               "scope": { "docs": ["docs/ENTITY-PERSISTENCE-ASSESSMENT-PLAN.md"], "onboardingReason": "Existing PMO Agent provider/setup and rotation references are unchanged; host-owned public descriptors require host onboarding review." },
               "effort": { "size": "M" },
               "risk": { "level": "high", "notes": "False persisted/production authority, unsafe metadata and unbounded model advice must fail closed." },
