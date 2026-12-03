@@ -16616,7 +16616,7 @@
           "steps": [
             {
               "id": "8.2.1", "title": "UI review and backlog for ui-kernel", "summary": "Review the screens packages/ui-kernel renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-kernel"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-kernel/src/shell.js", "packages/ui-kernel/src/bootstrap.js", "packages/ui-kernel/src/style.css"], "notes": "Screens: shell.js (skip link, topbar with a labelled search form and role select, nav rail with aria-current, answer region, drawer, footer, polite live region), api-view.js (platform workspace) and host-views.js. Tokens: style.css has no colour literals. Render safety: the only sink is bootstrap.js:57, root.innerHTML = toHtml(renderApp(...)) (G-014). ui-kernel is in WEB_SURFACES, so it passes by design. WCAG: html`` escapes all values; the scrim div duplicates a real Close button, and Escape closes the drawer; main:focus outline:none applies only to the programmatic tabindex=-1 target; focus-visible is styled; the done steps show a check glyph. No UI task is needed.", "kind": "decision", "modules": ["ui-kernel"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-kernel a tracked backlog of UI development and modification work." },
