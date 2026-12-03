@@ -16716,7 +16716,7 @@
           "steps": [
             {
               "id": "8.6.1", "title": "UI review and backlog for student-shell", "summary": "Review the screens packages/student-shell renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["student-shell"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/student-shell/package.json", "packages/student-shell/src/index.js", "packages/student-shell/src/workspace-visits.js"], "notes": "student-shell renders no screen of its own. It has no index.html, CSS or innerHTML. src/index.js exports the studentShellModule data (navigation stages, lifecycle contract and policies), and src/workspace-visits.js exports a visit-metrics observer. Its navigation and contract are rendered by the root app (src/app-render.js and src/portal-data-platform.js import @highered/student-shell) and are referenced by student-portal (src/index.js). The token, render-safety and WCAG checks therefore apply to those surfaces, which are reviewed in 8.4.1 and 8.5.1. No UI task is needed for student-shell.", "kind": "decision", "modules": ["student-shell"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives student-shell a tracked backlog of UI development and modification work." },
