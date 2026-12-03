@@ -17533,7 +17533,7 @@
           "steps": [
             {
               "id": "8.47.1", "title": "Decide the UI surface for finance-operations", "summary": "finance-operations renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["finance-operations"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/finance-operations/package.json", "packages/finance-operations/src/index.js", "packages/finance-operations/src/service.js"], "notes": "finance-operations is a domain package with no DOM code and no colour literals in src. Its catalog design (money, designed, persona student-accounts) names the pilot ui-money. ui-money imports it in data.js (createFinanceService), views.js (DEFAULT_PLAN_TERMS, PLAN_TERM_LIMITS) and index.js (plan-terms change, evaluatePlanRequest). The one recorded gap, the 1098-T, is out of scope by step 7.2.1. Decision: finance-operations needs no UI of its own and no new UI task. Its screens are reviewed under ui-money (8.18).", "kind": "decision", "modules": ["finance-operations"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including finance-operations, has a recorded answer on where its UI lives." },
