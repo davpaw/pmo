@@ -17065,7 +17065,7 @@
           "steps": [
             {
               "id": "8.23.1", "title": "UI review and backlog for ui-registrar", "summary": "Review the screens packages/ui-registrar renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-registrar"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-registrar/src/correction-view.js", "packages/ui-registrar/src/views-enrollment.js", "packages/ui-registrar/src/api.js", "packages/ui-registrar/index.html"], "notes": "Screens: index.html (lang=en) -> src/dev.js; routes inbox, studio, enrollment (views-enrollment.js), record-corrections (correction-view.js), publication-gate and scenario-gate (from ui-catalog/ui-scheduler), connected renders in src/api.js. G-011: no colour literals. G-010: no innerHTML, all through html``; in WEB_SURFACES, passes by design. WCAG: labelled textareas and wrapped labels, real buttons, h1/h2. Defect: correction-view.js:2 local Corrections screen shows an 'Open correction' button with no data-action, so it does nothing (the connected api.js render has a real form). Backlog added by #435: 8.23.2.", "kind": "decision", "modules": ["ui-registrar"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-registrar a tracked backlog of UI development and modification work." },
