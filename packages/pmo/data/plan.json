@@ -17126,7 +17126,7 @@
           "steps": [
             {
               "id": "8.26.1", "title": "UI review and backlog for ui-services", "summary": "Review the screens packages/ui-services renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-services"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-services/index.html", "packages/ui-services/src/views.js", "packages/ui-services/src/index.js"], "notes": "Screens: index.html (lang=en) loads src/dev.js. src/views.js renders Caseload, Routing, Credentials, Production, Access, Separation and Review schedule, plus the ui-requests decision inbox. Tokens: there are no hex or rgb literals and no own CSS. Render safety: there is no innerHTML. Values go through the escaping html`` from shared-ui. The package is not listed in WEB_SURFACES, but it has no sink to check. WCAG: every input and select has a matching label for=. The system checkboxes are wrapped in labels. Actions are buttons and status chips carry text. No UI task is needed.", "kind": "decision", "modules": ["ui-services"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-services a tracked backlog of UI development and modification work." },
