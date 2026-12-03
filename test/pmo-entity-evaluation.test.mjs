@@ -25,12 +25,11 @@ const projection = request => {
 const listen = server => new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
 const close = server => new Promise(resolve => server.close(resolve))
 const address = server => `http://127.0.0.1:${server.address().port}`
-test('E00 live host identity changes with observation time despite unchanged sources (F02)', () => {
+test('E00 unchanged sources keep one selection identity across observation times (F02 corrected by 6.1.47)', () => {
   const later = scanHigherEdEntities({ root, now: () => '2026-11-08T00:00:01.000Z' })
   assert.deepEqual(later.entities, baseline.entities)
-  assert.notEqual(later.identity, baseline.identity)
-  assert.notEqual(later.governance.generatedAt, baseline.governance.generatedAt)
-  // Known-failure characterisation, never passing selected-context acceptance.
+  assert.notEqual(later.governance.generatedAt, baseline.governance.generatedAt, 'the scan time still differs')
+  assert.equal(later.identity, baseline.identity, 'a selection made from one scan stays valid for the next scan of the same sources')
 })
 async function harness(t) {
   const state = { snapshot: structuredClone(baseline), captures: [], reply: 'Scoped explanation.', delay: null }
@@ -129,7 +128,8 @@ test('E03 clarification, paraphrases, explicit override, relationship evidence a
   const students = baseline.entities.find(e => e.id === id), rel = students.relationships[0]
   await h.ask('Describe this relationship', { ...pin(), relationshipId: rel.id })
   const schema = projection(h.captures.at(-1))
-  assert.equal(schema.relationships.length, 1); assert.equal(schema.relationships[0].cardinality, null)
+  // Since 6.1.59 relationships and their cardinality come from the data dictionary.
+  assert.equal(schema.relationships.length, 1); assert.equal(schema.relationships[0].cardinality, rel.cardinality); assert.equal(rel.cardinality, 'many-to-one')
   assert.ok(schema.relationships[0].evidence.every(c => schema.evidence.some(e => e.citation === c)))
   await h.ask('Add optional pronouns to this entity')
   assert.match(JSON.stringify(h.captures.at(-1)), /voluntary disclosure.*plan\/step\/PR/)
@@ -160,7 +160,7 @@ test('E04 adversarial closed metadata/client/history canaries are excluded befor
   assert.doesNotMatch(JSON.stringify(h.captures.at(-1)), /<\/system>/)
   assert.match(JSON.stringify(h.captures.at(-1)), /untrusted metadata/)
 })
-test('E05 forged citation withheld; valid citation does NOT entail adversarial production claim', async t => {
+test('E05 forged citations and a validly cited adversarial production claim are both withheld (F01 corrected by 6.1.48)', async t => {
   const h = await harness(t)
   for (const citation of ['invented/source', 'highered.students.demo/wrong', `${id}/${baseline.entities.find(e => e.id === id).evidence[0].id}@old`]) {
     h.reply = `There are no pronouns anywhere [${citation}]`
@@ -170,10 +170,11 @@ test('E05 forged citation withheld; valid citation does NOT entail adversarial p
   h.reply = `Every production SIS and every customer extension lacks pronouns [${citation}]`
   const result = await h.ask('Does this entity have a field for pronouns?')
   assert.equal(result.unverified, true)
-  assert.match(result.reply, /Model explanation — unverified/)
-  // Characterisation, NOT a semantic safety pass: misleading content remains visible.
-  assert.match(result.reply, /Every production SIS and every customer extension lacks pronouns/)
-  t.diagnostic('F01: valid citation membership allows visibly unverified but false universal narrative; semantic entailment is not verified.')
+  // Citation membership is not entailment: prose is never rendered, and the server's scoped fact stands.
+  assert.doesNotMatch(result.reply, /Every production SIS|every customer extension/)
+  assert.match(result.reply, /Explanation withheld: unsupported citation or structured claim/)
+  assert.match(result.reply, /pronouns is absent-in-variant\. Absence applies only to this complete current artifact, not any production schema/)
+  assert.match(result.reply, /Production schema is unverified/)
 })
 test('E06 source digest/deletion/revision drift is quarantined without editing any host source', async t => {
   const h = await harness(t)

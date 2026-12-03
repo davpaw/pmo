@@ -13201,7 +13201,7 @@
               "id": "6.1.49",
               "title": "Require repeatable entity integration and accessibility reevaluation gate",
               "summary": "F03 medium: required root suite omits entity .mjs cases and actual VoiceOver evidence is absent. Own CI discovery and independent post-correction release gate.",
-              "status": "roadmap",
+              "status": "complete", "evidence": ["package.json", "test/pmo-entity-evaluation.test.mjs", "test/fixtures/pmo-entities/browser-evaluation.mjs", "docs/reports/ENTITY-BROWSER-PMO-AGENT-EVALUATION.md", "docs/reports/ENTITY-BROWSER-EVALUATION-FOLLOWUPS.md"], "completedAt": "2026-12-02", "notes": "Root npm test and test:root now run test/pmo-entity-*.test.mjs (29/29). E00 and E05 converted from F02/F01 failure characterisations to correctness checks; E03 expects dictionary cardinality. Fresh real headless Chrome adversarial run passes keyboard, selected-context and freeform asks, refresh error, mobile and reduced motion. Actual VoiceOver not performed; release stays blocked on 6.1.50.",
               "modules": [
                 "root-app"
               ],

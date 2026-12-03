@@ -153,3 +153,30 @@ Canonical AGENTS, fresh plan/brief and design document were used instead.
 All existing owners/worktrees/private caches/configuration preserved. No deployment
 command, cleanup of another owner, automatic stash or source fix. GitHub's existing
 Vercel preview checks are external integrations, not agent deployment commands.
+## 6.1.49 repeatable re-evaluation gate — 2026-12-02
+
+**Automated gate: PASS. Entity release readiness: still BLOCKED on the human screen-reader gate 6.1.50.**
+
+- Host base: main `a80fb2d57515db9788d96f4c8e9da25fa334944c` (after 6.1.47, 6.1.48 and 6.1.59). Node 24.16.0.
+- **Required discovery (F03, automated part).** The root `npm test` and `npm run test:root` now run `test/pmo-entity-*.test.mjs`, so the quality workflow executes the three deterministic entity files at the exact pull-request head. No generic PMO source or test ownership changed.
+- **F02 is now a correctness check.** E00 asserts that two scans of unchanged sources one second apart keep one selection identity while their scan times differ.
+- **F01 is now a correctness check.** E05 asserts that a validly cited “every production SIS and every customer extension lacks pronouns” is withheld, the server's scoped CSV fact stands and production stays unverified.
+- E03 now expects the relationship cardinality from the data dictionary (`many-to-one`, 6.1.59).
+- Deterministic matrix: `node --test test/pmo-entity-*.test.mjs` → 29/29 pass.
+- **Fresh real browser, adversarial provider.** `test/fixtures/pmo-entities/browser-evaluation.mjs` against a fresh `npm run build --workspace @highered/pmo` production build. Setup:
+  - host Vite config, producer and UI unchanged;
+  - an independent loopback provider that always answers with a validly cited false universal narrative plus a script tag;
+  - Playwright core 1.57 driving headless Chrome;
+  - `E45_PLAYWRIGHT_MODULE` set to an existing Playwright module outside the repository.
+
+  Results:
+  - keyboard list selection, Enter on Ask, and focus after removing the context, inspecting a relationship and clearing the selection all pass;
+  - the selected-context ask is answered with `pronouns is absent-in-variant`, and the narrative is withheld;
+  - the freeform ask returns the same fact, and the narrative is withheld;
+  - no script element is rendered;
+  - a failed refresh keeps the 7-row table, marked stale;
+  - mobile 390 px: the document width equals the viewport and the table scrolls inside its own box;
+  - with reduced motion, transitions are `0s`;
+  - no page errors; 2 schema provider calls.
+- The harness's test provider now closes each connection. Without that, a keep-alive socket the provider had timed out could fail the next request: a harness defect, not a product one.
+- **Screen reader: NOT PERFORMED.** Playwright DOM and ARIA checks do not verify speech. Actual VoiceOver evidence (date, macOS, browser and VoiceOver versions, announced text, focus and failures) is the separate mandatory human gate 6.1.50. Entity release readiness is not claimed until it passes.
