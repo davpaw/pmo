@@ -17703,7 +17703,7 @@
           "steps": [
             {
               "id": "8.57.1", "title": "Decide the UI surface for student-aid", "summary": "student-aid renders no screens itself. Record where its UI lives (its module design names the pilot package ui-aid), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["student-aid"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/student-aid/package.json", "packages/student-aid/src/index.js"], "notes": "Decide: student-aid is a domain module fed by an external aid contract, with no screens or markup in src. Catalog design: money family, designed, wave 2, no gaps; pilot is ui-aid (port 5190). ui-aid (1 file) and ui-money (2 files) reference @highered/student-aid; platform-server serves it. Decision: no UI of its own is needed because ui-aid (epic 8.11) and ui-money (8.18) render it and the design lists no missing screen. No UI task.", "kind": "decision", "modules": ["student-aid"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including student-aid, has a recorded answer on where its UI lives." },
