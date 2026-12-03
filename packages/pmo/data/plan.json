@@ -16650,7 +16650,7 @@
           "steps": [
             {
               "id": "8.4.1", "title": "UI review and backlog for root-app", "summary": "Review the screens packages/(root) renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["root-app"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["index.html", "src/app-render.js", "src/landing-view.js"], "notes": "root-app is the repository root, so packages/root-app does not exist and the evidence is in root paths. Entry points: index.html (src/main.js, opening portal), demo.html (demo-main.js), and ai, features, integration, platform, policy and workflow .html (marketing-main.js). All set lang=en. Tokens: the src JS and CSS have no literals except the allowed --custom-default-* in src/tokens.css, which test/style-tokens.test.js enforces. Render safety: the render-safety test requires every src/*.js innerHTML to use toHtml(html``) and bans other sinks. WCAG: landing, marketing and app shells render main and h1, there are no clickable divs, and the browser default focus is not removed. No UI task is needed.", "kind": "decision", "modules": ["root-app"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives root-app a tracked backlog of UI development and modification work." },
