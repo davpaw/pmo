@@ -16882,7 +16882,7 @@
           "steps": [
             {
               "id": "8.14.1", "title": "UI review and backlog for ui-campus", "summary": "Review the screens packages/ui-campus renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-campus"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-campus/src/views.js", "packages/ui-campus/src/api.js", "packages/ui-campus/index.html"], "notes": "Screens: index.html (lang=en) boots src/dev.js. The kernel routes are Housing, Dining, Parking, Safety, Events, Announcements and Moderation (src/views.js), plus the decision inbox and the live API forms in src/api.js. Tokens: no colour literals. Render safety: there is no innerHTML, and all markup uses html`` auto-escaping. ui-campus is not in the WEB_SURFACES list, but it has nothing that list would flag. WCAG: each rule input has a matching label for/id (views.js:23-24), the announcement fields have labels (views.js:211-214), the api.js textareas sit inside labels, and actions are buttons. No UI task is needed.", "kind": "decision", "modules": ["ui-campus"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-campus a tracked backlog of UI development and modification work." },
