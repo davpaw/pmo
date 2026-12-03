@@ -17363,7 +17363,7 @@
           "steps": [
             {
               "id": "8.37.1", "title": "UI review and backlog for shared-ui", "summary": "Review the screens packages/shared-ui renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["shared-ui"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/shared-ui/src/theme-menu.js", "packages/shared-ui/src/theme-menu.css", "packages/shared-ui/src/html.js", "packages/shared-ui/src/render-safety.test.js"], "notes": "shared-ui renders one piece of UI: the header theme menu (src/theme-menu.js, styled by src/theme-menu.css). ui-kernel/src/shell.js and ui-prototype/src/views.js mount it. It also provides the html/toHtml/raw auto-escaping template (src/html.js) and escapeHtml (src/escape.js). G-011: no hex or rgb literals. All 13 variables theme-menu.css uses are defined in tokens.css. G-010: theme labels and option values pass through html`` and are escaped, and theme-menu.test.js proves it. render-safety.test.js (WEB_SURFACES) passes. WCAG: native details/summary, a select with a label, focus-visible ring, 44px targets, decorative icon aria-hidden. No UI task needed.", "kind": "decision", "modules": ["shared-ui"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives shared-ui a tracked backlog of UI development and modification work." },
