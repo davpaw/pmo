@@ -16899,7 +16899,7 @@
           "steps": [
             {
               "id": "8.15.1", "title": "UI review and backlog for ui-catalog", "summary": "Review the screens packages/ui-catalog renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-catalog"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-catalog/src/views.js", "packages/ui-catalog/src/source-review-view.js", "packages/ui-catalog/index.html"], "notes": "Screens: index.html (lang=en) boots src/dev.js. The routes are Releases and Publication rules (src/views.js), Source review (src/source-review-view.js) and the decision inbox. Tokens: no hex, rgb or hsl literals. Render safety: there is no innerHTML or raw(), and all markup is html``. ui-catalog is not in WEB_SURFACES, but it has nothing that test would flag. WCAG: the gate inputs rule-conflicts and rule-drop have labels (views.js:56-59), and actions are buttons. No UI task is needed.", "kind": "decision", "modules": ["ui-catalog"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-catalog a tracked backlog of UI development and modification work." },
