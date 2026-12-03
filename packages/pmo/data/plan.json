@@ -16686,6 +16686,26 @@
               "tags": ["ui"],
               "acceptance": ["The screens or entry points student-portal renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.5.2", "title": "Make the role=button status cards keyboard-operable and give them one accessible name", "summary": "packages/student-portal/src/main.js:3292 (needs-attention-card) and main.js:3307 (module status grid card) render <article role=\"button\" tabindex=\"0\" data-action=\"open-widget\">. The only handler, main.js:4480, listens for click, so Enter and Space do nothing (WCAG 2.1.1). main.js:3307 also declares aria-label twice, so the 'Open …' name is discarded (4.1.2). The fix is either to render these as <button type=\"button\"> or to add Enter and Space keydown activation, and to keep a single aria-label. aria-live on the 3292 card should also be dropped.",
+              "status": "roadmap", "kind": "build", "modules": ["student-portal"], "dependsOn": ["8.5.1"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Markup and handler change in one file. Card styling may need a button reset so the layout is unchanged." },
+              "value": { "score": 3, "why": "Keyboard users cannot open the primary 'Needs attention' action on the student home screen." },
+              "tags": ["ui"],
+              "acceptance": ["Focusing the needs-attention card or a module status card and pressing Enter or Space opens the same widget as a click.", "Each card element has exactly one aria-label attribute, beginning 'Open'.", "A test in student-portal asserts no element in main.js markup carries a duplicate aria-label and every role=\"button\" open-widget target has keyboard activation (or is a <button>)."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.5.3", "title": "Move the certificate preview's hardcoded colours to design tokens", "summary": "packages/student-portal/src/main.js:3982-4011 (renderCertificatePreview) sets the colours inline with literals: rgba(255,255,255,…), rgba(15,23,42,0.9), rgba(30,64,175,0.78), rgba(250,204,21,0.9), #eef5ff and #f8fafc. This breaks G-011 and ignores the selected theme, including High Contrast. The fix moves the inline styles to .certificate-* classes in style.css that use var(--token) values from shared-personalization tokens.css, and extends the existing 'components never hardcode a colour' test to cover main.js markup.",
+              "status": "roadmap", "kind": "build", "modules": ["student-portal"], "dependsOn": ["8.5.1"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Visual change limited to one dialog. Check contrast in the dark and access themes." },
+              "value": { "score": 2, "why": "Brings the last hardcoded colour block in the portal under the token contract so themes and high contrast apply." },
+              "tags": ["ui"],
+              "acceptance": ["main.js contains no #hex, rgb() or rgba() literal inside the certificate preview markup.", "The certificate preview renders with theme tokens under the daylight, midnight and access themes, and its text meets 4.5:1 contrast.", "A student-portal test fails if a colour literal is added to a style attribute in main.js markup."],
+              "onboarding": "none"
             }
           ]
         },
@@ -16720,6 +16740,16 @@
               "tags": ["ui"],
               "acceptance": ["The screens or entry points suite-showcase renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.7.2", "title": "Mark the selected role in the showcase role switcher with aria-current", "summary": "packages/suite-showcase/src/main.js:115 renders the role switcher links with only class=\"is-active\" on the current role, and style.css:40 shows it only by a border colour and tint. Screen readers get no selected state, and sighted users get colour alone (WCAG 1.3.1, 1.4.1). Add aria-current=\"page\" to the active link and a non-colour cue (for example a heavier border or a marker) in style.css, using tokens only.",
+              "status": "roadmap", "kind": "build", "modules": ["suite-showcase"], "dependsOn": ["8.7.1"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Markup and CSS only; restoreFocus selects links by href, so it is unaffected." },
+              "value": { "score": 3, "why": "The switcher is the main navigation of a sales-facing demo, and the active role is its only state." },
+              "tags": ["ui"],
+              "acceptance": ["Exactly one .role-switcher a has aria-current=\"page\", and it is the selected role", "The active link is visibly distinct without colour (for example border width or a marker), and style.css still has no hex/rgb literals", "Switching role by hash moves aria-current to the new link"],
+              "onboarding": "none"
             }
           ]
         },
@@ -16736,6 +16766,16 @@
               "value": { "score": 2, "why": "Gives file-ingestion-manager a tracked backlog of UI development and modification work." },
               "tags": ["ui"],
               "acceptance": ["The screens or entry points file-ingestion-manager renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.8.2", "title": "Give the File Ingestion Manager page a main landmark", "summary": "packages/file-ingestion-manager/index.html:9 mounts into a plain div#app, and src/main.js:1169 renders a div.shell. The page has a header but no main region, so landmark navigation cannot jump to the console content (WCAG 1.3.1, 2.4.1). Render the content after the hero inside <main> (or make #app a main element) and keep the header outside it.",
+              "status": "roadmap", "kind": "build", "modules": ["file-ingestion-manager"], "dependsOn": ["8.8.1"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Structural markup only; check that CSS selectors on .shell and the data-action handlers still match." },
+              "value": { "score": 2, "why": "Brings an operator tool to the landmark floor that the other surfaces already meet." },
+              "tags": ["ui"],
+              "acceptance": ["The rendered page contains exactly one main element, and it wraps the configuration, records and archive sections", "The render-safety and token contract tests still pass", "Existing file-ingestion-manager tests pass unchanged"],
               "onboarding": "none"
             }
           ]
@@ -16787,6 +16827,16 @@
               "value": { "score": 2, "why": "Gives ui-aid a tracked backlog of UI development and modification work." },
               "tags": ["ui"],
               "acceptance": ["The screens or entry points ui-aid renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.11.2", "title": "Replace the placeholder aid appeals view and its dead Open appeal button", "summary": "packages/ui-aid/src/appeals-view.js:2 renders a fixed card with <button class=\"btn\" type=\"button\">Open appeal</button>. The button has no data-action, and index.js has no binding for it, so activating it does nothing. The view also starts at h2 with no h1 (the aid route uses h1 in views.js:44). Give the view an h1, and either list appeals from state with a working, bound action or remove the button and state plainly that demo mode has no appeals.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-aid"], "dependsOn": ["8.11.1"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Demo-mode view only; platform mode renders through aidApi.render and is unchanged." },
+              "value": { "score": 3, "why": "A control that does nothing on a decision screen misleads reviewers and fails the button-has-function expectation." },
+              "tags": ["ui"],
+              "acceptance": ["The aid-appeals view renders exactly one h1", "Every button in the aid-appeals view has a data-action handled by a module binding or the kernel, or the button is gone", "An aid.test.js case renders the aid-appeals route and asserts both"],
               "onboarding": "none"
             }
           ]
@@ -16890,6 +16940,16 @@
               "tags": ["ui"],
               "acceptance": ["The screens or entry points ui-health renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.17.2", "title": "Fix the malformed Purpose option in the health pilot staff view", "summary": "In packages/ui-health/src/views.js:6, the staff Purpose select reads <option value=\"\">Choose a purpose</option value=\"student-request\" ...>Following up on a student request</option>. The second <option> opening tag is missing, so browsers drop the 'student-request' choice and the label text. Staff can then pick only record-review, although pilot-workflow.setPurpose accepts both. Restore <option value=\"student-request\" ${selected}> and add a test in src/views.test.js.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-health"], "dependsOn": ["8.17.1"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "A one-line markup fix in a synthetic pilot view. There is no data or API change." },
+              "value": { "score": 3, "why": "One of the two purposes staff need for the consent-gated read is impossible to choose, which breaks the staff workflow and leaves the select with broken markup." },
+              "tags": ["ui"],
+              "acceptance": ["toHtml(renderHealthPilot(view)) for role health-staff contains <option value=\"student-request\"> followed by 'Following up on a student request'", "The rendered output contains no '</option value=' text", "When purpose is 'student-request', that option is rendered as selected", "npm test in packages/ui-health passes"],
+              "onboarding": "none"
             }
           ]
         },
@@ -16923,6 +16983,16 @@
               "value": { "score": 2, "why": "Gives ui-operations a tracked backlog of UI development and modification work." },
               "tags": ["ui"],
               "acceptance": ["The screens or entry points ui-operations renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.19.2", "title": "Render the compliance overview screen from the compliance role shell", "summary": "packages/compliance/src/shell.js:20-33 defines COMPLIANCE_ROLE_SHELL, whose home is 'overview', and line 54 defines buildComplianceHome. No UI package imports either one, so the compliance-officer persona named in the catalog design has no screen. Add a Compliance overview route to packages/ui-operations (declare the @highered/compliance dependency in its package.json). It renders buildComplianceHome totals and the obligations list with html`` from shared-ui, colours from tokens.css only, and state shown as text and not by colour alone. Leave the consent, incidents and evidence propose screens to follow-up steps.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-operations"], "dependsOn": ["8.44.1"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Adds a new package dependency, which changes package-lock.json scope and needs npm run pmo:build. The overview is aggregate-tier and must never name staff members. Access is limited to compliance-officer, institution-admin and auditor." },
+              "value": { "score": 3, "why": "The compliance officer persona has a designed role shell but no screen. This makes the design headline visible: which obligations are due, and who has not completed them." },
+              "tags": ["ui"],
+              "acceptance": ["ui-operations exposes a Compliance overview route that shows the obligation totals and rows from buildComplianceHome for the compliance-officer, institution-admin and auditor roles.", "Any other role sees the refusal message from buildComplianceHome, and no data is shown.", "The overview never lists individual staff names. A test asserts that no staffId or person name appears in the rendered HTML.", "Overdue, due-soon, upcoming and complete states are shown as text labels. The existing G-010 and G-011 web-surface tests pass, including ui-operations.", "npm run pmo -- check and npm run pmo:validate pass."],
               "onboarding": "none"
             }
           ]
@@ -16958,6 +17028,16 @@
               "tags": ["ui"],
               "acceptance": ["The screens or entry points ui-programs renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.21.2", "title": "Replace the inert program-review placeholder screen", "summary": "packages/ui-programs/src/review-view.js:2 renders the Program reviews route with fixed counts (Evidence ready 4, Needs follow-up 2) that come from no data, and a button 'Open review record' with no data-action or handler, so activating it does nothing. Either wire the screen to programs data with a working action, or render an honest 'not available yet' state without the dead button and invented numbers.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-programs"], "dependsOn": ["8.21.1"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Single view file in one package; no domain or API change." },
+              "value": { "score": 3, "why": "A control that does nothing and invented counts mislead the curriculum lead and fail the expectation that every button acts." },
+              "tags": ["ui"],
+              "acceptance": ["The program-reviews view renders no button without a bound data-action or form submit handler", "Any count shown on the screen is computed from programs data, or the screen states the data is not available", "A test in programs.test.js renders renderProgramReviews and asserts the above"],
+              "onboarding": "none"
             }
           ]
         },
@@ -16991,6 +17071,16 @@
               "value": { "score": 2, "why": "Gives ui-registrar a tracked backlog of UI development and modification work." },
               "tags": ["ui"],
               "acceptance": ["The screens or entry points ui-registrar renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.23.2", "title": "Remove the inert Open correction button on the local Corrections screen", "summary": "packages/ui-registrar/src/correction-view.js:2 renders the record-corrections route in local mode with a button 'Open correction' that has no data-action or form, so it does nothing. Replace it with a working action bound in the registrar module, or an honest note that corrections are handled in the connected workspace (src/api.js already renders the real request form there).",
+              "status": "roadmap", "kind": "build", "modules": ["ui-registrar"], "dependsOn": ["8.23.1"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "One local view; the connected path in api.js is unchanged." },
+              "value": { "score": 3, "why": "A registrar clicking a dead button gets no feedback and may assume the correction queue is broken." },
+              "tags": ["ui"],
+              "acceptance": ["renderRecordCorrections output contains no button without a bound data-action or enclosing data-form", "A test in registrar.test.js renders the corrections view and asserts it", "Connected-mode record-correction form tests in api-live.test.js still pass"],
               "onboarding": "none"
             }
           ]
@@ -17128,6 +17218,16 @@
               "tags": ["ui"],
               "acceptance": ["The screens or entry points campus-life renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.31.2", "title": "Campus Life: one main landmark on every view and the current view exposed", "summary": "In packages/campus-life/src/main.js the only <main> is inside renderOverview (line 368). The Messages, Approvals and Compose views (lines 426, 442, 296) render plain <section>, so three of the four views have no main landmark (WCAG 1.3.1 and 2.4.1). The nav buttons (lines 488-491) mark the current view only with the CSS class 'active', which assistive technology cannot read (4.1.2). Fix: wrap the view slot in render() (lines 494-497) in <main>, change line 368 to <section>, and add aria-current=\"page\" to the active nav button.",
+              "status": "roadmap", "kind": "build", "modules": ["campus-life"], "dependsOn": ["8.31.1"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Markup only. Selectors in style.css use the .panel class, not the element name, so the layout does not change. Check that no test queries 'main.panel'." },
+              "value": { "score": 3, "why": "Screen-reader users can jump to the content and hear which view is current on every Campus Life screen." },
+              "tags": ["ui"],
+              "acceptance": ["Each of the four views renders exactly one <main> element.", "The active nav button has aria-current=\"page\" and no other nav button has it.", "The campus-life and shared-ui render-safety tests still pass."],
+              "onboarding": "none"
             }
           ]
         },
@@ -17144,6 +17244,16 @@
               "value": { "score": 2, "why": "Gives catalog a tracked backlog of UI development and modification work." },
               "tags": ["ui"],
               "acceptance": ["The screens or entry points catalog renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.32.2", "title": "Catalog Studio: expose selected state on tabs and toggle buttons", "summary": "In packages/catalog/src/main.js, the studio tabs (lines 503-508), the schedule-mode picker (273-275), the audit flow nodes (458) and the calendar map markers (318) mark selection only with the is-selected class. style.css (lines 25, 52, 152, 273) shows it with colour or outline alone, and there is no aria-current, aria-pressed or aria-selected anywhere in the package (WCAG 1.3.1, 1.4.1, 4.1.2). Fix: add aria-current=\"page\" to the active tab and aria-pressed=\"true\"/\"false\" to the mode, node and marker toggle buttons.",
+              "status": "roadmap", "kind": "build", "modules": ["catalog"], "dependsOn": ["8.32.1"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Attribute-only change in templates; behaviour and styling unchanged." },
+              "value": { "score": 3, "why": "Users of screen readers or colour-independent cues can tell which view, mode or node is selected." },
+              "tags": ["ui"],
+              "acceptance": ["Exactly one studio tab has aria-current=\"page\", and it matches state.activeView.", "Each schedule-mode, audit-flow-node and calendar-marker button has aria-pressed, and it is \"true\" only for the selected item.", "npm test in packages/catalog passes."],
               "onboarding": "none"
             }
           ]
@@ -17162,6 +17272,16 @@
               "tags": ["ui"],
               "acceptance": ["The screens or entry points pmo renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.33.2", "title": "PMO architecture viewer: replace literal colours with design tokens", "summary": "Replace the hex/rgb literals with var(--token) values from shared-personalization tokens.css (G-011). Locations: packages/pmo/src/architecture/viewer.css lines 1, 10, 11, 15, 19, 21, 22 and 23 (#b9c7d8, #f1f5fa, #1c2a40, #4888d3, #bb4854, #fff/white and others); viewer.jsx line 11 (the COLORS map for node kinds), line 58 (marker colour #8293a8) and line 76 (Background colour #c0cbd9); FlowEdge.tsx lines 33, 38, 41 and 88 (edge strokes and an rgba drop-shadow). For JS-set colours, use CSS custom properties or read them with getComputedStyle. Add pmo/src/architecture to a literal-colour test. packages/pmo is an attached copy of davpaw/pmo (G-033): make the change in the upstream source through its plan/step protocol and record the contribution receipt here.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["8.33.1"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "packages/pmo is an attached copy of davpaw/pmo (G-033). This viewer is generic code, so the change should be contributed upstream first and recorded as a contribution receipt in upstream.json. React Flow needs concrete colour strings for the minimap and markers, so it must resolve them from CSS variables at runtime." },
+              "value": { "score": 3, "why": "The architecture view then follows the active theme and contrast settings instead of a fixed light palette." },
+              "tags": ["ui"],
+              "acceptance": ["grep -nE '#[0-9a-fA-F]{3,8}\\b|rgba?\\(' over packages/pmo/src/architecture returns no matches outside tests.", "A test fails if a literal colour is added under packages/pmo/src/architecture.", "npm run pmo -- upstream check passes with the contribution recorded."],
+              "onboarding": "none"
             }
           ]
         },
@@ -17178,6 +17298,16 @@
               "value": { "score": 2, "why": "Gives setup-orchestrator a tracked backlog of UI development and modification work." },
               "tags": ["ui"],
               "acceptance": ["The screens or entry points setup-orchestrator renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.34.2", "title": "Setup prompt: label the answer input and group the choice radios", "summary": "In packages/setup-orchestrator/src/main.js lines 101-104, the decision-card form shows the question as an <h2>. The free-text <input name=\"answer\"> has only a placeholder and no label or aria-label, and the radio options sit in a plain div.choice-list with no fieldset/legend or role=group name (WCAG 1.3.1, 3.3.2, 4.1.2). Fix: give the h2 an id and add aria-labelledby on the input, and wrap the radios in a fieldset whose legend is the prompt label (or use role=radiogroup with aria-labelledby).",
+              "status": "roadmap", "kind": "build", "modules": ["setup-orchestrator"], "dependsOn": ["8.34.1"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Markup only. The submit handler reads FormData by name, so it is unaffected." },
+              "value": { "score": 3, "why": "This is the main setup flow, and screen-reader users currently hear an unnamed edit field or ungrouped radios." },
+              "tags": ["ui"],
+              "acceptance": ["The text answer input has an accessible name equal to prompt.label (via aria-labelledby or <label>).", "Choice prompts render the radios inside a fieldset with a legend, or a role=radiogroup named by the prompt label.", "npm test in packages/setup-orchestrator passes."],
               "onboarding": "none"
             }
           ]
@@ -17212,6 +17342,16 @@
               "value": { "score": 2, "why": "Gives feedback a tracked backlog of UI development and modification work." },
               "tags": ["ui"],
               "acceptance": ["The screens or entry points feedback renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.36.2", "title": "Feedback overlay: move focus to the toolbar when it opens", "summary": "In packages/feedback/src/overlay.js, startAnnotation (lines 133-148) adds the tinted layer and the toolbar ('Whole screen' and 'Cancel' buttons) to the end of the body but never moves focus. A keyboard user who opens it with Alt+Shift+F or the launcher button must tab through the whole host page, behind the overlay, to reach the only keyboard path ('Whole screen') (WCAG 2.4.3 Focus Order, 2.1.1). Fix: after doc.body.append(host), focus the 'Whole screen' button. Optionally keep Tab inside the overlay until it closes.",
+              "status": "roadmap", "kind": "build", "modules": ["feedback"], "dependsOn": ["8.36.1"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Focus is already restored to previousFocus on close, so this only adds the matching focus on open." },
+              "value": { "score": 3, "why": "Keyboard-only reviewers can file screen feedback without tabbing through the whole page first." },
+              "tags": ["ui"],
+              "acceptance": ["After startAnnotation returns, the shadow root's activeElement is the 'Whole screen' button.", "A test in src/feedback.test.js asserts focus moves into the overlay on open and back to the previous element on close.", "npm test in packages/feedback passes."],
               "onboarding": "none"
             }
           ]
