@@ -17856,7 +17856,7 @@
           "steps": [
             {
               "id": "8.66.1", "title": "Decide the UI surface for institution-twin", "summary": "institution-twin renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["institution-twin"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/institution-twin/package.json", "packages/institution-twin/src/index.js", "packages/institution-twin/src/twin.js"], "notes": "Decision: no UI of its own. The catalog lists it as kind shared, with design and pilot null. It is the institution graph (entities, graph, projections, seed, live) and has no html, css or innerHTML. Only agent-runtime, intent-experience and simulation import it. No UI package imports it directly; its projections reach users through student-portal via intent-experience. It needs no screen, so no UI task.", "kind": "decision", "modules": ["institution-twin"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including institution-twin, has a recorded answer on where its UI lives." },
