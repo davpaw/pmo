@@ -17550,7 +17550,7 @@
           "steps": [
             {
               "id": "8.48.1", "title": "Decide the UI surface for food-plans", "summary": "food-plans renders no screens itself. Record where its UI lives (its module design names the pilot package ui-campus), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["food-plans"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/food-plans/package.json", "packages/food-plans/src/index.js", "packages/food-plans/src/service.js"], "notes": "food-plans is a domain package with no DOM code and no colour literals in src. Its catalog design (campus, designed, persona dining-staff) names the pilot ui-campus. ui-campus imports it in index.js (dining rule change), data.js (createDiningService) and views.js (DINING_RULE_LIMITS), and suite-showcase lists it. The pilot inbox gap is already owned by step 5.2.2. Decision: food-plans needs no UI of its own and no new UI task. Its screens are reviewed under ui-campus (8.14).", "kind": "decision", "modules": ["food-plans"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including food-plans, has a recorded answer on where its UI lives." },
