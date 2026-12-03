@@ -16848,7 +16848,7 @@
           "steps": [
             {
               "id": "8.12.1", "title": "UI review and backlog for ui-applicant", "summary": "Review the screens packages/ui-applicant renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-applicant"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-applicant/index.html", "packages/ui-applicant/src/views.js", "packages/ui-applicant/src/index.js"], "notes": "Entry: index.html (lang=en) -> src/dev.js; module in src/index.js; views in src/views.js (journey, file, decision, offer, aid, enrollment checklist, registration, notices). All rendering uses html``. The two raw() uses are a static aria-current string, there is no innerHTML or CSS, and there are no colour literals; it is in WEB_SURFACES. WCAG passes: steps list has aria-current=\"step\" and a check mark as well as colour, chips carry text, the notice switches are buttons with role=switch, aria-checked, aria-labelledby and visible On/Off text, holds use role=alert, and every section is labelled by its heading. No UI task is needed.", "kind": "decision", "modules": ["ui-applicant"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-applicant a tracked backlog of UI development and modification work." },
