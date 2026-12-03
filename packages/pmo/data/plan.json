@@ -17160,7 +17160,7 @@
           "steps": [
             {
               "id": "8.28.1", "title": "UI review and backlog for ui-governance", "summary": "Review the screens packages/ui-governance renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-governance"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-governance/src/views.js", "packages/ui-governance/src/index.js", "packages/ui-governance/src/api.js"], "notes": "This domain part has no index.html. It renders the policy studio (src/views.js renderStudio), the data dictionary search (src/index.js) and the live API forms (src/api.js), and the policy, registrar and operations modules embed them. Tokens: there are no colour literals. views.js:98 has one inline style=\"margin:0\", which is not a colour. Render safety: there is no innerHTML. It uses html``, with raw() only for constant attributes, and the package is in WEB_SURFACES, so the test passes by design. WCAG: controls have a label for= or a wrapping label, the stepper uses aria-current=step, actions are buttons and chips carry text. No UI task is needed.", "kind": "decision", "modules": ["ui-governance"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-governance a tracked backlog of UI development and modification work." },
