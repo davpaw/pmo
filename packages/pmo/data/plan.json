@@ -17822,7 +17822,7 @@
           "steps": [
             {
               "id": "8.64.1", "title": "Decide the UI surface for customer-onboarding", "summary": "customer-onboarding renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["customer-onboarding"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/customer-onboarding/package.json", "packages/customer-onboarding/src/index.js", "packages/customer-onboarding/src/intake.js"], "notes": "Decision: no UI of its own. The catalog lists it as kind shared, with design and pilot null. It holds onboarding metadata, entity designs, the delivered dictionary and the intake and identity-provider declarations, and has no html, css or innerHTML. setup-orchestrator (epic 8.34) and platform-server import it. Setup-orchestrator is where an operator sees onboarding, so any screen work belongs there, not in this data package. No verified UI defect, so no task.", "kind": "decision", "modules": ["customer-onboarding"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including customer-onboarding, has a recorded answer on where its UI lives." },
