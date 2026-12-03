@@ -13437,72 +13437,16 @@
               "onboarding": "config"
             },
             {
-              "id": "6.1.53",
-              "title": "Bind upstream Persistence and Assess change to HigherEd Entities",
-              "summary": "Import exact merged upstream implementation and bind host persistence/impact descriptors to existing inspector and safe Agent protocol; no new widget architecture or schema mutations.",
-              "status": "roadmap",
-              "kind": "build",
-              "modules": [
-                "pmo"
-              ],
-              "dependsOn": [
-                "6.1.52",
-                "6.1.49"
-              ],
-              "scope": {
-                "extra": [
-                  "test/pmo-persistence-browser.test.mjs",
-                  "test/pmo-persistence-agent.test.mjs"
-                ],
-                "docs": [
-                  "docs/ENTITY-PERSISTENCE-CHANGE-ASSESSMENT-PLAN.md"
-                ],
-                "onboardingReason": "6.1.52 owns descriptor configuration; existing Agent setup and rotation references unchanged. Any additional host glue needs approved scope amendment after6.1.51."
-              },
-              "effort": {
-                "size": "M"
-              },
-              "risk": {
-                "level": "high",
-                "notes": "Persisted/production authority and personal attribute privacy cannot be inferred from imports or citations; preserve ownership and no-mutation boundaries."
-              },
-              "value": {
-                "score": 5,
-                "why": "Supports quick evidence-backed structure discovery and relative change planning without exposing records."
-              },
-              "questions": [
-                {
-                  "id": "planning-only",
-                  "ask": "Include live database introspection or adding pronouns now?",
-                  "why": "Both require separate owner/privacy/setup approval.",
-                  "blocking": false,
-                  "default": "No; repository metadata tooling and unapproved text recommendations only."
-                }
-              ],
-              "tasks": [
-                "Import only verified mapped generic source bytes and content-bound receipts; preserve host data/charter/shared-UI/routes/ports; no host exception unless separately approved base scope",
-                "Integrate Persistence panel and Assess change variant comparison/dependency table/alternatives/rubric/confidence into existing selection lifecycle",
-                "Bind provider-free metadata/relative assessment and existing-provider arbitrary questions through closed fact versus planning recommendation protocol",
-                "Preserve authority withholding, retained-history privacy and stable snapshot/delayed pinning; scoped absence only for complete current artifact",
-                "Add host-owned real descriptor/browser/HTTP fake-provider regressions; no new generic test ownership or direct schema/plan writer",
-                "Run explicit two scoped test files; PMO tests/build/validate/check; upstream check --verify-remote; finish owning pushed PR",
-                "Exercise deterministic sorted bounded graph traversal with reverse/direct/transitive paths, cycle/dedup/order invariance, explicit rule IDs and uncertainty; inspect and assess make zero provider calls",
-                "Show separate fact/estimate confidence, rule-versioned value/effort/risk reasons, no-change alternatives and unresolved owner questions; no default numeric score",
-                "Bind closed structured arbitrary recommendations and revalidate retained history against snapshot/proposal/variant identity; citation membership never proves production claims"
-              ],
-              "env": {
-                "keys": [],
-                "required": [],
-                "services": []
-              },
-              "acceptance": [
-                "Provider-free Persistence/Assess change works for every entity with explicit unknown gaps and source provenance",
-                "Blast-radius/relative value-effort-risk/alternatives/assumptions are visible; no dollar/time fabrication or automatic approval",
-                "Arbitrary freeform Agent advice is useful but unapproved; facts remain source-grounded and production unknown",
-                "No record reads/PII/schema execution/migrations/deployment/new writer; safe scoped plan proposal handoff only",
-                "Exact generic receipts and independently approved narrow host binding are remotely verified;6.1.49 automated gate is retained",
-                "Executable phase 6.1.53 scope, format/authority rules, test matrix and rollout gates in docs/ENTITY-PERSISTENCE-CHANGE-ASSESSMENT-PLAN.md are satisfied with actual evidence; no plan approval implies field/schema approval"
-              ],
+              "id": "6.1.53", "title": "Bind upstream Persistence and Assess change to HigherEd Entities", "summary": "Import exact merged upstream implementation and bind host persistence/impact descriptors to existing inspector and safe Agent protocol; no new widget architecture or schema mutations.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.52", "6.1.49"],
+              "scope": { "extra": ["test/pmo-persistence-browser.test.mjs", "test/pmo-persistence-agent.test.mjs"], "docs": ["docs/ENTITY-PERSISTENCE-CHANGE-ASSESSMENT-PLAN.md"], "onboardingReason": "6.1.52 owns descriptor configuration; existing Agent setup and rotation references unchanged. Any additional host glue needs approved scope amendment after6.1.51." },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Persisted/production authority and personal attribute privacy cannot be inferred from imports or citations; preserve ownership and no-mutation boundaries." },
+              "value": { "score": 5, "why": "Supports quick evidence-backed structure discovery and relative change planning without exposing records." },
+              "questions": [{ "id": "planning-only", "ask": "Include live database introspection or adding pronouns now?", "why": "Both require separate owner/privacy/setup approval.", "blocking": false, "default": "No; repository metadata tooling and unapproved text recommendations only." }],
+              "tasks": ["Import only verified mapped generic source bytes and content-bound receipts; preserve host data/charter/shared-UI/routes/ports; no host exception unless separately approved base scope", "Integrate Persistence panel and Assess change variant comparison/dependency table/alternatives/rubric/confidence into existing selection lifecycle", "Bind provider-free metadata/relative assessment and existing-provider arbitrary questions through closed fact versus planning recommendation protocol", "Preserve authority withholding, retained-history privacy and stable snapshot/delayed pinning; scoped absence only for complete current artifact", "Add host-owned real descriptor/browser/HTTP fake-provider regressions; no new generic test ownership or direct schema/plan writer", "Run explicit two scoped test files; PMO tests/build/validate/check; upstream check --verify-remote; finish owning pushed PR", "Exercise deterministic sorted bounded graph traversal with reverse/direct/transitive paths, cycle/dedup/order invariance, explicit rule IDs and uncertainty; inspect and assess make zero provider calls", "Show separate fact/estimate confidence, rule-versioned value/effort/risk reasons, no-change alternatives and unresolved owner questions; no default numeric score", "Bind closed structured arbitrary recommendations and revalidate retained history against snapshot/proposal/variant identity; citation membership never proves production claims", "Host-specific exceptions approved by this plan change (6.1.51 manifest): src/node/highered-entities.js passes the 6.1.52 producer version 1 persistence document to scanEntities({ persistence }), bound to the identity of the metadata it scans; src/agent/service.js and src/agent-panel.js keep their 6.1.44 host-specific status and take only the 4.2.10 delta (history keyed to entity, snapshot and proposal with only role and content sent; proposal identity in the answer pin). Every other mapped path imports exact upstream bytes listed in the 6.1.51 manifest with receipts; no other exception."],
+              "env": { "keys": [], "required": [], "services": [] },
+              "acceptance": ["Provider-free Persistence/Assess change works for every entity with explicit unknown gaps and source provenance", "Blast-radius/relative value-effort-risk/alternatives/assumptions are visible; no dollar/time fabrication or automatic approval", "Arbitrary freeform Agent advice is useful but unapproved; facts remain source-grounded and production unknown", "No record reads/PII/schema execution/migrations/deployment/new writer; safe scoped plan proposal handoff only", "Exact generic receipts and independently approved narrow host binding are remotely verified;6.1.49 automated gate is retained", "Executable phase 6.1.53 scope, format/authority rules, test matrix and rollout gates in docs/ENTITY-PERSISTENCE-CHANGE-ASSESSMENT-PLAN.md are satisfied with actual evidence; no plan approval implies field/schema approval"],
               "onboarding": "config"
             },
             {
