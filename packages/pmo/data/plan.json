@@ -17958,7 +17958,7 @@
           "steps": [
             {
               "id": "8.72.1", "title": "Decide the UI surface for simulation", "summary": "simulation renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["simulation"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/simulation/package.json", "packages/simulation/src/index.js", "packages/simulation/src/simulate.js"], "notes": "Decision: no UI of its own. The catalog lists it as kind shared, with design and pilot null. It contains forecast, simulate, interventions, supply, terms and calibration, and has no html, css or innerHTML. Only agent-runtime and intent-experience import it; the simulated impact appears on proposal cards rendered through intent-experience. It is a compute library and needs no screen. No UI task.", "kind": "decision", "modules": ["simulation"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including simulation, has a recorded answer on where its UI lives." },
