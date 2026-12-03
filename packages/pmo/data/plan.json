@@ -17737,7 +17737,7 @@
           "steps": [
             {
               "id": "8.59.1", "title": "Decide the UI surface for student-id", "summary": "student-id renders no screens itself. Record where its UI lives (its module design names the pilot package ui-services), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["student-id"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/student-id/package.json", "packages/student-id/src/index.js"], "notes": "Decide: student-id is a domain service (credential status, photo review, access sync exceptions) with no screens or markup in src. Catalog design: student-services family, designed, wave 2; pilot is ui-services (port 5196), which references it in 4 files; platform-server serves it. Its gap (replacement and access-fix decisions are in the API rather than the pilot inbox) is tracked by step 5.2.2. Decision: no UI of its own is needed because ui-services (epic 8.26) renders it. No new UI task.", "kind": "decision", "modules": ["student-id"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including student-id, has a recorded answer on where its UI lives." },
