@@ -1,0 +1,179 @@
+import { test, before } from 'node:test'
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { ATLAS_CELL_STATES, CROSS_MODULE, ROUTE_MODULES, atlasCellState, atlasMappingErrors, atlasRoleIds } from '../src/contracts/module-atlas.js'
+import { ATLAS_PATH, atlasDrift, buildAtlas } from '../scripts/build-module-atlas.mjs'
+import { suiteModules } from '../packages/ui-suite/src/suite.js'
+import { READ_ONLY_ROLES } from '../packages/platform-server/src/auth.js'
+
+const root = fileURLToPath(new URL('..', import.meta.url))
+const planPath = join(root, 'packages', 'pmo', 'data', 'plan.json')
+const committed = JSON.parse(readFileSync(ATLAS_PATH, 'utf8'))
+let built
+
+before(async () => {
+  built = await buildAtlas()
+})
+
+// A valid baseline input for the mapping validator, so each negative test changes one thing.
+const baseline = () => ({
+  moduleIds: ['registration', 'records'],
+  suiteRoutes: Object.fromEntries(Object.entries(ROUTE_MODULES).map(([role, routes]) => [role, Object.keys(routes)])),
+  directoryRoles: Object.keys(ROUTE_MODULES),
+  designPersonas: ['registrar'],
+  platformRoles: ['registrar'],
+  pilotPlatformRoles: {},
+  demoRoles: ['guest', 'recruit', 'enrollee', 'student-full', 'student-part', 'staff', 'educator', 'institution-admin'],
+  demoModuleIds: ['registration', 'records'],
+})
+const onlyNew = (input) => {
+  const before = new Set(atlasMappingErrors(baseline()))
+  return atlasMappingErrors(input).filter((error) => !before.has(error))
+}
+
+test('the real registries resolve with no mapping problems', () => {
+  assert.deepEqual(built.errors, [])
+})
+
+test('an unclassified suite route fails', () => {
+  const input = baseline()
+  input.suiteRoutes = { ...input.suiteRoutes, registrar: [...input.suiteRoutes.registrar, 'new-page'] }
+  assert.deepEqual(onlyNew(input), ['route registrar/new-page is not classified'])
+})
+
+test('a suite role with no route table fails', () => {
+  const input = baseline()
+  input.suiteRoutes = { ...input.suiteRoutes, 'new-role': ['home'] }
+  assert.ok(onlyNew(input).includes('suite role new-role has no route table'))
+})
+
+test('an unmapped design persona, platform role or demo role fails', () => {
+  const input = baseline()
+  input.designPersonas = [...input.designPersonas, 'mystery-designer']
+  input.platformRoles = [...input.platformRoles, 'mystery-platform']
+  input.demoRoles = [...input.demoRoles, 'mystery-demo']
+  assert.deepEqual(onlyNew(input).sort(), [
+    'demo role mystery-demo does not resolve to an atlas role',
+    'design persona mystery-designer does not resolve to an atlas role',
+    'platform role mystery-platform does not resolve to an atlas role',
+  ])
+})
+
+test('a platform alias that repeats PILOT_PLATFORM_ROLES fails', () => {
+  const input = baseline()
+  input.platformRoles = [...input.platformRoles, 'advisor']
+  input.pilotPlatformRoles = { advisor: ['advisor'] }
+  assert.ok(onlyNew(input).includes('platform alias advisor -> advisor repeats PILOT_PLATFORM_ROLES'))
+})
+
+test('every suite route appears exactly once, in a cell or as a cross-module route', () => {
+  const placed = [...built.atlas.cells.flatMap((cell) => cell.pilotPages.map((page) => page.href)), ...built.atlas.crossModuleRoutes.map((route) => route.href)]
+  const expected = suiteModules.flatMap((module) => module.routes.map((route) => `#/${module.role.id}/${route.id}`))
+  assert.deepEqual([...placed].sort(), [...expected].sort())
+  for (const route of built.atlas.crossModuleRoutes) assert.equal(ROUTE_MODULES[route.role][route.id], CROSS_MODULE)
+})
+
+test('every canonical role and designed module is present once', () => {
+  assert.deepEqual(built.atlas.roles.map((role) => role.id), atlasRoleIds())
+  assert.equal(new Set(built.atlas.modules.map((module) => module.id)).size, built.atlas.modules.length)
+  for (const module of built.atlas.modules) assert.ok(module.label, `${module.id} has a label`)
+  for (const role of built.atlas.roles.filter((item) => item.inPilot)) assert.ok(role.pilotPackage, `${role.id} has a pilot package`)
+})
+
+test('each cell records screens, demo routes, scope, design intent and one of five states', () => {
+  const states = new Set(ATLAS_CELL_STATES.map((state) => state.id))
+  const roles = Object.fromEntries(built.atlas.roles.map((role) => [role.id, role]))
+  for (const cell of built.atlas.cells) {
+    const key = `${cell.module}|${cell.role}`
+    assert.ok(states.has(built.atlas.plan.states[key]), `${key} has a known state`)
+    for (const page of cell.pilotPages) assert.match(page.href, new RegExp(`^#/${cell.role}/[a-z0-9-]+$`))
+    for (const route of cell.demoRoutes) assert.match(route.href, /^demo\.html#[a-z-]+\/[a-z-]+$/)
+    assert.ok([null, 'read', 'propose'].includes(cell.access), `${key} access`)
+    assert.ok([null, 'primary', 'also'].includes(cell.designed), `${key} designed`)
+    // A role whose only platform roles are read-only never gets propose.
+    const platform = roles[cell.role].platformRoles
+    if (platform.length && platform.every((role) => READ_ONLY_ROLES.includes(role))) assert.notEqual(cell.access, 'propose', `${key} is read-only`)
+  }
+  assert.equal(Object.keys(built.atlas.plan.states).length, built.atlas.cells.length)
+  assert.equal(Object.values(built.atlas.plan.summary).reduce((sum, count) => sum + count, 0), built.atlas.cells.length)
+})
+
+test('the proxy reads and never proposes', () => {
+  const proxy = built.atlas.cells.filter((cell) => cell.role === 'proxy')
+  assert.ok(proxy.length > 0)
+  for (const cell of proxy) assert.notEqual(cell.access, 'propose', cell.module)
+})
+
+test('cell state follows the documented order', () => {
+  assert.equal(atlasCellState({ hasScreen: true, apiComplete: true }), 'live-api')
+  assert.equal(atlasCellState({ hasScreen: true, apiComplete: false, demo: true }), 'pilot-fixture')
+  assert.equal(atlasCellState({ hasScreen: false, demo: true, access: 'propose' }), 'demo-only')
+  assert.equal(atlasCellState({ access: 'read', openSteps: 2 }), 'no-screen-open-work')
+  assert.equal(atlasCellState({ designed: 'also', openSteps: 0 }), 'gap')
+  assert.equal(atlasCellState({}), null)
+})
+
+test('the plan overlay records steps per module and the platform API step per pilot role', () => {
+  const { plan } = built.atlas
+  assert.equal(plan.source, 'packages/pmo/data/plan.json')
+  assert.equal(plan.sha256, createHash('sha256').update(readFileSync(planPath, 'utf8')).digest('hex'))
+  assert.ok(plan.commit === null || /^[0-9a-f]{40}$/.test(plan.commit))
+  for (const module of built.atlas.modules) {
+    for (const step of plan.modules[module.id]) {
+      assert.deepEqual(Object.keys(step), ['id', 'title', 'status', 'completedAt'])
+      assert.ok(step.completedAt === null || /^\d{4}-\d{2}-\d{2}/.test(step.completedAt), `${step.id} completedAt`)
+    }
+  }
+  for (const role of built.atlas.roles.filter((item) => item.inPilot)) assert.ok(plan.platformApi[role.id], `${role.id} has a platform API step`)
+})
+
+test('the committed atlas matches the registries and names only steps that exist', () => {
+  assert.deepEqual(atlasDrift(committed, built.atlas, { registriesOnly: true, planStepIds: built.planStepIds }), [])
+})
+
+test('the full check fails when plan.json moves and the registry check does not', async () => {
+  const plan = JSON.parse(readFileSync(planPath, 'utf8'))
+  let flipped = false
+  const flip = (node) => {
+    if (flipped || !node || typeof node !== 'object') return
+    if (Array.isArray(node)) return node.forEach(flip)
+    if (node.id === '5.2.17' && node.status) { node.status = node.status === 'complete' ? 'roadmap' : 'complete'; node.completedAt = '2026-12-03'; flipped = true; return }
+    Object.values(node).forEach(flip)
+  }
+  flip(plan)
+  assert.ok(flipped)
+  const moved = await buildAtlas({ planText: JSON.stringify(plan) })
+  assert.deepEqual(atlasDrift(built.atlas, moved.atlas, { registriesOnly: true, planStepIds: moved.planStepIds }), [])
+  assert.deepEqual(atlasDrift(built.atlas, moved.atlas), ['the plan snapshot is stale against packages/pmo/data/plan.json'])
+})
+
+test('the registry check fails when the registry part changes', () => {
+  const changed = structuredClone(built.atlas)
+  changed.cells[0].access = changed.cells[0].access === 'read' ? 'propose' : 'read'
+  assert.ok(atlasDrift(changed, built.atlas, { registriesOnly: true, planStepIds: built.planStepIds })[0].startsWith('the registry part is stale'))
+})
+
+test('no product code imports packages/pmo', () => {
+  const offenders = []
+  const scan = (dir) => {
+    for (const name of readdirSync(dir)) {
+      if (name === 'node_modules' || name === 'dist') continue
+      const path = join(dir, name)
+      if (statSync(path).isDirectory()) scan(path)
+      else if (/\.(m?js)$/.test(name) && !/\.test\.m?js$/.test(name)) {
+        const text = readFileSync(path, 'utf8')
+        if (/from\s+['"](@highered\/pmo|[./]+(?:packages\/)?pmo\/)|import\(\s*['"]@highered\/pmo/.test(text)) offenders.push(relative(root, path))
+      }
+    }
+  }
+  scan(join(root, 'src'))
+  for (const pkg of readdirSync(join(root, 'packages'))) {
+    if (pkg === 'pmo') continue
+    const src = join(root, 'packages', pkg, 'src')
+    try { if (statSync(src).isDirectory()) scan(src) } catch {}
+  }
+  assert.deepEqual(offenders, [])
+})

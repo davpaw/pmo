@@ -10752,7 +10752,17 @@
             },
             {
               "id": "5.2.26", "title": "Module atlas data: classify every suite route by module and generate the module-by-role matrix", "summary": "Build-time contract behind the Module atlas (docs/plans/MODULE-ATLAS-DESIGN.md). One generated file joins the 24 module designs, the 33 pilot roles and their routes, the platform workspace scopes, the demo's persona visibility and a dated snapshot of plan.json delivery status. Product code reads only the generated contract, never packages/pmo.",
-              "status": "roadmap", "kind": "build", "modules": ["root-app"],
+              "status": "complete",
+              "completedAt": "2026-12-03",
+              "evidence": [
+                "src/contracts/module-atlas.js",
+                "src/contracts/module-atlas.generated.json",
+                "scripts/build-module-atlas.mjs",
+                "test/module-atlas.test.js",
+                "docs/plans/MODULE-ATLAS-DESIGN.md",
+                "docs/design/module-atlas/mockup.html"
+              ],
+              "notes": "npm test runs the registry check through test/module-atlas.test.js; the root package.json is outside root-app's owned paths, so no npm script was added. The full check, node scripts/build-module-atlas.mjs --check, also compares the plan snapshot.", "kind": "build", "modules": ["root-app"],
               "scope": { "extra": ["scripts/build-module-atlas.mjs", "test/module-atlas.test.js"], "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"], "docs": ["docs/plans/MODULE-ATLAS-DESIGN.md", "docs/design/module-atlas/mockup.html"] },
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Read-only join of existing registries. The route-to-module table and role aliases are hand-kept, so the test must fail on any new unclassified route or role." },

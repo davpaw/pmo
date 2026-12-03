@@ -1,8 +1,10 @@
 # Module atlas: every module for every role
 
-Status: design, on branch `plan/module-atlas`. Mockup: [docs/design/module-atlas/mockup.html](../design/module-atlas/mockup.html) (open the file directly; it is static and has the data inlined). Steps: 5.2.26 (data), 5.2.27 (screen), 5.2.28 (role vocabulary), 7.4.7 (least privilege) and 5.2.29 (uncovered cells).
+Status: design; the data contract is delivered by 5.2.26 as `src/contracts/module-atlas.generated.json` (built by `node scripts/build-module-atlas.mjs`, checked by `node scripts/build-module-atlas.mjs --check`; `npm test` runs the registry check through `test/module-atlas.test.js`). Mockup: [docs/design/module-atlas/mockup.html](../design/module-atlas/mockup.html) (open the file directly; it is static and has the contract's data inlined). Steps: 5.2.26 (data), 5.2.27 (screen), 5.2.28 (role vocabulary), 7.4.7 (least privilege) and 5.2.29 (uncovered cells).
 
-The data in this document was generated on 2026-12-03 from `main` at 967a10d. It covers 381 plan steps: 294 complete and 87 on the roadmap, including the five added here.
+The counts in sections 3 and 5 come from the generated contract built in 5.2.26 against plan commit 4493789 (381 steps: 294 complete, 87 roadmap). The contract is the authoritative list; where step text (for example 5.2.29's summary, written from the first mockup) differs, read the contract.
+
+The contract classifies every pilot route explicitly. Compared with the first mockup it therefore: treats the student's Requests and Privacy pages as cross-module; credits the demo's institution admin to Operations (`admin`) only; gives Operations the `institution-admin` platform scope that `src/contracts/pilot-roles.js` says it acts with; and gives Admissions the admissions director's scope.
 
 ## 1. The two surfaces today
 
@@ -37,11 +39,11 @@ Each cell takes exactly one state, from best to worst:
 
 | Glyph | State | Rule | Count |
 | --- | --- | --- | --- |
-| ● | Live on platform API | The role has a pilot screen for the module and its package's API step is complete | 21 |
+| ● | Live on platform API | The role has a pilot screen for the module and its package's API step is complete | 20 |
 | ◐ | Pilot screen, fixture data | The role has a pilot screen, but its API step (5.2.11, 5.2.12, 5.2.15, 5.2.17 to 5.2.22) is open | 22 |
-| ◇ | Demo only | No pilot screen, but a demo persona sees the module through the persona role mapped to this role | 39 |
-| ○ | Access, no screen, open steps | Platform scope or design intent says the role belongs here, there is no screen, and the module still has open steps | 60 |
-| ! | Gap | As above, but no open step covers the module | 11 |
+| ◇ | Demo only | No pilot screen, but a demo persona sees the module through the persona role mapped to this role | 34 |
+| ○ | Access, no screen, open steps | Platform scope or design intent says the role belongs here, there is no screen, and the module still has open steps | 80 |
+| ! | Gap | As above, but no open step covers the module | 16 |
 
 "Open steps" is a module-level signal. It does not promise that the open step builds this role's screen. 5.2.29 turns each ○ and ! into an explicit outcome.
 
@@ -69,16 +71,19 @@ The surface grants nothing. It reads one generated contract, `src/contracts/modu
    - Designs and pilot use different names for the same roles: `housing-staff`, `dining-staff`, `parking-office`, `safety-officer` and `operations-manager` in the designs are `housing-coordinator`, `dining-manager`, `parking-manager`, `safety-responder` and `admin` in the pilot.
    - Admissions has three names: `admissions-reader` and `admissions-director` in the designs and on the platform, and `admissions` in the pilot.
    - Aid has three names: `financial_aid_reviewer` on the platform, and `aid` and `aid-reviewer` in the pilot.
-   - The demo's 8 personas map to none of these in code. The mockup uses declared aliases until this is decided.
+   - The demo's 8 personas map to none of these in code. `src/contracts/module-atlas.js` declares the aliases until this is decided.
 2. **Least privilege** (7.4.7): the pilot's access administrator and Operations roles map to the platform's `institution-admin`. That role holds propose scope on 23 of the 24 workspaces, but their screens cover only People and Operations.
 3. **Roles with no pilot role** (5.2.29): prospect (guest), educator, health staff, compliance officer, proxy (3.4.8 covers the invitation, not a screen) and general staff.
 4. **Module with no screen**: `student-health`. Its pilot package `ui-health` exists but the suite does not compose it.
-5. **Eleven gap cells**, where a role holds platform scope with no screen and no open step:
-   - safety for student;
-   - campus-life for student, general staff, access administrator and proxy;
-   - dorms and parking for access administrator and proxy;
+5. **Sixteen gap cells**, where a role holds platform scope with no screen and no open step:
+   - safety for student and access administrator;
+   - campus-life for student, general staff, Operations, access administrator and proxy;
+   - dorms and parking for Operations, access administrator and proxy;
    - parking for student affairs;
+   - operations for access administrator;
    - student-health for health staff.
+
+   Eight of the sixteen belong to Operations and the access administrator through `institution-admin`, so 7.4.7 may remove them rather than 5.2.29 building screens.
 6. **Demo structure**: catalog, schedule-optimizer, student-aid, aid-eligibility and campus-life are designed modules, but in the demo they are only subpages or absent.
 
 ## 6. Relation to other steps
