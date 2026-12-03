@@ -17839,7 +17839,7 @@
           "steps": [
             {
               "id": "8.65.1", "title": "Decide the UI surface for demo-state", "summary": "demo-state renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["demo-state"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/demo-state/package.json", "packages/demo-state/src/index.js", "packages/demo-state/src/store.js"], "notes": "Decision: no UI of its own. The catalog lists it as kind shared, with design and pilot null. It provides the store, actions, audit log, event backbone, state sync and scenarios, and has no html, css or innerHTML. Many packages import it: student-portal, student-shell, suite-showcase and campus-life render its state, and agent-runtime, intent-experience, institution-twin, simulation, proposals and platform-server use it. Its state has no screen of its own, only the screens of the packages that render it. No UI task.", "kind": "decision", "modules": ["demo-state"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including demo-state, has a recorded answer on where its UI lives." },
