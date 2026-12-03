@@ -17941,7 +17941,7 @@
           "steps": [
             {
               "id": "8.71.1", "title": "Decide the UI surface for proposals", "summary": "proposals renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["proposals"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/proposals/package.json", "packages/proposals/src/index.js", "packages/proposals/src/proposal-service.js"], "notes": "Decision: no UI of its own. The catalog lists it as kind shared, with design and pilot null. It contains the proposal service and free-text handling, and has no html, css or innerHTML. agent-runtime, intent-experience and platform-server import it. intent-experience's escaped card and inbox builders render proposals, and the portals show them through intent-experience. No screen is needed here. No UI task.", "kind": "decision", "modules": ["proposals"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including proposals, has a recorded answer on where its UI lives." },
