@@ -459,3 +459,32 @@ Comparison with the attached copy on HigherEd main `a80fb2d`: the differences in
 ### Safeguards kept
 
 Existing gates are unchanged: 6.1.49 is complete (automated re-evaluation) and 6.1.50 remains the mandatory VoiceOver gate. The following stay out of scope: no live introspection, records, schema or plan writes, new credentials, ports or providers, field additions or deployments. Plan approval does not imply field or schema approval. `npm run pmo -- upstream check --verify-remote` passes on HigherEd main with the current receipts; the new receipts are written by 6.1.53 when it imports the bytes above.
+
+## 6.1.52 host persistence provenance — 2026-12-03
+
+`@highered/customer-onboarding` produces the version 1 persistence document; PMO generates nothing.
+
+- **Sources.** The producer adds a second finite list to the contract, `PMO_PERSISTENCE_SOURCES` in `src/contracts/pmo-entities.js`. It holds five platform-server files: the `platform_kv` migration, the storage selector, the import store, the record envelope store and the API wiring. They are read as syntax only. The entity-source authority is unchanged.
+- **Reviewed facts.** The reviewed facts are exact token sequences inside named declarations. Any change to one, a dynamic spread, or an interpolated or unparsable DDL makes the whole document unknown. It is never partly true.
+- **Variants and layers.** There are 22 variants, one per delivered CSV entity (`highered.<id>.csv`), each with four layers:
+  - `logical` (dictionary): complete.
+  - `import` (template): complete, for that template only.
+  - `payload`: partial. Rows are serialized under `dataset-<entity>-v1` in the records store.
+  - `physical-ddl`: partial. The `platform_kv(store, key, value, version, updated_at)` columns hold no entity field, so they prove nothing present or absent.
+- **Owners and edges.** The owner is `@highered/platform-server` and the steward is the dictionary owner. Edges are the dictionary relationships, as 31 `references` edges with the `reviewed` basis. Consumer modules are recorded as review scope only.
+- **Gaps.** The report and the assessment unknowns list:
+  - no Person entity;
+  - unverified deployment;
+  - non-dictionary entities;
+  - customer, export and student information system schemas.
+- **Binding.** `base.metadataIdentity` is SHA-256 of the entity metadata JSON. The document is not committed: 6.1.53 binds it at scan time, after revisions are stamped (approved in plan PR 426).
+- **Upstream check.** The output was checked locally against upstream `df4376c`. `negotiatePersistence` returns `current` and `scanEntities` reports 0 stale variants. `persistedFieldPresence` for Students and pronouns gives `absent-in-layer` for import and `unknown` for payload and physical-ddl. `assessChange` accepts it.
+- **Drift.** `metadata:check` compares a semantic lock: the reviewed facts without line ranges, hashes or revisions. Exact hashes are verified at scan time.
+- **Setup.** `entityMetadataSetup().persistence` carries the lifecycle (register, refresh, review, upgrade, remove) and freshness. It adds no credentials, services or ports.
+- **Tests:**
+  - `packages/customer-onboarding/src/pmo-persistence.test.js`: drift, unknown, canaries, bounds, pronouns fixture and customer variant;
+  - `src/contracts/pmo-entities.test.js`: closed document and presence;
+  - `packages/setup-orchestrator/src/entity-metadata.test.js`;
+  - `test/pmo-persistence-metadata.test.mjs`: hand-read source oracle, CLI and lock.
+- **Discovery.** The root test file runs through the explicit command. Adding it to `npm test` is 6.1.54's required-discovery task.
+- **Excluded.** Live introspection, pronoun fields, database reads, new credentials and writes are all excluded (the default assumption).

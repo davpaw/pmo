@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, lstatSync, realpathSync } from 'node:fs'
 import { resolve, relative, sep } from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { PMO_ENTITY_SOURCES, PMO_ENTITY_BOUNDS, PMO_ENTITY_UPSTREAM, publicMetadataText, governPmoEntityDeclarations } from '../../../src/contracts/pmo-entities.js'
+import { PMO_ENTITY_SOURCES, PMO_PERSISTENCE_SOURCES, PMO_ENTITY_BOUNDS, PMO_ENTITY_UPSTREAM, publicMetadataText, governPmoEntityDeclarations } from '../../../src/contracts/pmo-entities.js'
 import { metadataSyntax, tokenizeMetadata } from './metadata-syntax.js'
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -21,13 +21,15 @@ const reviewHelpers = (syntax, expected) => {
 
 /** Finite source allowlist. Refuse symlinks (including parent components), foreign
  * roots and oversized files. Git commands inspect revision identities only.
+ * `paths` is one of the contract's finite lists (entity sources by default, or the persistence sources).
  */
-export const readPmoEntitySources = root => {
+export const readPmoEntitySources = (root, paths = Object.values(PMO_ENTITY_SOURCES)) => {
+  if (![Object.values(PMO_ENTITY_SOURCES), Object.values(PMO_PERSISTENCE_SOURCES)].some(list => JSON.stringify(list) === JSON.stringify(paths))) throw Error('Unsupported public source list')
   const base = realpathSync(root), sources = Object.create(null), revisions = Object.create(null), identities = Object.create(null)
   let total = 0
   let revision = null
   try { revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: base, encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim() } catch { /* Unversioned sources keep null revision. */ }
-  for (const path of Object.values(PMO_ENTITY_SOURCES)) {
+  for (const path of paths) {
     let current = base
     for (const component of path.split('/')) { current = resolve(current, component); if (lstatSync(current).isSymbolicLink()) throw Error('Public source symlink refused') }
     const actual = realpathSync(current)

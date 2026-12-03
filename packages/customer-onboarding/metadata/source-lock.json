@@ -59,5 +59,38 @@
       "schemaVersion": null,
       "status": "supported"
     }
-  ]
+  ],
+  "persistence": {
+    "version": 1,
+    "factsSha256": "1ef5dcbaf6f3b82474181d2620e6a95002b037a7f0bb58f2092a250ef40f4a99",
+    "variants": 22,
+    "dependencies": 31,
+    "sources": [
+      {
+        "path": "packages/platform-server/src/postgres-storage.js",
+        "schemaVersion": null,
+        "status": "supported"
+      },
+      {
+        "path": "packages/platform-server/src/storage-select.js",
+        "schemaVersion": null,
+        "status": "supported"
+      },
+      {
+        "path": "packages/platform-server/src/data-import.js",
+        "schemaVersion": null,
+        "status": "supported"
+      },
+      {
+        "path": "packages/platform-server/src/record-envelope-store.js",
+        "schemaVersion": null,
+        "status": "supported"
+      },
+      {
+        "path": "packages/platform-server/src/api.js",
+        "schemaVersion": null,
+        "status": "supported"
+      }
+    ]
+  }
 }

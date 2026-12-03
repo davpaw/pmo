@@ -17,7 +17,7 @@ line numbers, not field semantics; their text is never emitted.
 
 No new configuration values, services, keys, tokens or ports are needed. No
 application module, templateCsv, converter or dataset generator runs for discovery.
-The seven code sources are read as syntax only, and the dictionary projection as closed JSON data: 512 KiB/file, 2 MiB total, 50,000 tokens
+The code sources are read as syntax only, and the dictionary projection as closed JSON data: 512 KiB/file, 2 MiB total, 50,000 tokens
 per file, bounded expression nesting and metadata counts. Symlink components and
 non-files are refused. No private cache or generated data source is read. Only
 reviewed literal constructors and the exact catalog field derivation are supported;
@@ -132,3 +132,64 @@ bytes. Source reader identities distinguish committed, dirty and unverified cont
 unversioned/missing identity is not falsely labelled clean. Static snapshots are dated
 artifacts, not live scans. Deployment freshness always remains unverified. No new
 keys/credentials/services/ports, tenant paths or runtime stores are introduced.
+## Persistence provenance (6.1.52)
+
+[pmo-persistence.js](../src/pmo-persistence.js) produces the persistence extension
+version 1 document that upstream PMO (4.2.8 onward) reads beside entity metadata v1.
+It is bound to exactly that metadata by `base.metadataIdentity` (SHA-256 of its JSON),
+so it is never committed as a file: step 6.1.53 binds it at scan time.
+`npm --workspace @highered/customer-onboarding run metadata:persistence` prints it;
+`node scripts/pmo-metadata.mjs persistence-report` prints its sources and gaps.
+
+It reads a second finite list of public sources, `PMO_PERSISTENCE_SOURCES` in
+[pmo-entities.js](../../../src/contracts/pmo-entities.js): the platform_kv migration,
+the storage selector, the import store, the record envelope store and the API wiring.
+They are read as syntax only. The producer runs none of them and reads no database,
+store key, setting or value. It checks exact reviewed declarations: the
+`MIGRATIONS` DDL, `datasetKey`, the import store's envelope store, the envelope
+writer, `ENVELOPE_FORMAT`, the selector's file/PostgreSQL choice, field protection
+and the API's `storage.records` wiring. If any of them changes, the whole document
+becomes unknown. It is never partly true.
+
+Each of the 22 delivered CSV entities (`highered.<id>.csv`) gets four layers.
+The layers never vouch for each other:
+
+| Layer | Coverage | Says |
+| --- | --- | --- |
+| logical | complete | The data dictionary entity: a design, not a deployed schema |
+| import | complete | The CSV template; absence here is absence in this template only |
+| payload | partial | Rows serialized as one JSON document under `dataset-<entity>-v1`; a column marked encrypt is sealed inside the value, and mask limits what readers are shown |
+| physical-ddl | partial | `platform_kv(store, key, value, version, updated_at)`; entity fields live inside `value`, so these columns prove nothing about a field |
+
+So a field such as pronouns is `absent-in-layer` for the Students import template.
+It is `unknown` for the payload and the table, and nothing describes it for a
+deployment. The owner is `@highered/platform-server` and the steward is the dictionary owner.
+Dependencies are the dictionary relationships, as `references` edges with the
+`reviewed` basis. Consumer modules are review scope, not observed field use.
+
+The gaps are reported and never filled in:
+- There is no Person entity. Students and staff are separate, so Person persistence is unknown.
+- Deployment is unverified.
+- Entities outside the dictionary have no persistence description.
+- Customer schemas, exports and student information systems are not described.
+
+HigherEd produces version 1 only. Version 2 store introspection is not configured.
+
+`metadata:check` compares the persistence section of [source-lock.json](source-lock.json).
+That section is a digest of the reviewed facts, with line ranges, content hashes
+and revisions left out, so an unrelated edit to a busy platform-server file does
+not fail it. A change to a reviewed fact does fail it. Review the
+`metadata:persistence` output, then update the lock in the step that changes the
+fact; that step lists customer-onboarding in its scope. Exact source hashes are
+verified at scan time.
+
+Lifecycle:
+- **Register:** add a path to `PMO_PERSISTENCE_SOURCES` and a reviewed declaration with tests.
+- **Refresh:** run `metadata:check`. The binding recomputes the document at each scan.
+- **Review:** review layers, limitations, owners and edges.
+- **Upgrade:** produce a new version only once the upstream reader supports it.
+- **Remove:** delete the path and its declaration; the affected persistence becomes unknown, never absent.
+
+No configuration, keys, URLs, ports or services are added. Setup lists the same
+lifecycle in `entityMetadataSetup().persistence`
+([entity-metadata.js](../../setup-orchestrator/src/entity-metadata.js)).

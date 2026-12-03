@@ -13365,7 +13365,9 @@
               "id": "6.1.52",
               "title": "Describe HigherEd persistence provenance and change impact boundaries",
               "summary": "Extend finite public host metadata/onboarding for DDL and serialized payload evidence, identity variants, owners and cited dependencies; expose Person/production gaps rather than inferred absence.",
-              "status": "roadmap",
+              "status": "complete",
+              "completedAt": "2026-12-03",
+              "evidence": ["packages/customer-onboarding/src/pmo-persistence.js", "packages/customer-onboarding/src/pmo-persistence.test.js", "packages/customer-onboarding/scripts/pmo-metadata.mjs", "packages/customer-onboarding/metadata/source-lock.json", "packages/customer-onboarding/metadata/README.md", "src/contracts/pmo-entities.js", "src/contracts/pmo-entities.test.js", "packages/setup-orchestrator/src/entity-metadata.js", "packages/setup-orchestrator/src/entity-metadata.test.js", "test/pmo-persistence-metadata.test.mjs", "docs/ENTITY-PERSISTENCE-CHANGE-ASSESSMENT-PLAN.md"],
               "kind": "build",
               "modules": [
                 "customer-onboarding",

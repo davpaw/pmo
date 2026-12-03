@@ -230,3 +230,133 @@ export const governPmoEntityDeclarations = ({ metadata, bindings, declarations =
   if (JSON.stringify({ metadata: effective, governance }).length > PMO_ENTITY_BOUNDS.fileBytes) throw Error('Governed metadata limit')
   return { metadata: effective, governance }
 }
+/* ---------------------------------------------------------------------------------------------------------------
+ * Persistence extension version 1 (step 6.1.52), produced for upstream davpaw/pmo 4.2.8 (reader accepts 1 and 2;
+ * HigherEd produces 1 only: no store introspection). A separate closed document bound to the entity v1 metadata by
+ * `base.metadataIdentity`; entity v1 is unchanged. It describes where the delivered CSV entities are persisted, from a
+ * second finite list of public sources read as syntax only. No database, runtime path, tenant key or value is read.
+ * ------------------------------------------------------------------------------------------------------------- */
+export const PMO_PERSISTENCE_FORMAT = Object.freeze({ extension: 'persistence', version: 1 })
+export const PMO_PERSISTENCE_UPSTREAM = Object.freeze({ repository: 'davpaw/pmo', contract: '7664e05', reader: 'df4376c5b32675c90f7887afd4c71a0ab48f7bb6', rules: 'entity-assessment-1' })
+/** The persistence sources, separate from the entity sources: they add no entity, field or edge authority. */
+export const PMO_PERSISTENCE_SOURCES = Object.freeze({
+  ddl: 'packages/platform-server/src/postgres-storage.js',
+  selector: 'packages/platform-server/src/storage-select.js',
+  importer: 'packages/platform-server/src/data-import.js',
+  envelope: 'packages/platform-server/src/record-envelope-store.js',
+  wiring: 'packages/platform-server/src/api.js',
+})
+/** The upstream limits (entity-persistence.js PERSISTENCE_LIMITS) plus the host's source bounds. */
+export const PMO_PERSISTENCE_LIMITS = Object.freeze({ files: 5, bytes: 512 * 1024, variants: 200, layers: 6, fields: 100, indexes: 50, migrations: 100, serializers: 20, evidence: 20, dependencies: 500, notes: 20 })
+export const PMO_PERSISTENCE_LAYERS = Object.freeze(['physical-ddl', 'payload', 'logical', 'import', 'demo', 'customer'])
+export const PMO_PERSISTENCE_BACKENDS = Object.freeze(['sqlite', 'postgres', 'mysql', 'document', 'key-value', 'file', 'memory', 'api', 'unknown'])
+export const PMO_DEPENDENCY_KINDS = Object.freeze(['reads', 'writes', 'references', 'derives', 'imports', 'exports'])
+export const PMO_DEPENDENCY_BASES = Object.freeze(['observed', 'reviewed', 'hypothesis'])
+export const PMO_PERSISTENCE_CONFIGURATION = Object.freeze({
+  artifact: 'syntax-only metadata:persistence output (persistence extension version 1)',
+  binding: 'scanEntities({ persistence }) at scan time in packages/pmo/src/node/highered-entities.js (step 6.1.53); never a committed file',
+  report: 'packages/customer-onboarding/metadata/source-lock.json (persistence section)',
+  command: 'npm --workspace @highered/customer-onboarding run metadata:check',
+  production: 'unverified',
+  credentials: 'none',
+  introspection: 'none: HigherEd produces version 1 only',
+})
+
+const MISSING = ['omitted', 'null', 'either', 'unknown']
+const CONFIDENCE = ['low', 'medium', 'high', 'unknown']
+const pfail = () => { throw Error('Invalid persistence document') }
+const pobject = (value, keys) => { if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== keys.length || keys.some(key => !Object.hasOwn(value, key))) pfail() }
+const ptext = (value, nullable = false) => { if (nullable && value === null) return; if (!safe(value)) pfail() }
+const pid = value => { if (typeof value !== 'string' || !ID.test(value)) pfail() }
+const plist = (value, check, max) => { if (!Array.isArray(value) || value.length > max) pfail(); value.forEach(check) }
+const punique = values => { if (new Set(values).size !== values.length) pfail() }
+const pbool = value => { if (value !== null && typeof value !== 'boolean') pfail() }
+const pone = (value, allowed) => { if (!allowed.includes(value)) pfail() }
+const PERSISTENCE_PATHS = () => [...Object.values(PMO_ENTITY_SOURCES), ...Object.values(PMO_PERSISTENCE_SOURCES)]
+
+/** Host closed validation of a produced version 1 document, mirroring the upstream reader, plus the host rule that
+ * evidence cites only the finite entity or persistence sources. `metadata` enables the referential checks. */
+export const validatePmoPersistence = (value, metadata = null) => {
+  pobject(value, ['extension', 'version', 'base', 'variants', 'dependencies', 'assessment'])
+  if (value.extension !== PMO_PERSISTENCE_FORMAT.extension || value.version !== PMO_PERSISTENCE_FORMAT.version || JSON.stringify(value).length > PMO_PERSISTENCE_LIMITS.bytes) pfail()
+  pobject(value.base, ['metadataIdentity'])
+  if (!SHA.test(value.base.metadataIdentity)) pfail()
+  const entityOf = new Map((metadata?.entities ?? []).map(entity => [entity.id, entity]))
+  plist(value.variants, variant => {
+    pobject(variant, ['entityId', 'owner', 'steward', 'backend', 'resource', 'layers', 'fields', 'indexes', 'migrations', 'serializers', 'evidence'])
+    pid(variant.entityId); ptext(variant.owner, true); ptext(variant.steward, true); ptext(variant.resource, true); pone(variant.backend, PMO_PERSISTENCE_BACKENDS)
+    const entity = metadata ? entityOf.get(variant.entityId) : null
+    if (metadata && !entity) pfail()
+    plist(variant.evidence, ev => {
+      pobject(ev, ['id', 'path', 'line', 'endLine', 'symbol', 'sha256', 'revision', 'schemaVersion'])
+      pid(ev.id); ptext(ev.symbol); ptext(ev.schemaVersion, true)
+      if (!PERSISTENCE_PATHS().includes(ev.path) || !Number.isInteger(ev.line) || ev.line < 1 || !Number.isInteger(ev.endLine) || ev.endLine < ev.line || !SHA.test(ev.sha256) || (ev.revision !== null && !/^[a-f0-9]{40}$/.test(ev.revision))) pfail()
+    }, PMO_PERSISTENCE_LIMITS.evidence)
+    punique(variant.evidence.map(ev => ev.id))
+    const refs = (list, required = true) => { plist(list, pid, 20); if ((required && !list.length) || list.some(ref => !variant.evidence.some(ev => ev.id === ref))) pfail() }
+    plist(variant.layers, layer => {
+      pobject(layer, ['kind', 'coverage', 'evidence', 'limitations'])
+      pone(layer.kind, PMO_PERSISTENCE_LAYERS); pone(layer.coverage, ['complete', 'partial', 'not-recorded'])
+      refs(layer.evidence, layer.coverage !== 'not-recorded'); plist(layer.limitations, item => ptext(item), PMO_PERSISTENCE_LIMITS.notes)
+    }, PMO_PERSISTENCE_LIMITS.layers)
+    punique(variant.layers.map(layer => layer.kind))
+    const kinds = variant.layers.map(layer => layer.kind)
+    plist(variant.fields, field => {
+      pobject(field, ['fieldId', 'layer', 'required', 'nullable', 'missing', 'constraints', 'key', 'evidence'])
+      pid(field.fieldId); pone(field.layer, kinds); pbool(field.required); pbool(field.nullable); pbool(field.key); pone(field.missing, MISSING)
+      plist(field.constraints, item => ptext(item), 10); refs(field.evidence)
+      if (entity && !entity.fields.some(item => item.id === field.fieldId)) pfail()
+    }, PMO_PERSISTENCE_LIMITS.fields)
+    punique(variant.fields.map(field => `${field.layer}/${field.fieldId}`))
+    plist(variant.indexes, index => {
+      pobject(index, ['id', 'name', 'columns', 'unique', 'layer', 'evidence'])
+      pid(index.id); ptext(index.name); pbool(index.unique); pone(index.layer, kinds); refs(index.evidence)
+      plist(index.columns, pid, 20); if (!index.columns.length || index.columns.some(column => !variant.fields.some(field => field.fieldId === column && field.layer === index.layer))) pfail()
+    }, PMO_PERSISTENCE_LIMITS.indexes)
+    punique(variant.indexes.map(index => index.id))
+    plist(variant.migrations, migration => {
+      pobject(migration, ['id', 'order', 'summary', 'evidence'])
+      pid(migration.id); ptext(migration.summary); refs(migration.evidence)
+      if (!Number.isInteger(migration.order) || migration.order < 1 || migration.order > 1000000) pfail()
+    }, PMO_PERSISTENCE_LIMITS.migrations)
+    if (variant.migrations.some((migration, i) => i && migration.order <= variant.migrations[i - 1].order)) pfail()
+    punique(variant.migrations.map(migration => migration.id))
+    plist(variant.serializers, serializer => {
+      pobject(serializer, ['id', 'role', 'symbol', 'evidence'])
+      pid(serializer.id); pone(serializer.role, ['serializer', 'reader', 'writer']); ptext(serializer.symbol); refs(serializer.evidence)
+    }, PMO_PERSISTENCE_LIMITS.serializers)
+    punique(variant.serializers.map(serializer => serializer.id))
+  }, PMO_PERSISTENCE_LIMITS.variants)
+  punique(value.variants.map(variant => variant.entityId))
+  plist(value.dependencies, dependency => {
+    pobject(dependency, ['id', 'from', 'to', 'kind', 'basis', 'fieldId', 'evidence'])
+    pid(dependency.id); pid(dependency.from); pid(dependency.to); pone(dependency.kind, PMO_DEPENDENCY_KINDS); pone(dependency.basis, PMO_DEPENDENCY_BASES)
+    if (dependency.fieldId !== null) pid(dependency.fieldId)
+    plist(dependency.evidence, pid, 20)
+    const source = value.variants.find(variant => variant.entityId === dependency.from)
+    if (dependency.basis !== 'hypothesis' && (!source || !dependency.evidence.length)) pfail()
+    if (dependency.evidence.some(ref => !source?.evidence.some(ev => ev.id === ref))) pfail()
+    if (metadata) {
+      const to = entityOf.get(dependency.to)
+      if (!entityOf.has(dependency.from) || !to || (dependency.fieldId !== null && !to.fields.some(field => field.id === dependency.fieldId))) pfail()
+    }
+  }, PMO_PERSISTENCE_LIMITS.dependencies)
+  punique(value.dependencies.map(dependency => dependency.id))
+  pobject(value.assessment, ['rubricVersion', 'confidence', 'assumptions', 'unknowns'])
+  ptext(value.assessment.rubricVersion, true); pone(value.assessment.confidence, CONFIDENCE)
+  plist(value.assessment.assumptions, item => ptext(item), PMO_PERSISTENCE_LIMITS.notes); plist(value.assessment.unknowns, item => ptext(item), PMO_PERSISTENCE_LIMITS.notes)
+  return structuredClone(value)
+}
+
+/** What one layer of one variant says about a field name, as the upstream reader answers it: present,
+ * absent-in-layer (only a complete layer of a current variant) or unknown. Layers never vouch for each other. */
+export const pmoPersistedFieldPresence = (metadata, persistence, entityId, layer, name) => {
+  const entity = metadata?.entities?.find(item => item.id === entityId)
+  if (!entity || !persistence || metadata.stale || metadata.coverage?.truncated || entity.stale || entity.conflict) return 'unknown'
+  const variant = persistence.variants.find(item => item.entityId === entityId)
+  const found = variant?.layers.find(item => item.kind === layer)
+  if (!found) return 'unknown'
+  const wanted = String(name).toLowerCase(), names = new Map(entity.fields.map(field => [field.id, field.name.toLowerCase()]))
+  if (variant.fields.some(field => field.layer === layer && names.get(field.fieldId) === wanted)) return 'present'
+  return found.coverage === 'complete' ? 'absent-in-layer' : 'unknown'
+}
