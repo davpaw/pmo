@@ -14,23 +14,35 @@ const declaration = () => ({
   id: 'review.students', kind: 'enrichment', owner: 'registrar', steward: 'registrar', scope: 'HigherEd import metadata', version: '1.0.0',
   base: { entityId: students.id, identities: [...new Map(students.evidence.map(ev => [ev.path, ev.sha256]))].map(([path, sha256]) => ({ path, sha256 })) },
   provenance: structuredClone(students.evidence.find(ev => ev.id === 'template')),
-  enrichment: { description: 'Reviewed import field definitions', privacy: 'public-metadata', fields: { student_id: { privacy: 'sensitive-schema', description: 'Import identifier' } } },
+  enrichment: { description: 'Reviewed import field definitions', privacy: 'sensitive-schema', fields: { student_id: { privacy: 'sensitive-schema', description: 'Import identifier' } } },
 })
 const run = (declarations = [], changes = {}) => produceGovernedPmoEntityMetadata({ sources, declarations, ...changes })
 
-test('reviewed enrichment preserves structure, ownership, unknown classification and immutable inputs', () => {
+test('reviewed enrichment preserves structure, ownership, dictionary classification and immutable inputs', () => {
   const d = declaration(), before = structuredClone(d), result = run([d])
   const entity = result.metadata.entities.find(entity => entity.id === students.id)
   assert.deepEqual(entity.fields.map(({ privacy, ...field }) => field), students.fields.map(({ privacy, ...field }) => field))
   for (const key of ['schemaOwner', 'steward', 'relationships', 'evidence']) assert.deepEqual(entity[key], students[key])
-  assert.equal(entity.fields[1].privacy, 'unknown')
+  assert.equal(entity.fields[1].privacy, students.fields[1].privacy)
+  assert.equal(entity.fields[0].privacy, 'sensitive-schema', 'a declaration may narrow the dictionary class')
   assert.equal(pmoFieldPresence(result.metadata, students.id, 'pronouns'), 'absent-in-variant')
   assert.equal(result.governance.declarations[0].status, 'current')
   assert.deepEqual(result.governance.declarations[0].review.base, d.base)
   assert.equal(PMO_DECLARATION_FORMAT, 1)
   assert.equal(typeof reviewEntityDeclarations, 'function')
   assert.deepEqual(d, before)
-  assert.equal(run().metadata.entities.find(entity => entity.id === students.id).privacy, 'unknown', 'removal restores discovered metadata')
+  assert.equal(run().metadata.entities.find(entity => entity.id === students.id).privacy, students.privacy, 'removal restores discovered metadata')
+})
+
+test('a declaration never widens the class the data dictionary records', () => {
+  assert.equal(students.privacy, 'sensitive-schema')
+  for (const widen of [d => { d.enrichment.privacy = 'public-metadata' }, d => { d.enrichment.fields.program_code = { privacy: 'public-metadata' } }]) {
+    const d = declaration(); widen(d)
+    const result = run([d])
+    assert.equal(result.governance.declarations[0].status, 'unsupported')
+    const entity = result.metadata.entities.find(entity => entity.id === students.id)
+    assert.equal(entity.privacy, 'sensitive-schema'); assert.ok(!entity.fields.some(field => field.privacy === 'public-metadata' && field.id === 'program_code'), 'the refused declaration fails closed')
+  }
 })
 
 test('structural replacements, unknown enrichment fields, versions and private payloads fail closed without echoing values', () => {

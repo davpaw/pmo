@@ -15,8 +15,9 @@ export const PMO_ENTITY_SOURCES = Object.freeze({
   lifecycle: 'src/contracts/student-lifecycle.js',
   designs: 'src/contracts/module-designs.js',
   demo: 'packages/synthetic-data/src/gen/people.js',
+  dictionary: 'packages/customer-onboarding/metadata/delivered-dictionary.json',
 })
-export const PMO_ENTITY_BOUNDS = Object.freeze({ files: 7, fileBytes: 512 * 1024, bytes: 2 * 1024 * 1024, tokens: 50000, entities: 200, fields: 100, evidence: 20 })
+export const PMO_ENTITY_BOUNDS = Object.freeze({ files: 8, fileBytes: 512 * 1024, bytes: 2 * 1024 * 1024, tokens: 50000, entities: 200, fields: 100, evidence: 20 })
 export const PMO_ENTITY_CONFIGURATION = Object.freeze({
   artifact: 'syntax-only metadata:print output (public metadata v1)',
   binding: 'packages/pmo/data/entities.json',
@@ -145,6 +146,9 @@ const validateDeclaration = (declaration, bindings) => {
  * diagnostics; no last-writer-wins. Quarantine clears field/edge authority in the
  * serialized projection, since upstream manifests cannot carry host stale flags.
  */
+const PRIVACY_RANK = { 'public-metadata': 0, 'sensitive-schema': 1 }
+const widens = (recorded, declared) => declared !== undefined && recorded in PRIVACY_RANK && !(PRIVACY_RANK[declared] >= PRIVACY_RANK[recorded])
+
 export const governPmoEntityDeclarations = ({ metadata, bindings, declarations = [], overlay = null, generatedAt = null, mode = 'local' }) => {
   const effective = structuredClone(metadata)
   const governance = { version: 1, generatedAt, mode, deployment: 'unverified', declarations: [], entities: [] }
@@ -170,6 +174,8 @@ export const governPmoEntityDeclarations = ({ metadata, bindings, declarations =
         return
       }
       if (declaration.kind === 'enrichment' && Object.keys(declaration.enrichment.fields ?? {}).some(key => !base.fields.some(field => field.id === key))) throw Error('Unsupported field enrichment')
+      // A declaration may narrow a recorded class, never widen it: the dictionary's class is the ceiling (6.1.59).
+      if (declaration.kind === 'enrichment' && (widens(base.privacy, declaration.enrichment.privacy) || Object.entries(declaration.enrichment.fields ?? {}).some(([key, value]) => widens(base.fields.find(field => field.id === key).privacy, value.privacy)))) throw Error('Privacy widening unsupported')
       candidates.push({ declaration, index })
     } catch {
       const changedBase = Array.isArray(declaration?.base?.identities) && declaration.base.identities.some(identity => Object.values(PMO_ENTITY_SOURCES).includes(identity?.path) && SHA.test(identity?.sha256) && bindings.some(source => source.path === identity.path && source.sha256 !== identity.sha256))

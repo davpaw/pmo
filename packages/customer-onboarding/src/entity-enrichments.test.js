@@ -43,7 +43,8 @@ test('the descriptions widen nothing: structure, ownership, constraints and ever
     assert.equal(after.privacy, entity.privacy)
     for (const key of ['schemaOwner', 'steward', 'relationships', 'evidence', 'coverage']) assert.deepEqual(after[key], entity[key], `${entity.id} ${key}`)
   }
-  assert.ok(governed.metadata.entities.flatMap((item) => item.fields).every((field) => field.privacy === 'unknown'))
+  // Classes are the dictionary's (6.1.59); the descriptions neither set nor widen any.
+  assert.ok(governed.metadata.entities.flatMap((item) => item.fields.map((field) => [field, baseline.metadata.entities.find((entity) => entity.id === item.id).fields.find((before) => before.id === field.id)])).every(([field, before]) => field.privacy === before.privacy))
   const students = governed.metadata.entities.find((item) => item.id === 'highered.students.csv')
   assert.equal(pmoFieldPresence(governed.metadata, students.id, 'pronouns'), 'absent-in-variant', 'the people-data fields are still absent; this step adds none')
   assert.equal(students.fields.length, 7)

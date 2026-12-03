@@ -1,0 +1,46 @@
+/**
+ * The public projection of the delivered data dictionary that the PMO Entities view is drawn from (step 6.1.59).
+ *
+ * The PMO metadata producer reads public sources as syntax or data and never runs code, so the dictionary it reads is
+ * this generated file, `metadata/delivered-dictionary.json`, kept equal to deliveredDictionary() by a test and by
+ * `metadata:check`. It holds names, types, cardinalities, keys, owners and classes: no descriptions, no key
+ * references and no values. One entity per line, so each entity's evidence is a line of the file.
+ */
+import { attributePrivacyClass, entityPrivacyClass, resolveEntity } from '../../../src/contracts/data-dictionary.js'
+import { deliveredDictionary } from './delivered-dictionary.js'
+
+export const DICTIONARY_METADATA_PATH = 'packages/customer-onboarding/metadata/delivered-dictionary.json'
+export const DICTIONARY_METADATA_VERSION = 1
+
+/** The public projection of each delivered entity, resolved. */
+export const dictionaryMetadata = (dictionary = deliveredDictionary()) => ({
+  version: DICTIONARY_METADATA_VERSION,
+  entities: dictionary.entities.map((entity) => {
+    const result = resolveEntity(dictionary, entity.id)
+    if (!result.ok) throw new Error(`The delivered dictionary entity ${entity.id} does not resolve.`)
+    const resolved = result.entity
+    return {
+      id: resolved.id,
+      title: resolved.title,
+      owner: resolved.security?.owner ?? resolved.owner,
+      module: resolved.module,
+      workspace: resolved.workspace,
+      privacy: entityPrivacyClass(resolved),
+      businessKeys: [...resolved.businessKeys],
+      attributes: resolved.attributes.map((attribute) => ({
+        name: attribute.name, type: attribute.type, cardinality: attribute.cardinality, classification: attribute.classification,
+        privacy: attributePrivacyClass(attribute), protection: attribute.protection?.kind ?? 'none',
+      })),
+      relationships: resolved.relationships.map((relationship) => ({
+        name: relationship.name, to: relationship.to, cardinality: relationship.cardinality,
+        keys: (relationship.keys ?? []).map((key) => ({ attribute: key.attribute, targetAttribute: key.targetAttribute })),
+      })),
+    }
+  }),
+})
+
+/** The file's exact text: one entity per line. */
+export const dictionaryMetadataText = (metadata = dictionaryMetadata()) => `{"version":${metadata.version},"entities":[\n${metadata.entities.map((entity) => JSON.stringify(entity)).join(',\n')}\n]}\n`
+
+/** The 1-based line of an entity in the file's text, or 0 when it is not there. */
+export const dictionaryEntityLine = (text, entityId) => text.split('\n').findIndex((line) => line.startsWith(`{"id":${JSON.stringify(entityId)},`)) + 1

@@ -17,7 +17,7 @@ line numbers, not field semantics; their text is never emitted.
 
 No new configuration values, services, keys, tokens or ports are needed. No
 application module, templateCsv, converter or dataset generator runs for discovery.
-The seven sources are read as syntax only: 512 KiB/file, 2 MiB total, 50,000 tokens
+The seven code sources are read as syntax only, and the dictionary projection as closed JSON data: 512 KiB/file, 2 MiB total, 50,000 tokens
 per file, bounded expression nesting and metadata counts. Symlink components and
 non-files are refused. No private cache or generated data source is read. Only
 reviewed literal constructors and the exact catalog field derivation are supported;
@@ -33,8 +33,8 @@ Demo names/expressions/nested preferred name do not establish a production type
 or pronouns. Nested demo schemas are explicitly unsupported. Lifecycle states
 and module capabilities are scoped non-field evidence, not empty entity schemas.
 
-Fields retain types, requiredness, keys and min/oneOf constraints; nullability,
-relationship cardinality and data privacy classification remain unknown. No row,
+Fields retain types, requiredness, keys and min/oneOf constraints; nullability
+remains unknown. Since 6.1.59 relationship cardinality and privacy class come from the data dictionary. No row,
 example or default values are included. Steward, schema-defining package and
 consumer module/workspace/package are distinct. Consumers join the API namespace
 through the domain registry, including identity → student-id and records →
@@ -44,11 +44,31 @@ both the template derivation and setup catalog field declarations. When per-enti
 evidence bounds require containing ranges, those real ranges are used, not
 fabricated field lines.
 
+## The data dictionary is the authority (6.1.59)
+
+The Entities view is drawn from the delivered data dictionary. The producer reads
+[delivered-dictionary.json](delivered-dictionary.json), a public projection of
+`deliveredDictionary()` built by [dictionary-metadata.js](../src/dictionary-metadata.js):
+one entity per line with title, owner, module, workspace, business keys, privacy class,
+attribute names, types, cardinalities, classifications and protection kinds, and
+relationships with their keys. It has no descriptions, key references or values.
+Regenerate it with `node scripts/pmo-metadata.mjs dictionary > metadata/delivered-dictionary.json`;
+`metadata:check` fails while it differs from the dictionary.
+
+- Entities, fields, owners (steward), privacy classes and edges come from the dictionary.
+  A field is required when its cardinality is `one`; an edge is `many-to-one` from the
+  referring entity, keyed by the relationship's attribute and target attribute.
+- Import templates, references, the setup catalog, the registry, lifecycle and designs are
+  evidence references only. A dictionary entity whose attributes differ from its import
+  template fails closed.
+- Entities in the supply table and missing from the dictionary are listed in the report's
+  `dictionaryGaps` and drawn as `not-recorded` gaps with no fields or edges.
+
 Descriptions (step 3.9.3). The produced descriptor stays closed: it carries no descriptions. The meaning of every column
 is written once in [entity-descriptors.js](../src/entity-descriptors.js) and reaches the entity browser through reviewed
 enrichment declarations built by [entity-enrichments.js](../src/entity-enrichments.js):
 `npm --workspace @highered/customer-onboarding run metadata:declarations` prints them. A declaration pins the identity of
-the sources it describes, so a source change makes it stale until it is built again. No declaration sets a privacy class.
+the sources it describes, so a source change makes it stale until it is built again. A declaration may narrow a privacy class but never widen the class the data dictionary records (6.1.59).
 
 Artifacts use SHA-256 content identities and null revisions for deterministic
 output across commits. The source reader can separately supply a revision only
@@ -82,7 +102,7 @@ Never send raw declarations, overlay settings or source text to a provider.
 	Provenance must match a producer-bound allowlisted source, real line bounds and
 	a verified revision/version if provided. Unknown sources require a separately
 	approved source adapter step; declarations never expand the allowlist.
-2. **Refresh:** reread the seven public sources and regenerate through the producer.
+2. **Refresh:** reread the eight public sources and regenerate through the producer.
 	A changed/missing base is `stale-base`; unsupported input is value-free
 	`unsupported`; competing claims are `conflict`, never last-writer-wins. Quarantined
 	variants have `not-recorded` coverage and no serialized fields/relationships, so

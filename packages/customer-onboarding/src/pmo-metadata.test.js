@@ -7,28 +7,75 @@ import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { PMO_ENTITY_SOURCES as P, PMO_ENTITY_BOUNDS, pmoFieldPresence } from '../../../src/contracts/pmo-entities.js'
 import { metadataSyntax } from './metadata-syntax.js'
-import { producePmoEntityMetadata, readPmoEntitySources, validateProducedMetadata } from './pmo-metadata.js'
+import { producePmoEntityMetadata, readPmoEntitySources, validateProducedMetadata, readDictionaryMetadata } from './pmo-metadata.js'
+import { dictionaryMetadata, dictionaryMetadataText, dictionaryEntityLine } from './dictionary-metadata.js'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const sources = Object.fromEntries(Object.values(P).map(path => [path, readFileSync(join(root, path), 'utf8')]))
 const produce = (changes = {}) => producePmoEntityMetadata({ sources: { ...sources, ...changes } })
 const baseline = produce()
 
-test('exact descriptor-to-public-contract comparison covers every schema, constraint, key and reference', () => {
+test('the generated dictionary file is exactly the delivered dictionary, read as data', () => {
+  assert.equal(sources[P.dictionary], dictionaryMetadataText(), 'run node packages/customer-onboarding/scripts/pmo-metadata.mjs dictionary > packages/customer-onboarding/metadata/delivered-dictionary.json')
+  assert.deepEqual(readDictionaryMetadata(sources[P.dictionary]), dictionaryMetadata())
+  assert.doesNotMatch(sources[P.dictionary], /vault:|keyRef|"description":|"mask":/)
+})
+
+test('every entity and edge drawn with fields comes from the data dictionary, with its owner and classes', () => {
+  const dictionary = dictionaryMetadata()
+  const drawn = baseline.metadata.entities.filter(entity => entity.fields.length || entity.relationships.length)
+  assert.deepEqual(drawn.filter(entity => entity.evidenceClass !== 'demo').map(entity => entity.id).sort(), dictionary.entities.map(entity => `highered.${entity.id}.csv`).sort())
+  const edges = metadata => metadata.entities.flatMap(entity => entity.relationships.map(rel => `${entity.id}.${rel.field} -> ${rel.target}.${rel.targetField} ${rel.cardinality}`)).sort()
+  assert.deepEqual(edges(baseline.metadata), dictionary.entities.flatMap(entity => entity.relationships.map(rel => `highered.${entity.id}.csv.${rel.keys[0].attribute} -> highered.${rel.to}.csv.${rel.keys[0].targetAttribute} many-to-one`)).sort())
+  for (const defined of dictionary.entities) {
+    const entity = baseline.metadata.entities.find(item => item.id === `highered.${defined.id}.csv`)
+    assert.equal(entity.name, defined.title); assert.equal(entity.steward, defined.owner); assert.equal(entity.privacy, defined.privacy)
+    assert.deepEqual(entity.fields.map(field => ({ name: field.name, type: field.type, required: field.required, key: field.key, privacy: field.privacy })), defined.attributes.map(attribute => ({ name: attribute.name, type: attribute.type, required: attribute.cardinality === 'one', key: defined.businessKeys.includes(attribute.name), privacy: attribute.privacy })))
+    const ev = entity.evidence.find(item => item.id === 'dictionary')
+    assert.equal(ev.line, dictionaryEntityLine(sources[P.dictionary], defined.id)); assert.ok(entity.fields.every(field => field.evidence[0] === 'dictionary'))
+  }
+  // A changed dictionary changes the diagram: an edge removed there is removed here.
+  const fewer = structuredClone(dictionary); fewer.entities.find(entity => entity.id === 'holds').relationships = []
+  assert.ok(!edges(produce({ [P.dictionary]: dictionaryMetadataText(fewer) }).metadata).some(edge => edge.startsWith('highered.holds.csv')))
+})
+
+test('entities other sources know of and the dictionary does not are gaps, not drawn as defined', () => {
+  const supply = metadataSyntax(sources[P.supply]).declaration('ENTITY_SUPPLY').value
+  const defined = new Set(dictionaryMetadata().entities.map(entity => entity.id))
+  assert.deepEqual(baseline.report.dictionaryGaps, Object.keys(supply).filter(id => !defined.has(id)).sort())
+  assert.ok(baseline.report.dictionaryGaps.length > 0)
+  for (const id of baseline.report.dictionaryGaps) {
+    const entity = baseline.metadata.entities.find(item => item.id === `highered.${id}.logical`)
+    assert.equal(entity.coverage, 'not-recorded'); assert.match(entity.variant, /Not in the HigherEd data dictionary/)
+    assert.deepEqual([entity.fields, entity.relationships], [[], []])
+  }
+  // An entity the dictionary drops becomes a gap; a dictionary that disagrees with its import template fails closed.
+  const fewer = structuredClone(dictionaryMetadata()); fewer.entities = fewer.entities.filter(entity => entity.id !== 'holds')
+  fewer.entities.forEach(entity => { entity.relationships = entity.relationships.filter(rel => rel.to !== 'holds') })
+  assert.ok(produce({ [P.dictionary]: dictionaryMetadataText(fewer) }).report.dictionaryGaps.includes('holds'))
+  const renamed = structuredClone(dictionaryMetadata()); renamed.entities.find(entity => entity.id === 'holds').attributes[0].name = 'hold_ref'
+  assert.equal(produce({ [P.dictionary]: dictionaryMetadataText(renamed) }).metadata.entities.length, 0)
+  for (const bad of ['{"version":1,"entities":[{"id":"x","code":"run()"}]}', 'not json', '{"version":2,"entities":[]}']) assert.equal(produce({ [P.dictionary]: bad }).metadata.entities.length, 0)
+})
+
+test('exact descriptor-to-public-contract comparison covers every schema, constraint and key', () => {
   const catalogFields = metadataSyntax(sources[P.catalog]).declaration('CATALOG_IMPORT_FIELDS').value
   const syntax = metadataSyntax(sources[P.templates], { catalogFields })
   const entities = syntax.declaration('ENTITIES').value, references = syntax.declaration('REFERENCES').value
   for (const [id, definition] of Object.entries(entities)) {
     const entity = baseline.metadata.entities.find(item => item.id === `highered.${id}.csv`)
     assert.equal(entity.name, definition.title)
-    assert.deepEqual(entity.fields.map(field => ({ id: field.id, type: field.type, required: field.required, key: field.key, constraints: field.constraints })), definition.columns.map(column => ({ id: column.id, type: column.type, required: column.required, key: definition.key.includes(column.id), constraints: [...(column.min !== undefined ? [`min: ${column.min}`] : []), ...(column.oneOf ? [`oneOf: ${column.oneOf.join(', ')}`] : [])] })))
+    assert.deepEqual(entity.fields.map(field => ({ id: field.id, required: field.required, key: field.key, constraints: field.constraints })), definition.columns.map(column => ({ id: column.id, required: column.required, key: definition.key.includes(column.id), constraints: [...(column.min !== undefined ? [`min: ${column.min}`] : []), ...(column.oneOf ? [`oneOf: ${column.oneOf.join(', ')}`] : [])] })))
+    // The template's references agree with the dictionary's edges; they are kept as a reference only.
     assert.deepEqual(entity.relationships.map(rel => ({ column: rel.field, entity: rel.target.replace(/^highered\./, '').replace(/\.csv$/, ''), targetColumn: rel.targetField })), JSON.parse(JSON.stringify(references[id] ?? [])))
+    if (references[id]?.length) assert.ok(entity.evidence.some(ev => ev.id === 'references'))
     assert.deepEqual(entity.fields.filter(field => field.key).map(field => field.id), definition.key)
   }
   const supply = metadataSyntax(sources[P.supply]).declaration('ENTITY_SUPPLY').value
   for (const [id, how] of Object.entries(supply)) {
     const entity = baseline.metadata.entities.find(item => item.id === `highered.${id}.${id in entities ? 'csv' : 'logical'}`)
-    assert.equal(entity.supply, how.kind); assert.equal(entity.steward, how.owner); assert.equal(entity.sourceSystem, how.source)
+    assert.equal(entity.supply, how.kind); assert.equal(entity.sourceSystem, how.source)
+    if (!(id in entities)) assert.equal(entity.steward, how.owner)
   }
 })
 
@@ -58,8 +105,8 @@ test('every field and edge has reachable genuine source evidence; courses retain
       assert.ok(ev.line >= 1 && ev.endLine >= ev.line && ev.endLine <= sources[ev.path].split('\n').length)
     }
     for (const item of [...entity.fields, ...entity.relationships]) for (const id of item.evidence) assert.ok(entity.evidence.some(ev => ev.id === id))
-    assert.ok(entity.fields.every(field => field.nullable === null && field.privacy === 'unknown'))
-    assert.ok(entity.relationships.every(rel => rel.cardinality === null))
+    assert.ok(entity.fields.every(field => field.nullable === null && (entity.evidenceClass === 'import' ? field.privacy !== 'unknown' : field.privacy === 'unknown')))
+    assert.ok(entity.relationships.every(rel => rel.cardinality === 'many-to-one'))
   }
   const courses = baseline.metadata.entities.find(entity => entity.id === 'highered.courses.csv')
   for (const field of courses.fields) {

@@ -74,9 +74,10 @@ export const producePmoEntityMetadata = ({ sources, revisions = {} }) => {
       if (typeof sources[path] !== 'string') throw Error('Missing public source')
       total += Buffer.byteLength(sources[path])
       if (total > PMO_ENTITY_BOUNDS.bytes) throw Error('Public source aggregate limit')
-      tokenizeMetadata(sources[path])
+      if (path !== PMO_ENTITY_SOURCES.dictionary) tokenizeMetadata(sources[path])
       report.sources.push({ path, sha256: hash(sources[path]), revision: revisions[path] ?? null, schemaVersion: null, status: 'supported' })
     }
+    const dictionaryText = sources[PMO_ENTITY_SOURCES.dictionary], dictionary = readDictionaryMetadata(dictionaryText)
     const cat = metadataSyntax(sources[PMO_ENTITY_SOURCES.catalog])
     const catalog = cat.declaration('CATALOG_IMPORT_FIELDS')
     const template = metadataSyntax(sources[PMO_ENTITY_SOURCES.templates], { catalogFields: catalog.value })
@@ -100,12 +101,22 @@ export const producePmoEntityMetadata = ({ sources, revisions = {} }) => {
     const entry = (object, key) => object.entries.find(item => item.key === key)
     const base = (id, name, variant, evidenceClass, coverage) => ({ id, name: publicMetadataText(name), aliases: [], variant, evidenceClass, schemaOwner: null, steward: null, consumers: [], workspaces: [], supply: null, sourceSystem: null, privacy: 'unknown', coverage, evidence: [], fields: [], relationships: [], override: null })
     const metadata = { version: 1, entities: [], coverage: { unsupported: 0, skipped: 0, unresolved: 0, truncated: false } }
+    const dictionaryEvidence = id => {
+      const line = dictionaryText.split('\n').findIndex(text => text.startsWith(`{"id":${JSON.stringify(id)},`)) + 1
+      return { id: 'dictionary', path: PMO_ENTITY_SOURCES.dictionary, line, endLine: line, symbol: `dictionary.${id}`, sha256: hash(dictionaryText), revision: revisions[PMO_ENTITY_SOURCES.dictionary] ?? null, schemaVersion: null }
+    }
+    for (const defined of dictionary.entities) if (!(defined.id in supply.value) || !(defined.id in templates.value)) throw Error('Dictionary entity without import supply')
+    report.dictionaryGaps = Object.keys(supply.value).filter(id => !dictionary.entities.some(defined => defined.id === id)).sort()
     for (const [id, how] of Object.entries(supply.value).sort(([a], [b]) => a.localeCompare(b))) {
       if (Object.keys(how).some(key => !['kind', 'source', 'owner', 'step'].includes(key)) || !['import', 'derived', 'authored', 'later'].includes(how.kind)) throw Error('Unsupported supply metadata')
-      const definition = templates.value[id], node = entry(templates, id)
-      const entity = base(`highered.${id}.${definition ? 'csv' : 'logical'}`, definition?.title ?? id.replaceAll('_', ' '), definition ? 'HigherEd CSV import contract' : 'HigherEd beta logical declaration', definition ? 'import' : 'logical', definition ? 'complete' : 'not-recorded')
-      entity.schemaOwner = definition ? '@highered/customer-onboarding' : null
-      entity.steward = publicMetadataText(how.owner); entity.supply = how.kind; entity.sourceSystem = publicMetadataText(how.source)
+      // The data dictionary is the authority for entities, fields, owners, classes and edges (6.1.59). An entity
+      // other sources know of and the dictionary does not stays a not-recorded gap with no fields or edges.
+      const defined = dictionary.entities.find(item => item.id === id)
+      const definition = defined ? templates.value[id] : undefined, node = entry(templates, id)
+      const entity = base(`highered.${id}.${defined ? 'csv' : 'logical'}`, defined?.title ?? id.replaceAll('_', ' '), defined ? 'HigherEd data dictionary entity' : 'Not in the HigherEd data dictionary (coverage gap)', defined ? 'import' : 'logical', defined ? 'complete' : 'not-recorded')
+      entity.schemaOwner = defined ? '@highered/customer-onboarding' : null
+      publicMetadataText(how.owner); entity.steward = publicMetadataText(defined?.owner ?? how.owner); entity.supply = how.kind; entity.sourceSystem = publicMetadataText(how.source)
+      if (defined) { entity.privacy = defined.privacy; entity.evidence.push(dictionaryEvidence(id)) }
       entity.evidence.push(evidence(PMO_ENTITY_SOURCES.supply, supplySyntax, entry(supply, id), 'supply', `ENTITY_SUPPLY.${id}`))
       entity.evidence.push(evidence(PMO_ENTITY_SOURCES.supply, supplySyntax, supplySyntax.declaration('SOURCES'), 'sourceSystems', 'SOURCES'))
       entity.evidence.push(evidence(PMO_ENTITY_SOURCES.supply, supplySyntax, needs, 'needs', 'BETA_UNIT_NEEDS'))
@@ -122,11 +133,12 @@ export const producePmoEntityMetadata = ({ sources, revisions = {} }) => {
         if (Object.keys(definition).some(key => !['wave', 'key', 'via', 'title', 'columns'].includes(key)) || definition.via !== 'csv' || !Number.isInteger(definition.wave) || !Array.isArray(definition.key)) throw Error('Unsupported template metadata')
         entity.evidence.push(evidence(PMO_ENTITY_SOURCES.templates, template, node, 'template', `ENTITIES.${id}`))
         const columnsNode = entry(node, 'columns')
+        if (definition.columns.length !== defined.attributes.length || defined.attributes.some(attribute => !definition.columns.some(column => column.id === attribute.name))) throw Error('Dictionary and import template differ')
         for (const [index, column] of definition.columns.entries()) {
           if (Object.keys(column).some(key => !['id', 'type', 'required', 'min', 'oneOf'].includes(key)) || !['string', 'date', 'number', 'email'].includes(column.type) || typeof column.required !== 'boolean') throw Error('Unsupported column metadata')
           const evId = `field.${column.id}`
           entity.evidence.push(evidence(PMO_ENTITY_SOURCES.templates, template, columnsNode.derived ? columnsNode : columnsNode.entries[index], evId, `ENTITIES.${id}.columns.${column.id}`))
-          const refs = [evId, 'template']
+          const refs = ['dictionary', evId, 'template']
           if (columnsNode.derived) {
             const catIndex = catalog.value.findIndex(field => field.id === column.id)
             const catId = `catalog.${column.id}`
@@ -145,22 +157,21 @@ export const producePmoEntityMetadata = ({ sources, revisions = {} }) => {
               refs.push(enumId)
             }
           }
-          entity.fields.push({ id: publicMetadataText(column.id), name: column.id, type: column.type, required: column.required, nullable: null, constraints: constraints.map(publicMetadataText), key: definition.key.includes(column.id), privacy: 'unknown', evidence: refs })
+          const attribute = defined.attributes.find(item => item.name === column.id)
+          entity.fields.push({ id: publicMetadataText(column.id), name: column.id, type: publicMetadataText(attribute.type), required: attribute.cardinality === 'one', nullable: null, constraints: constraints.map(publicMetadataText), key: defined.businessKeys.includes(column.id), privacy: attribute.privacy, evidence: refs })
         }
-        const rels = references.value[id] ?? []
-        if (rels.length) entity.evidence.push(evidence(PMO_ENTITY_SOURCES.templates, template, entry(references, id), 'references', `REFERENCES.${id}`))
-        for (const [index, ref] of rels.entries()) {
-          if (Object.keys(ref).some(key => !['column', 'entity', 'targetColumn'].includes(key))) throw Error('Unsupported reference metadata')
-          const evId = `reference.${index}`
-          entity.evidence.push(evidence(PMO_ENTITY_SOURCES.templates, template, entry(references, id).entries[index], evId, `REFERENCES.${id}.${index}`))
-          entity.relationships.push({ id: `reference.${index}`, target: `highered.${ref.entity}.csv`, field: ref.column, targetField: ref.targetColumn, cardinality: null, evidence: [evId, 'references'] })
+        // Template references are kept as a reference only; the edges are the dictionary's relationships.
+        for (const ref of references.value[id] ?? []) if (Object.keys(ref).some(key => !['column', 'entity', 'targetColumn'].includes(key))) throw Error('Unsupported reference metadata')
+        if (references.value[id]?.length) entity.evidence.push(evidence(PMO_ENTITY_SOURCES.templates, template, entry(references, id), 'references', `REFERENCES.${id}`))
+        for (const relationship of defined.relationships) {
+          const [key] = relationship.keys
+          entity.relationships.push({ id: `relationship.${relationship.name}`, target: `highered.${relationship.to}.csv`, field: key.attribute, targetField: key.targetAttribute, cardinality: 'many-to-one', evidence: ['dictionary'] })
         }
         if (entity.evidence.length > PMO_ENTITY_BOUNDS.evidence) {
-          // The upstream limit is per entity. Real containing template/reference
+          // The upstream limit is per entity. Real containing template
           // declarations are valid ranges; never fabricate field-specific lines.
-          entity.evidence = entity.evidence.filter(ev => !ev.id.startsWith('field.') && !ev.id.startsWith('reference.'))
-          entity.fields.forEach(field => { field.evidence = ['template', ...field.evidence.filter(ref => ref.startsWith('catalog.') || ref.startsWith('constraint.'))] })
-          entity.relationships.forEach(rel => { rel.evidence = ['references'] })
+          entity.evidence = entity.evidence.filter(ev => !ev.id.startsWith('field.'))
+          entity.fields.forEach(field => { field.evidence = ['dictionary', 'template', ...field.evidence.filter(ref => ref.startsWith('catalog.') || ref.startsWith('constraint.'))] })
         }
       }
       metadata.entities.push(entity)
@@ -211,6 +222,38 @@ export const producePmoEntityMetadata = ({ sources, revisions = {} }) => {
     report.mappings = []; report.errors = [truncated ? 'Public source limit exceeded; field coverage unknown' : 'Public declaration extraction unsupported or invalid; field coverage unknown']
     return { metadata, report }
   }
+}
+
+const DICTIONARY_PRIVACY = ['public-metadata', 'sensitive-schema']
+const DICTIONARY_NAME = /^[a-z][a-z0-9_-]{0,63}$/
+/** The generated dictionary projection (dictionary-metadata.js), read as data with a closed shape: never run. */
+export const readDictionaryMetadata = text => {
+  const closed = (value, keys) => { if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key => !keys.includes(key))) throw Error('Unsupported dictionary metadata') }
+  const name = value => { if (typeof value !== 'string' || !DICTIONARY_NAME.test(value)) throw Error('Unsupported dictionary metadata'); return value }
+  const parsed = JSON.parse(text)
+  closed(parsed, ['version', 'entities'])
+  if (parsed.version !== 1 || !Array.isArray(parsed.entities) || parsed.entities.length > PMO_ENTITY_BOUNDS.entities) throw Error('Unsupported dictionary metadata')
+  for (const entity of parsed.entities) {
+    closed(entity, ['id', 'title', 'owner', 'module', 'workspace', 'privacy', 'businessKeys', 'attributes', 'relationships'])
+    name(entity.id); name(entity.module); name(entity.workspace); publicMetadataText(entity.title); publicMetadataText(entity.owner)
+    if (!DICTIONARY_PRIVACY.includes(entity.privacy) || !Array.isArray(entity.businessKeys) || !Array.isArray(entity.attributes) || !Array.isArray(entity.relationships) || entity.attributes.length > PMO_ENTITY_BOUNDS.fields) throw Error('Unsupported dictionary metadata')
+    for (const attribute of entity.attributes) {
+      closed(attribute, ['name', 'type', 'cardinality', 'classification', 'privacy', 'protection'])
+      name(attribute.name); name(attribute.type); name(attribute.classification); name(attribute.protection)
+      if (!['one', 'optional'].includes(attribute.cardinality) || !DICTIONARY_PRIVACY.includes(attribute.privacy)) throw Error('Unsupported dictionary metadata')
+    }
+    entity.businessKeys.forEach(key => { if (!entity.attributes.some(attribute => attribute.name === name(key))) throw Error('Unsupported dictionary metadata') })
+    for (const relationship of entity.relationships) {
+      closed(relationship, ['name', 'to', 'cardinality', 'keys'])
+      name(relationship.name); name(relationship.to)
+      if (!['one', 'optional'].includes(relationship.cardinality) || !Array.isArray(relationship.keys) || relationship.keys.length !== 1) throw Error('Unsupported dictionary metadata')
+      closed(relationship.keys[0], ['attribute', 'targetAttribute'])
+      const target = parsed.entities.find(item => item.id === relationship.to)
+      if (!entity.attributes.some(attribute => attribute.name === relationship.keys[0].attribute) || !target?.attributes.some(attribute => attribute.name === relationship.keys[0].targetAttribute)) throw Error('Unresolved dictionary relationship')
+    }
+  }
+  if (new Set(parsed.entities.map(entity => entity.id)).size !== parsed.entities.length) throw Error('Unsupported dictionary metadata')
+  return parsed
 }
 
 /** Host invariants complement (do not replace) upstream closed-schema validation. */
