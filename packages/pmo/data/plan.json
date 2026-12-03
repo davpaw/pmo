@@ -17618,7 +17618,7 @@
           "steps": [
             {
               "id": "8.52.1", "title": "Decide the UI surface for recruiting", "summary": "recruiting renders no screens itself. Record where its UI lives (its module design names the pilot package ui-recruiting), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["recruiting"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/recruiting/package.json", "packages/recruiting/src/index.js"], "notes": "Decide: recruiting is a domain service (kind domain, ui null) with no index.html, views or markup; grep found no innerHTML, DOM calls or colour literals in src. Catalog design: front-door family, designed, wave 1, no gaps; pilot is ui-recruiting (port 5191). ui-recruiting imports @highered/recruiting in src/index.js, views.js and data.js, and platform-server serves it. Decision: no UI of its own is needed because its data is already rendered by ui-recruiting (epic 8.22) and the catalog records no design gaps. No UI task.", "kind": "decision", "modules": ["recruiting"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including recruiting, has a recorded answer on where its UI lives." },
