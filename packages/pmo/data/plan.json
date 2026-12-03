@@ -16760,7 +16760,7 @@
           "steps": [
             {
               "id": "8.8.1", "title": "UI review and backlog for file-ingestion-manager", "summary": "Review the screens packages/file-ingestion-manager renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["file-ingestion-manager"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/file-ingestion-manager/index.html", "packages/file-ingestion-manager/src/main.js", "packages/file-ingestion-manager/src/style.css"], "notes": "Entry: index.html (lang=en, div#app) -> src/main.js, one render at main.js:1168 using toHtml(html`...`); the raw() calls are static strings. G-010 and G-011 pass by design: the package is in WEB_SURFACES (shared-ui render-safety.test.js) and in the shared-personalization contract.test.js no-literal-colour and token-contract lists; style.css has no literals. Form controls are wrapped in labels, actions are real buttons, flags carry text. Focus outline is not removed. One gap: there is no main landmark (index.html:9 div#app, main.js:1169 div.shell) and no skip link. Backlog added by #435: 8.8.2.", "kind": "decision", "modules": ["file-ingestion-manager"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives file-ingestion-manager a tracked backlog of UI development and modification work." },
