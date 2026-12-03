@@ -17771,7 +17771,7 @@
           "steps": [
             {
               "id": "8.61.1", "title": "Decide the UI surface for student-registration", "summary": "student-registration renders no screens itself. Record where its UI lives, whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["student-registration"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/student-registration/package.json", "packages/student-registration/src/index.js"], "notes": "Decide: student-registration is a domain module (registration and schedule building) with no screens or markup in src. Catalog design: academic family, designed, wave 2; pilot is ui-registrar. UIs use operations such as highered.registration.schedule (ui-student), and src/portal-data-platform.js lists it. Gaps (solver not wired, step 4.4.7; continuing-ed seat hold and waitlist, step 4.2.3) are backend work that already has steps. Decision: no UI of its own is needed because ui-registrar (epic 8.23) and ui-student (8.27) render it. No UI task.", "kind": "decision", "modules": ["student-registration"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including student-registration, has a recorded answer on where its UI lives." },
