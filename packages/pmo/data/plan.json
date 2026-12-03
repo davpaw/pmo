@@ -17635,7 +17635,7 @@
           "steps": [
             {
               "id": "8.53.1", "title": "Decide the UI surface for reports", "summary": "reports renders no screens itself. Record where its UI lives (its module design names the pilot package ui-reports), whether it needs any UI of its own, and add each UI task as a roadmap step in this epic or in the epic of the package that renders it.",
-              "status": "roadmap", "kind": "decision", "modules": ["reports"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/reports/package.json", "packages/reports/src/index.js"], "notes": "Decide: reports is a domain service with no screens; src has no markup, innerHTML or colour literals. Catalog design: institution family, designed, wave 2, no gaps; pilot is ui-reports (port 5198). ui-reports (4 files) and ui-campus (1 file) reference @highered/reports, and platform-server serves it. Decision: no UI of its own is needed because ui-reports (epic 8.24) renders it and the design lists no missing screen. No UI task.", "kind": "decision", "modules": ["reports"],
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Decision only." },
               "value": { "score": 1, "why": "Every package, including reports, has a recorded answer on where its UI lives." },
