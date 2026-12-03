@@ -17004,7 +17004,7 @@
           "steps": [
             {
               "id": "8.20.1", "title": "UI review and backlog for ui-policy", "summary": "Review the screens packages/ui-policy renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-policy"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-policy/index.html", "packages/ui-policy/src/index.js"], "notes": "Screens: index.html (lang=en) boots src/dev.js -> policyModule with a single studio route whose view (renderStudio) and connected render come from ui-governance; ui-policy itself renders no markup. G-011: no colour literals. G-010: no innerHTML or HTML strings in the package; it is listed in WEB_SURFACES and passes by design. WCAG concerns for the studio belong to ui-governance, not this package. No UI task needed.", "kind": "decision", "modules": ["ui-policy"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-policy a tracked backlog of UI development and modification work." },
