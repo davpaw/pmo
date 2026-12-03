@@ -16960,7 +16960,7 @@
           "steps": [
             {
               "id": "8.18.1", "title": "UI review and backlog for ui-money", "summary": "Review the screens packages/ui-money renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-money"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-money/src/views.js", "packages/ui-money/src/exception-view.js", "packages/ui-money/index.html"], "notes": "Screens: index.html (lang=en) boots src/dev.js. The routes in src/views.js are Eligibility, Impact gate, Plan terms, Plan check, Accounts, Aid terms, Disbursement, Multi-year and Reconciliation, plus Aid exceptions (src/exception-view.js) and the decision inbox. Tokens: no hex, rgb or hsl literals. Render safety: there is no innerHTML or raw(), and all markup is html``. ui-money is not in WEB_SURFACES, but it has nothing that test would flag. WCAG: every numeric input has a matching label for/id (views.js:56-59, 82-83, 128-131, 195-198), and actions are buttons. No UI task is needed.", "kind": "decision", "modules": ["ui-money"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-money a tracked backlog of UI development and modification work." },
