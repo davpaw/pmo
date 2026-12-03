@@ -1,0 +1,5307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HigherEd · Module atlas (design mockup)</title>
+<style>
+  :root { --ink:#0f1b33; --muted:#5b6782; --line:#dfe4ef; --bg:#eef2f9; --card:#fff; --accent:#0b3a8c; --accent-soft:#e3eafb;
+    --live:#0f6b4f; --live-bg:#dff3ea; --pilot:#0b3a8c; --pilot-bg:#e3eafb; --demo:#7a4b00; --demo-bg:#fdf0d5; --open:#5b6782; --open-bg:#eef0f5; --gap:#a11d2f; --gap-bg:#fbe3e6; }
+  * { box-sizing: border-box }
+  body { margin:0; font:14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg) }
+  header.top { display:flex; align-items:center; gap:16px; padding:14px 20px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5 }
+  .brand { display:flex; align-items:center; gap:8px; font-weight:700 } .brand i { display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:var(--accent); color:#fff; font-style:normal }
+  .brand small { color:var(--muted); font-weight:600 }
+  .ask { flex:1; border:1px solid var(--line); border-radius:999px; padding:9px 16px; color:var(--muted) }
+  .viewas { display:flex; align-items:center; gap:8px; color:var(--muted) } select, input[type=search] { font:inherit; padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink) }
+  main { padding:20px; max-width:1680px; margin:0 auto }
+  .note { background:#fff8e1; border:1px solid #f1d98a; border-radius:10px; padding:8px 12px; margin-bottom:16px; color:#5a4500 }
+  h1 { margin:0 0 4px; font-size:26px } .sub { color:var(--muted); margin:0 0 16px }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:16px }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px } .tile b { display:block; font-size:22px } .tile span { color:var(--muted); font-size:12px }
+  .bar { height:6px; background:var(--line); border-radius:999px; overflow:hidden; margin-top:6px } .bar > div { height:100%; background:var(--live) }
+  .controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff }
+  .seg button { font:inherit; border:0; background:none; padding:8px 14px; cursor:pointer; color:var(--ink) } .seg button[aria-pressed=true] { background:var(--accent); color:#fff }
+  .legend { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; padding:0; list-style:none }
+  .legend li { display:flex; align-items:center; gap:6px; background:#fff; border:1px solid var(--line); border-radius:999px; padding:4px 10px 4px 4px; font-size:12px; cursor:pointer }
+  .legend li[aria-pressed=false] { opacity:.4 }
+  .g { display:inline-grid; place-items:center; width:22px; height:22px; border-radius:6px; font-size:12px; font-weight:700 }
+  .s-live-api .g, .g.s-live-api { background:var(--live-bg); color:var(--live) } .g.s-pilot-fixture { background:var(--pilot-bg); color:var(--pilot) }
+  .g.s-demo-only { background:var(--demo-bg); color:var(--demo) } .g.s-no-screen-open-work { background:var(--open-bg); color:var(--open); border:1px dashed var(--open) } .g.s-gap { background:var(--gap-bg); color:var(--gap); border:1px solid var(--gap) }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden }
+  .matrix-wrap { overflow:auto; max-height:calc(100vh - 330px) }
+  table.matrix { border-collapse:separate; border-spacing:0 }
+  .matrix th, .matrix td { border-bottom:1px solid var(--line); padding:0 } .matrix td { text-align:center; width:30px; height:30px }
+  .matrix thead th { position:sticky; top:0; background:#fff; z-index:2 } .matrix thead tr:nth-child(2) th { top:26px }
+  .matrix .fam th { font-size:11px; color:var(--muted); font-weight:600; text-align:left; padding:6px 6px 2px; border-left:2px solid var(--line); white-space:nowrap }
+  .matrix .rolehdr th { height:150px; vertical-align:bottom; padding:4px 0 }
+  .matrix .rolehdr th span { writing-mode:vertical-rl; transform:rotate(180deg); white-space:nowrap; font-size:12px; font-weight:600; padding:4px 0 } .matrix .rolehdr th.np span { color:var(--muted); font-style:italic }
+  .matrix .rolehdr th .api { display:block; width:8px; height:8px; border-radius:50%; margin:4px auto 0 } .api.complete { background:var(--live) } .api.roadmap { background:#c9d1e3 } .api.none { background:transparent; border:1px dashed #c9d1e3 }
+  .matrix th.rowhdr { position:sticky; left:0; background:#fff; z-index:1; text-align:left; padding:6px 12px; min-width:230px; font-weight:500 }
+  .matrix thead th.corner { left:0; z-index:3 }
+  .rowhdr small { color:var(--muted); display:block; font-size:11px } .rowhdr .meter { display:flex; gap:2px; margin-top:3px } .rowhdr .meter i { flex:1; height:4px; border-radius:2px; background:var(--live) } .rowhdr .meter i.r { background:#c9d1e3 }
+  .matrix tr.famrow th { background:#f6f8fc; text-align:left; padding:6px 12px; font-size:12px; color:var(--muted); position:sticky; left:0 }
+  .matrix td.fs { border-left:2px solid var(--line) }
+  .matrix td button { border:0; background:none; padding:0; cursor:pointer } .matrix td button:focus-visible { outline:2px solid var(--accent); border-radius:6px }
+  .matrix td.dim .g { opacity:.12 }
+  .lists { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:12px }
+  .lists .card { padding:14px } .lists h3 { margin:0 0 2px; font-size:15px } .lists .meta { color:var(--muted); font-size:12px; margin-bottom:8px }
+  .lists ul { list-style:none; margin:0; padding:0; display:grid; gap:4px } .lists li { display:flex; gap:8px; align-items:center } .lists li button { all:unset; cursor:pointer } .lists li button:hover { text-decoration:underline }
+  aside.drawer { position:fixed; top:0; right:0; width:420px; max-width:100vw; height:100vh; background:#fff; border-left:1px solid var(--line); box-shadow:-10px 0 30px rgba(15,27,51,.08); padding:20px; overflow:auto; transform:translateX(100%); transition:transform .15s; z-index:10 }
+  aside.drawer.open { transform:none } aside h2 { margin:0 0 4px; font-size:18px } aside h4 { margin:16px 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted) }
+  aside ul { margin:0; padding-left:18px } aside .x { float:right; font:inherit; border:1px solid var(--line); background:#fff; border-radius:8px; padding:4px 10px; cursor:pointer }
+  .pill { display:inline-block; font-size:11px; border-radius:999px; padding:1px 8px; border:1px solid var(--line); margin-left:4px } .pill.complete { background:var(--live-bg); color:var(--live); border-color:transparent } .pill.roadmap { background:var(--open-bg) }
+  footer { color:var(--muted); font-size:12px; margin-top:16px }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i>H</i>HigherEd <small>Pilot</small></div>
+  <div class="ask">Ask or tell me anything, e.g. "Who can approve a housing exception?"</div>
+  <label class="viewas">View as <select aria-label="View as"><option>All roles · Module atlas</option><option disabled>Student</option><option disabled>Advisor</option><option disabled>…33 role views</option></select></label>
+</header>
+<main>
+  <p class="note"><b>Design mockup.</b> Static file with data generated from the registries and <code>plan.json</code> on <span id="gen"></span>. Links to the pilot go to its hash routes and links to the demo go to <code>demo.html</code>; neither app is changed by this file.</p>
+  <h1>Module atlas</h1>
+  <p class="sub">Every module and every role on one surface: what each role can do today, where it runs, and which roadmap step will close each remaining cell.</p>
+  <section class="tiles" id="tiles"></section>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Layout"><button data-view="matrix" aria-pressed="true">Matrix</button><button data-view="roles" aria-pressed="false">By role</button><button data-view="modules" aria-pressed="false">By module</button></div>
+    <input type="search" id="q" placeholder="Filter modules or roles" aria-label="Filter modules or roles" />
+    <label><input type="checkbox" id="onlyGaps" /> Only cells that still need work</label>
+  </div>
+  <ul class="legend" id="legend"></ul>
+  <section id="view"></section>
+  <footer>Column dot: green = this role's pilot runs on the platform API, grey = its API step is still on the roadmap, dashed = no pilot role yet. Row bar: completed vs open plan steps for the module.</footer>
+</main>
+<aside class="drawer" id="drawer" aria-live="polite"></aside>
+<script>
+const DATA = {
+ "suiteVerify": {
+  "step": "5.2.2",
+  "status": "roadmap"
+ },
+ "generatedAt": "2026-12-03T06:33:00.963Z",
+ "planStepCounts": {
+  "complete": 294,
+  "roadmap": 87
+ },
+ "roles": [
+  {
+   "id": "student",
+   "family": "Learners",
+   "pilotPackage": "ui-student",
+   "label": "Student",
+   "person": "Alex Rivera",
+   "inPilot": true,
+   "platformRoles": [
+    "student"
+   ],
+   "demoPersonas": [
+    "student-full",
+    "student-part-staff"
+   ],
+   "platformApi": {
+    "step": "5.2.1",
+    "status": "complete",
+    "completedAt": "2026-11-27"
+   }
+  },
+  {
+   "id": "applicant",
+   "family": "Learners",
+   "pilotPackage": "ui-applicant",
+   "label": "Applicant",
+   "person": "Jamie Okoye",
+   "inPilot": true,
+   "platformRoles": [],
+   "demoPersonas": [
+    "recruit",
+    "enrollee"
+   ],
+   "platformApi": {
+    "step": "5.2.12",
+    "status": "roadmap",
+    "completedAt": null
+   }
+  },
+  {
+   "id": "prospect",
+   "family": "Learners",
+   "pilotPackage": null,
+   "label": "Prospect (guest)",
+   "person": null,
+   "inPilot": false,
+   "platformRoles": [],
+   "demoPersonas": [
+    "guest"
+   ],
+   "platformApi": null
+  },
+  {
+   "id": "advisor",
+   "family": "Academic",
+   "pilotPackage": "ui-advisor",
+   "label": "Advisor",
+   "person": "Dana Whitfield",
+   "inPilot": true,
+   "platformRoles": [
+    "advisor"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.1",
+    "status": "complete",
+    "completedAt": "2026-11-27"
+   }
+  },
+  {
+   "id": "educator",
+   "family": "Academic",
+   "pilotPackage": null,
+   "label": "Educator",
+   "person": null,
+   "inPilot": false,
+   "platformRoles": [],
+   "demoPersonas": [
+    "educator"
+   ],
+   "platformApi": null
+  },
+  {
+   "id": "registrar",
+   "family": "Academic",
+   "pilotPackage": "ui-registrar",
+   "label": "Registrar",
+   "person": "Marcus Oyelaran",
+   "inPilot": true,
+   "platformRoles": [
+    "registrar"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "7.6.1",
+    "status": "complete",
+    "completedAt": "2026-11-30"
+   }
+  },
+  {
+   "id": "curriculum-lead",
+   "family": "Academic",
+   "pilotPackage": "ui-programs",
+   "label": "Curriculum lead",
+   "person": "Imani Brooks",
+   "inPilot": true,
+   "platformRoles": [
+    "curriculum-lead"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.18",
+    "status": "roadmap",
+    "completedAt": null
+   }
+  },
+  {
+   "id": "curriculum-committee",
+   "family": "Academic",
+   "pilotPackage": "ui-programs",
+   "label": "Curriculum committee",
+   "person": "Tomasz Wrona",
+   "inPilot": true,
+   "platformRoles": [
+    "curriculum-committee"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.18",
+    "status": "roadmap",
+    "completedAt": null
+   }
+  },
+  {
+   "id": "dean",
+   "family": "Academic",
+   "pilotPackage": "ui-programs",
+   "label": "Dean",
+   "person": "Alicia Moreau",
+   "inPilot": true,
+   "platformRoles": [
+    "dean"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.18",
+    "status": "roadmap",
+    "completedAt": null
+   }
+  },
+  {
+   "id": "catalog-manager",
+   "family": "Academic",
+   "pilotPackage": "ui-catalog",
+   "label": "Catalog manager",
+   "person": "Naledi Okonkwo",
+   "inPilot": true,
+   "platformRoles": [
+    "catalog-manager"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.19",
+    "status": "roadmap",
+    "completedAt": null
+   }
+  },
+  {
+   "id": "scheduler",
+   "family": "Academic",
+   "pilotPackage": "ui-scheduler",
+   "label": "Scheduler",
+   "person": "Jonas Weber",
+   "inPilot": true,
+   "platformRoles": [
+    "scheduler"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.20",
+    "status": "roadmap",
+    "completedAt": null
+   }
+  },
+  {
+   "id": "admissions",
+   "family": "Front door",
+   "pilotPackage": "ui-admissions",
+   "label": "Admissions",
+   "person": "Rosa Delgado",
+   "inPilot": true,
+   "platformRoles": [],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.13",
+    "status": "complete",
+    "completedAt": "2026-11-28"
+   }
+  },
+  {
+   "id": "recruiter",
+   "family": "Front door",
+   "pilotPackage": "ui-recruiting",
+   "label": "Recruiter",
+   "person": "Casey Morgan",
+   "inPilot": true,
+   "platformRoles": [
+    "recruiter"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.17",
+    "status": "roadmap",
+    "completedAt": null
+   }
+  },
+  {
+   "id": "enrollment-manager",
+   "family": "Front door",
+   "pilotPackage": "ui-recruiting",
+   "label": "Enrollment manager",
+   "person": "Noor Haddad",
+   "inPilot": true,
+   "platformRoles": [
+    "enrollment-manager"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.17",
+    "status": "roadmap",
+    "completedAt": null
+   }
+  },
+  {
+   "id": "talent-lead",
+   "family": "Front door",
+   "pilotPackage": "ui-recruiting",
+   "label": "Talent acquisition",
+   "person": "Lena Fischer",
+   "inPilot": true,
+   "platformRoles": [
+    "talent-lead"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.17",
+    "status": "roadmap",
+    "completedAt": null
+   }
+  },
+  {
+   "id": "aid",
+   "family": "Money",
+   "pilotPackage": "ui-aid",
+   "label": "Financial aid",
+   "person": "Tomas Whitaker",
+   "inPilot": true,
+   "platformRoles": [
+    "financial_aid_reviewer"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.14",
+    "status": "complete",
+    "completedAt": "2026-11-28"
+   }
+  },
+  {
+   "id": "aid-reviewer",
+   "family": "Money",
+   "pilotPackage": "ui-money",
+   "label": "Aid reviewer",
+   "person": "Imogen Tarr",
+   "inPilot": true,
+   "platformRoles": [
+    "financial_aid_reviewer"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.21",
+    "status": "roadmap",
+    "completedAt": null
+   }
+  },
+  {
+   "id": "aid-director",
+   "family": "Money",
+   "pilotPackage": "ui-money",
+   "label": "Aid director",
+   "person": "Gordon Ashby",
+   "inPilot": true,
+   "platformRoles": [
+    "aid-director"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.21",
+    "status": "roadmap",
+    "completedAt": null
+   }
+  },
+  {
+   "id": "student-accounts",
+   "family": "Money",
+   "pilotPackage": "ui-money",
+   "label": "Student accounts",
+   "person": "Marisol Vega",
+   "inPilot": true,
+   "platformRoles": [
+    "student-accounts"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.21",
+    "status": "roadmap",
+    "completedAt": null
+   }
+  },
+  {
+   "id": "support-coach",
+   "family": "Services & campus",
+   "pilotPackage": "ui-services",
+   "label": "Support coach",
+   "person": "Beatriz Lowell",
+   "inPilot": true,
+   "platformRoles": [
+    "support-coach"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.15",
+    "status": "roadmap",
+    "completedAt": null
+   }
+  },
+  {
+   "id": "id-office",
+   "family": "Services & campus",
+   "pilotPackage": "ui-services",
+   "label": "ID office",
+   "person": "Kwame Adjei",
+   "inPilot": true,
+   "platformRoles": [
+    "id-office"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.15",
+    "status": "roadmap",
+    "completedAt": null
+   }
+  },
+  {
+   "id": "health-staff",
+   "family": "Services & campus",
+   "pilotPackage": null,
+   "label": "Health staff",
+   "person": null,
+   "inPilot": false,
+   "platformRoles": [
+    "health-staff"
+   ],
+   "demoPersonas": [],
+   "platformApi": null
+  },
+  {
+   "id": "housing-coordinator",
+   "family": "Services & campus",
+   "pilotPackage": "ui-campus",
+   "label": "Housing coordinator",
+   "person": "Mei Tanaka",
+   "inPilot": true,
+   "platformRoles": [
+    "housing-coordinator"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.16",
+    "status": "complete",
+    "completedAt": "2026-11-28"
+   }
+  },
+  {
+   "id": "dining-manager",
+   "family": "Services & campus",
+   "pilotPackage": "ui-campus",
+   "label": "Dining manager",
+   "person": "Rafael Ortiz",
+   "inPilot": true,
+   "platformRoles": [
+    "dining-manager"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.16",
+    "status": "complete",
+    "completedAt": "2026-11-28"
+   }
+  },
+  {
+   "id": "parking-manager",
+   "family": "Services & campus",
+   "pilotPackage": "ui-campus",
+   "label": "Parking manager",
+   "person": "Hannah Boyd",
+   "inPilot": true,
+   "platformRoles": [
+    "parking-manager"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.16",
+    "status": "complete",
+    "completedAt": "2026-11-28"
+   }
+  },
+  {
+   "id": "safety-responder",
+   "family": "Services & campus",
+   "pilotPackage": "ui-campus",
+   "label": "Safety responder",
+   "person": "Colm Reyes",
+   "inPilot": true,
+   "platformRoles": [
+    "safety-responder"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.16",
+    "status": "complete",
+    "completedAt": "2026-11-28"
+   }
+  },
+  {
+   "id": "events-moderator",
+   "family": "Services & campus",
+   "pilotPackage": "ui-campus",
+   "label": "Events moderator",
+   "person": "Zainab Idowu",
+   "inPilot": true,
+   "platformRoles": [
+    "events-moderator"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.16",
+    "status": "complete",
+    "completedAt": "2026-11-28"
+   }
+  },
+  {
+   "id": "student-affairs",
+   "family": "Services & campus",
+   "pilotPackage": "ui-campus",
+   "label": "Student affairs",
+   "person": "Oliver Grant",
+   "inPilot": true,
+   "platformRoles": [
+    "student-affairs"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.16",
+    "status": "complete",
+    "completedAt": "2026-11-28"
+   }
+  },
+  {
+   "id": "staff",
+   "family": "Institution & governance",
+   "pilotPackage": null,
+   "label": "Staff (general)",
+   "person": null,
+   "inPilot": false,
+   "platformRoles": [
+    "staff"
+   ],
+   "demoPersonas": [
+    "student-part-staff",
+    "staff"
+   ],
+   "platformApi": null
+  },
+  {
+   "id": "admin",
+   "family": "Institution & governance",
+   "pilotPackage": "ui-operations",
+   "label": "Operations",
+   "person": "Sam Okafor",
+   "inPilot": true,
+   "platformRoles": [],
+   "demoPersonas": [
+    "institution-admin"
+   ],
+   "platformApi": {
+    "step": "5.2.10",
+    "status": "complete",
+    "completedAt": "2026-11-28"
+   }
+  },
+  {
+   "id": "department-admin",
+   "family": "Institution & governance",
+   "pilotPackage": "ui-services",
+   "label": "Department administrator",
+   "person": "Priya Raman",
+   "inPilot": true,
+   "platformRoles": [
+    "department-admin"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.15",
+    "status": "roadmap",
+    "completedAt": null
+   }
+  },
+  {
+   "id": "access-admin",
+   "family": "Institution & governance",
+   "pilotPackage": "ui-services",
+   "label": "Access administrator",
+   "person": "Daniel Ferreira",
+   "inPilot": true,
+   "platformRoles": [
+    "institution-admin"
+   ],
+   "demoPersonas": [
+    "institution-admin"
+   ],
+   "platformApi": {
+    "step": "5.2.15",
+    "status": "roadmap",
+    "completedAt": null
+   }
+  },
+  {
+   "id": "policy",
+   "family": "Institution & governance",
+   "pilotPackage": "ui-policy",
+   "label": "Policy author",
+   "person": "Priya Raman",
+   "inPilot": true,
+   "platformRoles": [],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.8",
+    "status": "complete",
+    "completedAt": "2026-11-28"
+   }
+  },
+  {
+   "id": "auditor",
+   "family": "Institution & governance",
+   "pilotPackage": "ui-auditor",
+   "label": "Auditor",
+   "person": "Hana Kobayashi",
+   "inPilot": true,
+   "platformRoles": [],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.9",
+    "status": "complete",
+    "completedAt": "2026-11-27"
+   }
+  },
+  {
+   "id": "compliance-officer",
+   "family": "Institution & governance",
+   "pilotPackage": null,
+   "label": "Compliance officer",
+   "person": null,
+   "inPilot": false,
+   "platformRoles": [],
+   "demoPersonas": [],
+   "platformApi": null
+  },
+  {
+   "id": "executive",
+   "family": "Institution & governance",
+   "pilotPackage": "ui-executive",
+   "label": "Executive",
+   "person": "Elena Brooks",
+   "inPilot": true,
+   "platformRoles": [
+    "executive"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.11",
+    "status": "roadmap",
+    "completedAt": null
+   }
+  },
+  {
+   "id": "institutional-research",
+   "family": "Institution & governance",
+   "pilotPackage": "ui-reports",
+   "label": "Institutional research",
+   "person": "Naomi Park",
+   "inPilot": true,
+   "platformRoles": [
+    "institutional-research"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.22",
+    "status": "roadmap",
+    "completedAt": null
+   }
+  },
+  {
+   "id": "data-steward",
+   "family": "Institution & governance",
+   "pilotPackage": "ui-reports",
+   "label": "Data steward",
+   "person": "Victor Salazar",
+   "inPilot": true,
+   "platformRoles": [
+    "data-steward"
+   ],
+   "demoPersonas": [],
+   "platformApi": {
+    "step": "5.2.22",
+    "status": "roadmap",
+    "completedAt": null
+   }
+  },
+  {
+   "id": "proxy",
+   "family": "Institution & governance",
+   "pilotPackage": null,
+   "label": "Proxy (family)",
+   "person": null,
+   "inPilot": false,
+   "platformRoles": [
+    "proxy"
+   ],
+   "demoPersonas": [],
+   "platformApi": null
+  }
+ ],
+ "modules": [
+  {
+   "id": "admissions",
+   "label": "Admissions",
+   "family": "front-door",
+   "depth": "designed",
+   "pilotPackage": "ui-admissions",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "admissions-reader",
+    "also": [
+     "applicant",
+     "admissions-director"
+    ]
+   },
+   "demo": {
+    "route": "student/admissions"
+   },
+   "steps": [
+    {
+     "id": "3.10.5",
+     "title": "Delivered dictionary: front door and academic workspaces",
+     "status": "complete",
+     "completedAt": "2026-11-09"
+    },
+    {
+     "id": "4.7.10",
+     "title": "Move remaining rule constants into policy data",
+     "status": "complete",
+     "completedAt": "2026-10-25"
+    },
+    {
+     "id": "4.7.14",
+     "title": "Front door: planning depth",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "5.1.3",
+     "title": "Ten original role modules",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "5.2.13",
+     "title": "Admissions pilot on the platform API",
+     "status": "complete",
+     "completedAt": "2026-11-28"
+    },
+    {
+     "id": "7.3.10",
+     "title": "Close lifecycle server gaps required by experience parity",
+     "status": "roadmap",
+     "completedAt": null
+    }
+   ]
+  },
+  {
+   "id": "recruiting",
+   "label": "Recruiting",
+   "family": "front-door",
+   "depth": "designed",
+   "pilotPackage": "ui-recruiting",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "recruiter",
+    "also": [
+     "enrollment-manager",
+     "talent-lead"
+    ]
+   },
+   "demo": {
+    "route": "institution/recruiting"
+   },
+   "steps": [
+    {
+     "id": "3.10.5",
+     "title": "Delivered dictionary: front door and academic workspaces",
+     "status": "complete",
+     "completedAt": "2026-11-09"
+    },
+    {
+     "id": "4.7.6",
+     "title": "Connect outbound delivery and campus data feeds",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "4.7.14",
+     "title": "Front door: planning depth",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "5.1.4",
+     "title": "Domain pilots: recruiting, programs, catalog, scheduler, money, services, campus, reports",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "5.2.17",
+     "title": "Recruiting pilot on the platform API",
+     "status": "roadmap",
+     "completedAt": null
+    }
+   ]
+  },
+  {
+   "id": "enrollment",
+   "label": "Enrollment",
+   "family": "front-door",
+   "depth": "designed",
+   "pilotPackage": "ui-admissions",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "enrollment-manager",
+    "also": [
+     "admitted-student",
+     "financial_aid_reviewer"
+    ]
+   },
+   "demo": {
+    "route": "student/enrollment"
+   },
+   "steps": [
+    {
+     "id": "3.10.5",
+     "title": "Delivered dictionary: front door and academic workspaces",
+     "status": "complete",
+     "completedAt": "2026-11-09"
+    },
+    {
+     "id": "4.7.10",
+     "title": "Move remaining rule constants into policy data",
+     "status": "complete",
+     "completedAt": "2026-10-25"
+    },
+    {
+     "id": "4.7.14",
+     "title": "Front door: planning depth",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "5.1.3",
+     "title": "Ten original role modules",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "5.2.13",
+     "title": "Admissions pilot on the platform API",
+     "status": "complete",
+     "completedAt": "2026-11-28"
+    },
+    {
+     "id": "7.3.10",
+     "title": "Close lifecycle server gaps required by experience parity",
+     "status": "roadmap",
+     "completedAt": null
+    }
+   ]
+  },
+  {
+   "id": "programs",
+   "label": "Programs",
+   "family": "academic",
+   "depth": "designed",
+   "pilotPackage": "ui-programs",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "curriculum-lead",
+    "also": [
+     "curriculum-committee",
+     "dean",
+     "registrar",
+     "student"
+    ]
+   },
+   "demo": {
+    "route": "institution/programs"
+   },
+   "steps": [
+    {
+     "id": "3.10.5",
+     "title": "Delivered dictionary: front door and academic workspaces",
+     "status": "complete",
+     "completedAt": "2026-11-09"
+    },
+    {
+     "id": "4.7.5",
+     "title": "Pilot screens for features that exist only on the cards",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "4.7.7",
+     "title": "Prerequisites, transfer credit and degree-load rules in the data",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "5.1.4",
+     "title": "Domain pilots: recruiting, programs, catalog, scheduler, money, services, campus, reports",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "5.2.18",
+     "title": "Programs pilot on the platform API",
+     "status": "roadmap",
+     "completedAt": null
+    }
+   ]
+  },
+  {
+   "id": "registration",
+   "label": "Registration",
+   "family": "academic",
+   "depth": "designed",
+   "pilotPackage": "ui-registrar",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "registrar",
+    "also": [
+     "student",
+     "advisor"
+    ]
+   },
+   "demo": {
+    "route": "student/registration"
+   },
+   "steps": [
+    {
+     "id": "4.7.5",
+     "title": "Pilot screens for features that exist only on the cards",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "5.1.3",
+     "title": "Ten original role modules",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "7.4.5",
+     "title": "Accessibility audit and fixes for the three beta screens",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "7.6.1",
+     "title": "Registrar pilot on the platform API",
+     "status": "complete",
+     "completedAt": "2026-11-30"
+    },
+    {
+     "id": "7.6.3",
+     "title": "Honest states for real data",
+     "status": "complete",
+     "completedAt": "2026-10-27"
+    }
+   ]
+  },
+  {
+   "id": "academics",
+   "label": "Academics",
+   "family": "academic",
+   "depth": "designed",
+   "pilotPackage": "ui-advisor",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "advisor",
+    "also": [
+     "student"
+    ]
+   },
+   "demo": {
+    "route": "student/academics"
+   },
+   "steps": [
+    {
+     "id": "5.1.3",
+     "title": "Ten original role modules",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.1",
+     "title": "Platform API adapter in the pilot kernel with student and advisor pilots",
+     "status": "complete",
+     "completedAt": "2026-11-27"
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "7.4.5",
+     "title": "Accessibility audit and fixes for the three beta screens",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "7.6.3",
+     "title": "Honest states for real data",
+     "status": "complete",
+     "completedAt": "2026-10-27"
+    }
+   ]
+  },
+  {
+   "id": "catalog",
+   "label": "Catalog",
+   "family": "academic",
+   "depth": "designed",
+   "pilotPackage": "ui-catalog",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "catalog-manager",
+    "also": [
+     "registrar"
+    ]
+   },
+   "demo": null,
+   "steps": [
+    {
+     "id": "3.6.5",
+     "title": "Route Query catalog retrieval through the platform and remove the browser Query token",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "3.10.5",
+     "title": "Delivered dictionary: front door and academic workspaces",
+     "status": "complete",
+     "completedAt": "2026-11-09"
+    },
+    {
+     "id": "3.10.18",
+     "title": "Apply dictionary masks on every read path, with the data subject's own access",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "4.2.1",
+     "title": "Continuing-ed offering and certificate completion contracts",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "4.2.3",
+     "title": "Offering inventory, payment and refund persistence",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "4.2.4",
+     "title": "Certificate document rendering and signature",
+     "status": "complete",
+     "completedAt": "2026-10-22"
+    },
+    {
+     "id": "4.7.5",
+     "title": "Pilot screens for features that exist only on the cards",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "4.7.7",
+     "title": "Prerequisites, transfer credit and degree-load rules in the data",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "5.1.4",
+     "title": "Domain pilots: recruiting, programs, catalog, scheduler, money, services, campus, reports",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "5.2.19",
+     "title": "Catalog pilot on the platform API",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "7.3.3",
+     "title": "Executors for registration, academics and catalog proposals",
+     "status": "complete",
+     "completedAt": "2026-11-04"
+    },
+    {
+     "id": "7.3.9",
+     "title": "Wire the owning executors in the platform server and keep their records",
+     "status": "complete",
+     "completedAt": "2026-11-07"
+    }
+   ]
+  },
+  {
+   "id": "schedule-optimizer",
+   "label": "Schedule optimizer",
+   "family": "academic",
+   "depth": "designed",
+   "pilotPackage": "ui-scheduler",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "scheduler",
+    "also": [
+     "registrar"
+    ]
+   },
+   "demo": null,
+   "steps": [
+    {
+     "id": "4.4.1",
+     "title": "Heuristic optimizer, forecasting and teacher assignment",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "4.4.2",
+     "title": "Contract lock: tests run against any engine adapter",
+     "status": "complete",
+     "completedAt": "2026-10-22"
+    },
+    {
+     "id": "4.4.3",
+     "title": "CP-SAT solver adapter with infeasibility diagnostics",
+     "status": "complete",
+     "completedAt": "2026-10-22"
+    },
+    {
+     "id": "4.4.4",
+     "title": "Demand forecasting platform with model registry",
+     "status": "complete",
+     "completedAt": "2026-10-22"
+    },
+    {
+     "id": "4.4.5",
+     "title": "Scenario evaluation and decision support",
+     "status": "complete",
+     "completedAt": "2026-10-22"
+    },
+    {
+     "id": "4.4.6",
+     "title": "Shadow term and Scheduler hand-off",
+     "status": "complete",
+     "completedAt": "2026-10-22"
+    },
+    {
+     "id": "4.4.7",
+     "title": "CP-SAT solver service (Python, OR-Tools)",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "4.4.8",
+     "title": "Setup orchestrator coverage for the solver service",
+     "status": "complete",
+     "completedAt": "2026-11-02"
+    },
+    {
+     "id": "4.4.9",
+     "title": "Stability objective: keep the registrar assignment unless a change pays",
+     "status": "complete",
+     "completedAt": "2026-11-02"
+    },
+    {
+     "id": "4.4.10",
+     "title": "Real-term shadow run, Scheduler screen and draft persistence",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "4.7.18",
+     "title": "Schedule optimizer: hard constraints beyond double-booking and capacity",
+     "status": "complete",
+     "completedAt": "2026-11-05"
+    },
+    {
+     "id": "5.1.4",
+     "title": "Domain pilots: recruiting, programs, catalog, scheduler, money, services, campus, reports",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "5.2.20",
+     "title": "Scheduler pilot on the platform API",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "6.1.18",
+     "title": "CI runs the tests on every pull request, with code owners and a secret scan",
+     "status": "complete",
+     "completedAt": "2026-10-26"
+    }
+   ]
+  },
+  {
+   "id": "records",
+   "label": "Student Records",
+   "family": "academic",
+   "depth": "designed",
+   "pilotPackage": "ui-registrar",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "registrar",
+    "also": [
+     "student"
+    ]
+   },
+   "demo": {
+    "route": "student/records"
+   },
+   "steps": [
+    {
+     "id": "4.7.5",
+     "title": "Pilot screens for features that exist only on the cards",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "5.1.3",
+     "title": "Ten original role modules",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "7.4.5",
+     "title": "Accessibility audit and fixes for the three beta screens",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "7.6.1",
+     "title": "Registrar pilot on the platform API",
+     "status": "complete",
+     "completedAt": "2026-11-30"
+    },
+    {
+     "id": "7.6.3",
+     "title": "Honest states for real data",
+     "status": "complete",
+     "completedAt": "2026-10-27"
+    }
+   ]
+  },
+  {
+   "id": "finances",
+   "label": "Finances",
+   "family": "money",
+   "depth": "designed",
+   "pilotPackage": "ui-money",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "student-accounts",
+    "also": [
+     "student"
+    ]
+   },
+   "demo": {
+    "route": "student/finances"
+   },
+   "steps": [
+    {
+     "id": "4.7.5",
+     "title": "Pilot screens for features that exist only on the cards",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "4.7.23",
+     "title": "Finance and aid: work units, pilot screens and settings for the new answers",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "5.1.4",
+     "title": "Domain pilots: recruiting, programs, catalog, scheduler, money, services, campus, reports",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "5.2.21",
+     "title": "Money pilot on the platform API",
+     "status": "roadmap",
+     "completedAt": null
+    }
+   ]
+  },
+  {
+   "id": "student-aid",
+   "label": "Student aid",
+   "family": "money",
+   "depth": "designed",
+   "pilotPackage": "ui-aid",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "financial_aid_reviewer",
+    "also": [
+     "student",
+     "student-accounts"
+    ]
+   },
+   "demo": null,
+   "steps": [
+    {
+     "id": "3.9.7",
+     "title": "Exact money in the published readers: finance-operations and student-aid",
+     "status": "complete",
+     "completedAt": "2026-11-08"
+    },
+    {
+     "id": "3.10.6",
+     "title": "Delivered dictionary: money workspaces",
+     "status": "complete",
+     "completedAt": "2026-11-09"
+    },
+    {
+     "id": "3.10.18",
+     "title": "Apply dictionary masks on every read path, with the data subject's own access",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "4.7.3",
+     "title": "Platform handlers for self-service changes the cards promise",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "4.7.5",
+     "title": "Pilot screens for features that exist only on the cards",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "4.7.15",
+     "title": "Finance and aid: reconciliation, disbursement dates and SAP completeness",
+     "status": "complete",
+     "completedAt": "2026-11-05"
+    },
+    {
+     "id": "4.7.23",
+     "title": "Finance and aid: work units, pilot screens and settings for the new answers",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "5.1.3",
+     "title": "Ten original role modules",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "5.2.14",
+     "title": "Applicant aid pilot on the platform API",
+     "status": "complete",
+     "completedAt": "2026-11-28"
+    },
+    {
+     "id": "7.2.7",
+     "title": "Published-data readers for student aid, aid eligibility and student ID",
+     "status": "complete",
+     "completedAt": "2026-10-24"
+    },
+    {
+     "id": "7.3.5",
+     "title": "Executors for finance, aid and eligibility proposals",
+     "status": "complete",
+     "completedAt": "2026-11-11"
+    },
+    {
+     "id": "7.3.10",
+     "title": "Close lifecycle server gaps required by experience parity",
+     "status": "roadmap",
+     "completedAt": null
+    }
+   ]
+  },
+  {
+   "id": "aid-eligibility",
+   "label": "Aid eligibility",
+   "family": "money",
+   "depth": "designed",
+   "pilotPackage": "ui-money",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "financial_aid_reviewer",
+    "also": [
+     "aid-director",
+     "student"
+    ]
+   },
+   "demo": null,
+   "steps": [
+    {
+     "id": "3.10.6",
+     "title": "Delivered dictionary: money workspaces",
+     "status": "complete",
+     "completedAt": "2026-11-09"
+    },
+    {
+     "id": "3.10.18",
+     "title": "Apply dictionary masks on every read path, with the data subject's own access",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "4.7.5",
+     "title": "Pilot screens for features that exist only on the cards",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "4.7.10",
+     "title": "Move remaining rule constants into policy data",
+     "status": "complete",
+     "completedAt": "2026-10-25"
+    },
+    {
+     "id": "4.7.15",
+     "title": "Finance and aid: reconciliation, disbursement dates and SAP completeness",
+     "status": "complete",
+     "completedAt": "2026-11-05"
+    },
+    {
+     "id": "4.7.23",
+     "title": "Finance and aid: work units, pilot screens and settings for the new answers",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "5.1.4",
+     "title": "Domain pilots: recruiting, programs, catalog, scheduler, money, services, campus, reports",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "5.2.21",
+     "title": "Money pilot on the platform API",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "7.2.7",
+     "title": "Published-data readers for student aid, aid eligibility and student ID",
+     "status": "complete",
+     "completedAt": "2026-10-24"
+    },
+    {
+     "id": "7.3.5",
+     "title": "Executors for finance, aid and eligibility proposals",
+     "status": "complete",
+     "completedAt": "2026-11-11"
+    }
+   ]
+  },
+  {
+   "id": "support",
+   "label": "Support",
+   "family": "student-services",
+   "depth": "designed",
+   "pilotPackage": "ui-services",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "support-coach",
+    "also": [
+     "student"
+    ]
+   },
+   "demo": {
+    "route": "student/support"
+   },
+   "steps": [
+    {
+     "id": "4.7.24",
+     "title": "Student services: work units, pilot screens and settings for routing, card production and access reviews",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "5.1.4",
+     "title": "Domain pilots: recruiting, programs, catalog, scheduler, money, services, campus, reports",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "5.2.15",
+     "title": "Services pilot on the platform API",
+     "status": "roadmap",
+     "completedAt": null
+    }
+   ]
+  },
+  {
+   "id": "student-health",
+   "label": "Student Health",
+   "family": "student-services",
+   "depth": "designed",
+   "pilotPackage": "ui-health",
+   "pilotPackageInSuite": false,
+   "designPersona": {
+    "primary": "health-staff",
+    "also": [
+     "student"
+    ]
+   },
+   "demo": {
+    "route": "student/student-health"
+   },
+   "steps": [
+    {
+     "id": "3.2.10",
+     "title": "Read handler for student-health.appointment",
+     "status": "complete",
+     "completedAt": "2026-10-23"
+    },
+    {
+     "id": "3.10.7",
+     "title": "Delivered dictionary: student services and campus workspaces",
+     "status": "complete",
+     "completedAt": "2026-11-09"
+    },
+    {
+     "id": "4.6.1",
+     "title": "Student-health handlers and pilot surface",
+     "status": "complete",
+     "completedAt": "2026-10-28"
+    },
+    {
+     "id": "4.7.3",
+     "title": "Platform handlers for self-service changes the cards promise",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    }
+   ]
+  },
+  {
+   "id": "student-id",
+   "label": "Student ID",
+   "family": "student-services",
+   "depth": "designed",
+   "pilotPackage": "ui-services",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "id-office",
+    "also": [
+     "student"
+    ]
+   },
+   "demo": {
+    "route": "student/student-id"
+   },
+   "steps": [
+    {
+     "id": "3.10.7",
+     "title": "Delivered dictionary: student services and campus workspaces",
+     "status": "complete",
+     "completedAt": "2026-11-09"
+    },
+    {
+     "id": "3.10.18",
+     "title": "Apply dictionary masks on every read path, with the data subject's own access",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "4.6.2",
+     "title": "People, student ID and student support handlers",
+     "status": "complete",
+     "completedAt": "2026-11-11"
+    },
+    {
+     "id": "4.7.3",
+     "title": "Platform handlers for self-service changes the cards promise",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "4.7.16",
+     "title": "Student services: routing, card lifecycle and access reviews",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "4.7.24",
+     "title": "Student services: work units, pilot screens and settings for routing, card production and access reviews",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "4.7.27",
+     "title": "Persist owning service decisions before emitting outcomes and role write-back",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "5.1.4",
+     "title": "Domain pilots: recruiting, programs, catalog, scheduler, money, services, campus, reports",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "5.2.15",
+     "title": "Services pilot on the platform API",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "7.2.7",
+     "title": "Published-data readers for student aid, aid eligibility and student ID",
+     "status": "complete",
+     "completedAt": "2026-10-24"
+    },
+    {
+     "id": "7.3.4",
+     "title": "Executors for records and student ID proposals",
+     "status": "complete",
+     "completedAt": "2026-11-10"
+    },
+    {
+     "id": "7.9.3",
+     "title": "One display-name resolver, used by every surface that names a person",
+     "status": "complete",
+     "completedAt": "2026-11-29"
+    }
+   ]
+  },
+  {
+   "id": "people",
+   "label": "People & Roles",
+   "family": "student-services",
+   "depth": "designed",
+   "pilotPackage": "ui-services",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "department-admin",
+    "also": [
+     "institution-admin"
+    ]
+   },
+   "demo": {
+    "route": "institution/people"
+   },
+   "steps": [
+    {
+     "id": "3.2.7",
+     "title": "Read handler for people.profile",
+     "status": "complete",
+     "completedAt": "2026-10-23"
+    },
+    {
+     "id": "3.5.6",
+     "title": "Directory information designation and opt-out",
+     "status": "complete",
+     "completedAt": "2026-11-10"
+    },
+    {
+     "id": "3.10.7",
+     "title": "Delivered dictionary: student services and campus workspaces",
+     "status": "complete",
+     "completedAt": "2026-11-09"
+    },
+    {
+     "id": "3.10.18",
+     "title": "Apply dictionary masks on every read path, with the data subject's own access",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "4.6.2",
+     "title": "People, student ID and student support handlers",
+     "status": "complete",
+     "completedAt": "2026-11-11"
+    },
+    {
+     "id": "4.7.10",
+     "title": "Move remaining rule constants into policy data",
+     "status": "complete",
+     "completedAt": "2026-10-25"
+    },
+    {
+     "id": "4.7.16",
+     "title": "Student services: routing, card lifecycle and access reviews",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "4.7.24",
+     "title": "Student services: work units, pilot screens and settings for routing, card production and access reviews",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "4.7.27",
+     "title": "Persist owning service decisions before emitting outcomes and role write-back",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "5.1.4",
+     "title": "Domain pilots: recruiting, programs, catalog, scheduler, money, services, campus, reports",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "5.2.15",
+     "title": "Services pilot on the platform API",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "7.2.2",
+     "title": "Import and publish the remaining beta entities",
+     "status": "complete",
+     "completedAt": "2026-10-24"
+    },
+    {
+     "id": "7.2.3",
+     "title": "Published-data readers for academics, people, compliance and reports",
+     "status": "complete",
+     "completedAt": "2026-10-24"
+    },
+    {
+     "id": "7.3.6",
+     "title": "Executors for people, compliance and reports proposals",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "7.9.3",
+     "title": "One display-name resolver, used by every surface that names a person",
+     "status": "complete",
+     "completedAt": "2026-11-29"
+    },
+    {
+     "id": "7.9.10",
+     "title": "One person across roles: shared record, identifier crosswalk and duplicate handling",
+     "status": "roadmap",
+     "completedAt": null
+    }
+   ]
+  },
+  {
+   "id": "dorms",
+   "label": "Dorm Management",
+   "family": "campus",
+   "depth": "designed",
+   "pilotPackage": "ui-campus",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "housing-staff",
+    "also": [
+     "student"
+    ]
+   },
+   "demo": {
+    "route": "student/dorms"
+   },
+   "steps": [
+    {
+     "id": "3.2.11",
+     "title": "Read handler for housing.resident-assistant and housing.package-status",
+     "status": "complete",
+     "completedAt": "2026-10-23"
+    },
+    {
+     "id": "3.10.7",
+     "title": "Delivered dictionary: student services and campus workspaces",
+     "status": "complete",
+     "completedAt": "2026-11-09"
+    },
+    {
+     "id": "4.7.3",
+     "title": "Platform handlers for self-service changes the cards promise",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "4.7.17",
+     "title": "Campus: designs still missing",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "4.7.25",
+     "title": "Campus: work units, pilot screens and settings for roommate matching, maintenance, gate checks, fines, disclosure and report review",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "4.7.27",
+     "title": "Persist owning service decisions before emitting outcomes and role write-back",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "5.1.4",
+     "title": "Domain pilots: recruiting, programs, catalog, scheduler, money, services, campus, reports",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "5.2.16",
+     "title": "Campus pilot on the platform API",
+     "status": "complete",
+     "completedAt": "2026-11-28"
+    }
+   ]
+  },
+  {
+   "id": "food-plans",
+   "label": "Cafeteria / Food Plans",
+   "family": "campus",
+   "depth": "designed",
+   "pilotPackage": "ui-campus",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "dining-staff",
+    "also": [
+     "student"
+    ]
+   },
+   "demo": {
+    "route": "student/food-plans"
+   },
+   "steps": [
+    {
+     "id": "3.2.12",
+     "title": "Read handler for dining.menu",
+     "status": "complete",
+     "completedAt": "2026-10-23"
+    },
+    {
+     "id": "3.10.7",
+     "title": "Delivered dictionary: student services and campus workspaces",
+     "status": "complete",
+     "completedAt": "2026-11-09"
+    },
+    {
+     "id": "4.3.1",
+     "title": "Dining import schemas and MCP contracts",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "4.3.2",
+     "title": "Dining catalog service and plan studio",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "4.3.3",
+     "title": "Live dining provider import connectors",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "4.7.3",
+     "title": "Platform handlers for self-service changes the cards promise",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "4.7.6",
+     "title": "Connect outbound delivery and campus data feeds",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "4.7.17",
+     "title": "Campus: designs still missing",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "4.7.25",
+     "title": "Campus: work units, pilot screens and settings for roommate matching, maintenance, gate checks, fines, disclosure and report review",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "5.1.4",
+     "title": "Domain pilots: recruiting, programs, catalog, scheduler, money, services, campus, reports",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "5.2.16",
+     "title": "Campus pilot on the platform API",
+     "status": "complete",
+     "completedAt": "2026-11-28"
+    }
+   ]
+  },
+  {
+   "id": "parking",
+   "label": "Parking",
+   "family": "campus",
+   "depth": "designed",
+   "pilotPackage": "ui-campus",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "parking-office",
+    "also": [
+     "student"
+    ]
+   },
+   "demo": {
+    "route": "student/parking"
+   },
+   "steps": [
+    {
+     "id": "3.10.7",
+     "title": "Delivered dictionary: student services and campus workspaces",
+     "status": "complete",
+     "completedAt": "2026-11-09"
+    },
+    {
+     "id": "4.7.6",
+     "title": "Connect outbound delivery and campus data feeds",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "4.7.17",
+     "title": "Campus: designs still missing",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "4.7.25",
+     "title": "Campus: work units, pilot screens and settings for roommate matching, maintenance, gate checks, fines, disclosure and report review",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "4.7.27",
+     "title": "Persist owning service decisions before emitting outcomes and role write-back",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "5.1.4",
+     "title": "Domain pilots: recruiting, programs, catalog, scheduler, money, services, campus, reports",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "5.2.16",
+     "title": "Campus pilot on the platform API",
+     "status": "complete",
+     "completedAt": "2026-11-28"
+    }
+   ]
+  },
+  {
+   "id": "safety",
+   "label": "Campus Safety & Security",
+   "family": "campus",
+   "depth": "designed",
+   "pilotPackage": "ui-campus",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "safety-officer",
+    "also": [
+     "student"
+    ]
+   },
+   "demo": {
+    "route": "institution/safety"
+   },
+   "steps": [
+    {
+     "id": "3.10.7",
+     "title": "Delivered dictionary: student services and campus workspaces",
+     "status": "complete",
+     "completedAt": "2026-11-09"
+    },
+    {
+     "id": "4.7.17",
+     "title": "Campus: designs still missing",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "4.7.25",
+     "title": "Campus: work units, pilot screens and settings for roommate matching, maintenance, gate checks, fines, disclosure and report review",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "4.7.27",
+     "title": "Persist owning service decisions before emitting outcomes and role write-back",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "5.1.4",
+     "title": "Domain pilots: recruiting, programs, catalog, scheduler, money, services, campus, reports",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "5.2.16",
+     "title": "Campus pilot on the platform API",
+     "status": "complete",
+     "completedAt": "2026-11-28"
+    }
+   ]
+  },
+  {
+   "id": "campus-life",
+   "label": "Campus life",
+   "family": "campus",
+   "depth": "designed",
+   "pilotPackage": "ui-campus",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "student-affairs",
+    "also": [
+     "student"
+    ]
+   },
+   "demo": null,
+   "steps": [
+    {
+     "id": "3.2.14",
+     "title": "Read handler for campus-life.club-directory",
+     "status": "complete",
+     "completedAt": "2026-10-23"
+    },
+    {
+     "id": "3.10.7",
+     "title": "Delivered dictionary: student services and campus workspaces",
+     "status": "complete",
+     "completedAt": "2026-11-09"
+    },
+    {
+     "id": "4.7.3",
+     "title": "Platform handlers for self-service changes the cards promise",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "4.7.6",
+     "title": "Connect outbound delivery and campus data feeds",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "4.7.10",
+     "title": "Move remaining rule constants into policy data",
+     "status": "complete",
+     "completedAt": "2026-10-25"
+    },
+    {
+     "id": "4.7.17",
+     "title": "Campus: designs still missing",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "4.7.25",
+     "title": "Campus: work units, pilot screens and settings for roommate matching, maintenance, gate checks, fines, disclosure and report review",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "4.7.27",
+     "title": "Persist owning service decisions before emitting outcomes and role write-back",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "5.1.4",
+     "title": "Domain pilots: recruiting, programs, catalog, scheduler, money, services, campus, reports",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "5.2.16",
+     "title": "Campus pilot on the platform API",
+     "status": "complete",
+     "completedAt": "2026-11-28"
+    },
+    {
+     "id": "5.3.2",
+     "title": "Campus Life messaging with approval gate",
+     "status": "complete",
+     "completedAt": null
+    }
+   ]
+  },
+  {
+   "id": "reports",
+   "label": "Reports & Analytics",
+   "family": "institution",
+   "depth": "designed",
+   "pilotPackage": "ui-reports",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "institutional-research",
+    "also": [
+     "executive",
+     "data-steward"
+    ]
+   },
+   "demo": {
+    "route": "institution/reports"
+   },
+   "steps": [
+    {
+     "id": "3.10.8",
+     "title": "Delivered dictionary: institution workspaces and shared records",
+     "status": "complete",
+     "completedAt": "2026-11-10"
+    },
+    {
+     "id": "3.10.11",
+     "title": "Publish the dictionary: schema export, entity browser metadata and classification feeds",
+     "status": "complete",
+     "completedAt": "2026-11-10"
+    },
+    {
+     "id": "3.10.18",
+     "title": "Apply dictionary masks on every read path, with the data subject's own access",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "4.7.6",
+     "title": "Connect outbound delivery and campus data feeds",
+     "status": "complete",
+     "completedAt": "2026-11-03"
+    },
+    {
+     "id": "4.7.11",
+     "title": "Reports: platform-held library, scheduler host and AI designer",
+     "status": "complete",
+     "completedAt": "2026-11-05"
+    },
+    {
+     "id": "4.7.12",
+     "title": "Reports: metric governance and privacy",
+     "status": "complete",
+     "completedAt": "2026-11-05"
+    },
+    {
+     "id": "4.7.21",
+     "title": "Reports pilot: a screen to propose a governed metric and a data steward's review of it",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "4.7.22",
+     "title": "Reports: deliver to a role audience",
+     "status": "complete",
+     "completedAt": "2026-11-06"
+    },
+    {
+     "id": "5.1.4",
+     "title": "Domain pilots: recruiting, programs, catalog, scheduler, money, services, campus, reports",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "5.2.22",
+     "title": "Reports pilot on the platform API",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "7.2.3",
+     "title": "Published-data readers for academics, people, compliance and reports",
+     "status": "complete",
+     "completedAt": "2026-10-24"
+    },
+    {
+     "id": "7.3.6",
+     "title": "Executors for people, compliance and reports proposals",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "7.9.7",
+     "title": "Reporting by population: demographic, level and attendance dimensions with suppression",
+     "status": "roadmap",
+     "completedAt": null
+    }
+   ]
+  },
+  {
+   "id": "operations",
+   "label": "Operations",
+   "family": "institution",
+   "depth": "outlined",
+   "pilotPackage": "ui-operations",
+   "pilotPackageInSuite": true,
+   "designPersona": {
+    "primary": "operations-manager",
+    "also": []
+   },
+   "demo": {
+    "route": "institution/operations"
+   },
+   "steps": [
+    {
+     "id": "4.7.19",
+     "title": "Operations dashboard and compliance role shell",
+     "status": "complete",
+     "completedAt": "2026-11-05"
+    },
+    {
+     "id": "5.1.3",
+     "title": "Ten original role modules",
+     "status": "complete",
+     "completedAt": null
+    },
+    {
+     "id": "5.2.5",
+     "title": "Rename the pilot-* packages and update every reference",
+     "status": "complete",
+     "completedAt": "2026-12-02"
+    },
+    {
+     "id": "5.2.10",
+     "title": "Operations pilot on the platform API",
+     "status": "complete",
+     "completedAt": "2026-11-28"
+    }
+   ]
+  },
+  {
+   "id": "compliance",
+   "label": "Compliance",
+   "family": "institution",
+   "depth": "outlined",
+   "pilotPackage": null,
+   "pilotPackageInSuite": false,
+   "designPersona": {
+    "primary": "compliance-officer",
+    "also": []
+   },
+   "demo": {
+    "route": "institution/compliance"
+   },
+   "steps": [
+    {
+     "id": "3.2.15",
+     "title": "Align GW MCP validation with registered read handlers",
+     "status": "complete",
+     "completedAt": "2026-11-29"
+    },
+    {
+     "id": "3.5.1",
+     "title": "FERPA and HIPAA review of the platform",
+     "status": "complete",
+     "completedAt": "2026-10-21"
+    },
+    {
+     "id": "3.5.2",
+     "title": "Compliance work-unit handlers",
+     "status": "complete",
+     "completedAt": "2026-10-21"
+    },
+    {
+     "id": "3.10.8",
+     "title": "Delivered dictionary: institution workspaces and shared records",
+     "status": "complete",
+     "completedAt": "2026-11-10"
+    },
+    {
+     "id": "3.10.18",
+     "title": "Apply dictionary masks on every read path, with the data subject's own access",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "4.7.9",
+     "title": "Confirm whether two recorded gaps are already closed",
+     "status": "complete",
+     "completedAt": "2026-11-05"
+    },
+    {
+     "id": "4.7.19",
+     "title": "Operations dashboard and compliance role shell",
+     "status": "complete",
+     "completedAt": "2026-11-05"
+    },
+    {
+     "id": "4.7.20",
+     "title": "Name the approvers for compliance consent, incident and evidence-export actions as policy data",
+     "status": "complete",
+     "completedAt": "2026-11-05"
+    },
+    {
+     "id": "7.2.3",
+     "title": "Published-data readers for academics, people, compliance and reports",
+     "status": "complete",
+     "completedAt": "2026-10-24"
+    },
+    {
+     "id": "7.3.6",
+     "title": "Executors for people, compliance and reports proposals",
+     "status": "roadmap",
+     "completedAt": null
+    },
+    {
+     "id": "7.4.6",
+     "title": "Independent legal review of the FERPA, HIPAA and privacy posture",
+     "status": "roadmap",
+     "completedAt": null
+    }
+   ]
+  }
+ ],
+ "cells": [
+  {
+   "module": "registration",
+   "role": "student",
+   "pilotPages": [
+    {
+     "id": "schedule",
+     "label": "Schedule",
+     "href": "#/student/schedule"
+    }
+   ],
+   "demoRoutes": [
+    {
+     "persona": "student-full",
+     "href": "demo.html#student/registration"
+    },
+    {
+     "persona": "student-part-staff",
+     "href": "demo.html#student/registration"
+    }
+   ],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "7.4.5"
+   ],
+   "state": "live-api"
+  },
+  {
+   "module": "records",
+   "role": "student",
+   "pilotPages": [
+    {
+     "id": "requests",
+     "label": "Requests",
+     "href": "#/student/requests"
+    },
+    {
+     "id": "trust",
+     "label": "Privacy",
+     "href": "#/student/trust"
+    }
+   ],
+   "demoRoutes": [
+    {
+     "persona": "student-full",
+     "href": "demo.html#student/records"
+    },
+    {
+     "persona": "student-part-staff",
+     "href": "demo.html#student/records"
+    }
+   ],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "7.4.5"
+   ],
+   "state": "live-api"
+  },
+  {
+   "module": "academics",
+   "role": "student",
+   "pilotPages": [
+    {
+     "id": "progress",
+     "label": "Degree progress",
+     "href": "#/student/progress"
+    }
+   ],
+   "demoRoutes": [
+    {
+     "persona": "student-full",
+     "href": "demo.html#student/academics"
+    },
+    {
+     "persona": "student-part-staff",
+     "href": "demo.html#student/academics"
+    }
+   ],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "7.4.5"
+   ],
+   "state": "live-api"
+  },
+  {
+   "module": "finances",
+   "role": "student",
+   "pilotPages": [
+    {
+     "id": "money",
+     "label": "Money",
+     "href": "#/student/money"
+    }
+   ],
+   "demoRoutes": [
+    {
+     "persona": "student-full",
+     "href": "demo.html#student/finances"
+    },
+    {
+     "persona": "student-part-staff",
+     "href": "demo.html#student/finances"
+    }
+   ],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "5.2.21"
+   ],
+   "state": "live-api"
+  },
+  {
+   "module": "support",
+   "role": "student",
+   "pilotPages": [
+    {
+     "id": "academic-support",
+     "label": "Support",
+     "href": "#/student/academic-support"
+    }
+   ],
+   "demoRoutes": [
+    {
+     "persona": "student-full",
+     "href": "demo.html#student/support"
+    },
+    {
+     "persona": "student-part-staff",
+     "href": "demo.html#student/support"
+    }
+   ],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "5.2.15"
+   ],
+   "state": "live-api"
+  },
+  {
+   "module": "academics",
+   "role": "advisor",
+   "pilotPages": [
+    {
+     "id": "inbox",
+     "label": "Decisions",
+     "href": "#/advisor/inbox"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [
+    "7.4.5"
+   ],
+   "state": "live-api"
+  },
+  {
+   "module": "registration",
+   "role": "registrar",
+   "pilotPages": [
+    {
+     "id": "inbox",
+     "label": "Decisions",
+     "href": "#/registrar/inbox"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [
+    "7.4.5"
+   ],
+   "state": "live-api"
+  },
+  {
+   "module": "enrollment",
+   "role": "registrar",
+   "pilotPages": [
+    {
+     "id": "enrollment",
+     "label": "Enrollment",
+     "href": "#/registrar/enrollment"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "7.3.10"
+   ],
+   "state": "live-api"
+  },
+  {
+   "module": "records",
+   "role": "registrar",
+   "pilotPages": [
+    {
+     "id": "record-corrections",
+     "label": "Corrections",
+     "href": "#/registrar/record-corrections"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [
+    "7.4.5"
+   ],
+   "state": "live-api"
+  },
+  {
+   "module": "catalog",
+   "role": "registrar",
+   "pilotPages": [
+    {
+     "id": "publication-gate",
+     "label": "Publication gate",
+     "href": "#/registrar/publication-gate"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "3.10.18",
+    "4.2.3",
+    "5.2.19"
+   ],
+   "state": "live-api"
+  },
+  {
+   "module": "schedule-optimizer",
+   "role": "registrar",
+   "pilotPages": [
+    {
+     "id": "scenario-gate",
+     "label": "Scenario gate",
+     "href": "#/registrar/scenario-gate"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "4.4.7",
+    "4.4.10",
+    "5.2.20"
+   ],
+   "state": "live-api"
+  },
+  {
+   "module": "compliance",
+   "role": "auditor",
+   "pilotPages": [
+    {
+     "id": "audit",
+     "label": "Audit",
+     "href": "#/auditor/audit"
+    }
+   ],
+   "demoRoutes": [],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "7.3.6",
+    "7.4.6"
+   ],
+   "state": "live-api"
+  },
+  {
+   "module": "operations",
+   "role": "admin",
+   "pilotPages": [
+    {
+     "id": "ops",
+     "label": "Operations",
+     "href": "#/admin/ops"
+    }
+   ],
+   "demoRoutes": [
+    {
+     "persona": "institution-admin",
+     "href": "demo.html#institution/operations"
+    }
+   ],
+   "access": null,
+   "designed": "primary",
+   "openSteps": [],
+   "state": "live-api"
+  },
+  {
+   "module": "reports",
+   "role": "executive",
+   "pilotPages": [
+    {
+     "id": "forecast",
+     "label": "Forecast",
+     "href": "#/executive/forecast"
+    },
+    {
+     "id": "report-subscriptions",
+     "label": "Subscriptions",
+     "href": "#/executive/report-subscriptions"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "3.10.18",
+    "5.2.22",
+    "7.3.6",
+    "7.9.7"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "admissions",
+   "role": "applicant",
+   "pilotPages": [
+    {
+     "id": "journey",
+     "label": "My application",
+     "href": "#/applicant/journey"
+    },
+    {
+     "id": "notices",
+     "label": "Notices",
+     "href": "#/applicant/notices"
+    }
+   ],
+   "demoRoutes": [
+    {
+     "persona": "recruit",
+     "href": "demo.html#student/admissions"
+    },
+    {
+     "persona": "enrollee",
+     "href": "demo.html#student/admissions"
+    }
+   ],
+   "access": null,
+   "designed": "also",
+   "openSteps": [
+    "7.3.10"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "admissions",
+   "role": "admissions",
+   "pilotPages": [
+    {
+     "id": "applications",
+     "label": "Applications",
+     "href": "#/admissions/applications"
+    }
+   ],
+   "demoRoutes": [],
+   "access": null,
+   "designed": "primary",
+   "openSteps": [
+    "7.3.10"
+   ],
+   "state": "live-api"
+  },
+  {
+   "module": "student-aid",
+   "role": "aid",
+   "pilotPages": [
+    {
+     "id": "aid",
+     "label": "Aid packages",
+     "href": "#/aid/aid"
+    },
+    {
+     "id": "aid-appeals",
+     "label": "Appeals",
+     "href": "#/aid/aid-appeals"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "7.3.10"
+   ],
+   "state": "live-api"
+  },
+  {
+   "module": "recruiting",
+   "role": "recruiter",
+   "pilotPages": [
+    {
+     "id": "pipeline",
+     "label": "Pipeline",
+     "href": "#/recruiter/pipeline"
+    },
+    {
+     "id": "campaigns",
+     "label": "Campaigns",
+     "href": "#/recruiter/campaigns"
+    },
+    {
+     "id": "targets",
+     "label": "Targets",
+     "href": "#/recruiter/targets"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [
+    "5.2.17"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "enrollment",
+   "role": "enrollment-manager",
+   "pilotPages": [
+    {
+     "id": "inbox",
+     "label": "Decisions",
+     "href": "#/enrollment-manager/inbox"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [
+    "7.3.10"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "recruiting",
+   "role": "enrollment-manager",
+   "pilotPages": [
+    {
+     "id": "targets",
+     "label": "Targets",
+     "href": "#/enrollment-manager/targets"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "5.2.17"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "recruiting",
+   "role": "talent-lead",
+   "pilotPages": [
+    {
+     "id": "inbox",
+     "label": "Decisions",
+     "href": "#/talent-lead/inbox"
+    },
+    {
+     "id": "targets",
+     "label": "Targets",
+     "href": "#/talent-lead/targets"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "5.2.17"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "programs",
+   "role": "curriculum-lead",
+   "pilotPages": [
+    {
+     "id": "revisions",
+     "label": "Revisions",
+     "href": "#/curriculum-lead/revisions"
+    },
+    {
+     "id": "impact",
+     "label": "Impact",
+     "href": "#/curriculum-lead/impact"
+    },
+    {
+     "id": "program-reviews",
+     "label": "Program reviews",
+     "href": "#/curriculum-lead/program-reviews"
+    },
+    {
+     "id": "rules",
+     "label": "Review rules",
+     "href": "#/curriculum-lead/rules"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [
+    "5.2.18"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "programs",
+   "role": "curriculum-committee",
+   "pilotPages": [
+    {
+     "id": "inbox",
+     "label": "Decisions",
+     "href": "#/curriculum-committee/inbox"
+    },
+    {
+     "id": "rules",
+     "label": "Review rules",
+     "href": "#/curriculum-committee/rules"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "5.2.18"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "programs",
+   "role": "dean",
+   "pilotPages": [
+    {
+     "id": "inbox",
+     "label": "Decisions",
+     "href": "#/dean/inbox"
+    },
+    {
+     "id": "rules",
+     "label": "Review rules",
+     "href": "#/dean/rules"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "5.2.18"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "catalog",
+   "role": "catalog-manager",
+   "pilotPages": [
+    {
+     "id": "releases",
+     "label": "Releases",
+     "href": "#/catalog-manager/releases"
+    },
+    {
+     "id": "source-review",
+     "label": "Source review",
+     "href": "#/catalog-manager/source-review"
+    },
+    {
+     "id": "publication-gate",
+     "label": "Publication gate",
+     "href": "#/catalog-manager/publication-gate"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [
+    "3.10.18",
+    "4.2.3",
+    "5.2.19"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "schedule-optimizer",
+   "role": "scheduler",
+   "pilotPages": [
+    {
+     "id": "scenario",
+     "label": "Scenario",
+     "href": "#/scheduler/scenario"
+    },
+    {
+     "id": "inbox",
+     "label": "Decisions",
+     "href": "#/scheduler/inbox"
+    },
+    {
+     "id": "scenario-gate",
+     "label": "Scenario gate",
+     "href": "#/scheduler/scenario-gate"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [
+    "4.4.7",
+    "4.4.10",
+    "5.2.20"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "aid-eligibility",
+   "role": "aid-reviewer",
+   "pilotPages": [
+    {
+     "id": "eligibility",
+     "label": "Eligibility",
+     "href": "#/aid-reviewer/eligibility"
+    },
+    {
+     "id": "impact-gate",
+     "label": "Impact gate",
+     "href": "#/aid-reviewer/impact-gate"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [
+    "3.10.18",
+    "5.2.21"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "student-aid",
+   "role": "aid-reviewer",
+   "pilotPages": [
+    {
+     "id": "aid-exceptions",
+     "label": "Exceptions",
+     "href": "#/aid-reviewer/aid-exceptions"
+    },
+    {
+     "id": "aid-disbursement",
+     "label": "Disbursement",
+     "href": "#/aid-reviewer/aid-disbursement"
+    },
+    {
+     "id": "aid-multi-year",
+     "label": "Aid by year",
+     "href": "#/aid-reviewer/aid-multi-year"
+    },
+    {
+     "id": "aid-terms",
+     "label": "Timeframe and renewal",
+     "href": "#/aid-reviewer/aid-terms"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [
+    "3.10.18",
+    "7.3.10"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "student-aid",
+   "role": "aid-director",
+   "pilotPages": [
+    {
+     "id": "inbox",
+     "label": "Decisions",
+     "href": "#/aid-director/inbox"
+    },
+    {
+     "id": "aid-terms",
+     "label": "Timeframe and renewal",
+     "href": "#/aid-director/aid-terms"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "7.3.10"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "aid-eligibility",
+   "role": "aid-director",
+   "pilotPages": [
+    {
+     "id": "impact-gate",
+     "label": "Impact gate",
+     "href": "#/aid-director/impact-gate"
+    },
+    {
+     "id": "eligibility",
+     "label": "Eligibility",
+     "href": "#/aid-director/eligibility"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "3.10.18",
+    "5.2.21"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "finances",
+   "role": "student-accounts",
+   "pilotPages": [
+    {
+     "id": "accounts",
+     "label": "Accounts",
+     "href": "#/student-accounts/accounts"
+    },
+    {
+     "id": "reconciliation",
+     "label": "Reconciliation",
+     "href": "#/student-accounts/reconciliation"
+    },
+    {
+     "id": "plan-check",
+     "label": "Plan check",
+     "href": "#/student-accounts/plan-check"
+    },
+    {
+     "id": "plan-terms",
+     "label": "Plan terms",
+     "href": "#/student-accounts/plan-terms"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [
+    "5.2.21"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "support",
+   "role": "support-coach",
+   "pilotPages": [
+    {
+     "id": "caseload",
+     "label": "Caseload",
+     "href": "#/support-coach/caseload"
+    },
+    {
+     "id": "routing",
+     "label": "Case routing",
+     "href": "#/support-coach/routing"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [
+    "5.2.15"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "student-id",
+   "role": "id-office",
+   "pilotPages": [
+    {
+     "id": "credentials",
+     "label": "Credentials",
+     "href": "#/id-office/credentials"
+    },
+    {
+     "id": "production",
+     "label": "Card production",
+     "href": "#/id-office/production"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [
+    "3.10.18",
+    "5.2.15"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "people",
+   "role": "department-admin",
+   "pilotPages": [
+    {
+     "id": "access",
+     "label": "Access",
+     "href": "#/department-admin/access"
+    },
+    {
+     "id": "inbox",
+     "label": "Decisions",
+     "href": "#/department-admin/inbox"
+    },
+    {
+     "id": "separation",
+     "label": "Separation of duties",
+     "href": "#/department-admin/separation"
+    },
+    {
+     "id": "reviews",
+     "label": "Review schedule",
+     "href": "#/department-admin/reviews"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [
+    "3.10.18",
+    "5.2.15",
+    "7.3.6",
+    "7.9.10"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "people",
+   "role": "access-admin",
+   "pilotPages": [
+    {
+     "id": "inbox",
+     "label": "Decisions",
+     "href": "#/access-admin/inbox"
+    },
+    {
+     "id": "access",
+     "label": "Access",
+     "href": "#/access-admin/access"
+    },
+    {
+     "id": "separation",
+     "label": "Separation of duties",
+     "href": "#/access-admin/separation"
+    },
+    {
+     "id": "reviews",
+     "label": "Review schedule",
+     "href": "#/access-admin/reviews"
+    }
+   ],
+   "demoRoutes": [
+    {
+     "persona": "institution-admin",
+     "href": "demo.html#institution/people"
+    }
+   ],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "5.2.15",
+    "7.3.6",
+    "7.9.10"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "dorms",
+   "role": "housing-coordinator",
+   "pilotPages": [
+    {
+     "id": "housing",
+     "label": "Housing",
+     "href": "#/housing-coordinator/housing"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [],
+   "state": "live-api"
+  },
+  {
+   "module": "food-plans",
+   "role": "dining-manager",
+   "pilotPages": [
+    {
+     "id": "dining",
+     "label": "Dining",
+     "href": "#/dining-manager/dining"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [
+    "4.3.3"
+   ],
+   "state": "live-api"
+  },
+  {
+   "module": "parking",
+   "role": "parking-manager",
+   "pilotPages": [
+    {
+     "id": "parking",
+     "label": "Parking",
+     "href": "#/parking-manager/parking"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [],
+   "state": "live-api"
+  },
+  {
+   "module": "safety",
+   "role": "safety-responder",
+   "pilotPages": [
+    {
+     "id": "safety",
+     "label": "Safety",
+     "href": "#/safety-responder/safety"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [],
+   "state": "live-api"
+  },
+  {
+   "module": "campus-life",
+   "role": "events-moderator",
+   "pilotPages": [
+    {
+     "id": "announcements",
+     "label": "Announcements",
+     "href": "#/events-moderator/announcements"
+    },
+    {
+     "id": "events",
+     "label": "Events",
+     "href": "#/events-moderator/events"
+    },
+    {
+     "id": "moderation",
+     "label": "Reported posts",
+     "href": "#/events-moderator/moderation"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [],
+   "state": "live-api"
+  },
+  {
+   "module": "campus-life",
+   "role": "student-affairs",
+   "pilotPages": [
+    {
+     "id": "inbox",
+     "label": "Decisions",
+     "href": "#/student-affairs/inbox"
+    },
+    {
+     "id": "announcements",
+     "label": "Announcements",
+     "href": "#/student-affairs/announcements"
+    },
+    {
+     "id": "moderation",
+     "label": "Reported posts",
+     "href": "#/student-affairs/moderation"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [],
+   "state": "live-api"
+  },
+  {
+   "module": "reports",
+   "role": "institutional-research",
+   "pilotPages": [
+    {
+     "id": "designer",
+     "label": "Design",
+     "href": "#/institutional-research/designer"
+    },
+    {
+     "id": "library",
+     "label": "Reports",
+     "href": "#/institutional-research/library"
+    },
+    {
+     "id": "metrics",
+     "label": "Metrics",
+     "href": "#/institutional-research/metrics"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [
+    "3.10.18",
+    "5.2.22",
+    "7.3.6",
+    "7.9.7"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "reports",
+   "role": "data-steward",
+   "pilotPages": [
+    {
+     "id": "inbox",
+     "label": "Decisions",
+     "href": "#/data-steward/inbox"
+    },
+    {
+     "id": "library",
+     "label": "Reports",
+     "href": "#/data-steward/library"
+    },
+    {
+     "id": "metrics",
+     "label": "Metrics",
+     "href": "#/data-steward/metrics"
+    }
+   ],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "3.10.18",
+    "5.2.22",
+    "7.3.6",
+    "7.9.7"
+   ],
+   "state": "pilot-fixture"
+  },
+  {
+   "module": "admissions",
+   "role": "prospect",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "guest",
+     "href": "demo.html#student/admissions"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "7.3.10"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "support",
+   "role": "prospect",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "guest",
+     "href": "demo.html#student/support"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "5.2.15"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "support",
+   "role": "applicant",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "recruit",
+     "href": "demo.html#student/support"
+    },
+    {
+     "persona": "enrollee",
+     "href": "demo.html#student/support"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "5.2.15"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "enrollment",
+   "role": "applicant",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "enrollee",
+     "href": "demo.html#student/enrollment"
+    }
+   ],
+   "access": null,
+   "designed": "also",
+   "openSteps": [
+    "7.3.10"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "dorms",
+   "role": "applicant",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "enrollee",
+     "href": "demo.html#student/dorms"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [],
+   "state": "demo-only"
+  },
+  {
+   "module": "food-plans",
+   "role": "applicant",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "enrollee",
+     "href": "demo.html#student/food-plans"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "4.3.3"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "student-id",
+   "role": "applicant",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "enrollee",
+     "href": "demo.html#student/student-id"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "5.2.15"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "parking",
+   "role": "applicant",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "enrollee",
+     "href": "demo.html#student/parking"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [],
+   "state": "demo-only"
+  },
+  {
+   "module": "enrollment",
+   "role": "student",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "student-full",
+     "href": "demo.html#student/enrollment"
+    },
+    {
+     "persona": "student-part-staff",
+     "href": "demo.html#student/enrollment"
+    }
+   ],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "7.3.10"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "dorms",
+   "role": "student",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "student-full",
+     "href": "demo.html#student/dorms"
+    },
+    {
+     "persona": "student-part-staff",
+     "href": "demo.html#student/dorms"
+    }
+   ],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [],
+   "state": "demo-only"
+  },
+  {
+   "module": "food-plans",
+   "role": "student",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "student-full",
+     "href": "demo.html#student/food-plans"
+    },
+    {
+     "persona": "student-part-staff",
+     "href": "demo.html#student/food-plans"
+    }
+   ],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "4.3.3"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "student-id",
+   "role": "student",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "student-full",
+     "href": "demo.html#student/student-id"
+    },
+    {
+     "persona": "student-part-staff",
+     "href": "demo.html#student/student-id"
+    }
+   ],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "3.10.18",
+    "5.2.15"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "parking",
+   "role": "student",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "student-full",
+     "href": "demo.html#student/parking"
+    },
+    {
+     "persona": "student-part-staff",
+     "href": "demo.html#student/parking"
+    }
+   ],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [],
+   "state": "demo-only"
+  },
+  {
+   "module": "student-health",
+   "role": "student",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "student-full",
+     "href": "demo.html#student/student-health"
+    },
+    {
+     "persona": "student-part-staff",
+     "href": "demo.html#student/student-health"
+    }
+   ],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [],
+   "state": "demo-only"
+  },
+  {
+   "module": "recruiting",
+   "role": "staff",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "student-part-staff",
+     "href": "demo.html#institution/recruiting"
+    },
+    {
+     "persona": "staff",
+     "href": "demo.html#institution/recruiting"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "5.2.17"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "people",
+   "role": "staff",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "student-part-staff",
+     "href": "demo.html#institution/people"
+    },
+    {
+     "persona": "staff",
+     "href": "demo.html#institution/people"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "5.2.15",
+    "7.3.6",
+    "7.9.10"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "programs",
+   "role": "staff",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "student-part-staff",
+     "href": "demo.html#institution/programs"
+    },
+    {
+     "persona": "staff",
+     "href": "demo.html#institution/programs"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "5.2.18"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "operations",
+   "role": "staff",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "student-part-staff",
+     "href": "demo.html#institution/operations"
+    },
+    {
+     "persona": "staff",
+     "href": "demo.html#institution/operations"
+    }
+   ],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [],
+   "state": "demo-only"
+  },
+  {
+   "module": "safety",
+   "role": "staff",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "student-part-staff",
+     "href": "demo.html#institution/safety"
+    },
+    {
+     "persona": "staff",
+     "href": "demo.html#institution/safety"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [],
+   "state": "demo-only"
+  },
+  {
+   "module": "compliance",
+   "role": "staff",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "student-part-staff",
+     "href": "demo.html#institution/compliance"
+    },
+    {
+     "persona": "staff",
+     "href": "demo.html#institution/compliance"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "7.3.6",
+    "7.4.6"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "reports",
+   "role": "staff",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "student-part-staff",
+     "href": "demo.html#institution/reports"
+    },
+    {
+     "persona": "staff",
+     "href": "demo.html#institution/reports"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "5.2.22",
+    "7.3.6",
+    "7.9.7"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "academics",
+   "role": "educator",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "educator",
+     "href": "demo.html#student/academics"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "7.4.5"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "records",
+   "role": "educator",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "educator",
+     "href": "demo.html#student/records"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "7.4.5"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "support",
+   "role": "educator",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "educator",
+     "href": "demo.html#student/support"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "5.2.15"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "programs",
+   "role": "educator",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "educator",
+     "href": "demo.html#institution/programs"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "5.2.18"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "compliance",
+   "role": "educator",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "educator",
+     "href": "demo.html#institution/compliance"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "7.3.6",
+    "7.4.6"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "reports",
+   "role": "educator",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "educator",
+     "href": "demo.html#institution/reports"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "5.2.22",
+    "7.3.6",
+    "7.9.7"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "recruiting",
+   "role": "admin",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "institution-admin",
+     "href": "demo.html#institution/recruiting"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "5.2.17"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "recruiting",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "institution-admin",
+     "href": "demo.html#institution/recruiting"
+    }
+   ],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "5.2.17"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "people",
+   "role": "admin",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "institution-admin",
+     "href": "demo.html#institution/people"
+    }
+   ],
+   "access": null,
+   "designed": "also",
+   "openSteps": [
+    "3.10.18",
+    "5.2.15",
+    "7.3.6",
+    "7.9.10"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "programs",
+   "role": "admin",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "institution-admin",
+     "href": "demo.html#institution/programs"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "5.2.18"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "programs",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "institution-admin",
+     "href": "demo.html#institution/programs"
+    }
+   ],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "5.2.18"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "operations",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "institution-admin",
+     "href": "demo.html#institution/operations"
+    }
+   ],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [],
+   "state": "demo-only"
+  },
+  {
+   "module": "safety",
+   "role": "admin",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "institution-admin",
+     "href": "demo.html#institution/safety"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [],
+   "state": "demo-only"
+  },
+  {
+   "module": "safety",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "institution-admin",
+     "href": "demo.html#institution/safety"
+    }
+   ],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [],
+   "state": "demo-only"
+  },
+  {
+   "module": "compliance",
+   "role": "admin",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "institution-admin",
+     "href": "demo.html#institution/compliance"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "7.3.6",
+    "7.4.6"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "compliance",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "institution-admin",
+     "href": "demo.html#institution/compliance"
+    }
+   ],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "7.3.6",
+    "7.4.6"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "reports",
+   "role": "admin",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "institution-admin",
+     "href": "demo.html#institution/reports"
+    }
+   ],
+   "access": null,
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "5.2.22",
+    "7.3.6",
+    "7.9.7"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "reports",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [
+    {
+     "persona": "institution-admin",
+     "href": "demo.html#institution/reports"
+    }
+   ],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "5.2.22",
+    "7.3.6",
+    "7.9.7"
+   ],
+   "state": "demo-only"
+  },
+  {
+   "module": "admissions",
+   "role": "student",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "7.3.10"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "programs",
+   "role": "student",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "5.2.18"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "student-aid",
+   "role": "student",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "3.10.18",
+    "7.3.10"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "aid-eligibility",
+   "role": "student",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "3.10.18",
+    "5.2.21"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "safety",
+   "role": "student",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [],
+   "state": "gap"
+  },
+  {
+   "module": "catalog",
+   "role": "student",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "4.2.3",
+    "5.2.19"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "schedule-optimizer",
+   "role": "student",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "4.4.7",
+    "4.4.10",
+    "5.2.20"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "campus-life",
+   "role": "student",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [],
+   "state": "gap"
+  },
+  {
+   "module": "people",
+   "role": "student",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "read",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "5.2.15",
+    "7.3.6",
+    "7.9.10"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "registration",
+   "role": "advisor",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "7.4.5"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "programs",
+   "role": "advisor",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "5.2.18"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "records",
+   "role": "advisor",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "7.4.5"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "schedule-optimizer",
+   "role": "advisor",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "4.4.7",
+    "4.4.10",
+    "5.2.20"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "support",
+   "role": "advisor",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "5.2.15"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "catalog",
+   "role": "advisor",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "4.2.3",
+    "5.2.19"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "enrollment",
+   "role": "advisor",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "7.3.10"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "academics",
+   "role": "registrar",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "7.4.5"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "programs",
+   "role": "registrar",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "also",
+   "openSteps": [
+    "5.2.18"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "admissions",
+   "role": "registrar",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "7.3.10"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "reports",
+   "role": "registrar",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "read",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "5.2.22",
+    "7.3.6",
+    "7.9.7"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "catalog",
+   "role": "curriculum-lead",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "4.2.3",
+    "5.2.19"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "catalog",
+   "role": "curriculum-committee",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "4.2.3",
+    "5.2.19"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "academics",
+   "role": "dean",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "7.4.5"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "reports",
+   "role": "dean",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "read",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "5.2.22",
+    "7.3.6",
+    "7.9.7"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "programs",
+   "role": "catalog-manager",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "5.2.18"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "registration",
+   "role": "scheduler",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "7.4.5"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "catalog",
+   "role": "scheduler",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "4.2.3",
+    "5.2.19"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "reports",
+   "role": "enrollment-manager",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "read",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "5.2.22",
+    "7.3.6",
+    "7.9.7"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "aid-eligibility",
+   "role": "aid",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "5.2.21"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "finances",
+   "role": "aid",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "5.2.21"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "finances",
+   "role": "aid-reviewer",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "5.2.21"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "student-health",
+   "role": "health-staff",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": "primary",
+   "openSteps": [],
+   "state": "gap"
+  },
+  {
+   "module": "parking",
+   "role": "student-affairs",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [],
+   "state": "gap"
+  },
+  {
+   "module": "catalog",
+   "role": "staff",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "4.2.3",
+    "5.2.19"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "campus-life",
+   "role": "staff",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [],
+   "state": "gap"
+  },
+  {
+   "module": "support",
+   "role": "staff",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "5.2.15"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "admissions",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "7.3.10"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "enrollment",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "7.3.10"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "registration",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "7.4.5"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "academics",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "7.4.5"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "records",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "7.4.5"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "finances",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "5.2.21"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "student-aid",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "7.3.10"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "aid-eligibility",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "5.2.21"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "support",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "5.2.15"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "dorms",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [],
+   "state": "gap"
+  },
+  {
+   "module": "food-plans",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "4.3.3"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "student-id",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "5.2.15"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "parking",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [],
+   "state": "gap"
+  },
+  {
+   "module": "catalog",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "4.2.3",
+    "5.2.19"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "schedule-optimizer",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [
+    "4.4.7",
+    "4.4.10",
+    "5.2.20"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "campus-life",
+   "role": "access-admin",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "propose",
+   "designed": null,
+   "openSteps": [],
+   "state": "gap"
+  },
+  {
+   "module": "admissions",
+   "role": "proxy",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "read",
+   "designed": null,
+   "openSteps": [
+    "7.3.10"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "enrollment",
+   "role": "proxy",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "read",
+   "designed": null,
+   "openSteps": [
+    "7.3.10"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "registration",
+   "role": "proxy",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "read",
+   "designed": null,
+   "openSteps": [
+    "7.4.5"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "academics",
+   "role": "proxy",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "read",
+   "designed": null,
+   "openSteps": [
+    "7.4.5"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "programs",
+   "role": "proxy",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "read",
+   "designed": null,
+   "openSteps": [
+    "5.2.18"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "records",
+   "role": "proxy",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "read",
+   "designed": null,
+   "openSteps": [
+    "7.4.5"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "finances",
+   "role": "proxy",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "read",
+   "designed": null,
+   "openSteps": [
+    "5.2.21"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "student-aid",
+   "role": "proxy",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "read",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "7.3.10"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "aid-eligibility",
+   "role": "proxy",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "read",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "5.2.21"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "dorms",
+   "role": "proxy",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "read",
+   "designed": null,
+   "openSteps": [],
+   "state": "gap"
+  },
+  {
+   "module": "food-plans",
+   "role": "proxy",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "read",
+   "designed": null,
+   "openSteps": [
+    "4.3.3"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "student-id",
+   "role": "proxy",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "read",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "5.2.15"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "parking",
+   "role": "proxy",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "read",
+   "designed": null,
+   "openSteps": [],
+   "state": "gap"
+  },
+  {
+   "module": "catalog",
+   "role": "proxy",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "read",
+   "designed": null,
+   "openSteps": [
+    "3.10.18",
+    "4.2.3",
+    "5.2.19"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "schedule-optimizer",
+   "role": "proxy",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "read",
+   "designed": null,
+   "openSteps": [
+    "4.4.7",
+    "4.4.10",
+    "5.2.20"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "campus-life",
+   "role": "proxy",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": "read",
+   "designed": null,
+   "openSteps": [],
+   "state": "gap"
+  },
+  {
+   "module": "enrollment",
+   "role": "aid-reviewer",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": null,
+   "designed": "also",
+   "openSteps": [
+    "7.3.10"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "student-aid",
+   "role": "student-accounts",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": null,
+   "designed": "also",
+   "openSteps": [
+    "3.10.18",
+    "7.3.10"
+   ],
+   "state": "no-screen-open-work"
+  },
+  {
+   "module": "compliance",
+   "role": "compliance-officer",
+   "pilotPages": [],
+   "demoRoutes": [],
+   "access": null,
+   "designed": "primary",
+   "openSteps": [
+    "3.10.18",
+    "7.3.6",
+    "7.4.6"
+   ],
+   "state": "no-screen-open-work"
+  }
+ ],
+ "summary": {
+  "live-api": 21,
+  "pilot-fixture": 22,
+  "demo-only": 39,
+  "no-screen-open-work": 60,
+  "gap": 11
+ },
+ "unmappedDesignPersonas": [],
+ "aliases": {
+  "admissions-reader": "admissions",
+  "admissions-director": "admissions",
+  "financial_aid_reviewer": "aid-reviewer",
+  "housing-staff": "housing-coordinator",
+  "dining-staff": "dining-manager",
+  "parking-office": "parking-manager",
+  "safety-officer": "safety-responder",
+  "operations-manager": "admin",
+  "institution-admin": "admin",
+  "admitted-student": "applicant"
+ },
+ "demoToRole": {
+  "guest": [
+   "prospect"
+  ],
+  "recruit": [
+   "applicant"
+  ],
+  "enrollee": [
+   "applicant"
+  ],
+  "student-full": [
+   "student"
+  ],
+  "student-part-staff": [
+   "student",
+   "staff"
+  ],
+  "staff": [
+   "staff"
+  ],
+  "educator": [
+   "educator"
+  ],
+  "institution-admin": [
+   "admin",
+   "access-admin"
+  ]
+ }
+}
+const PILOT_BASE = 'https://highered-one.vercel.app/'
+const DEMO_BASE = 'http://localhost:4170/'
+const STATES = [
+  ['live-api', '●', 'Live on platform API'],
+  ['pilot-fixture', '◐', 'Pilot screen, fixture data'],
+  ['demo-only', '◇', 'Demo only'],
+  ['no-screen-open-work', '○', 'Access, no screen · open steps'],
+  ['gap', '!', 'Gap · no step covers it'],
+]
+const label = Object.fromEntries(STATES.map(([k, , l]) => [k, l])), glyph = Object.fromEntries(STATES.map(([k, g]) => [k, g]))
+const on = new Set(STATES.map(s => s[0]))
+const cells = new Map(DATA.cells.map(c => [c.module + '|' + c.role, c]))
+const roleById = Object.fromEntries(DATA.roles.map(r => [r.id, r])), modById = Object.fromEntries(DATA.modules.map(m => [m.id, m]))
+const fams = [...new Set(DATA.roles.map(r => r.family))], modFams = [...new Set(DATA.modules.map(m => m.family))]
+let view = 'matrix'
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+const g = st => `<span class="g s-${st}" aria-hidden="true">${glyph[st]}</span>`
+document.getElementById('gen').textContent = new Date(DATA.generatedAt).toLocaleString()
+
+function tiles() {
+  const n = s => DATA.cells.filter(c => c.state === s).length
+  const total = DATA.planStepCounts.complete + DATA.planStepCounts.roadmap
+  const apiDone = DATA.roles.filter(r => r.platformApi?.status === 'complete').length, apiAll = DATA.roles.filter(r => r.platformApi).length
+  document.getElementById('tiles').innerHTML = [
+    [DATA.modules.length, 'modules'], [DATA.roles.length, `roles (${DATA.roles.filter(r => r.inPilot).length} in the pilot)`],
+    ...STATES.map(([k]) => [n(k), label[k]]),
+    [`${apiDone}/${apiAll}`, 'pilot roles on the platform API', apiDone / apiAll],
+    [`${DATA.planStepCounts.complete}/${total}`, 'plan steps complete', DATA.planStepCounts.complete / total],
+  ].map(([b, s, p]) => `<div class="tile"><b>${b}</b><span>${s}</span>${p != null ? `<div class="bar"><div style="width:${Math.round(p * 100)}%"></div></div>` : ''}</div>`).join('')
+}
+function legend() {
+  const el = document.getElementById('legend')
+  el.innerHTML = STATES.map(([k]) => `<li role="button" tabindex="0" data-st="${k}" aria-pressed="${on.has(k)}">${g(k)}${label[k]}</li>`).join('')
+  el.querySelectorAll('li').forEach(li => li.onclick = () => { on.has(li.dataset.st) ? on.delete(li.dataset.st) : on.add(li.dataset.st); legend(); render() })
+}
+const q = () => document.getElementById('q').value.trim().toLowerCase()
+const needWork = () => document.getElementById('onlyGaps').checked
+const visible = c => c && on.has(c.state) && (!needWork() || c.state !== 'live-api')
+const match = (...xs) => !q() || xs.some(x => String(x).toLowerCase().includes(q()))
+
+function matrix() {
+  const roles = DATA.roles.filter(r => match(r.label, r.id) || DATA.modules.some(m => match(m.label) && cells.get(m.id + '|' + r.id)))
+  const famHead = fams.map(f => { const n = roles.filter(r => r.family === f).length; return n ? `<th colspan="${n}">${esc(f)}</th>` : '' }).join('')
+  const roleHead = roles.map(r => `<th class="${r.inPilot ? '' : 'np'}" title="${esc(r.label)}${r.inPilot ? '' : ' — not a pilot role yet'}"><span>${esc(r.label)}</span><i class="api ${r.platformApi ? r.platformApi.status : 'none'}" title="${r.platformApi ? 'API step ' + r.platformApi.step + ': ' + r.platformApi.status : 'no pilot package'}"></i></th>`).join('')
+  let body = ''
+  for (const f of modFams) {
+    const mods = DATA.modules.filter(m => m.family === f && (match(m.label, m.id) || roles.length < DATA.roles.length))
+    if (!mods.length) continue
+    body += `<tr class="famrow"><th colspan="${roles.length + 1}">${esc(f.replace(/-/g, ' '))}</th></tr>`
+    for (const m of mods) {
+      const done = m.steps.filter(s => s.status === 'complete').length, open = m.steps.length - done
+      const meter = m.steps.map(s => `<i class="${s.status === 'complete' ? '' : 'r'}"></i>`).join('')
+      body += `<tr><th class="rowhdr" scope="row"><button style="all:unset;cursor:pointer" data-mod="${m.id}">${esc(m.label)}</button><small>${done} done · ${open} open${m.pilotPackage ? ' · ' + m.pilotPackage + (m.pilotPackageInSuite ? '' : ' (not in suite)') : ' · no pilot package'}</small><div class="meter">${meter}</div></th>`
+      let prevFam = null
+      for (const r of roles) {
+        const c = cells.get(m.id + '|' + r.id), fs = r.family !== prevFam ? ' fs' : ''; prevFam = r.family
+        body += c ? `<td class="${visible(c) ? '' : 'dim'}${fs}"><button data-cell="${m.id}|${r.id}" aria-label="${esc(m.label)} for ${esc(r.label)}: ${label[c.state]}">${g(c.state)}</button></td>` : `<td class="${fs}"></td>`
+      }
+      body += '</tr>'
+    }
+  }
+  return `<div class="card matrix-wrap"><table class="matrix"><thead><tr class="fam"><th class="corner rowhdr"></th>${famHead}</tr><tr class="rolehdr"><th class="corner rowhdr">Module \\ Role</th>${roleHead}</tr></thead><tbody>${body}</tbody></table></div>`
+}
+function byRole() {
+  return `<div class="lists">${DATA.roles.filter(r => match(r.label, r.id, r.family)).map(r => {
+    const cs = DATA.modules.map(m => cells.get(m.id + '|' + r.id)).filter(visible)
+    return `<div class="card"><h3>${esc(r.label)}</h3><div class="meta">${esc(r.family)}${r.person ? ' · ' + esc(r.person) : ''}${r.pilotPackage ? ' · ' + r.pilotPackage : ' · not in the pilot'}${r.platformApi ? ` · API ${r.platformApi.step} <span class="pill ${r.platformApi.status}">${r.platformApi.status}</span>` : ''}</div><ul>${cs.map(c => `<li>${g(c.state)}<button data-cell="${c.module}|${c.role}">${esc(modById[c.module].label)}</button></li>`).join('') || '<li>No modules in the current filter</li>'}</ul></div>`
+  }).join('')}</div>`
+}
+function byModule() {
+  return `<div class="lists">${DATA.modules.filter(m => match(m.label, m.id, m.family)).map(m => {
+    const cs = DATA.roles.map(r => cells.get(m.id + '|' + r.id)).filter(visible)
+    const open = m.steps.filter(s => s.status !== 'complete')
+    return `<div class="card"><h3><button style="all:unset;cursor:pointer" data-mod="${m.id}">${esc(m.label)}</button></h3><div class="meta">${esc(m.family)} · ${m.depth} · ${m.steps.length - open.length} steps done, ${open.length} open</div><ul>${cs.map(c => `<li>${g(c.state)}<button data-cell="${c.module}|${c.role}">${esc(roleById[c.role].label)}</button></li>`).join('')}</ul></div>`
+  }).join('')}</div>`
+}
+function stepList(steps) { return steps.length ? `<ul>${steps.map(s => `<li><b>${s.id}</b> ${esc(s.title)} <span class="pill ${s.status}">${s.status}${s.completedAt ? ' ' + s.completedAt.slice(0, 10) : ''}</span></li>`).join('')}</ul>` : '<p>None</p>' }
+function openCell(key) {
+  const c = cells.get(key), m = modById[c.module], r = roleById[c.role]
+  const open = m.steps.filter(s => s.status !== 'complete')
+  document.getElementById('drawer').innerHTML = `<button class="x" data-close>Close</button><h2>${esc(m.label)} · ${esc(r.label)}</h2><p>${g(c.state)} ${label[c.state]}</p>
+    <h4>Pilot screens</h4>${c.pilotPages.length ? `<ul>${c.pilotPages.map(p => `<li><a href="${PILOT_BASE}${p.href}" target="_blank" rel="noopener">${esc(p.label)}</a> <code>${p.href}</code></li>`).join('')}</ul>` : '<p>None</p>'}
+    ${r.platformApi ? `<p>Pilot data source: step ${r.platformApi.step} <span class="pill ${r.platformApi.status}">${r.platformApi.status}</span>${r.platformApi.status === 'complete' ? ' (platform API)' : ' (fixtures until it completes)'}</p>` : ''}
+    <h4>Demo routes</h4>${c.demoRoutes.length ? `<ul>${c.demoRoutes.map(d => `<li><a href="${DEMO_BASE}${d.href}" target="_blank" rel="noopener">${esc(d.persona)}</a> <code>${d.href}</code></li>`).join('')}</ul>` : '<p>None</p>'}
+    <h4>Platform access</h4><p>${c.access ? `<code>highered:workspace:${m.id}:${c.access}</code> via ${r.platformRoles.map(esc).join(', ')}` : 'No workspace scope for this role'}</p>
+    <h4>Design intent</h4><p>${c.designed ? `${c.designed === 'primary' ? 'Primary persona' : 'Secondary persona'} in the ${esc(m.id)} module design` : 'Not named in the module design'}</p>
+    <h4>Open steps on this module (${open.length})</h4>${stepList(open)}
+    <h4>Completed steps (${m.steps.length - open.length})</h4><details><summary>Show</summary>${stepList(m.steps.filter(s => s.status === 'complete'))}</details>`
+  openDrawer()
+}
+function openMod(id) {
+  const m = modById[id]
+  document.getElementById('drawer').innerHTML = `<button class="x" data-close>Close</button><h2>${esc(m.label)}</h2><p>${esc(m.family)} · ${m.depth} · pilot package ${m.pilotPackage || 'none'}${m.pilotPackage && !m.pilotPackageInSuite ? ' (not composed in the suite)' : ''}</p><h4>Design personas</h4><p>${esc(m.designPersona.primary)}${m.designPersona.also?.length ? ' · also ' + m.designPersona.also.map(esc).join(', ') : ''}</p><h4>Steps</h4>${stepList(m.steps)}`
+  openDrawer()
+}
+function openDrawer() { const d = document.getElementById('drawer'); d.classList.add('open'); d.querySelector('[data-close]').onclick = () => d.classList.remove('open'); d.querySelector('[data-close]').focus() }
+function render() {
+  document.getElementById('view').innerHTML = view === 'matrix' ? matrix() : view === 'roles' ? byRole() : byModule()
+  document.querySelectorAll('[data-cell]').forEach(b => b.onclick = () => openCell(b.dataset.cell))
+  document.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => openMod(b.dataset.mod))
+}
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { view = b.dataset.view; document.querySelectorAll('[data-view]').forEach(x => x.setAttribute('aria-pressed', x === b)); render() })
+document.getElementById('q').oninput = render; document.getElementById('onlyGaps').onchange = render
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('drawer').classList.remove('open') })
+tiles(); legend(); render()
+</script>
+</body>
+</html>

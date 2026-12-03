@@ -1,0 +1,88 @@
+# Module atlas: every module for every role
+
+Status: design, on branch `plan/module-atlas`. Mockup: [docs/design/module-atlas/mockup.html](../design/module-atlas/mockup.html) (open the file directly; it is static and has the data inlined). Steps: 5.2.26 (data), 5.2.27 (screen), 5.2.28 (role vocabulary), 7.4.7 (least privilege) and 5.2.29 (uncovered cells).
+
+The data in this document was generated on 2026-12-03 from `main` at 967a10d. It covers 381 plan steps: 294 complete and 87 on the roadmap, including the five added here.
+
+## 1. The two surfaces today
+
+| | Pilot suite (highered-one.vercel.app, `packages/ui-suite`) | Local demo (`demo.html`, root app `src/`) |
+| --- | --- | --- |
+| Who you are | **View as**: 33 job roles (`ROLE_DIRECTORY`, `packages/ui-kernel/src/roles.js`) | **Current user**: 8 personas (`sampleUsers`, `ROLE_PROFILES` in `policy-engine`) |
+| What you see | Only that role's pages, 1 to 7 per role (`#/<role>/<page>`) | 2 sections, 19 modules and 57 subpages filtered by `access[]` (`#<section>/<module>[/<n>]`), plus inbox, work portal, aid finder and teacher portal |
+| Size | 88 role pages in total | 83 unique routes; 295 persona-route screens (captured with Playwright, 0 page errors) |
+| Look | Daylight; calm; one next move, Ask, Today | Midnight; dense; scenario bar, theme editor, decision cards with plan, why and impact |
+| Data | Fixtures; 14 of 33 roles already run on the platform API (5.2.1, 5.2.8–5.2.16, 7.6.1) | Local demo state and narratives |
+| All roles at once? | No. Only the switcher and the footer "Demo path" | No. The overview shows one persona's modules |
+
+Neither surface answers "which role can do what in which module, and how far along is it". The pilot hides every other role; the demo shows modules but only through eight coarse personas that map to no pilot or platform role in code.
+
+## 2. Sources joined
+
+The atlas adds no new facts. It joins five registries that already exist:
+
+| Source | Gives |
+| --- | --- |
+| `src/contracts/module-designs.js` `MODULE_DESIGNS` | The 24 modules (rows), their family, pilot package and design personas (primary and also) |
+| `packages/ui-suite/src/suite.js` `suiteModules` | The 33 pilot roles and their routes (screens) |
+| `packages/platform-server/src/auth.js` | `WORKSPACE_ACCESS_BY_ROLE`, `READ_ONLY_WORKSPACE_ACCESS_BY_ROLE` and `READ_ONLY_ROLES`: who may read or propose in each workspace |
+| `src/portal-data-platform.js` `projectTree` and `getVisibleProjectTree` | The demo's modules per persona |
+| `packages/pmo/data/plan.json` | The steps per module (complete with `completedAt`, or roadmap), and the platform API step for each pilot package (5.2.x, 7.6.1) |
+
+The atlas has 39 columns: the 33 pilot roles plus six roles that exist elsewhere but have no pilot role (prospect, educator, health staff, compliance officer, proxy and general staff). Columns are grouped into Learners, Academic, Front door, Money, Services and campus, and Institution and governance. The rows are the 24 designed modules, grouped by design family.
+
+## 3. Cell states
+
+Each cell takes exactly one state, from best to worst:
+
+| Glyph | State | Rule | Count |
+| --- | --- | --- | --- |
+| ● | Live on platform API | The role has a pilot screen for the module and its package's API step is complete | 21 |
+| ◐ | Pilot screen, fixture data | The role has a pilot screen, but its API step (5.2.11, 5.2.12, 5.2.15, 5.2.17 to 5.2.22) is open | 22 |
+| ◇ | Demo only | No pilot screen, but a demo persona sees the module through the persona role mapped to this role | 39 |
+| ○ | Access, no screen, open steps | Platform scope or design intent says the role belongs here, there is no screen, and the module still has open steps | 60 |
+| ! | Gap | As above, but no open step covers the module | 11 |
+
+"Open steps" is a module-level signal. It does not promise that the open step builds this role's screen. 5.2.29 turns each ○ and ! into an explicit outcome.
+
+Delivery state comes from the plan, so the atlas moves as steps complete. When 5.2.17 completes, for example, the three recruiting cells (recruiter, enrollment manager, talent acquisition) change from ◐ to ●. The 5.2.26 generator has a `--check` mode that fails when the snapshot is stale against `plan.json`.
+
+## 4. The surface
+
+The atlas is a host destination in the pilot suite, not a role. **View as** gains a first entry, *All roles · Module atlas* (`#/atlas`); choosing any role returns to that role's view unchanged.
+
+1. **Summary tiles**: the counts for modules, roles and each state; pilot roles on the platform API (14 of 33); plan steps complete.
+2. **Layouts**: *Matrix* (modules by roles, with headers that stay visible while scrolling), *By role* (a card per role listing its modules) and *By module* (a card per module listing its roles).
+3. **Filters**: text; legend chips that switch each state on or off; *Only cells that still need work*.
+4. **Column marker**: a dot under each role. Green means the role's pilot runs on the platform API, grey means its API step is open, and dashed means the role has no pilot yet.
+5. **Row marker**: the module's completed and open steps as a segmented bar, with the pilot package (and a note if the suite does not compose it).
+6. **Cell panel**: pilot screens as deep links (`#/<role>/<page>`), the data source step, demo routes for each persona, the platform scope (`highered:workspace:<module>:read|propose`), design intent, and the module's open and completed steps.
+7. **Accessibility**: each state has a glyph and a text label as well as a colour; every cell is a button that can be reached by keyboard; Escape closes the panel; WCAG 2.2 AA in Daylight, Midnight and High contrast.
+
+Delivery status (step ids and dates) is program data. By default it appears only in pilot and demo builds. When a platform URL is configured, the atlas shows screens and access only, and only institution admins and access administrators can open it (non-blocking questions on 5.2.27).
+
+The surface grants nothing. It reads one generated contract, `src/contracts/module-atlas.generated.json` (5.2.26), and neither the suite nor the kernel imports `packages/pmo`.
+
+## 5. Findings
+
+1. **Four role vocabularies** (5.2.28):
+   - Designs and pilot use different names for the same roles: `housing-staff`, `dining-staff`, `parking-office`, `safety-officer` and `operations-manager` in the designs are `housing-coordinator`, `dining-manager`, `parking-manager`, `safety-responder` and `admin` in the pilot.
+   - Admissions has three names: `admissions-reader` and `admissions-director` in the designs and on the platform, and `admissions` in the pilot.
+   - Aid has three names: `financial_aid_reviewer` on the platform, and `aid` and `aid-reviewer` in the pilot.
+   - The demo's 8 personas map to none of these in code. The mockup uses declared aliases until this is decided.
+2. **Least privilege** (7.4.7): the pilot's access administrator and Operations roles map to the platform's `institution-admin`. That role holds propose scope on 23 of the 24 workspaces, but their screens cover only People and Operations.
+3. **Roles with no pilot role** (5.2.29): prospect (guest), educator, health staff, compliance officer, proxy (3.4.8 covers the invitation, not a screen) and general staff.
+4. **Module with no screen**: `student-health`. Its pilot package `ui-health` exists but the suite does not compose it.
+5. **Eleven gap cells**, where a role holds platform scope with no screen and no open step:
+   - safety for student;
+   - campus-life for student, general staff, access administrator and proxy;
+   - dorms and parking for access administrator and proxy;
+   - parking for student affairs;
+   - student-health for health staff.
+6. **Demo structure**: catalog, schedule-optimizer, student-aid, aid-eligibility and campus-life are designed modules, but in the demo they are only subpages or absent.
+
+## 6. Relation to other steps
+
+- 5.2.2 (verify all pilots on the platform API) can use the atlas's ● count as its progress measure.
+- 7.4.3 (authorization test matrix from the work-unit registry) should use the same role aliases as 5.2.26. Neither step should invent its own.
+- 7.9.10 (one person across roles) will need the canonical role list from 5.2.28.

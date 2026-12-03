@@ -10749,6 +10749,54 @@
               "tags": ["ui", "accessibility"],
               "acceptance": ["No package under packages/pilot-* renders its own theme select or defines its own theme list", "The pilot shells and pilot-ui render the shared-ui theme menu, which reads and writes the shared theme preference", "Keyboard operation, labels and theme persistence of the shared menu are tested"],
               "onboarding": "none"
+            },
+            {
+              "id": "5.2.26", "title": "Module atlas data: classify every suite route by module and generate the module-by-role matrix", "summary": "Build-time contract behind the Module atlas (docs/plans/MODULE-ATLAS-DESIGN.md). One generated file joins the 24 module designs, the 33 pilot roles and their routes, the platform workspace scopes, the demo's persona visibility and a dated snapshot of plan.json delivery status. Product code reads only the generated contract, never packages/pmo.",
+              "status": "roadmap", "kind": "build", "modules": ["root-app"],
+              "scope": { "extra": ["scripts/build-module-atlas.mjs", "test/module-atlas.test.js"], "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"], "docs": ["docs/plans/MODULE-ATLAS-DESIGN.md", "docs/design/module-atlas/mockup.html"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Read-only join of existing registries. The route-to-module table and role aliases are hand-kept, so the test must fail on any new unclassified route or role." },
+              "value": { "score": 3, "why": "One source of truth for who can do what in which module, and how far each cell is delivered. The 5.2 rollout, 7.4.3 and the coverage decision all read it." },
+              "tags": ["atlas", "roles"],
+              "questions": [{ "id": "atlas-canonical-roles", "ask": "Should the atlas columns use the pilot role ids as canonical, with design, platform and demo names as aliases?", "why": "Four vocabularies exist today: pilot roles, platform roles, design personas and demo personas.", "blocking": false, "default": "Yes. Pilot role ids are canonical; the others resolve through aliases declared in src/contracts/module-atlas.js until the vocabulary decision is made." }],
+              "tasks": ["Declare in src/contracts/module-atlas.js the route-to-module table for every role route in suiteModules (cross-module routes such as home and studio are marked as such), the role families and the aliases for design personas, platform roles and demo personas.", "Write scripts/build-module-atlas.mjs (with a --check mode) that joins MODULE_DESIGNS, suiteModules, WORKSPACE_ACCESS_BY_ROLE, READ_ONLY_WORKSPACE_ACCESS_BY_ROLE, READ_ONLY_ROLES, the demo projectTree with getVisibleProjectTree, and plan.json into src/contracts/module-atlas.generated.json.", "Add an npm script and a test, and include --check in npm test."],
+              "acceptance": ["Every route of every role in suiteModules is classified to a MODULE_DESIGNS module id or explicitly marked cross-module; the test fails on an unclassified route.", "Every pilot role, platform role, design persona and demo persona resolves to a canonical atlas role directly or through a declared alias; the test fails on an unmapped name.", "Each cell records pilot pages with hash routes, demo routes, platform scope (read or propose, honouring READ_ONLY_ROLES), design intent (primary or also) and one of five states: live on platform API, pilot screen on fixtures, demo only, access with no screen and open steps, or gap.", "The plan overlay records per module its steps with id, title, status and completedAt, and per pilot role its platform API step; the file states the plan commit it was generated from.", "The --check mode fails when the generated file is stale against plan.json or any source registry.", "No product package imports packages/pmo; boundary tests pass."],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.27", "title": "Module atlas screen in the suite: all modules for all roles", "summary": "A host-level destination, 'All roles · Module atlas', at the top of View as. It shows the module-by-role matrix with By role and By module layouts and a detail panel for each cell (screens, demo routes, platform scope, design intent, open and completed steps). It follows docs/design/module-atlas/mockup.html and reads only the generated atlas contract.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite", "ui-kernel"], "dependsOn": ["5.2.26"],
+              "scope": { "crossModuleReason": "The atlas is a host destination, not a role. The kernel host and shell must accept a non-role route (#/atlas) and list it in View as; the suite supplies the view.", "contracts": ["src/contracts/module-atlas.generated.json"], "docs": ["docs/plans/MODULE-ATLAS-DESIGN.md", "docs/design/module-atlas/mockup.html"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Touches the kernel's role-scoped routing. A host route must not grant capabilities, change the current role's grants, or let the composition layer gain role logic." },
+              "value": { "score": 3, "why": "Reviewers, design partners and the product owner see every module and role on one screen, and see which roadmap step closes each open cell." },
+              "tags": ["atlas", "roles", "ui"],
+              "questions": [{ "id": "atlas-overlay-visibility", "ask": "Where should delivery status (step ids, completion dates) appear?", "why": "Delivery status is program data, not product data; customers should not see roadmap ids.", "blocking": false, "default": "Only in pilot and demo builds. With a platform URL configured, the atlas shows access and screens only." }, { "id": "atlas-audience", "ask": "Who can open the atlas when the suite runs against the platform API?", "why": "The matrix reveals which roles reach which workspaces.", "blocking": false, "default": "Institution admin and access administrator only; everyone in demo mode." }],
+              "tasks": ["Let the kernel host accept a registered host view at #/atlas with no role, grants or assistant, and list it first in View as.", "Build the Matrix, By role and By module layouts, the state legend filter, text filter, 'only cells that still need work', and the cell and module detail panels.", "Add node tests for routing and rendering, and a Playwright smoke test that the cell count equals the generated contract."],
+              "acceptance": ["View as lists 'All roles · Module atlas' first; #/atlas opens it; choosing a role returns to that role's landing page with its grants unchanged.", "The matrix shows every MODULE_DESIGNS module and every canonical atlas role, grouped by family, with headers that stay visible while scrolling and a per-role platform API indicator.", "Each state has a glyph and a text label as well as a colour; every cell can be reached and opened by keyboard; Escape closes the panel; WCAG 2.2 AA contrast in Daylight, Midnight and High contrast.", "The cell panel deep-links to each pilot screen (#/<role>/<page>), lists demo routes, the platform scope, design intent and the module's open and completed steps.", "Delivery status appears only in pilot and demo mode, per atlas-overlay-visibility.", "Boundary tests pass: ui-suite contains no role logic and the atlas reads only the generated contract."],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.28", "title": "Decide one role vocabulary across module designs, pilot roles, platform roles and demo personas", "summary": "The atlas found four role vocabularies. The designs use housing-staff, dining-staff, parking-office, safety-officer, operations-manager, compliance-officer, admissions-reader/director and admitted-student. The pilot uses housing-coordinator, dining-manager, parking-manager, safety-responder, admin and admissions. The platform uses financial_aid_reviewer where the pilot has aid and aid-reviewer. The demo's eight personas (policy-engine ROLE_PROFILES) map to none of them in code. Record the canonical names and the aliases.",
+              "status": "roadmap", "kind": "decision", "modules": ["policy-engine"],
+              "scope": { "contracts": ["src/contracts/module-designs.js", "src/contracts/pilot-roles.js", "src/contracts/module-atlas.js"], "docs": ["docs/plans/MODULE-ATLAS-DESIGN.md"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Decision only; any rename goes in a follow-up build step." },
+              "value": { "score": 3, "why": "Without one vocabulary, access checks, design records and the atlas can disagree about who a role is." },
+              "tags": ["atlas", "roles", "decision"],
+              "acceptance": ["A decision record lists every role name in the four sources with its canonical id or a reason it stays distinct.", "The demo's eight personas each map to one or more canonical roles in code.", "Each accepted rename has a follow-up build step added on a plan branch."],
+              "onboarding": "none"
+            },
+            {
+              "id": "5.2.29", "title": "Decide the uncovered module-by-role cells found by the module atlas", "summary": "Gaps found by the atlas. Roles with no pilot role: prospect (guest), educator, health staff, compliance officer, proxy and general staff. student-health has no screen in the suite because ui-health is not composed. Eleven cells where a role holds platform scope with no screen and no open step: safety for student; campus-life for student, staff, access-admin and proxy; dorms and parking for access-admin and proxy; parking for student-affairs; and student-health for health staff. catalog, schedule-optimizer, student-aid, aid-eligibility and campus-life are not top-level modules in the demo.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-suite"], "dependsOn": ["5.2.28"],
+              "scope": { "docs": ["docs/plans/MODULE-ATLAS-DESIGN.md"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Decision only." },
+              "value": { "score": 3, "why": "Each gap becomes a step, a deliberate exclusion or a scope correction, so the atlas has no unexplained cell." },
+              "tags": ["atlas", "roles", "decision"],
+              "acceptance": ["Each listed role, module and cell has a recorded outcome: a build step id, out of scope with a reason, demo only with a reason, or remove the platform scope.", "Build steps for accepted items are added on a plan branch; the proxy outcome is reconciled with 3.4.8."],
+              "onboarding": "none"
             }
           ]
         },
@@ -15400,6 +15448,17 @@
               "externalDeps": ["Counsel or a privacy specialist engaged by the project owner"],
               "questions": [{ "id": "legal-reviewer", "ask": "Who commissions and performs the legal review, and which regimes are in scope?", "why": "Scope depends on the first design partner's jurisdiction.", "blocking": true }],
               "acceptance": ["A written review covers FERPA, HIPAA where student health data is held, and the regimes named by the first partner", "Each material finding becomes a plan step or a recorded acceptance by the owner", "Public copy may cite the review only for what the written report says"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.4.7", "title": "Decide least privilege for the access administrator and operations roles on the platform", "summary": "PILOT_PLATFORM_ROLES maps the pilot's access-admin and admin (Operations) roles to institution-admin, which holds propose scope on 23 of 24 workspaces. Their pilot screens cover only People and Operations. Decide whether they keep institution-wide scope or get narrower platform roles. Found by the module atlas.",
+              "status": "roadmap", "kind": "decision", "modules": ["platform-server"],
+              "scope": { "contracts": ["src/contracts/pilot-roles.js"], "docs": ["docs/plans/MODULE-ATLAS-DESIGN.md"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Narrowing scopes can break operator journeys that depend on institution-wide reads; 7.4.3's authorization matrix should cover any change." },
+              "value": { "score": 4, "why": "An access administrator who can propose changes in every workspace breaks least privilege and separation of duties." },
+              "tags": ["atlas", "roles", "trust", "decision"],
+              "acceptance": ["A recorded decision for access-admin and admin: keep institution-admin with stated reasons, or name the narrower platform roles and their workspaces.", "If narrowed, a build step on platform-server is added and linked to 7.4.3."],
               "onboarding": "none"
             }
           ]
