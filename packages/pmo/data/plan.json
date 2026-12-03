@@ -17143,7 +17143,7 @@
           "steps": [
             {
               "id": "8.27.1", "title": "UI review and backlog for ui-student", "summary": "Review the screens packages/ui-student renders against its module design, the design tokens (G-011), render safety (G-010) and the WCAG 2.2 AA floor, and record each UI development or modification task as a roadmap step in this epic. The Module atlas 'Plan UI work' panel generates the pmo plan add command for each task.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-student"],
+              "status": "complete", "completedAt": "2026-12-03", "evidence": ["packages/ui-student/index.html", "packages/ui-student/src/views.js", "packages/ui-student/src/views-money.js", "packages/ui-student/src/support-view.js"], "notes": "Screens: index.html (lang=en) loads src/dev.js. src/index.js defines the student module with Home, Requests, Schedule, Trust, Money, Progress and Academic support, from views.js, views-money.js and support-view.js. Tokens: there are no hex or rgb literals. Render safety: there is no innerHTML. Everything uses html`` from shared-ui, and the package is in WEB_SURFACES, so render-safety.test.js passes by design. WCAG: all 16 data-action elements are buttons. It has no img elements, no div click handlers and no removed focus outlines. No UI task is needed.", "kind": "decision", "modules": ["ui-student"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Review only; every task it finds becomes its own step." },
               "value": { "score": 2, "why": "Gives ui-student a tracked backlog of UI development and modification work." },
