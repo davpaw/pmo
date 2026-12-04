@@ -31,7 +31,7 @@ import { createEvent, validateEvent } from '../../../src/contracts/event.js'
 import { createIntent } from '../../../src/contracts/intent.js'
 import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, hasRole, scopesForRoles } from './auth.js'
 import { createEventReadAccess, isUndeclared, subjectsOf } from './event-read-access.js'
-import { crossSubjectAccess } from './access-scope.js'
+import { ASSIGNED_ROLES, crossSubjectAccess } from './access-scope.js'
 import { WorkspaceError, createWorkspaceRegistry } from './workspace-registry.js'
 import { AssignmentError, createAssignmentStore } from './assignment-store.js'
 import { AuthorizationError, createAuthorizationStore } from './authorization-store.js'
@@ -427,7 +427,12 @@ export const createPlatformApi = ({
     // Holding a staff role is not a legitimate educational interest: protected areas name their roles, and
     // a caseload role reaches only the students assigned to it. The refusal is recorded against the caller.
     const assigned = assignments.covers(actor.id, subject)
-    const access = crossSubjectAccess({ roles: actor.roles, workspaceId: unit.workspaceId, assigned: assigned.ok, lookup: viewersOf })
+    // Only a role that itself works in this workspace can carry the reach into another person's record there. Roles are not
+    // pooled: a student who also holds a staff role elsewhere (a student worker in parking) reaches their own finances through
+    // the student role and nobody else's, because the parking role does not work in finances (security review 7.4.2, finding F1).
+    const scope = `highered:workspace:${unit.workspaceId}:${unit.effect === 'read' ? 'read' : 'propose'}`
+    const workingRoles = (actor.roles || []).filter((role) => scopesForRoles([role]).includes(scope))
+    const access = crossSubjectAccess({ roles: workingRoles, workspaceId: unit.workspaceId, assigned: assigned.ok, lookup: viewersOf })
     if (!access.allowed) {
       auditEvent('access.denied', actor, [{ type: 'person', id: actor.id }], { workUnitId: unit.id, attemptedSubject: subject, via: 'staff', code: access.code })
       return { response: failure(403, 'CROSS_SUBJECT_DENIED', access.code === 'NOT_ASSIGNED' ? 'This student is not assigned to you.' : 'Your role does not permit reading other people\'s records in this area.') }
@@ -470,17 +475,30 @@ export const createPlatformApi = ({
     const lookups = { proposalWorkspaces: (id) => (byId.has(id) ? protectedWorkspacesOf(byId.get(id)) : privateWorkspaces.privateIds()), workspaceOfUnit, viewersOf }
     return (event) => protectedWorkspacesOfEvent(event, lookups)
   }
+  /**
+   * A protected workspace's own roles see a request there that names no approver role, as before; a caseload role among them
+   * (advisor, coach, clinician) only for a student assigned to it, as for reading the student's record (security review 7.4.2, F4).
+   */
+  const restrictedViewer = (actor, record) => {
+    const viewing = (actor.roles || []).filter((role) => restrictedRolesFor(record).includes(role))
+    if (!viewing.length) return false
+    return viewing.some((role) => !ASSIGNED_ROLES.includes(role)) || assignments.covers(actor.id, record.intent.subject.id).ok
+  }
   const canSeeProposal = (actor, record) => {
     if (isSubjectOf(actor, record) || requesterOf(record) === actor.id || isOnTask(actor, record)) return true
     // Requests in a protected workspace are not opened to the administrator or auditor by role alone.
-    if (touchesRestricted(record)) return hasRole(actor, ...restrictedRolesFor(record))
+    if (touchesRestricted(record)) return restrictedViewer(actor, record)
     return hasRole(actor, PLATFORM_ROLES.ADMIN, PLATFORM_ROLES.AUDITOR)
   }
   // Admin and auditor see that a request exists and how it was decided, not the payload or the facts behind it.
   const canReadDetail = (actor, record) => isSubjectOf(actor, record) || requesterOf(record) === actor.id || isOnTask(actor, record)
   // In a protected workspace the administrator does not decide; with no role named on the task, the workspace's own roles do.
-  const canDecideProposal = (actor, record) => !isSubjectOf(actor, record) && requesterOf(record) !== actor.id
-    && hasRole(actor, ...taskRoles(record), ...(touchesRestricted(record) ? (taskRoles(record).length ? [] : restrictedRolesFor(record)) : [PLATFORM_ROLES.ADMIN]))
+  const canDecideProposal = (actor, record) => {
+    if (isSubjectOf(actor, record) || requesterOf(record) === actor.id) return false
+    if (hasRole(actor, ...taskRoles(record))) return true
+    if (touchesRestricted(record)) return !taskRoles(record).length && restrictedViewer(actor, record)
+    return hasRole(actor, PLATFORM_ROLES.ADMIN)
+  }
   // What approving does, for each step, so no screen has to guess or promise more than happens (step 7.3.1).
   const effectsOf = (record) => record.steps.map((step) => proposalEffect(step.workUnitId)).filter(Boolean)
   // The action packages made for an approved proposal and where each stands; absent when none was made.
@@ -749,17 +767,20 @@ export const createPlatformApi = ({
     // The existing records authorization gates admission; visibility further narrows the returned fields.
     const unit = workUnits.find(unit => unit.workspaceId === 'records' && unit.id.endsWith('.transcript'))
     if (!unit) return failure(503, 'PROFILE_ACCESS_UNAVAILABLE', 'Record access is not configured.')
+    // The view asked for is checked before the access is logged, so the student's access log never shows a read that was refused (7.4.2, F3).
+    const legal = query.context === 'transcript'
+    if (query.context && !['transcript', 'advising', 'proxy-portal'].includes(query.context)) return failure(400, 'PROFILE_CONTEXT_INVALID', 'Choose an available profile context.')
+    if (legal && !hasRole(actor, 'registrar')) return failure(403, 'PROFILE_VIEW_DENIED', 'A legal-record view needs the registrar role.')
     const access = resolveSubject(actor, params.person, unit, query.accessReason)
     if (access.response) return access.response
     const proxy = hasRole(actor, PLATFORM_ROLES.PROXY)
-    const legal = query.context === 'transcript'
-    if (legal && !hasRole(actor, 'registrar')) return failure(403, 'PROFILE_VIEW_DENIED', 'A legal-record view needs the registrar role.')
-    if (query.context && !['transcript', 'advising', 'proxy-portal'].includes(query.context)) return failure(400, 'PROFILE_CONTEXT_INVALID', 'Choose an available profile context.')
     return respond(200, profiles.view(access.subject, { viewer: proxy ? 'proxy' : 'staff-with-need', context: proxy ? 'proxy-portal' : legal ? 'transcript' : 'advising' }))
   })
   route('PUT', '/v1/platform/profiles/:person/legal', requireRole('registrar', 'hr-office'), ({ actor, params, body }) => {
     if (!profileBody(body, ['changes', 'expectedVersion', 'evidenceRef'])) return failure(400, 'PROFILE_BODY_INVALID', 'Send changes, expectedVersion and an evidence reference only.')
     if (actor.kind !== 'person') return failure(403, 'PROFILE_PERSON_REQUIRED', 'A person must adopt the legal correction.')
+    // Separation of duties: the office corrects other people's legal records, never the corrector's own (security review 7.4.2, F2).
+    if (params.person === actor.id) return failure(403, 'SEPARATION_OF_DUTIES', 'Your own legal record is corrected by someone else in the office.')
     return respond(200, profiles.updateLegal(params.person, body.changes, { actor, writer: hasRole(actor, 'hr-office') ? 'hr' : 'registrar', expectedVersion: body.expectedVersion, evidenceRef: body.evidenceRef }))
   }, { writes: true })
 

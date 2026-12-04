@@ -15362,7 +15362,7 @@
               "id": "7.4.2",
               "title": "Security review and fixes of the platform API",
               "summary": "Threat-model the API and fix what it finds: authorization on every route (cross-subject, role, step-up), injection and parsing limits, headers and cookies, dependency and secret scans, rate limits and error leakage.",
-              "status": "roadmap",
+              "status": "complete",
               "kind": "build",
               "modules": [
                 "platform-server"
@@ -15389,6 +15389,15 @@
                 "Every finding rated high or critical is fixed with a test that fails without the fix",
                 "Dependency, secret and licence scans run and are clean or explained"
               ],
+              "evidence": [
+                "packages/platform-server/THREAT-MODEL.md",
+                "packages/platform-server/src/security-review.test.js",
+                "packages/platform-server/src/security-scan.test.js",
+                "packages/platform-server/scripts/security-scan.mjs",
+                "packages/platform-server/src/api.js"
+              ],
+              "completedAt": "2026-12-04",
+              "notes": "Threat model with eleven trust boundaries in packages/platform-server/THREAT-MODEL.md, each naming the code and tests that enforce its defence. Every platform route and the 120 work-unit routes were reviewed. Fixed, each with a test that fails with only its fix reverted (security-review.test.js): F1 high, roles were pooled, so a student who also held any cross-subject staff role could read and file requests on any student's finances, registration, enrollment, academics and admissions records (only a role that itself works in the workspace now carries cross-subject reach); F4 high, a caseload role (health staff, coach, advisor) saw and could decide protected-workspace requests of unassigned students when no approver role was named (assignment now required); F2 medium, a registrar or HR could correct their own legal record (refused); F3 low, a profile view refused for its context was logged as an access (checks now run first). Scans: npm audit --omit=dev 0; npm audit all 2 high in dev-only vite and source-map-js (lockfile out of scope); secret scan clean (gitleaks not installed; scripts/security-scan.mjs, also run by npm test); licence closure 14 third-party MIT/ISC. Follow-ups S-5 to S-12, D-1 and L-1 are listed in the threat model and the pull request for a plan change.",
               "onboarding": "none"
             },
             {

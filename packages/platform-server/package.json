@@ -13,7 +13,8 @@
   "scripts": {
     "test": "node --test src/*.test.js",
     "migrate": "node scripts/migrate.mjs",
-    "migrate:files": "node scripts/migrate-files.mjs"
+    "migrate:files": "node scripts/migrate-files.mjs",
+    "security:scan": "node scripts/security-scan.mjs"
   },
   "dependencies": {
     "@highered/customer-onboarding": "file:../customer-onboarding",
