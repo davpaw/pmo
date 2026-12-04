@@ -1,5 +1,7 @@
 # Module atlas: every module for every role
 
+Current gap backlog: [Atlas gap coverage, December 4, 2026](ATLAS-GAP-COVERAGE-2026-12-04.md) maps every current no-screen cell to an individual step, plus missing suite roles and demo navigation findings. G-037 requires AI-first assessment of user intent, conversation, governed proposals and shared views before justifying a dedicated screen. Historical screen counts below are registry facts, not a requirement to build one screen per cell.
+
 Status: the screen is delivered by 5.2.27 as the suite host view `#/atlas` (`packages/ui-suite/src/atlas.js`, host views in `packages/ui-kernel`); the data contract is delivered by 5.2.26 as `src/contracts/module-atlas.generated.json` (built by `node scripts/build-module-atlas.mjs`, checked by `node scripts/build-module-atlas.mjs --check`; `npm test` runs the registry check through `test/module-atlas.test.js`). Mockup: [docs/design/module-atlas/mockup.html](../design/module-atlas/mockup.html) (open the file directly; it is static and has the contract's data inlined). Steps: 5.2.26 (data), 5.2.27 (screen), 5.2.28 (role vocabulary), 7.4.7 (least privilege) and 5.2.29 (uncovered cells).
 
 The counts in sections 3 and 5 come from the generated contract built in 5.2.26 against plan commit 4493789 (381 steps: 294 complete, 87 roadmap). The contract is the authoritative list; where step text (for example 5.2.29's summary, written from the first mockup) differs, read the contract.
