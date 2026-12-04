@@ -4,9 +4,11 @@ import { DEFAULT_PUBLICATION_RULES, applyPublicationRulesChange } from '@highere
 import { CATALOG_ERRORS, catalogData, publicationProposal, releaseStatus } from './data.js'
 import { renderPublicationRules, renderReleases } from './views.js'
 import { renderSourceReview } from './source-review-view.js'
+import { catalogManagerPlatform, registrarCatalogPlatform } from './api.js'
 
 export * from './data.js'
 export { renderPublicationRules, renderReleases } from './views.js'
+export { CATALOG_API_PATHS, CATALOG_UNAVAILABLE, CATALOG_WORK_UNITS, LIFECYCLE_TEXT, catalogApi, catalogManagerPlatform, catalogResources, createCatalogApi, registrarCatalogPlatform } from './api.js'
 
 /**
  * Catalog domain: releases, their open source conflicts, and the gate a draft
@@ -84,6 +86,7 @@ const gateIntent = { id: 'publication-gate', match: /gate|rule|limit|conflict al
 /** Catalog manager module: see the releases and their conflicts, and ask the registrar to publish a draft. */
 export const catalogManagerModule = defineModule({
   id: 'catalog-manager',
+  platform: catalogManagerPlatform,
   requires: [catalogPart],
   role: roleOf('catalog-manager', 'releases'),
   routes: [CATALOG_ROUTES.releases, CATALOG_ROUTES.sourceReview, CATALOG_ROUTES.rules],
@@ -108,6 +111,7 @@ export const catalogManagerModule = defineModule({
 /** Registrar module when the catalog runs alone: signs a release and sets the gate. The suite adds the same screens to the registrar's own module. */
 export const registrarCatalogModule = defineModule({
   id: 'registrar',
+  platform: registrarCatalogPlatform,
   requires: [catalogPart],
   role: roleOf('registrar', 'inbox'),
   routes: [decisionInboxRoute, CATALOG_ROUTES.rules],
