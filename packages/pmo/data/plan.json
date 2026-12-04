@@ -16656,6 +16656,16 @@
               "tags": ["ui"],
               "acceptance": ["The screens or entry points ui-kernel renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.2.2", "title": "Apply language, locale and preferences in the pilot shell", "summary": "Make the ui-kernel shell apply the user's preferences from shared-personalization: set lang and dir on the document, format the shell's dates and counts through the shared-ui helpers, move the shell's own text into a message catalog, and add language and text-size choices next to the existing theme menu. Role modules then inherit the language and formats from the shell (G-036).",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.38.2", "8.37.2"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "The shell renders every pilot role, so a regression shows everywhere. Keep English output byte-for-byte the same by default." },
+              "value": { "score": 4, "why": "Every pilot role gets the user's language, formats and display preferences from one place." },
+              "tags": ["ui", "i18n", "preferences"],
+              "acceptance": ["Choosing Spanish sets lang and dir and shows the shell's own text in Spanish; reload keeps the choice.", "Dates and counts in the shell follow the chosen locale and time zone.", "With no saved preference, the English shell output is unchanged.", "Text-size and reduced-motion preferences apply to every role without a role module change."],
+              "onboarding": "none"
             }
           ]
         },
@@ -17403,6 +17413,27 @@
               "tags": ["ui"],
               "acceptance": ["The screens or entry points shared-ui renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
               "onboarding": "none"
+            },
+            {
+              "id": "8.37.2", "title": "Locale-aware formatting and translatable messages in shared-ui", "summary": "Add shared-ui helpers that every surface uses instead of hand-built strings: date, time, number, currency, list, relative-time and person-name formatting through Intl with the user's locale and time zone, and a message catalog with ICU-style plurals and named placeholders so user-facing text can be translated without assembling fragments (G-036). Values stay escaped through toHtml (G-010).",
+              "status": "roadmap", "kind": "build", "modules": ["shared-ui"], "dependsOn": ["8.38.2"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "New helpers only; surfaces adopt them in their own steps." },
+              "value": { "score": 4, "why": "Gives every UI package one way to format values and write translatable text." },
+              "tags": ["ui", "i18n"],
+              "acceptance": ["Formatting helpers produce correct output for en-US, es-US and a right-to-left locale, including time zones and currencies.", "A message with a plural and a placeholder renders in two languages from catalogs, and a missing translation falls back to the source language.", "Interpolated values are escaped (G-010), and a test fails if a helper returns raw markup from input."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.37.3", "title": "Decide how UI labels, formats and translations come from the data dictionary", "summary": "Field labels, descriptions, allowed values and display formats should come from the data dictionary and its vocabularies (src/contracts/data-dictionary.js, vocabularies) instead of literals in each view, and they need translations (G-036). Decide where translated labels live (in the dictionary entries, in vocabulary entries, or in per-locale catalogs keyed by dictionary ids), how a college's own entities and extensions supply them, and which helper surfaces use to resolve a field's label and format for the user's locale. Record the decision and add the build steps it implies.",
+              "status": "roadmap", "kind": "decision", "modules": ["shared-ui"], "dependsOn": ["8.37.2"],
+              "scope": { "contracts": ["src/contracts/data-dictionary.js", "src/contracts/vocabularies.js"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Decision only. The dictionary contract changes in the build steps it adds, through classifyChange." },
+              "value": { "score": 4, "why": "Screens show the institution's own field names and values in the user's language, consistently across modules." },
+              "tags": ["ui", "i18n", "data-dictionary"],
+              "acceptance": ["A recorded decision names where translated labels and value labels live, how customer-defined entities supply them, and the resolve helper surfaces call.", "The build steps the decision implies are added as roadmap steps, with dependencies on the preference and formatting steps."],
+              "onboarding": "none"
             }
           ]
         },
@@ -17419,6 +17450,18 @@
               "value": { "score": 2, "why": "Gives shared-personalization a tracked backlog of UI development and modification work." },
               "tags": ["ui"],
               "acceptance": ["The screens or entry points shared-personalization renders are listed and checked against the design tokens, render safety and WCAG 2.2 AA.", "Every UI development or modification task found is added as a roadmap step in this epic on a plan branch, or recorded as not needed with a reason."],
+              "onboarding": "none"
+            },
+            {
+              "id": "8.38.2", "title": "Language, locale and display preferences in shared-personalization", "summary": "Extend the shared-personalization contract with the user's language (BCP 47 tag), locale for formats, time zone, text direction, and the existing theme, text size and reduced-motion preferences, in one preferences object with defaults taken from the browser and the institution. Store it under one key registered in demo-state's storage registry as a preference (G-015), and expose read, store and apply functions that every surface uses, as the global theme does today (G-036).",
+              "status": "roadmap", "kind": "build", "modules": ["shared-personalization", "demo-state"],
+              "scope": { "crossModuleReason": "The new preference key must be registered in demo-state's storage registry (G-015) in the same change." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Every surface will read this object, so its shape is a contract. Keep the theme key working while it moves into the preferences object." },
+              "value": { "score": 4, "why": "One place for language, locale and display preferences, which every UI step can then apply (G-036)." },
+              "tags": ["ui", "i18n", "preferences"],
+              "questions": [{ "id": "first-languages", "ask": "Which languages and locales should be supported first?", "why": "It sets the catalogs to build and the locales to test.", "blocking": false, "default": "English (en-US) as the default and source language, Spanish (es-US) as the second, with any other locale accepted for formatting only." }, { "id": "institution-default", "ask": "Should an institution's default language and locale override the browser's?", "why": "It decides precedence for a first visit.", "blocking": false, "default": "The user's saved choice wins; then the institution default; then the browser." }],
+              "acceptance": ["readPreferences returns language, locale, timeZone, dir, theme, textSize and reducedMotion with documented defaults and precedence.", "The preference key is registered in the demo-state storage registry and cleared by resetPreferences.", "An existing saved global theme is read into the new object without loss.", "Tests cover defaults, precedence, invalid stored values and a right-to-left language."],
               "onboarding": "none"
             }
           ]
