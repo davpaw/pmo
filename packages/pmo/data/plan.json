@@ -19343,6 +19343,23 @@
               "onboarding": "none"
             }
           ]
+        },
+        {
+          "id": "8.74",
+          "title": "ui-workflow UI",
+          "summary": "UI development and review for the workflow authoring and independent review surface created by 5.2.24. The package is pending until that step delivers it; a missing screen alone never justifies new UI.",
+          "steps": [
+            {
+              "id": "8.74.1", "title": "UI review and backlog for ui-workflow", "summary": "Review the delivered workflow experience against its real platform journeys, AI-first G-037, render safety, shared tokens, G-036 dictionary/locale/preferences and keyboard accessibility. Record only verified follow-up gaps; reuse the shared intent and review surfaces before proposing screens.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-workflow"], "dependsOn": ["5.2.24"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "An editor must clearly distinguish draft, simulation, review and active configuration, and never present a local fixture as a recorded platform result." },
+              "value": { "score": 3, "why": "Keeps workflow UI follow-ups owned and makes the new package visible in the Atlas without declaring it built before delivery." },
+              "tags": ["ui", "ai-first"],
+              "acceptance": ["Record an evidence-backed review of platform draft/edit/simulate/change-proposal/review/activation journeys, including empty, failure, expired-session and stale-version states.", "Apply AI-first G-037: assess intent, reviewable diffs and the shared approval inbox first; justify dedicated graph views for structural and approval-path inspection.", "Assess dictionary labels/values, locale formatting, whole-message translation and saved language/theme/text-size/motion preferences under G-036, naming any unavailable shared foundation explicitly.", "Assess safe rendering, tokens and keyboard/label/focus behavior; add each verified gap as a scoped roadmap step in this epic with acceptance and evidence, or record that no further task is needed."],
+              "onboarding": "none"
+            }
+          ]
         }
       ]
     }
