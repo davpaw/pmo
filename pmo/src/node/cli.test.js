@@ -95,6 +95,25 @@ test('start refuses a dirty tree and an already claimed step', async (t) => {
   assert.match(s.text(), /already claimed by branch step\/1\.1\.2-someone-else/)
 })
 
+test('validate accepts a package an open step is creating, notes it as pending, and rejects it once that step is gone', async (t) => {
+  const s = sandbox()
+  t.after(s.cleanup)
+  const plan = fixturePlan()
+  const steps = plan.workstreams[0].epics[0].steps
+  steps.push(step('1.1.4', { scope: { extra: ['packages/gamma/**'] } }), step('1.1.5', { modules: ['gamma'] }))
+  s.write('pmo/data/plan.json', JSON.stringify(plan, null, 2))
+  await s.pmo('validate')
+  assert.doesNotMatch(s.text(), /unknown module/)
+  assert.match(s.text(), /note: pending package "gamma": not in the catalog yet; open step 1\.1\.4 declares packages\/gamma\/\*\*; named by 1\.1\.5/)
+  s.lines.length = 0
+  s.errors.length = 0
+  steps.splice(3, 1)
+  s.write('pmo/data/plan.json', JSON.stringify(plan, null, 2))
+  assert.equal(await s.pmo('validate'), 1)
+  assert.match(s.text(), /step 1\.1\.5: unknown module "gamma"/)
+  assert.doesNotMatch(s.text(), /pending package/)
+})
+
 test('check passes inside scope and fails outside it, on commits and on imports', async (t) => {
   const s = sandbox()
   t.after(s.cleanup)

@@ -1,4 +1,5 @@
 import { validPrReference } from './pull-requests.js'
+import { pendingPackages } from './pending-packages.js'
 /**
  * Plan schema: vocabulary, validation and the one place the numbers are defined.
  * Pure and browser-safe. No fs, no process, no git.
@@ -41,15 +42,17 @@ export const isOpen = (step) => OPEN_STATUSES.includes(step.status)
  * Validate a plan. Returns a list of human-readable problems (empty when valid).
  *
  * @param {object} plan
- * @param {{ moduleIds?: Iterable<string>, pathExists?: (path: string) => boolean }} [context]
- *   moduleIds: package directory names that exist; pathExists: checks `evidence` paths.
+ * @param {{ moduleIds?: Iterable<string>, pathExists?: (path: string) => boolean, packageRoot?: string }} [context]
+ *   moduleIds: package directory names that exist; pathExists: checks `evidence` paths. A module missing from
+ *   moduleIds is accepted while an open step declares `<packageRoot>/<module>/**` in scope.extra (pending-packages.js).
  */
 export const validatePlan = (plan, context = {}) => {
   const problems = []
   const add = (where, message) => problems.push(`${where}: ${message}`)
-  const moduleIds = context.moduleIds ? new Set(context.moduleIds) : null
-
   if (!isObject(plan)) return ['plan: must be an object']
+  const moduleIds = context.moduleIds
+    ? new Set([...context.moduleIds, ...pendingPackages(plan, { moduleIds: context.moduleIds, packageRoot: context.packageRoot }).keys()])
+    : null
   if (!Array.isArray(plan.workstreams) || plan.workstreams.length === 0) {
     return ['plan: workstreams must be a non-empty array']
   }
