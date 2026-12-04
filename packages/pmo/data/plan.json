@@ -11257,16 +11257,64 @@
               "onboarding": "none"
             },
             {
-              "id": "5.3.4", "title": "Mobile experience for students and approvers", "summary": "Make the existing student and advisor web journeys installable and usable on phones through their shared pilot shell: touch targets, accessible responsive layouts and explicit offline/stale/uncertain-submission states. Preserve the existing AI conversation and governed request/approval inbox rather than adding a mobile-only screen. Automated phone-sized browser validation belongs here; real iOS/Android installation and journey validation remains explicitly pending in 5.3.6 because the owner confirmed no physical devices are available.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-student", "ui-advisor", "ui-kernel", "ui-suite"], "dependsOn": ["5.3.3"],
-              "scope": { "crossModuleReason": "Student and advisor entry points and suite composition share the kernel's bootstrap, live API host, rendering and styles. Installability and offline approval safety must apply at that common boundary without importing role modules into one another.", "onboardingReason": "Uses the existing Vite application base and kernel platform URL/session setup. Adds static install metadata and public-asset caching only; introduces no credentials, external services, backend locations, deployment configuration or new local/session-storage keys." },
-              "effort": { "size": "M" },
-              "risk": { "level": "medium", "notes": "Offline behaviour near approvals must never imply a decision was recorded when it was not." },
-              "value": { "score": 4, "why": "Students and advisors work from phones; evaluators ask about mobile." },
-              "tags": ["tech-section"],
-              "tasks": ["Add install metadata, generated public icons and a bounded static-only service worker to student, advisor and suite builds through shared Vite/bootstrap hooks.", "Keep API, identity, operational records, request bodies and responses out of persistent offline caches; never queue or automatically retry mutations.", "Show explicit offline, stale-read and uncertain-submission states; require server refresh/reconciliation before further decisions after connection loss.", "Improve existing shell layouts and controls for phone touch, keyboard focus, safe areas, text zoom and narrow approval forms without adding role screens.", "Automate student request and advisor approval journeys at phone widths, installation metadata/cache checks, offline reads, failed in-flight mutations, reconnection and update behavior."],
-              "acceptance": ["Existing student and advisor journeys complete at phone sizes with installable student/advisor/suite builds; the AI conversation and governed inbox remain the primary interaction, with no new destination.", "Offline and stale states are explicit; no unsubmitted or uncertain decision is presented as recorded, no mutation is queued/retried automatically, and reconnecting requires fresh server evidence before another decision.", "Service-worker caching is bounded and restricted to versioned public app-shell assets; API, identity, person/record data and mutation responses are never persistently cached, and updates do not force reload during a decision.", "Touch controls, focus, text zoom, reduced motion, RTL-safe layout and safe areas work on narrow viewports. Existing shared theme preferences and domain/dictionary labels are retained; new status copy is catalogued for translation and timestamps use the user's locale.", "Automated phone-sized browser evidence and a runnable real-device checklist are recorded. Physical iOS and Android validation is explicitly unverified and tracked separately in 5.3.6; emulation is never reported as a real-device run."],
-              "onboarding": "none"
+              "id": "5.3.4",
+              "title": "Mobile experience for students and approvers",
+              "summary": "Make the existing student and advisor web journeys installable and usable on phones through their shared pilot shell: touch targets, accessible responsive layouts and explicit offline/stale/uncertain-submission states. Preserve the existing AI conversation and governed request/approval inbox rather than adding a mobile-only screen. Automated phone-sized browser validation belongs here; real iOS/Android installation and journey validation remains explicitly pending in 5.3.6 because the owner confirmed no physical devices are available.",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "ui-student",
+                "ui-advisor",
+                "ui-kernel",
+                "ui-suite"
+              ],
+              "dependsOn": [
+                "5.3.3"
+              ],
+              "scope": {
+                "crossModuleReason": "Student and advisor entry points and suite composition share the kernel's bootstrap, live API host, rendering and styles. Installability and offline approval safety must apply at that common boundary without importing role modules into one another.",
+                "onboardingReason": "Uses the existing Vite application base and kernel platform URL/session setup. Adds static install metadata and public-asset caching only; introduces no credentials, external services, backend locations, deployment configuration or new local/session-storage keys."
+              },
+              "effort": {
+                "size": "M"
+              },
+              "risk": {
+                "level": "medium",
+                "notes": "Offline behaviour near approvals must never imply a decision was recorded when it was not."
+              },
+              "value": {
+                "score": 4,
+                "why": "Students and advisors work from phones; evaluators ask about mobile."
+              },
+              "tags": [
+                "tech-section"
+              ],
+              "tasks": [
+                "Add install metadata, generated public icons and a bounded static-only service worker to student, advisor and suite builds through shared Vite/bootstrap hooks.",
+                "Keep API, identity, operational records, request bodies and responses out of persistent offline caches; never queue or automatically retry mutations.",
+                "Show explicit offline, stale-read and uncertain-submission states; require server refresh/reconciliation before further decisions after connection loss.",
+                "Improve existing shell layouts and controls for phone touch, keyboard focus, safe areas, text zoom and narrow approval forms without adding role screens.",
+                "Automate student request and advisor approval journeys at phone widths, installation metadata/cache checks, offline reads, failed in-flight mutations, reconnection and update behavior."
+              ],
+              "acceptance": [
+                "Existing student and advisor journeys complete at phone sizes with installable student/advisor/suite builds; the AI conversation and governed inbox remain the primary interaction, with no new destination.",
+                "Offline and stale states are explicit; no unsubmitted or uncertain decision is presented as recorded, no mutation is queued/retried automatically, and reconnecting requires fresh server evidence before another decision.",
+                "Service-worker caching is bounded and restricted to versioned public app-shell assets; API, identity, person/record data and mutation responses are never persistently cached, and updates do not force reload during a decision.",
+                "Touch controls, focus, text zoom, reduced motion, RTL-safe layout and safe areas work on narrow viewports. Existing shared theme preferences and domain/dictionary labels are retained; new status copy is catalogued for translation and timestamps use the user's locale.",
+                "Automated phone-sized browser evidence and a runnable real-device checklist are recorded. Physical iOS and Android validation is explicitly unverified and tracked separately in 5.3.6; emulation is never reported as a real-device run."
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-12-04",
+              "evidence": [
+                "packages/ui-kernel/src/pwa-build.js",
+                "packages/ui-kernel/src/mobile-runtime.js",
+                "packages/ui-kernel/src/mobile-copy.js",
+                "packages/ui-kernel/src/mobile.test.js",
+                "packages/ui-kernel/src/api-host.js",
+                "packages/ui-suite/src/mobile-browser.test.js",
+                "packages/ui-student/MOBILE-VALIDATION.md"
+              ],
+              "notes": "Implemented installable student/advisor/suite builds through shared kernel hooks, token-derived icons, bounded integrity-checked public-only caches, hash-route offline reopening and non-forced updates. API records remain network-only and page-memory-only; offline/stale/uncertain outcomes block mutations until explicit refresh and reconciliation, without queuing/retries. Phone-browser checks cover actual student/advisor controls, interrupted dispatch, preserved reasons, 320/390px widths, touch targets, RTL and 200% text; shared theme and translation-key/locale behavior retained. Scope correction #536 preserves required real iOS/Android validation in external step 5.3.6: the owner confirmed no physical devices are available, so physical-device validation is explicitly unverified. No external deployment performed."
             },
             {
               "id": "5.3.5", "title": "Map experience for campus and transit on the platform", "summary": "Maps are a provider-neutral library (derived from LogMap patterns) and a demo visualizer only; BusMap and spatial map integrations are a stated direction. Define the campus map data structure (campuses, buildings, rooms, parking, transit stops and routes as GeoJSON layers with role audiences), stub the platform API that serves it by role and consent with audit, and simulate data for the University of Pittsburgh main campus (Oakland). Real layers from BusMap and a spatial map service come later through the same source interface; this step states them as not verified.",

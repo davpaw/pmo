@@ -195,3 +195,46 @@ summary { cursor: pointer; min-height: 32px; }
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Existing journeys on a phone: native zoom, logical spacing and safe-area room. */
+html { font-size: 100%; -webkit-text-size-adjust: 100%; }
+body { min-block-size: 100vh; min-block-size: 100dvh; }
+button, input, select, textarea { font: inherit; }
+button, button.chip, summary, .btn, .rail-item, .theme-menu__toggle { min-block-size: max(var(--tap-min, 2.75rem), 2.75rem); touch-action: manipulation; }
+input:not([type='checkbox']):not([type='radio']), select, textarea { min-block-size: max(var(--tap-min, 2.75rem), 2.75rem); max-inline-size: 100%; }
+textarea { inline-size: 100%; min-inline-size: 0; resize: vertical; }
+main, .card, .intent, .field, .layout > * { min-inline-size: 0; }
+main { overflow-wrap: anywhere; }
+.intent input { min-inline-size: 0; font-size: 1rem; }
+.data th, .data td { text-align: start; }
+.connection-status, .mobile-status { padding-block: var(--space-2); padding-inline: max(var(--space-3), env(safe-area-inset-left)) max(var(--space-3), env(safe-area-inset-right)); background: var(--surface-1); color: var(--text); border-block-end: var(--border-width) solid var(--border); }
+.connection-status:empty, .mobile-status:empty { display: none; }
+.connection-status p, .mobile-status p { margin-block: var(--space-1); }
+.mobile-status { padding-block-end: max(var(--space-3), env(safe-area-inset-bottom)); }
+.mobile-status details > summary { display: flex; align-items: center; cursor: pointer; }
+[data-stale='true'] { border-inline-start: var(--accent-bar) solid var(--warn); }
+button:disabled { cursor: not-allowed; }
+@media (max-width: 52rem) {
+  .topbar { position: static; padding-block-start: max(var(--space-3), env(safe-area-inset-top)); padding-inline: max(var(--space-3), env(safe-area-inset-left)) max(var(--space-3), env(safe-area-inset-right)); }
+  .topbar .intent { flex-basis: 100%; order: 3; }
+  .topbar .role-switch { min-inline-size: 0; max-inline-size: 100%; }
+  .topbar select { max-inline-size: 100%; }
+  .layout, .layout.has-drawer { grid-template-columns: minmax(0, 1fr); padding-inline: max(var(--space-3), env(safe-area-inset-left)) max(var(--space-3), env(safe-area-inset-right)); padding-block-end: max(var(--space-3), env(safe-area-inset-bottom)); }
+  .rail { gap: var(--space-1); }
+  .rail-item { flex: 1 1 auto; justify-content: center; padding-inline: var(--space-2); }
+  .field, .field--grow { inline-size: 100%; min-inline-size: 0; }
+  .field textarea { min-inline-size: 0; }
+  .drawer { max-block-size: 80vh; max-block-size: 80dvh; overflow-y: auto; overscroll-behavior: contain; padding-block-end: max(var(--space-4), env(safe-area-inset-bottom)); }
+  .table-wrap { max-inline-size: 100%; overscroll-behavior-inline: contain; }
+}
+label:has(input[type='checkbox']), label:has(input[type='radio']) { display: block; min-block-size: max(var(--tap-min, 2.75rem), 2.75rem); padding-block: var(--space-2); }
+@media (max-width: 52rem) {
+  .grid, .grid--3, .stats, .compare, .impact { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+  .bar-row { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); }
+  .btn, button { max-inline-size: 100%; overflow-wrap: anywhere; }
+}
+@media (max-width: 52rem) {
+  .intent { display: grid; grid-template-columns: minmax(0, 1fr) auto; inline-size: 100%; }
+  .intent label:not(.sr-only) { grid-column: 1 / -1; }
+  .intent button { min-inline-size: 4rem; }
+}

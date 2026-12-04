@@ -1,6 +1,7 @@
 import { createApiClient } from './api-client.js'
 import { classifyRead } from './reads.js'
 import { checkHostViews } from './host-views.js'
+import { mobileMessage } from './mobile-copy.js'
 import { THEME_IDS } from '@highered/shared-personalization'
 
 /** Configured hosts never construct local state, services, assistants or mutation actions. */
@@ -11,9 +12,13 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', hostViews
   const first = eligible[0]
   let epoch = 0
   let pending = false
+  let mutationInFlight = false
+  const now = platform.now || (() => new Date().toISOString())
+  const locale = platform.locale || 'en'
   checkHostViews(hostViews, eligible.map((module) => module.role.id))
   let wantedView = null
-  let state = { remote: true, role: first.role.id, route: first.role.landing, hostView: null, theme, drawer: null, flash: null, answer: null, actor: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null, submission: null, platform: { mode: 'normal' }, session: null }
+  let lastActorId = null
+  let state = { remote: true, role: first.role.id, route: first.role.landing, hostView: null, theme, drawer: null, flash: null, answer: null, actor: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null, submission: null, platform: { mode: 'normal' }, session: null, busy: false, locale, connection: { online: platform.online !== false, needsRefresh: false, uncertain: false, lastCheckedAt: null } }
   const emit = (patch) => { state = { ...state, ...patch }; listeners.forEach((fn) => fn(state)) }
   const current = () => eligible.find((module) => module.role.id === state.role)
   const permitted = (module) => Boolean(state.actor && module.platform?.roles?.some((role) => state.actor.roles.includes(role)))
@@ -21,9 +26,13 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', hostViews
   const viewPermitted = (view) => Boolean(state.actor && (view.audience || []).some((role) => state.actor.roles.includes(role)))
   const meta = { loginUrl: client.loginUrl, roles: eligible.map((module) => module.role), routes: Object.fromEntries(eligible.map((module) => [module.role.id, module.routes])), bindings: { click: {}, change: {}, submit: {}, keyAttrs: [] }, platform: Object.fromEntries(eligible.map((module) => [module.role.id, module.platform || {}])), hostViews: hostViews.map(({ id, label, view, audience = [] }) => ({ id, label, view, audience })), drawers: {}, mode: 'platform' }
   const record = (response) => ({ ...classifyRead(response), ...(response.status >= 200 && response.status < 300 ? { data: response.body } : { code: response.body?.error?.code }) })
+  const markStale = (uncertain = false) => emit({ connection: { ...state.connection, needsRefresh: true, uncertain: state.connection.uncertain || uncertain }, resources: Object.fromEntries(Object.entries(state.resources).map(([id, read]) => [id, { ...read, stale: true }])), detail: state.detail ? { ...state.detail, stale: true } : null })
+  const blocked = () => !state.connection.online ? { ok: false, code: 'OFFLINE' } : state.connection.needsRefresh || state.connection.uncertain ? { ok: false, code: 'RECONCILIATION_REQUIRED' } : null
+  const busy = (value) => { pending = value; emit({ busy: value }) }
   const request = async (...args) => {
     const generation = epoch
     const response = await client.request(...args)
+    if (response.status === 0 && generation === epoch) markStale(mutationInFlight)
     if (response.status === 401 && generation === epoch) {
       ++epoch
       emit({ actor: null, hostView: null, drawer: null, identity: record(response), resources: {}, detail: null, answer: null, submission: null, suggestion: null, flash: null })
@@ -36,7 +45,28 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', hostViews
     getState: () => state,
     subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn) },
     setTheme(id) { if (!THEME_IDS.includes(id)) return { ok: false }; emit({ theme: id }); return { ok: true } },
+    setConnection(online) {
+      const connected = online !== false
+      if (connected === state.connection.online) return
+      if (!connected) {
+        ++epoch
+        emit({ connection: { ...state.connection, online: false }, ...(mutationInFlight ? { submission: { status: 'failed', code: 'OUTCOME_UNKNOWN' }, flash: { tone: 'warn', text: mobileMessage('uncertain', locale) } } : {}) })
+        markStale(mutationInFlight)
+      } else emit({ connection: { ...state.connection, online: true, needsRefresh: true } })
+    },
+    requireRecordRefresh() {
+      ++epoch
+      if (mutationInFlight) emit({ submission: { status: 'failed', code: 'OUTCOME_UNKNOWN' }, flash: { tone: 'warn', text: mobileMessage('uncertain', locale) } })
+      markStale(mutationInFlight)
+    },
+    reconcileConnection() {
+      if (!state.connection.online || state.connection.needsRefresh || pending || !state.connection.uncertain) return { ok: false, code: 'NOT_READY' }
+      emit({ connection: { ...state.connection, uncertain: false }, flash: { tone: 'warn', text: mobileMessage('acknowledged', locale) } })
+      return { ok: true }
+    },
     async refresh() {
+      if (pending) return { ok: false, code: 'BUSY' }
+      if (!state.connection.online) { if (!state.actor) emit({ identity: { status: 'failed', code: 'OFFLINE', message: mobileMessage('offline', locale) } }); return { ok: false, code: 'OFFLINE' } }
       const generation = ++epoch
       emit({ actor: null, hostView: null, drawer: null, answer: null, submission: null, flash: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null })
       const response = await request('/v1/platform/auth/session')
@@ -44,15 +74,18 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', hostViews
       const identity = record(response)
       const actor = response.body?.actor
       if (identity.status !== 'loaded' || !actor?.id || !Array.isArray(actor.roles)) { emit({ identity: identity.status === 'loaded' ? { status: 'failed' } : identity, actor: null }); return }
+      if (lastActorId && lastActorId !== actor.id) emit({ connection: { ...state.connection, uncertain: false, needsRefresh: true } })
+      lastActorId = actor.id
       emit({ actor, identity })
       const allowed = eligible.filter(permitted)
       if (!allowed.length) { emit({ identity: { status: 'denied' } }); return }
       if (!permitted(current())) emit({ role: allowed[0].role.id, route: allowed[0].role.landing })
       if (wantedView) { const id = wantedView; wantedView = null; store.openHostView(id) }
-      return store.load()
+      return store.load({ revalidating: true })
     },
-    async load() {
+    async load({ revalidating = false } = {}) {
       if (!permitted(current())) return deny()
+      if (!state.connection.online || (state.connection.needsRefresh && !revalidating)) return { ok: false, code: 'OFFLINE' }
       const generation = ++epoch
       const resources = current().platform.routes?.[state.route] || []
       emit({ resources: Object.fromEntries(resources.map((resource) => [resource.id, { status: 'loading' }])) })
@@ -63,6 +96,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', hostViews
         if (result.status === 'session-expired') { ++epoch; emit({ actor: null, resources: {}, detail: null, answer: null, submission: null, identity: result, suggestion: null }); return }
         emit({ resources: { ...state.resources, [resource.id]: result } })
       }))
+      if (generation === epoch && state.connection.online && (!state.connection.uncertain || resources.length) && resources.every((resource) => ['loaded', 'partial', 'no-result'].includes(state.resources[resource.id]?.status))) emit({ connection: { ...state.connection, needsRefresh: false, lastCheckedAt: now() } })
     },
     setRole(id) {
       const module = eligible.find((item) => item.role.id === id)
@@ -73,18 +107,20 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', hostViews
       return { ok: true }
     },
     navigate(route) {
+      if (pending) return { ok: false, code: 'BUSY' }
       if (!current().routes.some((item) => item.id === route)) return { ok: false, code: 'UNKNOWN_ROUTE' }
       emit({ route, hostView: null, drawer: null, resources: {}, detail: null, flash: null })
       void store.load()
       return { ok: true }
     },
     async ask(text) {
+      if (blocked()) return blocked()
       if (current().platform?.readOnly) return { ok: false, code: 'READ_ONLY' }
       if (!permitted(current()) || pending) return deny()
       const utterance = String(text ?? '').trim().slice(0, 280)
       if (!utterance) return { ok: false, code: 'EMPTY' }
       const generation = epoch
-      pending = true
+      busy(true)
       emit({ suggestion: null, submission: null, answer: { status: 'loading' } })
       try {
         const response = await request('/v1/platform/ai/route', { method: 'POST', body: { text: utterance } })
@@ -93,15 +129,17 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', hostViews
         const service = response.body?.service
         // A route is a suggestion only. The person explicitly submits before any proposal is made.
         emit({ answer: result, suggestion: result.status === 'loaded' && service ? { ...service, utterance } : null })
-      } finally { pending = false }
+      } finally { mutationInFlight = false; busy(false) }
     },
     async submitSuggestion() {
+      if (blocked()) return blocked()
       if (current().platform?.readOnly) return { ok: false, code: 'READ_ONLY' }
       if (!permitted(current()) || pending || !state.suggestion || state.submission) return { ok: false, code: 'NOT_READY' }
       const suggestion = state.suggestion
       const generation = epoch
       if (!['GET', 'POST'].includes(suggestion.method) || !suggestion.path?.startsWith('/v1/')) return { ok: false, code: 'INVALID_SERVICE' }
-      pending = true
+      mutationInFlight = suggestion.method !== 'GET'
+      busy(true)
       emit({ submission: { status: 'loading' } })
       try {
         const response = await request(suggestion.path, { method: suggestion.method, ...(suggestion.method === 'GET' ? {} : { body: { utterance: suggestion.utterance, goal: suggestion.label } }) })
@@ -109,9 +147,10 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', hostViews
         emit({ submission: record(response) })
         // Preserve uncertain outcomes. A new submission is a new explicit intent, never a network retry.
         return response
-      } finally { pending = false }
+      } finally { mutationInFlight = false; busy(false) }
     },
     async loadDetail(path) {
+      if (!state.connection.online || state.connection.needsRefresh || pending) return { ok: false, code: 'OFFLINE' }
       if (!permitted(current()) || !current().platform.domain?.allows?.(path, 'GET')) return deny()
       const generation = epoch
       emit({ detail: { status: 'loading' } })
@@ -119,23 +158,26 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', hostViews
       if (generation === epoch) emit({ detail: record(response) })
     },
     async change(path, body, method = 'POST') {
+      if (blocked()) return blocked()
       if (current().platform?.readOnly) return { ok: false, code: 'READ_ONLY' }
       if (!permitted(current()) || pending) return deny()
       // Only paths declared by the owning domain can be used by its controls.
       const domain = current().platform.domain
       if (!domain?.allows?.(path, method)) return deny()
       const generation = epoch
-      pending = true
+      mutationInFlight = method !== 'GET'
+      busy(true)
       emit({ flash: null })
       try {
         const response = await request(path, { method, body })
         if (generation !== epoch) return response
+        mutationInFlight = false // The decision response arrived; later read failures are stale evidence, not a lost acknowledgement.
         const result = record(response)
         emit({ flash: { tone: result.status === 'loaded' ? 'ok' : 'warn', text: result.status === 'loaded' ? 'The server recorded the change.' : `Nothing is confirmed: ${result.code || result.status}.` } })
         emit({ detail: null })
-        await store.load()
+        if (result.status === 'loaded' && !state.connection.needsRefresh) await store.load()
         return response
-      } finally { pending = false }
+      } finally { mutationInFlight = false; busy(false) }
     },
     dismissAnswer() { emit({ answer: null, suggestion: null }) },
     openHostView(id) {
@@ -154,6 +196,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', hostViews
   }
   meta.bindings.click = {
     'api-refresh': () => store.refresh(),
+    'api-reconcile': () => store.reconcileConnection(),
     'api-submit': () => store.submitSuggestion(),
   }
   for (const module of eligible) {

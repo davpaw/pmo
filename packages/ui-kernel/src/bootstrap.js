@@ -2,6 +2,8 @@ import '@highered/shared-ui/theme-menu.css'
 import './style.css'
 import { GLOBAL_THEME_STORAGE_KEY, readGlobalTheme, storeGlobalTheme } from '@highered/shared-personalization'
 import { keepThemeMenuOpen, toHtml } from '@highered/shared-ui'
+import { html } from '@highered/shared-ui'
+import { createMobileController } from './mobile-runtime.js'
 import { createHost } from './host.js'
 import { renderApp } from './shell.js'
 
@@ -32,6 +34,7 @@ export const mountHost = ({ root, store }) => {
   let clearIntent = false
   let drawerWasOpen = false
   let previousActor = null
+  let draftCache = {}
   const ui = { focusMain: () => { focusMainIfLost = true }, focusAfter: (selector) => { focusAfter = selector } }
 
   /** Typed text survives a re-render, so a toast or a status change never wipes a half-written reason. */
@@ -44,7 +47,9 @@ export const mountHost = ({ root, store }) => {
     const intentValue = clearIntent ? '' : root.querySelector('#intent-input')?.value || ''
     const actor = state.remote ? state.actor?.id : null
     const identityChanged = actor && previousActor && actor !== previousActor
-    const drafts = identityChanged ? {} : readDrafts()
+    if (identityChanged) draftCache = {}
+    else Object.assign(draftCache, readDrafts())
+    const drafts = draftCache
     if (actor) previousActor = actor
     const caret = active?.id === 'intent-input' ? active.selectionStart : null
     const fallback = focusMainIfLost
@@ -54,7 +59,8 @@ export const mountHost = ({ root, store }) => {
 
     document.documentElement.setAttribute('data-theme', state.theme)
     const restoreMenu = keepThemeMenuOpen(root)
-    root.innerHTML = toHtml(renderApp(state, meta))
+    root.innerHTML = toHtml(html`${renderApp(state, meta)}${mobile.view()}`)
+    mobile.updateControls(root)
     restoreMenu()
 
     const intent = root.querySelector('#intent-input')
@@ -93,6 +99,8 @@ export const mountHost = ({ root, store }) => {
     }
   }
 
+  const mobile = createMobileController({ store, onChange: render, installable: typeof __HIGHERED_INSTALLABLE__ !== 'undefined' && __HIGHERED_INSTALLABLE__, production: Boolean(import.meta.env?.PROD), base: import.meta.env?.BASE_URL || '/' })
+
   const applyHash = () => {
     const [role, route] = location.hash.replace(/^#\/?/, '').split('/')
     if ((meta.hostViews || []).some((view) => view.id === role)) {
@@ -121,23 +129,26 @@ export const mountHost = ({ root, store }) => {
     'inject-fault': (s) => { focusMainIfLost = true; s.injectFault() },
     reset: (s) => { lastView = ''; s.reset() },
   }
-  const clicks = { ...shellClicks, ...meta.bindings.click }
+  const clicks = { ...shellClicks, ...meta.bindings.click, 'mobile-install': () => mobile.install() }
   const changes = { role: (s, el) => (el.value.startsWith('view:') ? s.openHostView(el.value.slice('view:'.length)) : s.setRole(el.value)), theme: (s, el) => chooseTheme(el.value), ...meta.bindings.change }
   const submits = meta.bindings.submit
 
   root.addEventListener('click', (event) => {
+    if (!mobile.allowEvent(event)) return
     const el = event.target.closest('[data-action]')
     if (!el || !root.contains(el)) return
     clicks[el.dataset.action]?.(store, el, ui)
   })
 
   root.addEventListener('change', (event) => {
+    if (!mobile.allowEvent(event)) return
     const el = event.target.closest('[data-change]')
     if (!el) return
     changes[el.dataset.change]?.(store, el, ui)
   })
 
   root.addEventListener('submit', (event) => {
+    if (!mobile.allowEvent(event)) return
     const form = event.target.closest('form[data-form]')
     if (!form) return
     event.preventDefault()
@@ -168,11 +179,13 @@ export const mountHost = ({ root, store }) => {
   window.addEventListener('popstate', applyHash)
   applyHash()
   render()
+  mobile.start()
+  return { stop: () => mobile.stop() }
 }
 
 /** Runs a set of modules in the page: one module alone, or the whole pilot. */
 export const bootstrap = ({ modules, tour, hostViews = [], root = document.querySelector('#app') }) => {
-  const store = createHost({ modules, tour, hostViews, theme: readGlobalTheme() || 'daylight', platform: { url: import.meta.env.VITE_PLATFORM_API_URL, returnPath: location.pathname + location.hash, development: import.meta.env.DEV, devToken: import.meta.env.DEV ? import.meta.env.VITE_PLATFORM_DEV_TOKEN : undefined } })
+  const store = createHost({ modules, tour, hostViews, theme: readGlobalTheme() || 'daylight', platform: { online: navigator.onLine !== false, locale: navigator.language, url: import.meta.env.VITE_PLATFORM_API_URL, returnPath: location.pathname + location.hash, development: import.meta.env.DEV, devToken: import.meta.env.DEV ? import.meta.env.VITE_PLATFORM_DEV_TOKEN : undefined } })
   mountHost({ root, store })
   return store
 }
