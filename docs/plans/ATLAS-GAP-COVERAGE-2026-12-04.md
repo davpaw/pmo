@@ -290,6 +290,16 @@ No new top-level demo destination or registry change is accepted by the aggregat
 
 The individual decision verifies its concrete destinations, audience and intent-to-outcome scenario before claiming its own completion.
 
-Verification: pending step 8.4.7; aggregate 5.2.29 records the preferred existing-view outcome only.
+Verified outcome (8.4.7): retain suite-only staff drill-downs #/student-affairs/announcements, #/events-moderator/events and #/events-moderator/moderation. No additional top-level opening-demo destination is needed. Students find published events/clubs through contextual answers. Structured announcement authoring, audience/expiry inspection and moderation comparison justify the existing staff views.
+
+Intent-to-outcome: a student asks which events or clubs are available, explicitly reads highered.campus-life.event-search or club-directory (GET /v1/campus-life/event-search or /v1/campus-life/club-directory), and receives only published/permitted event or club facts. No participant list, reported person's identity or protected student record is inferred. The answer completes without a module navigation step. RSVP/membership/message changes remain owning-domain proposals with current policy, consent and audit; an AI draft cannot publish itself.
+
+Audience and access: ui-campus declares distinct events-moderator and student-affairs platform bindings. A moderator can draft and inspect permitted counts; student affairs independently reviews the audience, screening, publication window and expiry before an approved campus message reaches the student feed. The author cannot approve their own message. General staff keep only their existing scopes; a demo role switch or edited hash grants no real moderation authority. Proxies remain consent-bound/read-only, without a new suite role or message action.
+
+Evidence: packages/ui-campus/src/index.js and api.js, ui-suite suite.js, src/contracts/gw-mcp-work-units.js and platform campus/authorization tests. A store/render probe verified all three existing destinations, both live role bindings, registered GET paths, denied student staff-route navigation and unchanged grants. Existing campus tests verify screening, independent approval and publication timing rather than treating navigation as permission.
+
+G-036: no user-facing label, event/time field, audience value or new message is added by this decision. Domain dictionary/vocabulary and published event data remain authoritative. Shared shell locale/language/theme/text/motion is owned by 8.38.2/8.37.2/8.2.2; campus views retain their own translation/time-formatting/accessibility backlog. Existing-view selection is not a claim that domain messages are fully localized.
+
+Implementation handoff: none for this no-new-navigation outcome. Existing contextual reads and live-bound staff drill-downs are retained. A later new top-level route, capability or permission requires a separately scoped reviewed build; an absent Atlas screen is not sufficient justification.
 
 Dictionary, locale, translation and preference limitations remain explicit in the shared G-036 ownership paragraph above.
