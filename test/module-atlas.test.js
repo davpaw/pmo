@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ATLAS_CELL_STATES, CROSS_MODULE, ROUTE_MODULES, atlasCellState, atlasMappingErrors, atlasRoleIds } from '../src/contracts/module-atlas.js'
+import { ATLAS_CELL_STATES, CROSS_MODULE, ROUTE_MODULES, UI_RENDERING_PACKAGES, atlasCellState, atlasMappingErrors, atlasPackageErrors, atlasRoleIds, isLocalOnlyPackage } from '../src/contracts/module-atlas.js'
 import { ATLAS_PATH, atlasDrift, buildAtlas } from '../scripts/build-module-atlas.mjs'
 import { suiteModules } from '../packages/ui-suite/src/suite.js'
 import { READ_ONLY_ROLES } from '../packages/platform-server/src/auth.js'
@@ -176,4 +176,79 @@ test('no product code imports packages/pmo', () => {
     try { if (statSync(src).isDirectory()) scan(src) } catch {}
   }
   assert.deepEqual(offenders, [])
+})
+
+const catalogPath = join(root, 'packages', 'pmo', 'data', 'catalog.generated.json')
+
+test('every catalog package except local-only tooling appears once with its UI development epic', () => {
+  const catalog = JSON.parse(readFileSync(catalogPath, 'utf8')).modules
+  const catalogIds = catalog.filter((pkg) => !isLocalOnlyPackage(pkg)).map((pkg) => pkg.id).sort()
+  assert.equal(catalog.filter(isLocalOnlyPackage).length, 1, 'one local-only tool is left out')
+  assert.equal(isLocalOnlyPackage({ kind: 'tooling', dev: { port: 1 } }), false)
+  const { packages } = built.atlas
+  assert.deepEqual(packages.map((pkg) => pkg.id), catalogIds)
+  for (const pkg of packages) {
+    assert.deepEqual(Object.keys(pkg), ['id', 'title', 'kind', 'rendersUi', 'modules', 'uiEpic'])
+    assert.match(pkg.uiEpic.id, /^\d+\.\d+$/, `${pkg.id} has a UI epic`)
+    assert.ok(pkg.uiEpic.title, `${pkg.id} UI epic has a title`)
+    assert.equal(pkg.rendersUi, UI_RENDERING_PACKAGES.includes(pkg.id))
+  }
+  assert.equal(new Set(packages.map((pkg) => pkg.uiEpic.id)).size, packages.length, 'one epic per package')
+})
+
+test('each designed module lists its domain package and its pilot package, and each package the modules it serves', () => {
+  const byId = Object.fromEntries(built.atlas.packages.map((pkg) => [pkg.id, pkg]))
+  const registration = built.atlas.modules.find((module) => module.id === 'registration')
+  assert.deepEqual(registration.packages, ['student-registration', 'ui-registrar'])
+  for (const module of built.atlas.modules) {
+    if (module.pilotPackage) assert.ok(module.packages.includes(module.pilotPackage), `${module.id} lists its pilot package`)
+    for (const pkg of module.packages) {
+      assert.ok(byId[pkg], `${module.id} names catalog package ${pkg}`)
+      assert.ok(byId[pkg].modules.includes(module.id), `${pkg} serves ${module.id}`)
+    }
+  }
+})
+
+test('a package with no UI epic, an epic naming an unknown package and a second epic for a package fail the build', () => {
+  const epic = (id, modules) => ({ id, title: `${id} UI`, steps: [{ modules }] })
+  const errors = atlasPackageErrors({ packageIds: [...UI_RENDERING_PACKAGES, 'lonely'], epics: [...UI_RENDERING_PACKAGES.map((pkg, index) => epic(`8.${index + 1}`, [pkg])), epic('8.98', ['ghost']), epic('8.99', ['ui-suite']), epic('8.100', ['a', 'b'])] })
+  assert.deepEqual(errors.sort(), [
+    'UI epic 8.100 does not name exactly one package in its first step',
+    'UI epic 8.98 names unknown package ghost',
+    'package lonely has no UI development epic',
+    `package ui-suite has more than one UI development epic: ${`8.${UI_RENDERING_PACKAGES.indexOf('ui-suite') + 1}`}, 8.99`,
+  ].sort())
+})
+
+test('the build fails when a catalog package has no UI epic', async () => {
+  const catalog = JSON.parse(readFileSync(catalogPath, 'utf8'))
+  catalog.modules.push({ ...catalog.modules[0], id: 'new-package' })
+  const result = await buildAtlas({ catalogText: JSON.stringify(catalog) })
+  assert.ok(result.errors.includes('package new-package has no UI development epic'))
+  assert.equal(result.atlas, undefined)
+})
+
+test('plan.packages lists each package UI steps, and a status change moves only the plan snapshot', async () => {
+  const { packages } = built.atlas.plan
+  assert.deepEqual(Object.keys(packages).sort(), built.atlas.packages.map((pkg) => pkg.id))
+  for (const [pkg, steps] of Object.entries(packages)) {
+    assert.ok(steps.length > 0, `${pkg} has UI steps`)
+    const epic = built.atlas.packages.find((item) => item.id === pkg).uiEpic.id
+    for (const step of steps) {
+      assert.deepEqual(Object.keys(step), ['id', 'title', 'status', 'completedAt'])
+      assert.ok(step.id.startsWith(`${epic}.`), `${step.id} is in epic ${epic}`)
+    }
+  }
+  const plan = JSON.parse(readFileSync(planPath, 'utf8'))
+  const target = packages['ui-suite'].find((step) => step.status !== 'complete') || packages['ui-suite'][0]
+  const flip = (node) => {
+    if (!node || typeof node !== 'object') return
+    if (Array.isArray(node)) return node.forEach(flip)
+    if (node.id === target.id && node.status) { node.status = node.status === 'complete' ? 'roadmap' : 'complete'; node.completedAt = '2026-12-03'; return }
+    Object.values(node).forEach(flip)
+  }
+  flip(plan)
+  const moved = await buildAtlas({ planText: JSON.stringify(plan) })
+  assert.notDeepEqual(moved.atlas.plan.packages['ui-suite'], packages['ui-suite'])
+  assert.deepEqual(atlasDrift(built.atlas, moved.atlas, { registriesOnly: true, planStepIds: moved.planStepIds }), [])
 })

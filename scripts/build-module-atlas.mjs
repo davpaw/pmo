@@ -1,6 +1,7 @@
 // Builds src/contracts/module-atlas.generated.json: every designed module by every atlas role, joined from the module
 // designs, the suite's role modules, the platform's workspace scopes, the demo's persona visibility and a snapshot of
-// packages/pmo/data/plan.json. See docs/plans/MODULE-ATLAS-DESIGN.md.
+// packages/pmo/data/plan.json, plus every catalog package (packages/pmo/data/catalog.generated.json) with its UI development
+// epic. See docs/plans/MODULE-ATLAS-DESIGN.md.
 //
 //   node scripts/build-module-atlas.mjs                     write the file
 //   node scripts/build-module-atlas.mjs --check             fail when the file differs from the sources, plan included
@@ -15,7 +16,8 @@ import { MODULE_DESIGNS } from '../src/contracts/module-designs.js'
 import { PILOT_PLATFORM_ROLES } from '../src/contracts/pilot-roles.js'
 import {
   ATLAS_MODULE_LABELS, ATLAS_PLATFORM_ROLE_ALIASES, ATLAS_ROLE_FAMILIES, CROSS_MODULE, DEMO_ROLE_ALIASES, DESIGN_PERSONA_ALIASES,
-  EXTRA_ATLAS_ROLES, NON_PERSON_PLATFORM_ROLES, PILOT_API_STEPS, ROUTE_MODULES, atlasCellState, atlasMappingErrors, atlasRoleIds,
+  EXTRA_ATLAS_ROLES, NON_PERSON_PLATFORM_ROLES, PILOT_API_STEPS, ROUTE_MODULES, UI_DEVELOPMENT_WORKSTREAM_TITLE, UI_RENDERING_PACKAGES,
+  atlasCellState, atlasMappingErrors, atlasPackageErrors, atlasRoleIds, isLocalOnlyPackage, uiEpicPackage,
 } from '../src/contracts/module-atlas.js'
 import { suiteModules } from '../packages/ui-suite/src/suite.js'
 import { ROLE_DIRECTORY } from '../packages/ui-kernel/src/roles.js'
@@ -27,6 +29,7 @@ import { sampleUsers } from '../src/portal-data-core.js'
 const root = fileURLToPath(new URL('..', import.meta.url))
 export const ATLAS_PATH = join(root, 'src', 'contracts', 'module-atlas.generated.json')
 const PLAN_PATH = 'packages/pmo/data/plan.json'
+const CATALOG_PATH = 'packages/pmo/data/catalog.generated.json'
 
 const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 const unique = (items) => [...new Set(items)]
@@ -70,13 +73,19 @@ const planCommit = () => {
   }
 }
 
-export const buildAtlas = async ({ planText = readFileSync(join(root, PLAN_PATH), 'utf8') } = {}) => {
+/** The UI development workstream's epics, [{ id, title, steps }]; empty when the plan has no such workstream. */
+const uiEpics = (plan) => (plan.workstreams || []).find((workstream) => workstream.title === UI_DEVELOPMENT_WORKSTREAM_TITLE)?.epics || []
+
+export const buildAtlas = async ({ planText = readFileSync(join(root, PLAN_PATH), 'utf8'), catalogText = readFileSync(join(root, CATALOG_PATH), 'utf8') } = {}) => {
   const canonical = atlasRoleIds()
   const canonicalSet = new Set(canonical)
   const moduleIds = MODULE_DESIGNS.map((design) => design.moduleId)
   const demoItems = projectTree.flatMap((section) => section.items.map((item) => ({ section: section.id, ...item })))
   const pkgOfRole = await suitePackagesByRole()
-  const steps = planSteps(JSON.parse(planText))
+  const planData = JSON.parse(planText)
+  const steps = planSteps(planData)
+  const catalog = JSON.parse(catalogText).modules
+  const epics = uiEpics(planData)
   const platformRoles = unique([...Object.keys(WORKSPACE_ACCESS_BY_ROLE), ...Object.values(PLATFORM_ROLES)])
 
   const errors = atlasMappingErrors({
@@ -91,6 +100,7 @@ export const buildAtlas = async ({ planText = readFileSync(join(root, PLAN_PATH)
     suitePackages: pkgOfRole,
     planStepIds: steps.map((step) => step.id),
   })
+  errors.push(...atlasPackageErrors({ packageIds: catalog.map((pkg) => pkg.id), epics }))
   if (errors.length) return { errors }
 
   // Platform role -> atlas roles: pilot-roles.js first, then the atlas's own additions.
@@ -113,6 +123,9 @@ export const buildAtlas = async ({ planText = readFileSync(join(root, PLAN_PATH)
   }))
 
   const suitePackages = new Set(Object.values(pkgOfRole))
+  // A designed module is served by its domain package (the catalog package whose gateway domain is the module) and
+  // its pilot package.
+  const domainPackageOf = Object.fromEntries(catalog.filter((pkg) => pkg.gateway?.domainId).map((pkg) => [pkg.gateway.domainId, pkg.id]))
   const modules = MODULE_DESIGNS.map((design) => {
     const demo = demoItems.find((item) => item.id === design.moduleId)
     const pkg = design.assets?.pilot || null
@@ -125,8 +138,21 @@ export const buildAtlas = async ({ planText = readFileSync(join(root, PLAN_PATH)
       pilotPackageInSuite: Boolean(pkg && suitePackages.has(pkg)),
       designPersona: { primary: design.persona.primary, also: [...(design.persona.also || [])] },
       demoRoute: demo ? `demo.html#${demo.section}/${demo.id}` : null,
+      packages: unique([domainPackageOf[design.moduleId], pkg].filter(Boolean)),
     }
   })
+
+  // Every catalog package with the designed modules it serves and its UI development epic.
+  const epicOf = Object.fromEntries(epics.map((epic) => [uiEpicPackage(epic), epic]))
+  const rendersUi = new Set(UI_RENDERING_PACKAGES)
+  const packages = catalog.filter((pkg) => !isLocalOnlyPackage(pkg)).map((pkg) => ({
+    id: pkg.id,
+    title: pkg.title,
+    kind: pkg.kind,
+    rendersUi: rendersUi.has(pkg.id),
+    modules: modules.filter((module) => module.packages.includes(pkg.id)).map((module) => module.id),
+    uiEpic: { id: epicOf[pkg.id].id, title: epicOf[pkg.id].title },
+  })).sort(byId)
 
   const cells = new Map()
   const cell = (moduleId, roleId) => {
@@ -199,6 +225,7 @@ export const buildAtlas = async ({ planText = readFileSync(join(root, PLAN_PATH)
     })
     if (state) { states[`${item.module}|${item.role}`] = state; summary[state] += 1 }
   }
+  const planPackages = Object.fromEntries(packages.map((pkg) => [pkg.id, (epicOf[pkg.id].steps || []).map(stepRecord)]))
   const stepCounts = {}
   for (const step of steps) stepCounts[step.status] = (stepCounts[step.status] || 0) + 1
 
@@ -206,12 +233,13 @@ export const buildAtlas = async ({ planText = readFileSync(join(root, PLAN_PATH)
     errors: [],
     planStepIds: steps.map((step) => step.id),
     atlas: {
-      note: 'Generated by scripts/build-module-atlas.mjs from the registries and packages/pmo/data/plan.json. Do not edit by hand.',
+      note: 'Generated by scripts/build-module-atlas.mjs from the registries, packages/pmo/data/catalog.generated.json and packages/pmo/data/plan.json. Do not edit by hand.',
       version: 1,
       nonPersonPlatformRoles: NON_PERSON_PLATFORM_ROLES,
       roleFamilies: ATLAS_ROLE_FAMILIES.map((family) => ({ id: family.id, label: family.label })),
       roles,
       modules,
+      packages,
       cells: sortedCells.filter((item) => states[`${item.module}|${item.role}`]),
       crossModuleRoutes,
       plan: {
@@ -221,6 +249,7 @@ export const buildAtlas = async ({ planText = readFileSync(join(root, PLAN_PATH)
         stepCounts: Object.fromEntries(Object.entries(stepCounts).sort()),
         modules: planModules,
         platformApi,
+        packages: planPackages,
         states,
         summary,
       },
@@ -238,7 +267,7 @@ export const atlasDrift = (committed, fresh, { registriesOnly = false, planStepI
   if (JSON.stringify(registryPart(committed)) !== JSON.stringify(registryPart(fresh))) problems.push('the registry part is stale (routes, roles, scopes, designs or demo visibility changed)')
   if (registriesOnly) {
     const known = new Set(planStepIds)
-    const named = [...Object.values(committed.plan?.modules || {}).flat().map((step) => step.id), ...Object.values(committed.plan?.platformApi || {}).map((api) => api.step)]
+    const named = [...Object.values(committed.plan?.modules || {}).flat().map((step) => step.id), ...Object.values(committed.plan?.platformApi || {}).map((api) => api.step), ...Object.values(committed.plan?.packages || {}).flat().map((step) => step.id)]
     for (const id of new Set(named)) if (!known.has(id)) problems.push(`the plan snapshot names step ${id}, which is no longer in the plan`)
   } else if (JSON.stringify(stable(committed.plan || {})) !== JSON.stringify(stable(fresh.plan))) {
     problems.push('the plan snapshot is stale against packages/pmo/data/plan.json')
@@ -266,9 +295,9 @@ if (isMain) {
       console.error('Run node scripts/build-module-atlas.mjs and commit src/contracts/module-atlas.generated.json.')
       process.exit(1)
     }
-    console.log(`ok: module atlas is current${registriesOnly ? ' (registries)' : ''}: ${atlas.modules.length} modules, ${atlas.roles.length} roles, ${atlas.cells.length} cells`)
+    console.log(`ok: module atlas is current${registriesOnly ? ' (registries)' : ''}: ${atlas.modules.length} modules, ${atlas.packages.length} packages, ${atlas.roles.length} roles, ${atlas.cells.length} cells`)
   } else {
     writeFileSync(ATLAS_PATH, text)
-    console.log(`wrote src/contracts/module-atlas.generated.json: ${atlas.modules.length} modules, ${atlas.roles.length} roles, ${atlas.cells.length} cells ${JSON.stringify(atlas.plan.summary)}`)
+    console.log(`wrote src/contracts/module-atlas.generated.json: ${atlas.modules.length} modules, ${atlas.packages.length} packages, ${atlas.roles.length} roles, ${atlas.cells.length} cells ${JSON.stringify(atlas.plan.summary)}`)
   }
 }

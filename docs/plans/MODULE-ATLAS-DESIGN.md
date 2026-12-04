@@ -108,3 +108,13 @@ The atlas is where those steps are planned:
    - The form generates `npm run pmo -- plan add --epic <epic> --json '…'`, or the step as a `.json` download.
 
 The browser never changes the plan. The command is run on a `plan/<slug>` branch, checked by `pmo plan add --dry-run`, and merged through a reviewed PR like any plan change. The panel appears in demo and pilot mode only.
+
+### 7.1 Package data (delivered by 8.4.2)
+
+`scripts/build-module-atlas.mjs` now also reads `packages/pmo/data/catalog.generated.json` and the *UI development* workstream:
+
+- **`packages[]`** (registry part): every catalog package once (72), except local-only tooling, with `id`, `title`, `kind`, `rendersUi`, `modules` (the designed modules it serves) and `uiEpic { id, title }`. `rendersUi` comes from `UI_RENDERING_PACKAGES` in `src/contracts/module-atlas.js`, the list the 8.x.1 reviews recorded. 38 packages render UI. student-shell was reviewed but renders no screen of its own. Local-only tooling (`isLocalOnlyPackage`: kind `tooling` with no dev surface) is never built or deployed, and the atlas ships in the suite, so it is left out; its UI epic still counts as a known package.
+- **`modules[].packages`**: the packages that serve each designed module, its domain package (the catalog package whose gateway domain is the module) followed by its pilot package.
+- **`plan.packages`** (plan snapshot): each package's UI steps with `id`, `title`, `status` and `completedAt`.
+
+An epic's package is the single module of its first step. The build fails when a catalog package has no UI epic or more than one, or when an epic names an unknown package. A step changing status moves only `plan.packages`, so the registry check in `npm test` still passes. No product package imports `packages/pmo`; the builder reads the PMO data files at build time.

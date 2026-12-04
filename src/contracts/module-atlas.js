@@ -257,3 +257,54 @@ export const atlasMappingErrors = ({ moduleIds, suiteRoutes, directoryRoles, des
   for (const pkg of new Set(Object.values(suitePackages))) if (!PILOT_API_STEPS[pkg]) errors.push(`suite package ${pkg} has no platform API step`)
   return errors
 }
+
+/** The plan workstream that holds one UI development epic per catalog package. */
+export const UI_DEVELOPMENT_WORKSTREAM_TITLE = 'UI development'
+
+/**
+ * Catalog packages that render screens or UI components of their own, as recorded by the UI reviews (steps 8.x.1).
+ * Every other package renders no UI; its screens, if any, live in the packages that serve its module.
+ * Local-only tooling (see isLocalOnlyPackage) is never named here or in the generated contract.
+ */
+export const UI_RENDERING_PACKAGES = Object.freeze([
+  'campus-life', 'catalog', 'feedback', 'file-ingestion-manager', 'flow-designer', 'map-views', 'pmo',
+  'root-app', 'setup-orchestrator', 'shared-personalization', 'shared-ui', 'student-portal', 'suite-showcase',
+  'ui-admissions', 'ui-advisor', 'ui-aid', 'ui-applicant', 'ui-auditor', 'ui-campus', 'ui-catalog', 'ui-executive',
+  'ui-governance', 'ui-health', 'ui-kernel', 'ui-lifecycle', 'ui-money', 'ui-operations', 'ui-policy', 'ui-programs',
+  'ui-prototype', 'ui-recruiting', 'ui-registrar', 'ui-reports', 'ui-requests', 'ui-scheduler', 'ui-services',
+  'ui-student', 'ui-suite',
+])
+
+/**
+ * A catalog package that only runs on a developer's machine: tooling with no dev surface. It is never built or
+ * deployed, so the atlas (which ships in the suite) leaves it out; its UI epic is still a known package.
+ */
+export const isLocalOnlyPackage = (pkg) => pkg.kind === 'tooling' && !pkg.dev
+
+/**
+ * The package each UI development epic belongs to: the single module of the epic's first step.
+ * `epics` is [{ id, title, steps: [{ modules }] }] from the UI development workstream.
+ */
+export const uiEpicPackage = (epic) => {
+  const modules = epic.steps?.[0]?.modules || []
+  return modules.length === 1 ? modules[0] : null
+}
+
+/** Problems joining catalog packages to UI development epics. Empty when every package has exactly one epic. */
+export const atlasPackageErrors = ({ packageIds, epics }) => {
+  const errors = []
+  const known = new Set(packageIds)
+  const epicsOf = {}
+  for (const epic of epics) {
+    const pkg = uiEpicPackage(epic)
+    if (!pkg) { errors.push(`UI epic ${epic.id} does not name exactly one package in its first step`); continue }
+    if (!known.has(pkg)) errors.push(`UI epic ${epic.id} names unknown package ${pkg}`)
+    ;(epicsOf[pkg] ||= []).push(epic.id)
+  }
+  for (const pkg of packageIds) {
+    if (!epicsOf[pkg]) errors.push(`package ${pkg} has no UI development epic`)
+    else if (epicsOf[pkg].length > 1) errors.push(`package ${pkg} has more than one UI development epic: ${epicsOf[pkg].join(', ')}`)
+  }
+  for (const pkg of UI_RENDERING_PACKAGES) if (!known.has(pkg)) errors.push(`UI rendering package ${pkg} is not a catalog package`)
+  return errors
+}
