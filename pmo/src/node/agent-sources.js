@@ -17,12 +17,13 @@ const readJson = (root, path) => JSON.parse(readFileSync(join(root, path), 'utf8
 const firstHeading = (text) => text.split('\n').find((row) => row.startsWith('# '))?.slice(2).trim() ?? ''
 
 /** The text a new conversation starts with, read fresh from the working tree. */
-export const loadKnowledge = (root) => {
+export const loadKnowledge = (root, { stepIds = [] } = {}) => {
   const catalogPath = join(root, DATA, 'catalog.generated.json')
   const docsDir = join(root, 'docs')
   const contractsDir = join(root, 'server/contracts')
   const pullRequests = readPrState(root)
   return buildKnowledge({
+    stepIds,
     pullRequests,
     project: readJson(root, `${DATA}/project.json`),
     guardrails: readJson(root, `${DATA}/guardrails.json`),
