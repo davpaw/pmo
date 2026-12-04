@@ -1,10 +1,10 @@
-/** HigherEd public metadata producer contract, compatible with PMO public metadata v1.
+/** HigherEd public metadata producer contract, compatible with PMO public metadata v1 and v2.
  * No record values or executable discovery. The binding is installed by step 6.1.42.
  */
-export const PMO_ENTITY_FORMAT = 1
+export const PMO_ENTITY_FORMAT = 2
 export const PMO_ENTITY_UPSTREAM = Object.freeze({
   repository: 'davpaw/pmo',
-  browser: '8f4ba3f1ea4d2846e25cb2a6a8785be0fa64ea86',
+  browser: '02ba5847f0e0c2614f12b66e85deb72291479719',
   agent: 'e63809480b602214658c78427c43caf800165770',
 })
 export const PMO_ENTITY_SOURCES = Object.freeze({
@@ -19,7 +19,7 @@ export const PMO_ENTITY_SOURCES = Object.freeze({
 })
 export const PMO_ENTITY_BOUNDS = Object.freeze({ files: 8, fileBytes: 512 * 1024, bytes: 2 * 1024 * 1024, tokens: 50000, entities: 200, fields: 100, evidence: 20 })
 export const PMO_ENTITY_CONFIGURATION = Object.freeze({
-  artifact: 'syntax-only metadata:print output (public metadata v1)',
+  artifact: 'syntax-only metadata:print output (public metadata v2)',
   binding: 'packages/pmo/data/entities.json',
   report: 'packages/customer-onboarding/metadata/source-lock.json',
   command: 'npm --workspace @highered/customer-onboarding run metadata:check',
@@ -225,6 +225,12 @@ export const governPmoEntityDeclarations = ({ metadata, bindings, declarations =
   for (const entity of effective.entities) {
     governance.entities.push({ entityId: entity.id, status: blocked.has(entity.id) ? 'unverified' : 'current', enrichment: blocked.has(entity.id) ? [] : enrichments.get(entity.id) ?? [], sources: entity.evidence.map(ev => ({ path: ev.path, contentDigest: ev.sha256, sourceVersion: ev.schemaVersion, revision: ev.revision, worktreeIdentity: bindings.find(source => source.path === ev.path)?.identity ?? 'unverified' })) })
     if (blocked.has(entity.id)) { entity.coverage = 'not-recorded'; entity.fields = []; entity.relationships = [] }
+  }
+  if (effective.version === 2) {
+    effective.physical = effective.physical.filter(binding => !blocked.has(binding.entityId))
+    const bindingIds = new Set(effective.physical.map(binding => binding.id))
+    effective.physical.forEach(binding => { binding.foreignKeys = binding.foreignKeys.filter(key => bindingIds.has(key.target)) })
+    effective.security = effective.security.filter(entry => !blocked.has(entry.entityId))
   }
   governance.declarations.sort((a, b) => (a.index ?? 1000) - (b.index ?? 1000) || a.status.localeCompare(b.status))
   if (JSON.stringify({ metadata: effective, governance }).length > PMO_ENTITY_BOUNDS.fileBytes) throw Error('Governed metadata limit')

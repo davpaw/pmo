@@ -96,7 +96,7 @@ test('model-free refresh retains stale last-valid results, clears removed ids, a
   assert.equal(client.state.query, 'student')
   fail = false
   // An emptied snapshot carries no persistence document: the scanner never binds one to entities it does not have.
-  result = { ...snapshot, entities: [], coverage: { unsupported: 0, skipped: 0, unresolved: 0, truncated: false }, persistence: undefined }
+  result = { ...snapshot, entities: [], physical: [], security: [], coverage: { unsupported: 0, skipped: 0, unresolved: 0, truncated: false }, persistence: undefined }
   await client.load(true)
   assert.equal(client.state.selected, null)
   assert.equal(calls, 3)

@@ -91,3 +91,14 @@ test('a field is absent only in a complete layer of a current variant; physical 
   meta.entities[0].conflict = true
   assert.equal(pmoPersistedFieldPresence(meta, d, 'students.csv', 'import', 'pronouns'), 'unknown')
 })
+
+test('v2 quarantine removes physical and security authority along with logical fields', () => {
+  const metadata = { version: 2, entities: [{ id: 'students.csv', coverage: 'complete', fields: [{ id: 'id' }], evidence: [], relationships: [] }],
+    physical: [{ id: 'students.table', entityId: 'students.csv', foreignKeys: [] }], security: [{ entityId: 'students.csv', fields: [{ fieldId: 'id' }] }],
+    coverage: { unsupported: 0, skipped: 0, unresolved: 0, truncated: false } }
+  const result = governPmoEntityDeclarations({ metadata, bindings: [], overlay: { config: { module: { settings: { entity: 'unsupported' } } } } })
+  assert.deepEqual(result.metadata.physical, []); assert.deepEqual(result.metadata.security, [])
+  assert.equal(result.metadata.entities[0].coverage, 'not-recorded')
+  assert.deepEqual(result.metadata.entities[0].fields, [])
+  assert.equal(metadata.physical.length, 1, 'input declarations are untouched')
+})

@@ -14114,17 +14114,75 @@
               "onboarding": "none"
             },
             {
-              "id": "6.1.60", "title": "PMO ER diagram shows tables, keys and security definitions from the dictionary", "summary": "Public entity metadata v1 is a closed schema without physical or security fields, so the ER diagram cannot show tables, columns, keys or protections. Contribute a metadata version to davpaw/pmo that carries, per entity, the table name, primary and foreign keys and CSV file name, and per field, the column, SQL type and protection kind (none, encrypt, hash, mask) with owner, never key references; add a physical view to the Entities ER diagram (tables and foreign-key edges) and a security layer. Then produce it from the dictionary in HigherEd.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo", "customer-onboarding"], "dependsOn": ["6.1.59", "3.10.15", "3.10.16"],
-              "scope": { "contracts": ["src/contracts/pmo-entities.js", "src/contracts/pmo-entities.test.js"], "extra": ["test/pmo-entity-browser.test.mjs", "test/pmo-entity-evaluation.test.mjs"], "crossModuleReason": "The metadata format and ER viewer are contributed upstream first (G-033); customer-onboarding projects dictionary facts. Two existing root browser/evaluation fixtures must clear v2 physical/security declarations when simulating an empty logical snapshot, preserving strict reference validation." },
-              "effort": { "size": "L" },
-              "risk": { "level": "medium", "notes": "A format version change touches the upstream reader, browser and Agent; v1 hosts must keep working. Security annotations are metadata only and must never include key references or masked values." },
-              "value": { "score": 3, "why": "Reviewers see the physical model and which columns are encrypted, hashed or masked, and by whom they are owned, in one diagram." },
-              "externalDeps": ["davpaw/pmo: plan and step for public entity metadata v2 and the physical and security ER views, merged before the host change"],
-              "tags": ["data-dictionary", "pmo", "security"],
-              "tasks": ["In davpaw/pmo: add public entity metadata v2 (physical and security fields, closed schema, v1 still accepted), a physical ER view with tables and foreign-key edges, and a security layer showing protection kind and owner", "Record the upstream contribution receipt in HigherEd and take the new reader and viewer", "Produce v2 from the dictionary's storage and security definitions in customer-onboarding; regenerate the source lock"],
-              "acceptance": ["davpaw/pmo accepts v1 and v2 metadata, with tests, merged on its main", "The HigherEd Entities view shows a physical ER diagram with tables, columns, primary and foreign keys from the dictionary", "A security layer shows each field's protection kind and owner and never shows key references or values", "Upstream receipts verify with pmo upstream check --verify-remote"],
-              "onboarding": "none"
+              "id": "6.1.60",
+              "title": "PMO ER diagram shows tables, keys and security definitions from the dictionary",
+              "summary": "Public entity metadata v1 is a closed schema without physical or security fields, so the ER diagram cannot show tables, columns, keys or protections. Contribute a metadata version to davpaw/pmo that carries, per entity, the table name, primary and foreign keys and CSV file name, and per field, the column, SQL type and protection kind (none, encrypt, hash, mask) with owner, never key references; add a physical view to the Entities ER diagram (tables and foreign-key edges) and a security layer. Then produce it from the dictionary in HigherEd.",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "pmo",
+                "customer-onboarding"
+              ],
+              "dependsOn": [
+                "6.1.59",
+                "3.10.15",
+                "3.10.16"
+              ],
+              "scope": {
+                "contracts": [
+                  "src/contracts/pmo-entities.js",
+                  "src/contracts/pmo-entities.test.js"
+                ],
+                "extra": [
+                  "test/pmo-entity-browser.test.mjs",
+                  "test/pmo-entity-evaluation.test.mjs"
+                ],
+                "crossModuleReason": "The metadata format and ER viewer are contributed upstream first (G-033); customer-onboarding projects dictionary facts. Two existing root browser/evaluation fixtures must clear v2 physical/security declarations when simulating an empty logical snapshot, preserving strict reference validation."
+              },
+              "effort": {
+                "size": "L"
+              },
+              "risk": {
+                "level": "medium",
+                "notes": "A format version change touches the upstream reader, browser and Agent; v1 hosts must keep working. Security annotations are metadata only and must never include key references or masked values."
+              },
+              "value": {
+                "score": 3,
+                "why": "Reviewers see the physical model and which columns are encrypted, hashed or masked, and by whom they are owned, in one diagram."
+              },
+              "externalDeps": [
+                "davpaw/pmo: plan and step for public entity metadata v2 and the physical and security ER views, merged before the host change"
+              ],
+              "tags": [
+                "data-dictionary",
+                "pmo",
+                "security"
+              ],
+              "tasks": [
+                "In davpaw/pmo: add public entity metadata v2 (physical and security fields, closed schema, v1 still accepted), a physical ER view with tables and foreign-key edges, and a security layer showing protection kind and owner",
+                "Record the upstream contribution receipt in HigherEd and take the new reader and viewer",
+                "Produce v2 from the dictionary's storage and security definitions in customer-onboarding; regenerate the source lock"
+              ],
+              "acceptance": [
+                "davpaw/pmo accepts v1 and v2 metadata, with tests, merged on its main",
+                "The HigherEd Entities view shows a physical ER diagram with tables, columns, primary and foreign keys from the dictionary",
+                "A security layer shows each field's protection kind and owner and never shows key references or values",
+                "Upstream receipts verify with pmo upstream check --verify-remote"
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-12-04",
+              "evidence": [
+                "packages/pmo/src/entity-physical.js",
+                "packages/pmo/src/entities/physical-view.jsx",
+                "packages/pmo/src/entity-physical.test.js",
+                "packages/pmo/src/node/entity-physical-browser.test.js",
+                "packages/pmo/data/upstream.json",
+                "packages/customer-onboarding/src/dictionary-metadata.js",
+                "packages/customer-onboarding/src/pmo-metadata.test.js",
+                "src/contracts/pmo-entities.test.js",
+                "packages/customer-onboarding/metadata/source-lock.json"
+              ],
+              "notes": "Generic metadata v2 and physical/security views delivered in davpaw/pmo PR 47 (02ba5847f0e0c2614f12b66e85deb72291479719), retaining v1 compatibility. HigherEd projects 22 dictionary tables, 22 distinct CSV layouts, 31 declared foreign keys and 22 value-free security declarations. Defaults, key references and protection parameters are omitted; stale/conflicted declaration quarantine removes physical/security authority. Declarations do not verify live storage, encryption or legal compliance. No new configuration or deployment."
             },
             {
               "id": "6.1.61", "title": "Re-import the upstream fix for rename targets in freeform Agent change questions", "summary": "In 'What would it take to rename X to Y?' the 4.2.10 change parser in entity-context.js reads 'take to' and assesses a rename to 'rename'. Fix it in davpaw/pmo through its plan/step protocol, then import the exact bytes with a generic receipt.",

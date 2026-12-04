@@ -2,13 +2,13 @@ import { createHash } from 'node:crypto'
 import { readFileSync, lstatSync, realpathSync } from 'node:fs'
 import { resolve, relative, sep } from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { PMO_ENTITY_SOURCES, PMO_PERSISTENCE_SOURCES, PMO_ENTITY_BOUNDS, PMO_ENTITY_UPSTREAM, publicMetadataText, governPmoEntityDeclarations } from '../../../src/contracts/pmo-entities.js'
+import { PMO_ENTITY_FORMAT, PMO_ENTITY_SOURCES, PMO_PERSISTENCE_SOURCES, PMO_ENTITY_BOUNDS, PMO_ENTITY_UPSTREAM, publicMetadataText, governPmoEntityDeclarations } from '../../../src/contracts/pmo-entities.js'
 import { metadataSyntax, tokenizeMetadata } from './metadata-syntax.js'
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 const sorted = items => [...new Set(items)].sort()
 const plain = value => JSON.parse(JSON.stringify(value))
-const unknown = () => ({ version: 1, entities: [], coverage: { unsupported: 1, skipped: 0, unresolved: 0, truncated: false } })
+const unknown = () => ({ version: PMO_ENTITY_FORMAT, entities: [], physical: [], security: [], coverage: { unsupported: 1, skipped: 0, unresolved: 0, truncated: false } })
 const reviewHelpers = (syntax, expected) => {
   for (const [name, expression] of Object.entries(expected)) {
     const start = syntax.declarations.get(name)
@@ -102,7 +102,7 @@ export const producePmoEntityMetadata = ({ sources, revisions = {} }) => {
     const evidence = (path, syntax, node, id, symbol) => ({ id, path, ...syntax.range(node), symbol, sha256: hash(sources[path]), revision: revisions[path] ?? null, schemaVersion: null })
     const entry = (object, key) => object.entries.find(item => item.key === key)
     const base = (id, name, variant, evidenceClass, coverage) => ({ id, name: publicMetadataText(name), aliases: [], variant, evidenceClass, schemaOwner: null, steward: null, consumers: [], workspaces: [], supply: null, sourceSystem: null, privacy: 'unknown', coverage, evidence: [], fields: [], relationships: [], override: null })
-    const metadata = { version: 1, entities: [], coverage: { unsupported: 0, skipped: 0, unresolved: 0, truncated: false } }
+    const metadata = { version: PMO_ENTITY_FORMAT, entities: [], physical: [], security: [], coverage: { unsupported: 0, skipped: 0, unresolved: 0, truncated: false } }
     const dictionaryEvidence = id => {
       const line = dictionaryText.split('\n').findIndex(text => text.startsWith(`{"id":${JSON.stringify(id)},`)) + 1
       return { id: 'dictionary', path: PMO_ENTITY_SOURCES.dictionary, line, endLine: line, symbol: `dictionary.${id}`, sha256: hash(dictionaryText), revision: revisions[PMO_ENTITY_SOURCES.dictionary] ?? null, schemaVersion: null }
@@ -215,6 +215,8 @@ export const producePmoEntityMetadata = ({ sources, revisions = {} }) => {
     report.sources.find(item => item.path === demoPath).status = 'partial-member-names'
     metadata.coverage.unsupported = 1
     report.errors.push('Synthetic nested and expression-derived field schemas unsupported; production schema not inspected')
+    metadata.physical = dictionary.entities.flatMap(entity => entity.physical ?? [])
+    metadata.security = dictionary.entities.flatMap(entity => entity.security ? [entity.security] : [])
     validateProducedMetadata(metadata)
     return { metadata: plain(metadata), report: plain(report) }
   } catch (error) {
@@ -234,9 +236,9 @@ export const readDictionaryMetadata = text => {
   const name = value => { if (typeof value !== 'string' || !DICTIONARY_NAME.test(value)) throw Error('Unsupported dictionary metadata'); return value }
   const parsed = JSON.parse(text)
   closed(parsed, ['version', 'entities'])
-  if (parsed.version !== 1 || !Array.isArray(parsed.entities) || parsed.entities.length > PMO_ENTITY_BOUNDS.entities) throw Error('Unsupported dictionary metadata')
+  if (![1, 2].includes(parsed.version) || !Array.isArray(parsed.entities) || parsed.entities.length > PMO_ENTITY_BOUNDS.entities) throw Error('Unsupported dictionary metadata')
   for (const entity of parsed.entities) {
-    closed(entity, ['id', 'title', 'owner', 'module', 'workspace', 'privacy', 'businessKeys', 'attributes', 'relationships'])
+    closed(entity, ['id', 'title', 'owner', 'module', 'workspace', 'privacy', 'businessKeys', 'attributes', 'relationships', ...(parsed.version === 2 ? ['physical', 'security'] : [])])
     name(entity.id); name(entity.module); name(entity.workspace); publicMetadataText(entity.title); publicMetadataText(entity.owner)
     if (!DICTIONARY_PRIVACY.includes(entity.privacy) || !Array.isArray(entity.businessKeys) || !Array.isArray(entity.attributes) || !Array.isArray(entity.relationships) || entity.attributes.length > PMO_ENTITY_BOUNDS.fields) throw Error('Unsupported dictionary metadata')
     for (const attribute of entity.attributes) {
@@ -254,8 +256,72 @@ export const readDictionaryMetadata = text => {
       if (!entity.attributes.some(attribute => attribute.name === relationship.keys[0].attribute) || !target?.attributes.some(attribute => attribute.name === relationship.keys[0].targetAttribute)) throw Error('Unresolved dictionary relationship')
     }
   }
+  if (parsed.version === 2) validateDictionaryPhysical(parsed.entities)
   if (new Set(parsed.entities.map(entity => entity.id)).size !== parsed.entities.length) throw Error('Unsupported dictionary metadata')
   return parsed
+}
+
+/** Host dictionary boundary: accept only the generated public storage/security projection.
+ * The PMO reader independently validates the upstream v2 contract and provenance.
+ */
+const validateDictionaryPhysical = entities => {
+  const fail = () => { throw Error('Unsupported dictionary physical metadata') }
+  const shape = (value, keys) => { if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== keys.length || keys.some(key => !Object.hasOwn(value, key))) fail() }
+  const list = (value, check, max = 200) => { if (!Array.isArray(value) || value.length > max) fail(); value.forEach(check) }
+  const identifier = value => { publicMetadataText(value); if (!/^[A-Za-z_][A-Za-z0-9_.-]{0,119}$/.test(value)) fail() }
+  const office = value => { if (value !== null) { publicMetadataText(value); if (!/^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,119}$/u.test(value)) fail() } }
+  const boolean = value => { if (value !== null && typeof value !== 'boolean') fail() }
+  const unique = values => { if (new Set(values).size !== values.length) fail() }
+  const evidence = value => { if (JSON.stringify(value) !== '["dictionary"]') fail() }
+  const bindings = []
+  for (const entity of entities) {
+    const entityId = `highered.${entity.id}.csv`, fields = entity.attributes.map(attribute => attribute.name)
+    list(entity.physical, binding => {
+      shape(binding, ['id', 'entityId', 'kind', 'name', 'namespace', 'dialect', 'csv', 'columns', 'primaryKey', 'foreignKeys', 'evidence'])
+      identifier(binding.id); identifier(binding.name); if (binding.entityId !== entityId) fail()
+      if (binding.namespace !== null) identifier(binding.namespace)
+      if (binding.kind === 'table') { if (binding.dialect !== 'postgresql' || binding.csv !== null) fail() }
+      else if (binding.kind === 'csv') {
+        if (binding.namespace !== null || binding.dialect !== 'csv') fail()
+        shape(binding.csv, ['delimiter', 'quote', 'encoding', 'header', 'lineEnding'])
+        if (![',', ';', '\t', '|'].includes(binding.csv.delimiter) || !['"', "'"].includes(binding.csv.quote) || binding.csv.encoding !== 'UTF-8' || typeof binding.csv.header !== 'boolean' || !['LF', 'CRLF'].includes(binding.csv.lineEnding)) fail()
+        if (binding.primaryKey.length || binding.foreignKeys.length) fail()
+      } else fail()
+      list(binding.columns, column => {
+        shape(column, ['name', 'fieldId', 'type', 'position', 'nullable']); identifier(column.name)
+        if (column.fieldId !== null && !fields.includes(column.fieldId)) fail()
+        if (column.type !== null) { publicMetadataText(column.type); if (!/^[A-Za-z][A-Za-z0-9_ .]*(?:\(\d+(?:,\s*\d+)?\))?(?:\[\])?$/.test(column.type)) fail() }
+        if (!Number.isInteger(column.position) || column.position < 1 || column.position > 200) fail()
+        boolean(column.nullable)
+      })
+      const columns = binding.columns.map(column => column.name)
+      unique(columns); unique(binding.columns.map(column => column.position))
+      list(binding.primaryKey, name => { identifier(name); if (!columns.includes(name)) fail() }); unique(binding.primaryKey)
+      list(binding.foreignKeys, key => {
+        shape(key, ['id', 'columns', 'target', 'targetColumns']); identifier(key.id); identifier(key.target)
+        list(key.columns, name => { identifier(name); if (!columns.includes(name)) fail() }); unique(key.columns)
+        list(key.targetColumns, identifier); unique(key.targetColumns)
+        if (!key.columns.length || key.columns.length !== key.targetColumns.length) fail()
+      }, 100)
+      unique(binding.foreignKeys.map(key => key.id)); evidence(binding.evidence); bindings.push(binding)
+    }, 20)
+    const entry = entity.security
+    shape(entry, ['entityId', 'owner', 'steward', 'custodian', 'atRestRequired', 'fields', 'evidence'])
+    if (entry.entityId !== entityId) fail()
+    for (const key of ['owner', 'steward', 'custodian']) office(entry[key])
+    boolean(entry.atRestRequired); evidence(entry.evidence)
+    list(entry.fields, field => {
+      shape(field, ['fieldId', 'protection', 'masked', 'owner'])
+      if (!fields.includes(field.fieldId) || !['none', 'mask', 'encrypt', 'hash', 'unknown'].includes(field.protection)) fail()
+      boolean(field.masked); office(field.owner)
+    }, 100)
+    unique(entry.fields.map(field => field.fieldId))
+  }
+  unique(bindings.map(binding => binding.id))
+  for (const binding of bindings) for (const key of binding.foreignKeys) {
+    const target = bindings.find(item => item.id === key.target)
+    if (target?.kind !== 'table' || key.targetColumns.some(name => !target.columns.some(column => column.name === name))) fail()
+  }
 }
 
 /** Host invariants complement (do not replace) upstream closed-schema validation. */

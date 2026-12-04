@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "metadataSha256": "be88573e1efb5525a2ee9b2a047d594fca85dea821147be85225372b287eb8da",
+  "metadataSha256": "3c162d79f93d3c1f8da8c80df674ef384133388ca7ed04697cdc0866ec2e0e08",
   "entities": 33,
   "sources": [
     {
@@ -54,7 +54,7 @@
     },
     {
       "path": "packages/customer-onboarding/metadata/delivered-dictionary.json",
-      "sha256": "d4e3a107485a42e03554654088c5df6bf06dfa36fcfd73d3b3157132c43c0ad8",
+      "sha256": "c81448c651f6cbc93dcbab83b2bec9e13af7367d3a3b45792bc13ab8c0c26650",
       "revision": null,
       "schemaVersion": null,
       "status": "supported"

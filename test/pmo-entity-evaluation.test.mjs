@@ -226,7 +226,7 @@ test('E08 real HTTP boundary/bounds and stale browser state; no direct mutation 
   huge.entities.push(...Array.from({ length: 201 }, (_, i) => ({ ...huge.entities[0], id: `too-many-${i}` })))
   assert.throws(() => validateEntitySnapshot(huge))
   await h.client.load(); h.client.update({ selected: id })
-  h.snapshot = { ...baseline, entities: [], coverage: { unsupported: 0, skipped: 0, unresolved: 1, truncated: false }, persistence: undefined } // no document without its entities
+  h.snapshot = { ...baseline, entities: [], physical: [], security: [], coverage: { unsupported: 0, skipped: 0, unresolved: 1, truncated: false }, persistence: undefined } // no document without its entities
   await h.client.load(true); assert.equal(h.client.state.selected, null)
   for (const route of ['/api/agent/write', '/api/agent/execute', '/api/agent/read']) {
     assert.equal((await fetch(`${h.url}${route}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status, 404)

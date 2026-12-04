@@ -55,7 +55,7 @@ test('entities other sources know of and the dictionary does not are gaps, not d
   assert.ok(produce({ [P.dictionary]: dictionaryMetadataText(fewer) }).report.dictionaryGaps.includes('holds'))
   const renamed = structuredClone(dictionaryMetadata()); renamed.entities.find(entity => entity.id === 'holds').attributes[0].name = 'hold_ref'
   assert.equal(produce({ [P.dictionary]: dictionaryMetadataText(renamed) }).metadata.entities.length, 0)
-  for (const bad of ['{"version":1,"entities":[{"id":"x","code":"run()"}]}', 'not json', '{"version":2,"entities":[]}']) assert.equal(produce({ [P.dictionary]: bad }).metadata.entities.length, 0)
+  for (const bad of ['{"version":1,"entities":[{"id":"x","code":"run()"}]}', 'not json', '{"version":3,"entities":[]}']) assert.equal(produce({ [P.dictionary]: bad }).metadata.entities.length, 0)
 })
 
 test('exact descriptor-to-public-contract comparison covers every schema, constraint and key', () => {
@@ -182,4 +182,45 @@ test('source reader does not follow symlinked public paths', () => {
   mkdirSync(join(directory, 'packages'))
   symlinkSync(join(root, 'packages/customer-onboarding'), join(directory, 'packages/customer-onboarding'))
   assert.throws(() => readPmoEntitySources(directory), /symlink/)
+})
+test('v2 physical layouts and security facts follow the dictionary without defaults or key references', async () => {
+  const { resolveStorage, resolveEntity, effectiveSecurity } = await import('../../../src/contracts/data-dictionary.js')
+  const { deliveredDictionary } = await import('./delivered-dictionary.js')
+  const dictionary = deliveredDictionary(), metadata = baseline.metadata
+  assert.equal(metadata.version, 2)
+  assert.equal(metadata.physical.length, 44)
+  assert.equal(metadata.security.length, 22)
+  for (const defined of dictionary.entities) {
+    const storage = resolveStorage(dictionary, defined.id), resolved = resolveEntity(dictionary, defined.id).entity
+    const table = metadata.physical.find(binding => binding.id === `highered.${defined.id}.table`)
+    assert.deepEqual(table.columns.map(column => [column.name, column.type, column.nullable]), storage.relational.columns.map(column => [column.column, column.sqlType, column.nullable]))
+    assert.deepEqual(table.primaryKey, storage.relational.primaryKey)
+    assert.deepEqual(table.foreignKeys.map(key => [key.id, key.columns, key.target, key.targetColumns]), storage.relational.foreignKeys.map(key => [key.name, key.columns, `highered.${key.references.entity}.table`, key.references.columns]))
+    const csv = metadata.physical.find(binding => binding.id === `highered.${defined.id}.file`)
+    assert.deepEqual(csv.primaryKey, []); assert.deepEqual(csv.foreignKeys, [])
+    assert.equal(csv.csv.encoding, 'UTF-8'); assert.deepEqual(csv.columns.map(column => column.name), storage.csv.columns.map(column => column.column))
+    const security = metadata.security.find(entry => entry.entityId === table.entityId)
+    assert.equal(security.owner, effectiveSecurity(resolved).owner)
+    assert.equal(security.atRestRequired, effectiveSecurity(resolved).encryptionAtRest.required)
+    assert.deepEqual(security.fields.map(field => field.protection), resolved.attributes.map(attribute => attribute.protection?.kind ?? 'none'))
+    assert.ok(table.evidence.includes('dictionary') && security.evidence.includes('dictionary'))
+  }
+  assert.doesNotMatch(JSON.stringify(metadata), /keyRef|vault:|"default"|"algorithm"|"unmaskedFor"/)
+})
+
+test('physical dictionary data fails closed on private properties, invalid owners, columns or targets', () => {
+  for (const change of [
+    d => { d.entities[0].physical[0].columns[0].default = 'CANARY-ROW' },
+    d => { d.entities[0].security.keyRef = 'CANARY-KEY' },
+    d => { d.entities[0].security.owner = 'https://private.invalid/key' },
+    d => { d.entities[0].physical[0].columns[0].fieldId = 'missing' },
+    d => { d.entities[0].physical[0].primaryKey = ['missing'] },
+    d => { d.entities[0].physical[0].foreignKeys = [{ id: 'bad', columns: ['term_code'], target: 'missing', targetColumns: ['id'] }] },
+    d => { d.entities[0].physical[0].columns[0].type = "text DEFAULT 'CANARY'" },
+  ]) {
+    const dictionary = structuredClone(dictionaryMetadata()); change(dictionary)
+    const result = produce({ [P.dictionary]: dictionaryMetadataText(dictionary) })
+    assert.equal(result.metadata.entities.length, 0)
+    assert.doesNotMatch(JSON.stringify(result), /CANARY|private.invalid/)
+  }
 })

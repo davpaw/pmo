@@ -6,98 +6,312 @@
   "sourcePath": "pmo",
   "revision": "8c2e388da5a8cb956de74894adca501585ad741c",
   "contributions": [
-    {"kind":"generic","upstream":{"repository":"davpaw/pmo","pullRequest":43,"commit":"36da6648a4aba878c17b7acea0997cd9e657cade"},"files":[{"path":"src/pending-packages.js","sha256":"9067916184fba9d630641c0b37844ca3132f95c0dea418a13841443a9c1ddb77","upstreamPath":"pmo/src/pending-packages.js"},{"path":"src/pending-packages.test.js","sha256":"768bc4d93a3c69c0c09c78d86615b2d391c89df80a265a3455645a9646425fd4","upstreamPath":"pmo/src/pending-packages.test.js"},{"path":"src/schema.js","sha256":"6f417b1e8b56474094a17859d722895d3dd867918d329c877c3357b0af2a4649","upstreamPath":"pmo/src/schema.js"},{"path":"src/plan-edit.js","sha256":"0b5c4602d6576b0417606d1e8d1426c35b9be81e125b7af92ea7b9d2e383ab01","upstreamPath":"pmo/src/plan-edit.js"},{"path":"src/node/plan-command.js","sha256":"64e7b7af898bf2be59f6020c5717dc6a40f8a94180488f2062f8e4c1c8200373","upstreamPath":"pmo/src/node/plan-command.js"},{"path":"src/cli.js","sha256":"ee5f91c4aeb1e3235c487fc2cb9ef8a2995bc6a8340ce1f0300fcfa2d407be2b","upstreamPath":"pmo/src/cli.js"},{"path":"src/node/cli.test.js","sha256":"891ed87f951520eb775eab7e12d291311f9f7363889247006301161e1da60d16","upstreamPath":"pmo/src/node/cli.test.js"}]},
-    {"kind":"generic","upstream":{"repository":"davpaw/pmo","pullRequest":45,"commit":"83dc28986ce4c038d4102c10e4400507b8960ddc"},"files":[{"path":"src/agent/knowledge-budget.js","sha256":"fa4333251d3b98a5484d50f76da5591e101073b177d91e09f8f5abce7b515a65","upstreamPath":"pmo/src/agent/knowledge-budget.js"},{"path":"src/agent/knowledge-budget.test.js","sha256":"9e5dc72b4bfbdcf36394f626d26049eafcd4b04295550aff19813d4bbbaafe1f","upstreamPath":"pmo/src/agent/knowledge-budget.test.js"},{"path":"src/agent/prompt.js","sha256":"5227628296d079eaaa4bee2595b799731be83829f3c51a569a5157de431c2be1","upstreamPath":"pmo/src/agent/prompt.js"}]},
     {
       "kind": "generic",
-      "upstream": { "repository": "davpaw/pmo", "pullRequest": 23, "commit": "8c2e388da5a8cb956de74894adca501585ad741c" },
-      "files": [{ "path": "src/agent/entity-context.js", "sha256": "484885f77b4e36df1070803014bf416932a265bce5316b7d569554b6238a4a4d", "upstreamPath": "pmo/src/agent/entity-context.js" }]
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 43,
+        "commit": "36da6648a4aba878c17b7acea0997cd9e657cade"
+      },
+      "files": [
+        {
+          "path": "src/pending-packages.js",
+          "sha256": "9067916184fba9d630641c0b37844ca3132f95c0dea418a13841443a9c1ddb77",
+          "upstreamPath": "pmo/src/pending-packages.js"
+        },
+        {
+          "path": "src/pending-packages.test.js",
+          "sha256": "768bc4d93a3c69c0c09c78d86615b2d391c89df80a265a3455645a9646425fd4",
+          "upstreamPath": "pmo/src/pending-packages.test.js"
+        },
+        {
+          "path": "src/schema.js",
+          "sha256": "6f417b1e8b56474094a17859d722895d3dd867918d329c877c3357b0af2a4649",
+          "upstreamPath": "pmo/src/schema.js"
+        },
+        {
+          "path": "src/plan-edit.js",
+          "sha256": "0b5c4602d6576b0417606d1e8d1426c35b9be81e125b7af92ea7b9d2e383ab01",
+          "upstreamPath": "pmo/src/plan-edit.js"
+        },
+        {
+          "path": "src/node/plan-command.js",
+          "sha256": "64e7b7af898bf2be59f6020c5717dc6a40f8a94180488f2062f8e4c1c8200373",
+          "upstreamPath": "pmo/src/node/plan-command.js"
+        },
+        {
+          "path": "src/cli.js",
+          "sha256": "ee5f91c4aeb1e3235c487fc2cb9ef8a2995bc6a8340ce1f0300fcfa2d407be2b",
+          "upstreamPath": "pmo/src/cli.js"
+        },
+        {
+          "path": "src/node/cli.test.js",
+          "sha256": "891ed87f951520eb775eab7e12d291311f9f7363889247006301161e1da60d16",
+          "upstreamPath": "pmo/src/node/cli.test.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 45,
+        "commit": "83dc28986ce4c038d4102c10e4400507b8960ddc"
+      },
+      "files": [
+        {
+          "path": "src/agent/knowledge-budget.js",
+          "sha256": "fa4333251d3b98a5484d50f76da5591e101073b177d91e09f8f5abce7b515a65",
+          "upstreamPath": "pmo/src/agent/knowledge-budget.js"
+        },
+        {
+          "path": "src/agent/knowledge-budget.test.js",
+          "sha256": "9e5dc72b4bfbdcf36394f626d26049eafcd4b04295550aff19813d4bbbaafe1f",
+          "upstreamPath": "pmo/src/agent/knowledge-budget.test.js"
+        },
+        {
+          "path": "src/agent/prompt.js",
+          "sha256": "5227628296d079eaaa4bee2595b799731be83829f3c51a569a5157de431c2be1",
+          "upstreamPath": "pmo/src/agent/prompt.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 23,
+        "commit": "8c2e388da5a8cb956de74894adca501585ad741c"
+      },
+      "files": [
+        {
+          "path": "src/agent/entity-context.js",
+          "sha256": "484885f77b4e36df1070803014bf416932a265bce5316b7d569554b6238a4a4d",
+          "upstreamPath": "pmo/src/agent/entity-context.js"
+        }
+      ]
     },
     {
       "kind": "host-specific",
       "reason": "Approved plan PR295 covers the HigherEd-only actual public producer two-date regression; no business adapter is exported upstream and generic scanner remains exact upstream PR22 bytes.",
-      "files": [{ "path": "src/node/entity-freshness.test.js", "sha256": "2e90d6ddf5f93996c3be9503f1f00d034e6a4f209a4f9d9ddbdf6791ef97848c" }]
-    },
-    {
-      "kind": "generic",
-      "upstream": { "repository": "davpaw/pmo", "pullRequest": 22, "commit": "31cf3c61d5fec48ed71120cf8089735f1df85d73" },
       "files": [
-        { "path": "src/node/entity-scan.js", "sha256": "49e39a0a438146ac2befff5b505b97bb58b2b3babe01c0fcdf1bbb62de1ba0bd", "upstreamPath": "pmo/src/node/entity-scan.js" }
+        {
+          "path": "src/node/entity-freshness.test.js",
+          "sha256": "2e90d6ddf5f93996c3be9503f1f00d034e6a4f209a4f9d9ddbdf6791ef97848c"
+        }
       ]
     },
     {
       "kind": "generic",
-      "upstream": { "repository": "davpaw/pmo", "pullRequest": 20, "commit": "d1086e95a250867ada49e961eb3f2ce3ec65a1ee" },
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 22,
+        "commit": "31cf3c61d5fec48ed71120cf8089735f1df85d73"
+      },
       "files": [
-        { "path": "src/agent/entity-context.js", "sha256": "83d0d6b0e8ee71cf7d24b695c8b54b1fbd638378c20bbdbd32c8dd1d344e2fc9", "upstreamPath": "pmo/src/agent/entity-context.js" }
+        {
+          "path": "src/node/entity-scan.js",
+          "sha256": "49e39a0a438146ac2befff5b505b97bb58b2b3babe01c0fcdf1bbb62de1ba0bd",
+          "upstreamPath": "pmo/src/node/entity-scan.js"
+        }
       ]
     },
     {
       "kind": "generic",
-      "upstream": { "repository": "davpaw/pmo", "pullRequest": 16, "commit": "e63809480b602214658c78427c43caf800165770" },
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 20,
+        "commit": "d1086e95a250867ada49e961eb3f2ce3ec65a1ee"
+      },
       "files": [
-        { "path": "src/node/agent-http.test.js", "sha256": "9f1c076e1f722812310149813068567d23fe269a3245b84ebea369b7470f971d", "upstreamPath": "pmo/src/node/agent-http.test.js" }
+        {
+          "path": "src/agent/entity-context.js",
+          "sha256": "83d0d6b0e8ee71cf7d24b695c8b54b1fbd638378c20bbdbd32c8dd1d344e2fc9",
+          "upstreamPath": "pmo/src/agent/entity-context.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 16,
+        "commit": "e63809480b602214658c78427c43caf800165770"
+      },
+      "files": [
+        {
+          "path": "src/node/agent-http.test.js",
+          "sha256": "9f1c076e1f722812310149813068567d23fe269a3245b84ebea369b7470f971d",
+          "upstreamPath": "pmo/src/node/agent-http.test.js"
+        }
       ]
     },
     {
       "kind": "host-specific",
       "reason": "Approved6.1.44 scope PR290 retains HigherEd OpenAI transport, fresh focused-plan stepIds/history, shared-ui escaping and setup wording while consuming exact PR20 closed snapshot resolver/citations. The five narrow adapters bind governed browser and Agent to one public service, stable ids, model-free navigation and original delayed pins; no generic context fork, charter replacement or new configuration.",
       "files": [
-        { "path": "src/agent/service.js", "sha256": "ef077e7a10fbcf6064190a0ab3a018ee681b612807fa9935cd0648674b9a87c8" },
-        { "path": "src/node/agent-http.js", "sha256": "440e89d806b81c1838936b1450e4b56f6e8f2648cdbc38ca5ba70cf77f1f6fb4" },
-        { "path": "src/agent-panel.js", "sha256": "cd64c4288e3ae05a5cc548880581f910f33580d596e306fd1e91908b76d09d91" },
-        { "path": "src/main.js", "sha256": "45e85f7fcc24e4096872c50354b9615a8b782847f23660854672f24d9e755022" },
-        { "path": "vite.config.js", "sha256": "31a5db534503745baf4c364073b3bfcc08e588d849dd19d3a4e9dd9f10a7e805" }
+        {
+          "path": "src/agent/service.js",
+          "sha256": "ef077e7a10fbcf6064190a0ab3a018ee681b612807fa9935cd0648674b9a87c8"
+        },
+        {
+          "path": "src/node/agent-http.js",
+          "sha256": "440e89d806b81c1838936b1450e4b56f6e8f2648cdbc38ca5ba70cf77f1f6fb4"
+        },
+        {
+          "path": "src/agent-panel.js",
+          "sha256": "cd64c4288e3ae05a5cc548880581f910f33580d596e306fd1e91908b76d09d91"
+        },
+        {
+          "path": "src/main.js",
+          "sha256": "45e85f7fcc24e4096872c50354b9615a8b782847f23660854672f24d9e755022"
+        },
+        {
+          "path": "vite.config.js",
+          "sha256": "31a5db534503745baf4c364073b3bfcc08e588d849dd19d3a4e9dd9f10a7e805"
+        }
       ]
     },
     {
       "kind": "generic",
-      "upstream": { "repository": "davpaw/pmo", "pullRequest": 18, "commit": "62e208e11bdcc0907330f7c5f37e0d67af4436eb" },
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 18,
+        "commit": "62e208e11bdcc0907330f7c5f37e0d67af4436eb"
+      },
       "files": [
-        { "path": "src/entities.js", "sha256": "3e5364f30a77a7a1528bab4de015332cab12394dea0a495cfd7488ca24679bdc", "upstreamPath": "pmo/src/entities.js" },
-        { "path": "src/entities/viewer.jsx", "sha256": "96af4fe7d83f61db0552c1722f00731d1e8673b9fc1eb0123d4c8d1641429c07", "upstreamPath": "pmo/src/entities/viewer.jsx" },
-        { "path": "src/node/entity-scan.js", "sha256": "963e2404891942537c196e10443b7a615ff6951007e8b498324e61658d60d9e7", "upstreamPath": "pmo/src/node/entity-scan.js" }
+        {
+          "path": "src/entities.js",
+          "sha256": "3e5364f30a77a7a1528bab4de015332cab12394dea0a495cfd7488ca24679bdc",
+          "upstreamPath": "pmo/src/entities.js"
+        },
+        {
+          "path": "src/entities/viewer.jsx",
+          "sha256": "96af4fe7d83f61db0552c1722f00731d1e8673b9fc1eb0123d4c8d1641429c07",
+          "upstreamPath": "pmo/src/entities/viewer.jsx"
+        },
+        {
+          "path": "src/node/entity-scan.js",
+          "sha256": "963e2404891942537c196e10443b7a615ff6951007e8b498324e61658d60d9e7",
+          "upstreamPath": "pmo/src/node/entity-scan.js"
+        }
       ]
     },
     {
       "kind": "generic",
-      "upstream": { "repository": "davpaw/pmo", "pullRequest": 15, "commit": "8f4ba3f1ea4d2846e25cb2a6a8785be0fa64ea86" },
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 15,
+        "commit": "8f4ba3f1ea4d2846e25cb2a6a8785be0fa64ea86"
+      },
       "files": [
-        { "path": "src/node/entity-http.js", "sha256": "393a033a07520636a2b285465710941af0b15d98a96df19ec131aa5a96d46719", "upstreamPath": "pmo/src/node/entity-http.js" },
-        { "path": "src/node/entity-worker.js", "sha256": "d0e9bd4276e1a146a4c3ed83dd510cb36f16957a71ec633ebb6ed88684021026", "upstreamPath": "pmo/src/node/entity-worker.js" }
+        {
+          "path": "src/node/entity-http.js",
+          "sha256": "393a033a07520636a2b285465710941af0b15d98a96df19ec131aa5a96d46719",
+          "upstreamPath": "pmo/src/node/entity-http.js"
+        },
+        {
+          "path": "src/node/entity-worker.js",
+          "sha256": "d0e9bd4276e1a146a4c3ed83dd510cb36f16957a71ec633ebb6ed88684021026",
+          "upstreamPath": "pmo/src/node/entity-worker.js"
+        }
       ]
     },
     {
       "kind": "host-specific",
       "reason": "Approved6.1.42 base scope names exactly shell lifecycle, navigation, existing Vite build and fixed HigherEd public syntax binding. Preserve host data, charter, routes, ports and escaping; no generic browser edits or Agent integration.",
       "files": [
-        { "path": "src/main.js", "sha256": "18fa5e2c4a779378644939ba08a9aa7d26e0f04731b7adbc880e8d7280338287" },
-        { "path": "src/views.js", "sha256": "f67a27a0e952dc3cb0e631a3d9cdcf960a2b9a34aba20dfdc3cfea7cd412221c" },
-        { "path": "vite.config.js", "sha256": "cf0188e8260133a2302d75e9aea384ab0fa0b00a86d85209c66c9277963ae3db" },
-        { "path": "src/node/highered-entities.js", "sha256": "1fc3d720081b715192473d69d124891080b30423c1c587981dc757c163678853" }
+        {
+          "path": "src/main.js",
+          "sha256": "18fa5e2c4a779378644939ba08a9aa7d26e0f04731b7adbc880e8d7280338287"
+        },
+        {
+          "path": "src/views.js",
+          "sha256": "f67a27a0e952dc3cb0e631a3d9cdcf960a2b9a34aba20dfdc3cfea7cd412221c"
+        },
+        {
+          "path": "vite.config.js",
+          "sha256": "cf0188e8260133a2302d75e9aea384ab0fa0b00a86d85209c66c9277963ae3db"
+        },
+        {
+          "path": "src/node/highered-entities.js",
+          "sha256": "1fc3d720081b715192473d69d124891080b30423c1c587981dc757c163678853"
+        }
       ]
     },
     {
       "kind": "generic",
-      "upstream": { "repository": "davpaw/pmo", "pullRequest": 14, "commit": "eb64cf0040c050c33d5d67f1ebe8ac914999d565" },
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 14,
+        "commit": "eb64cf0040c050c33d5d67f1ebe8ac914999d565"
+      },
       "files": [
-        { "path": "src/node/plan-http.js", "sha256": "8bb6d0c0b20871bbe06a76f458bf529f10c10e20db566e70508ec0245ad9b32a", "upstreamPath": "pmo/src/node/plan-http.js" },
-        { "path": "src/node/plan-http.test.js", "sha256": "f38dece56cf6f3c380d0f3e86c4ce29ea53480d8a57116ddc320f21db935428d", "upstreamPath": "pmo/src/node/plan-http.test.js" },
-        { "path": "src/plan-editor.js", "sha256": "2af0777233c8f5085844108e7d11eaa76223223612421fa0c8ee3d3bd2e43fdb", "upstreamPath": "pmo/src/plan-editor.js" }
+        {
+          "path": "src/node/plan-http.js",
+          "sha256": "8bb6d0c0b20871bbe06a76f458bf529f10c10e20db566e70508ec0245ad9b32a",
+          "upstreamPath": "pmo/src/node/plan-http.js"
+        },
+        {
+          "path": "src/node/plan-http.test.js",
+          "sha256": "f38dece56cf6f3c380d0f3e86c4ce29ea53480d8a57116ddc320f21db935428d",
+          "upstreamPath": "pmo/src/node/plan-http.test.js"
+        },
+        {
+          "path": "src/plan-editor.js",
+          "sha256": "2af0777233c8f5085844108e7d11eaa76223223612421fa0c8ee3d3bd2e43fdb",
+          "upstreamPath": "pmo/src/plan-editor.js"
+        }
       ]
     },
     {
       "kind": "generic",
-      "upstream": { "repository": "davpaw/pmo", "pullRequest": 12, "commit": "570bf5a9163d0411abba4169596edf38594e8ba2" },
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 12,
+        "commit": "570bf5a9163d0411abba4169596edf38594e8ba2"
+      },
       "files": [
-        { "path": "src/plan-browser.js", "sha256": "4561f0b79e9028040540f936b49b3fd33b24a80aa887e63bb0cea9a8cbf4ccee", "upstreamPath": "pmo/src/plan-browser.js" },
-        { "path": "src/plan-browser.test.js", "sha256": "f1826247a3fb2d93336a1860899f1fc464310763fb7641afb8f0aa5de69a0bd0", "upstreamPath": "pmo/src/plan-browser.test.js" },
-        { "path": "src/node/plan-http.js", "sha256": "67e81a5dd33d9be95ae6949beea74de4a05f2a39f34970071035262659ebf49c", "upstreamPath": "pmo/src/node/plan-http.js" },
-        { "path": "src/node/plan-http.test.js", "sha256": "21a8b96192b27fbefe667c7a4c66e15036be7668e6fd6349bf51a84822310f29", "upstreamPath": "pmo/src/node/plan-http.test.js" },
-        { "path": "src/plan-editor.js", "sha256": "88f25a5ca01c01f8f4acc8441ce937fd1a9200952f1771aa77007ea8bd89ec1e", "upstreamPath": "pmo/src/plan-editor.js" },
-        { "path": "src/main.js", "sha256": "527fc45074d51428585909a0913cbd56fa9958b107aac4907cadd69727badfe1", "upstreamPath": "pmo/src/main.js" },
-        { "path": "src/views.js", "sha256": "1e158cbe570309628a19289086d630a27e22404e078c07f4420aba132b28ebc8", "upstreamPath": "pmo/src/views.js" },
-        { "path": "vite.config.js", "sha256": "df4a5c896659e399df287ccbbe7d6d6cfa5d9d50923896a0d4f651688c289a1d", "upstreamPath": "pmo/vite.config.js" }
+        {
+          "path": "src/plan-browser.js",
+          "sha256": "4561f0b79e9028040540f936b49b3fd33b24a80aa887e63bb0cea9a8cbf4ccee",
+          "upstreamPath": "pmo/src/plan-browser.js"
+        },
+        {
+          "path": "src/plan-browser.test.js",
+          "sha256": "f1826247a3fb2d93336a1860899f1fc464310763fb7641afb8f0aa5de69a0bd0",
+          "upstreamPath": "pmo/src/plan-browser.test.js"
+        },
+        {
+          "path": "src/node/plan-http.js",
+          "sha256": "67e81a5dd33d9be95ae6949beea74de4a05f2a39f34970071035262659ebf49c",
+          "upstreamPath": "pmo/src/node/plan-http.js"
+        },
+        {
+          "path": "src/node/plan-http.test.js",
+          "sha256": "21a8b96192b27fbefe667c7a4c66e15036be7668e6fd6349bf51a84822310f29",
+          "upstreamPath": "pmo/src/node/plan-http.test.js"
+        },
+        {
+          "path": "src/plan-editor.js",
+          "sha256": "88f25a5ca01c01f8f4acc8441ce937fd1a9200952f1771aa77007ea8bd89ec1e",
+          "upstreamPath": "pmo/src/plan-editor.js"
+        },
+        {
+          "path": "src/main.js",
+          "sha256": "527fc45074d51428585909a0913cbd56fa9958b107aac4907cadd69727badfe1",
+          "upstreamPath": "pmo/src/main.js"
+        },
+        {
+          "path": "src/views.js",
+          "sha256": "1e158cbe570309628a19289086d630a27e22404e078c07f4420aba132b28ebc8",
+          "upstreamPath": "pmo/src/views.js"
+        },
+        {
+          "path": "vite.config.js",
+          "sha256": "df4a5c896659e399df287ccbbe7d6d6cfa5d9d50923896a0d4f651688c289a1d",
+          "upstreamPath": "pmo/vite.config.js"
+        }
       ]
     },
     {
@@ -108,13 +322,41 @@
         "commit": "40c542f1b42fb81bd257162d9b8bb26489591456"
       },
       "files": [
-        { "path": "src/cli.js", "sha256": "a1b8c37911d2f24488e3cab0e316ba3ff8b3dfebc867824370db09ba25a2ad1b", "upstreamPath": "pmo/src/cli.js" },
-        { "path": "src/node/live.js", "sha256": "a1cc1964c193b1e5c093a43d55e2ec6b0884fc9ee5ae1e1bdacdf6c395e15f5d", "upstreamPath": "pmo/src/node/live.js" },
-        { "path": "src/views.js", "sha256": "1252eeff4e916e1a5bb064976720d7c90a010254796b9e907da5e8b4431686c7", "upstreamPath": "pmo/src/views.js" },
-        { "path": "src/node/release.js", "sha256": "b2ac5687154620e3ecd3806efd59f0e0e2f06fd723b9a194ac85004f2d0da34a", "upstreamPath": "pmo/src/node/release.js" },
-        { "path": "src/node/release.test.js", "sha256": "54c9102b9bcb8ddae239556d01383479638180f3c395176e18b75d878113f48d", "upstreamPath": "pmo/src/node/release.test.js" },
-        { "path": "src/release-policy.js", "sha256": "80746ce915ac120ae47eafee8c86602043f2a541f69c97146c74e922264c5c9c", "upstreamPath": "pmo/src/release-policy.js" },
-        { "path": "src/release-view.js", "sha256": "3a743766f9d50426d43cf7f7c6d2de89eeaa31658ff7fb3a56036d7f5674197d", "upstreamPath": "pmo/src/release-view.js" }
+        {
+          "path": "src/cli.js",
+          "sha256": "a1b8c37911d2f24488e3cab0e316ba3ff8b3dfebc867824370db09ba25a2ad1b",
+          "upstreamPath": "pmo/src/cli.js"
+        },
+        {
+          "path": "src/node/live.js",
+          "sha256": "a1cc1964c193b1e5c093a43d55e2ec6b0884fc9ee5ae1e1bdacdf6c395e15f5d",
+          "upstreamPath": "pmo/src/node/live.js"
+        },
+        {
+          "path": "src/views.js",
+          "sha256": "1252eeff4e916e1a5bb064976720d7c90a010254796b9e907da5e8b4431686c7",
+          "upstreamPath": "pmo/src/views.js"
+        },
+        {
+          "path": "src/node/release.js",
+          "sha256": "b2ac5687154620e3ecd3806efd59f0e0e2f06fd723b9a194ac85004f2d0da34a",
+          "upstreamPath": "pmo/src/node/release.js"
+        },
+        {
+          "path": "src/node/release.test.js",
+          "sha256": "54c9102b9bcb8ddae239556d01383479638180f3c395176e18b75d878113f48d",
+          "upstreamPath": "pmo/src/node/release.test.js"
+        },
+        {
+          "path": "src/release-policy.js",
+          "sha256": "80746ce915ac120ae47eafee8c86602043f2a541f69c97146c74e922264c5c9c",
+          "upstreamPath": "pmo/src/release-policy.js"
+        },
+        {
+          "path": "src/release-view.js",
+          "sha256": "3a743766f9d50426d43cf7f7c6d2de89eeaa31658ff7fb3a56036d7f5674197d",
+          "upstreamPath": "pmo/src/release-view.js"
+        }
       ]
     },
     {
@@ -326,22 +568,316 @@
         }
       ]
     },
-    {"kind": "generic", "upstream": {"repository": "davpaw/pmo", "pullRequest": 33, "commit": "16612caece220673488e0e16ff07095005acac6c"}, "files": [{"path": "src/renames.js", "sha256": "eda71972aca46c7cf06610bd8fc7f0b6159d5d6262ad2ca2bb263fa11927cc0e", "upstreamPath": "pmo/src/renames.js"}, {"path": "src/cli.js", "sha256": "f2e32d77c61e15f42d4ac6f25c3e875b199c5d5b8f4503b7cc9ca65d5f872cb9", "upstreamPath": "pmo/src/cli.js"}]},
-    {"kind": "generic", "upstream": {"repository": "davpaw/pmo", "pullRequest": 35, "commit": "922c5331281fbbaaecc6ce3220c8da083df9ead8"}, "files": [{"path": "src/main.js", "sha256": "ec1a22895492b5fb69af71330f92e1d0c9b5f68a3a91d465ba5d1ee3ca112236", "upstreamPath": "pmo/src/main.js"}, {"path": "src/renames.test.js", "sha256": "0671aeb1b7972d105810da15430d92cda28c59c354c6dd01c90c4bf79a084585", "upstreamPath": "pmo/src/renames.test.js"}]},
-    {"kind": "generic", "upstream": {"repository": "davpaw/pmo", "pullRequest": 39, "commit": "e3aa88a020921a38346499663972f87b4bfffc77"}, "files": [{"path": "src/views.js", "sha256": "d5e16725770be4956ae8ddaa458e792a878c2acae4f19c75d15afadfdb8d9489", "upstreamPath": "pmo/src/views.js"}, {"path": "src/views.test.js", "sha256": "d640365c26499b24312fc1d526c789126b3db48f2e6634f23ba91215167d56b8", "upstreamPath": "pmo/src/views.test.js"}]},
-    {"kind": "generic", "upstream": {"repository": "davpaw/pmo", "pullRequest": 37, "commit": "c7901855076a7a2ed354cb1dbeb0b8edc1e0e634"}, "files": [{"path": "src/schema.test.js", "sha256": "4c0f49a250a4bec85cd72fe3987d376650134c0b05aa571f0c0ab1393718a438", "upstreamPath": "pmo/src/schema.test.js"}, {"path": "src/node/cli.test.js", "sha256": "ede2737b46ccf38ecd774659099b7123afc282f0d2b7880a574b8694100fd237", "upstreamPath": "pmo/src/node/cli.test.js"}]},
-    {"kind": "host-specific", "reason": "HigherEd-specific test that renders briefs from the host plan and catalog; step 5.2.5 renames the pilot-ui module it names to ui-prototype and resolves the host rename table. The davpaw/pmo copy uses its own fixtures.", "files": [{"path": "src/views.test.js", "sha256": "8c34b67ba8664e22ca266753b0ad735af0c5d370863089a8666a089c791978f4"}]},
-    {"kind": "host-specific", "reason": "Host-owned catalog adapter (hostOwned in this file): it classifies HigherEd packages by prefix and names the kernel, suite, prototype and domain packages, which step 5.2.5 renames from pilot-* to ui-*. davpaw/pmo has no HigherEd package names.", "files": [{"path": "src/node/catalog-build.js", "sha256": "d141c5d90e454439a90ac3360de85d428d730733aadb58f9d7e4cf61d50e1bd1"}]},
-    {"kind": "host-specific", "reason": "HigherEd-specific boundary test: it reads the host project.json Node minimum (24.0.0) and checks the brief's Node preflight rejects 23.x and accepts 24.0.0. davpaw/pmo keeps its own project minimum and fixtures.", "files": [{"path": "src/briefing.test.js", "sha256": "cfa02cae2e1f7371f47eaecb17dcb294f5b10c4f520de45ad79fdee8d19b5837"}]},
-    {"kind": "generic", "upstream": {"repository": "davpaw/pmo", "pullRequest": 30, "commit": "13b72b9fa94a07d4a1db745bf525a3de4e32628e"}, "files": [{"path": "src/entities.js", "sha256": "052b4b3b8a58829fd5711b8b3aea82f3dd7122fca3cd20f3b6ac0618e5d844a1", "upstreamPath": "pmo/src/entities.js"}]},
-    {"kind": "generic", "upstream": {"repository": "davpaw/pmo", "pullRequest": 31, "commit": "4dce4729d646b2b4cd7bfc5204d0665a11b4669a"}, "files": [{"path": "src/entity-persistence.js", "sha256": "16dfc876c62054834267dc343cbd3a35f0ddb3252a9eaf130373eec97bd50e6b", "upstreamPath": "pmo/src/entity-persistence.js"}, {"path": "src/entity-persistence.test.js", "sha256": "0331d36d52707e2c32a07106e78a90f1dc10fda4ee410a33cc16386aa07b06d9", "upstreamPath": "pmo/src/entity-persistence.test.js"}, {"path": "src/node/entity-scan.js", "sha256": "f30bb6cf6c65201c6956efe1a1f915770610bd3ab6b05dedaaa208f23dc62c64", "upstreamPath": "pmo/src/node/entity-scan.js"}]},
-    {"kind": "generic", "upstream": {"repository": "davpaw/pmo", "pullRequest": 40, "commit": "f3e05a701dd6df71167fc023e115049431e512ff"}, "files": [{"path": "src/entities/viewer.jsx", "sha256": "b7d24094b60f6786e54bcfb7ca2dde348f9d888beab01d20e7184daa4f34aadf", "upstreamPath": "pmo/src/entities/viewer.jsx"}, {"path": "src/entity-assessment.js", "sha256": "c05a54c9c4e4d8b832e8942587d915c3b80b5f94d8fe29ee07433233cf6680a2", "upstreamPath": "pmo/src/entity-assessment.js"}, {"path": "src/entity-assessment.test.js", "sha256": "7c0f3a4e8b2fcc0a975975ae3ba0cd2c9e394ac10f83fdfe74240d25f7ad7991", "upstreamPath": "pmo/src/entity-assessment.test.js"}]},
-    {"kind": "generic", "upstream": {"repository": "davpaw/pmo", "pullRequest": 41, "commit": "df4376c5b32675c90f7887afd4c71a0ab48f7bb6"}, "files": [{"path": "src/agent/entity-context.js", "sha256": "518328e6ed8f53f0854a72e383e75f5c98757b56c035e4fbfeba0243d2fbe1a7", "upstreamPath": "pmo/src/agent/entity-context.js"}, {"path": "src/agent/entity-advice.test.js", "sha256": "7a957f4d9ceaffa5fc461bac2d75e87ccf964e27dd69a47671a986f3c8117715", "upstreamPath": "pmo/src/agent/entity-advice.test.js"}]},
-    {"kind": "generic", "upstream": {"repository": "davpaw/pmo", "pullRequest": 15, "commit": "8f4ba3f1ea4d2846e25cb2a6a8785be0fa64ea86"}, "files": [{"path": "src/entities.test.js", "sha256": "d174e8d825dc8c30434da35f49934273c472f92cc2fa9e79f41abbed58f47e2c", "upstreamPath": "pmo/src/entities.test.js"}]},
-    {"kind": "host-specific", "reason": "Approved 6.1.53 host binding exception: the HigherEd binding (6.1.42) also runs the reviewed customer-onboarding producer's persistence mode, uses the document only when it is bound to the exact metadata printed, rebinds its metadata identity after revisions are stamped and passes it to scanEntities({ persistence }). davpaw/pmo has no HigherEd producer.", "files": [{"path": "src/node/highered-entities.js", "sha256": "69639a076286f5c82d5c45c183e25c640643386f6928fdc3df6f474d6621cfa0"}]},
-    {"kind": "host-specific", "reason": "Approved 6.1.53 exception: keeps the 6.1.44 HigherEd transport and focused plan context and adds only the davpaw/pmo PR 41 (4.2.10) delta: retained history keyed to entity, snapshot and proposal, and only role and content sent to the provider.", "files": [{"path": "src/agent/service.js", "sha256": "3a35da1ca0e8e1415beabe3418ffc15b803151133005f62b369b51bb8d23abee"}]},
-    {"kind": "host-specific", "reason": "Approved 6.1.53 exception: keeps the 6.1.44 HigherEd panel wiring and adds only the davpaw/pmo PR 41 (4.2.10) delta: the proposal identity in the answer pin.", "files": [{"path": "src/agent-panel.js", "sha256": "b81751cae3255fd9afca5f375ada4b3892c2bb98b38fb0ae12986e1bdb834c9b"}]},
-    {"kind": "host-specific", "reason": "Approved 6.1.53 exception: the first line imports design tokens from @highered/shared-personalization (G-011) instead of upstream src/tokens.css; every following line is the davpaw/pmo PR 40 (4.2.9) style.css byte for byte.", "files": [{"path": "src/style.css", "sha256": "d7cb6f9eece293381e03a084361a9e24147ce6d841f9c6481e4a75a87c2c0057"}]}
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 33,
+        "commit": "16612caece220673488e0e16ff07095005acac6c"
+      },
+      "files": [
+        {
+          "path": "src/renames.js",
+          "sha256": "eda71972aca46c7cf06610bd8fc7f0b6159d5d6262ad2ca2bb263fa11927cc0e",
+          "upstreamPath": "pmo/src/renames.js"
+        },
+        {
+          "path": "src/cli.js",
+          "sha256": "f2e32d77c61e15f42d4ac6f25c3e875b199c5d5b8f4503b7cc9ca65d5f872cb9",
+          "upstreamPath": "pmo/src/cli.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 35,
+        "commit": "922c5331281fbbaaecc6ce3220c8da083df9ead8"
+      },
+      "files": [
+        {
+          "path": "src/main.js",
+          "sha256": "ec1a22895492b5fb69af71330f92e1d0c9b5f68a3a91d465ba5d1ee3ca112236",
+          "upstreamPath": "pmo/src/main.js"
+        },
+        {
+          "path": "src/renames.test.js",
+          "sha256": "0671aeb1b7972d105810da15430d92cda28c59c354c6dd01c90c4bf79a084585",
+          "upstreamPath": "pmo/src/renames.test.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 39,
+        "commit": "e3aa88a020921a38346499663972f87b4bfffc77"
+      },
+      "files": [
+        {
+          "path": "src/views.js",
+          "sha256": "d5e16725770be4956ae8ddaa458e792a878c2acae4f19c75d15afadfdb8d9489",
+          "upstreamPath": "pmo/src/views.js"
+        },
+        {
+          "path": "src/views.test.js",
+          "sha256": "d640365c26499b24312fc1d526c789126b3db48f2e6634f23ba91215167d56b8",
+          "upstreamPath": "pmo/src/views.test.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 37,
+        "commit": "c7901855076a7a2ed354cb1dbeb0b8edc1e0e634"
+      },
+      "files": [
+        {
+          "path": "src/schema.test.js",
+          "sha256": "4c0f49a250a4bec85cd72fe3987d376650134c0b05aa571f0c0ab1393718a438",
+          "upstreamPath": "pmo/src/schema.test.js"
+        },
+        {
+          "path": "src/node/cli.test.js",
+          "sha256": "ede2737b46ccf38ecd774659099b7123afc282f0d2b7880a574b8694100fd237",
+          "upstreamPath": "pmo/src/node/cli.test.js"
+        }
+      ]
+    },
+    {
+      "kind": "host-specific",
+      "reason": "HigherEd-specific test that renders briefs from the host plan and catalog; step 5.2.5 renames the pilot-ui module it names to ui-prototype and resolves the host rename table. The davpaw/pmo copy uses its own fixtures.",
+      "files": [
+        {
+          "path": "src/views.test.js",
+          "sha256": "8c34b67ba8664e22ca266753b0ad735af0c5d370863089a8666a089c791978f4"
+        }
+      ]
+    },
+    {
+      "kind": "host-specific",
+      "reason": "Host-owned catalog adapter (hostOwned in this file): it classifies HigherEd packages by prefix and names the kernel, suite, prototype and domain packages, which step 5.2.5 renames from pilot-* to ui-*. davpaw/pmo has no HigherEd package names.",
+      "files": [
+        {
+          "path": "src/node/catalog-build.js",
+          "sha256": "d141c5d90e454439a90ac3360de85d428d730733aadb58f9d7e4cf61d50e1bd1"
+        }
+      ]
+    },
+    {
+      "kind": "host-specific",
+      "reason": "HigherEd-specific boundary test: it reads the host project.json Node minimum (24.0.0) and checks the brief's Node preflight rejects 23.x and accepts 24.0.0. davpaw/pmo keeps its own project minimum and fixtures.",
+      "files": [
+        {
+          "path": "src/briefing.test.js",
+          "sha256": "cfa02cae2e1f7371f47eaecb17dcb294f5b10c4f520de45ad79fdee8d19b5837"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 30,
+        "commit": "13b72b9fa94a07d4a1db745bf525a3de4e32628e"
+      },
+      "files": [
+        {
+          "path": "src/entities.js",
+          "sha256": "052b4b3b8a58829fd5711b8b3aea82f3dd7122fca3cd20f3b6ac0618e5d844a1",
+          "upstreamPath": "pmo/src/entities.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 31,
+        "commit": "4dce4729d646b2b4cd7bfc5204d0665a11b4669a"
+      },
+      "files": [
+        {
+          "path": "src/entity-persistence.js",
+          "sha256": "16dfc876c62054834267dc343cbd3a35f0ddb3252a9eaf130373eec97bd50e6b",
+          "upstreamPath": "pmo/src/entity-persistence.js"
+        },
+        {
+          "path": "src/entity-persistence.test.js",
+          "sha256": "0331d36d52707e2c32a07106e78a90f1dc10fda4ee410a33cc16386aa07b06d9",
+          "upstreamPath": "pmo/src/entity-persistence.test.js"
+        },
+        {
+          "path": "src/node/entity-scan.js",
+          "sha256": "f30bb6cf6c65201c6956efe1a1f915770610bd3ab6b05dedaaa208f23dc62c64",
+          "upstreamPath": "pmo/src/node/entity-scan.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 40,
+        "commit": "f3e05a701dd6df71167fc023e115049431e512ff"
+      },
+      "files": [
+        {
+          "path": "src/entities/viewer.jsx",
+          "sha256": "b7d24094b60f6786e54bcfb7ca2dde348f9d888beab01d20e7184daa4f34aadf",
+          "upstreamPath": "pmo/src/entities/viewer.jsx"
+        },
+        {
+          "path": "src/entity-assessment.js",
+          "sha256": "c05a54c9c4e4d8b832e8942587d915c3b80b5f94d8fe29ee07433233cf6680a2",
+          "upstreamPath": "pmo/src/entity-assessment.js"
+        },
+        {
+          "path": "src/entity-assessment.test.js",
+          "sha256": "7c0f3a4e8b2fcc0a975975ae3ba0cd2c9e394ac10f83fdfe74240d25f7ad7991",
+          "upstreamPath": "pmo/src/entity-assessment.test.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 41,
+        "commit": "df4376c5b32675c90f7887afd4c71a0ab48f7bb6"
+      },
+      "files": [
+        {
+          "path": "src/agent/entity-context.js",
+          "sha256": "518328e6ed8f53f0854a72e383e75f5c98757b56c035e4fbfeba0243d2fbe1a7",
+          "upstreamPath": "pmo/src/agent/entity-context.js"
+        },
+        {
+          "path": "src/agent/entity-advice.test.js",
+          "sha256": "7a957f4d9ceaffa5fc461bac2d75e87ccf964e27dd69a47671a986f3c8117715",
+          "upstreamPath": "pmo/src/agent/entity-advice.test.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 15,
+        "commit": "8f4ba3f1ea4d2846e25cb2a6a8785be0fa64ea86"
+      },
+      "files": [
+        {
+          "path": "src/entities.test.js",
+          "sha256": "d174e8d825dc8c30434da35f49934273c472f92cc2fa9e79f41abbed58f47e2c",
+          "upstreamPath": "pmo/src/entities.test.js"
+        }
+      ]
+    },
+    {
+      "kind": "host-specific",
+      "reason": "Approved 6.1.53 host binding exception: the HigherEd binding (6.1.42) also runs the reviewed customer-onboarding producer's persistence mode, uses the document only when it is bound to the exact metadata printed, rebinds its metadata identity after revisions are stamped and passes it to scanEntities({ persistence }). davpaw/pmo has no HigherEd producer.",
+      "files": [
+        {
+          "path": "src/node/highered-entities.js",
+          "sha256": "69639a076286f5c82d5c45c183e25c640643386f6928fdc3df6f474d6621cfa0"
+        }
+      ]
+    },
+    {
+      "kind": "host-specific",
+      "reason": "Approved 6.1.53 exception: keeps the 6.1.44 HigherEd transport and focused plan context and adds only the davpaw/pmo PR 41 (4.2.10) delta: retained history keyed to entity, snapshot and proposal, and only role and content sent to the provider.",
+      "files": [
+        {
+          "path": "src/agent/service.js",
+          "sha256": "3a35da1ca0e8e1415beabe3418ffc15b803151133005f62b369b51bb8d23abee"
+        }
+      ]
+    },
+    {
+      "kind": "host-specific",
+      "reason": "Approved 6.1.53 exception: keeps the 6.1.44 HigherEd panel wiring and adds only the davpaw/pmo PR 41 (4.2.10) delta: the proposal identity in the answer pin.",
+      "files": [
+        {
+          "path": "src/agent-panel.js",
+          "sha256": "b81751cae3255fd9afca5f375ada4b3892c2bb98b38fb0ae12986e1bdb834c9b"
+        }
+      ]
+    },
+    {
+      "kind": "host-specific",
+      "reason": "Approved 6.1.53 exception: the first line imports design tokens from @highered/shared-personalization (G-011) instead of upstream src/tokens.css; every following line is the davpaw/pmo PR 40 (4.2.9) style.css byte for byte.",
+      "files": [
+        {
+          "path": "src/style.css",
+          "sha256": "d7cb6f9eece293381e03a084361a9e24147ce6d841f9c6481e4a75a87c2c0057"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 47,
+        "commit": "02ba5847f0e0c2614f12b66e85deb72291479719"
+      },
+      "files": [
+        {
+          "path": "src/entity-physical.js",
+          "sha256": "f91b9ad10d1892524dbb8800d2400e34e26d753691a76e9ff5d2a76e6e3ab6a5",
+          "upstreamPath": "pmo/src/entity-physical.js"
+        },
+        {
+          "path": "src/entity-physical.test.js",
+          "sha256": "eafd65aa4a6e7f76fd4fa03c6cf6326e03bafc6811c2700810b436237314ced4",
+          "upstreamPath": "pmo/src/entity-physical.test.js"
+        },
+        {
+          "path": "src/entities/physical-view.jsx",
+          "sha256": "556d70f8bf71e6529f216adaaf81a5de14a094259c794ecc4239b387554fb7d0",
+          "upstreamPath": "pmo/src/entities/physical-view.jsx"
+        },
+        {
+          "path": "src/entities/physical.css",
+          "sha256": "aed2f7636305d40a8d5289892d2e9c6302006e3c030b10c8c23ad4ffd5d6bc78",
+          "upstreamPath": "pmo/src/entities/physical.css"
+        },
+        {
+          "path": "src/node/entity-physical-browser.test.js",
+          "sha256": "558deefd7a6bae438eb6b22deeafa3385713e7449aac464caeb2ff318f67dbbf",
+          "upstreamPath": "pmo/src/node/entity-physical-browser.test.js"
+        },
+        {
+          "path": "src/test-helpers/entity-physical-fixture.js",
+          "sha256": "2eeac5bf961fa2f321532d04809f0f65b1f3fb122a1cbfdfa19df1b538e79361",
+          "upstreamPath": "pmo/src/test-helpers/entity-physical-fixture.js"
+        },
+        {
+          "path": "src/entities.js",
+          "sha256": "d6263a91eacea0a6136273c8becc4e524c86d8252be7a33c9d9956a6fd7af522",
+          "upstreamPath": "pmo/src/entities.js"
+        },
+        {
+          "path": "src/node/entity-scan.js",
+          "sha256": "09614f84d1ae5ffa7272c1e5adc608013c7640ce1dd70069bee351d88b46ed33",
+          "upstreamPath": "pmo/src/node/entity-scan.js"
+        },
+        {
+          "path": "src/entities/viewer.jsx",
+          "sha256": "601205207e3b962d521dd4beaea264b9f231648d47ce28e1540a5e3a3db60f65",
+          "upstreamPath": "pmo/src/entities/viewer.jsx"
+        },
+        {
+          "path": "docs/entity-metadata-v2.md",
+          "sha256": "dd15358ca06a427f3961bba6fbb582547ed8e169816b300beb9b770c5b1ed13d",
+          "upstreamPath": "pmo/docs/entity-metadata-v2.md"
+        }
+      ]
+    }
   ],
   "inventory": {
     "reviewedAt": "2026-11-03",
