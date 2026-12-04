@@ -15,7 +15,9 @@ const LAYOUTS = Object.freeze([
   Object.freeze({ id: 'matrix', label: 'Matrix' }),
   Object.freeze({ id: 'roles', label: 'By role' }),
   Object.freeze({ id: 'modules', label: 'By module' }),
+  Object.freeze({ id: 'packages', label: 'Packages', delivery: true }),
 ])
+const layoutsFor = (meta) => LAYOUTS.filter((layout) => !layout.delivery || showsDelivery(meta))
 const PLATFORM_STATES = Object.freeze([
   Object.freeze({ id: 'screen', glyph: '●', label: 'Has a screen' }),
   Object.freeze({ id: 'access', glyph: '○', label: 'Access, no screen' }),
@@ -23,6 +25,7 @@ const PLATFORM_STATES = Object.freeze([
 
 const roleById = Object.fromEntries(atlasData.roles.map((role) => [role.id, role]))
 const moduleById = Object.fromEntries(atlasData.modules.map((module) => [module.id, module]))
+const packageById = Object.fromEntries(atlasData.packages.map((pkg) => [pkg.id, pkg]))
 const cellByKey = Object.fromEntries(atlasData.cells.map((cell) => [`${cell.module}|${cell.role}`, cell]))
 const familyLabel = Object.fromEntries(atlasData.roleFamilies.map((family) => [family.id, family.label]))
 const moduleFamilies = [...new Set(atlasData.modules.map((module) => module.family))]
@@ -86,7 +89,7 @@ const summaryTiles = (meta) => {
 }
 
 const controls = (state, meta) => html`<div class="atlas-controls">
-  <div class="atlas-seg" role="group" aria-label="Layout">${LAYOUTS.map((layout) => html`<button type="button" class="btn ${state.atlas.layout === layout.id ? 'btn--primary' : ''}" data-action="atlas-layout" data-mode="${layout.id}" aria-pressed="${state.atlas.layout === layout.id ? 'true' : 'false'}">${layout.label}</button>`)}</div>
+  <div class="atlas-seg" role="group" aria-label="Layout">${layoutsFor(meta).map((layout) => html`<button type="button" class="btn ${state.atlas.layout === layout.id ? 'btn--primary' : ''}" data-action="atlas-layout" data-mode="${layout.id}" aria-pressed="${state.atlas.layout === layout.id ? 'true' : 'false'}">${layout.label}</button>`)}</div>
   <label class="atlas-search"><span>Filter</span><input id="atlas-query" type="search" data-change="atlas-query" value="${state.atlas.query}" placeholder="Module, role or family" autocomplete="off" /></label>
   <label class="atlas-check"><input id="atlas-needs-work" type="checkbox" data-change="atlas-needs-work" ${state.atlas.needsWork ? raw('checked') : ''} /> Only cells that still need work</label>
 </div>
@@ -165,7 +168,7 @@ export const atlasView = (state, meta) => {
   ${summaryTiles(meta)}
   ${controls(state, meta)}
   ${empty ? html`<p class="notice" role="status">Nothing matches “${state.atlas.query}”. Showing everything.</p>` : ''}
-  ${state.atlas.layout === 'roles' ? byRole(state, meta) : state.atlas.layout === 'modules' ? byModule(state, meta) : matrix(state, meta)}
+  ${state.atlas.layout === 'roles' ? byRole(state, meta) : state.atlas.layout === 'modules' ? byModule(state, meta) : state.atlas.layout === 'packages' && showsDelivery(meta) ? byPackage(state) : matrix(state, meta)}
 </section>`
 }
 
@@ -211,14 +214,131 @@ export const moduleDrawer = (state, drawer, meta) => {
     body: html`<p>${words(module.family)} · ${module.depth} · pilot package ${module.pilotPackage || 'none'}${module.pilotPackage && !module.pilotPackageInSuite ? ' (not composed in the suite)' : ''}</p>
       <h3>Design personas</h3><p>${module.designPersona.primary}${module.designPersona.also.length ? `; also ${module.designPersona.also.join(', ')}` : ''}</p>
       <h3>Roles</h3><ul class="atlas-list">${roles.map(([role, id]) => html`<li>${glyph(id, meta)}<button type="button" class="atlas-link" data-action="open-drawer" data-topic="atlas-cell" data-ref="${module.id}|${role.id}">${role.label}<span class="sr-only">: ${stateInfo(id, meta).label}</span></button></li>`)}</ul>
-      ${showsDelivery(meta) ? html`<h3>Steps</h3>${stepList(atlasData.plan.modules[module.id] || [])}` : ''}`,
+      ${showsDelivery(meta) ? html`<h3>Packages</h3>${packageLinks(module.packages)}<h3>Steps</h3>${stepList(atlasData.plan.modules[module.id] || [])}` : ''}`,
+  }
+}
+
+// ---- Packages and planning UI work (step 8.1.2) -------------------------------------------------------------------
+
+const PACKAGE_KIND_ORDER = ['ui-suite', 'ui-kernel', 'ui-prototype', 'ui-role', 'ui-domain', 'app', 'shared', 'platform', 'tooling', 'domain']
+export const UI_STEP_TYPES = Object.freeze([
+  Object.freeze({ id: 'ui-development', label: 'UI development' }),
+  Object.freeze({ id: 'ui-modification', label: 'UI modification' }),
+])
+export const UI_STEP_SIZES = Object.freeze(['XS', 'S', 'M', 'L'])
+const PLAN_LIMITS = Object.freeze({ title: 160, summary: 2000, acceptance: 2000 })
+const emptyDraft = (pkg) => ({ pkg, type: 'ui-modification', title: '', summary: '', size: 'S', acceptance: '' })
+
+const packageSteps = (pkgId) => atlasData.plan.packages[pkgId] || []
+const planButton = (pkg) => html`<button type="button" class="btn" data-action="open-drawer" data-topic="atlas-package" data-ref="${pkg.id}">Plan UI work<span class="sr-only"> for ${pkg.id}</span></button>`
+const packageLinks = (ids) => (ids.length
+  ? html`<ul class="atlas-list">${ids.map((id) => packageById[id]).filter(Boolean).map((pkg) => html`<li><span>${pkg.id}</span> ${planButton(pkg)}</li>`)}</ul>`
+  : html`<p class="muted">No package serves this module yet.</p>`)
+
+/** The packages left after the text filter, grouped by kind. */
+export const packageGroups = (query) => {
+  const q = String(query || '').trim().toLowerCase()
+  const items = q ? atlasData.packages.filter((pkg) => matches(q, pkg.id, pkg.title, pkg.kind, pkg.uiEpic.id, ...pkg.modules)) : atlasData.packages
+  const kinds = [...new Set(items.map((pkg) => pkg.kind))].sort((a, b) => (PACKAGE_KIND_ORDER.indexOf(a) + 1 || 99) - (PACKAGE_KIND_ORDER.indexOf(b) + 1 || 99) || (a < b ? -1 : 1))
+  return kinds.map((kind) => ({ kind, packages: items.filter((pkg) => pkg.kind === kind) }))
+}
+
+const byPackage = (state) => {
+  const groups = packageGroups(state.atlas.query)
+  if (!groups.length) return html`<p class="notice" role="status">No package matches “${state.atlas.query}”.</p>`
+  return html`${groups.map((group) => html`<section class="atlas-pkg-group" aria-labelledby="atlas-kind-${group.kind}">
+    <h2 id="atlas-kind-${group.kind}">${words(group.kind)} <small class="muted">(${group.packages.length})</small></h2>
+    <div class="atlas-cards">${group.packages.map((pkg) => {
+      const steps = packageSteps(pkg.id)
+      const done = steps.filter((step) => step.status === 'complete').length
+      return html`<section class="card atlas-card" aria-labelledby="atlas-pkg-${pkg.id}"><h3 id="atlas-pkg-${pkg.id}">${pkg.id}</h3>
+        <p class="muted">${pkg.title}</p>
+        <p>Epic ${pkg.uiEpic.id} · ${done} done · ${steps.length - done} open · ${pkg.rendersUi ? 'renders UI' : 'no screens of its own'}</p>
+        ${pkg.modules.length ? html`<p class="muted">Serves ${pkg.modules.map((id) => moduleById[id]?.label || id).join(', ')}</p>` : ''}
+        <p>${planButton(pkg)}</p>
+      </section>`
+    })}</div>
+  </section>`)}`
+}
+
+/** Splits the acceptance box into lines, dropping blanks. */
+export const acceptanceLines = (text) => String(text || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+
+/**
+ * The roadmap step a draft describes, in the shape pmo plan add accepts. Risk and value take reviewable defaults; the
+ * plan PR is where they are refined. Returns null when the draft is not complete.
+ */
+export const draftStep = (draft) => {
+  const pkg = packageById[draft?.pkg]
+  const acceptance = acceptanceLines(draft?.acceptance)
+  const title = String(draft?.title || '').trim()
+  const summary = String(draft?.summary || '').trim()
+  if (!pkg || !title || !summary || !acceptance.length) return null
+  const type = UI_STEP_TYPES.find((item) => item.id === draft.type) || UI_STEP_TYPES[1]
+  return {
+    title,
+    summary,
+    kind: 'build',
+    modules: [pkg.id],
+    dependsOn: [],
+    effort: { size: UI_STEP_SIZES.includes(draft.size) ? draft.size : 'S' },
+    risk: { level: 'low', notes: `${type.label} within ${pkg.id}; refine in the plan PR if it touches shared code.` },
+    value: { score: 3, why: `Planned from the Module atlas for ${pkg.id}.` },
+    tags: ['ui', type.id],
+    onboarding: 'none',
+    acceptance,
+  }
+}
+
+/** Quotes a value for a POSIX shell: single quotes, with each embedded single quote closed, escaped and reopened. */
+export const shellQuote = (value) => `'${String(value).replace(/'/g, `'\\''`)}'`
+
+/** The command that adds the step on a plan branch. */
+export const planCommand = (epicId, step) => `npm run pmo -- plan add --epic ${epicId} --json ${shellQuote(JSON.stringify(step))}`
+
+const draftFor = (state, pkgId) => (state.atlas.draft?.pkg === pkgId ? state.atlas.draft : emptyDraft(pkgId))
+const fieldId = (name) => `atlas-plan-${name}`
+
+/** The Plan UI work panel for one package. Demo and pilot mode only. */
+export const packageDrawer = (state, drawer, meta) => {
+  const pkg = packageById[drawer.ref]
+  if (!pkg) return { title: 'Not in the atlas', body: html`<p>This package is not in the atlas.</p>` }
+  if (!showsDelivery(meta)) return { title: pkg.id, body: html`<p>Planning UI work is available in demo and pilot mode only.</p>` }
+  const draft = draftFor(state, pkg.id)
+  const step = draftStep(draft)
+  const command = step ? planCommand(pkg.uiEpic.id, step) : ''
+  const fileHref = step ? `data:application/json;charset=utf-8,${encodeURIComponent(`${JSON.stringify(step, null, 2)}\n`)}` : ''
+  const field = (name) => html`data-change="atlas-plan-field" data-ref="${pkg.id}" data-field="${name}"`
+  return {
+    title: `Plan UI work · ${pkg.id}`,
+    body: html`<p>Epic <strong>${pkg.uiEpic.id}</strong> ${pkg.uiEpic.title}</p>
+      <h3>Steps in this epic</h3>${stepList(packageSteps(pkg.id))}
+      <h3>New step</h3>
+      <div class="atlas-plan" role="group" aria-label="New step">
+        <fieldset><legend>Type</legend>${UI_STEP_TYPES.map((type) => html`<label class="atlas-check"><input type="radio" name="atlas-plan-type" id="${fieldId(`type-${type.id}`)}" value="${type.id}" ${field('type')} ${draft.type === type.id ? raw('checked') : ''} /> ${type.label}</label>`)}</fieldset>
+        <label for="${fieldId('title')}">Title</label>
+        <input id="${fieldId('title')}" type="text" maxlength="${PLAN_LIMITS.title}" value="${draft.title}" ${field('title')} autocomplete="off" />
+        <label for="${fieldId('summary')}">Summary</label>
+        <textarea id="${fieldId('summary')}" rows="3" maxlength="${PLAN_LIMITS.summary}" ${field('summary')}>${draft.summary}</textarea>
+        <label for="${fieldId('size')}">Size</label>
+        <select id="${fieldId('size')}" ${field('size')}>${UI_STEP_SIZES.map((size) => html`<option value="${size}" ${draft.size === size ? raw('selected') : ''}>${size}</option>`)}</select>
+        <label for="${fieldId('acceptance')}">Acceptance, one per line</label>
+        <textarea id="${fieldId('acceptance')}" rows="3" maxlength="${PLAN_LIMITS.acceptance}" ${field('acceptance')}>${draft.acceptance}</textarea>
+      </div>
+      <h3>Command</h3>
+      ${step ? html`<p class="muted">Run it on a plan/&lt;slug&gt; branch; the plan PR is reviewed like any plan change. The browser never changes the plan.</p>
+        <pre class="atlas-command"><code id="atlas-plan-command">${command}</code></pre>
+        <p class="row"><button type="button" class="btn btn--primary" data-action="atlas-plan-copy" data-ref="${pkg.id}">Copy command</button>
+        <a class="btn" href="${fileHref}" download="${pkg.uiEpic.id}-${pkg.id}-ui-step.json">Download .json</a></p>
+        ${state.atlas.copied === pkg.id ? html`<p role="status">Copied.</p>` : ''}`
+        : html`<p class="muted" role="status">Fill in the title, the summary and at least one acceptance line to generate the command.</p>`}`,
   }
 }
 
 /** The atlas's own state and controls. It reads and sets only `atlas`. */
 export const atlasPart = definePart({
   id: 'module-atlas',
-  state: () => ({ atlas: { layout: 'matrix', query: '', hidden: [], needsWork: false } }),
+  state: () => ({ atlas: { layout: 'matrix', query: '', hidden: [], needsWork: false, draft: null, copied: null } }),
   actions: (ctx) => {
     const update = (patch) => { ctx.set({ atlas: { ...ctx.get().atlas, ...patch } }); return { ok: true } }
     return {
@@ -229,17 +349,35 @@ export const atlasPart = definePart({
         return update({ hidden: hidden.includes(id) ? hidden.filter((item) => item !== id) : [...hidden, id] })
       },
       setAtlasNeedsWork: (on) => update({ needsWork: Boolean(on) }),
+      setAtlasPlanField: (pkgId, name, value) => {
+        if (!packageById[pkgId]) return { ok: false, code: 'UNKNOWN_PACKAGE' }
+        const text = String(value ?? '')
+        const draft = draftFor(ctx.get(), pkgId)
+        if (name === 'type') return UI_STEP_TYPES.some((item) => item.id === text) ? update({ draft: { ...draft, type: text }, copied: null }) : { ok: false, code: 'UNKNOWN_TYPE' }
+        if (name === 'size') return UI_STEP_SIZES.includes(text) ? update({ draft: { ...draft, size: text }, copied: null }) : { ok: false, code: 'UNKNOWN_SIZE' }
+        if (!PLAN_LIMITS[name]) return { ok: false, code: 'UNKNOWN_FIELD' }
+        return update({ draft: { ...draft, [name]: text.slice(0, PLAN_LIMITS[name]) }, copied: null })
+      },
+      markAtlasPlanCopied: (pkgId) => update({ copied: packageById[pkgId] ? pkgId : null }),
     }
   },
-  drawers: { 'atlas-cell': cellDrawer, 'atlas-module': moduleDrawer },
+  drawers: { 'atlas-cell': cellDrawer, 'atlas-module': moduleDrawer, 'atlas-package': packageDrawer },
   bindings: {
     click: {
       'atlas-layout': (store, el) => store.setAtlasLayout(el.dataset.mode),
       'atlas-state': (store, el) => store.toggleAtlasState(el.dataset.option),
+      'atlas-plan-copy': (store, el) => {
+        const pkg = packageById[el.dataset.ref]
+        const step = pkg && draftStep(draftFor(store.getState(), pkg.id))
+        if (!step) return
+        const done = () => store.markAtlasPlanCopied(pkg.id)
+        globalThis.navigator?.clipboard?.writeText(planCommand(pkg.uiEpic.id, step)).then(done, () => {})
+      },
     },
     change: {
       'atlas-query': (store, el) => store.setAtlasQuery(el.value),
       'atlas-needs-work': (store, el) => store.setAtlasNeedsWork(el.checked),
+      'atlas-plan-field': (store, el) => store.setAtlasPlanField(el.dataset.ref, el.dataset.field, el.value),
     },
   },
 })

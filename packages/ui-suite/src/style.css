@@ -64,3 +64,13 @@
 .atlas-step { display: inline-block; font-size: 0.75rem; padding: 0 var(--space-2); border-radius: var(--radius-pill); border: var(--border-width) solid var(--border); }
 .atlas-step--complete { background: var(--ok-soft); color: var(--ok-text); }
 .atlas-step--open { background: var(--surface-2); color: var(--text); }
+
+/* Packages layout and the Plan UI work panel (step 8.1.2). */
+.atlas-pkg-group { display: grid; gap: var(--space-2); }
+.atlas-pkg-group h2 { margin: 0; font-size: 1.1rem; }
+.atlas-card h3 { margin: 0; font-size: 1rem; }
+.atlas-plan { display: grid; gap: var(--space-2); }
+.atlas-plan fieldset { border: var(--border-width) solid var(--border); border-radius: var(--radius-md); display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.atlas-plan input[type="text"], .atlas-plan textarea, .atlas-plan select { min-height: var(--tap-min); padding: var(--space-1) var(--space-2); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-1); color: var(--text); font: inherit; }
+.atlas-plan input:focus-visible, .atlas-plan textarea:focus-visible, .atlas-plan select:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.atlas-command { white-space: pre-wrap; word-break: break-all; background: var(--surface-2); border: var(--border-width) solid var(--border); border-radius: var(--radius-md); padding: var(--space-2); font-size: 0.8rem; }

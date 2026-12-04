@@ -1,12 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
 import atlasData from '../../../src/contracts/module-atlas.generated.json' with { type: 'json' }
 import { ATLAS_CELL_STATES } from '../../../src/contracts/module-atlas.js'
 import { suiteModules } from './suite.js'
-import { ATLAS_VIEW_ID, atlasHostView, cellDrawer, filterAtlas, moduleDrawer } from './atlas.js'
+import { ATLAS_VIEW_ID, atlasHostView, cellDrawer, draftStep, filterAtlas, moduleDrawer, packageDrawer, packageGroups, planCommand, shellQuote } from './atlas.js'
 
 const clock = () => new Date('2026-10-18T14:00:00Z')
 const suite = () => createHost({ modules: suiteModules, clock, hostViews: [atlasHostView] })
@@ -117,4 +120,123 @@ test('the atlas reads only the generated contract and contains no role logic', (
   assert.equal(atlasHostView.part.role, undefined)
   const main = readFileSync(fileURLToPath(new URL('./main.js', import.meta.url)), 'utf8')
   assert.match(main, /hostViews: \[atlasHostView\]/)
+})
+
+// ---- Packages and Plan UI work (step 8.1.2) -----------------------------------------------------------------------
+
+const repoRoot = fileURLToPath(new URL('../../../', import.meta.url))
+const HOSTILE = `It's <img src=x onerror=alert(1)> "q" $(touch /tmp/atlas-pwned) \`touch /tmp/atlas-pwned\` ; touch /tmp/atlas-pwned`
+const drawerHtml = (store, ref, meta = store.meta) => renderAppHtml({ ...store.getState(), hostView: 'atlas', drawer: { topic: 'atlas-package', ref } }, meta)
+const runShell = (command) => execFileSync('sh', ['-c', command], { cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+
+test('the Packages layout lists every package grouped by kind, each with its UI epic, step counts and Plan UI work', () => {
+  const store = suite()
+  atlasOf(store)
+  assert.equal(store.setAtlasLayout('packages').ok, true)
+  const out = renderAppHtml(store.getState(), store.meta)
+  assert.match(out, /data-action="atlas-layout" data-mode="packages" aria-pressed="true"/)
+  assert.equal(count(out, /aria-labelledby="atlas-pkg-/g), atlasData.packages.length)
+  for (const pkg of atlasData.packages) {
+    assert.ok(out.includes(`data-topic="atlas-package" data-ref="${pkg.id}"`), pkg.id)
+    assert.ok(out.includes(`Epic ${pkg.uiEpic.id} · `), pkg.id)
+  }
+  assert.equal(count(out, /aria-labelledby="atlas-kind-/g), new Set(atlasData.packages.map((pkg) => pkg.kind)).size)
+  assert.deepEqual(packageGroups('ui-suite').flatMap((group) => group.packages.map((pkg) => pkg.id)), ['ui-suite'])
+  assert.ok(!/undefined|\[object Object\]|NaN/.test(out))
+})
+
+test('a package can be chosen from the module panel: it lists the packages that serve the module', () => {
+  const store = suite()
+  const out = renderAppHtml({ ...store.getState(), hostView: 'atlas', drawer: { topic: 'atlas-module', ref: 'registration' } }, store.meta)
+  for (const id of atlasData.modules.find((module) => module.id === 'registration').packages) assert.ok(out.includes(`data-topic="atlas-package" data-ref="${id}"`), id)
+})
+
+test('the Plan UI work panel shows the epic and its steps with status and completion date', () => {
+  const store = suite()
+  const pkg = atlasData.packages.find((item) => item.id === 'ui-suite')
+  assert.equal(packageDrawer(store.getState(), { ref: 'ui-suite' }, DEMO).title, 'Plan UI work · ui-suite')
+  const out = drawerHtml(store, 'ui-suite')
+  assert.ok(out.includes(`Epic <strong>${pkg.uiEpic.id}</strong>`))
+  for (const step of atlasData.plan.packages['ui-suite']) {
+    assert.ok(out.includes(`<strong>${step.id}</strong>`), step.id)
+    if (step.completedAt) assert.ok(out.includes(`${step.status} ${step.completedAt.slice(0, 10)}`), step.id)
+  }
+  assert.match(out, /Fill in the title, the summary and at least one acceptance line/)
+  assert.doesNotMatch(out, /atlas-plan-command/)
+})
+
+test('the form builds a step with the package, kind build, a UI tag, effort, risk, value and acceptance', () => {
+  const store = suite()
+  assert.equal(store.setAtlasPlanField('ui-suite', 'type', 'ui-development').ok, true)
+  assert.equal(store.setAtlasPlanField('ui-suite', 'title', 'Add a packages filter').ok, true)
+  assert.equal(store.setAtlasPlanField('ui-suite', 'summary', 'Filter the Packages layout by kind.').ok, true)
+  assert.equal(store.setAtlasPlanField('ui-suite', 'size', 'XS').ok, true)
+  assert.equal(store.setAtlasPlanField('ui-suite', 'acceptance', 'One\n\n  Two  ').ok, true)
+  assert.equal(store.setAtlasPlanField('ui-suite', 'size', 'XXL').ok, false)
+  assert.equal(store.setAtlasPlanField('ui-suite', 'type', 'rewrite').ok, false)
+  assert.equal(store.setAtlasPlanField('ui-suite', 'status', 'complete').ok, false)
+  assert.equal(store.setAtlasPlanField('nope', 'title', 'x').ok, false)
+  const step = draftStep(store.getState().atlas.draft)
+  assert.deepEqual(step, {
+    title: 'Add a packages filter', summary: 'Filter the Packages layout by kind.', kind: 'build', modules: ['ui-suite'], dependsOn: [],
+    effort: { size: 'XS' }, risk: step.risk, value: step.value, tags: ['ui', 'ui-development'], onboarding: 'none', acceptance: ['One', 'Two'],
+  })
+  assert.equal(step.risk.level, 'low')
+  assert.ok(step.risk.notes && step.value.why && step.value.score === 3)
+  assert.equal(draftStep({ pkg: 'ui-suite', title: 'x', summary: 'y', acceptance: '   ' }), null)
+  // Choosing another package starts a fresh draft.
+  store.setAtlasPlanField('ui-kernel', 'title', 'Other')
+  assert.equal(store.getState().atlas.draft.pkg, 'ui-kernel')
+  assert.equal(store.getState().atlas.draft.summary, '')
+  const out = drawerHtml(store, 'ui-kernel')
+  assert.match(out, /Fill in the title/)
+})
+
+test('the generated command and the downloaded file pass pmo plan add --dry-run, and hostile text is escaped and quoted', () => {
+  const store = suite()
+  const pkg = atlasData.packages.find((item) => item.id === 'ui-suite')
+  store.setAtlasPlanField(pkg.id, 'title', HOSTILE)
+  store.setAtlasPlanField(pkg.id, 'summary', `${HOSTILE} $HOME`)
+  store.setAtlasPlanField(pkg.id, 'acceptance', `${HOSTILE}\nA second line's check`)
+  const step = draftStep(store.getState().atlas.draft)
+  const command = planCommand(pkg.uiEpic.id, step)
+  assert.ok(command.startsWith(`npm run pmo -- plan add --epic ${pkg.uiEpic.id} --json '`))
+
+  // In the page: escaped (G-010), never live markup.
+  const out = drawerHtml(store, pkg.id)
+  assert.doesNotMatch(out, /<img src=x/)
+  assert.match(out, /&lt;img src=x onerror=alert\(1\)&gt;/)
+  assert.match(out, /id="atlas-plan-command"/)
+  const href = out.match(/href="(data:application\/json;charset=utf-8,[^"]+)" download="([^"]+)"/)
+  assert.ok(href, 'a .json download link')
+  assert.equal(href[2], `${pkg.uiEpic.id}-ui-suite-ui-step.json`)
+
+  // In a shell: one argument, nothing runs, and pmo accepts it.
+  assert.equal(runShell(`printf %s ${shellQuote(HOSTILE)}`), HOSTILE)
+  try { unlinkSync('/tmp/atlas-pwned') } catch {}
+  const result = runShell(`${command} --dry-run`)
+  assert.match(result, new RegExp(`ok: ${pkg.uiEpic.id.replace('.', '\\.')}\\.\\d+ would be added to epic ${pkg.uiEpic.id.replace('.', '\\.')}\\. Nothing was written\\.`))
+  assert.equal(existsSync('/tmp/atlas-pwned'), false, 'the command substitution did not run')
+
+  // The downloaded file.
+  const dir = mkdtempSync(join(tmpdir(), 'atlas-step-'))
+  const file = join(dir, 'step.json')
+  const attr = href[1].replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+  writeFileSync(file, decodeURIComponent(attr.slice('data:application/json;charset=utf-8,'.length)))
+  assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), step)
+  assert.match(runShell(`npm run pmo -- plan add --epic ${pkg.uiEpic.id} --file ${shellQuote(file)} --dry-run`), /Nothing was written/)
+})
+
+test('with a platform URL there is no Packages layout and no Plan UI work panel', () => {
+  const store = suite()
+  const meta = { ...store.meta, mode: 'platform' }
+  const view = atlasHostView.view({ ...store.getState(), atlas: { ...store.getState().atlas, layout: 'packages' } }, meta)
+  const out = renderAppHtml({ ...store.getState(), hostView: 'atlas' }, { ...store.meta, hostViews: [{ ...store.meta.hostViews[0], view: () => view }] })
+  assert.doesNotMatch(out, /data-mode="packages"/)
+  assert.doesNotMatch(out, /atlas-package|Plan UI work/)
+  assert.match(out, /class="atlas-matrix"/)
+  const panel = packageDrawer(store.getState(), { ref: 'ui-suite' }, PLATFORM)
+  assert.doesNotMatch(renderAppHtml({ ...store.getState(), hostView: 'atlas', drawer: { topic: 'atlas-package', ref: 'ui-suite' } }, meta), /atlas-plan|npm run pmo/)
+  assert.match(panel.title, /ui-suite/)
+  assert.doesNotMatch(renderAppHtml({ ...store.getState(), hostView: 'atlas', drawer: { topic: 'atlas-module', ref: 'registration' } }, meta), /atlas-package/)
 })
