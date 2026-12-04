@@ -11,6 +11,7 @@ import {
   EPIC_TEMPLATE, STEP_TEMPLATE, TEMPLATE_HINTS, WORKSTREAM_TEMPLATE,
   insertEpic, insertStep, insertWorkstream, nextStepId, prepareEpic, prepareRemove, prepareSet, prepareStep, prepareWorkstream, removeStep, replaceStep,
 } from '../plan-edit.js'
+import { pendingPackages } from '../pending-packages.js'
 import { askForStep, isYes } from '../plan-prompt.js'
 import { terminalPrompt } from './agent-setup.js'
 import { currentBranch } from './git.js'
@@ -96,7 +97,7 @@ const promptForStep = async (ctx) => {
     epicId: typeof args.flags.epic === 'string' ? args.flags.epic : undefined,
     epicIds: epics.map((epic) => epic.id),
     nextId: (id) => nextStepId(data.plan, id),
-    moduleIds: ctx.moduleIds,
+    moduleIds: ctx.moduleIds && [...ctx.moduleIds, ...pendingPackages(data.plan, { moduleIds: ctx.moduleIds }).keys()],
     stepIds: steps.map((step) => step.id),
   })
   return { epicId, draft, ask }
@@ -134,7 +135,7 @@ const commandSet = (ctx) => writeChange({ ...ctx, verb: 'set' }, (text) => {
 const commandRemove = (ctx) => writeChange({ ...ctx, verb: 'remove' }, (text) => {
   const stepId = ctx.args.positional[2]
   if (!stepId) throw new Error('usage: pmo plan remove <step id> [--dry-run]')
-  const { step, problems } = prepareRemove(ctx.data.plan, stepId)
+  const { step, problems } = prepareRemove(ctx.data.plan, stepId, { moduleIds: ctx.moduleIds })
   if (!step) return { problems }
   return { text: removeStep(text, stepId), dry: `${stepId} would be removed`, wrote: `removed ${stepId}: ${step.title}` }
 })

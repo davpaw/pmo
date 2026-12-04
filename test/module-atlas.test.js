@@ -220,6 +220,47 @@ test('a package with no UI epic, an epic naming an unknown package and a second 
   ].sort())
 })
 
+test('a UI epic may name a package an open step is creating, and only that package', () => {
+  const epic = (id, modules) => ({ id, title: `${id} UI`, steps: [{ modules }] })
+  const epics = [...UI_RENDERING_PACKAGES.map((pkg, index) => epic(`8.${index + 1}`, [pkg])), epic('8.98', ['ui-new'])]
+  assert.deepEqual(atlasPackageErrors({ packageIds: UI_RENDERING_PACKAGES, epics, pendingPackageIds: ['ui-new'] }), [])
+  assert.deepEqual(atlasPackageErrors({ packageIds: UI_RENDERING_PACKAGES, epics: epics.slice(0, -1), pendingPackageIds: ['ui-new'] }), [], 'a pending package needs no epic yet')
+  assert.deepEqual(atlasPackageErrors({ packageIds: UI_RENDERING_PACKAGES, epics }), ['UI epic 8.98 names unknown package ui-new'])
+  assert.deepEqual(atlasPackageErrors({ packageIds: UI_RENDERING_PACKAGES, epics, pendingPackageIds: ['ui-other'] }), ['UI epic 8.98 names unknown package ui-new'])
+  assert.deepEqual(atlasPackageErrors({ packageIds: UI_RENDERING_PACKAGES, epics: [...epics, epic('8.99', ['ui-new'])], pendingPackageIds: ['ui-new'] }), ['pending package ui-new has more than one UI development epic: 8.98, 8.99'])
+})
+
+test('the build marks a pending package and rejects its epic once no open step creates it', async () => {
+  const withEpic = (creatorStatus, extra = ['packages/ui-new/**']) => {
+    const plan = JSON.parse(readFileSync(planPath, 'utf8'))
+    const workstream = plan.workstreams.find((ws) => ws.title === 'UI development')
+    const id = `${workstream.id}.999`
+    workstream.epics.push({ id, title: 'UI development for ui-new', summary: 's', steps: [
+      { id: `${id}.1`, title: 'Create ui-new', summary: 's', status: creatorStatus, ...(creatorStatus === 'complete' ? { completedAt: '2026-12-04', evidence: ['package.json'] } : {}), modules: ['ui-new'], scope: { extra } },
+      { id: `${id}.2`, title: 'Review ui-new', summary: 's', status: 'roadmap', modules: ['ui-new'] },
+    ] })
+    return { planText: JSON.stringify(plan), id }
+  }
+  const open = withEpic('roadmap')
+  const pending = await buildAtlas({ planText: open.planText })
+  assert.deepEqual(pending.errors, [])
+  assert.equal(pending.atlas.packages.some((pkg) => pkg.id === 'ui-new'), false, 'a pending package is not listed as built')
+  assert.equal('ui-new' in pending.atlas.plan.packages, false)
+  assert.deepEqual(pending.atlas.plan.pendingPackages['ui-new'], {
+    createdBy: [`${open.id}.1`],
+    uiEpic: { id: open.id, title: 'UI development for ui-new' },
+    steps: [
+      { id: `${open.id}.1`, title: 'Create ui-new', status: 'roadmap', completedAt: null },
+      { id: `${open.id}.2`, title: 'Review ui-new', status: 'roadmap', completedAt: null },
+    ],
+  })
+  for (const { planText, id } of [withEpic('complete'), withEpic('roadmap', ['packages/ui-new/src/**'])]) {
+    const result = await buildAtlas({ planText })
+    assert.ok(result.errors.includes(`UI epic ${id} names unknown package ui-new`), result.errors.join('\n'))
+    assert.equal(result.atlas, undefined)
+  }
+})
+
 test('the build fails when a catalog package has no UI epic', async () => {
   const catalog = JSON.parse(readFileSync(catalogPath, 'utf8'))
   catalog.modules.push({ ...catalog.modules[0], id: 'new-package' })

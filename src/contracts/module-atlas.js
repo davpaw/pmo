@@ -290,20 +290,29 @@ export const uiEpicPackage = (epic) => {
   return modules.length === 1 ? modules[0] : null
 }
 
-/** Problems joining catalog packages to UI development epics. Empty when every package has exactly one epic. */
-export const atlasPackageErrors = ({ packageIds, epics }) => {
+/**
+ * Problems joining catalog packages to UI development epics. Empty when every package has exactly one epic.
+ * `pendingPackageIds` are packages an open step is creating (scope.extra declares exactly packages/<id>/**; the PMO's
+ * pendingPackages in packages/pmo/src/pending-packages.js decides, and scripts/build-module-atlas.mjs passes them). An
+ * epic may name a pending package before it exists; it is not required to have an epic until it is a catalog package.
+ */
+export const atlasPackageErrors = ({ packageIds, epics, pendingPackageIds = [] }) => {
   const errors = []
   const known = new Set(packageIds)
+  const pending = new Set(pendingPackageIds.filter((pkg) => !known.has(pkg)))
   const epicsOf = {}
   for (const epic of epics) {
     const pkg = uiEpicPackage(epic)
     if (!pkg) { errors.push(`UI epic ${epic.id} does not name exactly one package in its first step`); continue }
-    if (!known.has(pkg)) errors.push(`UI epic ${epic.id} names unknown package ${pkg}`)
+    if (!known.has(pkg) && !pending.has(pkg)) errors.push(`UI epic ${epic.id} names unknown package ${pkg}`)
     ;(epicsOf[pkg] ||= []).push(epic.id)
   }
   for (const pkg of packageIds) {
     if (!epicsOf[pkg]) errors.push(`package ${pkg} has no UI development epic`)
     else if (epicsOf[pkg].length > 1) errors.push(`package ${pkg} has more than one UI development epic: ${epicsOf[pkg].join(', ')}`)
+  }
+  for (const pkg of pending) {
+    if (epicsOf[pkg]?.length > 1) errors.push(`pending package ${pkg} has more than one UI development epic: ${epicsOf[pkg].join(', ')}`)
   }
   for (const pkg of UI_RENDERING_PACKAGES) if (!known.has(pkg)) errors.push(`UI rendering package ${pkg} is not a catalog package`)
   return errors

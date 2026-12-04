@@ -19,6 +19,7 @@ import {
   EXTRA_ATLAS_ROLES, NON_PERSON_PLATFORM_ROLES, PILOT_API_STEPS, ROUTE_MODULES, UI_DEVELOPMENT_WORKSTREAM_TITLE, UI_RENDERING_PACKAGES,
   atlasCellState, atlasMappingErrors, atlasPackageErrors, atlasRoleIds, isLocalOnlyPackage, uiEpicPackage,
 } from '../src/contracts/module-atlas.js'
+import { pendingPackages } from '../packages/pmo/src/pending-packages.js'
 import { suiteModules } from '../packages/ui-suite/src/suite.js'
 import { ROLE_DIRECTORY } from '../packages/ui-kernel/src/roles.js'
 import { PLATFORM_ROLES, READ_ONLY_ROLES, READ_ONLY_WORKSPACE_ACCESS_BY_ROLE, WORKSPACE_ACCESS_BY_ROLE } from '../packages/platform-server/src/auth.js'
@@ -86,6 +87,8 @@ export const buildAtlas = async ({ planText = readFileSync(join(root, PLAN_PATH)
   const steps = planSteps(planData)
   const catalog = JSON.parse(catalogText).modules
   const epics = uiEpics(planData)
+  // Packages an open step is creating (the PMO's own rule): an epic may name one before it is a catalog package.
+  const pending = pendingPackages(planData, { moduleIds: catalog.map((pkg) => pkg.id) })
   const platformRoles = unique([...Object.keys(WORKSPACE_ACCESS_BY_ROLE), ...Object.values(PLATFORM_ROLES)])
 
   const errors = atlasMappingErrors({
@@ -100,7 +103,7 @@ export const buildAtlas = async ({ planText = readFileSync(join(root, PLAN_PATH)
     suitePackages: pkgOfRole,
     planStepIds: steps.map((step) => step.id),
   })
-  errors.push(...atlasPackageErrors({ packageIds: catalog.map((pkg) => pkg.id), epics }))
+  errors.push(...atlasPackageErrors({ packageIds: catalog.map((pkg) => pkg.id), epics, pendingPackageIds: [...pending.keys()] }))
   if (errors.length) return { errors }
 
   // Platform role -> atlas roles: pilot-roles.js first, then the atlas's own additions.
@@ -226,6 +229,12 @@ export const buildAtlas = async ({ planText = readFileSync(join(root, PLAN_PATH)
     if (state) { states[`${item.module}|${item.role}`] = state; summary[state] += 1 }
   }
   const planPackages = Object.fromEntries(packages.map((pkg) => [pkg.id, (epicOf[pkg.id].steps || []).map(stepRecord)]))
+  // A pending package is not built yet, so it is not in `packages`; its creating steps and UI epic are noted here.
+  const planPendingPackages = Object.fromEntries([...pending.keys()].sort().map((id) => [id, {
+    createdBy: pending.get(id).creators,
+    uiEpic: epicOf[id] ? { id: epicOf[id].id, title: epicOf[id].title } : null,
+    steps: (epicOf[id]?.steps || []).map(stepRecord),
+  }]))
   const stepCounts = {}
   for (const step of steps) stepCounts[step.status] = (stepCounts[step.status] || 0) + 1
 
@@ -250,6 +259,7 @@ export const buildAtlas = async ({ planText = readFileSync(join(root, PLAN_PATH)
         modules: planModules,
         platformApi,
         packages: planPackages,
+        pendingPackages: planPendingPackages,
         states,
         summary,
       },
@@ -267,7 +277,7 @@ export const atlasDrift = (committed, fresh, { registriesOnly = false, planStepI
   if (JSON.stringify(registryPart(committed)) !== JSON.stringify(registryPart(fresh))) problems.push('the registry part is stale (routes, roles, scopes, designs or demo visibility changed)')
   if (registriesOnly) {
     const known = new Set(planStepIds)
-    const named = [...Object.values(committed.plan?.modules || {}).flat().map((step) => step.id), ...Object.values(committed.plan?.platformApi || {}).map((api) => api.step), ...Object.values(committed.plan?.packages || {}).flat().map((step) => step.id)]
+    const named = [...Object.values(committed.plan?.modules || {}).flat().map((step) => step.id), ...Object.values(committed.plan?.platformApi || {}).map((api) => api.step), ...Object.values(committed.plan?.packages || {}).flat().map((step) => step.id), ...Object.values(committed.plan?.pendingPackages || {}).flatMap((pkg) => [...pkg.createdBy, ...pkg.steps.map((step) => step.id)])]
     for (const id of new Set(named)) if (!known.has(id)) problems.push(`the plan snapshot names step ${id}, which is no longer in the plan`)
   } else if (JSON.stringify(stable(committed.plan || {})) !== JSON.stringify(stable(fresh.plan))) {
     problems.push('the plan snapshot is stale against packages/pmo/data/plan.json')
