@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import ReactFlow, { Background, Controls } from 'reactflow'
 import 'reactflow/dist/style.css'
+import { PhysicalGraphLabel, PhysicalInspector, SecurityInspector } from './physical-view.jsx'
+import { physicalEntityGraph } from '../entity-physical.js'
 import { visibleEntities, entityEvidenceLink } from '../entities.js'
 import { persistenceView, assessChange, isAssessmentCurrent, EFFORT_SCALE, RISK_SCALE } from '../entity-assessment.js'
 
@@ -88,17 +90,23 @@ export function EntityViewer({ client, onAsk = null, repository = null }) {
   const [, repaint] = useState(0)
   const search = useRef(null), inspector = useRef(null), previous = useRef(client.state.selected)
   useEffect(() => { if (previous.current && !client.state.selected) search.current?.focus(); previous.current = client.state.selected })
-  const [layers, setLayers] = useState({ relationships: true, owners: false, consumers: false })
+  const [layers, setLayers] = useState({ relationships: true, owners: false, consumers: false, security: false })
+  const [diagram, setDiagram] = useState('logical')
   useEffect(() => { const off = client.subscribe(() => repaint(n => n + 1)); client.load().catch(() => {}); return off }, [client])
   const state = client.state, snapshot = state.snapshot, visible = visibleEntities(snapshot, state)
   const selected = snapshot?.entities.find(e => e.id === state.selected)
-  const nodes = visible.map((e, i) => ({ id: e.id, position: { x: (i % 3) * 240, y: Math.floor(i / 3) * 140 }, data: { label: `${e.name} · ${e.variant}` } }))
-  const edges = layers.relationships ? visible.flatMap(e => e.relationships.filter(r => visible.some(t => t.id === r.target)).map(r => ({ id: `${e.id}:${r.id}`, source: e.id, target: r.target, label: `declared · ${r.cardinality || 'cardinality unknown'}` }))) : []
+  const physical = physicalEntityGraph(snapshot, visible, diagram, layers.security)
+  const logicalNodes = visible.map((e, i) => ({ id: e.id, position: { x: (i % 3) * 240, y: Math.floor(i / 3) * 140 }, data: { label: `${e.name} · ${e.variant}` } }))
+  const logicalEdges = layers.relationships ? visible.flatMap(e => e.relationships.filter(r => visible.some(t => t.id === r.target)).map(r => ({ id: `${e.id}:${r.id}`, source: e.id, target: r.target, label: `declared · ${r.cardinality || 'cardinality unknown'}` }))) : []
+  const nodes = diagram === 'logical' ? logicalNodes : physical.nodes.map((node) => ({ ...node, data: { ...node.data, label: <PhysicalGraphLabel data={node.data} showSecurity={layers.security} /> } }))
+  const edges = diagram === 'logical' ? logicalEdges : layers.relationships ? [...physical.edges] : []
+  const graphId = (entityId) => diagram === 'logical' ? entityId : physical.nodes.find((node) => node.data.entityId === entityId)?.id
   const modules = new Map()
   for (const entity of visible) for (const [kind, values] of [['owners', entity.schemaOwner ? [entity.schemaOwner] : []], ['consumers', entity.consumers]]) if (layers[kind]) for (const label of values) {
+    if (!graphId(entity.id)) continue
     const id = `module:${label}`
     if (!modules.has(id)) modules.set(id, { id, position: { x: 760, y: modules.size * 100 }, data: { label: `${kind === 'owners' ? 'schema owner' : 'consumer'}: ${label}` } })
-    edges.push({ id: `${entity.id}:${kind}:${id}`, source: kind === 'owners' ? id : entity.id, target: kind === 'owners' ? entity.id : id, label: `declared ${kind}` })
+    edges.push({ id: `${entity.id}:${kind}:${id}`, source: kind === 'owners' ? id : graphId(entity.id), target: kind === 'owners' ? graphId(entity.id) : id, label: `declared ${kind}` })
   }
   const filter = (key, label, values) => <label key={key}>{label} <select value={state[key]} onChange={e => client.update({ [key]: e.target.value })}><option value="">All</option>{[...new Set(values.filter(Boolean))].sort().map(v => <option key={v}>{v}</option>)}</select></label>
   return <section className="entities" aria-label="Entity metadata browser">
@@ -113,8 +121,10 @@ export function EntityViewer({ client, onAsk = null, repository = null }) {
     <p role="status" aria-live="polite">{state.busy ? 'Refreshing public metadata…' : snapshot ? `${visible.length} entities · generated ${snapshot.generatedAt} · ${snapshot.mode === 'static' ? 'DATED STATIC artifact; no local scan' : snapshot.stale ? 'STALE snapshot' : 'current local read'} · ${snapshot.coverage.truncated ? 'TRUNCATED' : 'bounded metadata'} · selected ${selected?.name || 'none'}` : 'Field schema not recorded.'}</p>
     {state.error && <p role="alert">{state.error} {snapshot ? 'Previous valid metadata retained, marked stale.' : ''}</p>}
     {snapshot && <><p>Snapshot identity <code>{snapshot.identity}</code>. Generation time is not production freshness. {snapshot.workingTree}</p>
+      <label>Diagram view <select aria-label="Diagram view" value={diagram} onChange={event => setDiagram(event.target.value)}><option value="logical">Logical entities</option><option value="table">Physical tables</option><option value="csv">CSV layouts</option></select></label>
+      {diagram !== 'logical' && <p role="status">Declared storage only. {physical.nodes.length} layouts shown. {physical.hiddenForeignKeys} foreign keys have a target outside the current filter. {physical.nodes.length === 0 ? 'Physical metadata is not recorded for this selection; legacy metadata remains supported.' : ''}</p>}
       <fieldset><legend>Graph layers</legend>{Object.keys(layers).map(key => <label key={key}><input type="checkbox" checked={layers[key]} onChange={e => setLayers({ ...layers, [key]: e.target.checked })} />{key} </label>)}</fieldset>
-      <div className="entity-canvas" aria-label="Optional relationship graph; equivalent information follows in lists"><ReactFlow nodes={[...nodes, ...modules.values()]} edges={edges} fitView nodesDraggable={false} nodesConnectable={false} deleteKeyCode={null} onNodeClick={(_, node) => { if (snapshot.entities.some(e => e.id === node.id)) client.update({ selected: node.id }) }}><Background /><Controls showInteractive={false} /></ReactFlow></div>
+      <div className="entity-canvas" aria-label="Optional relationship graph; equivalent information follows in lists"><ReactFlow nodes={[...nodes, ...modules.values()]} edges={edges} fitView nodesDraggable={false} nodesConnectable={false} deleteKeyCode={null} onNodeClick={(_, node) => { const entityId = node.data.entityId || node.id; if (snapshot.entities.some(e => e.id === entityId)) client.update({ selected: entityId }) }}><Background /><Controls showInteractive={false} /></ReactFlow></div>
       <h3>Accessible entity list</h3><ul>{visible.map(e => <li key={e.id}><button type="button" aria-pressed={state.selected === e.id} onClick={() => client.update({ selected: e.id })}>{e.name} · {e.variant} · {e.coverage}{e.stale ? ' · stale' : ''}{e.conflict ? ' · declaration conflict' : ''}</button></li>)}</ul>
       <aside aria-label="Entity inspector">{selected ? <>
         <h3 ref={inspector} tabIndex={-1}>{selected.name} · {selected.variant}</h3><button type="button" onClick={() => client.update({ selected: null })}>Clear selection</button>{onAsk && <button type="button" onClick={() => onAsk({ entityId: selected.id, snapshotIdentity: snapshot.identity })}>Ask PMO Agent about entity</button>}
@@ -123,6 +133,8 @@ export function EntityViewer({ client, onAsk = null, repository = null }) {
         {selected.coverage === 'not-recorded' && <p>Field schema not recorded; missing fields are unknown, not proven absent.</p>}
         <div className="entity-table"><table><caption>Fields in this scoped variant, not production records</caption><thead><tr>{['Field', 'Type', 'Required', 'Nullable', 'Key', 'Privacy', 'Constraints', 'Evidence'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{selected.fields.map(f => <tr key={f.id}><th scope="row">{f.name}</th><td>{shown(f.type)}</td><td>{shown(f.required)}</td><td>{shown(f.nullable)}</td><td>{shown(f.key)}</td><td>{f.privacy}</td><td>{f.constraints.join(', ') || 'not recorded'}</td><td><Evidence entity={selected} repository={repository} ids={f.evidence} /></td></tr>)}</tbody></table></div>
         <h4>Explicit relationships</h4><div className="entity-table"><table><caption>Declared relationships, not inferred joins</caption><thead><tr>{['Target', 'Field', 'Target field', 'Cardinality', 'Evidence'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{selected.relationships.map(r => <tr key={r.id}><th scope="row"><button type="button" onClick={() => { client.update({ selected: r.target }); inspector.current?.focus() }}>Inspect {snapshot.entities.find(e => e.id === r.target)?.name}</button></th><td>{r.field || 'field unknown'}</td><td>{r.targetField || 'target field unknown'}</td><td>{r.cardinality || 'cardinality unknown'}</td><td><Evidence entity={selected} repository={repository} ids={r.evidence} /></td></tr>)}</tbody></table></div>
+        <PhysicalInspector snapshot={snapshot} entity={selected} onSelect={entityId => client.update({ selected: entityId })} />
+        {layers.security && <SecurityInspector snapshot={snapshot} entity={selected} />}
         <h4>Source provenance</h4><Evidence entity={selected} repository={repository} />
         <PersistencePanel key={`persistence:${selected.id}`} snapshot={snapshot} entityId={selected.id} repository={repository} />
         <AssessChange key={`assess:${selected.id}`} snapshot={snapshot} entity={selected} />

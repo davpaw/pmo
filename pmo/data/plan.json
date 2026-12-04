@@ -511,14 +511,53 @@
               "acceptance": ["Given the 4.2.12 approval, a SQLite file and a read-only Postgres role yield valid entities whose evidence states introspection source and time, not a source hash", "No row values, defaults, comments, credentials, hosts or connection strings appear in entities.json, command output or errors, verified with canaries", "A failed or unreachable store keeps the previous file, reports stale, and never claims completeness", "Redis entities are declared and labelled unverified; nothing reads Redis values or key contents", "The PMO server, browser and Agent contain no database client and cannot trigger introspection", "Literal-DDL and introspected variants of the same table stay separate and disagreement is shown as a conflict"]
             },
             {
-              "id": "4.2.14", "title": "Add public physical and security entity metadata v2 with ER views", "summary": "Extend the closed public metadata format with bounded physical storage and field-security descriptors while accepting unchanged v1 inputs. Add declared table/column/key and security layers to the existing entity browser. Host producers remain responsible for authoritative, value-free projections; this step adds no live database access or project data.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["4.2.8", "4.2.13"],
-              "effort": { "size": "M" },
-              "risk": { "level": "medium", "notes": "Physical/security metadata must remain closed, bounded, provenance-aware and free of record values, defaults and key/credential references." },
-              "value": { "score": 4, "why": "Lets hosts show declared relational/CSV storage and protection ownership using the existing public entity browser rather than a project-specific viewer fork." },
-              "tasks": ["Accept public metadata v1 and v2; retain the v1 logical entity shape and add closed physical/security descriptors in v2 with checked entity/field/evidence references.", "Carry the new descriptors through scanner/snapshot validation and content identity without interpreting them as live deployment verification.", "Render declared physical tables/CSV layouts, columns, primary/foreign keys and protection/owner layers in the existing graph and equivalent accessible lists.", "Use synthetic standalone fixtures and fail-closed tests for references, unsafe text, forbidden secret/key/value properties, version negotiation and rendering."],
-              "acceptance": ["Unchanged v1 descriptors and snapshots still validate and render; v2 physical/security descriptors have closed shapes, strict limits and checked entity/field/evidence references.", "Physical ER mode shows named tables, columns and declared primary/foreign keys, with CSV layouts distinct from database tables and logical relationships.", "An optional security layer shows declared field protection kind and owner, with unknowns explicit and no record values, defaults, key references or credentials accepted or rendered.", "Snapshot identities and stale/conflict provenance cover the descriptors; declared metadata never becomes a claim of live schema, deployed encryption or legal compliance.", "Graph controls and accessible list/inspector views expose equivalent physical/security facts; tests cover compatibility, invalid input, cross-references and rendering without host imports or project fixtures."],
-              "onboarding": "none"
+              "id": "4.2.14",
+              "title": "Add public physical and security entity metadata v2 with ER views",
+              "summary": "Extend the closed public metadata format with bounded physical storage and field-security descriptors while accepting unchanged v1 inputs. Add declared table/column/key and security layers to the existing entity browser. Host producers remain responsible for authoritative, value-free projections; this step adds no live database access or project data.",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "pmo"
+              ],
+              "dependsOn": [
+                "4.2.8",
+                "4.2.13"
+              ],
+              "effort": {
+                "size": "M"
+              },
+              "risk": {
+                "level": "medium",
+                "notes": "Physical/security metadata must remain closed, bounded, provenance-aware and free of record values, defaults and key/credential references."
+              },
+              "value": {
+                "score": 4,
+                "why": "Lets hosts show declared relational/CSV storage and protection ownership using the existing public entity browser rather than a project-specific viewer fork."
+              },
+              "tasks": [
+                "Accept public metadata v1 and v2; retain the v1 logical entity shape and add closed physical/security descriptors in v2 with checked entity/field/evidence references.",
+                "Carry the new descriptors through scanner/snapshot validation and content identity without interpreting them as live deployment verification.",
+                "Render declared physical tables/CSV layouts, columns, primary/foreign keys and protection/owner layers in the existing graph and equivalent accessible lists.",
+                "Use synthetic standalone fixtures and fail-closed tests for references, unsafe text, forbidden secret/key/value properties, version negotiation and rendering."
+              ],
+              "acceptance": [
+                "Unchanged v1 descriptors and snapshots still validate and render; v2 physical/security descriptors have closed shapes, strict limits and checked entity/field/evidence references.",
+                "Physical ER mode shows named tables, columns and declared primary/foreign keys, with CSV layouts distinct from database tables and logical relationships.",
+                "An optional security layer shows declared field protection kind and owner, with unknowns explicit and no record values, defaults, key references or credentials accepted or rendered.",
+                "Snapshot identities and stale/conflict provenance cover the descriptors; declared metadata never becomes a claim of live schema, deployed encryption or legal compliance.",
+                "Graph controls and accessible list/inspector views expose equivalent physical/security facts; tests cover compatibility, invalid input, cross-references and rendering without host imports or project fixtures."
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-12-04",
+              "evidence": [
+                "pmo/src/entity-physical.js",
+                "pmo/src/entity-physical.test.js",
+                "pmo/src/entities/physical-view.jsx",
+                "pmo/src/entities/physical.css",
+                "pmo/src/node/entity-physical-browser.test.js",
+                "pmo/docs/entity-metadata-v2.md"
+              ],
+              "notes": "Added closed v2 physical/security sections while preserving v1 logical entities and input compatibility. Checked references, strict bounds and office/type constraints exclude values, defaults and key references. Scanner/snapshot identities carry v2 declarations; physical table/CSV modes, PK/FK edges, security ownership, stale/unknown labels and equivalent accessible inspector views use the existing browser. Synthetic local browser checks exercise RTL, dark theme, safe rendering and metadata navigation. No host imports/data, live database access, credentials or deployment."
             }
           ]
         }

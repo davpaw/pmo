@@ -1,3 +1,4 @@
+import { validateEntityPhysical } from './entity-physical.js'
 import { validatePersistenceSnapshot } from './entity-persistence.js'
 /** Public metadata v1. Closed schema: no values, executable adapters or arbitrary context. */
 export const ENTITY_LIMITS = Object.freeze({ bytes: 512 * 1024, entities: 200, fields: 100, relationships: 100, evidence: 20 })
@@ -7,7 +8,7 @@ const PRIVATE = /(?:Bearer\s|(?:sk|ghp|gho)_[\w-]+|-----BEGIN|\b(?:password|toke
 export const safeEntityPath = path => typeof path === 'string' && path.length <= 240 && !path.includes('\\') && path.split('/').every(p => p && p !== '.' && p !== '..' && !p.startsWith('.')) && !/(?:^|\/)(?:node_modules|dist|build|public|coverage|vendor|fixtures|secrets?|credentials|data|datasets?)(?:\/|$)|\.(?:env|pem|key|db|sqlite|csv|lock)$/i.test(path) && /\.(?:[cm]?[jt]sx?|json)$/.test(path)
 const fail = () => { throw Error('Invalid public entity metadata; check the version, closed schema, public text and limits.') }
 const object = (value, keys, required = keys) => {
-  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(k => !keys.includes(k)) || required.some(k => !(k in value))) fail()
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(k => !keys.includes(k)) || required.some(k => !Object.hasOwn(value, k))) fail()
 }
 const text = (value, nullable = false) => { if (nullable && value === null) return; if (typeof value !== 'string' || !value.trim() || value.length > 240 || PRIVATE.test(value)) fail() }
 const id = value => { if (typeof value !== 'string' || !ID.test(value)) fail() }
@@ -24,8 +25,9 @@ export const validateEntityEvidence = ev => {
   if (!/^[a-f0-9]{64}$/.test(ev.sha256) || (ev.revision !== null && !/^[a-f0-9]{40}$/.test(ev.revision))) fail()
 }
 export const validateEntityMetadata = value => {
-  object(value, ['version', 'entities', 'coverage'])
-  if (value.version !== 1 || JSON.stringify(value).length > ENTITY_LIMITS.bytes) fail()
+  const version = value?.version
+  object(value, version === 2 ? ['version', 'entities', 'coverage', 'physical', 'security'] : ['version', 'entities', 'coverage'])
+  if (![1, 2].includes(version) || new TextEncoder().encode(JSON.stringify(value)).byteLength > ENTITY_LIMITS.bytes) fail()
   object(value.coverage, ['unsupported', 'skipped', 'unresolved', 'truncated'])
   for (const k of ['unsupported', 'skipped', 'unresolved']) if (!Number.isInteger(value.coverage[k]) || value.coverage[k] < 0 || value.coverage[k] > 10000) fail()
   if (typeof value.coverage.truncated !== 'boolean') fail()
@@ -66,6 +68,7 @@ export const validateEntityMetadata = value => {
     const target = value.entities.find(e => e.id === rel.target)
     if (!target || (rel.targetField !== null && !target.fields.some(f => f.id === rel.targetField))) fail()
   }
+  if (version === 2) validateEntityPhysical(value.physical, value.security, value.entities, entityValidators)
   return structuredClone(value)
 }
 export const entityCommand = message => /^(?:show|open|refresh)\s+(?:the\s+)?(?:entities|entity browser)\s*[.!]?$/i.test(message.trim()) ? (/^refresh/i.test(message.trim()) ? 'refresh' : 'show') : null
@@ -94,8 +97,8 @@ export const entityEvidenceLink = (repository, evidence) => {
 }
 /** Never accept arbitrary response fields as browser context. */
 export const validateEntitySnapshot = value => {
-  object(value, ['version', 'identity', 'generatedAt', 'revision', 'workingTree', 'stale', 'entities', 'coverage', 'warnings', 'binding', 'governance', 'mode', 'persistence'], ['version', 'identity', 'entities', 'coverage'])
-  if (JSON.stringify(value).length > ENTITY_LIMITS.bytes) fail()
+  object(value, ['version', 'identity', 'generatedAt', 'revision', 'workingTree', 'stale', 'entities', 'coverage', 'warnings', 'binding', 'governance', 'mode', 'persistence', 'physical', 'security'], ['version', 'identity', 'entities', 'coverage'])
+  if (new TextEncoder().encode(JSON.stringify(value)).byteLength > ENTITY_LIMITS.bytes) fail()
   if (!/^[a-f0-9]{64}$/.test(value.identity || '')) fail()
   const entities = structuredClone(value.entities)
   for (const entity of entities) {
@@ -104,7 +107,8 @@ export const validateEntitySnapshot = value => {
     delete entity.identity; delete entity.stale; delete entity.conflict
     for (const ev of entity.evidence || []) { for (const k of ['verifiedCurrentContent', 'verifiedRevision']) if (ev[k] !== undefined && typeof ev[k] !== 'boolean') fail(); delete ev.verifiedCurrentContent; delete ev.verifiedRevision }
   }
-  validateEntityMetadata({ version: value.version, entities, coverage: value.coverage })
+  validateEntityMetadata({ version: value.version, entities, coverage: value.coverage, ...(value.version === 2 ? { physical: value.physical, security: value.security } : {}) })
+  if (value.version === 1 && (value.physical !== undefined || value.security !== undefined)) fail()
   if (value.generatedAt !== undefined && (typeof value.generatedAt !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(value.generatedAt) || !Number.isFinite(Date.parse(value.generatedAt)))) fail()
   if (value.revision !== undefined && value.revision !== null && !/^[a-f0-9]{40}$/.test(value.revision)) fail()
   if (value.workingTree !== undefined) text(value.workingTree)
