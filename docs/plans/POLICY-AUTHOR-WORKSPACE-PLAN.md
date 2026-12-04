@@ -1,0 +1,116 @@
+# Policy author workspace plan
+
+The policy author workspace gives an authorized author one place to find policies, understand where they apply, draft changes, test their effects, and send them for independent review. Policies can govern any workspace or module. The initial implementation extends the existing policy studio and policy lifecycle.
+
+This is a general product plan. Delivery proceeds through the linked PMO steps after this plan is reviewed and merged. Regulatory names below are classification examples; the institution assigns applicability and approves the corresponding obligations.
+
+## Roles and responsibilities
+
+- Policy author: creates and revises drafts within assigned organizational and subject areas, maintains sources and test cases, runs simulations, resolves findings, and submits changes.
+- Policy reviewer: independently reviews wording, executable rules, applicability, simulations, and exceptions. An author cannot approve their own change, including when they also hold a reviewer role.
+- Policy owner: accountable office or person for accuracy, periodic review, and remediation. Ownership does not itself grant authoring or publishing access.
+- Publisher: uses the existing authorized publication gate after required reviews. Additional approval requirements are expressed as policy data.
+- Auditor or reader: sees permitted published versions, decision explanations, and evidence; draft visibility requires an explicit grant.
+
+Access is enforced by the server for institution, organizational scope, action, and data sensitivity. Filter choices and role switching cannot widen access.
+
+## Organize policies with independent dimensions
+
+A policy can have several categories and frameworks, several affected modules and workspaces, and explicit organizational and geographic applicability. These dimensions support combined filters and saved views.
+
+| Dimension | Initial values or examples | Meaning |
+| --- | --- | --- |
+| Category | Security, privacy, internal operations, business rules, academic, finance, HR, research, accessibility, records retention, acceptable use, other | Subject of the policy; controlled vocabulary with governed additions |
+| Organizational scope | Institution, campus, school or college, department, program, office | Where it applies; store organization identifiers and hierarchy relationships |
+| Authority and jurisdiction | Statute or regulation, institutional authority, unit authority, practice; federal, state, local, international and named jurisdictions | Source of authority and applicable geography; classification alone does not determine precedence |
+| Framework | FERPA, GDPR, HIPAA, institution-defined frameworks, other | Obligations explicitly mapped to a source and an applicability decision |
+| Duration | Ongoing, temporary, emergency, seasonal | Effective start, end, timezone, review date, and renewal or expiry treatment |
+| Operational reach | Workspace, module, work unit or action, role, population, data class | Which operations, people, and data the rule governs |
+| Lifecycle and ownership | Draft, in review, approved, scheduled, active, superseded, expired, withdrawn; owner and reviewer | Authoring and effective-state views, with mappings to existing lifecycle states |
+
+For example, one temporary department policy could be tagged privacy and internal operations, mapped to a FERPA-related obligation, and apply to both registrar and advising workspaces. It remains one policy with one version history.
+
+## Workspace experience
+
+Primary navigation: Overview, Policy library, My drafts, Simulation lab, Findings, Review queue, and History. Show only the sections and actions the actor may use.
+
+The library opens with all authorized policies and can group by workspace, module, category, organization, jurisdiction, framework, status, or owner. Search titles, identifiers, summaries, and source references. Combine filters; retain them when returning from a detail page. Distinguish policies owned by an organization from policies inherited or otherwise applicable to it.
+
+Each row shows title and identifier, version, state, owner, affected workspaces and modules, organizational reach, effective dates, review date, and unresolved finding counts. Group counts count distinct policies; explain when a policy appears in multiple groups. Include useful empty, loading, stale, error, and access-denied states. Keyboard and screen-reader users can operate all controls at the WCAG 2.2 AA floor.
+
+Policy detail combines purpose and plain-language text, authoritative sources, executable rules where available, applicability, inheritance, exceptions, dependencies, version comparison, tests, findings, approvals, and audit history. A narrative policy may be listed before executable coverage exists, but its enforcement coverage is explicitly marked unmapped or partial.
+
+## Authoring and governed publication
+
+1. Create or revise a policy with an owner, objective, source references, categories, applicability, effective dates, and review date.
+2. Map narrative obligations to executable rules, controls, and test cases. Preserve the source section and the person who approved the interpretation. Distinguish advisory language from enforceable rules.
+3. Preview the effective policy set for an organization, workspace, module, role, action, and date. Explain each included or excluded rule.
+4. Validate the draft and run required scenario suites. Compare both individual changes and a proposed release containing several policies.
+5. Resolve blocking findings or record an authorized exception where the governing rule permits it. Submit a version-bound review packet with policy diff, sources, applicability changes, simulation results, and outstanding risks.
+6. Obtain independent approvals, then publish or schedule through the existing lifecycle. Recheck freshness and authority at publication. A changed draft, baseline, source mapping, or applicability invalidates affected simulation evidence and approvals.
+7. Preserve published history. Corrections and rollback create reviewed successor versions with new effective dates. Publication never rewrites past decisions.
+
+An exception records the permitted deviation, subject or scope, authority, rationale, compensating controls, independent approver, start and expiry, and review history. No exception silently removes a non-overridable safeguard. Temporary and emergency policies require an end date and a visible expiry plan. Renewal requires review; expiry exposes the remaining effective rules and any resulting gaps.
+
+Organizational inheritance is explicit and effective-dated. A department rule does not automatically replace an institution rule. The model records whether a parent permits refinement, a stricter local rule, or a scoped override. Compatible obligations accumulate; incompatible obligations produce a conflict with a trace. Any unresolved ambiguity affecting an action blocks publication or that action according to the governing safety policy. Labels such as federal, state, and temporary never supply a universal legal ranking.
+
+## Simulation and consistency checks
+
+The Simulation lab evaluates drafts without publishing policies, changing records, dispatching work, sending notifications to operational recipients, or invoking external action handlers. It uses the same decision point as runtime enforcement and pins the baseline and candidate policy versions, organization snapshot, fact snapshot, evaluator version, and evaluation time.
+
+Support three inputs: authored scenarios with expected results; generated boundary and combination cases; and authorized replay of recorded decisions. Use synthetic cases by default. Retain the existing replay's historical interpretation and label it separately from prospective effective-date simulations.
+
+Each scenario supplies organization, workspace, module, work unit, actor roles, relevant facts, consent, approvals, jurisdiction, and an as-of time. Missing or uncertain facts produce an explicit unknown or insufficient-evidence result according to the rule's semantics. Missing information never silently supplies authorization.
+
+| Check | Examples of useful findings |
+| --- | --- |
+| Consistency | Incompatible outcomes or obligations for the same applicable case; impossible conditions; unreachable or shadowed rules; duplicate rules; dependency cycles; invalid references |
+| Organizational applicability | Unauthorized local override, unexpected inheritance, a campus or department omitted from a policy, cross-institution leakage |
+| Time and exceptions | Overlapping effective versions, expiry gaps, future activation changes, timezone boundary errors, exception scope or expiry problems |
+| Safeguards | Loss of consent or required review, self-approval, widened access, disallowed weakening of a protected rule |
+| Coverage | Required action, population, organization, data class, or obligation has no mapped rule or required test; expected deny or approval path is untested |
+| Change impact | Decisions changed from baseline, new denials or approvals, affected roles, queues, modules, open cases, dependent artifacts, and aggregate population counts |
+
+Coverage is measured against an institution-approved requirement matrix. Each entry names the obligation or required control, applicability, accountable owner, expected outcome, and linked policies and tests. A missing requirement definition is reported as unknown coverage. A framework tag, matching rule, successful simulation, or absence of findings does not establish complete compliance.
+
+Reports distinguish a demonstrated conflict with a reproducible witness from a possible conflict, pre-existing defect, missing fact, missing test, or unassessed area. State the analysis bounds, unsupported rule constructs, sample sizes, and truncated cases. Generated tests and bounded enumeration do not claim exhaustive proof.
+
+For each result, show before and after outcomes, matched rule identifiers and versions, applicability and precedence trace, expected versus observed result, and the smallest permitted synthetic witness. Classify multidimensional changes explicitly: an approval change and a consent change cannot always be summarized as simply stricter or looser. Reports show aggregate impact first and reveal protected case details only under a separate authorized grant.
+
+## Findings and ongoing assurance
+
+Every finding has a stable identifier, type, severity, detection evidence, affected policy versions and scope, accountable owner, due date, and status. Authors can assign, resolve, retest, and link a corrective draft. Dismissal needs authority and rationale; permitted risk acceptance is scoped and expires. New baseline versions reopen or invalidate affected findings and evidence.
+
+Overview measures: overdue policy reviews, policies without owners or sources, temporary policies nearing expiry, unmapped obligations, untested requirements, open conflicts, stale simulations, and changed-decision counts. Coverage percentages always show the requirement denominator, exclusions, unknowns, and as-of date. Inherited and multi-tagged policies do not inflate totals.
+
+Reassess when policies, organization structures, modules, work units, obligation mappings, or exceptions change. Scheduled review and expiry reminders are configured through setup. Reminder delivery failure remains visible; it does not change policy enforcement. Setup records configurable taxonomy, ownership and review routing, requirement-matrix responsibility, schedules, retention, and any external notification destination and credential rotation using secret references.
+
+## Delivery sequence
+
+| PMO step | Deliverable | Depends on |
+| --- | --- | --- |
+| 1.2.3 | Versioned policy inventory, taxonomy, applicability, requirement matrix, authorized catalog API, setup coverage | Existing policy contract and lifecycle |
+| 8.20.2 | Policy-author workspace navigation, grouped library, combined filters, policy detail | 1.2.3 |
+| 1.2.4 | Scoped drafting, independent review, effective dating, exceptions, and freshness gates | 1.2.3 |
+| 1.2.5 | Reproducible policy simulation, consistency analysis, and requirement-based gap detection | 1.2.3, 1.2.4 |
+| 8.20.3 | Authoring and review experience plus Simulation lab and actionable findings | 8.20.2, 1.2.4, 1.2.5 |
+| 8.20.4 | Ongoing assurance, review and expiry reminders, configuration and end-to-end evidence | 8.20.3 |
+
+First usable release: authorized library, policy detail, scoped drafts, independent review, deterministic scenarios, baseline comparison, and basic matrix-based gap checks. Follow with richer generated cases, multi-policy release comparison, and ongoing monitoring within the scoped steps. Existing replay and invariant checks remain part of the required regression baseline.
+
+## Acceptance examples
+
+- An author lists distinct policies by workspace and module, combines department, privacy, framework, and active-date filters, and sees why an inherited policy applies.
+- A department draft that conflicts with a protected institution rule produces a reproducible finding and cannot bypass the publication gate.
+- A required workflow with no mapped policy or test produces a gap; an undefined requirement universe produces an unknown coverage result.
+- A temporary policy is tested immediately before, at, and after expiry; the report identifies any uncovered action after expiry.
+- A change affecting both consent and approvals preserves both differences and their explanation.
+- Editing a draft or publishing a competing policy makes prior review evidence stale and requires the relevant checks again.
+- Repeating a simulation with pinned inputs returns the same decisions and changes no operational state.
+- A policy author who also holds reviewer access cannot approve their own draft, and a campus-scoped author cannot read or change another institution's drafts through a direct API request.
+
+## Existing foundation and boundaries
+
+`packages/ui-policy/src/index.js` provides the policy-author module and imports its studio from `packages/ui-governance`. The shared governance UI is also used by other role modules, so its callers need regression coverage. `src/contracts/policy.js` already defines executable policy shape, authority, effective dates, and dependencies. `packages/platform-server/src/policy-lifecycle.js`, `policy-replay.js`, and `policy-assurance.js` already implement reviewed publication, historical replay, invariants, and requalification. `packages/policy-engine` remains the runtime decision point.
+
+This plan extends those components. The general forecasting package is not assumed to provide policy consistency analysis. Automated legal interpretation, automatic regulatory updates, automated publication, and exhaustive formal verification require separate approved scope. AI-assisted wording or suggested rules, if added later, remain proposals with sources and human review.
