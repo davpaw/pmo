@@ -1,5 +1,6 @@
 /** Explicit onboarding ownership. Update alongside adapter changes; never derive this from adapters at runtime. */
 export const SETUP_COVERAGE = {
+  'policy-catalog': { prompts: ['policy_catalog_owner', 'policy_requirements_owner', 'policy_catalog_scope_review'], environment: [], step: 'deploy.platform' },
   "ai-router": {
     "prompts": [
       "ai_router_agreement",

@@ -25,3 +25,4 @@ export default customerOnboardingPackage
 export { SETUP_COVERAGE } from './setup-coverage.js'
 export { FEED_TEMPLATES, FEED_EXCEPTIONS, onboardingDrift } from './onboarding-drift.js'
 export { deliveredDictionary, deliveredStorage, validateDeliveredDictionary } from './delivered-dictionary.js'
+export { policyInventoryExample } from './policy-inventory.js'

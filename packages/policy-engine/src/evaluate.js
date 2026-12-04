@@ -1,6 +1,7 @@
 import { DEFAULT_AUTONOMY_BY_EFFECT } from '../../../src/contracts/agent.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { validatePolicy } from '../../../src/contracts/policy.js'
+import { policyApplicability } from './policy-inventory.js'
 
 /**
  * Policy decision point.
@@ -55,10 +56,11 @@ const listMatches = (list, value) => !Array.isArray(list) || !list.length || lis
 export const policyAppliesToStep = (policy, unit, facts) => {
   const scope = policy.appliesTo || {}
   const roles = facts.actor?.roles || []
-  return listMatches(scope.workUnitIds, unit.id)
+  return policy.metadata?.enforcement !== 'unmapped' && listMatches(scope.workUnitIds, unit.id)
     && listMatches(scope.moduleIds, unit.moduleId)
     && listMatches(scope.effects, unit.effect)
     && (!Array.isArray(scope.roles) || !scope.roles.length || scope.roles.some((role) => roles.includes(role)))
+    && policyApplicability(policy, { ...facts.policyScope, workspaceId: unit.moduleId, moduleId: unit.moduleId, roles }).status !== 'excluded'
 }
 
 /** Decide whether a policy's effect applies for these facts. `indeterminate` fails closed. */
@@ -111,6 +113,13 @@ export const evaluatePolicies = ({
       return
     }
     const facts = { ...context, ...(context.serverByStep ? { server: context.serverByStep[stepIndex] || {} } : {}), action: step.payload || {}, step: { workUnitId: unit.id, moduleId: unit.moduleId, effect: unit.effect } }
+    for (const policy of active.filter((item) => item.metadata && policyAppliesToStep(item, unit, facts))) {
+      const scope = policyApplicability(policy, { ...facts.policyScope, workspaceId: unit.moduleId, moduleId: unit.moduleId, roles: facts.actor?.roles || [] })
+      if (scope.status === 'unknown') {
+        denials.push({ code: 'POLICY_SCOPE_MISSING', policyId: policy.id, stepIndex, reason: scope.reason })
+        trace.push({ policyId: policy.id, version: policy.version, stepIndex, scope, applied: false, indeterminate: true })
+      }
+    }
     // Separation-of-duties policies judge approvers, so they run against approvals below.
     const applicable = active.filter((policy) => policy.kind !== 'separation_of_duties' && policyAppliesToStep(policy, unit, facts))
     let recommendOnly = false

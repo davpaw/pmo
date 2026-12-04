@@ -38,6 +38,7 @@ import { AuthorizationError, createAuthorizationStore } from './authorization-st
 import { ConsentError, createConsentStore } from './consent-store.js'
 import { unitServedStatus } from './coverage.js'
 import { PolicyWorkflowError, createPolicyRegistry } from './policy-lifecycle.js'
+import { createPolicyCatalog } from './policy-catalog.js'
 import { RetentionError } from './retention.js'
 import { retentionDigest, retentionScheduleFromEnvironment } from './retention-storage.js'
 import { createRetentionDisposal } from './retention-disposal.js'
@@ -95,6 +96,8 @@ const PROPOSAL_STATUS = {
   STEP_UP_REQUIRED: 403,
 }
 const POLICY_STATUS = {
+  POLICY_SCOPE_REQUIRED: 403,
+  POLICY_CATALOG_CORRUPT: 503,
   ROLE_REQUIRED: 403,
   SEPARATION_OF_DUTIES: 403,
   AUTHOR_ONLY: 403,
@@ -272,6 +275,9 @@ export const createPlatformApi = ({
   const policies = createPolicyRegistry({ storage: storage.policy, audit, now, workUnits })
   policies.seed(seedPolicies)
   policies.seedMissing(additionalSeedPolicies)
+  const policyCatalog = createPolicyCatalog({ storage: storage.policy, policies, now,
+    audit: (type, actor, payload) => audit.append({ event: createEvent({ type, actor: { kind: 'person', id: actor.id }, at: now(), payload }) }),
+  })
   const resolveRecordFacts = async (record, actor) => {
     const snapshots = []
     for (const step of record.steps) {
@@ -1445,22 +1451,29 @@ export const createPlatformApi = ({
 
   // policy lifecycle
   const AUTHORS = [PLATFORM_ROLES.POLICY_AUTHOR, PLATFORM_ROLES.POLICY_REVIEWER, PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN]
-  route('GET', '/v1/platform/policies', requireRole(...AUTHORS), ({ query }) => respond(200, {
-    active: policies.active(), history: query.history === 'true' ? policies.history(text(query.id, 80) || null) : undefined,
+  route('POST', '/v1/platform/policy-catalog/configuration', requireRole(PLATFORM_ROLES.ADMIN), ({ actor, body }) => respond(200, policyCatalog.configure({ actor, config: body.configuration })), { writes: true })
+  route('GET', '/v1/platform/policy-catalog', requireRole(...AUTHORS), ({ actor, query }) => respond(200, policyCatalog.list({ actor, filters: query })))
+  route('GET', '/v1/platform/policy-catalog/requirements', requireRole(...AUTHORS), ({ actor, query }) => respond(200, policyCatalog.requirements({ actor, institutionId: query.institutionId, organizationId: query.organizationId })))
+  route('GET', '/v1/platform/policy-catalog/effective', requireRole(...AUTHORS), ({ actor, query }) => respond(200, policyCatalog.explain({ actor, scope: { ...query, roles: actor.roles }, at: query.at || now() })))
+  route('GET', '/v1/platform/policies', requireRole(...AUTHORS), ({ actor, query }) => respond(200, {
+    active: policies.active().filter((p) => policyCatalog.can(actor, p)), history: query.history === 'true' ? policies.history(text(query.id, 80) || null).filter((p) => policyCatalog.can(actor, p)) : undefined,
   }))
-  route('GET', '/v1/platform/policies/drafts', requireRole(...AUTHORS), ({ query }) => respond(200, { drafts: policies.listDrafts({ status: text(query.status, 40) || undefined }) }))
-  route('POST', '/v1/platform/policies/drafts', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, body }) => respond(201, {
-    draft: policies.draft({ actor, policy: isPlain(body.policy) ? body.policy : {}, changeNote: body.changeNote }),
-  }), { writes: true })
-  route('POST', '/v1/platform/policies/drafts/:id/adopt', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => respond(200, { draft: policies.adopt(params.id, { actor }) }), { writes: true })
+  route('GET', '/v1/platform/policies/drafts', requireRole(...AUTHORS), ({ actor, query }) => respond(200, { drafts: policies.listDrafts({ status: text(query.status, 40) || undefined }).filter((d) => policyCatalog.can(actor, d.policy)) }))
+  route('POST', '/v1/platform/policies/drafts', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, body }) => {
+    const policy = isPlain(body.policy) ? body.policy : {}
+    policyCatalog.requireScope(actor, policy, 'write')
+    return respond(201, { draft: policies.draft({ actor, policy, changeNote: body.changeNote }) })
+  }, { writes: true })
+  const scopeDraft = (actor, id, action = 'write') => policyCatalog.requireScope(actor, policies.getDraft(id).policy, action)
+  route('POST', '/v1/platform/policies/drafts/:id/adopt', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => { scopeDraft(actor, params.id); return respond(200, { draft: policies.adopt(params.id, { actor }) }) }, { writes: true })
   route('POST', '/v1/platform/policies/drafts/:id/simulate', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => respond(200, {
-    simulation: policies.simulate(params.id, { actor, proposals: proposals.list() }),
+    simulation: (scopeDraft(actor, params.id), policies.simulate(params.id, { actor, proposals: proposals.list() })),
   }), { writes: true, proposals: true })
-  route('POST', '/v1/platform/policies/drafts/:id/submit', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => respond(200, { draft: policies.submit(params.id, { actor }) }), { writes: true })
+  route('POST', '/v1/platform/policies/drafts/:id/submit', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => { scopeDraft(actor, params.id); return respond(200, { draft: policies.submit(params.id, { actor }) }) }, { writes: true })
   route('POST', '/v1/platform/policies/drafts/:id/review', requireRole(PLATFORM_ROLES.POLICY_REVIEWER), ({ actor, params, body }) => respond(200, {
-    draft: policies.review(params.id, { actor, decision: body.decision, rationale: body.rationale }),
+    draft: (scopeDraft(actor, params.id, 'review'), policies.review(params.id, { actor, decision: body.decision, rationale: body.rationale })),
   }), { writes: true })
-  route('POST', '/v1/platform/policies/drafts/:id/publish', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => respond(200, { policy: policies.publish(params.id, { actor }) }), { writes: true })
+  route('POST', '/v1/platform/policies/drafts/:id/publish', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => { scopeDraft(actor, params.id); return respond(200, { policy: policies.publish(params.id, { actor }) }) }, { writes: true })
 
   // work-unit routes from the registry: the planned API paths
   const seen = new Set(routes.map((item) => `${item.method} ${item.matcher.source}`))
@@ -1586,7 +1599,7 @@ export const createPlatformApi = ({
 
   const executionsInFlight = new Set()
   const api = {
-    audit, eventStore, dictionary, consent, authorizations, assignments, privateWorkspaces, policies, proposals, imports, profiles, state, freeText, retention, notifications: notifier,
+    audit, eventStore, dictionary, consent, authorizations, assignments, privateWorkspaces, policies, policyCatalog, proposals, imports, profiles, state, freeText, retention, notifications: notifier,
     /** An owner calls after its successful decision is persisted. Disconnected owners are refused, not simulated. */
     recordOwnerDecision: (owner, id) => serviceEvents.record(owner, id),
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */

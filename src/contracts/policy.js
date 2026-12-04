@@ -77,6 +77,7 @@ export const createPolicy = ({
   authority = 'institution',
   objective = '',
   dependsOn = [],
+  metadata = undefined,
 } = {}) => ({
   schemaVersion: POLICY_CONTRACT_VERSION,
   id,
@@ -100,6 +101,7 @@ export const createPolicy = ({
   objective: text(objective),
   // dependsOn: [{ type: POLICY_DEPENDENCY_TYPES, id }]
   dependsOn: clone(dependsOn),
+  ...(metadata === undefined ? {} : { metadata: clone(metadata) }),
 })
 
 export const validatePolicy = (policy = {}) => {
@@ -137,6 +139,7 @@ export const validatePolicy = (policy = {}) => {
   if (policy.effect === 'flag' && !(policy.appliesTo?.effects?.length === 1 && policy.appliesTo.effects[0] === 'read')) errors.push(`${label}: flag policies must explicitly apply only to reads`)
   if (policy.effect === 'require_consent' && !text(policy.consentScope)) errors.push(`${label}: require_consent needs consentScope`)
   if (!text(policy.explanation)) errors.push(`${label}: explanation is required so decisions can be explained`)
+  if (policy.metadata !== undefined) errors.push(...validatePolicyMetadata(policy.metadata).map((message) => `${label}: ${message}`))
   // Optional so policies published before these fields existed stay valid.
   if (policy.authority !== undefined && !POLICY_AUTHORITIES.includes(policy.authority)) errors.push(`${label}: authority is invalid`)
   if (policy.dependsOn !== undefined) {
@@ -147,5 +150,49 @@ export const validatePolicy = (policy = {}) => {
       }
     }
   }
+  return errors
+}
+
+export const POLICY_METADATA_VERSION = '2026-12-04.policy-inventory.v1'
+export const POLICY_TAXONOMY = Object.freeze({
+  categories: Object.freeze(['security', 'privacy', 'internal', 'business-rules', 'academic', 'finance', 'hr', 'research', 'accessibility', 'retention', 'acceptable-use', 'other']),
+  frameworks: Object.freeze(['ferpa', 'gdpr', 'hipaa', 'other']),
+  durations: Object.freeze(['ongoing', 'temporary', 'emergency', 'seasonal']),
+})
+const identifier = (value) => typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,119}$/.test(value)
+const identifiers = (value) => Array.isArray(value) && value.length <= 200 && value.every(identifier) && new Set(value).size === value.length
+const instant = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}(T.*(Z|[+-]\d{2}:\d{2}))?$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value.slice(0,10)).toISOString().slice(0,10) === value.slice(0,10)
+
+/** Optional on legacy policies; versioned independently of executable condition semantics. */
+export const validatePolicyMetadata = (value) => {
+  if (!isObject(value)) return ['metadata must be an object']
+  const errors = []
+  if (value.schemaVersion !== POLICY_METADATA_VERSION) errors.push('metadata schemaVersion is invalid')
+  for (const key of ['institutionId', 'ownerId']) if (!identifier(value[key])) errors.push(`metadata ${key} is required`)
+  for (const key of ['organizationIds', 'workspaceIds', 'moduleIds', 'categories', 'frameworks', 'jurisdictions', 'roles', 'populations', 'dataClasses']) {
+    if (!identifiers(value[key])) errors.push(`metadata ${key} must contain distinct identifiers`)
+  }
+  if (!value.organizationIds?.length) errors.push('metadata organizationIds needs an organizational scope')
+  if (typeof value.includeDescendants !== 'boolean') errors.push('metadata includeDescendants must be boolean')
+  if (!POLICY_TAXONOMY.durations.includes(value.duration)) errors.push('metadata duration is invalid')
+  if (!['unmapped', 'partial', 'mapped'].includes(value.enforcement)) errors.push('metadata enforcement is invalid')
+  if (!instant(value.reviewBy)) errors.push('metadata reviewBy must be a real ISO date')
+  try { new Intl.DateTimeFormat('en', { timeZone: value.timezone }); if (!value.timezone) throw new Error() } catch { errors.push('metadata timezone must name an IANA timezone') }
+  if (!Array.isArray(value.sources) || !value.sources.length || value.sources.some((source) => !isObject(source) || !identifier(source.id) || !text(source.reference) || !text(source.section) || !identifier(source.approvedBy))) errors.push('metadata sources need id, reference, section and approvedBy')
+  if (!['accumulate', 'refine', 'override'].includes(value.relationship?.mode)) errors.push('metadata relationship mode is invalid')
+  if (value.relationship?.mode !== 'accumulate' && !identifier(value.relationship?.parentPolicyId)) errors.push('metadata refinement/override needs a parent policy')
+  if (typeof value.allowOverride !== 'boolean') errors.push('metadata allowOverride must be boolean')
+  return errors
+}
+
+export const validatePolicyRequirement = (value) => {
+  if (!isObject(value)) return ['requirement must be an object']
+  const errors = []
+  for (const key of ['id', 'institutionId', 'ownerId', 'approvedBy']) if (!identifier(value[key])) errors.push(`requirement ${key} is required`)
+  for (const key of ['organizationIds', 'workspaceIds', 'moduleIds', 'policyIds', 'testIds']) if (!identifiers(value[key])) errors.push(`requirement ${key} must contain distinct identifiers`)
+  for (const key of ['roles', 'populations', 'dataClasses', 'jurisdictions']) if (value[key] !== undefined && !identifiers(value[key])) errors.push(`requirement ${key} must contain distinct identifiers`)
+  if (!text(value.obligation) || !text(value.sourceReference)) errors.push('requirement obligation and sourceReference are required')
+  if (!POLICY_OUTCOMES.includes(value.expectedOutcome)) errors.push('requirement expectedOutcome is invalid')
+  if (!instant(value.approvedAt)) errors.push('requirement approvedAt must be a real ISO date')
   return errors
 }

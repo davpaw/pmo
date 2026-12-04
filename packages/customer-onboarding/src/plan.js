@@ -306,6 +306,7 @@ export const buildOnboardingPlan = (input = {}) => {
     const item = steps.find(item => item.id === coverage?.step)
     if (!item) throw new Error(`No onboarding plan item for selected setup module ${module}`)
     item.settings = [...(item.settings || []), ...coverage.prompts, ...coverage.environment]
+    if (module === 'policy-catalog') item.how += '. Record policy catalog and requirements owners, organizational mappings and taxonomy stewardship. An authenticated institution administrator approves scope assignments and real obligation/source mappings with POST /v1/platform/policy-catalog/configuration. Synthetic examples have no approval; an empty matrix means unknown coverage. Existing sign-in, durable storage and audit-signing setup owns credentials and rotation.'
   }
   const plan = { profile, steps: steps.map((item) => ({ ...item, minutes: item.minutes })), phases: PHASES.map((phase) => ({ ...phase })), data: { entities: betaEntityPlan() } }
   return { ...plan, ...schedulePlan(plan) }

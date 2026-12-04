@@ -134,17 +134,94 @@
               ]
             },
             {
-              "id": "1.2.3", "title": "Define the policy inventory, taxonomy and scoped applicability", "summary": "Extend the existing policy catalog with independent category, organization, authority/jurisdiction, framework, duration, workspace/module and ownership dimensions; preserve narrative policies with explicit partial or unmapped enforcement coverage. Provide a server-authorized catalog and effective-set explanation, and an institution-approved requirement matrix for gap analysis. Product scope and acceptance examples: docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md.",
-              "status": "roadmap", "kind": "build", "modules": ["policy-engine", "platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["1.2.2", "3.1.2"],
-              "scope": { "docs": ["docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md"], "contracts": ["src/contracts/policy.js", "src/contracts/policy.test.js"], "crossModuleReason": "Versioned metadata, applicability, requirement coverage and publication must agree between the policy contract, decision point, server persistence and institution setup." },
-              "effort": { "size": "L" },
-              "risk": { "level": "high", "notes": "Policy applicability and publication affect authorization; preserve server enforcement, existing policy semantics and independent review." },
-              "value": { "score": 5, "why": "Gives policy authors explainable, scoped policy governance with reproducible evidence before a change takes effect." },
-              "tags": ["policy", "ui", "assurance"],
-              "questions": [{ "id": "taxonomy-model", "ask": "Should the requested policy groups be independent dimensions?", "why": "Security, department, federal, temporary and FERPA describe different properties of the same policy.", "blocking": false, "default": "Use independent combined filters with governed institution-specific extensions; a policy can belong to several groups." }, { "id": "initial-requirements", "ask": "Who supplies the initial coverage requirements?", "why": "Gap detection requires an explicit denominator and approved applicability.", "blocking": false, "default": "Ship synthetic requirement fixtures; institution policy owners approve real source and obligation mappings through setup before coverage is reported as assessed." }],
-              "tasks": ["Version the metadata and applicability contract with a migration preserving published history and current runtime decisions.", "Store and query authorized catalog metadata and requirement mappings; validate organization, workspace, module and source references.", "Express applicability and permitted overrides as policy data and explain effective policy sets through the existing evaluator.", "Add setup entries and fixtures for institution-specific taxonomy, ownership and requirements; use existing server/storage/session configuration."],
-              "acceptance": ["A policy has stable identity and versioned source, owner, taxonomy, organizational identifiers, operational reach, applicability, effective dates and review metadata; multiple frameworks and categories do not duplicate its identity.", "Catalog API combines workspace/module, category, organization, jurisdiction, framework, owner, state and as-of filters; counts use distinct policies and ownership differs from inherited applicability.", "Direct API requests enforce institution and organizational grants for reads and writes; unclassified legacy policies retain their existing evaluation behavior and show incomplete metadata.", "Effective-set explanations identify applicable and excluded rules and authorized inheritance/refinement/override relationships; labels alone never determine legal precedence.", "Requirement matrix entries name an approved obligation/control, scope, expected outcome, owner, linked policy and tests; requirements without definitions produce unknown coverage.", "Setup records configurable taxonomy, scope ownership, source/matrix stewardship and organization mapping; configuration exports contain no secret values.", "Policy contract, policy-engine, platform-server and onboarding tests cover legacy migration, multiple tags, cross-institution isolation and organizational applicability."],
-              "onboarding": "config"
+              "id": "1.2.3",
+              "title": "Define the policy inventory, taxonomy and scoped applicability",
+              "summary": "Extend the existing policy catalog with independent category, organization, authority/jurisdiction, framework, duration, workspace/module and ownership dimensions; preserve narrative policies with explicit partial or unmapped enforcement coverage. Provide a server-authorized catalog and effective-set explanation, and an institution-approved requirement matrix for gap analysis. Product scope and acceptance examples: docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md.",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "policy-engine",
+                "platform-server",
+                "setup-orchestrator",
+                "customer-onboarding"
+              ],
+              "dependsOn": [
+                "1.2.2",
+                "3.1.2"
+              ],
+              "scope": {
+                "docs": [
+                  "docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md"
+                ],
+                "contracts": [
+                  "src/contracts/policy.js",
+                  "src/contracts/policy.test.js"
+                ],
+                "crossModuleReason": "Versioned metadata, applicability, requirement coverage and publication must agree between the policy contract, decision point, server persistence and institution setup."
+              },
+              "effort": {
+                "size": "L"
+              },
+              "risk": {
+                "level": "high",
+                "notes": "Policy applicability and publication affect authorization; preserve server enforcement, existing policy semantics and independent review."
+              },
+              "value": {
+                "score": 5,
+                "why": "Gives policy authors explainable, scoped policy governance with reproducible evidence before a change takes effect."
+              },
+              "tags": [
+                "policy",
+                "ui",
+                "assurance"
+              ],
+              "questions": [
+                {
+                  "id": "taxonomy-model",
+                  "ask": "Should the requested policy groups be independent dimensions?",
+                  "why": "Security, department, federal, temporary and FERPA describe different properties of the same policy.",
+                  "blocking": false,
+                  "default": "Use independent combined filters with governed institution-specific extensions; a policy can belong to several groups."
+                },
+                {
+                  "id": "initial-requirements",
+                  "ask": "Who supplies the initial coverage requirements?",
+                  "why": "Gap detection requires an explicit denominator and approved applicability.",
+                  "blocking": false,
+                  "default": "Ship synthetic requirement fixtures; institution policy owners approve real source and obligation mappings through setup before coverage is reported as assessed."
+                }
+              ],
+              "tasks": [
+                "Version the metadata and applicability contract with a migration preserving published history and current runtime decisions.",
+                "Store and query authorized catalog metadata and requirement mappings; validate organization, workspace, module and source references.",
+                "Express applicability and permitted overrides as policy data and explain effective policy sets through the existing evaluator.",
+                "Add setup entries and fixtures for institution-specific taxonomy, ownership and requirements; use existing server/storage/session configuration."
+              ],
+              "acceptance": [
+                "A policy has stable identity and versioned source, owner, taxonomy, organizational identifiers, operational reach, applicability, effective dates and review metadata; multiple frameworks and categories do not duplicate its identity.",
+                "Catalog API combines workspace/module, category, organization, jurisdiction, framework, owner, state and as-of filters; counts use distinct policies and ownership differs from inherited applicability.",
+                "Direct API requests enforce institution and organizational grants for reads and writes; unclassified legacy policies retain their existing evaluation behavior and show incomplete metadata.",
+                "Effective-set explanations identify applicable and excluded rules and authorized inheritance/refinement/override relationships; labels alone never determine legal precedence.",
+                "Requirement matrix entries name an approved obligation/control, scope, expected outcome, owner, linked policy and tests; requirements without definitions produce unknown coverage.",
+                "Setup records configurable taxonomy, scope ownership, source/matrix stewardship and organization mapping; configuration exports contain no secret values.",
+                "Policy contract, policy-engine, platform-server and onboarding tests cover legacy migration, multiple tags, cross-institution isolation and organizational applicability."
+              ],
+              "onboarding": "config",
+              "completedAt": "2026-12-04",
+              "evidence": [
+                "src/contracts/policy.js",
+                "src/contracts/policy.test.js",
+                "packages/policy-engine/src/policy-inventory.js",
+                "packages/policy-engine/src/policy-inventory.test.js",
+                "packages/platform-server/src/policy-catalog.js",
+                "packages/platform-server/src/policy-catalog.test.js",
+                "packages/setup-orchestrator/src/policy-catalog-adapter.js",
+                "packages/setup-orchestrator/src/policy-catalog-adapter.test.js",
+                "packages/customer-onboarding/src/policy-inventory.js",
+                "packages/customer-onboarding/src/policy-inventory.test.js",
+                "docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md"
+              ],
+              "notes": "Optional versioned inventory metadata preserves legacy executable policy semantics. Authorized catalog configuration stores organization ancestry, actor scope assignments, taxonomy and administrator-approved requirement mappings in existing policy storage. Combined facets, distinct counts, legacy/unmapped labels, effective-set explanations, scoped reads/writes/reviews and missing-context denial use the shared decision point. Setup and optional onboarding guidance record stewardship; synthetic examples contain no approvals or role grants. Targeted contract, catalog isolation, inheritance, malformed-scope, engine and onboarding checks pass; full local and exact-head CI gate delivery. No new credentials, environment keys or deployment. Defaults: independent dimensions with governed vocabulary extensions; synthetic requirements until institution approval."
             },
             {
               "id": "1.2.4", "title": "Extend scoped policy authoring, exceptions and publication freshness", "summary": "Extend the existing reviewed policy lifecycle with metadata/rule drafts, source-to-rule mapping, explicit organizational authority, temporary policy expiry and governed exceptions. Bind reviews to immutable candidate and assurance inputs, rechecking authority and baseline freshness at publication. Product scope and acceptance examples: docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md.",

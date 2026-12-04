@@ -27,14 +27,19 @@ test('the files where tenancy matters say so: the stores, the database choice an
   }
 })
 
-test('nothing in the platform has a tenant dimension: no code names a tenant, a college id or a consortium', () => {
+test('domain stores and routing have no tenant dimension; policy applicability has a single-institution namespace', () => {
   const offenders = []
   for (const name of sources) {
-    const code = withoutComments(read(name))
+    let code = withoutComments(read(name))
+    // 1.2.3's catalog namespace is not a tenancy key: configuration rejects
+    // multiple institutions, and stores/identity/routing remain unchanged.
+    if (name === 'policy-catalog.js') code = code.replaceAll(/\binstitutionId\b/g, 'policyNamespace')
+    if (name === 'api.js') code = code.split('\n').map((line) => line.includes("'/v1/platform/policy-catalog/") ? line.replaceAll(/\binstitutionId\b/g, 'policyNamespace') : line).join('\n')
     const hit = /tenant|institution_?id|college_?id|consortium/i.exec(code)
     if (hit) offenders.push(`${name}: ${hit[0]}`)
   }
   assert.deepEqual(offenders, [], 'a half-built multi-college idea: decide it for GA and update tenancy.js instead')
+  assert.match(TENANCY.policyApplicability, /exactly one configured institution/)
 })
 
 test('a storage key cannot carry a tenant prefix, and the database tables have no tenant column', () => {

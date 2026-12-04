@@ -1,0 +1,125 @@
+import { GW_MCP_DOMAIN_MODULES, GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
+import { POLICY_TAXONOMY, validatePolicyMetadata, validatePolicyRequirement } from '../../../src/contracts/policy.js'
+import { policyApplicability, policyInventory } from '@highered/policy-engine'
+import { PolicyWorkflowError } from './policy-lifecycle.js'
+
+export const POLICY_CATALOG_KEY = 'policy-catalog-v1'
+const copy = (value) => JSON.parse(JSON.stringify(value))
+const fail = (code, message) => { throw new PolicyWorkflowError(code, message) }
+const id = (value) => typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,119}$/.test(value)
+const unique = (values) => Array.isArray(values) && values.length <= 500 && new Set(values).size === values.length
+
+export const policyCatalogConfigurationErrors = (config) => {
+  const errors = []
+  if (!config || !Array.isArray(config.organizations) || !Array.isArray(config.assignments) || !Array.isArray(config.requirements)) return ['Organizations, assignments and requirements must be arrays.']
+  if (JSON.stringify(config).length > 500000) return ['Policy catalog configuration exceeds its bound.']
+  const organizations = new Map(config.organizations.map((o) => [o?.id, o]))
+  if (new Set(config.organizations.map((o) => o?.institutionId)).size !== 1) errors.push('One college per deployment: policy catalog configuration must name exactly one institution.')
+  if (!unique(config.organizations.map((o) => o?.id))) errors.push('Organization ids must be distinct.')
+  for (const o of config.organizations) {
+    if (!id(o?.id) || !id(o.institutionId)) { errors.push('Organization identity is invalid.'); continue }
+    const seen = new Set([o.id]); let parent = o.parentId
+    while (parent) {
+      const entry = organizations.get(parent)
+      if (!entry || entry.institutionId !== o.institutionId || seen.has(parent)) { errors.push('Organization ancestry is invalid or cyclic.'); break }
+      seen.add(parent); parent = entry.parentId
+    }
+  }
+  for (const a of config.assignments) {
+    if (!id(a?.actorId) || !id(a.institutionId) || !unique(a.organizationIds) || !a.organizationIds?.length || !unique(a.actions) || !a.actions?.length || a.actions.some((action) => !['read', 'write', 'review'].includes(action))) { errors.push('Policy assignment is invalid.'); continue }
+    if (a.organizationIds.some((oid) => organizations.get(oid)?.institutionId !== a.institutionId)) errors.push('Assignment references an organization in another institution or an unknown organization.')
+  }
+  if (!unique(config.requirements.map((r) => r?.id))) errors.push('Requirement ids must be distinct.')
+  for (const r of config.requirements) {
+    errors.push(...validatePolicyRequirement(r))
+    if (!r || typeof r !== 'object') continue
+    if (r.organizationIds?.some((oid) => organizations.get(oid)?.institutionId !== r.institutionId)) errors.push('Requirement references an unknown or foreign organization.')
+    if (r.workspaceIds?.some((wid) => !GW_MCP_DOMAIN_MODULES.some((m) => m.id === wid)) || r.moduleIds?.some((mid) => !GW_MCP_DOMAIN_MODULES.some((m) => m.id === mid))) errors.push('Requirement references an unknown workspace/module.')
+  }
+  for (const key of ['categories', 'frameworks']) {
+    const values = config.taxonomy?.[key] || POLICY_TAXONOMY[key]
+    if (!unique(values) || !values.every(id)) errors.push(`Taxonomy ${key} is invalid.`)
+  }
+  if (!id(config.ownerId) || !id(config.requirementsOwnerId)) errors.push('Catalog and requirement stewardship are required.')
+  return errors
+}
+
+/** Uses existing durable policy storage. Configuration is approved by an authenticated administrator. */
+export const createPolicyCatalog = ({ storage, policies, now = () => new Date().toISOString(), audit = () => {} }) => {
+  let configuration = null
+  const load = () => {
+    const raw = storage.getItem(POLICY_CATALOG_KEY)
+    if (!raw) return null
+    let parsed
+    try { parsed = JSON.parse(raw) } catch { fail('POLICY_CATALOG_CORRUPT', 'Policy catalog configuration is unreadable.') }
+    if (policyCatalogConfigurationErrors(parsed).length) fail('POLICY_CATALOG_CORRUPT', 'Policy catalog configuration is invalid.')
+    return parsed
+  }
+  configuration = load()
+  const ancestors = (organizationId) => {
+    const result = []; let entry = configuration?.organizations.find((o) => o.id === organizationId)
+    while (entry?.parentId) { result.push(entry.parentId); entry = configuration.organizations.find((o) => o.id === entry.parentId) }
+    return result
+  }
+  const assigned = (actor, institutionId, organizationId, action) => actor?.kind === 'person' && (configuration?.assignments || []).some((a) => a.actorId === actor.id && a.institutionId === institutionId && a.actions.includes(action) && a.organizationIds.some((oid) => oid === organizationId || ancestors(organizationId).includes(oid)))
+  const can = (actor, policy, action = 'read') => {
+    if (!configuration) return !policy.metadata
+    if (!policy.metadata) return actor?.roles?.includes('institution-admin') && action === 'read'
+    const m = policy.metadata
+    if (validatePolicyMetadata(m).length) return false
+    if (action === 'read' && m.includeDescendants && actor?.kind === 'person' && configuration.assignments.some((a) => a.actorId === actor.id && a.institutionId === m.institutionId && a.actions.includes('read') && a.organizationIds.some((oid) => m.organizationIds.some((parent) => ancestors(oid).includes(parent))))) return true
+    return m.organizationIds.every((oid) => assigned(actor, m.institutionId, oid, action))
+  }
+  const requireScope = (actor, policy, action = 'read') => {
+    if (policy.metadata && validatePolicyMetadata(policy.metadata).length) fail('POLICY_INVALID', 'Policy inventory metadata is invalid.')
+    if (!can(actor, policy, action)) fail('POLICY_SCOPE_REQUIRED', 'The policy is outside your assigned institution or organizational scope.')
+    if (policy.metadata) {
+      const m = policy.metadata
+      const errors = validatePolicyMetadata(m)
+      if (errors.length) fail('POLICY_INVALID', errors.join('; '))
+      if (m.organizationIds.some((oid) => configuration.organizations.find((o) => o.id === oid)?.institutionId !== m.institutionId)) fail('POLICY_INVALID', 'Unknown or foreign organization.')
+      for (const key of ['workspaceIds', 'moduleIds']) if (m[key].some((mid) => !GW_MCP_DOMAIN_MODULES.some((unit) => unit.id === mid))) fail('POLICY_INVALID', 'Unknown workspace/module.')
+      for (const key of ['categories', 'frameworks']) if (m[key].some((tag) => !(configuration.taxonomy?.[key] || POLICY_TAXONOMY[key]).includes(tag))) fail('POLICY_INVALID', 'Unknown taxonomy value.')
+      for (const unit of policy.appliesTo?.workUnitIds || []) if (!GW_MCP_WORK_UNIT_REGISTRY.some((item) => item.id === unit)) fail('POLICY_INVALID', 'Unknown work unit.')
+      if (m.relationship.mode !== 'accumulate') {
+        const parent = policies.history(m.relationship.parentPolicyId).at(-1)
+        if (!parent?.metadata || parent.metadata.institutionId !== m.institutionId || parent.id === policy.id) fail('POLICY_INVALID', 'Unknown or invalid parent policy relationship.')
+        if (m.relationship.mode === 'override' && !parent.metadata.allowOverride) fail('POLICY_INVALID', 'The parent policy does not permit a scoped override.')
+      }
+    }
+  }
+  return {
+    configured: () => Boolean(configuration),
+    revision: () => JSON.stringify(configuration),
+    can, requireScope,
+    configure({ actor, config }) {
+      if (actor?.kind !== 'person' || !actor.roles?.includes('institution-admin')) fail('ROLE_REQUIRED', 'An institution administrator must approve policy catalog configuration.')
+      const errors = policyCatalogConfigurationErrors(config)
+      if (errors.length) fail('POLICY_INVALID', errors.join('; '))
+      if (config.requirements.some((r) => r.approvedBy !== actor.id)) fail('POLICY_INVALID', 'The configuring administrator must approve the requirement mappings.')
+      const next = { ...copy(config), requirements: config.requirements.map((r) => ({ ...copy(r), approvedAt: now() })), approvedBy: actor.id, approvedAt: now() }
+      storage.setItem(POLICY_CATALOG_KEY, JSON.stringify(next)); configuration = next
+      audit('policy.catalog_configured', actor, { organizationCount: next.organizations.length, requirementCount: next.requirements.length })
+      return { configured: true, approvedAt: next.approvedAt }
+    },
+    list({ actor, filters = {} }) {
+      const at = filters.at || now()
+      if (!Number.isFinite(Date.parse(at))) fail('POLICY_INVALID', 'A valid as-of date is required.')
+      const candidates = policies.history().filter((policy) => can(actor, policy))
+      const selected = filters.history === 'true' ? candidates : candidates.filter((policy) => !candidates.some((other) => other.id === policy.id && other.version > policy.version && Date.parse(other.effectiveFrom) <= Date.parse(at)))
+      return policyInventory({ policies: selected, filters, at })
+    },
+    requirements({ actor, institutionId, organizationId }) {
+      if (!assigned(actor, institutionId, organizationId, 'read')) fail('POLICY_SCOPE_REQUIRED', 'Requirement scope is not assigned.')
+      const rows = configuration.requirements.filter((r) => r.institutionId === institutionId && r.organizationIds.some((oid) => oid === organizationId || ancestors(organizationId).includes(oid)))
+      return { rows: copy(rows), coverage: rows.length ? 'defined' : 'unknown', at: now() }
+    },
+    explain({ actor, scope, at = now() }) {
+      if (!Number.isFinite(Date.parse(at))) fail('POLICY_INVALID', 'A valid as-of date is required.')
+      if (!assigned(actor, scope.institutionId, scope.organizationId, 'read')) fail('POLICY_SCOPE_REQUIRED', 'Effective-set scope is not assigned.')
+      const trusted = { ...scope, ancestorIds: ancestors(scope.organizationId) }
+      const rows = policies.history().filter((p) => can(actor, p)).map((p) => ({ id: p.id, version: p.version, ...policyApplicability(p, trusted), state: policyInventory({ policies: [p], at }).rows[0].inventory.state }))
+      return { rows, at, scope: trusted, precedence: 'Compatible obligations accumulate. Refinement/override requires an explicit parent relationship; labels never confer precedence.' }
+    },
+  }
+}

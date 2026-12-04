@@ -22,7 +22,8 @@ import * as adapter20 from '../src/step-up-adapter.js'
 import * as adapter21 from '../src/query-retrieval-adapter.js'
 import * as adapter22 from '../src/record-encryption-adapter.js'
 import * as adapter23 from '../src/column-protection-adapter.js'
-import * as adapter24 from '../src/model-agreements-adapter.js'
+import * as adapter24 from '../src/policy-catalog-adapter.js'
+import * as adapter25 from '../src/model-agreements-adapter.js'
 import { readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
@@ -51,7 +52,8 @@ const ADAPTER_MODULES = {
   'query-retrieval-adapter.js': adapter21,
   'record-encryption-adapter.js': adapter22,
   'column-protection-adapter.js': adapter23,
-  'model-agreements-adapter.js': adapter24,
+  'policy-catalog-adapter.js': adapter24,
+  'model-agreements-adapter.js': adapter25,
 }
 
 // Execute local adapters only. No installs, validation, network calls or secret values.
