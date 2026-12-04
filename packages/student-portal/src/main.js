@@ -3289,7 +3289,7 @@ const render = () => {
 
       <section class="home-screen widget" data-home-screen>
         ${primaryAttention ? `
-          <article class="needs-attention-card" data-action="open-widget" data-widget-id="${escapeHtml(primaryAttentionTarget)}" aria-live="polite" tabindex="0" role="button" aria-label="Open ${escapeHtml(primaryAttention.label)}">
+          <article class="needs-attention-card" data-action="open-widget" data-widget-id="${escapeHtml(primaryAttentionTarget)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(primaryAttention.label)}">
             <div class="needs-attention-head">
               <span class="needs-attention-kicker">Needs attention</span>
               ${signalMarkup(primaryAttentionSignal, primaryAttentionBadgeLabel, primaryAttentionSignal === 'blue')}
@@ -3304,7 +3304,7 @@ const render = () => {
         ${shouldShowModuleStatusGrid ? `
           <div class="module-status-grid">
             ${visibleModuleStatusCards.map((item) => `
-              <article class="widget-sheet-block" data-action="open-widget" data-widget-id="${escapeHtml(item.actionTarget)}" aria-label="${escapeHtml(item.module)} status card" tabindex="0" role="button" aria-label="Open ${escapeHtml(item.actionLabel)}">
+              <article class="widget-sheet-block" data-action="open-widget" data-widget-id="${escapeHtml(item.actionTarget)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(item.actionLabel)}: ${escapeHtml(item.module)} status card">
                 <h4>${escapeHtml(item.module)} ${signalMarkup(item.signal, item.status, item.done)}</h4>
                 <p class="muted"><strong>Status:</strong> ${escapeHtml(item.status)}</p>
                 <p class="muted"><strong>Next step:</strong> ${escapeHtml(item.nextStep)}</p>
@@ -4478,6 +4478,20 @@ const bind = () => {
   })
 
   document.querySelectorAll('[data-action="open-widget"]').forEach((button) => {
+    // Non-<button> targets (role="button" cards with block content) do not
+    // fire click on Enter/Space, so activate them from the keyboard here.
+    if (button.getAttribute('role') === 'button' && button.tagName !== 'BUTTON') {
+      button.addEventListener('keydown', (event) => {
+        if (event.target !== button) {
+          return
+        }
+        if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+          event.preventDefault()
+          button.click()
+        }
+      })
+    }
+
     button.addEventListener('click', () => {
       if (Date.now() - Number(state.lastWidgetDropAt || 0) < 250) {
         return
