@@ -234,7 +234,17 @@ No new top-level demo destination or registry change is accepted by the aggregat
 
 The individual decision verifies its concrete destinations, audience and intent-to-outcome scenario before claiming its own completion.
 
-Verification: pending step 8.4.4; aggregate 5.2.29 records the preferred existing-view outcome only.
+Verified outcome (8.4.4): retain `#/scheduler/scenario`, `#/scheduler/scenario-gate` and `#/registrar/scenario-gate` as existing staff suite drill-downs. No new top-level demo route is needed. Staff asking about the current assignment/scenario can use the existing scenario read; visual comparison of conflicts and structured planning constraints justifies the existing drill-down. A student asking whether classes fit instead uses their own registration.schedule/course-search context, not staff optimization data.
+
+Intent-to-outcome: an authorized scheduler asks to inspect a planning scenario, explicitly reads `highered.schedule-optimizer.scenario` or `simulation` (GET `/v1/schedule-optimizer/scenario` or `/v1/schedule-optimizer/simulation`), and sees the current modeled assignment/constraints. This does not claim a fresh solver result. Proposed planning inputs require the existing registrar review and scheduler handoff workflow; proposal, independent human decision and execution/audit remain separate. A contextual explanation can finish without module navigation; a comparison or structured constraint edit uses the existing view.
+
+Delivery boundary: ui-scheduler currently has no platform binding, so these suite drill-downs are fixture demonstrations. Step 5.2.20 owns connecting that pilot to the platform. Solver/forecast integration remains 4.4.7; neither step is marked complete or replaced here. The existing server read path is not evidence that a fixture screen is live. No additional navigation or adapter build is accepted by this decision.
+
+Audience and access: scheduler and registrar staff retain their distinct views and approval jobs. Students/advisors have no new optimizer scenario/simulation entitlement merely because broad workspace scopes appear in the Atlas; the academic endpoint's staff restriction still applies. A direct hash cannot turn a student into a scheduler. Fixture role switching is not an authenticated grant.
+
+Evidence: packages/ui-scheduler/src/index.js and scenario views, ui-suite suite.js, src/contracts/gw-mcp-work-units.js, and platform academic.test.js/auth.js/api.js. A store/render probe verified all three existing destinations, registered GET paths, fixture-only binding status, denied student staff-route navigation and unchanged grants. Existing academic tests verify students cannot read staff scenarios and registrar handoff remains governed.
+
+G-036: no labels, fields, formats or controls change here. Constraint/course labels and allowed values stay domain/dictionary authority. Existing fixture localization limitations remain explicit; 8.38.2/8.37.2/8.2.2 own shared shell preferences/formats, while 5.2.20 and the scheduler UI epic own adoption in its eventual live surface. No newly translated or live solver UI is claimed.
 
 Dictionary, locale, translation and preference limitations remain explicit in the shared G-036 ownership paragraph above.
 
