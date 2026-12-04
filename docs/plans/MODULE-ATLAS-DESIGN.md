@@ -201,3 +201,9 @@ All six accepted design-name changes are assigned to follow-up build step **5.2.
 The interaction remains existing AI/contextual explanations, governed work and the Atlas's current presentation. A naming decision needs no new screen or navigation shell. A missing screen alone supplies no reason to build one.
 
 Verification compares the complete structured design inventory, pilot directory, platform registry and demo profiles to the vocabulary; checks known targets and documented interpretations; and verifies independent permission roles, immutable persona metadata, detached lookups and rejection of unknown/prototype names. Existing authorization and policy regressions must also pass. No new configuration or deployment is introduced.
+
+## 9. Aggregate beta gap outcomes (5.2.29)
+
+The dated gap ledger now records a deliberate outcome for every one of the 96 no-screen cells and six absent suite roles. It accepts existing authorized contextual/API reads or explicit beta UI exclusions. Missing screens are not new feature requirements or permission grants. Proxy remains consent-bound and read-only; general staff/educator/office roles remain distinct; broad Operations/access-administration inheritance is held for 7.4.7. Individual decision steps remain roadmap owners and have not been bulk-completed.
+
+Five demo navigation findings are handed to 8.4.3–8.4.7 to name existing reachable drill-downs or exclusions; 8.4.8 publishes the merged snapshot. No navigation registry change or new screen is accepted by 5.2.29. Existing demo-only and pilot-fixture cells retain their delivery classifications and API owners. See the ledger's “Aggregate reconciliation” for read/tool paths, policy/consent/approval/audit boundaries, intent-to-outcome scenarios and G-036 ownership.

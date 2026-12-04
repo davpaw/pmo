@@ -10,131 +10,131 @@ G-037 records AI-first as the primary design rule for all 107 gap decisions. Beg
 
 ## Outcome rules
 
-All new steps remain roadmap proposals. A missing screen is a finding to resolve, not approval to extend access. Each cell step must name an AI-first journey and implementation step, justify a dedicated screen when needed, reuse an existing shared view or reachable route, justify demo-only/excluded access, or correct overly broad scope. Role vocabulary stays with 5.2.28; inherited operator permissions stay with 7.4.7. Individual cell decisions depend on the relevant missing-role decision. The aggregate reconciliation remains 5.2.29. Decisions may be documented without changing runtime code; accepted builds need their own approved scope, tests and onboarding coverage.
+The individual decision steps remain roadmap owners. The aggregate beta outcomes recorded below do not mark those steps complete or authorize their future refinements. A missing screen is a finding to resolve, not approval to extend access. Each cell step must name an AI-first journey and implementation step, justify a dedicated screen when needed, reuse an existing shared view or reachable route, justify demo-only/excluded access, or correct overly broad scope. Role vocabulary stays with 5.2.28; inherited operator permissions stay with 7.4.7. Individual cell decisions depend on the relevant missing-role decision. The aggregate reconciliation remains 5.2.29. Decisions may be documented without changing runtime code; accepted builds need their own approved scope, tests and onboarding coverage.
 
 ## Missing suite roles
 
-| Role | Step | Related existing work |
-| --- | --- | --- |
-| prospect | 8.1.3 | 5.2.28 |
-| educator | 8.1.4 | 5.2.28 |
-| health-staff | 8.1.5 | 4.6.1, 8.17.2 |
-| staff | 8.1.6 | 5.2.28 |
-| compliance-officer | 8.1.7 | 8.19.2 |
-| proxy | 8.1.8 | 3.4.7, 3.4.8, 3.5.7 |
+| Role | Step | Related existing work | Recorded beta outcome |
+| --- | --- | --- | --- |
+| prospect | 8.1.3 | 5.2.28 | Demo-only public guest journey; no authenticated student shell or person data. Role vocabulary stays source-qualified. |
+| educator | 8.1.4 | 5.2.28 | Demo-only educator journey; no advisor or general-staff permission implied. No new suite shell. |
+| health-staff | 8.1.5 | 4.6.1, 8.17.2 | API-only assigned-student appointment/immunization work; no clinical records and no new suite shell. |
+| staff | 8.1.6 | 5.2.28 | Existing general-staff demo plus authorized catalog/campus-life/own-support/operations API reads; no specialist office alias or new shell. |
+| compliance-officer | 8.1.7 | 8.19.2 | Exclude authenticated operational UI until a scoped platform authority exists; never alias auditor or institution-admin. |
+| proxy | 8.1.8 | 3.4.7, 3.4.8, 3.5.7 | Exclude a new suite shell in beta; retain explicit-consent, read-only delegated API access and deny proposals/health/support/safety. 3.4.8 and 3.5.7 remain safeguards owners. |
 
 ## Every cell without a suite screen
 
-Baseline state is retained so adding a plan item cannot be mistaken for closing a gap. Outcome for every row: pending its decision step.
+Baseline state is retained so a deliberate interaction decision cannot be mistaken for shipping a suite screen. Every row now records its aggregate beta outcome; the individual decision step remains the owner for later refinement. No new runtime entitlement or dedicated screen is accepted by this reconciliation.
 
-| Module | Role | Baseline state | Step |
-| --- | --- | --- | --- |
-| admissions | student | no-screen-open-work | 8.9.2 |
-| admissions | registrar | no-screen-open-work | 8.9.3 |
-| admissions | admin | no-screen-open-work | 8.9.4 |
-| admissions | access-admin | no-screen-open-work | 8.9.5 |
-| admissions | proxy | no-screen-open-work | 8.9.6 |
-| recruiting | access-admin | no-screen-open-work | 8.22.2 |
-| enrollment | advisor | no-screen-open-work | 8.9.7 |
-| enrollment | admissions | no-screen-open-work | 8.9.8 |
-| enrollment | aid | no-screen-open-work | 8.9.9 |
-| enrollment | aid-reviewer | no-screen-open-work | 8.9.10 |
-| enrollment | admin | no-screen-open-work | 8.9.11 |
-| enrollment | access-admin | no-screen-open-work | 8.9.12 |
-| enrollment | proxy | no-screen-open-work | 8.9.13 |
-| programs | student | no-screen-open-work | 8.21.3 |
-| programs | advisor | no-screen-open-work | 8.21.4 |
-| programs | registrar | no-screen-open-work | 8.21.5 |
-| programs | catalog-manager | no-screen-open-work | 8.21.6 |
-| programs | access-admin | no-screen-open-work | 8.21.7 |
-| programs | proxy | no-screen-open-work | 8.21.8 |
-| registration | advisor | no-screen-open-work | 8.23.3 |
-| registration | scheduler | no-screen-open-work | 8.23.4 |
-| registration | admin | no-screen-open-work | 8.23.5 |
-| registration | access-admin | no-screen-open-work | 8.23.6 |
-| registration | proxy | no-screen-open-work | 8.23.7 |
-| academics | registrar | no-screen-open-work | 8.10.2 |
-| academics | dean | no-screen-open-work | 8.10.3 |
-| academics | admin | no-screen-open-work | 8.10.4 |
-| academics | access-admin | no-screen-open-work | 8.10.5 |
-| academics | proxy | no-screen-open-work | 8.10.6 |
-| catalog | student | no-screen-open-work | 8.15.2 |
-| catalog | advisor | no-screen-open-work | 8.15.3 |
-| catalog | curriculum-lead | no-screen-open-work | 8.15.4 |
-| catalog | curriculum-committee | no-screen-open-work | 8.15.5 |
-| catalog | scheduler | no-screen-open-work | 8.15.6 |
-| catalog | staff | no-screen-open-work | 8.15.7 |
-| catalog | admin | no-screen-open-work | 8.15.8 |
-| catalog | access-admin | no-screen-open-work | 8.15.9 |
-| catalog | proxy | no-screen-open-work | 8.15.10 |
-| schedule-optimizer | student | no-screen-open-work | 8.25.2 |
-| schedule-optimizer | advisor | no-screen-open-work | 8.25.3 |
-| schedule-optimizer | admin | no-screen-open-work | 8.25.4 |
-| schedule-optimizer | access-admin | no-screen-open-work | 8.25.5 |
-| schedule-optimizer | proxy | no-screen-open-work | 8.25.6 |
-| records | advisor | no-screen-open-work | 8.23.8 |
-| records | admin | no-screen-open-work | 8.23.9 |
-| records | access-admin | no-screen-open-work | 8.23.10 |
-| records | proxy | no-screen-open-work | 8.23.11 |
-| finances | aid | no-screen-open-work | 8.18.2 |
-| finances | aid-reviewer | no-screen-open-work | 8.18.3 |
-| finances | admin | no-screen-open-work | 8.18.4 |
-| finances | access-admin | no-screen-open-work | 8.18.5 |
-| finances | proxy | no-screen-open-work | 8.18.6 |
-| student-aid | student | no-screen-open-work | 8.11.3 |
-| student-aid | student-accounts | no-screen-open-work | 8.11.4 |
-| student-aid | admin | no-screen-open-work | 8.11.5 |
-| student-aid | access-admin | no-screen-open-work | 8.11.6 |
-| student-aid | proxy | no-screen-open-work | 8.11.7 |
-| aid-eligibility | student | no-screen-open-work | 8.18.7 |
-| aid-eligibility | aid | no-screen-open-work | 8.18.8 |
-| aid-eligibility | admin | no-screen-open-work | 8.18.9 |
-| aid-eligibility | access-admin | no-screen-open-work | 8.18.10 |
-| aid-eligibility | proxy | no-screen-open-work | 8.18.11 |
-| support | advisor | no-screen-open-work | 8.26.2 |
-| support | staff | no-screen-open-work | 8.26.3 |
-| support | admin | no-screen-open-work | 8.26.4 |
-| support | access-admin | no-screen-open-work | 8.26.5 |
-| student-health | health-staff | no-screen-open-work | 8.17.3 |
-| student-id | admin | no-screen-open-work | 8.26.6 |
-| student-id | access-admin | no-screen-open-work | 8.26.7 |
-| student-id | proxy | no-screen-open-work | 8.26.8 |
-| people | student | no-screen-open-work | 8.26.9 |
-| dorms | admin | gap | 8.14.2 |
-| dorms | access-admin | gap | 8.14.3 |
-| dorms | proxy | gap | 8.14.4 |
-| food-plans | admin | no-screen-open-work | 8.14.5 |
-| food-plans | access-admin | no-screen-open-work | 8.14.6 |
-| food-plans | proxy | no-screen-open-work | 8.14.7 |
-| parking | student-affairs | gap | 8.14.8 |
-| parking | admin | gap | 8.14.9 |
-| parking | access-admin | gap | 8.14.10 |
-| parking | proxy | gap | 8.14.11 |
-| safety | student | gap | 8.14.12 |
-| safety | access-admin | gap | 8.14.13 |
-| campus-life | student | no-screen-open-work | 8.14.14 |
-| campus-life | staff | no-screen-open-work | 8.14.15 |
-| campus-life | admin | no-screen-open-work | 8.14.16 |
-| campus-life | access-admin | no-screen-open-work | 8.14.17 |
-| campus-life | proxy | no-screen-open-work | 8.14.18 |
-| reports | registrar | no-screen-open-work | 8.24.2 |
-| reports | dean | no-screen-open-work | 8.24.3 |
-| reports | admissions | no-screen-open-work | 8.24.4 |
-| reports | enrollment-manager | no-screen-open-work | 8.24.5 |
-| reports | access-admin | no-screen-open-work | 8.24.6 |
-| operations | access-admin | no-screen-open-work | 8.19.3 |
-| compliance | access-admin | no-screen-open-work | 8.19.4 |
-| compliance | compliance-officer | no-screen-open-work | 8.19.5 |
+| Module | Role | Baseline state | Individual owner | Recorded beta outcome |
+| --- | --- | --- | --- | --- |
+| admissions | student | no-screen-open-work | 8.9.2 | Existing contextual read: highered.admissions.application-status. Own record only (public catalog/program/directory reads contain no peer records). No dedicated screen; shared Ask/read result suffices. |
+| admissions | registrar | no-screen-open-work | 8.9.3 | Existing contextual read: highered.admissions.application-status. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
+| admissions | admin | no-screen-open-work | 8.9.4 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| admissions | access-admin | no-screen-open-work | 8.9.5 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| admissions | proxy | no-screen-open-work | 8.9.6 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
+| recruiting | access-admin | no-screen-open-work | 8.22.2 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| enrollment | advisor | no-screen-open-work | 8.9.7 | Existing contextual read: highered.enrollment.offer. Assigned caseload where a subject is involved; no unassigned-student access. No dedicated screen; shared Ask/read result suffices. |
+| enrollment | admissions | no-screen-open-work | 8.9.8 | Existing contextual enrollment.offer read as admissions-director only; admissions-reader is excluded from enrollment. No automatic role elevation. |
+| enrollment | aid | no-screen-open-work | 8.9.9 | Deliberate enrollment-record exclusion: financial_aid_reviewer has no enrollment workspace grant. Use its existing student-aid summary/eligibility context, without enrollment access. |
+| enrollment | aid-reviewer | no-screen-open-work | 8.9.10 | Deliberate enrollment-record exclusion: financial_aid_reviewer has no enrollment workspace grant. Use its existing student-aid summary/eligibility context, without enrollment access. |
+| enrollment | admin | no-screen-open-work | 8.9.11 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| enrollment | access-admin | no-screen-open-work | 8.9.12 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| enrollment | proxy | no-screen-open-work | 8.9.13 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
+| programs | student | no-screen-open-work | 8.21.3 | Existing contextual read: highered.programs.program-details. Own record only (public catalog/program/directory reads contain no peer records). No dedicated screen; shared Ask/read result suffices. |
+| programs | advisor | no-screen-open-work | 8.21.4 | Existing contextual read: highered.programs.program-details. Assigned caseload where a subject is involved; no unassigned-student access. No dedicated screen; shared Ask/read result suffices. |
+| programs | registrar | no-screen-open-work | 8.21.5 | Existing contextual read: highered.programs.program-details. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
+| programs | catalog-manager | no-screen-open-work | 8.21.6 | Existing contextual read: highered.programs.program-details. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
+| programs | access-admin | no-screen-open-work | 8.21.7 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| programs | proxy | no-screen-open-work | 8.21.8 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
+| registration | advisor | no-screen-open-work | 8.23.3 | Existing contextual read: highered.registration.schedule. Assigned caseload where a subject is involved; no unassigned-student access. No dedicated screen; shared Ask/read result suffices. |
+| registration | scheduler | no-screen-open-work | 8.23.4 | Existing contextual read: highered.registration.schedule. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
+| registration | admin | no-screen-open-work | 8.23.5 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| registration | access-admin | no-screen-open-work | 8.23.6 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| registration | proxy | no-screen-open-work | 8.23.7 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
+| academics | registrar | no-screen-open-work | 8.10.2 | Existing contextual read: highered.academics.degree-progress. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
+| academics | dean | no-screen-open-work | 8.10.3 | Existing contextual read: highered.academics.degree-progress. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
+| academics | admin | no-screen-open-work | 8.10.4 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| academics | access-admin | no-screen-open-work | 8.10.5 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| academics | proxy | no-screen-open-work | 8.10.6 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
+| catalog | student | no-screen-open-work | 8.15.2 | Existing contextual read: highered.catalog.course-search. Own record only (public catalog/program/directory reads contain no peer records). No dedicated screen; shared Ask/read result suffices. |
+| catalog | advisor | no-screen-open-work | 8.15.3 | Existing contextual read: highered.catalog.course-search. Assigned caseload where a subject is involved; no unassigned-student access. No dedicated screen; shared Ask/read result suffices. |
+| catalog | curriculum-lead | no-screen-open-work | 8.15.4 | Existing contextual read: highered.catalog.course-search. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
+| catalog | curriculum-committee | no-screen-open-work | 8.15.5 | Existing contextual read: highered.catalog.course-search. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
+| catalog | scheduler | no-screen-open-work | 8.15.6 | Existing contextual read: highered.catalog.course-search. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
+| catalog | staff | no-screen-open-work | 8.15.7 | API-only public catalog.course-search; no person records or publication authority. Existing demo/shared catalog view suffices; no new staff shell. |
+| catalog | admin | no-screen-open-work | 8.15.8 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| catalog | access-admin | no-screen-open-work | 8.15.9 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| catalog | proxy | no-screen-open-work | 8.15.10 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
+| schedule-optimizer | student | no-screen-open-work | 8.25.2 | Deliberate optimizer-screen exclusion: scenario/simulation are staff work, despite broad workspace scopes. Use existing registration.schedule read for own/assigned schedule; no optimization or scenario access inferred. |
+| schedule-optimizer | advisor | no-screen-open-work | 8.25.3 | Deliberate optimizer-screen exclusion: scenario/simulation are staff work, despite broad workspace scopes. Use existing registration.schedule read for own/assigned schedule; no optimization or scenario access inferred. |
+| schedule-optimizer | admin | no-screen-open-work | 8.25.4 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| schedule-optimizer | access-admin | no-screen-open-work | 8.25.5 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| schedule-optimizer | proxy | no-screen-open-work | 8.25.6 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
+| records | advisor | no-screen-open-work | 8.23.8 | Existing contextual read: highered.records.transcript. Assigned caseload where a subject is involved; no unassigned-student access. No dedicated screen; shared Ask/read result suffices. |
+| records | admin | no-screen-open-work | 8.23.9 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| records | access-admin | no-screen-open-work | 8.23.10 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| records | proxy | no-screen-open-work | 8.23.11 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
+| finances | aid | no-screen-open-work | 8.18.2 | Existing contextual read: highered.finances.account-balance. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
+| finances | aid-reviewer | no-screen-open-work | 8.18.3 | Existing contextual read: highered.finances.account-balance. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
+| finances | admin | no-screen-open-work | 8.18.4 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| finances | access-admin | no-screen-open-work | 8.18.5 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| finances | proxy | no-screen-open-work | 8.18.6 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
+| student-aid | student | no-screen-open-work | 8.11.3 | Existing contextual read: highered.student-aid.aid-summary. Own record only (public catalog/program/directory reads contain no peer records). No dedicated screen; shared Ask/read result suffices. |
+| student-aid | student-accounts | no-screen-open-work | 8.11.4 | Deliberate aid-record exclusion: accounts has finances scope, not protected aid access. Use existing finances.reconciliation in the accounts workspace; no new entitlement. |
+| student-aid | admin | no-screen-open-work | 8.11.5 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| student-aid | access-admin | no-screen-open-work | 8.11.6 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| student-aid | proxy | no-screen-open-work | 8.11.7 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
+| aid-eligibility | student | no-screen-open-work | 8.18.7 | Existing contextual read: highered.aid-eligibility.eligibility. Own record only (public catalog/program/directory reads contain no peer records). No dedicated screen; shared Ask/read result suffices. |
+| aid-eligibility | aid | no-screen-open-work | 8.18.8 | Existing contextual read: highered.aid-eligibility.eligibility. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
+| aid-eligibility | admin | no-screen-open-work | 8.18.9 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| aid-eligibility | access-admin | no-screen-open-work | 8.18.10 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| aid-eligibility | proxy | no-screen-open-work | 8.18.11 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
+| support | advisor | no-screen-open-work | 8.26.2 | Existing contextual read: highered.support.case-status. Assigned caseload where a subject is involved; no unassigned-student access. No dedicated screen; shared Ask/read result suffices. |
+| support | staff | no-screen-open-work | 8.26.3 | API-only support.case-status for the caller’s own case; general staff cannot inspect student counselling or act as a coach. No new suite shell. |
+| support | admin | no-screen-open-work | 8.26.4 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| support | access-admin | no-screen-open-work | 8.26.5 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| student-health | health-staff | no-screen-open-work | 8.17.3 | API-only authorized health-staff appointment/immunization reads for assigned students; no new suite shell or clinical-record view. The missing-role decision retains suite ownership; 8.17.2 fixes the existing standalone Purpose option. |
+| student-id | admin | no-screen-open-work | 8.26.6 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| student-id | access-admin | no-screen-open-work | 8.26.7 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| student-id | proxy | no-screen-open-work | 8.26.8 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
+| people | student | no-screen-open-work | 8.26.9 | Existing contextual read: highered.people.directory. Own record only (public catalog/program/directory reads contain no peer records). No dedicated screen; shared Ask/read result suffices. |
+| dorms | admin | gap | 8.14.2 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| dorms | access-admin | gap | 8.14.3 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| dorms | proxy | gap | 8.14.4 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
+| food-plans | admin | no-screen-open-work | 8.14.5 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| food-plans | access-admin | no-screen-open-work | 8.14.6 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| food-plans | proxy | no-screen-open-work | 8.14.7 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
+| parking | student-affairs | gap | 8.14.8 | Existing contextual parking.availability for non-person availability; no cross-student permit/citation read inferred. Domain owner handles protected follow-up. |
+| parking | admin | gap | 8.14.9 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| parking | access-admin | gap | 8.14.10 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| parking | proxy | gap | 8.14.11 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
+| safety | student | gap | 8.14.12 | Existing contextual read: highered.safety.emergency-guidance. Own record only (public catalog/program/directory reads contain no peer records). No dedicated screen; shared Ask/read result suffices. |
+| safety | access-admin | gap | 8.14.13 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| campus-life | student | no-screen-open-work | 8.14.14 | Existing contextual read: highered.campus-life.event-search. Own record only (public catalog/program/directory reads contain no peer records). No dedicated screen; shared Ask/read result suffices. |
+| campus-life | staff | no-screen-open-work | 8.14.15 | API-only campus-life.event-search for permitted published events. No student-specific RSVP, membership or moderation authority and no new suite shell. |
+| campus-life | admin | no-screen-open-work | 8.14.16 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| campus-life | access-admin | no-screen-open-work | 8.14.17 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| campus-life | proxy | no-screen-open-work | 8.14.18 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
+| reports | registrar | no-screen-open-work | 8.24.2 | Existing contextual read: highered.reports.metric. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
+| reports | dean | no-screen-open-work | 8.24.3 | Existing contextual read: highered.reports.metric. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
+| reports | admissions | no-screen-open-work | 8.24.4 | Existing contextual reports.metric read for admissions-director only; admissions-reader gains no report scope. Read-only report access, no export/build/subscription. |
+| reports | enrollment-manager | no-screen-open-work | 8.24.5 | Existing contextual read: highered.reports.metric. Existing office/workspace scope only; no new permission. No dedicated screen; shared Ask/read result suffices. |
+| reports | access-admin | no-screen-open-work | 8.24.6 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| operations | access-admin | no-screen-open-work | 8.19.3 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| compliance | access-admin | no-screen-open-work | 8.19.4 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
+| compliance | compliance-officer | no-screen-open-work | 8.19.5 | Scope correction: compliance-officer has no platform entitlement; auditor is not its alias. Exclude operational access until the separately scoped role/authority decision in 8.19.5. |
 
 ## Demo navigation findings
 
-| Module | Step |
-| --- | --- |
-| catalog | 8.4.3 |
-| schedule-optimizer | 8.4.4 |
-| student-aid | 8.4.5 |
-| aid-eligibility | 8.4.6 |
-| campus-life | 8.4.7 |
+| Module | Step | Aggregate outcome |
+| --- | --- | --- |
+| catalog | 8.4.3 | Retain existing catalog-manager/releases and registrar/publication-gate suite drill-downs; public course answers need no new top-level demo route. |
+| schedule-optimizer | 8.4.4 | Retain scheduler/scenario and registrar/scenario-gate drill-downs for staff visual comparison; no student optimization destination. |
+| student-aid | 8.4.5 | Retain aid/aid and aid-reviewer/aid-disbursement drill-downs; own aid-summary answers lead. |
+| aid-eligibility | 8.4.6 | Retain aid-reviewer/eligibility and aid-director/impact-gate drill-downs; own eligibility answer leads. |
+| campus-life | 8.4.7 | Retain student-affairs/announcements and events-moderator/events drill-downs; published event/club answers lead. |
 
 ## Existing work and Atlas publication
 
@@ -181,3 +181,85 @@ PR #523 was checked for merge at the owner's request. The PMO minimum CI job fai
 ## Snapshot blocker resolved — December 4, 2026
 
 Generic snapshot-budget source merged in davpaw/pmo PR #45 (83dc28986ce4c038d4102c10e4400507b8960ddc). The separately approved host prerequisite is PR #524; step 6.1.64 was implemented and merged through HigherEd PR #525 (173c862), whose guard, full quality, secret scan and upstream checks passed. The shared helper and synthetic regressions carry content-bound receipts. All 108 Atlas steps and the AI-first G-037 rule are retained. This branch now includes the integration from main and reruns its own exact-head checks before merge. No snapshot test limit was raised. The generated Atlas refresh remains roadmap step 8.4.8.
+
+## Aggregate reconciliation — step 5.2.29
+
+This is the beta interaction decision for the exact current inventory: 96 no-screen cells, six absent suite roles and five demo-navigation findings. It accepts contextual reads or deliberate exclusions; it accepts no new screen, permission, navigation registry change or AI executor. The five navigation findings are explicitly assigned to 8.4.3–8.4.7, with publication by 8.4.8. Their final deep-link decisions follow in those steps. Existing 34 demo-only cells retain demo-only status: fixture visibility is not an authorization grant or production delivery claim. The 21 pilot-fixture cells retain their named API owners above, without treating unrelated module work as coverage for another role.
+
+### Shared contextual interaction and its limits
+
+For an already mounted pilot role, “Ask your college” uses ui-kernel api-host.ask and POST /v1/platform/ai/route to propose a selected registry work unit. The person explicitly chooses Read record; the GET /v1/<namespace>/<unit> route performs the read. The routing response is not permission and cannot execute a mutation. Non-pilot roles described as API-only have existing domain HTTP paths, not a claim that a suite conversational shell has shipped. A task requiring new routing vocabulary, capability or display remains excluded here; its individual decision owner must name a separately scoped build before accepting it.
+
+The named reads are selected from src/contracts/gw-mcp-work-units.js. They pass the existing platform authentication, workspace scopes and policy/consent gate in api.js; person reads also enforce access-scope.js office/caseload restrictions, with cross-subject purpose and audit evidence. No record rows go to a model merely because a design lists an “ask.” Read handlers can answer not loaded; those answers never become a positive record/eligibility claim. The authorization-matrix expectations and tests independently exercise refusal, own record, permitted reach and proxy cases. The ledger's role aliases follow 5.2.28; the fixture admissions role does not erase reader/director separation.
+
+Changes are governed proposals in the owning domain, with its policy, consent, independent approver and execution/audit boundary. The shared approval inbox is appropriate for review/decision tasks already wired to it; unsupported domain inbox actions stay API-only under existing step 5.2.2. No new action or inbox integration is accepted by this decision. Public catalog/program comparisons, an assigned student's progress and a person's own aid status can finish as contextual answers. A dedicated screen is justified only later for structured authoring, accessible complex input or visual comparison beyond an answer; absent Atlas cells do not supply that justification.
+
+### Proxy and administrative boundaries
+
+Every proxy row is an explicit beta suite-UI exclusion, not a denial of existing delegated API reads. Consent must bind subject, scope, expiry and revocation; health, support and safety stay unavailable, proposals stay forbidden. Step 3.5.7 is complete and supplies existing proxy authorization/consent checks; 3.4.8 remains roadmap for email invitations and first-sign-in linking. Invitation onboarding is not assumed shipped by this document. Every admin/access-admin row excludes expanding domain UI on inherited institution-admin scopes; 7.4.7 remains the required least-privilege correction. Existing operational/access-management screens are retained for their actual jobs, without changing runtime mappings here.
+
+### Verifiable journeys and G-036
+
+A student asks for course information, explicitly reads catalog.course-search and receives public course facts without a navigation change or any person data. An assigned advisor asks for degree progress and receives only the assigned student's facts; an unassigned request is refused and audited. An accounts officer asking for protected aid receives no aid-record entitlement and continues through finances.reconciliation instead. A proxy with expired/revoked consent is refused even when a matching Atlas row exists. An institution administrator does not obtain a health/counselling/safety subject view through this ledger. Verify those boundaries with existing academic, authorization-matrix, consent, access-scope and kernel API-host tests.
+
+This decision writes no user-facing labels or values. Named fields and allowed values remain dictionary/vocabulary authority. Existing shared views retain their current formatting and accessibility limitations; this document does not claim a localization retrofit. Locale-aware formats, whole-message catalogs and saved language/theme/text-size/motion application are explicitly delivered by 8.38.2, 8.37.2 and 8.2.2; other surfaces retain their own UI steps. New journeys must exercise longer translations, right-to-left layout and saved preferences in the scoped build that accepts them. No untranslated new screen is being introduced here.
+
+### Navigation decision: catalog (8.4.3)
+
+Aggregate outcome: retain the existing suite drill-down `#/catalog-manager/releases` and the contextual read journey named above.
+
+No new top-level demo destination or registry change is accepted by the aggregate decision. A fixture role switch is a presentation aid, never an authentication or permission grant.
+
+The individual decision verifies its concrete destinations, audience and intent-to-outcome scenario before claiming its own completion.
+
+Verification: pending step 8.4.3; aggregate 5.2.29 records the preferred existing-view outcome only.
+
+Dictionary, locale, translation and preference limitations remain explicit in the shared G-036 ownership paragraph above.
+
+### Navigation decision: schedule-optimizer (8.4.4)
+
+Aggregate outcome: retain the existing suite drill-down `#/scheduler/scenario` and the contextual read journey named above.
+
+No new top-level demo destination or registry change is accepted by the aggregate decision. A fixture role switch is a presentation aid, never an authentication or permission grant.
+
+The individual decision verifies its concrete destinations, audience and intent-to-outcome scenario before claiming its own completion.
+
+Verification: pending step 8.4.4; aggregate 5.2.29 records the preferred existing-view outcome only.
+
+Dictionary, locale, translation and preference limitations remain explicit in the shared G-036 ownership paragraph above.
+
+### Navigation decision: student-aid (8.4.5)
+
+Aggregate outcome: retain the existing suite drill-down `#/aid/aid` and the contextual read journey named above.
+
+No new top-level demo destination or registry change is accepted by the aggregate decision. A fixture role switch is a presentation aid, never an authentication or permission grant.
+
+The individual decision verifies its concrete destinations, audience and intent-to-outcome scenario before claiming its own completion.
+
+Verification: pending step 8.4.5; aggregate 5.2.29 records the preferred existing-view outcome only.
+
+Dictionary, locale, translation and preference limitations remain explicit in the shared G-036 ownership paragraph above.
+
+### Navigation decision: aid-eligibility (8.4.6)
+
+Aggregate outcome: retain the existing suite drill-down `#/aid-reviewer/eligibility` and the contextual read journey named above.
+
+No new top-level demo destination or registry change is accepted by the aggregate decision. A fixture role switch is a presentation aid, never an authentication or permission grant.
+
+The individual decision verifies its concrete destinations, audience and intent-to-outcome scenario before claiming its own completion.
+
+Verification: pending step 8.4.6; aggregate 5.2.29 records the preferred existing-view outcome only.
+
+Dictionary, locale, translation and preference limitations remain explicit in the shared G-036 ownership paragraph above.
+
+### Navigation decision: campus-life (8.4.7)
+
+Aggregate outcome: retain the existing suite drill-down `#/student-affairs/announcements` and the contextual read journey named above.
+
+No new top-level demo destination or registry change is accepted by the aggregate decision. A fixture role switch is a presentation aid, never an authentication or permission grant.
+
+The individual decision verifies its concrete destinations, audience and intent-to-outcome scenario before claiming its own completion.
+
+Verification: pending step 8.4.7; aggregate 5.2.29 records the preferred existing-view outcome only.
+
+Dictionary, locale, translation and preference limitations remain explicit in the shared G-036 ownership paragraph above.
