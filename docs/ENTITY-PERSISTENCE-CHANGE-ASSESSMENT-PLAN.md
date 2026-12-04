@@ -488,3 +488,39 @@ Existing gates are unchanged: 6.1.49 is complete (automated re-evaluation) and 6
   - `test/pmo-persistence-metadata.test.mjs`: hand-read source oracle, CLI and lock.
 - **Discovery.** The root test file runs through the explicit command. Adding it to `npm test` is 6.1.54's required-discovery task.
 - **Excluded.** Live introspection, pronoun fields, database reads, new credentials and writes are all excluded (the default assumption).
+
+## 6.1.53 binding and imports — 2026-12-03
+
+- **Exact imports.** 6.1.53 imports these files with generic receipts in `packages/pmo/data/upstream.json`:
+
+  | Upstream PR | Merge commit | Files |
+  | --- | --- | --- |
+  | #30 | `13b72b9` | `entities.js` |
+  | #31 | `4dce472` | `entity-persistence.js`, its test, `node/entity-scan.js` |
+  | #40 | `f3e05a7` | `entities/viewer.jsx`, `entity-assessment.js`, its test |
+  | #41 | `df4376c` | `agent/entity-context.js`, `agent/entity-advice.test.js` |
+  | #15 | `8f4ba3f` | `entities.test.js` |
+
+  Before import, the bytes at each merge commit were checked against `df4376c`.
+- **Corrections to the 6.1.51 manifest:**
+  - #31's merge commit is `4dce472`; `6dd4e8c` is the PR's own commit.
+  - `src/entities.test.js` (upstream 4.2.2) was missing. The mapped 4.2.8 and 4.2.10 tests import its `fixture`.
+- **Host-specific exceptions.** Approved in plan PR 429 as `scope.upstreamExceptions`:
+  - `node/highered-entities.js`: runs the 6.1.52 producer's `persistence` mode, uses the document only when it is bound to the exact metadata printed, rebinds its metadata identity after revisions are stamped, and passes it to `scanEntities({ persistence })`. A failed or drifted run leaves persistence absent and unknown.
+  - `agent/service.js` and `agent-panel.js`: only the 4.2.10 delta.
+  - `style.css`: found while importing. Its first line keeps the `@highered/shared-personalization` token import (G-011); every other line is upstream's.
+- **Fixtures.** Two existing entity tests empty `entities`; they now also drop the persistence document (scope added in plan PR 429).
+- **Evidence:**
+  - The real scan reports persistence `current`, with 22 fresh variants and an unchanged snapshot identity across observation times.
+  - Assess change runs for every entity with no provider. The 22 CSV variants are recorded. Every other variant stays unrecorded and asks where it is stored.
+  - Freeform fake-provider questions get the server assessment with every persistence layer. Forged production, cost, rating or injection advice is withheld. History is keyed by proposal, and delayed answers keep their pin.
+  - Test files: `test/pmo-persistence-browser.test.mjs` (5 tests) and `test/pmo-persistence-agent.test.mjs` (5 tests).
+  - Real Chromium, desktop and 390-pixel mobile, reduced motion:
+    - the Persistence layers and Assess change work by keyboard;
+    - focus moves to the result heading;
+    - there is no horizontal overflow and no page errors;
+    - the only Agent requests are status checks, with no model calls.
+  - The 6.1.49 Chromium evaluation still passes.
+  - No actual screen reader was used. VoiceOver for the new controls remains the 6.1.50 and 6.1.54 human gate.
+- **Finding (upstream generic code):** "What would it take to rename X to Y?" takes `rename` as the new name, because "take to" is read as the rename target. "Rename X to Y" and "Should we rename X to Y?" work. The fix belongs in davpaw/pmo `entity-context.js` and is recorded as a follow-up step.
+- **Remote check.** With plan PR 429 merged, `pmo upstream check --verify-remote` verifies all 14 changed PMO source files.

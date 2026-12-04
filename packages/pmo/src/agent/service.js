@@ -168,7 +168,8 @@ export const createAgentService = ({ getConfig, loadKnowledge, loadEntities = nu
       session.touched = now()
       const contextKey = grounding?.key || null
       if (session.entityKey !== contextKey) { session.history = []; session.entityKey = contextKey }
-      if (grounding) session.history = session.history.filter(turn => !privateEntityText(turn.content))
+      // Each retained turn carries the entity/snapshot/proposal key it was answered under; another key is never reused.
+      if (grounding) session.history = session.history.filter(turn => turn.key === contextKey && !privateEntityText(turn.content))
 
       const mentioned = `${message} ${typeof route === 'string' ? route : ''}`.match(/\b\d+\.\d+\.\d+\b/g) ?? []
       session.stepIds = [...new Set([...session.stepIds, ...mentioned])].slice(-5)
@@ -181,7 +182,7 @@ export const createAgentService = ({ getConfig, loadKnowledge, loadEntities = nu
       const messages = [
         { role: 'system', content: session.system },
         ...(grounding ? [{ role: 'system', content: grounding.prompt }] : []),
-        ...session.history.slice(-LIMITS.historyMessages),
+        ...session.history.slice(-LIMITS.historyMessages).map(({ role, content }) => ({ role, content })),
         user,
         { role: 'system', content: flagged ? REMINDER_FLAGGED : REMINDER },
       ]
@@ -192,7 +193,7 @@ export const createAgentService = ({ getConfig, loadKnowledge, loadEntities = nu
         }
         const checked = grounding ? verifyEntityReply(neutralise(raw).slice(0, LIMITS.replyChars), grounding) : null
         const reply = checked ? checked.reply : neutralise(raw).slice(0, LIMITS.replyChars)
-        session.history.push(user, { role: 'assistant', content: reply })
+        session.history.push({ ...user, key: contextKey }, { role: 'assistant', content: reply, key: contextKey })
         if (session.history.length > LIMITS.historyMessages) session.history.splice(0, session.history.length - LIMITS.historyMessages)
         return { ok: true, sessionId: id, reply, flagged, ...(grounding ? { entityPin: grounding.pin, unverified: checked.unverified } : {}) }
       } catch (error) {

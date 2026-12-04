@@ -16,6 +16,17 @@ export function scanHigherEdEntities({ root = hostRoot, now = () => new Date().t
     cwd: hostRoot, timeout: 10000, maxBuffer: 512 * 1024, stdio: ['ignore', 'pipe', 'ignore'],
   })
   const metadata = JSON.parse(output)
+  // Persistence provenance (6.1.52 producer, version 1). It must be bound to exactly the metadata printed above: a run
+  // that saw other sources is not used, and persistence stays unknown. Evidence revisions are stamped below, which
+  // changes the metadata identity, so the binding is renewed only after this check (approved exception, 6.1.53).
+  const printedIdentity = contentIdentity(metadata)
+  let persistence
+  try {
+    const document = JSON.parse(execFileSync(process.execPath, ['packages/customer-onboarding/scripts/pmo-metadata.mjs', 'persistence'], {
+      cwd: hostRoot, timeout: 10000, maxBuffer: 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'],
+    }))
+    if (document?.base?.metadataIdentity === printedIdentity) persistence = document
+  } catch { /* Producer failure or drift: no persistence document, so persistence is reported absent and unknown. */ }
   // The build producer deliberately leaves revision null. Bind only exact current
   // public bytes to this checkout's reachable commit; dirty bytes retain null.
   const revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: hostRoot, timeout: 2000, encoding: 'utf8', maxBuffer: 4096 }).trim()
@@ -30,6 +41,7 @@ export function scanHigherEdEntities({ root = hostRoot, now = () => new Date().t
     if (committed.get(evidence.path) && contentIdentity(committed.get(evidence.path)) === evidence.sha256) evidence.revision = revision
   }
   const governance = { version: 1, generatedAt, mode, deployment: 'unverified', declarations: metadata.entities.map(entity => ({ entityId: entity.id, status: entity.coverage === 'complete' ? 'current public import contract; no customer extension installed' : 'scoped public declaration; field completeness unverified' })) }
-  const snapshot = scanEntities({ root: hostRoot, now: () => generatedAt, publicMetadata: metadata, governance })
+  if (persistence) persistence.base.metadataIdentity = contentIdentity(metadata)
+  const snapshot = scanEntities({ root: hostRoot, now: () => generatedAt, publicMetadata: metadata, governance, ...(persistence ? { persistence } : {}) })
   return validateEntitySnapshot({ ...snapshot, mode, stale: mode === 'static', workingTree: mode === 'static' ? 'dated build artifact; local and production freshness unverified' : snapshot.workingTree })
 }
