@@ -111,6 +111,27 @@ export const createPolicyCatalog = ({ storage, policies, now = () => new Date().
       if (!m) return {}
       return { institutionId: m.institutionId, organizationId: m.organizationIds[0], ancestorIds: ancestors(m.organizationIds[0]), jurisdictions: m.jurisdictions, populations: m.populations, dataClasses: m.dataClasses }
     },
+    validateSimulationScopes({ actor, scenarios }) {
+      refresh()
+      if (!Array.isArray(scenarios) || scenarios.length > 100) fail('SIMULATION_INVALID', 'At most 100 scenarios are accepted.')
+      if (!configuration) return
+      for (const scenario of scenarios) {
+        const scope = scenario?.context?.policyScope
+        if (!scope || !assigned(actor, scope.institutionId, scope.organizationId, 'write')) fail('POLICY_SCOPE_REQUIRED', 'A synthetic scenario must use your assigned organizational scope.')
+        if (JSON.stringify(scope.ancestorIds || []) !== JSON.stringify(ancestors(scope.organizationId))) fail('SIMULATION_INVALID', 'Scenario ancestry must match the pinned organization snapshot.')
+      }
+    },
+    simulationInputs({ actor, policy }) {
+      requireScope(actor, policy, 'write')
+      refresh()
+      if (!configuration || !policy.metadata) return { scopes: [{}], requirements: [], organizationSnapshot: [] }
+      const m = policy.metadata
+      const selected = configuration.organizations.filter((o) => m.organizationIds.includes(o.id) || (m.includeDescendants && m.organizationIds.some((id) => ancestors(o.id).includes(id))))
+      const scopes = selected.map((o) => ({ institutionId: o.institutionId, organizationId: o.id, ancestorIds: ancestors(o.id), jurisdictions: m.jurisdictions, populations: m.populations, dataClasses: m.dataClasses }))
+      const requirements = configuration.requirements.filter((r) => r.institutionId === m.institutionId && selected.some((o) => r.organizationIds.some((id) => [o.id, ...ancestors(o.id)].includes(id))))
+      const needed = new Set(selected.flatMap((o) => [o.id, ...ancestors(o.id)]))
+      return { scopes, requirements: copy(requirements), organizationSnapshot: copy(configuration.organizations.filter((o) => needed.has(o.id))) }
+    },
     configure({ actor, config }) {
       if (actor?.kind !== 'person' || !actor.roles?.includes('institution-admin')) fail('ROLE_REQUIRED', 'An institution administrator must approve policy catalog configuration.')
       const errors = policyCatalogConfigurationErrors(config)

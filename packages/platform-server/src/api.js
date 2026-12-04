@@ -282,6 +282,9 @@ export const createPlatformApi = ({
     authorizePolicy: (...args) => policyCatalog?.requireScope(...args),
     scopeRevision: () => policyCatalog?.revision() ?? null,
     scopeForPolicy: (policy) => policyCatalog?.scopeForPolicy(policy) || {},
+    validateSimulationScopes: (input) => policyCatalog?.validateSimulationScopes(input),
+    readablePolicy: (actor, policy) => policyCatalog?.can(actor, policy) ?? !policy.metadata,
+    simulationCatalog: (input) => policyCatalog?.simulationInputs(input) || { scopes: [{}], requirements: [], organizationSnapshot: [] },
     reviewerAuthorized: (review, policy) => {
       const reviewer = { id: review.actorId, kind: 'person', roles: personRoles({ id: review.actorId, roles: review.roles || [] }, now()) }
       return reviewer.roles.includes(PLATFORM_ROLES.POLICY_REVIEWER) && policyCatalog.can(reviewer, policy, 'review')
@@ -1517,9 +1520,10 @@ export const createPlatformApi = ({
   route('POST', '/v1/platform/policies/drafts/:id/revise', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params, body }) => respond(200, { draft: policies.revise(params.id, { actor, policy: body.policy, changeNote: body.changeNote, expectedRevision: body.expectedRevision }) }), { writes: true })
   route('POST', '/v1/platform/policies/rollback', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, body }) => respond(201, { draft: policies.rollback(body.policyId, { actor, version: body.version, effectiveFrom: body.effectiveFrom, effectiveUntil: body.effectiveUntil, changeNote: body.changeNote }) }), { writes: true })
   route('POST', '/v1/platform/policies/drafts/:id/adopt', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => { scopeDraft(actor, params.id); return respond(200, { draft: policies.adopt(params.id, { actor }) }) }, { writes: true })
-  route('POST', '/v1/platform/policies/drafts/:id/simulate', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => respond(200, {
-    simulation: (scopeDraft(actor, params.id), policies.simulate(params.id, { actor, proposals: proposals.list() })),
+  route('POST', '/v1/platform/policies/drafts/:id/simulate', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params, body }) => respond(200, {
+    simulation: (scopeDraft(actor, params.id), policies.simulate(params.id, { actor, scenarios: body.scenarios || [], at: body.at, proposals: body.replay === true ? proposals.list().filter((record) => canSeeProposal(actor, record) && canReadDetail(actor, record)) : [] })),
   }), { writes: true, proposals: true })
+  route('POST', '/v1/platform/policies/compare', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, body }) => respond(200, { report: policies.compare(body.draftIds, { actor, scenarios: body.scenarios || [], at: body.at }) }))
   route('POST', '/v1/platform/policies/drafts/:id/submit', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => { scopeDraft(actor, params.id); return respond(200, { draft: policies.submit(params.id, { actor }) }) }, { writes: true })
   route('POST', '/v1/platform/policies/drafts/:id/review', requireRole(PLATFORM_ROLES.POLICY_REVIEWER), ({ actor, params, body }) => respond(200, {
     draft: (scopeDraft(actor, params.id, 'review'), policies.review(params.id, { actor, decision: body.decision, rationale: body.rationale })),
@@ -1643,6 +1647,7 @@ export const createPlatformApi = ({
       return failure(unavailable ? 503 : 409, error.code, unavailable ? 'The owning record or audit store is unavailable; do not assume completion.' : 'The owning service refused this decision. Review the current source, consent and approval before retrying.')
     }
     if (error instanceof ProposalError) return failure(PROPOSAL_STATUS[error.code] || 409, error.code, error.message, error.details)
+    if (error.code === 'SIMULATION_INVALID') return failure(400, error.code, error.message)
     if (error instanceof PolicyWorkflowError) return failure(POLICY_STATUS[error.code] || 409, error.code, error.message)
     if (error instanceof RetentionError) return failure(error.status, error.code, error.message)
     if (error instanceof DictionaryApiError) return failure(error.status, error.code, error.message)

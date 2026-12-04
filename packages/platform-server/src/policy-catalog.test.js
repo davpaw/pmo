@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createPolicy, POLICY_METADATA_VERSION } from '../../../src/contracts/policy.js'
+import { createIntent } from '../../../src/contracts/intent.js'
+import { getAgentForWorkUnit } from '../../../src/contracts/agent.js'
+import { POLICY_SCENARIO_VERSION } from './policy-simulation.js'
 import { createHarness } from './test-harness.js'
 
 const metadata = (institutionId = 'north', organizationIds = ['north']) => ({
@@ -94,4 +97,55 @@ test('scoped read controls run at the HTTP boundary before data is returned', as
   assert.equal(denied.status, 403)
   assert.equal(JSON.stringify(denied.body).includes('must-not-return'), false)
   assert.equal(h.api.audit.query({ type: 'policy.read_denied' }).length, 1)
+})
+
+test('policy comparison and replay are server scoped, synthetic by default, and change no operational stores', async () => {
+  const h = createHarness({ seedPolicies: [policy('north-rule', 'north'), policy('private-south-rule', 'south')] })
+  await h.call('admin-1', 'POST', '/v1/platform/policy-catalog/configuration', { body: { configuration: config() } })
+  const next = policy('north-rule', 'north'); next.effectiveFrom = '2026-12-10'
+  const made = await h.call('author-1', 'POST', '/v1/platform/policies/drafts', { body: { policy: next, changeNote: 'Govern release.' } })
+  assert.equal(made.status, 201)
+  const id = made.body.draft.id
+  // A real case exists, but a policy-author role does not grant access to its facts.
+  await h.call('student-1', 'POST', '/v1/records/disclosure', { body: { goal: 'Request release.' } })
+  const count = h.api.proposals.list().length
+  assert.ok(count > 0)
+  const before = JSON.stringify(h.api.proposals.list())
+  for (const replay of [false, true]) {
+    const sim = await h.call('author-1', 'POST', `/v1/platform/policies/drafts/${id}/simulate`, { body: { replay } })
+    assert.equal(sim.status, 200)
+    assert.equal(sim.body.simulation.summary.replayed, 0)
+    assert.doesNotMatch(JSON.stringify(sim.body), /private-south-rule|student-1/)
+    assert.ok(sim.body.simulation.analysis.organizationSnapshot.some((o) => o.id === 'dept'))
+  }
+  const forged = { schemaVersion: POLICY_SCENARIO_VERSION, id: 'forged-scope', at: '2026-12-10', proposal: { steps: [{ workUnitId: 'highered.records.transcript' }] }, context: { policyScope: { institutionId: 'north', organizationId: 'dept', ancestorIds: ['invented'] } } }
+  assert.equal((await h.call('author-1', 'POST', `/v1/platform/policies/drafts/${id}/simulate`, { body: { scenarios: [forged] } })).status, 400)
+  const compare = await h.call('author-1', 'POST', '/v1/platform/policies/compare', { body: { draftIds: [id], at: '2026-12-10' } })
+  assert.equal(compare.status, 200)
+  assert.equal(JSON.stringify(h.api.proposals.list()), before)
+  assert.equal(h.api.policies.history('north-rule').length, 1)
+  assert.equal((await h.call('student-1', 'POST', '/v1/platform/policies/compare', { body: { draftIds: [id], at: '2026-12-10' } })).status, 403)
+  h.api.proposals.draft({ intent: createIntent({ subject: { id: 'student-2', roles: ['student'] }, goal: 'Authorized review.', consentScopes: [], createdAt: '2026-10-18T12:00:00Z' }), agentId: getAgentForWorkUnit('highered.records.disclosure').id, steps: [{ workUnitId: 'highered.records.disclosure', payload: {} }], facts: { requestedBy: { id: 'author-1' }, policyScope: { institutionId: 'north', organizationId: 'dept', ancestorIds: ['campus', 'north'] } }, rationale: 'Requested by the author in a separate domain role.' })
+  const permitted = await h.call('author-1', 'POST', `/v1/platform/policies/drafts/${id}/simulate`, { body: { replay: true } })
+  assert.equal(permitted.status, 200)
+  assert.equal(permitted.body.simulation.summary.replayed, 1)
+  assert.doesNotMatch(JSON.stringify(permitted.body), /student-1|student-2|proposalId/)
+  const restricted = config(); restricted.assignments[0].organizationIds = ['campus']
+  await h.call('admin-1', 'POST', '/v1/platform/policy-catalog/configuration', { body: { configuration: restricted } })
+  assert.equal((await h.call('author-1', 'POST', '/v1/platform/policies/compare', { body: { draftIds: [id], at: '2026-12-10' } })).status, 403)
+})
+
+test('simulation enforces unreadable baseline controls while redacting their identifiers and traces', async () => {
+  const h = createHarness()
+  await h.call('admin-1', 'POST', '/v1/platform/policy-catalog/configuration', { body: { configuration: config() } })
+  const candidate = policy('scoped-allow', 'north'); candidate.kind = 'autonomy'; candidate.effect = 'allow'; candidate.consentScope = null; candidate.effectiveFrom = '2026-12-10'
+  const made = await h.call('author-1', 'POST', '/v1/platform/policies/drafts', { body: { policy: candidate, changeNote: 'Test complete baseline.' } })
+  const expected = { schemaVersion: POLICY_SCENARIO_VERSION, id: 'legacy-consent', at: '2026-12-10', proposal: { steps: [{ workUnitId: 'highered.records.disclosure' }] }, context: { policyScope: { institutionId: 'north', organizationId: 'dept', ancestorIds: ['campus', 'north'] }, actor: { roles: [] }, consent: { scopes: [] } }, expected: { outcome: 'require_consent' } }
+  const sim = await h.call('author-1', 'POST', `/v1/platform/policies/drafts/${made.body.draft.id}/simulate`, { body: { scenarios: [expected] } })
+  assert.equal(sim.status, 200)
+  const report = sim.body.simulation.analysis
+  assert.equal(report.results[0].after.outcome, 'require_consent')
+  assert.equal(report.results[0].expectedMet, true)
+  assert.ok(report.results[0].trace.some((t) => t.policyId === 'restricted-control'))
+  assert.doesNotMatch(JSON.stringify(report), /t\.disclosure-consent|t\.advisor|t\.ai-may-prepare/)
 })

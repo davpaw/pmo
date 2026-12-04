@@ -26,7 +26,8 @@ const contextFor = (record) => ({
 const shape = (decision) => ({
   outcome: decision.outcome,
   executable: decision.executable,
-  approverRoles: decision.requiredApprovals.map((item) => item.role).filter(Boolean).sort(),
+  consentScopes: [...decision.requiredConsents].sort(),
+  approverRoles: decision.requiredApprovals.map((item) => item.role).sort(),
   denialCodes: decision.denials.map((item) => item.code).sort(),
 })
 
@@ -39,7 +40,10 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 export const replayPolicyChange = ({ history = [], candidate, proposals = [], workUnits } = {}) => {
   const withCandidate = [...history.filter((policy) => policy.id !== candidate.id), { ...candidate, effectiveFrom: EPOCH, effectiveUntil: null }]
   const changed = []
-  const summary = { replayed: 0, unchanged: 0, looser: 0, stricter: 0, other: 0 }
+  const summary = { replayed: 0, unchanged: 0, looser: 0, stricter: 0, other: 0, mixed: 0 }
+  // Moving a reviewed finite exception to the epoch would invalidate its exact
+  // approved window. Do not count validation failures as stricter decisions.
+  if (candidate.metadata?.exception) return { summary: { ...summary, unassessed: proposals.filter((r) => r?.steps?.length && r.intent).length }, changed: [], unsupported: ['Finite exceptions require prospective window evaluation; epoch counterfactual replay is unassessed.'] }
 
   for (const record of proposals) {
     if (!record?.steps?.length || !record.intent) continue
@@ -49,10 +53,11 @@ export const replayPolicyChange = ({ history = [], candidate, proposals = [], wo
     const after = shape(evaluatePolicies({ ...options, policies: withCandidate }))
     summary.replayed += 1
     if (same(before, after)) { summary.unchanged += 1; continue }
-    const direction = STRICTNESS[after.outcome] > STRICTNESS[before.outcome] ? 'looser'
+    const mixed = !same(before.consentScopes, after.consentScopes) && !same(before.approverRoles, after.approverRoles)
+    const direction = mixed ? 'mixed' : STRICTNESS[after.outcome] > STRICTNESS[before.outcome] ? 'looser'
       : STRICTNESS[after.outcome] < STRICTNESS[before.outcome] ? 'stricter' : 'other'
     summary[direction] += 1
-    changed.push({ proposalId: record.id, workUnitIds: record.steps.map((step) => step.workUnitId), direction, before, after })
+    changed.push({ proposalId: record.id, workUnitIds: record.steps.map((step) => step.workUnitId), direction, dimensions: { consentChanged: !same(before.consentScopes, after.consentScopes), approvalsChanged: !same(before.approverRoles, after.approverRoles), executableChanged: before.executable !== after.executable }, before, after })
   }
   return { summary, changed }
 }

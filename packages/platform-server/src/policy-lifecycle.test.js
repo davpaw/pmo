@@ -138,10 +138,9 @@ test('a draft made before another version was published is refused as stale', ()
   const b = registry.draft({ actor: AUTHOR, policy: edit({ explanation: 'B' }), changeNote: 'B' })
   assert.equal(b.policy.version, 3)
   approveAndPublish(registry, b.id)
-  registry.simulate(a.id, { actor: AUTHOR })
-  registry.submit(a.id, { actor: AUTHOR })
-  registry.review(a.id, { actor: R1, decision: 'approve', rationale: 'Ok.' })
-  assert.throws(() => registry.publish(a.id, { actor: AUTHOR }), { code: 'VERSION_CONFLICT' })
+  const report = registry.simulate(a.id, { actor: AUTHOR })
+  assert.ok(report.analysis.findings.some((f) => f.code === 'overlapping-versions'))
+  assert.throws(() => registry.submit(a.id, { actor: AUTHOR }), { code: 'SIMULATION_BLOCKED' })
 })
 
 test('simulation replays recorded proposals, reports what would change, and names no student', () => {

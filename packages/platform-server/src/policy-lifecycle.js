@@ -1,10 +1,11 @@
 import { createEvent } from '../../../src/contracts/event.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { POLICY_AUTHORITIES, createPolicy, validatePolicy } from '../../../src/contracts/policy.js'
-import { isPolicyActive, policyDisplayState, policyGovernanceErrors, policyRelationshipCycles } from '@highered/policy-engine'
+import { isPolicyActive, policyDisplayState, policyGovernanceErrors, policyRelationshipCycles, POLICY_ANALYSIS_VERSION } from '@highered/policy-engine'
 import { createHash } from 'node:crypto'
 import { checkInvariants, requalificationReport } from './policy-assurance.js'
 import { replayPolicyChange } from './policy-replay.js'
+import { simulatePolicySet, POLICY_REPORT_VERSION } from './policy-simulation.js'
 
 /**
  * Policy authoring, versioning, and review.
@@ -74,7 +75,7 @@ export const requiredReviewsFor = (policy, { predecessor = null, simulation = nu
   if (automated) return 2
   if (policy.effectiveUntil) return 2
   if (policy.metadata?.exception || policy.metadata?.relationship?.mode === 'override') return 2
-  if ((simulation?.summary?.looser || 0) > 0) return 2
+  if ((simulation?.summary?.looser || 0) + (simulation?.summary?.mixed || 0) > 0) return 2
   return 1
 }
 
@@ -87,6 +88,9 @@ export const createPolicyRegistry = ({
   scopeRevision = () => null,
   scopeForPolicy = () => ({}),
   reviewerAuthorized = () => true,
+  readablePolicy = () => true,
+  validateSimulationScopes = () => {},
+  simulationCatalog = () => ({ scopes: [{}], requirements: [], organizationSnapshot: [] }),
 } = {}) => {
   if (!storage) throw new TypeError('createPolicyRegistry needs storage.')
 
@@ -141,7 +145,7 @@ export const createPolicyRegistry = ({
   /** Policies in force on the day the candidate would start, before it. */
   const inForceAt = (s, policy) => s.published.filter((item) => isPolicyActive(item, policy.effectiveFrom))
   const invariantsFor = (s, policy) => checkInvariants({ baseline: inForceAt(s, policy), candidate: policy, workUnits, policyScope: scopeForPolicy(policy) })
-  const bindingFor = (record) => ({ candidate: policyContentHash(record.policy), baseline: policyContentHash(state.published), scope: policyContentHash(scopeRevision()), revision: record.revision || 1 })
+  const bindingFor = (record) => ({ candidate: policyContentHash(record.policy), baseline: policyContentHash(state.published), scope: policyContentHash(scopeRevision()), revision: record.revision || 1, reportVersion: POLICY_REPORT_VERSION, evaluatorVersion: POLICY_ANALYSIS_VERSION })
   const fresh = (record) => Boolean(record.simulation?.binding) && policyContentHash(record.simulation.binding) === policyContentHash(bindingFor(record))
   const requireFresh = (record) => { if (!fresh(record)) fail('ASSURANCE_STALE', 'The candidate, policy baseline or scope/source mappings changed. Simulate again and obtain fresh independent reviews.') }
   const view = (record) => {
@@ -307,25 +311,46 @@ export const createPolicyRegistry = ({
     },
 
     /** Replay the draft against recorded proposals, run the invariants, and attach what depends on it. */
-    simulate(draftId, { actor, proposals = [] } = {}) {
+    compare(draftIds, { actor, scenarios = [], at } = {}) {
+      requireRole(actor, POLICY_AUTHOR_ROLE, 'compare policy drafts')
+      if (!Array.isArray(draftIds) || !draftIds.length || draftIds.length > 20 || new Set(draftIds).size !== draftIds.length) fail('SIMULATION_INVALID', 'Choose between one and twenty distinct drafts.')
+      const candidates = draftIds.map((id) => draftIn(state, id).policy)
+      for (const policy of candidates) authorizePolicy(actor, policy, 'write')
+      validateSimulationScopes({ actor, policies: candidates, scenarios })
+      const catalogs = candidates.map((policy) => simulationCatalog({ actor, policy }))
+      const distinct = (items) => [...new Map(items.map((item) => [policyContentHash(item), item])).values()]
+      return simulatePolicySet({ baseline: state.published, visiblePolicyIds: [...candidates, ...state.published.filter((p) => readablePolicy(actor, p))].map((p) => p.id), candidates, scenarios, at, workUnits, scopes: distinct(catalogs.flatMap((c) => c.scopes)), requirements: distinct(catalogs.flatMap((c) => c.requirements)), organizationSnapshot: distinct(catalogs.flatMap((c) => c.organizationSnapshot)) })
+    },
+
+    simulate(draftId, { actor, proposals = [], scenarios = [], at } = {}) {
       requireRole(actor, POLICY_AUTHOR_ROLE, 'simulate a policy change')
       const current = draftIn(state, draftId)
       authorizePolicy(actor, current.policy, 'write')
       if (!['draft', 'in_review', 'approved'].includes(current.status)) fail('INVALID_STATE', `A ${current.status} draft cannot be simulated.`)
       if (current.author.id !== actor.id) fail('AUTHOR_ONLY', 'Only the author replaces a draft assurance report.')
-      const result = replayPolicyChange({ history: state.published, candidate: current.policy, proposals })
+      validateSimulationScopes({ actor, policies: [current.policy], scenarios })
+      const catalog = simulationCatalog({ actor, policy: current.policy })
+      const analysis = simulatePolicySet({ baseline: state.published, visiblePolicyIds: [current.policy, ...state.published.filter((p) => readablePolicy(actor, p))].map((p) => p.id), candidates: [current.policy], scenarios, proposals, at: at || current.policy.effectiveFrom, workUnits, ...catalog })
+      const result = replayPolicyChange({ history: state.published, candidate: current.policy, proposals: proposals.slice(0, 500), workUnits })
       const invariants = invariantsFor(state, current.policy)
       const requalification = requalificationReport({
         candidate: current.policy,
         predecessor: latestPublished(state, current.policy.id),
-        active: inForceAt(state, current.policy),
+        active: inForceAt(state, current.policy).filter((p) => readablePolicy(actor, p)),
         proposals,
         artifacts: typeof artifacts === 'function' ? artifacts() : artifacts,
         workUnits,
       })
       const simulation = transact((s) => {
         const record = draftIn(s, draftId)
-        record.simulation = { at: now(), binding: bindingFor(record), summary: result.summary, changed: result.changed.slice(0, 200), truncated: result.changed.length > 200, invariants, requalification }
+        const changes = new Map()
+        for (const { proposalId, ...change } of result.changed) {
+          const hash = policyContentHash(change)
+          if (!changes.has(hash)) changes.set(hash, { ...change, count: 0 })
+          changes.get(hash).count++
+        }
+        const { ids, ...openRequests } = requalification.openRequests
+        record.simulation = { at: now(), binding: bindingFor(record), analysis, summary: result.summary, changed: [...changes.values()].slice(0, 200), truncated: changes.size > 200 || proposals.length > 500, invariants: { ...invariants, examples: invariants.examples.map(({ facts, ...example }) => example) }, requalification: { ...requalification, openRequests } }
         record.reviews = []; record.status = 'draft'
         record.requiredReviews = Math.max(record.requiredReviews, recount(s, record))
         return clone(record.simulation)
@@ -344,6 +369,7 @@ export const createPolicyRegistry = ({
       if (current.author.id !== actor.id) fail('AUTHOR_ONLY', 'Only the author submits a draft for review.')
       if (!current.simulation) fail('SIMULATION_REQUIRED', 'Simulate the change against history before asking for review.')
       requireFresh(current)
+      if (current.simulation.analysis?.blocking) fail('SIMULATION_BLOCKED', 'Resolve the blocking consistency, scenario or requirement findings and simulate again.')
       // Re-run against what is in force now, not only the result stored at simulation time.
       refuseBrokenInvariants(invariantsFor(state, current.policy))
       const record = transact((s) => {
@@ -388,13 +414,17 @@ export const createPolicyRegistry = ({
       if (state.published.some((item) => item.id === policy.id && item.version >= policy.version)) fail('VERSION_CONFLICT', 'A newer version was published since this draft; draft again.')
       if (state.published.some((item) => item.id === policy.id && Date.parse(item.effectiveFrom) >= Date.parse(policy.effectiveFrom))) fail('POLICY_DATE_CONFLICT', 'A successor must take effect after the latest published version.')
       requireFresh(current)
+      if (current.simulation.analysis?.blocking) fail('SIMULATION_BLOCKED', 'Resolve blocking simulation findings before publication.')
       if (current.reviews.some((review) => review.actorId === current.author.id || policyContentHash(review.binding) !== policyContentHash(bindingFor(current)))) fail('ASSURANCE_STALE', 'Independent reviews must match the exact candidate and baseline.')
       if (current.reviews.some((review) => review.decision === 'approve' && !reviewerAuthorized(review, policy))) fail('ASSURANCE_STALE', 'Reviewer authority changed; obtain fresh independent reviews.')
       // Other policies may have been published since review; the invariants must hold against what is in force now.
       refuseBrokenInvariants(invariantsFor(state, policy))
       transact((s) => {
         for (const previous of s.published) {
-          if (previous.id === policy.id && (!previous.effectiveUntil || Date.parse(previous.effectiveUntil) > Date.parse(policy.effectiveFrom))) previous.effectiveUntil = policy.effectiveFrom
+          if (previous.id === policy.id && (!previous.effectiveUntil || Date.parse(previous.effectiveUntil) > Date.parse(policy.effectiveFrom))) {
+            previous.effectiveUntil = policy.effectiveFrom
+            if (previous.metadata?.exception) previous.metadata.exception.expiresAt = policy.effectiveFrom
+          }
         }
         const reviewers = current.reviews.filter((r) => r.decision === 'approve').map((r) => ({ actorId: r.actorId, at: r.at }))
         s.published.push({ ...clone(policy), publication: { draftId, candidateHash: current.simulation.binding.candidate, reviewers,

@@ -288,17 +288,86 @@
               "notes": "Scoped authoring validates source-to-rule/test mappings, finite temporary windows and expiry plans. Revise uses optimistic revisions and clears old assurance/reviews; rollback creates a reviewed successor. Simulation/reviews bind candidate, published baseline and scope/source configuration hashes; publication reloads durable state under the same cross-process lock as configuration, rechecks independent reviewer authority and rejects stale evidence or competing versions. Explicit exceptions require permitted parents, scoped subjects/organizations, controls, authority, exact dates and two reviewers; protected rules and override cycles fail closed. Runtime scope comes from approved mappings/trusted facts, never payloads; scoped read controls apply before response data. Existing catalog setup owns organizational mappings and identity/storage configuration; no new environment key, credential or deployment. Targeted governance, API isolation, expiry, revision, race, rollback and legacy lifecycle tests pass; exact-head CI and merge gate delivery."
             },
             {
-              "id": "1.2.5", "title": "Add reproducible policy consistency and coverage simulation", "summary": "Extend existing replay and invariant assurance with authored and generated scenarios, prospective as-of evaluation, multi-policy candidate sets, consistency findings and gap analysis against approved requirements. Use the runtime decision point and report bounded analysis, unknown facts and incomplete coverage explicitly. Product scope and acceptance examples: docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md.",
-              "status": "roadmap", "kind": "build", "modules": ["policy-engine", "platform-server"], "dependsOn": ["1.2.3", "1.2.4"],
-              "scope": { "docs": ["docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md"], "contracts": [], "crossModuleReason": "Versioned metadata, applicability, requirement coverage and publication must agree between the policy contract, decision point, server persistence and institution setup." },
-              "effort": { "size": "L" },
-              "risk": { "level": "high", "notes": "Policy applicability and publication affect authorization; preserve server enforcement, existing policy semantics and independent review." },
-              "value": { "score": 5, "why": "Gives policy authors explainable, scoped policy governance with reproducible evidence before a change takes effect." },
-              "tags": ["policy", "ui", "assurance"],
-              "questions": [{ "id": "simulation-data", "ask": "What data should simulations use by default?", "why": "Most authoring does not require protected operational records.", "blocking": false, "default": "Use synthetic authored and generated scenarios by default; permit authorized historical replay under existing server data controls and retention." }, { "id": "analysis-claims", "ask": "Should consistency checks claim exhaustive proof?", "why": "The existing assurance path uses bounded state enumeration.", "blocking": false, "default": "Report bounded checks, samples, unsupported constructs and unknowns; reserve exhaustive formal verification for separately approved scope." }],
-              "tasks": ["Reuse policy-replay and policy-assurance with a versioned scenario/report envelope and read-only execution boundary.", "Implement bounded analyzers and requirement-matrix coverage with honest unknown states.", "Support candidate policy sets, prospective scope/time evaluation and synthetic witness minimization within supported rule constructs.", "Expose authorized reports and stable findings linked to candidate versions, baseline revisions and tests."],
-              "acceptance": ["Authored scenarios, generated boundaries and authorized historical replay compare pinned baseline/candidate policies, facts, organization snapshot, evaluator version and time reproducibly.", "Historical counterfactual replay remains labeled distinctly from prospective effective-date simulation; repeating pinned inputs returns identical decisions.", "Checks expose incompatible obligations, invalid or cyclic dependencies, duplicate/shadowed rules, unauthorized overrides, timing/expiry gaps and safeguard regressions; demonstrated conflicts include a reproducible permitted witness.", "Requirement coverage distinguishes missing policy, unmapped obligation, missing test, missing fact, excluded scope and unknown requirement universe; framework tags or no findings never imply complete compliance.", "Results include rule/version and applicability traces, expected/observed decisions, baseline changes, affected open cases and dependencies; mixed consent/approval changes are not forced into a single strictness ordering.", "Reports state tested combinations, sampling/truncation bounds, unsupported constructs, pre-existing defects and unassessed areas; unresolved blocking issues gate publication.", "Simulation changes no operational records, published policies, dispatch/outbox state or external side effects; protected records and exports remain server-authorized with aggregate results by default.", "Tests cover contradictory scoped rules, uncovered required actions, absent requirements, missing facts, effective-date boundaries, expiring exceptions and mixed consent/approval changes alongside existing replay/invariant regressions."],
-              "onboarding": "none"
+              "id": "1.2.5",
+              "title": "Add reproducible policy consistency and coverage simulation",
+              "summary": "Extend existing replay and invariant assurance with authored and generated scenarios, prospective as-of evaluation, multi-policy candidate sets, consistency findings and gap analysis against approved requirements. Use the runtime decision point and report bounded analysis, unknown facts and incomplete coverage explicitly. Product scope and acceptance examples: docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md.",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "policy-engine",
+                "platform-server"
+              ],
+              "dependsOn": [
+                "1.2.3",
+                "1.2.4"
+              ],
+              "scope": {
+                "docs": [
+                  "docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md"
+                ],
+                "contracts": [],
+                "crossModuleReason": "Versioned metadata, applicability, requirement coverage and publication must agree between the policy contract, decision point, server persistence and institution setup."
+              },
+              "effort": {
+                "size": "L"
+              },
+              "risk": {
+                "level": "high",
+                "notes": "Policy applicability and publication affect authorization; preserve server enforcement, existing policy semantics and independent review."
+              },
+              "value": {
+                "score": 5,
+                "why": "Gives policy authors explainable, scoped policy governance with reproducible evidence before a change takes effect."
+              },
+              "tags": [
+                "policy",
+                "ui",
+                "assurance"
+              ],
+              "questions": [
+                {
+                  "id": "simulation-data",
+                  "ask": "What data should simulations use by default?",
+                  "why": "Most authoring does not require protected operational records.",
+                  "blocking": false,
+                  "default": "Use synthetic authored and generated scenarios by default; permit authorized historical replay under existing server data controls and retention."
+                },
+                {
+                  "id": "analysis-claims",
+                  "ask": "Should consistency checks claim exhaustive proof?",
+                  "why": "The existing assurance path uses bounded state enumeration.",
+                  "blocking": false,
+                  "default": "Report bounded checks, samples, unsupported constructs and unknowns; reserve exhaustive formal verification for separately approved scope."
+                }
+              ],
+              "tasks": [
+                "Reuse policy-replay and policy-assurance with a versioned scenario/report envelope and read-only execution boundary.",
+                "Implement bounded analyzers and requirement-matrix coverage with honest unknown states.",
+                "Support candidate policy sets, prospective scope/time evaluation and synthetic witness minimization within supported rule constructs.",
+                "Expose authorized reports and stable findings linked to candidate versions, baseline revisions and tests."
+              ],
+              "acceptance": [
+                "Authored scenarios, generated boundaries and authorized historical replay compare pinned baseline/candidate policies, facts, organization snapshot, evaluator version and time reproducibly.",
+                "Historical counterfactual replay remains labeled distinctly from prospective effective-date simulation; repeating pinned inputs returns identical decisions.",
+                "Checks expose incompatible obligations, invalid or cyclic dependencies, duplicate/shadowed rules, unauthorized overrides, timing/expiry gaps and safeguard regressions; demonstrated conflicts include a reproducible permitted witness.",
+                "Requirement coverage distinguishes missing policy, unmapped obligation, missing test, missing fact, excluded scope and unknown requirement universe; framework tags or no findings never imply complete compliance.",
+                "Results include rule/version and applicability traces, expected/observed decisions, baseline changes, affected open cases and dependencies; mixed consent/approval changes are not forced into a single strictness ordering.",
+                "Reports state tested combinations, sampling/truncation bounds, unsupported constructs, pre-existing defects and unassessed areas; unresolved blocking issues gate publication.",
+                "Simulation changes no operational records, published policies, dispatch/outbox state or external side effects; protected records and exports remain server-authorized with aggregate results by default.",
+                "Tests cover contradictory scoped rules, uncovered required actions, absent requirements, missing facts, effective-date boundaries, expiring exceptions and mixed consent/approval changes alongside existing replay/invariant regressions."
+              ],
+              "onboarding": "none",
+              "evidence": [
+                "packages/policy-engine/src/policy-analysis.js",
+                "packages/policy-engine/src/policy-analysis.test.js",
+                "packages/platform-server/src/policy-simulation.js",
+                "packages/platform-server/src/policy-simulation.test.js",
+                "packages/platform-server/src/policy-lifecycle.js",
+                "packages/platform-server/src/policy-catalog.test.js",
+                "docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md"
+              ],
+              "completedAt": "2026-12-04",
+              "notes": "Added deterministic versioned authored/generated simulation, prospective effective-date candidate sets, separately labeled authorized historical replay, minimized synthetic conflict witnesses, temporal dependency/duplicate/shadow/override findings, approved requirement coverage and explicit unknown/bounded analysis. Blocking findings gate submission/publication; evaluator/report versions join review freshness. Comparison is read-only, replay is opt-in and requires record detail access, and stored reports aggregate history without person/proposal identifiers. Existing catalog setup owns all configuration; no credentials, services or deployment added. Delivery requires the matching implementation PR merge."
             }
           ]
         },

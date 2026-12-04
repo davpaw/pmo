@@ -40,3 +40,5 @@ export const policyEnginePackage = {
 }
 
 export default policyEnginePackage
+export { POLICY_ANALYSIS_VERSION, prospectivePolicySet, analyzePolicyStructure, generatePolicyScenarios, analyzePolicyScenario } from './policy-analysis.js'
+export { requirementAppliesToScenario } from './policy-analysis.js'

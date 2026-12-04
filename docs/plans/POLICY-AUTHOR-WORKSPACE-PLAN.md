@@ -138,3 +138,36 @@ Temporary, seasonal and emergency rules need an end date and an expiry plan. `me
 Rollback at `POST /v1/platform/policies/rollback` creates a new draft from a named historical version with new effective dates. It needs fresh simulation and review; it never restores an old approval or rewrites a past effective window. Published review evidence remains historical, while scheduled/active/expired display states are derived from effective dates.
 
 Runtime organization facts come from administrator-approved `subjectOrganizations` mappings or a trusted domain facts provider referencing a configured organization. Institution identity and ancestry always come from the approved catalog, and request payload facts cannot replace them. Missing organization context denies scoped enforcement. The existing catalog setup owns these organizational mappings and existing provider/storage/identity configuration; this lifecycle extension introduces no service, credential or environment key.
+
+## Reproducible simulation interface (1.2.5)
+
+The existing draft simulation route accepts `scenarios`, an optional `at` (default: candidate start), and an explicit `replay: true`. Synthetic authored/generated cases are the default. Replay includes only records for which the authenticated caller has both proposal visibility and fact-detail access; a policy-author role alone grants neither. Reports retain aggregate replay changes, never protected proposal or subject identifiers. Existing operational retention controls govern the source records. Raw recorded facts are not copied into the policy registry.
+
+An authored scenario uses `schemaVersion: "2026-12-04.policy-scenario.v1"`, a unique `id` (the `generated-` prefix is reserved), absolute `at`, `proposal.steps`, synthetic `context` (facts, roles, consent, approvals and organizational scope), and optional nonempty `expected` decision fields. For example:
+
+```json
+{
+  "schemaVersion": "2026-12-04.policy-scenario.v1",
+  "id": "consent-case",
+  "at": "2026-12-10T00:00:00Z",
+  "proposal": { "steps": [{ "workUnitId": "highered.records.disclosure", "payload": {} }] },
+  "context": {
+    "actor": { "id": "synthetic-author", "roles": ["registrar"] },
+    "subject": { "id": "synthetic-subject" },
+    "policyScope": { "institutionId": "college", "organizationId": "campus", "ancestorIds": ["college"] },
+    "consent": { "scopes": [] },
+    "approvals": []
+  },
+  "expected": { "outcome": "require_consent" }
+}
+```
+
+`POST /v1/platform/policies/compare` takes `draftIds`, `scenarios` and an explicit `at`. It compares a proposed release of up to twenty distinct drafts without updating drafts, policies, audit records, operational records or dispatch state. Each candidate requires current write scope. Comparison does not approve or publish a release; each actual publication still needs its own fresh assurance and independent reviews. Publishing one candidate changes the baseline and invalidates the remaining review packets.
+
+The versioned report (`2026-12-04.policy-simulation.v1`) pins hashes of baseline and candidate versions, authored scenarios, scopes, organization snapshot, approved requirement matrix, recorded replay inputs, registered work units, evaluator version and time. Retaining and resupplying the exact authorized input snapshots reproduces the same report id and decisions; hashes alone cannot reconstruct protected facts. The server takes organizational/requirement snapshots from the existing approved catalog configuration. Candidate/baseline/configuration freshness remains bound to lifecycle review evidence. The report includes rule/version and applicability traces, missing fact paths and independent changes to consent, approval, denial and execution controls. Literal fact values and person identities are removed from authored traces. All runtime baseline controls still participate, including legacy controls outside the author’s catalog read scope; restricted identifiers, details, literal boundary generation and witnesses are redacted. Reproducing those full baseline snapshots requires an authorized owner. Historical counterfactual replay replaces the named policy from the epoch; prospective evaluation keeps predecessors until the new version starts and uses half-open effective/expiry windows. Superseding an exception closes both its effective and exception windows. Finite exceptions are explicitly unassessed in epoch counterfactual replay, which would otherwise invalidate their reviewed dates; prospective cases assess their real windows.
+
+Analysis is bounded to 100 total policy versions, 100 authored scenarios, 300 generated combinations, 500 replay records, 200 displayed findings, 400 displayed scenario results and one megabyte of input. Generated cases enumerate a small finite product or use deterministic axis probes/sampling; all truncation and unsupported derived/relative conditions are reported. Even a complete finite product is not exhaustive verification. Demonstrated autonomy conflicts include generated witnesses minimized by deleting unnecessary literal facts while preserving scope, roles, work unit and time. Dependency cycles, unknown policy/work-unit dependencies, overlapping versions, duplicates, unreachable numeric triggers, permitted shadowing, unauthorized overrides and expiry/dependency-window warnings are separate findings. Existing invariant assurance still checks human approval, self-approval and consent regressions.
+
+Coverage uses only approved scoped requirements as its denominator. A test must be authored, have an expected result, match the requirement scope, exercise a linked active rule, and agree with the approved expected outcome. Rule metadata naming a test is not evidence that it ran. Reports separate missing policy, unmapped obligation, missing test, missing fact, excluded scope and uncovered action; an absent requirement universe stays unknown. Framework tags never increase coverage. New demonstrated conflicts, scenario failures and gaps in requirements linked to a candidate block submission and publication. Unrelated pre-existing defects and expiry warnings remain visible for review, with unassessed areas stated explicitly. This is bounded test evidence, not a legal compliance certification.
+
+No new credentials, locations or external services are introduced. Organizational mappings and approved requirements use the setup-owned catalog configuration introduced in 1.2.3. Dedicated policy-author screens and richer external analysis remain separate scoped work; this step extends the governed API and existing assurance path.
