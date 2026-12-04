@@ -9,7 +9,7 @@ const metadata = (institutionId = 'north', organizationIds = ['north']) => ({
   duration: 'ongoing', enforcement: 'mapped', reviewBy: '2027-12-01', timezone: 'America/New_York',
   sources: [{ id: 'source', reference: 'example://approved-source', section: '1', approvedBy: 'admin-1' }], relationship: { mode: 'accumulate' }, allowOverride: false,
 })
-const policy = (id, institutionId, organizations) => createPolicy({ id, title: 'Private record release', kind: 'consent', effect: 'require_consent', consentScope: 'records-release', effectiveFrom: '2026-01-01', explanation: 'Consent before release.', objective: 'Protect records.', appliesTo: { moduleIds: ['records'] }, metadata: metadata(institutionId, organizations) })
+const policy = (id, institutionId, organizations) => createPolicy({ id, title: 'Private record release', kind: 'consent', effect: 'require_consent', consentScope: 'records-release', effectiveFrom: '2026-01-01', explanation: 'Consent before release.', objective: 'Protect records.', appliesTo: { moduleIds: ['records'] }, metadata: { ...metadata(institutionId, organizations), ruleMappings: [{ ruleId: id, sourceId: 'source', testIds: ['consent-case'] }] } })
 const config = () => ({ ownerId: 'owner', requirementsOwnerId: 'requirements-owner', organizations: [
   { id: 'north', institutionId: 'north', parentId: null }, { id: 'campus', institutionId: 'north', parentId: 'north' },
   { id: 'dept', institutionId: 'north', parentId: 'campus' },
@@ -55,10 +55,43 @@ test('unknown requirements stay unknown; bad references, ancestry and fabricated
   assert.equal((await h.call('author-1', 'POST', '/v1/platform/policies/drafts', { body: { policy: invalid, changeNote: 'Invalid org.' } })).status, 403)
 })
 
-test('a scoped author cannot simulate, review or publish a foreign draft by guessing its id', async () => {
+test('scope changes revoke direct lifecycle authority as well as guessed-draft API actions', async () => {
   const h = createHarness()
-  const foreign = h.api.policies.draft({ actor: { id: 'foreign-author', kind: 'person', roles: ['policy-author'] }, policy: policy('foreign', 'south'), changeNote: 'Foreign scope.' })
   await h.call('admin-1', 'POST', '/v1/platform/policy-catalog/configuration', { body: { configuration: config() } })
+  assert.throws(() => h.api.policies.draft({ actor: { id: 'author-1', kind: 'person', roles: ['policy-author'] }, policy: policy('foreign', 'south'), changeNote: 'Foreign scope.' }), { code: 'POLICY_SCOPE_REQUIRED' })
+  const foreign = h.api.policies.draft({ actor: { id: 'author-1', kind: 'person', roles: ['policy-author'] }, policy: policy('old-scope', 'north'), changeNote: 'Initially assigned.' })
+  const restricted = config(); restricted.assignments[0].organizationIds = ['campus']
+  await h.call('admin-1', 'POST', '/v1/platform/policy-catalog/configuration', { body: { configuration: restricted } })
   for (const action of ['adopt', 'simulate', 'submit', 'publish']) assert.equal((await h.call('author-1', 'POST', `/v1/platform/policies/drafts/${foreign.id}/${action}`, { body: {} })).status, 403)
   assert.equal((await h.call('reviewer-1', 'POST', `/v1/platform/policies/drafts/${foreign.id}/review`, { body: { decision: 'approve', rationale: 'No.' } })).status, 403)
+})
+
+test('runtime proposals use administrator-approved organization facts and ignore forged payload scope', async () => {
+  const h = createHarness({ seedPolicies: [policy('scoped-consent', 'north')] })
+  const configuration = { ...config(), subjectOrganizations: [{ subjectId: 'student-1', organizationId: 'dept' }] }
+  assert.equal((await h.call('admin-1', 'POST', '/v1/platform/policy-catalog/configuration', { body: { configuration } })).status, 200)
+  const made = await h.call('student-1', 'POST', '/v1/records/disclosure', { body: { goal: 'Ask for release.', payload: { policyScope: { organizationId: 'south' } }, facts: { policyScope: { organizationId: 'south' } } } })
+  assert.equal(made.status, 409)
+  assert.equal(made.body.error.code, 'CONSENT_REQUIRED')
+  const stored = h.api.proposals.list().find((p) => p.intent.subject.id === 'student-1')
+  assert.ok(stored.decision.requiredConsents.includes('records-release'))
+  assert.equal(stored.facts.policyScope.organizationId, 'dept')
+  assert.deepEqual(stored.facts.policyScope.ancestorIds, ['campus', 'north'])
+  const unknown = await h.call('student-2', 'POST', '/v1/records/disclosure', { body: { goal: 'Ask for release.', facts: { policyScope: { organizationId: 'dept' } } } })
+  assert.equal(unknown.status, 403)
+  const denied = h.api.proposals.list().find((p) => p.intent.subject.id === 'student-2')
+  assert.ok(denied.decision.denials.some((d) => d.code === 'POLICY_SCOPE_MISSING'))
+})
+
+test('scoped read controls run at the HTTP boundary before data is returned', async () => {
+  const p = policy('scoped-read', 'north')
+  p.effect = 'deny'; p.kind = 'eligibility'; p.consentScope = null
+  p.appliesTo = { workUnitIds: ['highered.records.transcript'] }
+  const h = createHarness({ seedPolicies: [p], apiOptions: { readHandlers: { 'highered.records.transcript': () => ({ privateCanary: 'must-not-return' }) } } })
+  const configuration = { ...config(), subjectOrganizations: [{ subjectId: 'student-1', organizationId: 'dept' }] }
+  await h.call('admin-1', 'POST', '/v1/platform/policy-catalog/configuration', { body: { configuration } })
+  const denied = await h.call('student-1', 'GET', '/v1/records/transcript')
+  assert.equal(denied.status, 403)
+  assert.equal(JSON.stringify(denied.body).includes('must-not-return'), false)
+  assert.equal(h.api.audit.query({ type: 'policy.read_denied' }).length, 1)
 })

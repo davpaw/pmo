@@ -101,7 +101,7 @@ export const readThresholdContexts = ({ unit, data, facts }) => {
 /** Apply the shared engine's classifications to response labels; the domain remains the source of raw records. */
 export const evaluateThresholdRead = ({ unit, data, facts, policies, actor, subject, now, workUnits }) => {
   const contexts = readThresholdContexts({ unit, data, facts })
-  const evaluate = (server) => evaluatePolicies({ policies, proposal: { steps: [{ workUnitId: unit.id, payload: {} }] }, context: { server, actor, subject: { id: subject } }, now, workUnits })
+  const evaluate = (server) => evaluatePolicies({ policies, proposal: { steps: [{ workUnitId: unit.id, payload: {} }] }, context: { server, policyScope: facts?.policyScope, actor, subject: { id: subject } }, now, workUnits })
   const decisions = contexts.map((context) => evaluate(context.server))
   const policy = decisions.map((decision, index) => ({ ...(contexts[index].index === undefined ? {} : { index: contexts[index].index }), signals: decision.signals, policyVersions: decision.policyVersions }))
   if (!object(data) || data.found === false || data.notLoaded) return { data, policy }

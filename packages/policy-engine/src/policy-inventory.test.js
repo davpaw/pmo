@@ -13,6 +13,7 @@ test('inventory facets intersect, groups count identities once and effective dat
   const result = policyInventory({ policies: [policy(), policy({ version: 2 })], filters: { category: 'privacy', framework: 'ferpa', module: 'records', groupBy: 'category' }, at: '2026-12-04' })
   assert.equal(result.total, 1)
   assert.equal(result.versions, 2)
+  assert.equal(result.rows.find((r) => r.version === 1).inventory.state, 'superseded')
   assert.deepEqual(result.groups, { privacy: 1, security: 1 })
   assert.equal(policyInventory({ policies: [policy()], filters: { category: 'finance' } }).total, 0)
   const custom = policy(); custom.metadata.categories = ['constructor']

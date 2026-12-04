@@ -40,6 +40,10 @@ export const policyCatalogConfigurationErrors = (config) => {
     const values = config.taxonomy?.[key] || POLICY_TAXONOMY[key]
     if (!unique(values) || !values.every(id)) errors.push(`Taxonomy ${key} is invalid.`)
   }
+  if (config.subjectOrganizations !== undefined) {
+    if (!Array.isArray(config.subjectOrganizations) || !unique(config.subjectOrganizations.map((s) => s?.subjectId))) errors.push('Subject organization mappings must be distinct.')
+    else for (const row of config.subjectOrganizations) if (!id(row?.subjectId) || !organizations.has(row.organizationId)) errors.push('A subject mapping needs a known organization and a subject identifier.')
+  }
   if (!id(config.ownerId) || !id(config.requirementsOwnerId)) errors.push('Catalog and requirement stewardship are required.')
   return errors
 }
@@ -56,6 +60,7 @@ export const createPolicyCatalog = ({ storage, policies, now = () => new Date().
     return parsed
   }
   configuration = load()
+  const refresh = () => { configuration = load(); return configuration }
   const ancestors = (organizationId) => {
     const result = []; let entry = configuration?.organizations.find((o) => o.id === organizationId)
     while (entry?.parentId) { result.push(entry.parentId); entry = configuration.organizations.find((o) => o.id === entry.parentId) }
@@ -63,6 +68,7 @@ export const createPolicyCatalog = ({ storage, policies, now = () => new Date().
   }
   const assigned = (actor, institutionId, organizationId, action) => actor?.kind === 'person' && (configuration?.assignments || []).some((a) => a.actorId === actor.id && a.institutionId === institutionId && a.actions.includes(action) && a.organizationIds.some((oid) => oid === organizationId || ancestors(organizationId).includes(oid)))
   const can = (actor, policy, action = 'read') => {
+    refresh()
     if (!configuration) return !policy.metadata
     if (!policy.metadata) return actor?.roles?.includes('institution-admin') && action === 'read'
     const m = policy.metadata
@@ -85,20 +91,34 @@ export const createPolicyCatalog = ({ storage, policies, now = () => new Date().
         const parent = policies.history(m.relationship.parentPolicyId).at(-1)
         if (!parent?.metadata || parent.metadata.institutionId !== m.institutionId || parent.id === policy.id) fail('POLICY_INVALID', 'Unknown or invalid parent policy relationship.')
         if (m.relationship.mode === 'override' && !parent.metadata.allowOverride) fail('POLICY_INVALID', 'The parent policy does not permit a scoped override.')
+        if (m.organizationIds.some((oid) => !parent.metadata.organizationIds.some((pid) => pid === oid || (parent.metadata.includeDescendants && ancestors(oid).includes(pid))))) fail('POLICY_INVALID', 'A local relationship cannot extend beyond its parent organizational scope.')
       }
     }
   }
   return {
-    configured: () => Boolean(configuration),
-    revision: () => JSON.stringify(configuration),
+    configured: () => Boolean(refresh()),
+    revision: () => JSON.stringify(refresh()),
     can, requireScope,
+    runtimeScope(subjectId, trustedFacts = {}) {
+      refresh()
+      const row = configuration?.subjectOrganizations?.find((s) => s.subjectId === subjectId)
+      const organizationId = row?.organizationId || (configuration?.organizations.some((o) => o.id === trustedFacts?.organizationId) ? trustedFacts.organizationId : undefined)
+      return { jurisdictions: trustedFacts?.jurisdictions || [], populations: trustedFacts?.populations || [], dataClasses: trustedFacts?.dataClasses || [], institutionId: configuration?.organizations[0]?.institutionId, organizationId, ancestorIds: organizationId ? ancestors(organizationId) : [] }
+    },
+    scopeForPolicy(policy) {
+      refresh()
+      const m = policy.metadata
+      if (!m) return {}
+      return { institutionId: m.institutionId, organizationId: m.organizationIds[0], ancestorIds: ancestors(m.organizationIds[0]), jurisdictions: m.jurisdictions, populations: m.populations, dataClasses: m.dataClasses }
+    },
     configure({ actor, config }) {
       if (actor?.kind !== 'person' || !actor.roles?.includes('institution-admin')) fail('ROLE_REQUIRED', 'An institution administrator must approve policy catalog configuration.')
       const errors = policyCatalogConfigurationErrors(config)
       if (errors.length) fail('POLICY_INVALID', errors.join('; '))
       if (config.requirements.some((r) => r.approvedBy !== actor.id)) fail('POLICY_INVALID', 'The configuring administrator must approve the requirement mappings.')
       const next = { ...copy(config), requirements: config.requirements.map((r) => ({ ...copy(r), approvedAt: now() })), approvedBy: actor.id, approvedAt: now() }
-      storage.setItem(POLICY_CATALOG_KEY, JSON.stringify(next)); configuration = next
+      const save = () => { storage.setItem(POLICY_CATALOG_KEY, JSON.stringify(next)); configuration = next }
+      if (storage.withLock) storage.withLock('policy-registry-v1', save); else save()
       audit('policy.catalog_configured', actor, { organizationCount: next.organizations.length, requirementCount: next.requirements.length })
       return { configured: true, approvedAt: next.approvedAt }
     },
@@ -110,11 +130,13 @@ export const createPolicyCatalog = ({ storage, policies, now = () => new Date().
       return policyInventory({ policies: selected, filters, at })
     },
     requirements({ actor, institutionId, organizationId }) {
+      refresh()
       if (!assigned(actor, institutionId, organizationId, 'read')) fail('POLICY_SCOPE_REQUIRED', 'Requirement scope is not assigned.')
       const rows = configuration.requirements.filter((r) => r.institutionId === institutionId && r.organizationIds.some((oid) => oid === organizationId || ancestors(organizationId).includes(oid)))
       return { rows: copy(rows), coverage: rows.length ? 'defined' : 'unknown', at: now() }
     },
     explain({ actor, scope, at = now() }) {
+      refresh()
       if (!Number.isFinite(Date.parse(at))) fail('POLICY_INVALID', 'A valid as-of date is required.')
       if (!assigned(actor, scope.institutionId, scope.organizationId, 'read')) fail('POLICY_SCOPE_REQUIRED', 'Effective-set scope is not assigned.')
       const trusted = { ...scope, ancestorIds: ancestors(scope.organizationId) }

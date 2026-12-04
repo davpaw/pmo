@@ -108,7 +108,7 @@ const STRICT_OUTCOMES = new Set(['deny', 'require_consent'])
  * @param {object[]} [input.workUnits]
  * @returns {object} counts per invariant, a capped list of synthetic examples, and `blocking`
  */
-export const checkInvariants = ({ baseline = [], candidate, workUnits = GW_MCP_WORK_UNIT_REGISTRY } = {}) => {
+export const checkInvariants = ({ baseline = [], candidate, workUnits = GW_MCP_WORK_UNIT_REGISTRY, policyScope = {} } = {}) => {
   const at = candidate.effectiveFrom
   const proposed = [...baseline.filter((policy) => policy.id !== candidate.id), candidate]
   const everything = unique([...baseline, candidate])
@@ -119,7 +119,7 @@ export const checkInvariants = ({ baseline = [], candidate, workUnits = GW_MCP_W
     return evaluatePolicies({
       policies, now: at, workUnits,
       proposal: { steps: [{ workUnitId: unit.id, payload: action || {} }] },
-      context: { ...context, subject: SYNTHETIC_SUBJECT, actor: { id: SYNTHETIC_ACTOR_ID, roles: allRoles }, consent: { scopes: consent }, approvals },
+      context: { ...context, policyScope, subject: SYNTHETIC_SUBJECT, actor: { id: SYNTHETIC_ACTOR_ID, roles: allRoles }, consent: { scopes: consent }, approvals },
     })
   }
 

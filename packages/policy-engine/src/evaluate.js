@@ -2,6 +2,7 @@ import { DEFAULT_AUTONOMY_BY_EFFECT } from '../../../src/contracts/agent.js'
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { validatePolicy } from '../../../src/contracts/policy.js'
 import { policyApplicability } from './policy-inventory.js'
+import { exceptionApplies, policyGovernanceErrors, policyRelationshipCycles } from './policy-governance.js'
 
 /**
  * Policy decision point.
@@ -100,6 +101,13 @@ export const evaluatePolicies = ({
   const policyVersions = new Map()
 
   const invalid = policies.flatMap((policy) => validatePolicy(policy).map((message) => ({ policyId: policy?.id || null, message })))
+  if (!invalid.length) {
+    const current = policies.filter((p) => isPolicyActive(p, now))
+    for (const policy of current.filter((p) => p.metadata?.exception || p.metadata?.relationship?.mode === 'override')) {
+      const parent = current.find((p) => p.id === policy.metadata.relationship.parentPolicyId)
+      invalid.push(...policyGovernanceErrors(policy, parent).map((message) => ({ policyId: policy.id, message })))
+    }
+  }
   for (const problem of invalid) denials.push({ code: 'POLICY_INVALID', policyId: problem.policyId, reason: problem.message })
 
   const active = invalid.length ? [] : policies.filter((policy) => isPolicyActive(policy, now))
@@ -112,7 +120,7 @@ export const evaluatePolicies = ({
       denials.push({ code: 'UNREGISTERED_WORK_UNIT', stepIndex, reason: `${step.workUnitId} is not a registered work unit.` })
       return
     }
-    const facts = { ...context, ...(context.serverByStep ? { server: context.serverByStep[stepIndex] || {} } : {}), action: step.payload || {}, step: { workUnitId: unit.id, moduleId: unit.moduleId, effect: unit.effect } }
+    const facts = { ...context, ...(context.serverByStep ? { server: context.serverByStep[stepIndex] || {} } : {}), ...(context.policyScopeByStep ? { policyScope: context.policyScopeByStep[stepIndex] || {} } : {}), action: step.payload || {}, step: { workUnitId: unit.id, moduleId: unit.moduleId, effect: unit.effect } }
     for (const policy of active.filter((item) => item.metadata && policyAppliesToStep(item, unit, facts))) {
       const scope = policyApplicability(policy, { ...facts.policyScope, workspaceId: unit.moduleId, moduleId: unit.moduleId, roles: facts.actor?.roles || [] })
       if (scope.status === 'unknown') {
@@ -121,12 +129,33 @@ export const evaluatePolicies = ({
       }
     }
     // Separation-of-duties policies judge approvers, so they run against approvals below.
-    const applicable = active.filter((policy) => policy.kind !== 'separation_of_duties' && policyAppliesToStep(policy, unit, facts))
+    const scoped = active.filter((policy) => policyAppliesToStep(policy, unit, facts) && exceptionApplies(policy, facts, now))
+    for (const cycle of policyRelationshipCycles(scoped)) denials.push({ code: 'POLICY_RELATIONSHIP_CYCLE', stepIndex, reason: `Cyclic policy relationship: ${cycle.join(', ')}.` })
+    const suppressed = new Set()
+    for (const candidate of scoped.filter((p) => p.metadata?.relationship?.mode === 'override')) {
+      const parent = scoped.find((p) => p.id === candidate.metadata.relationship.parentPolicyId)
+      if (!parent || policyGovernanceErrors(candidate, parent).length) {
+        denials.push({ code: 'POLICY_OVERRIDE_INVALID', policyId: candidate.id, stepIndex, reason: 'The scoped override is not permitted by its parent.' })
+        continue
+      }
+      // An override only replaces its parent for an actual matching case, not
+      // for a missing fact, an unrelated subject, or an expired exception.
+      if (resolvePolicy(candidate, facts).applied) {
+        if (suppressed.has(parent.id)) denials.push({ code: 'POLICY_OVERRIDE_AMBIGUOUS', policyId: candidate.id, stepIndex, reason: 'Several overrides match the same parent.' })
+        suppressed.add(parent.id)
+        trace.push({ policyId: parent.id, version: parent.version, stepIndex, applied: false, overriddenBy: candidate.id, explanation: 'Explicit, scope-matched parent permission allows this override.' })
+      }
+    }
+    const applicable = scoped.filter((policy) => policy.kind !== 'separation_of_duties' && !suppressed.has(policy.id))
     let recommendOnly = false
     let raised = false
     let approvalPolicyApplied = false
 
     for (const policy of applicable) {
+      if (policy.metadata && policyApplicability(policy, { ...facts.policyScope, workspaceId: unit.moduleId, moduleId: unit.moduleId, roles: facts.actor?.roles || [] }).status === 'unknown') {
+        if (policy.effect === 'flag') signals.push({ policyId: policy.id, version: policy.version, stepIndex, workUnitId: unit.id, status: 'unavailable', explanation: 'Policy applicability context is missing.' })
+        continue
+      }
       const resolved = resolvePolicy(policy, facts)
       const entry = {
         policyId: policy.id, version: policy.version, kind: policy.kind, effect: policy.effect,

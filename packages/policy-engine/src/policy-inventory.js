@@ -21,6 +21,7 @@ export const policyApplicability = (policy, scope = {}) => {
 
 /** Independent facets are conjunctive; tags within one selected facet are disjunctive. */
 export const policyInventory = ({ policies = [], filters = {}, at = new Date().toISOString() } = {}) => {
+  const state = (policy) => policies.some((p) => p.id === policy.id && p.version > policy.version && Date.parse(p.effectiveFrom) <= Date.parse(at)) ? 'superseded' : policyStateAt(policy, at)
   const rows = policies.filter((policy) => {
     const m = policy.metadata || {}
     if (filters.search && !`${policy.id} ${policy.title} ${policy.objective} ${(m.sources || []).map((s) => s.reference).join(' ')}`.toLowerCase().includes(String(filters.search).toLowerCase())) return false
@@ -29,8 +30,8 @@ export const policyInventory = ({ policies = [], filters = {}, at = new Date().t
       if (wanted.length && !wanted.some((id) => (m[field] || []).includes(id))) return false
     }
     return (!filters.owner || filters.owner === m.ownerId) && (!filters.duration || filters.duration === m.duration)
-      && (!filters.state || filters.state === policyStateAt(policy, at))
-  }).map((policy) => ({ ...policy, inventory: { state: policyStateAt(policy, at), metadataComplete: Boolean(policy.metadata), enforcement: policy.metadata?.enforcement || 'unmapped' } }))
+      && (!filters.state || filters.state === state(policy))
+  }).map((policy) => ({ ...policy, inventory: { state: state(policy), metadataComplete: Boolean(policy.metadata), enforcement: policy.metadata?.enforcement || 'unmapped' } }))
   const distinct = new Set(rows.map((policy) => policy.id)).size
   const groups = new Map()
   const facets = { workspace: 'workspaceIds', module: 'moduleIds', category: 'categories', organization: 'organizationIds', framework: 'frameworks', jurisdiction: 'jurisdictions' }

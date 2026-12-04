@@ -21,6 +21,7 @@ import { createLtiLinks, LtiLinkError } from './lti-links.js'
 import { CONFIRM_PATH, LINK_PATH, confirmHtml, noticeHtml, offerHtml } from './lti-link-pages.js'
 import { LedgerCheckpointError, createLedgerVerifier } from './audit-checkpoint.js'
 import { evaluateThresholdRead } from './threshold-facts.js'
+import { evaluatePolicies } from '@highered/policy-engine'
 import { ProposalError, REDACTION_REASONS, adjustSteps, createFreeTextStore, createProposalService } from '@highered/proposals'
 import { asProposer, createModelGateway, redactText, resolveModelConfig } from '@highered/model-gateway'
 import { CATALOG_SEARCH_CONSENT, createCatalogRetrieval, minimizeCatalogSearch } from './catalog-retrieval.js'
@@ -100,6 +101,8 @@ const PROPOSAL_STATUS = {
 const POLICY_STATUS = {
   POLICY_SCOPE_REQUIRED: 403,
   POLICY_CATALOG_CORRUPT: 503,
+  ASSURANCE_STALE: 409,
+  REVISION_CONFLICT: 409,
   ROLE_REQUIRED: 403,
   SEPARATION_OF_DUTIES: 403,
   AUTHOR_ONLY: 403,
@@ -274,20 +277,31 @@ export const createPlatformApi = ({
     assertStateMutable: (personId, key, ruleId = 'state.handoffs') => retention.assertNotHeld({ ruleId, id: JSON.stringify([personId,key]), subjectIds: [personId] }),
   })
   const dictionary = createDictionaryApi({ storage: storage.records, audit, failed: () => storage.failed(), now, legacyGaps: dictionaryLegacyGaps })
-  const policies = createPolicyRegistry({ storage: storage.policy, audit, now, workUnits })
+  let policyCatalog
+  const policies = createPolicyRegistry({ storage: storage.policy, audit, now, workUnits,
+    authorizePolicy: (...args) => policyCatalog?.requireScope(...args),
+    scopeRevision: () => policyCatalog?.revision() ?? null,
+    scopeForPolicy: (policy) => policyCatalog?.scopeForPolicy(policy) || {},
+    reviewerAuthorized: (review, policy) => {
+      const reviewer = { id: review.actorId, kind: 'person', roles: personRoles({ id: review.actorId, roles: review.roles || [] }, now()) }
+      return reviewer.roles.includes(PLATFORM_ROLES.POLICY_REVIEWER) && policyCatalog.can(reviewer, policy, 'review')
+    },
+  })
   policies.seed(seedPolicies)
   policies.seedMissing(additionalSeedPolicies)
-  const policyCatalog = createPolicyCatalog({ storage: storage.policy, policies, now,
+  policyCatalog = createPolicyCatalog({ storage: storage.policy, policies, now,
     audit: (type, actor, payload) => audit.append({ event: createEvent({ type, actor: { kind: 'person', id: actor.id }, at: now(), payload }) }),
   })
   const resolveRecordFacts = async (record, actor) => {
     const snapshots = []
+    const policyScopes = []
     for (const step of record.steps) {
       const unit = workUnits.find((item) => item.id === step.workUnitId)
       const facts = await factsProvider({ unit, subject: record.intent.subject.id, actor, requester: record.facts.requestedBy, payload: step.payload || {} })
       snapshots.push(facts.server || {})
+      policyScopes.push(policyCatalog.runtimeScope(record.intent.subject.id, facts.policyScope))
     }
-    return snapshots.length === 1 ? { server: snapshots[0] } : { serverByStep: snapshots }
+    return { ...(snapshots.length === 1 ? { server: snapshots[0], policyScope: policyScopes[0] } : { serverByStep: snapshots, policyScopeByStep: policyScopes, policyScope: {} }) }
   }
   // Personal free text (rationales, error messages, access reasons) lives here, in the records store, and the ledger holds
   // only a reference and a hash for each, so the text can be corrected or erased without breaking the chain (step 3.5.4).
@@ -1500,6 +1514,8 @@ export const createPlatformApi = ({
     return respond(201, { draft: policies.draft({ actor, policy, changeNote: body.changeNote }) })
   }, { writes: true })
   const scopeDraft = (actor, id, action = 'write') => policyCatalog.requireScope(actor, policies.getDraft(id).policy, action)
+  route('POST', '/v1/platform/policies/drafts/:id/revise', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params, body }) => respond(200, { draft: policies.revise(params.id, { actor, policy: body.policy, changeNote: body.changeNote, expectedRevision: body.expectedRevision }) }), { writes: true })
+  route('POST', '/v1/platform/policies/rollback', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, body }) => respond(201, { draft: policies.rollback(body.policyId, { actor, version: body.version, effectiveFrom: body.effectiveFrom, effectiveUntil: body.effectiveUntil, changeNote: body.changeNote }) }), { writes: true })
   route('POST', '/v1/platform/policies/drafts/:id/adopt', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => { scopeDraft(actor, params.id); return respond(200, { draft: policies.adopt(params.id, { actor }) }) }, { writes: true })
   route('POST', '/v1/platform/policies/drafts/:id/simulate', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => respond(200, {
     simulation: (scopeDraft(actor, params.id), policies.simulate(params.id, { actor, proposals: proposals.list() })),
@@ -1533,11 +1549,20 @@ export const createPlatformApi = ({
         const handler = typeof entry === 'function' ? entry : entry?.run
         if (typeof handler !== 'function') return failure(501, 'NOT_IMPLEMENTED', `${unit.label} is planned; no service provides this data yet.`, { workUnitId: unit.id })
         let data = await handler({ actor: context.actor, subject: resolved.subject, query: context.query, unit, consentScopes: consent.scopesFor(resolved.subject) })
+        const governedReads = policies.active().filter((p) => p.metadata && p.effect !== 'flag')
+        if (governedReads.length) {
+          const facts = await factsProvider({ unit, subject: resolved.subject, actor: context.actor, payload: {}, data })
+          const decision = evaluatePolicies({ policies: governedReads, workUnits, now: now(), proposal: { steps: [{ workUnitId: unit.id, payload: {} }] }, context: { ...facts, policyScope: policyCatalog.runtimeScope(resolved.subject, facts.policyScope), actor: context.actor, subject: { id: resolved.subject }, consent: { scopes: consent.scopesFor(resolved.subject) } } })
+          if (decision.outcome !== 'allow') {
+            auditEvent('policy.read_denied', context.actor, [{ type: 'work-unit', id: unit.id }], { outcome: decision.outcome, policyVersions: decision.policyVersions })
+            return failure(403, 'POLICY_DENIED', 'Scoped policy does not permit this read.', { outcome: decision.outcome })
+          }
+        }
         const flags = policies.active().filter((policy) => policy.effect === 'flag' && policy.appliesTo?.workUnitIds?.includes(unit.id))
         let policy
         if (flags.length) {
           const facts = await factsProvider({ unit, subject: resolved.subject, actor: context.actor, payload: {}, data })
-          const classified = evaluateThresholdRead({ unit, data, facts, policies: flags, actor: context.actor, subject: resolved.subject, now: now(), workUnits })
+          const classified = evaluateThresholdRead({ unit, data, facts: { ...facts, policyScope: policyCatalog.runtimeScope(resolved.subject, facts.policyScope) }, policies: flags, actor: context.actor, subject: resolved.subject, now: now(), workUnits })
           data = classified.data
           policy = classified.policy
         }
@@ -1572,7 +1597,7 @@ export const createPlatformApi = ({
           steps: [{ workUnitId: unit.id, payload: isPlain(context.body.payload) ? context.body.payload : {} }],
           rationale: text(context.body.rationale, 2000) || `Requested through ${unit.api.path}`,
           // requestedBy is set last so no provider or client value can replace it; approval excludes this person.
-          facts: { ...serverFacts, requestedBy: { id: context.actor.id } },
+          facts: { ...serverFacts, requestedBy: { id: context.actor.id }, ...(policyCatalog.configured() ? { policyScope: policyCatalog.runtimeScope(resolved.subject, serverFacts.policyScope) } : {}) },
         })
         auditEvent('proposal.requested', context.actor, [{ type: 'proposal', id: drafted.id }, { type: 'person', id: resolved.subject }], { workUnitId: unit.id })
         const checked = proposals.checkPolicy(drafted.id)
