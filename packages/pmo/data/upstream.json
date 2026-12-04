@@ -6,6 +6,7 @@
   "sourcePath": "pmo",
   "revision": "8c2e388da5a8cb956de74894adca501585ad741c",
   "contributions": [
+    {"kind":"generic","upstream":{"repository":"davpaw/pmo","pullRequest":45,"commit":"83dc28986ce4c038d4102c10e4400507b8960ddc"},"files":[{"path":"src/agent/knowledge-budget.js","sha256":"fa4333251d3b98a5484d50f76da5591e101073b177d91e09f8f5abce7b515a65","upstreamPath":"pmo/src/agent/knowledge-budget.js"},{"path":"src/agent/knowledge-budget.test.js","sha256":"9e5dc72b4bfbdcf36394f626d26049eafcd4b04295550aff19813d4bbbaafe1f","upstreamPath":"pmo/src/agent/knowledge-budget.test.js"},{"path":"src/agent/prompt.js","sha256":"5227628296d079eaaa4bee2595b799731be83829f3c51a569a5157de431c2be1","upstreamPath":"pmo/src/agent/prompt.js"}]},
     {
       "kind": "generic",
       "upstream": { "repository": "davpaw/pmo", "pullRequest": 23, "commit": "8c2e388da5a8cb956de74894adca501585ad741c" },
