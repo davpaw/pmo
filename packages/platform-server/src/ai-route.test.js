@@ -9,6 +9,7 @@ const ENV = {
   HIGHERED_AI_PRIMARY_API_KEY: KEY,
   HIGHERED_AI_PRIMARY_MODEL: 'text-a',
   HIGHERED_AI_PRIMARY_SPEECH_MODEL: 'ears-a',
+  HIGHERED_AI_PRIMARY_AGREEMENT_REFERENCE: 'agreement://test/primary',
 }
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 

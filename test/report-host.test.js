@@ -144,7 +144,7 @@ test('only a data steward other than the author publishes, through the approved 
   assert.equal(host.get(report.id).report.state, 'published')
 })
 
-const AI_ENV = { HIGHERED_AI_PRIMARY_BASE_URL: 'https://primary.example/v1', HIGHERED_AI_PRIMARY_API_KEY: 'sk-report-test-key-3333', HIGHERED_AI_PRIMARY_MODEL: 'text-a' }
+const AI_ENV = { HIGHERED_AI_PRIMARY_BASE_URL: 'https://primary.example/v1', HIGHERED_AI_PRIMARY_API_KEY: 'sk-report-test-key-3333', HIGHERED_AI_PRIMARY_MODEL: 'text-a', HIGHERED_AI_PRIMARY_AGREEMENT_REFERENCE: 'agreement://test/primary' }
 const gatewayWith = (seen) => createModelGateway({ config: resolveModelConfig(AI_ENV), fetch: async (url, init) => { seen.push({ url, init }); return new Response(JSON.stringify({ choices: [{ message: { content: 'not a report' } }] }), { status: 200, headers: { 'content-type': 'application/json' } }) } })
 const withApi = (seen) => {
   const host = hostOn(memory())

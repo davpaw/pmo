@@ -14,6 +14,11 @@
  *
  * A key is held behind a function, so a connection can be logged, serialized or
  * spread without carrying it.
+ *
+ * Each connection may name the agreement that lets it receive a person's free text (step 3.5.8):
+ * <ROLE>_AGREEMENT_REFERENCE (a school-official arrangement, and a business associate agreement where HIPAA
+ * applies) and <ROLE>_AGREEMENT_REVIEW (the date, YYYY-MM-DD, by which it must be reviewed again). A connection
+ * without a current agreement still serves system text, but the gateway never sends it what a person typed or said.
  */
 export const OPERATIONS = Object.freeze(['transcribe', 'speak', 'understand', 'complete', 'relay'])
 export const CONNECTION_ROLES = Object.freeze(['primary', 'backup', 'airouter'])
@@ -40,6 +45,25 @@ const positiveInt = (value, fallback) => {
 }
 
 const hold = (value) => () => value
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+/** The agreement a connection records, or null. A review date that is not a date is reported and ignored. */
+const readAgreement = (read, prefix, role, issues) => {
+  const reference = read(`${prefix}AGREEMENT_REFERENCE`)
+  const review = read(`${prefix}AGREEMENT_REVIEW`)
+  if (review && !(DATE.test(review) && !Number.isNaN(Date.parse(`${review}T00:00:00Z`)))) issues.push(`${role}: the agreement review date is not a YYYY-MM-DD date, so it is ignored.`)
+  if (!reference) {
+    if (review) issues.push(`${role}: an agreement review date is set without an agreement reference, so free text is not sent to it.`)
+    return null
+  }
+  return Object.freeze({ reference, reviewBy: review && DATE.test(review) ? review : null })
+}
+
+/**
+ * Whether a connection may receive a person's free text on a given day: it records an agreement, and the agreement's
+ * review date, if set, has not passed.
+ */
+export const agreementCurrent = (connection, today) => Boolean(connection?.agreement && (!connection.agreement.reviewBy || connection.agreement.reviewBy >= today))
 
 /** What a caller may ask for: a fast, balanced or careful answer. A direct connection maps each to a model by name. */
 export const MODEL_TIERS = Object.freeze(['fast', 'balanced', 'careful'])
@@ -85,6 +109,7 @@ export const resolveModelConfig = (env = {}) => {
     return Object.freeze({
       role, kind: 'direct', baseUrl: parsed.url, model: raw.model, speechModel: raw.speechModel,
       voiceModel: raw.voiceModel, voice: raw.voice, tiers: Object.freeze(tiers), operations: Object.freeze(operations), secret: hold(raw.apiKey),
+      agreement: readAgreement(read, prefix, role, issues),
     })
   }
 
@@ -105,6 +130,7 @@ export const resolveModelConfig = (env = {}) => {
       role: 'airouter', kind: 'airouter', baseUrl: parsed.url, endpointPath: path, authScheme: scheme,
       model: 'chosen-by-airouter', speechModel: '', voiceModel: '', voice: '',
       operations: Object.freeze(['understand', 'complete', 'relay']), secret: hold(read('HIGHERED_AI_AIROUTER_TOKEN')),
+      agreement: readAgreement(read, 'HIGHERED_AI_AIROUTER_', 'airouter', issues),
     })
   }
 
@@ -131,6 +157,8 @@ export const resolveModelConfig = (env = {}) => {
     if (!connections.some((item) => item.kind === 'direct' && item.role === 'backup')) warnings.push('There is no backup model; if the primary fails, the built-in rules answer.')
     const [first, second] = [byRole.primary, byRole.backup]
     if (first && second && first.baseUrl === second.baseUrl && first.model === second.model && first.speechModel === second.speechModel) warnings.push('The backup is the same endpoint and model as the primary, so it will not help if that service is down.')
+    const unagreed = connections.filter((item) => !item.agreement).map((item) => item.role)
+    if (unagreed.length) warnings.push(`${unagreed.join(', ')} ${unagreed.length > 1 ? 'have' : 'has'} no recorded agreement, so no one's free text is sent to ${unagreed.length > 1 ? 'them' : 'it'}; requests are read by the built-in rules instead.`)
   }
 
   return Object.freeze({
@@ -155,6 +183,7 @@ export const describeModelConfig = (config) => ({
     tiers: { ...(item.tiers || {}) },
     speechModel: item.speechModel || null,
     voiceModel: item.voiceModel || null,
+    agreement: item.agreement ? { reference: item.agreement.reference, reviewBy: item.agreement.reviewBy } : null,
     operations: [...item.operations],
     keyConfigured: item.secret() !== '',
   })),

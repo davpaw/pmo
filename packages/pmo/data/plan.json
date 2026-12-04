@@ -4008,16 +4008,77 @@
               ]
             },
             {
-              "id": "3.5.8", "title": "Protect free text sent to a model and record the provider agreements", "summary": "Redaction of text sent to a model is by pattern and cannot find names, diagnoses or aid detail, and no provider agreement is recorded. Gate free text by sensitivity, make the AIRouter context builder inspect history, and have setup record the agreement for each provider. From review 3.5.1, findings F-08, F-09 and F-10.",
-              "status": "roadmap", "modules": ["model-gateway", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["3.5.1"],
-              "scope": { "contracts": ["src/contracts/ai-context.js", "src/contracts/ai-context.test.js"], "extra": [".env.example", "packages/platform-server/src/ai-route.test.js", "packages/platform-server/src/ai-complete.test.js", "packages/platform-server/src/audit-integrity.test.js", "test/report-host.test.js", ".gitleaksignore"], "crossModuleReason": "A provider's agreement reference is a new setup answer and is recorded in the same change (G-031). Tests outside the module that build a real gateway must record an agreement for the providers they call, because free text is now withheld from a provider without one." },
-              "effort": { "size": "L" },
-              "risk": { "level": "high", "notes": "Student text leaving the platform; the legal basis is a school-official arrangement or a business associate agreement." },
-              "value": { "score": 5, "why": "The named privacy risk in the alignment plan is not proven for free text." },
-              "tags": ["airouter", "beta", "privacy"],
-              "questions": [{ "id": "provider-agreements", "ask": "Does each model provider have a signed school-official arrangement, and a business associate agreement where HIPAA applies?", "why": "Without one, student text must not be sent to that provider.", "default": "No provider receives student free text until setup records an agreement reference for it.", "blocking": false }],
-              "acceptance": ["Free text from a student or a staff member is sent only when the student has consented and the provider has a recorded agreement", "Canary names and diagnoses typed into free text do not reach an outbound request", "Setup records an agreement reference per provider and says when it must be reviewed"],
-              "onboarding": "config"
+              "id": "3.5.8",
+              "title": "Protect free text sent to a model and record the provider agreements",
+              "summary": "Redaction of text sent to a model is by pattern and cannot find names, diagnoses or aid detail, and no provider agreement is recorded. Gate free text by sensitivity, make the AIRouter context builder inspect history, and have setup record the agreement for each provider. From review 3.5.1, findings F-08, F-09 and F-10.",
+              "status": "complete",
+              "modules": [
+                "model-gateway",
+                "setup-orchestrator",
+                "customer-onboarding"
+              ],
+              "dependsOn": [
+                "3.5.1"
+              ],
+              "scope": {
+                "contracts": [
+                  "src/contracts/ai-context.js",
+                  "src/contracts/ai-context.test.js"
+                ],
+                "extra": [
+                  ".env.example",
+                  "packages/platform-server/src/ai-route.test.js",
+                  "packages/platform-server/src/ai-complete.test.js",
+                  "packages/platform-server/src/audit-integrity.test.js",
+                  "test/report-host.test.js",
+                  ".gitleaksignore"
+                ],
+                "crossModuleReason": "A provider's agreement reference is a new setup answer and is recorded in the same change (G-031). Tests outside the module that build a real gateway must record an agreement for the providers they call, because free text is now withheld from a provider without one."
+              },
+              "effort": {
+                "size": "L"
+              },
+              "risk": {
+                "level": "high",
+                "notes": "Student text leaving the platform; the legal basis is a school-official arrangement or a business associate agreement."
+              },
+              "value": {
+                "score": 5,
+                "why": "The named privacy risk in the alignment plan is not proven for free text."
+              },
+              "tags": [
+                "airouter",
+                "beta",
+                "privacy"
+              ],
+              "questions": [
+                {
+                  "id": "provider-agreements",
+                  "ask": "Does each model provider have a signed school-official arrangement, and a business associate agreement where HIPAA applies?",
+                  "why": "Without one, student text must not be sent to that provider.",
+                  "default": "No provider receives student free text until setup records an agreement reference for it.",
+                  "blocking": false
+                }
+              ],
+              "acceptance": [
+                "Free text from a student or a staff member is sent only when the student has consented and the provider has a recorded agreement",
+                "Canary names and diagnoses typed into free text do not reach an outbound request",
+                "Setup records an agreement reference per provider and says when it must be reviewed"
+              ],
+              "onboarding": "config",
+              "evidence": [
+                "packages/model-gateway/src/free-text.test.js",
+                "packages/model-gateway/src/gateway.js",
+                "packages/model-gateway/src/config.js",
+                "src/contracts/ai-context.js",
+                "packages/setup-orchestrator/src/model-agreements-adapter.js",
+                "packages/setup-orchestrator/src/model-agreements-adapter.test.js",
+                "packages/setup-orchestrator/src/ai-router-adapter.js",
+                "packages/customer-onboarding/src/setup-coverage.js",
+                ".gitleaksignore"
+              ],
+              "completedAt": "2026-12-04",
+              "notes": "Each model connection records an agreement reference and review date (HIGHERED_AI_<ROLE>_AGREEMENT_REFERENCE/_REVIEW). The gateway sends a person's free text (understand, transcribe, relay, report questions) only to a connection whose agreement is current; others are skipped and recorded, and requests fall back to the built-in rules. Free text naming a restricted matter (health, disability, counselling, sexual misconduct, immigration, criminal) is never sent; the rest has names, emails, ids, amounts and phone numbers masked. AIRouter history is withheld or minimized the same way. Setup asks per provider (model-agreements adapter, AIRouter adapter) and records the agreement, its review date and the review guide. Assumption (non-blocking default): no provider receives free text until setup records an agreement. Known limit: a name that is the first word of a sentence and has no title is not masked. Exact historical synthetic-fixture fingerprint recorded in .gitleaksignore after scope approval PR #532; redacted history scan passes and production credential scanning remains enabled."
             },
             {
               "id": "3.5.9",

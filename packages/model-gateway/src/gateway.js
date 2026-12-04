@@ -1,4 +1,5 @@
-import { describeModelConfig } from './config.js'
+import { agreementCurrent, describeModelConfig } from './config.js'
+import { freeTextSensitivity, minimizeFreeText } from '../../../src/contracts/ai-context.js'
 import { ADAPTERS, AUDIO_MIME_TYPES, ProviderError } from './protocols.js'
 import { MAX_TEXT, buildUnderstandRequest, matchByExamples, normalizeCatalog, parseUnderstanding, redactText } from './understand.js'
 
@@ -12,6 +13,12 @@ import { MAX_TEXT, buildUnderstandRequest, matchByExamples, normalizeCatalog, pa
  *
  * Operations: transcribe (speech to text), understand (text to the service it
  * is for), complete (text in, text out), speak (text to speech).
+ *
+ * A person's free text (what they typed or said) goes only to a connection with a
+ * current agreement (config.js); the others are skipped, and with none left the
+ * answer is AI_AGREEMENT_REQUIRED. Free text that mentions a restricted matter is
+ * never sent: understand answers it with the built-in reader, and complete
+ * refuses it with AI_SENSITIVE_TEXT. Consent is checked by the caller.
  */
 const MAX_SPOKEN = 1000
 const REST_MS = Object.freeze({ auth: 10 * 60_000, rate_limited: 60_000, server: 60_000, timeout: 30_000, unreachable: 30_000, bad_response: 30_000, bad_request: 0 })
@@ -29,13 +36,21 @@ export const createModelGateway = ({ config, fetch = globalThis.fetch, now = () 
   const io = { fetch, timeoutMs: config.timeoutMs }
   const resting = new Map()
 
-  const run = async (operation, attempt) => {
-    const candidates = config.connections.filter((item) => item.operations.includes(operation))
-    if (!candidates.length) return fail('AI_NOT_CONFIGURED', `No model is configured for ${operation}.`)
+  const today = () => new Date(now()).toISOString().slice(0, 10)
+
+  const run = async (operation, attempt, { freeText = false } = {}) => {
+    const able = config.connections.filter((item) => item.operations.includes(operation))
+    if (!able.length) return fail('AI_NOT_CONFIGURED', `No model is configured for ${operation}.`)
+    const day = today()
+    const candidates = freeText ? able.filter((item) => agreementCurrent(item, day)) : able
+    const unagreed = able.filter((item) => !candidates.includes(item)).map((item) => ({ connection: item.role, ok: false, skipped: 'no_agreement' }))
+    if (!candidates.length) {
+      return fail('AI_AGREEMENT_REQUIRED', 'No model provider has a current agreement for free text, so it was not sent.', { connection: null, kind: null, fallbackUsed: false, attempts: unagreed })
+    }
     const ready = candidates.filter((item) => (resting.get(item.role)?.until ?? 0) <= now())
     // Everything is resting: try anyway, so one bad minute does not become a permanent outage.
     const tryOrder = ready.length ? ready : candidates
-    const attempts = candidates.filter((item) => !tryOrder.includes(item)).map((item) => ({ connection: item.role, ok: false, skipped: 'resting' }))
+    const attempts = [...unagreed, ...candidates.filter((item) => !tryOrder.includes(item)).map((item) => ({ connection: item.role, ok: false, skipped: 'resting' }))]
     for (const connection of tryOrder) {
       try {
         const data = await attempt(connection)
@@ -56,9 +71,15 @@ export const createModelGateway = ({ config, fetch = globalThis.fetch, now = () 
     return fail('AI_UNAVAILABLE', 'No model could answer.', { connection: null, kind: null, fallbackUsed: true, attempts })
   }
 
-  const complete = async ({ system, user, task, preferredModel } = {}) => {
+  /**
+   * Text in, text out. Set `freeText` when `user` carries what a person typed: then only a connection with a current
+   * agreement receives it, a restricted matter is refused, and identifiers, amounts and titled names are masked.
+   */
+  const complete = async ({ system, user, task, preferredModel, freeText = false } = {}) => {
     if (typeof system !== 'string' || typeof user !== 'string' || !user.trim()) return fail('AI_INPUT_INVALID', 'Send a system prompt and a user message.')
-    return run('complete', (connection) => ADAPTERS[connection.kind].complete(connection, { system, user, task, preferredModel }, io))
+    if (freeText && freeTextSensitivity(user) === 'restricted') return fail('AI_SENSITIVE_TEXT', 'The text mentions a restricted matter, so it is not sent to a model.')
+    const sent = freeText ? minimizeFreeText(user, { names: false }) : user
+    return run('complete', (connection) => ADAPTERS[connection.kind].complete(connection, { system, user: sent, task, preferredModel }, io), { freeText })
   }
 
   /**
@@ -67,7 +88,8 @@ export const createModelGateway = ({ config, fetch = globalThis.fetch, now = () 
    */
   const relay = async ({ request } = {}) => {
     if (!request || typeof request !== 'object' || Array.isArray(request)) return fail('AI_INPUT_INVALID', 'Send the request as an object.')
-    const done = await run('relay', (connection) => ADAPTERS[connection.kind].relay(connection, { body: request }, io))
+    // The request is minimized by the caller (ai-context), history included, but it is still a person's text.
+    const done = await run('relay', (connection) => ADAPTERS[connection.kind].relay(connection, { body: request }, io), { freeText: true })
     return done.ok ? { ...done, data: done.data.body } : done
   }
 
@@ -77,7 +99,7 @@ export const createModelGateway = ({ config, fetch = globalThis.fetch, now = () 
     if (!bytes || !bytes.length) return fail('AI_INPUT_INVALID', 'Send the audio as bytes or base64.')
     if (bytes.length > config.maxAudioBytes) return fail('AI_INPUT_INVALID', `Audio is larger than ${config.maxAudioBytes} bytes.`)
     const lang = typeof language === 'string' && /^[a-z]{2,3}$/.test(language) ? language : undefined
-    const done = await run('transcribe', (connection) => ADAPTERS[connection.kind].transcribe(connection, { bytes, mime, language: lang }, io))
+    const done = await run('transcribe', (connection) => ADAPTERS[connection.kind].transcribe(connection, { bytes, mime, language: lang }, io), { freeText: true })
     return done.ok ? { ...done, data: { text: done.data.text, language: done.data.language } } : done
   }
 
@@ -99,9 +121,14 @@ export const createModelGateway = ({ config, fetch = globalThis.fetch, now = () 
     const services = normalizeCatalog(catalog)
     if (!services.length) return fail('AI_INPUT_INVALID', 'Send the services to choose from.')
     let trail = null
+    const restricted = freeTextSensitivity(asked) === 'restricted'
+    if (restricted) {
+      // Never sent: the built-in reader answers, and the route says why no model was asked.
+      return { ok: true, data: matchByExamples(asked, services), route: { connection: 'rules', kind: 'rules', fallbackUsed: false, withheld: 'restricted_text', attempts: [] } }
+    }
     if (useModel && config.connections.some((item) => item.operations.includes('understand'))) {
       const request = buildUnderstandRequest({ text: asked, catalog: services })
-      const done = await run('understand', (connection) => ADAPTERS[connection.kind].complete(connection, { ...request, task: 'nlp', preferredModel }, io))
+      const done = await run('understand', (connection) => ADAPTERS[connection.kind].complete(connection, { ...request, task: 'nlp', preferredModel }, io), { freeText: true })
       trail = done.route
       if (done.ok) {
         const reading = parseUnderstanding(done.data.text, services)
@@ -149,6 +176,7 @@ export const asProposer = (gateway, { system = 'Follow the instructions and repl
     user: JSON.stringify(rest),
     task,
     preferredModel,
+    freeText: true,
   })
   if (!done.ok) throw new Error(done.message)
   return done.data.text

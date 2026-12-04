@@ -1,6 +1,6 @@
 export {
   CONNECTION_ROLES, DEFAULT_MAX_AUDIO_BYTES, DEFAULT_ORDER, DEFAULT_TIMEOUT_MS, OPERATIONS,
-  describeModelConfig, parseBaseUrl, resolveModelConfig,
+  agreementCurrent, describeModelConfig, parseBaseUrl, resolveModelConfig,
 } from './config.js'
 export { ADAPTERS, AUDIO_MIME_TYPES, ProviderError } from './protocols.js'
 export { MAX_TEXT, MIN_CONFIDENCE, buildUnderstandRequest, matchByExamples, normalizeCatalog, parseUnderstanding } from './understand.js'

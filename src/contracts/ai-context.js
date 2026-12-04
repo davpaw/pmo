@@ -7,7 +7,8 @@
  * field to the context builder cannot leak it by accident. Withheld fields
  * whose names look like protected records (health, disability, counselling,
  * government ids, contact details) are reported as `protected_record` so a
- * reviewer sees them called out. Free text in `history` is not inspected here.
+ * reviewer sees them called out. Free text in `history` goes through the free-text rules below: an entry that
+ * mentions a restricted matter is withheld, and the rest is minimized.
  */
 export const AI_CONTEXT_CONTRACT_VERSION = '2026-10-18.ai-context.v1'
 
@@ -80,6 +81,59 @@ const PROTECTED_NAME = /ssn|social.?security|birth|dob|health|medical|diagnos|di
 const NESTED_OBJECTS = new Set(['liveStatus', 'schedulePreferences', 'draftScheduleEdits'])
 
 const reasonFor = (path) => (PROTECTED_NAME.test(path) ? 'protected_record' : 'unclassified')
+
+// ---- Free text a person typed or said (step 3.5.8) ----------------------------------------------------------------
+//
+// Patterns cannot recognise every name, diagnosis or aid detail, so free text is handled two ways. Text that mentions a
+// restricted matter (health, disability, mental health, sexual conduct, immigration and the like) is never sent to a
+// model: the caller answers it locally. Other text is minimized before it leaves: identifiers, contact details, money
+// amounts and probable personal names are masked. A name typed in lower case, or as the first word of a sentence, is
+// not recognised; the restricted-matter gate does not depend on recognising names.
+
+/** Word stems that mark free text as restricted. Each matches at a word start, so "aid" or "paid" never match. */
+export const RESTRICTED_FREE_TEXT_STEMS = Object.freeze([
+  'diagnos', 'disorder', 'depress', 'anxiety', 'panic attack', 'adhd', 'autis', 'bipolar', 'schizo', 'ptsd', 'trauma',
+  'suicid', 'self-harm', 'self harm', 'overdose', 'addict', 'rehab', 'pregnan', 'miscarriage', 'abortion', 'hiv',
+  'cancer', 'chemo', 'diabet', 'epilep', 'seizure', 'asthma', 'migraine', 'concussion', 'prescri', 'medication',
+  'therap', 'psychiatr', 'psycholog', 'counsel', 'disab', 'sexual', 'assault', 'harass', 'title ix', 'immigra',
+  'undocumented', 'daca', 'asylum', 'refugee', 'arrest', 'criminal',
+])
+const RESTRICTED_FREE_TEXT = new RegExp(`(?:^|[^a-z0-9])(?:${RESTRICTED_FREE_TEXT_STEMS.map((stem) => stem.replace(/[-\s]/g, '[-\\s]?')).join('|')})`, 'i')
+
+/** 'restricted' when free text mentions a restricted matter and must not reach a model; otherwise 'ordinary'. */
+export const freeTextSensitivity = (text) => (RESTRICTED_FREE_TEXT.test(String(text ?? '')) ? 'restricted' : 'ordinary')
+
+const HONORIFIC_NAME = /\b(?:Dr|Mr|Mrs|Ms|Mx|Prof|Professor|Dean|Coach|Nurse|Officer)\.?\s+[A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*)?/g
+const MONEY = /[$€£]\s?\d[\d,]*(?:\.\d+)?|\b\d[\d,]*(?:\.\d+)?\s?(?:dollars|usd)\b/gi
+
+/**
+ * Free text with identifiers, contact details, money amounts and probable names masked. A capitalised word that is not
+ * the first word of a sentence is taken for a name unless it is "I", an acronym, or a word in `keep` (for example the
+ * words of the services the request is matched against). With `names: false` only titled names ("Dr. Raman") are
+ * masked, for structured text whose capitalised words are labels rather than people.
+ */
+export const minimizeFreeText = (text, { keep = [], names = true } = {}) => {
+  const known = new Set([...keep].map((word) => String(word).toLowerCase()))
+  const masked = String(text ?? '')
+    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '[email]')
+    .replace(/\b\d{3}-\d{2}-\d{4}\b/g, '[id]')
+    .replace(/\b[A-Za-z]\d{6,9}\b/g, '[id]')
+    .replace(MONEY, '[amount]')
+    .replace(/\+?\d(?:[\s().-]?\d){9,}/g, '[phone]')
+    .replace(/\b\d{7,}\b/g, '[number]')
+    .replace(HONORIFIC_NAME, '[name]')
+  if (!names) return masked
+  return masked.replace(/([^.!?\n]+)/g, (sentence) => {
+    let first = true
+    return sentence.replace(/\[[a-z]+\]|[A-Za-z][\w'’-]*/g, (word) => {
+      if (word.startsWith('[')) { first = false; return word }
+      const isFirst = first
+      first = false
+      if (isFirst || !/^[A-Z]/.test(word) || word === 'I' || /^[A-Z0-9]{2,}$/.test(word) || known.has(word.toLowerCase())) return word
+      return '[name]'
+    }).replace(/\[name\](?:\s+\[name\])+/g, '[name]')
+  })
+}
 
 /**
  * Minimize the model-facing parts of an AIRouter request.
@@ -165,7 +219,16 @@ export const minimizeAIRouterRequest = (request = {}, { consentScopes = [] } = {
   if (Array.isArray(request.history) && request.history.length) {
     if (granted.has(guidance)) {
       consentApplied.add(guidance)
-      outbound.history = request.history.filter((entry) => entry && ['user', 'assistant', 'system'].includes(entry.role) && string(entry.content)).map(({ role, content }) => ({ role, content }))
+      const kept = []
+      request.history.forEach((entry, index) => {
+        if (!entry || !['user', 'assistant', 'system'].includes(entry.role) || !string(entry.content)) return
+        if (freeTextSensitivity(entry.content) === 'restricted') {
+          withheld.push({ path: `history[${index}]`, class: 'task_guidance', reason: 'sensitive_free_text', consentScope: guidance })
+          return
+        }
+        kept.push({ role: entry.role, content: minimizeFreeText(entry.content) })
+      })
+      outbound.history = kept.some((entry) => entry.role === 'user') ? kept : [...kept, { role: 'user', content: GENERIC_QUESTION }]
     } else {
       withheld.push({ path: 'history', class: 'task_guidance', reason: 'consent_required', consentScope: guidance })
       outbound.history = [{ role: 'user', content: GENERIC_QUESTION }]

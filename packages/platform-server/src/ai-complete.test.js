@@ -8,6 +8,7 @@ const ENV = {
   HIGHERED_AI_AIROUTER_ENABLED: 'true',
   HIGHERED_AI_AIROUTER_BASE_URL: 'https://router.example',
   HIGHERED_AI_AIROUTER_TOKEN: TOKEN,
+  HIGHERED_AI_AIROUTER_AGREEMENT_REFERENCE: 'agreement://test/airouter',
 }
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const student = {

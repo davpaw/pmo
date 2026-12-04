@@ -151,6 +151,7 @@ test('what left the building is in the ledger, and what was said is not', async 
   const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
   const config = resolveModelConfig({
     HIGHERED_AI_PRIMARY_BASE_URL: 'https://primary.example/v1', HIGHERED_AI_PRIMARY_API_KEY: 'sk-test-key-1111', HIGHERED_AI_PRIMARY_MODEL: 'text-a',
+    HIGHERED_AI_PRIMARY_AGREEMENT_REFERENCE: 'agreement://test/primary',
   })
   const gateway = createModelGateway({
     config,

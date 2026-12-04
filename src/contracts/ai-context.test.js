@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { AI_CONTEXT_CLASSES, AI_CONTEXT_FIELD_RULES, minimizeAIRouterRequest } from './ai-context.js'
+import { AI_CONTEXT_CLASSES, AI_CONTEXT_FIELD_RULES, freeTextSensitivity, minimizeAIRouterRequest, minimizeFreeText } from './ai-context.js'
 import { buildSampleStudentAIRouterPayload, invokeAIRouterTurn } from '../integrations/ai-router-client.js'
 import { sampleUsers } from '../portal-data.js'
 
@@ -186,4 +186,33 @@ test('new context builder call sites require an explicit outbound canary case', 
   }
   await inspect(directory)
   assert.deepEqual(builders.sort(), ['integrations/ai-router-client.js', 'integrations/fa-provider-client.js', 'integrations/im-interview-script.js'], 'add a network canary case before introducing another context-building path')
+})
+
+test('free text that names a restricted matter is withheld from history, and the rest is minimized (step 3.5.8)', () => {
+  const request = { history: [
+    { role: 'user', content: 'Dr. Priya Raman says my bipolar diagnosis means I need an extension' },
+    { role: 'assistant', content: 'I can help with deadlines.' },
+    { role: 'user', content: 'Can my roommate Jordan Okafor pay the $1,250.50 I owe? Email me at sam@example.edu' },
+  ] }
+  const { request: out, withheld } = minimizeAIRouterRequest(request, { consentScopes: ['ai-context:guidance'] })
+  assert.deepEqual(out.history, [
+    { role: 'assistant', content: 'I can help with deadlines.' },
+    { role: 'user', content: 'Can my roommate [name] pay the [amount] I owe? Email me at [email]' },
+  ])
+  assert.ok(withheld.some((item) => item.path === 'history[0]' && item.reason === 'sensitive_free_text'))
+  assert.doesNotMatch(JSON.stringify(out), /Priya|Raman|bipolar|diagnos|Jordan|Okafor|1,250|sam@example/)
+})
+
+test('when every user turn is withheld, a generic question takes its place', () => {
+  const { request: out } = minimizeAIRouterRequest({ history: [{ role: 'user', content: 'I was arrested last night and need to withdraw' }] }, { consentScopes: ['ai-context:guidance'] })
+  assert.equal(out.history.length, 1)
+  assert.equal(out.history[0].role, 'user')
+  assert.doesNotMatch(JSON.stringify(out), /arrest/)
+})
+
+test('restricted terms match at word start only, so everyday requests are ordinary', () => {
+  for (const text of ['How do I apply for financial aid?', 'I paid my bill', 'My advisor said to wait', 'Is the study room in the library open today?']) assert.equal(freeTextSensitivity(text), 'ordinary', text)
+  for (const text of ['I have ADHD', 'my depression is worse', 'a Title IX complaint', 'my DACA renewal', 'I am diabetic']) assert.equal(freeTextSensitivity(text), 'restricted', text)
+  assert.equal(minimizeFreeText('Ask Professor Nguyen about BIO-220', { keep: ['BIO-220'] }), 'Ask [name] about BIO-220')
+  assert.equal(minimizeFreeText('Call 555-123-4567 about S12345678'), 'Call [phone] about [id]')
 })

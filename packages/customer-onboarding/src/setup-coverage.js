@@ -2,15 +2,37 @@
 export const SETUP_COVERAGE = {
   "ai-router": {
     "prompts": [
+      "ai_router_agreement",
+      "ai_router_agreement_reference",
+      "ai_router_agreement_review",
       "ai_router_base_url",
       "ai_router_token_reference",
       "ai_router_token_reference_revoked"
     ],
     "environment": [
+      "HIGHERED_AI_AIROUTER_AGREEMENT_REFERENCE",
+      "HIGHERED_AI_AIROUTER_AGREEMENT_REVIEW",
       "HIGHERED_AI_AIROUTER_BASE_URL",
       "HIGHERED_AI_AIROUTER_TOKEN"
     ],
     "step": "deploy.airouter"
+  },
+  "model-agreements": {
+    "prompts": [
+      "model_backup_agreement",
+      "model_backup_agreement_reference",
+      "model_backup_agreement_review",
+      "model_primary_agreement",
+      "model_primary_agreement_reference",
+      "model_primary_agreement_review"
+    ],
+    "environment": [
+      "HIGHERED_AI_BACKUP_AGREEMENT_REFERENCE",
+      "HIGHERED_AI_BACKUP_AGREEMENT_REVIEW",
+      "HIGHERED_AI_PRIMARY_AGREEMENT_REFERENCE",
+      "HIGHERED_AI_PRIMARY_AGREEMENT_REVIEW"
+    ],
+    "step": "deploy.env"
   },
   "audit-signing": {
     "prompts": [

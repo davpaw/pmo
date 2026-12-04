@@ -14,6 +14,9 @@ const ENV = Object.freeze({
   HIGHERED_AI_BACKUP_API_KEY: BACKUP_KEY,
   HIGHERED_AI_BACKUP_MODEL: 'text-b',
   HIGHERED_AI_BACKUP_SPEECH_MODEL: 'ears-b',
+  HIGHERED_AI_PRIMARY_AGREEMENT_REFERENCE: 'agreement://northstar/primary-2026',
+  HIGHERED_AI_PRIMARY_AGREEMENT_REVIEW: '2099-06-30',
+  HIGHERED_AI_BACKUP_AGREEMENT_REFERENCE: 'agreement://northstar/backup-2026',
 })
 
 const CATALOG = [
@@ -54,7 +57,7 @@ test('the config reads a primary and a backup, and nothing leaks a key', () => {
 
 test('AIRouter is one option: off by default, and placed where the operator puts it', () => {
   assert.equal(resolveModelConfig({ ...ENV, HIGHERED_AI_AIROUTER_BASE_URL: 'https://router.example' }).connections.some((item) => item.role === 'airouter'), false)
-  const on = { ...ENV, HIGHERED_AI_AIROUTER_ENABLED: 'true', HIGHERED_AI_AIROUTER_BASE_URL: 'https://router.example', HIGHERED_AI_AIROUTER_TOKEN: 'router-token' }
+  const on = { ...ENV, HIGHERED_AI_AIROUTER_ENABLED: 'true', HIGHERED_AI_AIROUTER_AGREEMENT_REFERENCE: 'agreement://northstar/airouter-2026', HIGHERED_AI_AIROUTER_BASE_URL: 'https://router.example', HIGHERED_AI_AIROUTER_TOKEN: 'router-token' }
   assert.deepEqual(resolveModelConfig(on).connections.map((item) => item.role), ['primary', 'backup', 'airouter'])
   assert.deepEqual(resolveModelConfig({ ...on, HIGHERED_AI_ORDER: 'airouter, primary' }).connections.map((item) => item.role), ['airouter', 'primary'])
   assert.deepEqual(resolveModelConfig({ ...on, HIGHERED_AI_ORDER: 'primary' }).connections.map((item) => item.role), ['primary'])
@@ -238,7 +241,7 @@ test('input is checked before any call: type, size and shape of audio, and the l
 })
 
 test('AIRouter, when enabled and first, is asked with its own contract fields', async () => {
-  const env = { ...ENV, HIGHERED_AI_AIROUTER_ENABLED: 'true', HIGHERED_AI_AIROUTER_BASE_URL: 'https://router.example', HIGHERED_AI_AIROUTER_TOKEN: 'router-token', HIGHERED_AI_ORDER: 'airouter,primary' }
+  const env = { ...ENV, HIGHERED_AI_AIROUTER_ENABLED: 'true', HIGHERED_AI_AIROUTER_AGREEMENT_REFERENCE: 'agreement://northstar/airouter-2026', HIGHERED_AI_AIROUTER_BASE_URL: 'https://router.example', HIGHERED_AI_AIROUTER_TOKEN: 'router-token', HIGHERED_AI_ORDER: 'airouter,primary' }
   const fetch = fakeFetch({
     'router.example': ({ path, init }) => {
       assert.equal(path, '/ai/complete')
@@ -254,7 +257,7 @@ test('AIRouter, when enabled and first, is asked with its own contract fields', 
 })
 
 test('relay sends a whole request to AIRouter only, with the token held here, and returns its reply', async () => {
-  const env = { ...ENV, HIGHERED_AI_AIROUTER_ENABLED: 'true', HIGHERED_AI_AIROUTER_BASE_URL: 'https://router.example', HIGHERED_AI_AIROUTER_TOKEN: 'router-token' }
+  const env = { ...ENV, HIGHERED_AI_AIROUTER_ENABLED: 'true', HIGHERED_AI_AIROUTER_AGREEMENT_REFERENCE: 'agreement://northstar/airouter-2026', HIGHERED_AI_AIROUTER_BASE_URL: 'https://router.example', HIGHERED_AI_AIROUTER_TOKEN: 'router-token' }
   const request = { operation: 'student_guidance_complete', history: [{ role: 'user', content: 'What should I do next?' }], context: {} }
   const fetch = fakeFetch({
     'router.example': ({ path, init }) => {
@@ -276,14 +279,14 @@ test('relay without AIRouter, or with a malformed request, sends nothing and say
   const fetch = fakeFetch({})
   const direct = createModelGateway({ config: resolveModelConfig(ENV), fetch })
   assert.equal((await direct.relay({ request: { history: [] } })).code, 'AI_NOT_CONFIGURED')
-  const env = { ...ENV, HIGHERED_AI_AIROUTER_ENABLED: 'true', HIGHERED_AI_AIROUTER_BASE_URL: 'https://router.example', HIGHERED_AI_AIROUTER_TOKEN: 'router-token' }
+  const env = { ...ENV, HIGHERED_AI_AIROUTER_ENABLED: 'true', HIGHERED_AI_AIROUTER_AGREEMENT_REFERENCE: 'agreement://northstar/airouter-2026', HIGHERED_AI_AIROUTER_BASE_URL: 'https://router.example', HIGHERED_AI_AIROUTER_TOKEN: 'router-token' }
   const gateway = createModelGateway({ config: resolveModelConfig(env), fetch })
   for (const request of [undefined, null, 'text', ['a']]) assert.equal((await gateway.relay({ request })).code, 'AI_INPUT_INVALID')
   assert.equal(fetch.calls.length, 0)
 })
 
 test('relay reports a refused token or an unreadable reply without echoing the provider', async () => {
-  const env = { ...ENV, HIGHERED_AI_AIROUTER_ENABLED: 'true', HIGHERED_AI_AIROUTER_BASE_URL: 'https://router.example', HIGHERED_AI_AIROUTER_TOKEN: 'router-token' }
+  const env = { ...ENV, HIGHERED_AI_AIROUTER_ENABLED: 'true', HIGHERED_AI_AIROUTER_AGREEMENT_REFERENCE: 'agreement://northstar/airouter-2026', HIGHERED_AI_AIROUTER_BASE_URL: 'https://router.example', HIGHERED_AI_AIROUTER_TOKEN: 'router-token' }
   const refused = await createModelGateway({ config: resolveModelConfig(env), fetch: fakeFetch({ 'router.example': () => json({ detail: 'bad token router-token' }, 401) }) }).relay({ request: { history: [] } })
   assert.deepEqual([refused.ok, refused.code, refused.route.attempts[0].code], [false, 'AI_UNAVAILABLE', 'auth'])
   assert.doesNotMatch(JSON.stringify(refused), /router-token/)
