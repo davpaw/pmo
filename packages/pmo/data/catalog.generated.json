@@ -4,7 +4,7 @@
     "workUnitRegistry": "2026-10-21.work-units.v2"
   },
   "counts": {
-    "modules": 73,
+    "modules": 74,
     "byKind": {
       "app": 5,
       "domain": 24,
@@ -14,7 +14,7 @@
       "ui-domain": 3,
       "ui-kernel": 1,
       "ui-prototype": 1,
-      "ui-role": 19,
+      "ui-role": 20,
       "ui-suite": 1
     },
     "capabilities": 156,
@@ -816,7 +816,9 @@
       "dependents": [
         "agent-runtime",
         "catalog",
-        "schedule-optimizer"
+        "platform-server",
+        "schedule-optimizer",
+        "ui-workflow"
       ],
       "policies": [
         "The service object stays available as the named flowDesignerService export."
@@ -1213,6 +1215,7 @@
       "dependsOn": [
         "customer-onboarding",
         "demo-state",
+        "flow-designer",
         "map-views",
         "model-gateway",
         "policy-engine",
@@ -1821,7 +1824,8 @@
         "ui-scheduler",
         "ui-services",
         "ui-student",
-        "ui-suite"
+        "ui-suite",
+        "ui-workflow"
       ],
       "policies": [
         "Any value that did not originate in code — form input, uploaded file content or name, stored state — must be escaped before it reaches innerHTML.",
@@ -2951,7 +2955,8 @@
         "ui-scheduler",
         "ui-services",
         "ui-student",
-        "ui-suite"
+        "ui-suite",
+        "ui-workflow"
       ],
       "policies": [],
       "excluded": {
@@ -3380,7 +3385,8 @@
         "ui-reports",
         "ui-scheduler",
         "ui-services",
-        "ui-student"
+        "ui-student",
+        "ui-workflow"
       ],
       "policies": [],
       "excluded": {
@@ -3573,6 +3579,45 @@
       "excluded": {
         "classification": "composition",
         "reason": "Pilot composition of the role modules; child modules own actions."
+      },
+      "gateway": null,
+      "design": null,
+      "pilot": null
+    },
+    {
+      "id": "ui-workflow",
+      "name": "@highered/ui-workflow",
+      "title": "Pilot module: the workflow designer",
+      "summary": "Pilot module: the workflow designer. Draft, edit, check and simulate a workflow, see plain-English change requests as a diff, and send it for review; it activates only after approval. Runs alone (npm run dev) on the flow-designer library.",
+      "kind": "ui-role",
+      "scope": null,
+      "version": "0.0.0",
+      "maturity": "pilot-grade",
+      "tags": [
+        "lifecycle",
+        "post-beta",
+        "ui"
+      ],
+      "phase": "post-beta",
+      "path": "packages/ui-workflow",
+      "hasTests": true,
+      "dev": {
+        "command": "npm run dev:ui-workflow",
+        "port": 5176,
+        "previewPort": 4176,
+        "base": "/"
+      },
+      "dependsOn": [
+        "flow-designer",
+        "shared-ui",
+        "ui-kernel",
+        "ui-requests"
+      ],
+      "dependents": [],
+      "policies": [],
+      "excluded": {
+        "classification": "utility",
+        "reason": "Governed workflow authoring surface; domain modules retain ownership of executable work units."
       },
       "gateway": null,
       "design": null,
@@ -5878,6 +5923,11 @@
       "module": "ui-health",
       "dev": 5175,
       "preview": 4175
+    },
+    {
+      "module": "ui-workflow",
+      "dev": 5176,
+      "preview": 4176
     },
     {
       "module": "ui-suite",

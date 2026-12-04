@@ -1850,6 +1850,17 @@
         "id": "8.1",
         "title": "ui-suite UI"
       }
+    },
+    {
+      "id": "ui-workflow",
+      "title": "Pilot module: the workflow designer",
+      "kind": "ui-role",
+      "rendersUi": true,
+      "modules": [],
+      "uiEpic": {
+        "id": "8.74",
+        "title": "ui-workflow UI"
+      }
     }
   ],
   "cells": [
@@ -4002,11 +4013,11 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "fe93ba6ac671f8f1671bfba6f595d7be64282a0a",
-    "committedAt": "2026-12-04T09:32:53-05:00",
-    "sha256": "d42d0f3077a6348f16fdcac1d7ede1d2c15954973bb6755a2858ca74620e275e",
+    "commit": null,
+    "committedAt": null,
+    "sha256": "94d8e7670d05cb9bd82f56e2a5b5f21742eb425857e462ca8d9f3d3c80d9dfb8",
     "stepCounts": {
-      "complete": 378,
+      "complete": 379,
       "roadmap": 208
     },
     "modules": {
@@ -8426,17 +8437,17 @@
           "status": "roadmap",
           "completedAt": null
         }
+      ],
+      "ui-workflow": [
+        {
+          "id": "8.74.1",
+          "title": "UI review and backlog for ui-workflow",
+          "status": "roadmap",
+          "completedAt": null
+        }
       ]
     },
-    "pendingPackages": {
-      "ui-workflow": {
-        "createdBy": [
-          "5.2.24"
-        ],
-        "uiEpic": null,
-        "steps": []
-      }
-    },
+    "pendingPackages": {},
     "states": {
       "admissions|student": "no-screen-open-work",
       "admissions|applicant": "pilot-fixture",

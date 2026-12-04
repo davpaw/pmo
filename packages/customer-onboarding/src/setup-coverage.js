@@ -1,5 +1,6 @@
 /** Explicit onboarding ownership. Update alongside adapter changes; never derive this from adapters at runtime. */
 export const SETUP_COVERAGE = {
+  "workflow": { "prompts": ["workflow_storage_confirmed", "workflow_identity_confirmed"], "environment": [], "step": "deploy.database" },
   'policy-catalog': { prompts: ['policy_catalog_owner', 'policy_requirements_owner', 'policy_catalog_scope_review'], environment: [], step: 'deploy.platform' },
   "ai-router": {
     "prompts": [

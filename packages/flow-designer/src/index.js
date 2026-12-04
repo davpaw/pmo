@@ -1,4 +1,5 @@
 export * from './flow-designer.js'
+export * from './flow-review.js'
 
 export const flowDesignerPackage = Object.freeze({
   name: '@highered/flow-designer',

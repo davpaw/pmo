@@ -19,7 +19,7 @@ import { join } from 'node:path'
 const PACKAGES_DIR = fileURLToPath(new URL('../..', import.meta.url))
 
 const WEB_SURFACES = ['campus-life', 'file-ingestion-manager', 'student-portal', 'ui-prototype',
-  'ui-kernel', 'ui-requests', 'ui-governance', 'ui-lifecycle', 'ui-suite',
+  'ui-workflow', 'ui-kernel', 'ui-requests', 'ui-governance', 'ui-lifecycle', 'ui-suite',
   'ui-student', 'ui-advisor', 'ui-policy', 'ui-registrar', 'ui-auditor',
   'ui-health', 'ui-operations', 'ui-executive', 'ui-applicant', 'ui-admissions', 'ui-aid', 'pmo', 'feedback']
 

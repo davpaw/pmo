@@ -1,3 +1,5 @@
+import { WorkflowError, createWorkflowRegistry } from './workflow-registry.js'
+import { WORKFLOW_CONTROL_POLICY } from '../../../src/contracts/workflow.js'
 import { createDictionaryApi, DictionaryApiError } from './dictionary-api.js'
 import { createPersonProfileStore, ProfileError } from './person-profile-store.js'
 import { AUTH_CONTEXT, hasRecentStepUp } from './auth-context.js'
@@ -9,7 +11,7 @@ import { createActionOutbox, OUTBOX_PROPOSAL_STATUSES } from './action-outbox.js
 import { createOutboxDestination } from './outbox-destination.js'
 import { NOTIFY_CHANNELS, NOTIFY_CONSENT_SCOPES, NotificationError, createNotifier } from './notifications.js'
 import { createNotificationProvider } from './notification-provider.js'
-import { createAuditLog, createEventLog } from '@highered/demo-state'
+import { createAuditLog, createEventLog, verifyAuditChain } from '@highered/demo-state'
 import { createLtiRegistrationStore } from './lti-registrations.js'
 import { createLtiToolKeys } from './lti-keys.js'
 import { createLtiServiceAddressStore } from './lti-service-addresses.js'
@@ -63,7 +65,7 @@ const FREE_TEXT_KEY = 'free-text-v1'
 const AUDIT_KEY = 'audit-v1'
 const EVENTS_KEY = 'events-v1'
 const MAX_PAGE = 500
-const RESERVED_EVENT_PREFIXES = ['profile.', 'proposal.', 'policy.', 'consent.', 'access.', 'platform.', 'import.', 'state.']
+const RESERVED_EVENT_PREFIXES = ['profile.', 'proposal.', 'policy.', 'consent.', 'access.', 'platform.', 'import.', 'state.', 'workflow.configuration_']
 /** Workspaces whose proposals only the person, the named staff (see access-scope.js), and the approvers on the task may see;
  *  admin and auditor roles do not bypass this: they see counts. */
 const MAX_TRACKED_KEYS = 10_000
@@ -301,6 +303,19 @@ export const createPlatformApi = ({
   if (auditCheckpoint && ledgerIntact) {
     try { anchoring = auditCheckpoint.sync(ledger.entries()).ok } catch (error) { checkpointFailures += 1; onError(error); anchoring = true }
   }
+  // Proofs use the exact durable ledger, including writes from another process, not this instance's cached entries.
+  let workflowAuditRaw = undefined, workflowAuditIndex = new Map()
+  const workflowAuditEntry = (id) => {
+    const raw = storage.ledger.getItem(AUDIT_KEY)
+    if (raw !== workflowAuditRaw) {
+      let entries
+      try { entries = raw === null || raw === undefined ? [] : JSON.parse(raw) } catch { throw new WorkflowError('WORKFLOW_AUDIT_UNAVAILABLE', 'The workflow audit ledger is unreadable.', 503) }
+      if (!verifyAuditChain(entries, { signer: auditSigner }).valid || (auditCheckpoint && !auditCheckpoint.check(entries).ok)) throw new WorkflowError('WORKFLOW_AUDIT_UNAVAILABLE', 'The workflow audit authority cannot be verified.', 503)
+      workflowAuditIndex = new Map(entries.map(entry => [entry.event.id, entry])); workflowAuditRaw = raw
+    }
+    return workflowAuditIndex.get(id)
+  }
+  const workflows = createWorkflowRegistry({ storage: storage.records, audit, auditEntryFor: workflowAuditEntry, workUnits, now, recentStepUp: actor => hasRecentStepUp(actor, now()) })
   const persistProposals = () => storage.records.setItem(PROPOSALS_KEY, JSON.stringify(proposals.snapshot()))
   const serviceEvents = createServiceEventDispatcher({
     audit, helpers: serviceEventHelpers, readers: ownerDecisionReaders,
@@ -1264,6 +1279,24 @@ export const createPlatformApi = ({
     const found = proposalOr404(actor, params.id)
     return found.response || respond(200, { proposal: projectProposal(actor, found.record) })
   }, { proposals: true })
+  // Workflow definitions use their own configuration-review lifecycle; no route executes a graph effect.
+  const workflowAuthors = requireRole(...WORKFLOW_CONTROL_POLICY.authorRoles)
+  const workflowReviewers = requireRole(...WORKFLOW_CONTROL_POLICY.reviewerRoles)
+  route('GET', '/v1/platform/workflows/drafts', workflowAuthors, ({ actor }) => respond(200, workflows.list(actor)))
+  route('POST', '/v1/platform/workflows/drafts', workflowAuthors, ({ actor, body }) => respond(201, workflows.create(actor, body)), { writes: true })
+  route('GET', '/v1/platform/workflows/drafts/:id', workflowAuthors, ({ actor, params, query }) => {
+    const result = workflows.get(actor, params.id)
+    if (query.node !== undefined && !result.draft.workspace.graph.nodes.some(node => node.id === query.node)) return failure(400, 'WORKFLOW_NODE_UNKNOWN', 'Choose a step in the current definition.')
+    return respond(200, { ...result, selectedNodeId: query.node || result.draft.workspace.graph.nodes[0].id, structureOpen: query.node !== undefined })
+  })
+  route('PUT', '/v1/platform/workflows/drafts/:id', workflowAuthors, ({ actor, params, body }) => respond(200, workflows.edit(actor, params.id, body)), { writes: true })
+  for (const [operation, handler] of [['simulate', 'simulate'], ['changes', 'propose'], ['submit', 'submit'], ['activate', 'activate']]) {
+    route('POST', `/v1/platform/workflows/drafts/:id/${operation}`, workflowAuthors, ({ actor, params, body }) => respond(operation === 'submit' ? 202 : 200, workflows[handler](actor, params.id, body)), { writes: true })
+  }
+  for (const operation of ['apply', 'discard']) route('POST', `/v1/platform/workflows/drafts/:id/changes/:changeid/${operation}`, workflowAuthors, ({ actor, params, body }) => respond(200, workflows[operation](actor, params.id, params.changeid, body)), { writes: true })
+  route('GET', '/v1/platform/workflows/reviews/:id', requireRole(...WORKFLOW_CONTROL_POLICY.authorRoles, ...WORKFLOW_CONTROL_POLICY.reviewerRoles), ({ actor, params }) => respond(200, workflows.review(actor, params.id)))
+  for (const decision of ['approve', 'reject']) route('POST', `/v1/platform/workflows/reviews/:id/${decision}`, workflowReviewers, ({ actor, params, body }) => respond(200, workflows.decide(actor, params.id, decision, body)), { writes: true })
+
   // The approver inbox: the decisions waiting on this person's role, and the ones they can see that were recently settled.
   // It is read from the same stored proposals every session reads, so two people on the same role see the same queue.
   const RECENT_DECIDED = new Set(['approved', 'executed', 'observed', 'rejected', 'expired', 'rolled_back'])
@@ -1271,10 +1304,12 @@ export const createPlatformApi = ({
     const all = proposals.list()
     const waiting = all.filter((record) => record.status === 'awaiting_approval' && canDecideProposal(actor, record) && hasRole(actor, ...taskRoles(record)))
     const recent = all.filter((record) => RECENT_DECIDED.has(record.status) && canSeeProposal(actor, record)).slice(-intParam(query.recent, 5, 20)).reverse()
+    const workflow = workflows.inbox(actor)
     return respond(200, {
       actorId: actor.id,
       queue: waiting.map((record) => projectProposal(actor, record)),
       recent: recent.map((record) => projectProposal(actor, record)),
+      ...(workflow.queue.length || workflow.recent.length ? { workflowQueue: workflow.queue, workflowRecent: workflow.recent, workflowDictionary: workflow.dictionary } : {}),
     })
   }, { proposals: true })
   for (const action of ['approve', 'reject']) {
@@ -1577,6 +1612,7 @@ export const createPlatformApi = ({
   }
 
   const mapError = (error, requestId) => {
+    if (error instanceof WorkflowError) return failure(error.status, error.code, error.message, error.details)
     if (/^(OWNER_|CARD_EVIDENCE_|INTAKE_|CASE_|CONSENT_REQUIRED$|PAYMENT_|ROLE_SOURCE_|ROLE_REQUEST_|ROLE_REQUEST_NOT_FOUND$|DEPARTMENT_SCOPE_|CERTIFICATION_|CREDENTIAL_NOT_LOADED$|PREFERENCES_NOT_LOADED$|SUBJECT_MISMATCH$|ALREADY_MATCHED$|MATCH_REFUSED$|MAINTENANCE_NOT_LOADED$|ALREADY_SCHEDULED$|ALREADY_ROUTED$|CITATION_NOT_LOADED$|DISCLOSURE_NOT_LOADED$|TARGET_|MODERATION_NOT_DUE$|SELF_APPROVAL$)/.test(error?.code || '')) {
       const unavailable = /STORAGE|STORE_CORRUPT|AUDIT_UNAVAILABLE/.test(error.code)
       return failure(unavailable ? 503 : 409, error.code, unavailable ? 'The owning record or audit store is unavailable; do not assume completion.' : 'The owning service refused this decision. Review the current source, consent and approval before retrying.')
@@ -1599,7 +1635,7 @@ export const createPlatformApi = ({
 
   const executionsInFlight = new Set()
   const api = {
-    audit, eventStore, dictionary, consent, authorizations, assignments, privateWorkspaces, policies, policyCatalog, proposals, imports, profiles, state, freeText, retention, notifications: notifier,
+    audit, eventStore, dictionary, consent, authorizations, assignments, privateWorkspaces, policies, policyCatalog, proposals, imports, profiles, state, freeText, retention, workflows, notifications: notifier,
     /** An owner calls after its successful decision is persisted. Disconnected owners are refused, not simulated. */
     recordOwnerDecision: (owner, id) => serviceEvents.record(owner, id),
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */

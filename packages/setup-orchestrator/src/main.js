@@ -1,3 +1,4 @@
+import { workflowSetupAdapter } from './workflow-adapter.js'
 import { retentionSetupAdapter, RETENTION_SETUP_GUIDE } from './retention-adapter.js'
 import { policyCatalogSetupAdapter } from './policy-catalog-adapter.js'
 import { pmoUpstreamSetupAdapter, PMO_UPSTREAM_ROTATION } from './pmo-upstream-adapter.js'
@@ -73,7 +74,7 @@ const renderPlan = () => {
 const render = () => {
   if (location.hash === '#plan') return renderPlan()
   if (location.hash === '#import') return importScreen.render()
-  const adapters = [policyCatalogSetupAdapter, retentionSetupAdapter, pmoUpstreamSetupAdapter, solverSetupAdapter, catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, ltiSetupAdapter, stepUpSetupAdapter, aiRouterSetupAdapter, modelAgreementsSetupAdapter, queryRetrievalSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, reportsSetupAdapter, auditKeySetupAdapter, recordEncryptionSetupAdapter, columnProtectionSetupAdapter, auditCheckpointSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter, outboxSetupAdapter, notificationsSetupAdapter]
+  const adapters = [workflowSetupAdapter, policyCatalogSetupAdapter, retentionSetupAdapter, pmoUpstreamSetupAdapter, solverSetupAdapter, catalogSetupAdapter, schedulerSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, ltiSetupAdapter, stepUpSetupAdapter, aiRouterSetupAdapter, modelAgreementsSetupAdapter, queryRetrievalSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, reportsSetupAdapter, auditKeySetupAdapter, recordEncryptionSetupAdapter, columnProtectionSetupAdapter, auditCheckpointSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter, outboxSetupAdapter, notificationsSetupAdapter]
   const prompt = getNextSetupPrompt(run, adapters)
   const catalogReadiness = run.moduleReadiness.catalog
   const selectedModuleLabels = run.selectedModules.map((moduleId) => adapters.find((adapter) => adapter.id === moduleId)?.title || moduleId).join(' + ')
@@ -89,6 +90,7 @@ const render = () => {
         <p class="muted">Your progress is saved automatically. We will ask only for the next decision needed to configure Catalog.</p>
       </header>
 
+      <button type="button" data-action="workflow-setup">Configure workflow governance</button>
       <button type="button" data-action="edfi-setup">Configure Ed-Fi SIS connection</button>
       <button type="button" data-action="solver-setup">Configure optional schedule solver</button>
       <button type="button" data-action="retention-setup">Configure records retention</button>
@@ -124,6 +126,11 @@ const render = () => {
 }
 
 const bindEvents = (prompt, adapters) => {
+  document.querySelector('[data-action="workflow-setup"]')?.addEventListener('click', () => {
+    const result = selectSetupModule(run, { moduleId: workflowSetupAdapter.id })
+    if (result.run) run = result.run
+    persist(); render()
+  })
   document.querySelector('[data-action="policy-catalog-setup"]')?.addEventListener('click', () => {
     const result = selectSetupModule(run, { moduleId: policyCatalogSetupAdapter.id })
     if (!result.run) { notice = result.errors.join(' · '); render(); return }
@@ -215,7 +222,7 @@ const bindEvents = (prompt, adapters) => {
         const schedulerConfig = schedulerSetupAdapter.buildConfig(run)
         run = setModuleConfiguration(run, { moduleId: 'scheduler', config: schedulerConfig }).run
       }
-      for (const adapter of [policyCatalogSetupAdapter, retentionSetupAdapter, pmoUpstreamSetupAdapter, solverSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, ltiSetupAdapter, stepUpSetupAdapter, aiRouterSetupAdapter, modelAgreementsSetupAdapter, queryRetrievalSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, reportsSetupAdapter, auditKeySetupAdapter, recordEncryptionSetupAdapter, columnProtectionSetupAdapter, auditCheckpointSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter, outboxSetupAdapter, notificationsSetupAdapter]) {
+      for (const adapter of [workflowSetupAdapter, policyCatalogSetupAdapter, retentionSetupAdapter, pmoUpstreamSetupAdapter, solverSetupAdapter, feedbackSetupAdapter, pmoAgentSetupAdapter, signInSetupAdapter, ltiSetupAdapter, stepUpSetupAdapter, aiRouterSetupAdapter, modelAgreementsSetupAdapter, queryRetrievalSetupAdapter, databaseSetupAdapter, certificateSetupAdapter, reportsSetupAdapter, auditKeySetupAdapter, recordEncryptionSetupAdapter, columnProtectionSetupAdapter, auditCheckpointSetupAdapter, policyDataSetupAdapter, edfiSetupAdapter, outboxSetupAdapter, notificationsSetupAdapter]) {
         if (run.selectedModules.includes(adapter.id)) {
           try { run = setModuleConfiguration(run, { moduleId: adapter.id, config: adapter.buildConfig(run) }).run }
           catch (error) { notice = error.message; persist(); render(); return }

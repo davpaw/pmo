@@ -55,4 +55,5 @@ export { NOTIFY_CONSENT_SCOPES, NOTIFY_ENV, NOTIFY_MESSAGE_SCHEMA, NOTIFY_PROMPT
 export { OUTBOX_ENV, OUTBOX_PACKAGE_SCHEMA, OUTBOX_PROMPTS, OUTBOX_ROTATION, outboxSetupAdapter } from './outbox-adapter.js'
 
 export * from './retention-adapter.js'
+export { workflowSetupAdapter, WORKFLOW_SETUP_GUIDE } from './workflow-adapter.js'
 export * from './policy-catalog-adapter.js'

@@ -81,7 +81,8 @@
     "dev:ui-scheduler": "npm --workspace @highered/ui-scheduler run dev",
     "dev:ui-money": "npm --workspace @highered/ui-money run dev",
     "dev:ui-services": "npm --workspace @highered/ui-services run dev",
-    "dev:ui-campus": "npm --workspace @highered/ui-campus run dev"
+    "dev:ui-campus": "npm --workspace @highered/ui-campus run dev",
+    "dev:ui-workflow": "npm --workspace @highered/ui-workflow run dev"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

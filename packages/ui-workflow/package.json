@@ -1,0 +1,31 @@
+{
+  "name": "@highered/ui-workflow",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pilot module: the workflow designer. Draft, edit, check and simulate a workflow, see plain-English change requests as a diff, and send it for review; it activates only after approval. Runs alone (npm run dev) on the flow-designer library.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test src/*.test.js"
+  },
+  "dependencies": {
+    "@highered/flow-designer": "file:../flow-designer",
+    "@highered/shared-ui": "file:../shared-ui",
+    "@highered/ui-kernel": "file:../ui-kernel",
+    "@highered/ui-requests": "file:../ui-requests"
+  },
+  "devDependencies": {
+    "vite": "^8.2.2",
+    "@highered/platform-server": "file:../platform-server"
+  },
+  "license": "UNLICENSED",
+  "sideEffects": [
+    "./src/dev.js"
+  ]
+}

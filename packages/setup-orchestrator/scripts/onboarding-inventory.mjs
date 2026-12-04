@@ -1,3 +1,4 @@
+import * as workflow from '../src/workflow-adapter.js'
 import * as adapter0 from '../src/ai-router-adapter.js'
 import * as adapter1 from '../src/audit-adapter.js'
 import * as adapter2 from '../src/audit-checkpoint-adapter.js'
@@ -28,6 +29,7 @@ import { readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 const ADAPTER_MODULES = {
+  'workflow-adapter.js': workflow,
   'ai-router-adapter.js': adapter0,
   'audit-adapter.js': adapter1,
   'audit-checkpoint-adapter.js': adapter2,
