@@ -17431,16 +17431,57 @@
               "onboarding": "none"
             },
             {
-              "id": "8.4.8", "title": "Refresh the Atlas plan snapshot after the gap backlog merges", "summary": "Publish the merged gap step inventory into the generated Atlas contract so the suite cell and package panels show the explicit backlog. The coverage ledger remains authoritative for per-cell ownership because Atlas states currently use module-level open-step counts.",
-              "status": "roadmap", "kind": "build", "modules": ["root-app"],
-              "scope": { "contracts": ["src/contracts/module-atlas.generated.json"], "docs": ["docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md"] },
-              "effort": { "size": "S" },
-              "risk": { "level": "low", "notes": "Generated plan snapshot only; no route, access or delivery-status inference changes." },
-              "value": { "score": 3, "why": "Makes the reviewed gap backlog visible in the Atlas package and module panels." },
-              "tags": ["atlas", "gap"],
-              "tasks": ["After this plan PR merges, run node scripts/build-module-atlas.mjs on the refreshed canonical base.", "Inspect the generated change: preserve registry facts and verify all new steps are in the appropriate module/package panels.", "Run node scripts/build-module-atlas.mjs --check and node --test test/module-atlas.test.js."],
-              "acceptance": ["The generated contract includes every merged gap step in the corresponding plan package panel and applicable module panel.", "The generator full freshness check and Atlas contract tests pass.", "No screen is claimed as delivered and no permission is changed by adding planning steps.", "Atlas screen counts remain registry facts: the coverage ledger distinguishes accepted AI-first interactions from a justified dedicated screen, without claiming that an AI-served journey has a suite screen."],
-              "onboarding": "none"
+              "id": "8.4.8",
+              "title": "Refresh the Atlas plan snapshot after the gap backlog merges",
+              "summary": "Publish the merged gap step inventory into the generated Atlas contract so the suite cell and package panels show the explicit backlog. The coverage ledger remains authoritative for per-cell ownership because Atlas states currently use module-level open-step counts.",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "root-app"
+              ],
+              "scope": {
+                "contracts": [
+                  "src/contracts/module-atlas.generated.json"
+                ],
+                "docs": [
+                  "docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md"
+                ]
+              },
+              "effort": {
+                "size": "S"
+              },
+              "risk": {
+                "level": "low",
+                "notes": "Generated plan snapshot only; no route, access or delivery-status inference changes."
+              },
+              "value": {
+                "score": 3,
+                "why": "Makes the reviewed gap backlog visible in the Atlas package and module panels."
+              },
+              "tags": [
+                "atlas",
+                "gap"
+              ],
+              "tasks": [
+                "After this plan PR merges, run node scripts/build-module-atlas.mjs on the refreshed canonical base.",
+                "Inspect the generated change: preserve registry facts and verify all new steps are in the appropriate module/package panels.",
+                "Run node scripts/build-module-atlas.mjs --check and node --test test/module-atlas.test.js."
+              ],
+              "acceptance": [
+                "The generated contract includes every merged gap step in the corresponding plan package panel and applicable module panel.",
+                "The generator full freshness check and Atlas contract tests pass.",
+                "No screen is claimed as delivered and no permission is changed by adding planning steps.",
+                "Atlas screen counts remain registry facts: the coverage ledger distinguishes accepted AI-first interactions from a justified dedicated screen, without claiming that an AI-served journey has a suite screen."
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-12-04",
+              "evidence": [
+                "src/contracts/module-atlas.generated.json",
+                "scripts/build-module-atlas.mjs",
+                "test/module-atlas.test.js",
+                "docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md"
+              ],
+              "notes": "Published the merged Atlas gap backlog into the generated plan snapshot. Registry facts (roles, module/package mappings, access, actual pilot pages and demo routes) are unchanged. Exact ledger-to-plan comparison covers all 96 cell owners, six absent-role owners and five navigation owners. The ledger remains authoritative for per-cell interaction outcomes; planning steps and contextual answers do not claim delivered screens. Full generator freshness and Atlas contract checks verify the dated snapshot. No new configuration or deployment."
             }
           ]
         },

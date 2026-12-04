@@ -4013,12 +4013,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": null,
-    "committedAt": null,
-    "sha256": "94d8e7670d05cb9bd82f56e2a5b5f21742eb425857e462ca8d9f3d3c80d9dfb8",
+    "commit": "4f4ac8f4c46d2460b1255aead64e7e7120cc25ca",
+    "committedAt": "2026-12-04T15:43:30-05:00",
+    "sha256": "9d13ea11a0b9482259af529368bd686fec1b84d62e997dc0c3078a9414f3e248",
     "stepCounts": {
-      "complete": 379,
-      "roadmap": 208
+      "complete": 388,
+      "roadmap": 207
     },
     "modules": {
       "admissions": [
@@ -4547,6 +4547,18 @@
           "title": "Rename the pilot-* packages and update every reference",
           "status": "complete",
           "completedAt": "2026-12-02"
+        },
+        {
+          "id": "5.3.4",
+          "title": "Mobile experience for students and approvers",
+          "status": "complete",
+          "completedAt": "2026-12-04"
+        },
+        {
+          "id": "5.3.6",
+          "title": "Validate mobile journeys on physical iOS and Android devices",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "7.4.5",
@@ -7402,8 +7414,8 @@
         {
           "id": "8.4.8",
           "title": "Refresh the Atlas plan snapshot after the gap backlog merges",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         }
       ],
       "safety": [
@@ -8098,6 +8110,24 @@
           "title": "UI review and backlog for ui-policy",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.20.2",
+          "title": "Build the policy-author workspace and grouped policy library",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.3",
+          "title": "Add policy authoring, review, Simulation lab and findings views",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "8.20.4",
+          "title": "Add policy assurance monitoring, review reminders and acceptance evidence",
+          "status": "roadmap",
+          "completedAt": null
         }
       ],
       "ui-programs": [
