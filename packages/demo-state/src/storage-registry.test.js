@@ -133,3 +133,12 @@ test('resetting preferences leaves the audit log and event log alone', () => {
   assert.equal(backends.local.getItem(AUDIT_LOG_KEY), '[]')
   assert.notEqual(backends.local.getItem(EVENT_LOG_KEY), null)
 })
+
+test('shared language/display preferences survive demo reset and clear with theme preferences', () => {
+  const key = 'highered-preferences-v1'
+  assert.equal(getStorageEntry(key).owner, 'shared-personalization')
+  assert.equal(getStorageEntry(key).class, 'preference')
+  backends.local.setItem(key, JSON.stringify({ version: 1, language: 'es-US', textSize: 1.5 }))
+  resetDemo({ backends }); assert.notEqual(backends.local.getItem(key), null)
+  assert.ok(resetPreferences({ backends }).includes(key)); assert.equal(backends.local.getItem(key), null)
+})

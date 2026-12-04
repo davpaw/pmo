@@ -19370,16 +19370,67 @@
               "onboarding": "none"
             },
             {
-              "id": "8.38.2", "title": "Language, locale and display preferences in shared-personalization", "summary": "Extend the shared-personalization contract with the user's language (BCP 47 tag), locale for formats, time zone, text direction, and the existing theme, text size and reduced-motion preferences, in one preferences object with defaults taken from the browser and the institution. Store it under one key registered in demo-state's storage registry as a preference (G-015), and expose read, store and apply functions that every surface uses, as the global theme does today (G-036).",
-              "status": "roadmap", "kind": "build", "modules": ["shared-personalization", "demo-state"],
-              "scope": { "crossModuleReason": "The new preference key must be registered in demo-state's storage registry (G-015) in the same change." },
-              "effort": { "size": "M" },
-              "risk": { "level": "medium", "notes": "Every surface will read this object, so its shape is a contract. Keep the theme key working while it moves into the preferences object." },
-              "value": { "score": 4, "why": "One place for language, locale and display preferences, which every UI step can then apply (G-036)." },
-              "tags": ["ui", "i18n", "preferences"],
-              "questions": [{ "id": "first-languages", "ask": "Which languages and locales should be supported first?", "why": "It sets the catalogs to build and the locales to test.", "blocking": false, "default": "English (en-US) as the default and source language, Spanish (es-US) as the second, with any other locale accepted for formatting only." }, { "id": "institution-default", "ask": "Should an institution's default language and locale override the browser's?", "why": "It decides precedence for a first visit.", "blocking": false, "default": "The user's saved choice wins; then the institution default; then the browser." }],
-              "acceptance": ["readPreferences returns language, locale, timeZone, dir, theme, textSize and reducedMotion with documented defaults and precedence.", "The preference key is registered in the demo-state storage registry and cleared by resetPreferences.", "An existing saved global theme is read into the new object without loss.", "Tests cover defaults, precedence, invalid stored values and a right-to-left language."],
-              "onboarding": "none"
+              "id": "8.38.2",
+              "title": "Language, locale and display preferences in shared-personalization",
+              "summary": "Extend the shared-personalization contract with the user's language (BCP 47 tag), locale for formats, time zone, text direction, and the existing theme, text size and reduced-motion preferences, in one preferences object with defaults taken from the browser and the institution. Store it under one key registered in demo-state's storage registry as a preference (G-015), and expose read, store and apply functions that every surface uses, as the global theme does today (G-036).",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "shared-personalization",
+                "demo-state"
+              ],
+              "scope": {
+                "crossModuleReason": "The new preference key must be registered in demo-state's storage registry (G-015) in the same change."
+              },
+              "effort": {
+                "size": "M"
+              },
+              "risk": {
+                "level": "medium",
+                "notes": "Every surface will read this object, so its shape is a contract. Keep the theme key working while it moves into the preferences object."
+              },
+              "value": {
+                "score": 4,
+                "why": "One place for language, locale and display preferences, which every UI step can then apply (G-036)."
+              },
+              "tags": [
+                "ui",
+                "i18n",
+                "preferences"
+              ],
+              "questions": [
+                {
+                  "id": "first-languages",
+                  "ask": "Which languages and locales should be supported first?",
+                  "why": "It sets the catalogs to build and the locales to test.",
+                  "blocking": false,
+                  "default": "English (en-US) as the default and source language, Spanish (es-US) as the second, with any other locale accepted for formatting only."
+                },
+                {
+                  "id": "institution-default",
+                  "ask": "Should an institution's default language and locale override the browser's?",
+                  "why": "It decides precedence for a first visit.",
+                  "blocking": false,
+                  "default": "The user's saved choice wins; then the institution default; then the browser."
+                }
+              ],
+              "acceptance": [
+                "readPreferences returns language, locale, timeZone, dir, theme, textSize and reducedMotion with documented defaults and precedence.",
+                "The preference key is registered in the demo-state storage registry and cleared by resetPreferences.",
+                "An existing saved global theme is read into the new object without loss.",
+                "Tests cover defaults, precedence, invalid stored values and a right-to-left language."
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-12-04",
+              "evidence": [
+                "packages/shared-personalization/src/preferences.js",
+                "packages/shared-personalization/src/preferences.test.js",
+                "packages/shared-personalization/src/tokens.css",
+                "packages/shared-personalization/README.md",
+                "packages/demo-state/src/storage-registry.js",
+                "packages/demo-state/src/storage-registry.test.js"
+              ],
+              "notes": "Shared read/store/apply contract validates language, formatting locale, time zone, direction, theme, bounded text size and motion. Explicit user choices precede institution and browser defaults; legacy theme reads and writes remain compatible. Preference key is registered and reset independently of demo work. Assumptions: English en-US source/default and Spanish es-US second catalog; other locales format with source-message fallback. Saved user choice wins, then institution, then browser. No credentials, remote configuration or deployment."
             }
           ]
         },

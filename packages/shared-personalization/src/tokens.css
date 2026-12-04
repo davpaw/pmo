@@ -523,3 +523,20 @@
   --scrim: rgba(0,0,0,0.86);
   --overlay: rgba(0,0,0,0.72);
 }
+
+/* Applied only after the bounded preferences contract is mounted by a surface. */
+:root[data-text-size] {
+  font-size: calc(100% * var(--preference-text-scale, 1));
+}
+:root[data-reduced-motion='true'] {
+  --duration-fast: 0ms;
+  --duration-base: 0ms;
+}
+:root[data-reduced-motion='true'] *,
+:root[data-reduced-motion='true'] *::before,
+:root[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

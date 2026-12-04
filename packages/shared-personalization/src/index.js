@@ -1,3 +1,6 @@
+import { preferenceStorage, readThemePreference, storeThemePreference } from './preferences.js'
+export { PREFERENCES_STORAGE_KEY, PREFERENCES_VERSION, TEXT_SIZES, MESSAGE_LANGUAGES, readPreferences, storePreferences, applyPreferences } from './preferences.js'
+
 /**
  * Shared personalization contract.
  *
@@ -44,13 +47,9 @@ export const GLOBAL_THEME_IDS = Object.freeze([
   'midnight', 'busmap', 'forest', 'sunset', 'access',
 ])
 
-export const readGlobalTheme = (storage = globalThis?.localStorage) => {
-  try {
-    const theme = storage?.getItem(GLOBAL_THEME_STORAGE_KEY)
-    return GLOBAL_THEME_IDS.includes(theme) ? theme : ''
-  } catch {
-    return ''
-  }
+export const readGlobalTheme = (storage = preferenceStorage()) => {
+  const theme = readThemePreference(storage)
+  return GLOBAL_THEME_IDS.includes(theme) ? theme : ''
 }
 
 /** Every theme a surface may offer. `daylight` is the default and is never stored. */
@@ -63,16 +62,7 @@ export const THEME_OPTIONS = Object.freeze(THEME_IDS.map((id) => Object.freeze({
  * Saves the shared theme choice. Returns false for an unknown theme. Storage
  * can be blocked; the choice still applies for the session, so that is not an error.
  */
-export const storeGlobalTheme = (id, storage = globalThis?.localStorage) => {
-  if (!THEME_IDS.includes(id)) return false
-  try {
-    if (GLOBAL_THEME_IDS.includes(id)) storage?.setItem(GLOBAL_THEME_STORAGE_KEY, id)
-    else storage?.removeItem(GLOBAL_THEME_STORAGE_KEY)
-  } catch {
-    // Blocked storage: keep the in-memory choice.
-  }
-  return true
-}
+export const storeGlobalTheme = (id, storage = preferenceStorage()) => storeThemePreference(id, storage)
 
 export const applyGlobalTheme = (documentRoot = globalThis?.document?.documentElement) => {
   const theme = readGlobalTheme()

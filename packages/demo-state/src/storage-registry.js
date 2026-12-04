@@ -50,6 +50,7 @@ export const STORAGE_REGISTRY = Object.freeze([
   local('highered-student-portal-catalog-state-v1', HANDOFF, 'student-portal'),
 
   // shared look and feel
+  local('highered-preferences-v1', PREFERENCE, 'shared-personalization'),
   local('highered-global-theme-v1', PREFERENCE, 'shared-personalization'),
   local('highered-theme', PREFERENCE, 'shell'),
   local('highered-custom-theme', PREFERENCE, 'shell'),

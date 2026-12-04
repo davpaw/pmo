@@ -44,3 +44,29 @@ build fails.
 ```
 npm --workspace @highered/shared-personalization test
 ```
+
+## Language and display preferences
+
+`readPreferences({ storage, institution, browser })` returns one frozen object:
+`language`, `locale`, `timeZone`, `dir`, `theme`, `textSize`, `reducedMotion`.
+Valid saved choices win over institution defaults, then browser settings, then
+English (`en-US`), UTC, daylight, normal size (`1`) and full motion. Missing locale
+follows the highest-priority language choice. Direction follows that language
+unless explicitly selected at the same or higher priority. Browser defaults use
+`navigator.language`, the Intl time zone and the reduced-motion media query.
+BCP 47 tags and IANA time zones are validated/canonicalized. Text sizes are 1,
+1.25, 1.5 or 2. English and Spanish are the initial message catalogs; other valid
+locales can format data and catalogs fall back to source English when unavailable.
+
+`storePreferences(patch, options)` rejects invalid/unknown fields atomically and
+returns `{ ok, persisted, preferences }`. Storage denial returns usable session
+preferences with `persisted: false`. Only explicit choices are saved under
+`highered-preferences-v1`; defaults are never accidentally frozen as overrides.
+The registered preference key survives demo resets and is cleared by
+`resetPreferences`. Reading is side-effect free. The first save preserves a
+legacy global theme; both theme APIs mirror the legacy key so existing surfaces
+continue to agree, including switching back to daylight. A bounded internal legacyTheme mirror marker detects later direct writes/removals by older portal code without mutating storage during reads.
+
+`applyPreferences(preferences, documentRoot)` sets validated `lang`, `dir`, theme,
+text-size and motion attributes. Shared tokens apply bounded text scaling and
+reduced motion. It introduces no identity, network request, secret or domain data.
