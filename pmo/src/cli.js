@@ -14,6 +14,7 @@ import { buildBrief, renderBriefMarkdown } from './briefing.js'
 import { checkChangedFiles, checkCommitMessage, checkImports, checkPlanIntegrity, checkReadyForPr, classifyBranch, scopeFor } from './isolation.js'
 import { branchNameFor, indexPlan, nextSteps, rankOpenSteps, readiness, rollup } from './plan.js'
 import { isOpen, validateGuardrails, validatePlan } from './schema.js'
+import { pendingPackageNotes } from './pending-packages.js'
 import { resolvePlanRenames, validateModuleRenames } from './renames.js'
 import { buildCatalog } from './node/catalog-build.js'
 import { addedLines, baseRef, changedFiles, claimsFor, currentBranch, git, hasRef, mergeBase, showAt } from './node/git.js'
@@ -89,6 +90,7 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
     ...validatePlan(data.plan, { moduleIds: packageIds(root), pathExists: (p) => existsSync(join(root, p)) }),
   ]
   for (const message of planProblems) add('plan', message)
+  notes.push(...pendingPackageNotes(data.plan, { moduleIds: packageIds(root) }))
   const index = indexPlan(data.plan)
   const step = branch.kind === 'step' ? index.steps.get(branch.stepId)?.step : null
   if (branch.kind === 'step' && !step) {
@@ -348,6 +350,7 @@ const commandValidate = async ({ root, data, args, out }) => {
     if (JSON.stringify(fresh) !== JSON.stringify(data.catalog)) problems.push('catalog.generated.json is stale. Run: npm run pmo -- build')
   }
   for (const p of problems) out.error(`  ${p}`)
+  for (const note of pendingPackageNotes(data.plan, { moduleIds: packageIds(root) })) out.log(`  note: ${note}`)
   out.log(problems.length ? `${problems.length} problem(s)` : 'ok: plan, guardrails and catalog are valid')
   return problems.length ? 1 : 0
 }

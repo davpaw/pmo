@@ -259,8 +259,13 @@ export const prepareSet = (plan, stepId, changes, context = {}) => {
   return added.length > 0 ? { step: null, problems: added } : { step, problems: [] }
 }
 
-/** A roadmap step that no other step depends on, and that is not the last in its epic. */
-export const prepareRemove = (plan, stepId) => {
+/**
+ * A roadmap step that no other step depends on, and that is not the last in its epic. With context.moduleIds, a
+ * removal that leaves another step naming a package only this step was creating is refused.
+ *
+ * @param {{ moduleIds?: Iterable<string>, packageRoot?: string }} [context]
+ */
+export const prepareRemove = (plan, stepId, context = {}) => {
   const found = findStep(plan, stepId)
   const refused = openStepProblem(found, stepId, 'removed')
   if (refused) return { step: null, problems: [refused] }
@@ -269,6 +274,12 @@ export const prepareRemove = (plan, stepId) => {
   for (const ws of plan.workstreams) for (const epic of ws.epics) for (const s of epic.steps) if ((s.dependsOn ?? []).includes(stepId)) dependents.push(s.id)
   if (dependents.length > 0) problems.push(`${dependents.join(', ')} depend${dependents.length === 1 ? 's' : ''} on ${stepId}; change or remove the dependency first`)
   if (found.epic.steps.length === 1) problems.push(`${stepId} is the only step in epic ${found.epic.id}, and an epic needs at least one`)
+  if (problems.length === 0 && context.moduleIds) {
+    const candidate = structuredClone(plan)
+    const epic = findEpic(candidate, found.epic.id)
+    epic.steps = epic.steps.filter((s) => s.id !== stepId)
+    problems.push(...problemsAdded(plan, candidate, { moduleIds: context.moduleIds, packageRoot: context.packageRoot }))
+  }
   return problems.length > 0 ? { step: null, problems } : { step: found.step, problems: [] }
 }
 
