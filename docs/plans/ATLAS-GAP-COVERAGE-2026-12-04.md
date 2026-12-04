@@ -278,7 +278,17 @@ No new top-level demo destination or registry change is accepted by the aggregat
 
 The individual decision verifies its concrete destinations, audience and intent-to-outcome scenario before claiming its own completion.
 
-Verification: pending step 8.4.6; aggregate 5.2.29 records the preferred existing-view outcome only.
+Verified outcome (8.4.6): retain #/aid-reviewer/eligibility, #/aid-reviewer/aid-terms and #/aid-director/impact-gate as existing fixture suite drill-downs. No additional top-level demo route is needed. A learner's own eligibility/renewal question is a contextual answer; rule comparison, bounded scenario input and the independent approval gate justify staff drill-downs.
+
+Intent-to-outcome: the person explicitly reads highered.aid-eligibility.eligibility or renewal (GET /v1/aid-eligibility/eligibility or /v1/aid-eligibility/renewal) for their own published facts. The result identifies missing/not-loaded information and does not promise an award or invent a legal conclusion. A rule simulation or exception request uses the existing owning-domain proposal path; a recommendation is not execution. Financial-aid review, independent aid-director approval, policy limits and audit evidence remain required. Ordinary status answers finish without module navigation.
+
+Audience and delivery: financial_aid_reviewer and aid-director remain distinct office/approval responsibilities. ui-money currently has no platform binding for these views, so their rule controls are fixture demonstrations; 5.2.21 still owns live pilot integration. A served backend read is not proof of a live editor. A student cannot open staff rule controls by changing a hash; accounts/admin do not gain protected aid scope, and proxies gain no proposal or rule-edit authority.
+
+Evidence: packages/ui-money/src/index.js and eligibility/impact views, ui-suite suite.js, src/contracts/gw-mcp-work-units.js, platform access-scope.js and authorization-matrix-expectations.js. A store/render probe verified all three destinations, registry GET paths, fixture-only bindings, denied student staff navigation and unchanged grants. Existing eligibility, simulation and authorization tests retain the separation between reading, proposing and approving.
+
+G-036: this decision adds no labels, rule values, dates, ratios or controls. Dictionary/vocabulary and published rules remain authoritative; language/locale/text/motion come from the shared-preferences/formatting/shell steps 8.38.2/8.37.2/8.2.2 when adopted. Domain translations, locale-aware rule inputs and live-adapter accessibility remain with 5.2.21 and the aid-eligibility UI epic. No localization retrofit is claimed here.
+
+Implementation handoff: no new screen/navigation/registry change is accepted. Existing fixture views and authorized reads suffice for this navigation decision; 5.2.21 remains the concrete existing build owner for platform delivery. Future missing capabilities need a separately reviewed build before being represented as available.
 
 Dictionary, locale, translation and preference limitations remain explicit in the shared G-036 ownership paragraph above.
 
