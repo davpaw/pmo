@@ -256,7 +256,17 @@ No new top-level demo destination or registry change is accepted by the aggregat
 
 The individual decision verifies its concrete destinations, audience and intent-to-outcome scenario before claiming its own completion.
 
-Verification: pending step 8.4.5; aggregate 5.2.29 records the preferred existing-view outcome only.
+Verified outcome (8.4.5): retain existing suite #/aid/aid and #/aid/aid-appeals review views and the fixture #/aid-reviewer/aid-disbursement drill-down. No new top-level demo route is needed. A student's own aid-summary/disbursement question finishes through a shared contextual read. Comparing packages, reviewing evidence and entering an appeal reason justify the existing staff drill-downs.
+
+Intent-to-outcome: a student asks when their aid is expected, explicitly reads highered.student-aid.aid-summary or disbursement (GET /v1/student-aid/aid-summary or /v1/student-aid/disbursement), and sees only their own published award/disbursement facts or an honest not-loaded response. Contextual answers require no module navigation. An appeal/loan change is an owning-domain proposal, never an autonomous model action; policy, consent, independent financial-aid review and execution/audit remain separate. The existing shared approval inbox handles only already wired work.
+
+Audience and delivery: the aid role has a live platform binding for financial_aid_reviewer and aid-director; protected cross-student reads remain restricted to the aid office. Student-accounts and institution-admin are not substitutes for that role. ui-money's aid-reviewer disbursement view is still fixture-only; 5.2.21 owns its platform connection and is not marked complete here. A fixture role picker or edited hash grants no real aid-record access. Proxy access stays explicit-consent and read-only under 3.5.7; no proxy shell or write is introduced.
+
+Evidence: packages/ui-aid/src/index.js and api.js, packages/ui-money/src/index.js, ui-suite suite.js, platform access-scope.js, authorization-matrix-expectations.js and student-aid tests. A store/render probe verified the three existing destinations, registry GET paths, live aid versus fixture reviewer bindings and unchanged grants. Existing authorization tests verify own-record, protected office, wrong-role and proxy boundaries.
+
+G-036: no new fields, allowed values, money/date formats or messages are introduced by this decision. Award/status/amount authority stays with the dictionary and published domain records. Shared shell preference/formatting work is 8.38.2/8.37.2/8.2.2; domain aid translations and currency/date presentation retain their UI epic and 5.2.21 adoption scope. Choosing an existing view does not claim that every domain label is already translated.
+
+Implementation handoff: no new navigation or registry build is accepted. Existing aid reads and review screens remain; the already scoped 5.2.21 platform pilot work owns fixture-to-live delivery. A later accepted screen or routing expansion needs its own reviewed build, rather than treating this missing Atlas demo route as permission.
 
 Dictionary, locale, translation and preference limitations remain explicit in the shared G-036 ownership paragraph above.
 

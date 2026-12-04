@@ -17497,16 +17497,67 @@
               "notes": "Retained existing scheduler/scenario and scenario-gate, plus registrar/scenario-gate fixture drill-downs for visual comparison and structured constraints. Authorized contextual server reads remain distinct from fixture delivery; pilot API wiring remains 5.2.20 and actual solver integration 4.4.7. Students/advisors get no staff scenario entitlement. Verified routes/rendering, fixture-only status, registry GET paths, denied student staff-route navigation and unchanged grants. No new navigation, screen, permission, build scope, configuration or deployment."
             },
             {
-              "id": "8.4.5", "title": "Resolve Atlas demo navigation gap: student-aid", "summary": "AI-first design governs this decision: begin with user intent, conversation, contextual answers and governed proposals; justify any dedicated screen. The Atlas identifies student-aid as a designed module with no top-level demo route. Decide whether its existing subpage or suite route suffices, or a dedicated demo destination is required.",
-              "status": "roadmap", "kind": "decision", "modules": ["root-app"], "dependsOn": ["5.2.29"],
-              "scope": { "docs": ["docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md"] },
-              "effort": { "size": "S" },
-              "risk": { "level": "medium", "notes": "An absent screen does not establish a permission to show protected records. Record the intended audience and access boundaries before implementation." },
-              "value": { "score": 3, "why": "Gives one identified Atlas gap an explicit owner, outcome and implementation handoff." },
-              "tags": ["atlas", "gap", "decision", "ai-first", "ui"],
-              "tasks": ["Define the user intent and evaluate existing AI conversation/proposal and shared-view capabilities before considering a dedicated screen.", "Inspect the current Atlas registries, module design, existing routes and applicable platform access rules.", "Record a deliberate navigation outcome for student-aid: a named existing subpage/deep link, a new top-level demo route, suite-only delivery or an exclusion with rationale.", "Identify the personas permitted to reach student-aid and verify the chosen destination's visibility follows their access.", "Add a scoped build step for any accepted navigation or registry change and link it in docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md; do not duplicate a functioning existing subpage merely to change Atlas counts."],
-              "acceptance": ["Apply AI-first design: define the user intent and assess conversation, contextual answers, an actionable recommendation/proposal and existing shared views before deciding whether a dedicated screen or role shell is necessary.", "Record the preferred interaction and why it fits the task. A dedicated screen requires a concrete task, accessibility, structured-input or visual-comparison reason; missing Atlas screen coverage alone is insufficient.", "For any accepted AI interaction, identify the existing authorized read/tool path, policy/consent checks, human approval boundary and audit evidence; identify unavailable capabilities and add scoped follow-up steps rather than assume AI access.", "Record a deliberate navigation outcome for student-aid: a named existing subpage/deep link, a new top-level demo route, suite-only delivery or an exclusion with rationale.", "Identify the personas permitted to reach student-aid and verify the chosen destination's visibility follows their access.", "Add a scoped build step for any accepted navigation or registry change and link it in docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md; do not duplicate a functioning existing subpage merely to change Atlas counts.", "For the chosen AI/shared-view or dedicated-screen journey, state how dictionary labels/values, locale-aware formats, translation and saved language/theme/text-size/motion preferences are covered, or give a specific reason each does not apply (G-036).", "Define a verifiable intent-to-outcome scenario and whether it completes through the shared intent/approval inbox without module navigation; record the rationale for any required screen drill-down (AI-NATIVE-ALIGNMENT-PLAN Phase 6)."],
-              "onboarding": "none"
+              "id": "8.4.5",
+              "title": "Resolve Atlas demo navigation gap: student-aid",
+              "summary": "AI-first design governs this decision: begin with user intent, conversation, contextual answers and governed proposals; justify any dedicated screen. The Atlas identifies student-aid as a designed module with no top-level demo route. Decide whether its existing subpage or suite route suffices, or a dedicated demo destination is required.",
+              "status": "complete",
+              "kind": "decision",
+              "modules": [
+                "root-app"
+              ],
+              "dependsOn": [
+                "5.2.29"
+              ],
+              "scope": {
+                "docs": [
+                  "docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md"
+                ]
+              },
+              "effort": {
+                "size": "S"
+              },
+              "risk": {
+                "level": "medium",
+                "notes": "An absent screen does not establish a permission to show protected records. Record the intended audience and access boundaries before implementation."
+              },
+              "value": {
+                "score": 3,
+                "why": "Gives one identified Atlas gap an explicit owner, outcome and implementation handoff."
+              },
+              "tags": [
+                "atlas",
+                "gap",
+                "decision",
+                "ai-first",
+                "ui"
+              ],
+              "tasks": [
+                "Define the user intent and evaluate existing AI conversation/proposal and shared-view capabilities before considering a dedicated screen.",
+                "Inspect the current Atlas registries, module design, existing routes and applicable platform access rules.",
+                "Record a deliberate navigation outcome for student-aid: a named existing subpage/deep link, a new top-level demo route, suite-only delivery or an exclusion with rationale.",
+                "Identify the personas permitted to reach student-aid and verify the chosen destination's visibility follows their access.",
+                "Add a scoped build step for any accepted navigation or registry change and link it in docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md; do not duplicate a functioning existing subpage merely to change Atlas counts."
+              ],
+              "acceptance": [
+                "Apply AI-first design: define the user intent and assess conversation, contextual answers, an actionable recommendation/proposal and existing shared views before deciding whether a dedicated screen or role shell is necessary.",
+                "Record the preferred interaction and why it fits the task. A dedicated screen requires a concrete task, accessibility, structured-input or visual-comparison reason; missing Atlas screen coverage alone is insufficient.",
+                "For any accepted AI interaction, identify the existing authorized read/tool path, policy/consent checks, human approval boundary and audit evidence; identify unavailable capabilities and add scoped follow-up steps rather than assume AI access.",
+                "Record a deliberate navigation outcome for student-aid: a named existing subpage/deep link, a new top-level demo route, suite-only delivery or an exclusion with rationale.",
+                "Identify the personas permitted to reach student-aid and verify the chosen destination's visibility follows their access.",
+                "Add a scoped build step for any accepted navigation or registry change and link it in docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md; do not duplicate a functioning existing subpage merely to change Atlas counts.",
+                "For the chosen AI/shared-view or dedicated-screen journey, state how dictionary labels/values, locale-aware formats, translation and saved language/theme/text-size/motion preferences are covered, or give a specific reason each does not apply (G-036).",
+                "Define a verifiable intent-to-outcome scenario and whether it completes through the shared intent/approval inbox without module navigation; record the rationale for any required screen drill-down (AI-NATIVE-ALIGNMENT-PLAN Phase 6)."
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-12-04",
+              "evidence": [
+                "docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md",
+                "packages/ui-aid/src/index.js",
+                "packages/ui-aid/src/api.js",
+                "packages/ui-money/src/index.js",
+                "packages/platform-server/src/access-scope.js"
+              ],
+              "notes": "Retained existing aid/aid and aid/aid-appeals live-bound review views, plus the fixture aid-reviewer/aid-disbursement drill-down. Own aid questions finish through contextual reads; protected aid office access, independent proposal review, consent and audit remain unchanged. Fixture API wiring stays 5.2.21. Verified destinations/rendering, registered GET paths, live/fixture distinction and unchanged grants. No new navigation, permission, build scope, configuration or deployment."
             },
             {
               "id": "8.4.6", "title": "Resolve Atlas demo navigation gap: aid-eligibility", "summary": "AI-first design governs this decision: begin with user intent, conversation, contextual answers and governed proposals; justify any dedicated screen. The Atlas identifies aid-eligibility as a designed module with no top-level demo route. Decide whether its existing subpage or suite route suffices, or a dedicated demo destination is required.",
