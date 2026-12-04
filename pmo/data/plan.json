@@ -705,6 +705,17 @@
               "tags": ["app", "hosts"],
               "acceptance": ["The Decisions tab shows an Answers needed section listing each open step's blocking questions with why, default and a link to the step", "A step with no blocking question, and a completed step, is not listed", "The section shows a clear empty state when nothing is waiting", "views.test.js covers listing, exclusion and the empty state"],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.16", "title": "Bound agent knowledge for growing plans and PR histories", "summary": "Keep agent repository snapshots below their existing size limit as plans and local PR caches grow. Preserve authoritative rules, every step reference, complete selected-step detail, open PR decisions and prerequisite blockers. Generic implementation for host integration step 6.1.64; no managed-project data enters this repository.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Compaction must not silently lose authority, focused acceptance or blocking facts. Explicitly refuse an unsatisfiable knowledge budget." },
+              "value": { "score": 4, "why": "Large plans and ordinary PR history must not break agent snapshots or repository quality checks." },
+              "tags": ["agent", "snapshot"],
+              "tasks": ["Extract generic bounded plan-index and PR-fact builders; preserve all step/active-PR references with explicit compaction notices.", "Preserve complete selected-step fields and authoritative policy; bound optional catalog/doc context with disclosure and refuse an impossible required context.", "Wire the upstream prompt through these helpers without host-specific contracts or data.", "Test large synthetic plans, multi-megabyte PR caches, focus selection, blockers, injection boundaries and impossible budgets."],
+              "acceptance": ["Large synthetic plan and at least 2 MB synthetic PR cache yield a snapshot below 120000 characters without increasing the existing limit.", "Every step id remains discoverable and selected-step summary, scope, acceptance and prerequisites remain intact.", "Open decisions and prerequisite blocker references survive while historical PR detail is bounded and omissions are explicit.", "Authoritative rules are not truncated; required context that cannot fit produces an explicit failure.", "Standalone tests, build, fresh plan validation and scope checks pass."],
+              "onboarding": "none"
             }
           ]
         }
