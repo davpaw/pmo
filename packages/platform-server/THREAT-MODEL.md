@@ -104,6 +104,11 @@ counts. A header, body or channel cannot set it. This is required for `POST /v1/
   (`data-import.js`), policies (`policy-lifecycle.js`), assignments (`assignment-store.js`), retention approval
   (`retention-disposal.js`) and reports (`reports` library). Tests: `data-import.test.js`, `policy-lifecycle.test.js`,
   `api.test.js` "policy changes run through the API…", `retention.test.js`.
+- **Authorization matrix** (step 7.4.3): `authorization-matrix.test.js` calls every work unit in the registry as eight kinds
+  of caller (unauthenticated, wrong role, own record, another student, no reach, assigned or office reach, authorized proxy,
+  nonexistent resource) and compares each answer with the reviewed table in `authorization-matrix-expectations.js`. A unit
+  with no row fails by name, so a new unit cannot ship until someone decides who may reach it. Read handlers are stubs, so
+  the matrix covers the platform gate, not the extra role limits a domain handler or role policy adds.
 
 ## 6. Model gateway, AIRouter and other outbound services (egress and SSRF)
 

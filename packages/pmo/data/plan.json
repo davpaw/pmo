@@ -15420,7 +15420,7 @@
               "id": "7.4.3",
               "title": "Authorization test matrix generated from the work-unit registry",
               "summary": "Generate tests for every work unit across every role and subject case (own, other student, proxy, assigned staff, unassigned staff, unauthenticated), and run them in CI so a new unit cannot ship without them.",
-              "status": "roadmap",
+              "status": "complete",
               "kind": "build",
               "modules": [
                 "platform-server"
@@ -15447,7 +15447,14 @@
                 "Adding a unit without an expectation fails the test",
                 "The matrix runs in the platform suite"
               ],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": [
+                "packages/platform-server/src/authorization-matrix.test.js",
+                "packages/platform-server/src/authorization-matrix-expectations.js",
+                "packages/platform-server/THREAT-MODEL.md"
+              ],
+              "completedAt": "2026-12-04",
+              "notes": "Authorization matrix in packages/platform-server/src/authorization-matrix.test.js: the cases are generated from the work-unit registry, 156 units x 8 cases (unauthenticated 401; wrong role 403; own record; a student naming another student; a person in the workspace with no reach to this student, i.e. an unassigned caseload role, a role with no cross-subject reach or a role the protected workspace does not name; an assigned caseload or office role with a reason; a proxy the student authorized for every coverable record; a nonexistent resource under the unit path 404), 1,248 calls in the platform suite. Expectations are the reviewed data table src/authorization-matrix-expectations.js (one row per unit, plus the cast per workspace), written from the access model in THREAT-MODEL.md and not computed from auth.js, access-scope.js or api.js. A unit with no row, or a row for a unit that no longer exists, fails by name; a test proves it with an added unit. Allowed is 200 for a read and 202 for a request that waits for approval. No authorization bug was found: every case matched the independently written table on the first run, and letting a caseload role reach unassigned students in access-scope.js fails 32 units. Read handlers are stubs, so the matrix tests the platform gate (workspace scope, whose record, proxy authorization, consent), not unit-level role limits that domain handlers or role policies add in the served wiring; follow-ups are listed in the pull request."
             },
             {
               "id": "7.4.4",
