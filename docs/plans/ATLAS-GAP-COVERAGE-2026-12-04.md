@@ -212,7 +212,17 @@ No new top-level demo destination or registry change is accepted by the aggregat
 
 The individual decision verifies its concrete destinations, audience and intent-to-outcome scenario before claiming its own completion.
 
-Verification: pending step 8.4.3; aggregate 5.2.29 records the preferred existing-view outcome only.
+Verified outcome (8.4.3): retain the existing Academics course-catalog subpage in the opening demo and the suite drill-downs `#/catalog-manager/releases`, `#/catalog-manager/source-review` and `#/registrar/publication-gate`. No additional top-level catalog route, shell or registry edit is needed. The public-course task finishes through the shared Ask/read result; a staff drill-down is justified for comparing source conflicts, inspecting releases and entering structured publication-gate limits.
+
+Intent-to-outcome: a learner asks what a course covers; the shared router selects `highered.catalog.course-search` or `course-detail` (GET `/v1/catalog/course-search` or `/v1/catalog/course-detail`) and the person explicitly reads the result. These return published public course facts, not student records. Program comparison uses `highered.catalog.program-catalog`. An unknown course or unpublished data remains not loaded/not found rather than an invented answer. No module navigation is required to answer the question.
+
+Audience and access: the opening demo's Academics view is visible to student-full, student-part and educator personas through getVisibleProjectTree; those fixture personas do not grant authenticated API authority. The suite catalog-manager destination has an explicit catalog-manager platform binding. Publication decisions require the registrar binding; a catalog manager cannot approve their own release. Staff source review and publication stay on their existing governed request/approval/audit paths. A student cannot navigate those staff routes by editing a hash.
+
+Evidence: src/portal-data-platform.js, src/academics-workspace.js, packages/ui-catalog/src/index.js and api.js, ui-suite suite.js, platform auth.js/api.js and academic.test.js. A store/render probe verified all three suite destinations, registry GET paths, live catalog binding, denied student staff-route navigation and unchanged grants. Existing root/browser and academic approval tests verify the surrounding behavior.
+
+G-036: this decision adds no labels, allowed values, forms or date/currency output. Catalog dictionary/vocabulary authority stays with the existing domain. Shared shell language, formats, text size and motion are owned by 8.38.2/8.37.2/8.2.2; domain-view translation/accessibility limitations remain in the catalog UI epic. No localization retrofit is claimed by selecting an existing destination.
+
+Implementation handoff: none is needed for this no-new-navigation outcome. Existing contextual reads and catalog staff surfaces are retained. A future scope that adds a catalog screen, routing vocabulary or access must first receive a separate reviewed build step; the missing top-level Atlas route alone is not such a requirement.
 
 Dictionary, locale, translation and preference limitations remain explicit in the shared G-036 ownership paragraph above.
 
