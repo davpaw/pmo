@@ -1,3 +1,4 @@
+import { createFormatters, toHtml } from '@highered/shared-ui'
 /** Whole messages, keyed for translation. Domain labels remain owned by their existing views. */
 export const MOBILE_MESSAGES = Object.freeze({
   en: {
@@ -39,7 +40,7 @@ export const mobileMessage = (key, locale = 'en', values = {}) => {
   const messages = MOBILE_MESSAGES[String(locale).split('-')[0]] || MOBILE_MESSAGES.en
   return (messages[key] || MOBILE_MESSAGES.en[key] || key).replace(/\{(\w+)\}/g, (_match, name) => String(values[name] ?? ''))
 }
-export const checkedAt = (value, locale) => {
+export const checkedAt = (value, locale, timeZone) => {
   if (!value || !Number.isFinite(Date.parse(value))) return ''
-  try { return new Intl.DateTimeFormat(locale || undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) } catch { return new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) }
+  return toHtml(createFormatters({ locale: locale || 'en-US', timeZone: timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone }).dateTime(value))
 }

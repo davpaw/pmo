@@ -1,10 +1,11 @@
 import '@highered/shared-ui/theme-menu.css'
 import './style.css'
-import { GLOBAL_THEME_STORAGE_KEY, readGlobalTheme, storeGlobalTheme } from '@highered/shared-personalization'
+import { GLOBAL_THEME_STORAGE_KEY, PREFERENCES_STORAGE_KEY, readPreferences, storePreferences, applyPreferences } from '@highered/shared-personalization'
 import { keepThemeMenuOpen, toHtml } from '@highered/shared-ui'
 import { html } from '@highered/shared-ui'
 import { createMobileController } from './mobile-runtime.js'
 import { createHost } from './host.js'
+import { shellMessages } from './shell-copy.js'
 import { renderApp } from './shell.js'
 
 const BASE_KEY_ATTRS = ['action', 'scope', 'option', 'id', 'route', 'role', 'text', 'topic', 'ref', 'field', 'item', 'mode', 'step', 'channel']
@@ -16,7 +17,7 @@ const toAttr = (key) => key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)
  * knows a few shell actions; each module and domain adds the handlers for the
  * controls its own views draw (see `bindings` on a part).
  */
-export const mountHost = ({ root, store }) => {
+export const mountHost = ({ root, store, institutionPreferences = {} }) => {
   const { meta } = store
   const keyAttrs = [...new Set([...BASE_KEY_ATTRS, ...meta.bindings.keyAttrs])]
 
@@ -35,6 +36,7 @@ export const mountHost = ({ root, store }) => {
   let drawerWasOpen = false
   let previousActor = null
   let draftCache = {}
+  let sessionChoices = {}
   const ui = { focusMain: () => { focusMainIfLost = true }, focusAfter: (selector) => { focusAfter = selector } }
 
   /** Typed text survives a re-render, so a toast or a status change never wipes a half-written reason. */
@@ -57,7 +59,7 @@ export const mountHost = ({ root, store }) => {
     focusMainIfLost = false
     clearIntent = false
 
-    document.documentElement.setAttribute('data-theme', state.theme)
+    applyPreferences({ ...state.preferences, theme: state.theme, language: shellMessages(state).language })
     const restoreMenu = keepThemeMenuOpen(root)
     root.innerHTML = toHtml(html`${renderApp(state, meta)}${mobile.view()}`)
     mobile.updateControls(root)
@@ -114,9 +116,14 @@ export const mountHost = ({ root, store }) => {
   }
 
   /** The shared menu's choice is saved through shared-personalization for every surface. */
-  const chooseTheme = (id) => {
-    if (store.setTheme(id).ok) storeGlobalTheme(id)
+  const choosePreferences = patch => {
+    const choices = { ...sessionChoices, ...patch }
+    const result = storePreferences(choices, { institution: institutionPreferences })
+    if (!result.ok) return
+    sessionChoices = choices
+    store.setPreferences(result.preferences)
   }
+  const chooseTheme = id => choosePreferences({ theme: id })
 
   const shellClicks = {
     navigate: (s, el) => s.navigate(el.dataset.route),
@@ -130,7 +137,7 @@ export const mountHost = ({ root, store }) => {
     reset: (s) => { lastView = ''; s.reset() },
   }
   const clicks = { ...shellClicks, ...meta.bindings.click, 'mobile-install': () => mobile.install() }
-  const changes = { role: (s, el) => (el.value.startsWith('view:') ? s.openHostView(el.value.slice('view:'.length)) : s.setRole(el.value)), theme: (s, el) => chooseTheme(el.value), ...meta.bindings.change }
+  const changes = { role: (s, el) => (el.value.startsWith('view:') ? s.openHostView(el.value.slice('view:'.length)) : s.setRole(el.value)), theme: (s, el) => chooseTheme(el.value), language: (s, el) => choosePreferences({ language: el.value }), 'text-size': (s, el) => choosePreferences({ textSize: Number(el.value) }), 'reduced-motion': (s, el) => choosePreferences({ reducedMotion: el.checked }), ...meta.bindings.change }
   const submits = meta.bindings.submit
 
   root.addEventListener('click', (event) => {
@@ -172,7 +179,10 @@ export const mountHost = ({ root, store }) => {
   })
 
   window.addEventListener('storage', (event) => {
-    if (event.key === GLOBAL_THEME_STORAGE_KEY) store.setTheme(readGlobalTheme() || 'daylight')
+    if (event.key === GLOBAL_THEME_STORAGE_KEY || event.key === PREFERENCES_STORAGE_KEY || event.key === null) {
+      sessionChoices = {}
+      store.setPreferences(readPreferences({ institution: institutionPreferences }))
+    }
   })
 
   store.subscribe(render)
@@ -184,8 +194,9 @@ export const mountHost = ({ root, store }) => {
 }
 
 /** Runs a set of modules in the page: one module alone, or the whole pilot. */
-export const bootstrap = ({ modules, tour, hostViews = [], root = document.querySelector('#app') }) => {
-  const store = createHost({ modules, tour, hostViews, theme: readGlobalTheme() || 'daylight', platform: { online: navigator.onLine !== false, locale: navigator.language, url: import.meta.env.VITE_PLATFORM_API_URL, returnPath: location.pathname + location.hash, development: import.meta.env.DEV, devToken: import.meta.env.DEV ? import.meta.env.VITE_PLATFORM_DEV_TOKEN : undefined } })
-  mountHost({ root, store })
+export const bootstrap = ({ modules, tour, hostViews = [], institutionPreferences = {}, root = document.querySelector('#app') }) => {
+  const preferences = readPreferences({ institution: institutionPreferences })
+  const store = createHost({ modules, tour, hostViews, theme: preferences.theme, preferences, platform: { online: navigator.onLine !== false, locale: preferences.locale, url: import.meta.env.VITE_PLATFORM_API_URL, returnPath: location.pathname + location.hash, development: import.meta.env.DEV, devToken: import.meta.env.DEV ? import.meta.env.VITE_PLATFORM_DEV_TOKEN : undefined } })
+  mountHost({ root, store, institutionPreferences })
   return store
 }

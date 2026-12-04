@@ -17315,14 +17315,54 @@
               "onboarding": "none"
             },
             {
-              "id": "8.2.2", "title": "Apply language, locale and preferences in the pilot shell", "summary": "Make the ui-kernel shell apply the user's preferences from shared-personalization: set lang and dir on the document, format the shell's dates and counts through the shared-ui helpers, move the shell's own text into a message catalog, and add language and text-size choices next to the existing theme menu. Role modules then inherit the language and formats from the shell (G-036).",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["8.38.2", "8.37.2"],
-              "effort": { "size": "M" },
-              "risk": { "level": "medium", "notes": "The shell renders every pilot role, so a regression shows everywhere. Keep English output byte-for-byte the same by default." },
-              "value": { "score": 4, "why": "Every pilot role gets the user's language, formats and display preferences from one place." },
-              "tags": ["ui", "i18n", "preferences"],
-              "acceptance": ["Choosing Spanish sets lang and dir and shows the shell's own text in Spanish; reload keeps the choice.", "Dates and counts in the shell follow the chosen locale and time zone.", "With no saved preference, the English shell output is unchanged.", "Text-size and reduced-motion preferences apply to every role without a role module change."],
-              "onboarding": "none"
+              "id": "8.2.2",
+              "title": "Apply language, locale and preferences in the pilot shell",
+              "summary": "Make the ui-kernel shell apply the user's preferences from shared-personalization: set lang and dir on the document, format the shell's dates and counts through the shared-ui helpers, move the shell's own text into a message catalog, and add language and text-size choices next to the existing theme menu. Role modules then inherit the language and formats from the shell (G-036).",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "ui-kernel"
+              ],
+              "dependsOn": [
+                "8.38.2",
+                "8.37.2"
+              ],
+              "effort": {
+                "size": "M"
+              },
+              "risk": {
+                "level": "medium",
+                "notes": "The shell renders every pilot role, so a regression shows everywhere. Keep English output byte-for-byte the same by default."
+              },
+              "value": {
+                "score": 4,
+                "why": "Every pilot role gets the user's language, formats and display preferences from one place."
+              },
+              "tags": [
+                "ui",
+                "i18n",
+                "preferences"
+              ],
+              "acceptance": [
+                "Choosing Spanish sets lang and dir and shows the shell's own text in Spanish; reload keeps the choice.",
+                "Dates and counts in the shell follow the chosen locale and time zone.",
+                "With no saved preference, the English shell output is unchanged.",
+                "Text-size and reduced-motion preferences apply to every role without a role module change."
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-12-04",
+              "evidence": [
+                "packages/ui-kernel/src/preferences.js",
+                "packages/ui-kernel/src/preferences.test.js",
+                "packages/ui-kernel/src/preferences-browser.test.js",
+                "packages/ui-kernel/src/shell-copy.js",
+                "packages/ui-kernel/src/bootstrap.js",
+                "packages/ui-kernel/src/shell.js",
+                "packages/ui-kernel/src/api-view.js",
+                "packages/ui-kernel/src/mobile-copy.js",
+                "packages/ui-kernel/src/ui.js"
+              ],
+              "notes": "Applied shared language, locale, zone, direction, theme, text size and motion preferences to both demo and configured hosts. English source copy is retained with added display controls; Spanish kernel copy includes menus, notices, errors and session messaging. Domain labels/records retain their existing owner and are not claimed fully translated. Shell dates/counts and common timeline/currency helpers use shared Intl formats; language remains separate from formatting locale. Preference changes preserve drafts/focus/route, make no domain/network write, work offline and survive reload/demo reset; cross-tab updates and legacy theme compatibility remain. Unsupported catalog languages fall back to source-language document text while retaining formatting locale/direction. All 58 kernel tests pass, including a real exact-390px browser reload at 200% text, RTL, saved theme/motion, time-zone rollover, count formatting and safe escaping. No new configuration, storage key, dependency or deployment."
             }
           ]
         },

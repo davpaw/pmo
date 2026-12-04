@@ -2,10 +2,11 @@ import { createApiClient } from './api-client.js'
 import { classifyRead } from './reads.js'
 import { checkHostViews } from './host-views.js'
 import { mobileMessage } from './mobile-copy.js'
+import { initialHostPreferences, validatePreferencePatch } from './preferences.js'
 import { THEME_IDS } from '@highered/shared-personalization'
 
 /** Configured hosts never construct local state, services, assistants or mutation actions. */
-export const createApiHost = ({ modules, platform, theme = 'daylight', hostViews = [] }) => {
+export const createApiHost = ({ modules, platform, theme = 'daylight', preferences, hostViews = [] }) => {
   const client = createApiClient(platform)
   const listeners = new Set()
   const eligible = modules.filter((module) => module.role)
@@ -14,11 +15,12 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', hostViews
   let pending = false
   let mutationInFlight = false
   const now = platform.now || (() => new Date().toISOString())
-  const locale = platform.locale || 'en'
+  const initialPreferences = initialHostPreferences(preferences, theme, platform.locale || 'en')
+  const locale = initialPreferences.locale
   checkHostViews(hostViews, eligible.map((module) => module.role.id))
   let wantedView = null
   let lastActorId = null
-  let state = { remote: true, role: first.role.id, route: first.role.landing, hostView: null, theme, drawer: null, flash: null, answer: null, actor: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null, submission: null, platform: { mode: 'normal' }, session: null, busy: false, locale, connection: { online: platform.online !== false, needsRefresh: false, uncertain: false, lastCheckedAt: null } }
+  let state = { remote: true, role: first.role.id, route: first.role.landing, hostView: null, theme: initialPreferences.theme, preferences: initialPreferences, drawer: null, flash: null, answer: null, actor: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null, submission: null, platform: { mode: 'normal' }, session: null, busy: false, locale, connection: { online: platform.online !== false, needsRefresh: false, uncertain: false, lastCheckedAt: null } }
   const emit = (patch) => { state = { ...state, ...patch }; listeners.forEach((fn) => fn(state)) }
   const current = () => eligible.find((module) => module.role.id === state.role)
   const permitted = (module) => Boolean(state.actor && module.platform?.roles?.some((role) => state.actor.roles.includes(role)))
@@ -44,29 +46,35 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', hostViews
     meta,
     getState: () => state,
     subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn) },
-    setTheme(id) { if (!THEME_IDS.includes(id)) return { ok: false }; emit({ theme: id }); return { ok: true } },
+    setTheme(id) { if (!THEME_IDS.includes(id)) return { ok: false }; emit({ theme: id, preferences: { ...state.preferences, theme: id } }); return { ok: true } },
+    setPreferences(patch) {
+      const result = validatePreferencePatch(state.preferences, patch)
+      if (!result.ok) return { ok: false, code: 'INVALID_PREFERENCES' }
+      emit({ preferences: result.preferences, locale: result.preferences.locale, theme: result.preferences.theme })
+      return { ok: true }
+    },
     setConnection(online) {
       const connected = online !== false
       if (connected === state.connection.online) return
       if (!connected) {
         ++epoch
-        emit({ connection: { ...state.connection, online: false }, ...(mutationInFlight ? { submission: { status: 'failed', code: 'OUTCOME_UNKNOWN' }, flash: { tone: 'warn', text: mobileMessage('uncertain', locale) } } : {}) })
+        emit({ connection: { ...state.connection, online: false }, ...(mutationInFlight ? { submission: { status: 'failed', code: 'OUTCOME_UNKNOWN' }, flash: { tone: 'warn', text: mobileMessage('uncertain', state.preferences.language) } } : {}) })
         markStale(mutationInFlight)
       } else emit({ connection: { ...state.connection, online: true, needsRefresh: true } })
     },
     requireRecordRefresh() {
       ++epoch
-      if (mutationInFlight) emit({ submission: { status: 'failed', code: 'OUTCOME_UNKNOWN' }, flash: { tone: 'warn', text: mobileMessage('uncertain', locale) } })
+      if (mutationInFlight) emit({ submission: { status: 'failed', code: 'OUTCOME_UNKNOWN' }, flash: { tone: 'warn', text: mobileMessage('uncertain', state.preferences.language) } })
       markStale(mutationInFlight)
     },
     reconcileConnection() {
       if (!state.connection.online || state.connection.needsRefresh || pending || !state.connection.uncertain) return { ok: false, code: 'NOT_READY' }
-      emit({ connection: { ...state.connection, uncertain: false }, flash: { tone: 'warn', text: mobileMessage('acknowledged', locale) } })
+      emit({ connection: { ...state.connection, uncertain: false }, flash: { tone: 'warn', text: mobileMessage('acknowledged', state.preferences.language) } })
       return { ok: true }
     },
     async refresh() {
       if (pending) return { ok: false, code: 'BUSY' }
-      if (!state.connection.online) { if (!state.actor) emit({ identity: { status: 'failed', code: 'OFFLINE', message: mobileMessage('offline', locale) } }); return { ok: false, code: 'OFFLINE' } }
+      if (!state.connection.online) { if (!state.actor) emit({ identity: { status: 'failed', code: 'OFFLINE', message: mobileMessage('offline', state.preferences.language) } }); return { ok: false, code: 'OFFLINE' } }
       const generation = ++epoch
       emit({ actor: null, hostView: null, drawer: null, answer: null, submission: null, flash: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null })
       const response = await request('/v1/platform/auth/session')

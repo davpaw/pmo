@@ -4,7 +4,7 @@ import { mobileMessage, checkedAt } from './mobile-copy.js'
 /** Browser-only installation state. No records, credentials, decisions or drafts are persisted. */
 export const createMobileController = ({ store, onChange, windowObject = globalThis.window, documentObject = globalThis.document, installable = false, production = false, base = '/' }) => {
   const navigator = windowObject.navigator
-  const locale = navigator.language || documentObject.documentElement.lang || 'en'
+  const locale = () => store.getState().preferences?.language || navigator.language || documentObject.documentElement.lang || 'en'
   const state = { online: navigator.onLine !== false, prompt: null, ready: false, failed: false, update: false, installed: Boolean(navigator.standalone || windowObject.matchMedia?.('(display-mode: standalone)').matches) }
   const subscriptions = []
   let wasHidden = documentObject.visibilityState === 'hidden'
@@ -36,12 +36,12 @@ export const createMobileController = ({ store, onChange, windowObject = globalT
     stop() { subscriptions.splice(0).forEach((remove) => remove()) },
     async install() { const prompt = state.prompt; if (!prompt) return; update({ prompt: null }); try { await prompt.prompt(); await prompt.userChoice } catch { update({ failed: true }) } },
     view() {
-      return html`<aside class="mobile-status" aria-label="${mobileMessage('install', locale)}">
-        ${!state.online && !store.getState().remote ? html`<p role="status">${mobileMessage('demoOffline', locale)}</p>` : ''}
-        ${installable && !state.installed ? html`<details><summary>${mobileMessage('install', locale)}</summary><p>${mobileMessage('instructions', locale)}</p>${state.prompt ? html`<button type="button" class="btn" data-action="mobile-install">${mobileMessage('install', locale)}</button>` : ''}</details>` : ''}
-        ${state.ready ? html`<p>${mobileMessage('ready', locale)}</p>` : ''}
-        ${state.failed ? html`<p role="status">${mobileMessage('unavailable', locale)}</p>` : ''}
-        ${state.update ? html`<p role="status">${mobileMessage('update', locale)}</p>` : ''}
+      return html`<aside class="mobile-status" aria-label="${mobileMessage('install', locale())}">
+        ${!state.online && !store.getState().remote ? html`<p role="status">${mobileMessage('demoOffline', locale())}</p>` : ''}
+        ${installable && !state.installed ? html`<details><summary>${mobileMessage('install', locale())}</summary><p>${mobileMessage('instructions', locale())}</p>${state.prompt ? html`<button type="button" class="btn" data-action="mobile-install">${mobileMessage('install', locale())}</button>` : ''}</details>` : ''}
+        ${state.ready ? html`<p>${mobileMessage('ready', locale())}</p>` : ''}
+        ${state.failed ? html`<p role="status">${mobileMessage('unavailable', locale())}</p>` : ''}
+        ${state.update ? html`<p role="status">${mobileMessage('update', locale())}</p>` : ''}
       </aside>`
     },
     updateControls(root) {
@@ -60,7 +60,7 @@ export const createMobileController = ({ store, onChange, windowObject = globalT
       const action = event.target.closest?.('[data-action]')?.dataset.action
       const change = event.target.closest?.('[data-change]')?.dataset.change
       if (event.type === 'click' && (!action || ['navigate', 'open-drawer', 'close-drawer', 'dismiss-answer', 'mobile-install', ...(state.online ? ['api-refresh', 'api-reconcile'] : [])].includes(action))) return true
-      if (event.type === 'change' && (!change || ['theme', 'role'].includes(change))) return true
+      if (event.type === 'change' && (!change || ['theme', 'role', 'language', 'text-size', 'reduced-motion'].includes(change))) return true
       event.preventDefault(); event.stopImmediatePropagation(); return false
     },
   }
@@ -70,12 +70,12 @@ export const createMobileController = ({ store, onChange, windowObject = globalT
 export const renderConnectionStatus = (state) => {
   const connection = state.connection
   if (!connection) return ''
-  const locale = state.locale || 'en'
+  const locale = state.preferences?.language || state.locale || 'en'
   return html`<section class="connection-status" aria-label="${mobileMessage('refresh', locale)}">
     ${!connection.online ? html`<p role="status">${mobileMessage('offline', locale)}</p>` : connection.needsRefresh ? html`<p role="status">${mobileMessage('refreshNeeded', locale)}</p>` : ''}
     ${connection.uncertain ? html`<p role="alert">${mobileMessage('uncertain', locale)}</p>` : ''}
     ${state.busy ? html`<p role="status">${mobileMessage('busy', locale)}</p>` : ''}
-    ${connection.lastCheckedAt ? html`<p class="muted">${mobileMessage('refreshed', locale, { time: checkedAt(connection.lastCheckedAt, locale) })}</p>` : ''}
+    ${connection.lastCheckedAt ? html`<p class="muted">${mobileMessage('refreshed', locale, { time: checkedAt(connection.lastCheckedAt, state.preferences?.locale || state.locale, state.preferences?.timeZone) })}</p>` : ''}
     ${connection.online && !state.busy && connection.uncertain && !connection.needsRefresh ? html`<button type="button" class="btn" data-action="api-reconcile">${mobileMessage('reconcile', locale)}</button>` : ''}
   </section>`
 }

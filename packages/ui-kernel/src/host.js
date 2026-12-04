@@ -3,12 +3,14 @@ import { checkHostViews } from './host-views.js'
 import { ROLE_DIRECTORY } from './roles.js'
 import { platformPart } from './platform.js'
 import { appendEntry } from './ledger.js'
+import { sourceText } from './shell-copy.js'
+import { initialHostPreferences, validatePreferencePatch } from './preferences.js'
 import { THEME_IDS } from '@highered/shared-personalization'
 
 const MAX_UTTERANCE = 280
 const RATE_LIMIT = { count: 8, windowMs: 10_000 }
-const CORE_KEYS = Object.freeze(['role', 'route', 'hostView', 'drawer', 'theme', 'answer', 'flash'])
-const CORE_ACTIONS = Object.freeze(['getState', 'subscribe', 'setRole', 'navigate', 'setTheme', 'openDrawer', 'closeDrawer', 'dismissAnswer', 'dismissFlash', 'ask', 'reset', 'interpret', 'can', 'meta', 'openHostView'])
+const CORE_KEYS = Object.freeze(['role', 'route', 'hostView', 'drawer', 'theme', 'preferences', 'locale', 'answer', 'flash'])
+const CORE_ACTIONS = Object.freeze(['getState', 'subscribe', 'setRole', 'navigate', 'setTheme', 'setPreferences', 'openDrawer', 'closeDrawer', 'dismissAnswer', 'dismissFlash', 'ask', 'reset', 'interpret', 'can', 'meta', 'openHostView'])
 
 const resolveParts = (modules) => {
   const ordered = []
@@ -44,9 +46,9 @@ const mergeUnique = (label, parts, pick) => {
  * A clash in state keys, actions, drawer topics or bindings throws, so two
  * modules can never silently overwrite each other.
  */
-export const createHost = ({ modules, clock = () => new Date(), theme = 'daylight', role, tour, platform, hostViews = [] } = {}) => {
+export const createHost = ({ modules, clock = () => new Date(), theme = 'daylight', role, tour, platform, preferences, hostViews = [] } = {}) => {
   if (!modules?.length) throw new Error('A host needs at least one module')
-  if (platform?.url) return createApiHost({ modules, platform, theme, hostViews })
+  if (platform?.url) return createApiHost({ modules, platform, theme, preferences, hostViews })
   const roleModules = modules.filter((module) => module.role)
   if (!roleModules.length) throw new Error('A host needs at least one module with a role')
   const byRole = new Map()
@@ -62,7 +64,8 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
   const errors = mergeUnique('Error code', parts, (part) => part.errors)
   const ledgerSeed = parts.flatMap((part) => part.ledgerSeed || []).sort((a, b) => b.ago - a.ago)
   const initialRole = role && byRole.has(role) ? role : roleModules[0].role.id
-  const themeId = THEME_IDS.includes(theme) ? theme : 'daylight'
+  const initialPreferences = initialHostPreferences(preferences, theme)
+  const themeId = initialPreferences.theme
 
   let seq = 0
   let state
@@ -77,7 +80,7 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
   const newId = (prefix) => `${prefix}-${++seq}`
   const flash = (text, tone = 'ok') => ({ flash: { text, tone, id: newId('flash') } })
   const fail = (code, patch = {}) => { set(patch); return { ok: false, code } }
-  const refuse = (code) => fail(code, flash(`${errors[code].title}. ${errors[code].message}`, 'warn'))
+  const refuse = (code) => { const patch = flash(`${errors[code].title}. ${errors[code].message}`, 'warn'); patch.flash.code = code; return fail(code, patch) }
   const actorFor = (id) => `${ROLE_DIRECTORY[id]?.person || id} (${ROLE_DIRECTORY[id]?.label || id})`
 
   const ctx = {
@@ -98,7 +101,7 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
   }
 
   const freshState = () => {
-    const core = { role: initialRole, route: byRole.get(initialRole).role.landing, hostView: null, drawer: null, theme: state?.theme ?? themeId, answer: null, flash: null }
+    const core = { role: initialRole, route: byRole.get(initialRole).role.landing, hostView: null, drawer: null, theme: state?.theme ?? themeId, preferences: state?.preferences ?? initialPreferences, locale: state?.preferences?.locale ?? initialPreferences.locale, answer: null, flash: null }
     const slices = parts.map((part) => (part.state ? part.state(ctx) : {}))
     const merged = { ...core }
     parts.forEach((part, index) => {
@@ -129,7 +132,7 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
     roles: Object.freeze(roleModules.map((module) => module.role)),
     routes: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.routes]))),
     views: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.views]))),
-    placeholders: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.assistant?.placeholder || 'Ask a question']))),
+    placeholders: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.assistant?.placeholder || sourceText('askPlaceholder')]))),
     grants: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.grants || []]))),
     answerExtras: Object.freeze(Object.fromEntries(roleModules.filter((module) => module.answerExtras).map((module) => [module.role.id, module.answerExtras]))),
     reads: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.reads || {}]))),
@@ -171,7 +174,14 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
 
     setTheme(id) {
       if (!THEME_IDS.includes(id)) return { ok: false, code: 'UNKNOWN_THEME' }
-      set({ theme: id })
+      set({ theme: id, preferences: { ...state.preferences, theme: id } })
+      return { ok: true }
+    },
+
+    setPreferences(patch) {
+      const result = validatePreferencePatch(state.preferences, patch)
+      if (!result.ok) return { ok: false, code: 'INVALID_PREFERENCES' }
+      set({ preferences: result.preferences, locale: result.preferences.locale, theme: result.preferences.theme })
       return { ok: true }
     },
 

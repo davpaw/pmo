@@ -238,3 +238,23 @@ label:has(input[type='checkbox']), label:has(input[type='radio']) { display: blo
   .intent label:not(.sr-only) { grid-column: 1 / -1; }
   .intent button { min-inline-size: 4rem; }
 }
+
+/* Shared display choices wrap independently of the current role or connection. */
+.shell-preferences { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-width: 0; max-width: 100%; }
+.shell-preferences label { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; max-width: 100%; color: var(--text-muted); font-size: var(--size-xs); }
+.shell-preferences select { min-height: var(--tap-min); max-width: 100%; padding-inline: var(--space-2); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-2); color: var(--text); font: inherit; }
+.shell-preferences .shell-motion { flex-direction: row; align-items: center; min-height: var(--tap-min); }
+.shell-motion input { min-width: var(--tap-min); min-height: var(--tap-min); }
+
+@media (max-width: 52rem) {
+  /* A disclosure in flow remains reachable at large text sizes in either direction. */
+  .topbar .theme-menu { min-inline-size: 0; max-inline-size: 100%; }
+  .topbar .theme-menu[open] { flex: 1 1 100%; }
+  .topbar .theme-menu__panel { position: static; min-width: 0; min-inline-size: 0; max-inline-size: 100%; margin-block-start: var(--space-1); }
+  .topbar .theme-menu__panel select { min-inline-size: 0; inline-size: 100%; max-inline-size: 100%; }
+}
+
+@media (max-width: 52rem) {
+  .role-switch select { min-inline-size: 0; }
+  :root[data-text-size]:not([data-text-size='1']) .topbar .intent { grid-template-columns: minmax(0, 1fr); }
+}

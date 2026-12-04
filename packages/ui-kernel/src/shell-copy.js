@@ -1,0 +1,107 @@
+import { createMessages } from '@highered/shared-ui'
+import { readPreferences } from '@highered/shared-personalization'
+
+/** Kernel copy only. Domain labels, records, rules and people stay with their owner. */
+export const SHELL_MESSAGES = {
+  'en-US': {
+    pausedNote:'Changes are paused because the audit record failed verification. You can still read everything here.', outcomePass:'Pass', outcomeReview:'Needs review', outcomeNote:'Note',
+    askPlaceholder:'Ask a question', pilot:'Pilot', askLabel:'Ask or tell me anything', ask:'Ask', channels:'Channels', channelHint:'SMS and voice give the same answers. Approving there needs a one-time code.', web:'Web', sms:'SMS', voice:'Voice', viewAs:'View as', menu:'Menu', theme:'Theme', preferences:'Display preferences', language:'Language', textSize:'Text size', normalSize:'Normal', reduceMotion:'Reduce motion',
+    'theme.daylight':'Daylight','theme.midnight':'Midnight','theme.busmap':'BusMap','theme.forest':'Forest','theme.sunset':'Sunset','theme.access':'High contrast',
+    pausedTitle:'Changes are paused.', pausedMessage:'The audit record failed its integrity check. You can still read, and turn permissions off.', openRole:'Open {role}', operationsAlerted:'Operations has been alerted.', main:'Main', answerBlocked:'Answer blocked', answer:'Answer', youAsked:'You asked: “{utterance}”', dismiss:'Dismiss', close:'Close', prototype:'Prototype.', fixtureNotice:'Fixture data, no network. Nothing here changes a real record.', resetDemo:'Reset demo', demoPath:'Demo path', skip:'Skip to content',
+    signInContinue:'Sign in to continue', workspace:'Workspace', refresh:'Refresh session and records', signIn:'Sign in with your college', readOnly:'Read-only workspace. Evidence is supplied by the server.', askCollege:'Ask your college', readCurrent:'Read the current record.', submitExplanation:'Submit a request for the owning service to review. Approval and execution are separate.', readRecord:'Read record', submitRequest:'Submit request', noService:'No service was selected. Please describe the request more specifically.', serverResponse:'Server response', details:'Details', notConnected:'This screen is not yet connected to a service.', connectedFooter:'Connected to the college platform. Permissions and changes are checked by the server.', furtherDetail:'Open the owning record for further detail.', notProvided:'Not provided', emptyRecord:'Nothing on file.', showing:'Showing {shown} of {total} items. This display is incomplete.', yourAccount:'your account', yourRequest:'your request', yourSubmission:'your submission',
+    'read.loading.title':'Loading {label}', 'read.loading.message':'This is still being read. Nothing is shown until it arrives.',
+    'read.notLoaded.title':'{label} is not loaded yet','read.notLoaded.message':'The college has not published the data this needs, so nothing was checked. That is not an answer about you or your record.','read.notLoaded.action':'Ask the person who loads your college’s data to publish it. This screen shows it as soon as it is.',
+    'read.noResult.title':'{label} has nothing to show','read.noResult.message':'The data is loaded and there is nothing on file here.','read.noResult.action':'If you expected something, check with the office that owns it.',
+    'read.partial.title':'{label} is incomplete','read.partial.message':'Some of the data behind this is not loaded. Totals and lists below may be short.','read.partial.missing':' Missing: {fields}.','read.partial.action':'Do not treat a missing figure as zero.',
+    'read.notAvailable.title':'{label} is not available yet','read.notAvailable.message':'No service provides this data in this release.','read.notAvailable.action':'Nothing is wrong with your record.',
+    'read.denied.title':'You cannot open {label}','read.denied.message':'Your role does not permit this.','read.denied.action':'Ask your administrator if you need access.',
+    'read.expired.title':'{label} needs you to sign in again','read.expired.message':'Your session ended, so this was not read. You are still on this screen, and a reason you were writing is kept.','read.expired.action':'Sign in again, then continue.',
+    'read.stepUp.title':'{label} needs a second confirmation','read.stepUp.message':'This needs the code we sent you before it can be read or changed. You are still on this screen.','read.stepUp.action':'Confirm with the code, then continue.',
+    'read.failed.title':'{label} could not be read','read.failed.message':'The read failed, so this is not an answer about you or your record.','read.failed.action':'Try again in a moment.',
+    thisScreen:'this screen', sessionEnded:'Your session ended.', secondConfirmation:'This needs a second confirmation.', signInAgain:' Sign in again to keep going.', confirmCode:' Confirm with the code we sent you to keep going.', stayOnScreen:'You stay on {screen}, and a reason you were writing is kept.', signedIn:'I have signed in again', confirmed:'I have confirmed',
+  },
+  'es-US': {
+    pausedNote:'Los cambios están en pausa porque no se pudo verificar el registro de auditoría. Puedes seguir consultando la información.', outcomePass:'Aprobado', outcomeReview:'Requiere revisión', outcomeNote:'Nota',
+    askPlaceholder:'Haz una pregunta', pilot:'Piloto', askLabel:'Pregunta o dime lo que necesitas', ask:'Preguntar', channels:'Canales', channelHint:'SMS y voz ofrecen las mismas respuestas. Para aprobar por esos canales necesitas un código de un solo uso.', web:'Web', sms:'SMS', voice:'Voz', viewAs:'Ver como', menu:'Menú', theme:'Tema', preferences:'Preferencias de visualización', language:'Idioma', textSize:'Tamaño del texto', normalSize:'Normal', reduceMotion:'Reducir movimiento',
+    'theme.daylight':'Claro','theme.midnight':'Medianoche','theme.busmap':'BusMap','theme.forest':'Bosque','theme.sunset':'Atardecer','theme.access':'Alto contraste',
+    pausedTitle:'Los cambios están en pausa.', pausedMessage:'El registro de auditoría no superó la comprobación de integridad. Puedes seguir leyendo y desactivar permisos.', openRole:'Abrir {role}', operationsAlerted:'Se ha avisado a Operaciones.', main:'Principal', answerBlocked:'Respuesta bloqueada', answer:'Respuesta', youAsked:'Preguntaste: «{utterance}»', dismiss:'Descartar', close:'Cerrar', prototype:'Prototipo.', fixtureNotice:'Datos de ejemplo, sin conexión a servicios. Nada aquí modifica un registro real.', resetDemo:'Restablecer demostración', demoPath:'Recorrido de demostración', skip:'Saltar al contenido',
+    signInContinue:'Inicia sesión para continuar', workspace:'Espacio de trabajo', refresh:'Actualizar sesión y registros', signIn:'Inicia sesión con tu institución', readOnly:'Espacio de trabajo de solo lectura. El servidor proporciona la evidencia.', askCollege:'Pregunta a tu institución', readCurrent:'Consulta el registro actual.', submitExplanation:'Envía una solicitud para que la revise el servicio responsable. La aprobación y la ejecución son pasos distintos.', readRecord:'Consultar registro', submitRequest:'Enviar solicitud', noService:'No se seleccionó ningún servicio. Describe la solicitud con más detalle.', serverResponse:'Respuesta del servidor', details:'Detalles', notConnected:'Esta pantalla todavía no está conectada a un servicio.', connectedFooter:'Conectado a la plataforma de la institución. El servidor comprueba los permisos y los cambios.', furtherDetail:'Abre el registro responsable para ver más detalles.', notProvided:'No proporcionado', emptyRecord:'No hay datos en el expediente.', showing:'Se muestran {shown} de {total} elementos. Esta vista está incompleta.', yourAccount:'tu cuenta', yourRequest:'tu solicitud', yourSubmission:'tu envío',
+    'read.loading.title':'Cargando {label}','read.loading.message':'La consulta sigue en curso. No se muestra nada hasta recibir el resultado.',
+    'read.notLoaded.title':'{label} todavía no está disponible','read.notLoaded.message':'La institución no ha publicado los datos necesarios, por lo que no se ha comprobado nada. Esto no es una respuesta sobre ti ni sobre tu expediente.','read.notLoaded.action':'Pide a la persona responsable de cargar los datos que los publique. Esta pantalla los mostrará en cuanto estén disponibles.',
+    'read.noResult.title':'{label} no tiene resultados','read.noResult.message':'Los datos están cargados y no hay nada en este expediente.','read.noResult.action':'Si esperabas un resultado, consulta con la oficina responsable.',
+    'read.partial.title':'{label} está incompleto','read.partial.message':'Faltan algunos datos. Los totales y las listas pueden estar incompletos.','read.partial.missing':' Faltan: {fields}.','read.partial.action':'No interpretes un dato ausente como cero.',
+    'read.notAvailable.title':'{label} todavía no está disponible','read.notAvailable.message':'Ningún servicio proporciona estos datos en esta versión.','read.notAvailable.action':'Esto no indica ningún problema en tu expediente.',
+    'read.denied.title':'No puedes abrir {label}','read.denied.message':'Tu rol no lo permite.','read.denied.action':'Consulta con la administración si necesitas acceso.',
+    'read.expired.title':'{label} requiere que vuelvas a iniciar sesión','read.expired.message':'La sesión terminó y no se consultaron los datos. Sigues en esta pantalla y se conserva el motivo que estabas escribiendo.','read.expired.action':'Inicia sesión de nuevo y continúa.',
+    'read.stepUp.title':'{label} requiere una segunda confirmación','read.stepUp.message':'Necesitas el código que te enviamos antes de consultar o cambiar estos datos. Sigues en esta pantalla.','read.stepUp.action':'Confirma con el código y continúa.',
+    'read.failed.title':'No se pudo consultar {label}','read.failed.message':'La consulta falló. Esto no es una respuesta sobre ti ni sobre tu expediente.','read.failed.action':'Vuelve a intentarlo dentro de un momento.',
+    thisScreen:'esta pantalla', sessionEnded:'La sesión terminó.', secondConfirmation:'Se necesita una segunda confirmación.', signInAgain:' Inicia sesión de nuevo para continuar.', confirmCode:' Confirma con el código que te enviamos para continuar.', stayOnScreen:'Sigues en {screen} y se conserva el motivo que estabas escribiendo.', signedIn:'Ya he vuelto a iniciar sesión', confirmed:'Ya he confirmado',
+  },
+}
+
+Object.assign(SHELL_MESSAGES['en-US'], {
+  "error.ACCESS_REASON_REQUIRED.title": "Reason needed",
+  "error.ACCESS_REASON_REQUIRED.message": "Opening or deciding on a student record needs a reason, and the student can see it.",
+  "error.ACCESS_REASON_REQUIRED.action": "Add a short reason and continue.",
+  "error.POLICY_DENIED.title": "Not allowed by policy",
+  "error.POLICY_DENIED.message": "A rule blocks this action for your role.",
+  "error.POLICY_DENIED.action": "Open the policy trace to see which rule applied.",
+  "error.RATE_LIMITED.title": "Slow down for a moment",
+  "error.RATE_LIMITED.message": "Too many requests were sent in a short time.",
+  "error.RATE_LIMITED.action": "Wait a few seconds and try again.",
+  "error.NOT_AVAILABLE.title": "Not available yet",
+  "error.NOT_AVAILABLE.message": "This part of the platform is not connected in the pilot.",
+  "error.NOT_AVAILABLE.action": "Use the inbox or ask in plain language instead.",
+  "error.LEDGER_INTEGRITY.title": "Changes are paused",
+  "error.LEDGER_INTEGRITY.message": "The audit record failed its integrity check, so nothing that needs to be recorded can be saved or opened.",
+  "error.LEDGER_INTEGRITY.action": "Operations must recover the record. Viewing still works.",
+  "error.NOT_READY.title": "Not ready yet",
+  "error.NOT_READY.message": "This step is not available in the current state.",
+  "error.NOT_READY.action": "Check the status and try again.",
+  "error.ACCESS_REASON_REQUIRED.flash": "Reason needed. Opening or deciding on a student record needs a reason, and the student can see it.",
+  "error.POLICY_DENIED.flash": "Not allowed by policy. A rule blocks this action for your role.",
+  "error.RATE_LIMITED.flash": "Slow down for a moment. Too many requests were sent in a short time.",
+  "error.NOT_AVAILABLE.flash": "Not available yet. This part of the platform is not connected in the pilot.",
+  "error.LEDGER_INTEGRITY.flash": "Changes are paused. The audit record failed its integrity check, so nothing that needs to be recorded can be saved or opened.",
+  "error.NOT_READY.flash": "Not ready yet. This step is not available in the current state."
+})
+Object.assign(SHELL_MESSAGES['es-US'], {
+  "error.ACCESS_REASON_REQUIRED.title": "Se necesita un motivo",
+  "error.ACCESS_REASON_REQUIRED.message": "Abrir un expediente estudiantil o decidir sobre él requiere un motivo que el estudiante puede ver.",
+  "error.ACCESS_REASON_REQUIRED.action": "Añade un motivo breve y continúa.",
+  "error.POLICY_DENIED.title": "La política no lo permite",
+  "error.POLICY_DENIED.message": "Una regla impide esta acción para tu rol.",
+  "error.POLICY_DENIED.action": "Abre la traza de políticas para ver qué regla se aplicó.",
+  "error.RATE_LIMITED.title": "Espera un momento",
+  "error.RATE_LIMITED.message": "Se enviaron demasiadas solicitudes en poco tiempo.",
+  "error.RATE_LIMITED.action": "Espera unos segundos y vuelve a intentarlo.",
+  "error.NOT_AVAILABLE.title": "Todavía no está disponible",
+  "error.NOT_AVAILABLE.message": "Esta parte de la plataforma no está conectada en el piloto.",
+  "error.NOT_AVAILABLE.action": "Usa la bandeja de entrada o pregunta con tus propias palabras.",
+  "error.LEDGER_INTEGRITY.title": "Los cambios están en pausa",
+  "error.LEDGER_INTEGRITY.message": "El registro de auditoría no superó la comprobación de integridad. No se puede guardar ni abrir nada que requiera registro.",
+  "error.LEDGER_INTEGRITY.action": "Operaciones debe recuperar el registro. Las consultas siguen disponibles.",
+  "error.NOT_READY.title": "Todavía no está listo",
+  "error.NOT_READY.message": "Este paso no está disponible en el estado actual.",
+  "error.NOT_READY.action": "Comprueba el estado y vuelve a intentarlo.",
+  "error.ACCESS_REASON_REQUIRED.flash": "Se necesita un motivo. Abrir un expediente estudiantil o decidir sobre él requiere un motivo que el estudiante puede ver.",
+  "error.POLICY_DENIED.flash": "La política no lo permite. Una regla impide esta acción para tu rol.",
+  "error.RATE_LIMITED.flash": "Espera un momento. Se enviaron demasiadas solicitudes en poco tiempo.",
+  "error.NOT_AVAILABLE.flash": "Todavía no está disponible. Esta parte de la plataforma no está conectada en el piloto.",
+  "error.LEDGER_INTEGRITY.flash": "Los cambios están en pausa. El registro de auditoría no superó la comprobación de integridad. No se puede guardar ni abrir nada que requiera registro.",
+  "error.NOT_READY.flash": "Todavía no está listo. Este paso no está disponible en el estado actual."
+})
+
+export const shellPreferences = (state = {}) => state.preferences || readPreferences({ storage: null, browser: {}, institution: { ...state, language: state.language || state.locale || 'en-US' } })
+const cache = new Map()
+export const shellMessages = state => {
+  const preferences = shellPreferences(state), key = JSON.stringify([preferences.language, preferences.locale])
+  if (!cache.has(key)) { if (cache.size >= 16) cache.clear(); cache.set(key, createMessages(SHELL_MESSAGES, preferences)) }
+  return cache.get(key)
+}
+export const shellMessage = (state, key, values) => shellMessages(state).message(key, values)
+/** Legacy word-returning read API. It remains plain data; rendering uses html. */
+export const sourceText = (key, values = {}) => (SHELL_MESSAGES['en-US'][key] || key).replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''))
+
+export const shellError = (state, code, fallback) => Object.hasOwn(SHELL_MESSAGES['en-US'], `error.${code}.title`) ? Object.fromEntries(['title', 'message', 'action'].map(field => [field, shellMessage(state, `error.${code}.${field}`)])) : fallback
+export const shellFlash = state => state.flash?.code && Object.hasOwn(SHELL_MESSAGES['en-US'], `error.${state.flash.code}.flash`) ? shellMessage(state, `error.${state.flash.code}.flash`) : state.flash?.text

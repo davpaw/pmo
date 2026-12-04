@@ -51,7 +51,8 @@ test('a host view composes its part: state, actions and drawers', () => {
 test('View as lists host views first, and a host view renders without the role rail', () => {
   const store = host()
   let out = renderAppHtml(store.getState(), store.meta)
-  const options = [...out.matchAll(/<option value="([^"]+)"/g)].map((match) => match[1]).filter((value) => !/^(daylight|midnight|busmap|forest|sunset|access)$/.test(value))
+  const roleSelect = out.match(/<select id="role-select"[^>]*>([\s\S]*?)<\/select>/)[1]
+  const options = [...roleSelect.matchAll(/<option value="([^"]+)"/g)].map((match) => match[1])
   assert.deepEqual(options, ['view:overview', 'advisor', 'auditor'])
   assert.match(out, /<option value="advisor" selected>/)
   store.openHostView('overview')
