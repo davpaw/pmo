@@ -705,6 +705,16 @@
               "tags": ["app", "hosts"],
               "acceptance": ["The Decisions tab shows an Answers needed section listing each open step's blocking questions with why, default and a link to the step", "A step with no blocking question, and a completed step, is not listed", "The section shows a clear empty state when nothing is waiting", "views.test.js covers listing, exclusion and the empty state"],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.15", "title": "Accept a package that an open step is creating", "summary": "Plan validation rejects a step that names a module the catalog does not have yet, so a host cannot plan work for a package (for example its UI epic) until the step that creates the package has merged. Accept a module missing from the catalog when an open step (roadmap, incomplete or in progress) declares exactly packages/<module>/** in scope.extra, and report it as a pending package rather than an error. Once no open step declares it (the step is complete or removed), the module is unknown again. pmo plan add, set and remove apply the same rule, and validate and check print pending packages as notes. Requested by HigherEd step 6.1.65.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Pending packages must not become a way to name arbitrary modules: only the exact packages/<module>/** path declared by an open step counts, and it stops counting when that step is complete or removed." },
+              "value": { "score": 4, "why": "A host can plan a new package's dependent work before the package exists, so every required check stays green instead of needing an owner bypass." },
+              "tags": ["validation", "hosts"],
+              "acceptance": ["validatePlan accepts a step module missing from the catalog when an open step declares packages/<module>/** in scope.extra, and pendingPackages reports it with the declaring steps", "A module that no open step declares, or whose declaring step is complete or removed, is reported as unknown again; only the exact packages/<module>/** path counts", "pmo plan add accepts a step naming a pending module, and plan set and plan remove refuse a change that leaves a step naming a module that is no longer pending", "pmo validate and pmo check print pending packages as notes, not problems", "Tests cover accepted pending, plain unknown, declaring step complete and declaring step removed"],
+              "onboarding": "none"
             }
           ]
         }
