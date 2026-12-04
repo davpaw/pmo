@@ -7,7 +7,9 @@
  *
  * Canonical atlas roles are the pilot role ids (ROLE_DIRECTORY), plus the few roles that exist in a design, on the
  * platform or in the demo but have no pilot role yet (EXTRA_ATLAS_ROLES). Every other role name resolves to them through
- * the alias tables below, until step 5.2.28 decides one vocabulary.
+ * the display projections below. Decision 5.2.28 records source-qualified canonical permission/job identities in
+ * pilot-roles.js. Atlas columns are UI experiences, not permission equivalences: admissions-reader/director,
+ * safety-responder/lead and registrar/policy-reviewer must stay distinct for authorization.
  */
 
 /** A route that serves more than one module (a home page, the policy studio, a student's own requests or privacy). */

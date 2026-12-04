@@ -19,7 +19,7 @@ The contract classifies every pilot route explicitly. Compared with the first mo
 | Data | Fixtures; 14 of 33 roles already run on the platform API (5.2.1, 5.2.8–5.2.16, 7.6.1) | Local demo state and narratives |
 | All roles at once? | No. Only the switcher and the footer "Demo path" | No. The overview shows one persona's modules |
 
-Neither surface answers "which role can do what in which module, and how far along is it". The pilot hides every other role; the demo shows modules but only through eight coarse personas that map to no pilot or platform role in code.
+Neither surface answers "which role can do what in which module, and how far along is it". The pilot hides every other role; the demo shows modules but only through eight coarse personas. Decision 5.2.28 now maps those personas to source-qualified canonical roles in code; the mapping describes identity and does not grant runtime access.
 
 ## 2. Sources joined
 
@@ -73,7 +73,7 @@ The surface grants nothing. It reads one generated contract, `src/contracts/modu
    - Designs and pilot use different names for the same roles: `housing-staff`, `dining-staff`, `parking-office`, `safety-officer` and `operations-manager` in the designs are `housing-coordinator`, `dining-manager`, `parking-manager`, `safety-responder` and `admin` in the pilot.
    - Admissions has three names: `admissions-reader` and `admissions-director` in the designs and on the platform, and `admissions` in the pilot.
    - Aid has three names: `financial_aid_reviewer` on the platform, and `aid` and `aid-reviewer` in the pilot.
-   - The demo's 8 personas map to none of these in code. `src/contracts/module-atlas.js` declares the aliases until this is decided.
+   - The demo's eight personas now carry canonical-role metadata under decision 5.2.28 (section 8). `src/contracts/module-atlas.js` retains its existing display projections; those are not permission equivalences.
 2. **Least privilege** (7.4.7): the pilot's access administrator and Operations roles map to the platform's `institution-admin`. That role holds propose scope on 23 of the 24 workspaces, but their screens cover only People and Operations.
 3. **Roles with no pilot role** (5.2.29): prospect (guest), educator, health staff, compliance officer, proxy (3.4.8 covers the invitation, not a screen) and general staff.
 4. **Module with no screen**: `student-health`. Its pilot package `ui-health` exists but the suite does not compose it.
@@ -120,3 +120,84 @@ The browser never changes the plan. The command is run on a `plan/<slug>` branch
 - **`plan.packages`** (plan snapshot): each package's UI steps with `id`, `title`, `status` and `completedAt`.
 
 An epic's package is the single module of its first step. The build fails when a catalog package has no UI epic or more than one, or when an epic names an unknown package. A step changing status moves only `plan.packages`, so the registry check in `npm test` still passes. No product package imports `packages/pmo`; the builder reads the PMO data files at build time.
+
+
+## 8. Role vocabulary decision
+
+Decision 5.2.28, recorded 2026-12-04. The vocabulary is versioned descriptive data in `src/contracts/pilot-roles.js`: `CANONICAL_ROLE_DEFINITIONS`, `ROLE_SOURCE_MAPPINGS` and `canonicalRoleIdsFor(source, name)`. Policy-engine exports the data, and each of its eight `ROLE_PROFILES` carries a frozen `canonicalRoles` list. The persona's existing id, lifecycle/study status, portal visibility and policy behavior remain unchanged.
+
+Use a source-qualified name. A **canonical role** identifies a job or permission responsibility. A **pilot experience** identifies a route and can support several separately assigned roles. A **demo persona** illustrates a person at a lifecycle or study-load state. An **Atlas column** is a presentation group. Only existing authenticated assignments, policy checks and `PILOT_PLATFORM_ROLES` determine runtime reach. The descriptive lookup must never be passed to token issuance or used to union an actor's grants.
+
+### 8.1 Complete source inventory
+
+The table lists every structured design persona (primary/also and journey persona) and `actsAs` role, every pilot directory id, every known platform role, and all eight demo profile ids. A dash means that source has no name for the responsibility. Separate rows preserve responsibilities that the Atlas currently groups into one column. Platform `service` is intentionally a non-person identity.
+
+| Canonical role ids | Design names | Pilot experience ids | Platform role ids | Demo persona ids | Purpose or reason to stay distinct |
+| --- | --- | --- | --- | --- | --- |
+| `access-admin` | — | `access-admin` | — | — | Access administration function; permission narrowing is decided in 7.4.7. |
+| `admissions-director` | `admissions-director` | — | `admissions-director` | — | Directs admissions with additional enrollment/report access. |
+| `admissions-reader` | `admissions-reader` | — | `admissions-reader` | — | Reviews applications; distinct from director authority. |
+| `admissions-reader`, `admissions-director` | — | `admissions` | — | — | Reviews applications; distinct from director authority. Directs admissions with additional enrollment/report access. |
+| `advisor` | `advisor` | `advisor` | `advisor` | — | Academic advisor. |
+| `aid-director` | `aid-director` | `aid-director` | `aid-director` | — | Financial aid director; separate approval responsibility. |
+| `applicant` | `applicant`, `admitted-student` | `applicant` | — | `enrollee` | Applicant, including an admitted applicant before matriculation. |
+| `auditor` | — | `auditor` | `auditor` | — | Reads audit evidence; distinct from managing compliance work. |
+| `catalog-manager` | `catalog-manager` | `catalog-manager` | `catalog-manager` | — | Course catalog management. |
+| `compliance-officer` | `compliance-officer` | — | — | — | Owns compliance work; does not inherit auditor authority. |
+| `curriculum-committee` | `curriculum-committee` | `curriculum-committee` | `curriculum-committee` | — | Reviews curriculum revisions. |
+| `curriculum-lead` | `curriculum-lead` | `curriculum-lead` | `curriculum-lead` | — | Authors curriculum revisions. |
+| `data-steward` | `data-steward` | `data-steward` | `data-steward` | — | Data stewardship and governed data publication. |
+| `dean` | `dean` | `dean` | `dean` | — | School or college dean. |
+| `department-admin` | `department-admin` | `department-admin` | `department-admin` | — | Department administration. |
+| `dining-manager` | `dining-manager`, `dining-staff` | `dining-manager` | `dining-manager` | — | Dining office function described as dining-staff in designs. |
+| `educator` | — | — | — | `educator` | Faculty or instructor; distinct from an advisor and general staff. |
+| `enrollment-manager` | `enrollment-manager` | `enrollment-manager` | `enrollment-manager` | — | Enrollment management. |
+| `events-moderator` | `events-moderator` | `events-moderator` | `events-moderator` | — | Campus event moderation. |
+| `executive` | `executive` | `executive` | `executive` | — | Institution leadership. |
+| `financial_aid_reviewer` | `financial_aid_reviewer` | `aid`, `aid-reviewer` | `financial_aid_reviewer` | — | Financial aid review; retain the deployed identifier and its underscore spelling. |
+| `guest` | — | — | — | `guest` | Unauthenticated public visitor; no authenticated student or staff authority. |
+| `health-staff` | `health-staff` | — | `health-staff` | — | Authorized health staff; not general staff. |
+| `housing-coordinator` | `housing-coordinator`, `housing-staff` | `housing-coordinator` | `housing-coordinator` | — | Housing office function described as housing-staff in designs. |
+| `id-office` | `id-office` | `id-office` | `id-office` | — | Student identity credential office. |
+| `institution-admin` | `institution-admin` | — | `institution-admin` | `institution-admin` | Institution-wide administrative permission; distinct from an operations or access job. |
+| `institutional-research` | `institutional-research` | `institutional-research` | `institutional-research` | — | Institutional research analysis. |
+| `operations-manager` | `operations-manager` | `admin` | — | — | Operations function; not an alias granting institution-wide administration. |
+| `parking-manager` | `parking-manager`, `parking-office` | `parking-manager` | `parking-manager` | — | Parking office function described as parking-office in designs. |
+| `policy-author` | — | `policy` | `policy-author` | — | Authors policy proposals; cannot approve their own change. |
+| `policy-reviewer` | — | — | `policy-reviewer` | — | Independently reviews policy changes; distinct from registrar authority. |
+| `prospect` | — | — | — | `recruit` | Prospective learner before an application; distinct from an applicant. |
+| `proxy` | — | — | `proxy` | — | Delegated person with explicit consent-bound access; not a student alias. |
+| `recruiter` | `recruiter` | `recruiter` | `recruiter` | — | Recruiting work. |
+| `registrar` | `registrar` | — | `registrar` | — | Registrar; policy review requires a separate assignment. |
+| `registrar`, `policy-reviewer` | — | `registrar` | — | — | Registrar; policy review requires a separate assignment. Independently reviews policy changes; distinct from registrar authority. |
+| `safety-lead` | — | — | `safety-lead` | — | Safety leadership and review responsibility. |
+| `safety-responder` | `safety-responder`, `safety-officer` | `safety-responder` | `safety-responder` | — | Safety response; distinct from safety-lead approval responsibility. |
+| `scheduler` | `scheduler` | `scheduler` | `scheduler` | — | Schedule planning. |
+| `service` | — | — | `service` | — | Non-person domain service; never a demo human persona. |
+| `staff` | `employee` | — | `staff` | `staff` | General staff; employment alone does not imply a specialist office role. |
+| `student` | `student` | `student` | `student` | `student-full`, `student-part` | Matriculated learner; study load is a status, not a separate permission role. |
+| `student-accounts` | `student-accounts` | `student-accounts` | `student-accounts` | — | Student accounts office. |
+| `student-affairs` | `student-affairs` | `student-affairs` | `student-affairs` | — | Student affairs office. |
+| `support-coach` | `support-coach` | `support-coach` | `support-coach` | — | Assigned student support. |
+| `talent-lead` | `talent-lead` | `talent-lead` | `talent-lead` | — | Talent acquisition lead. |
+
+### 8.2 Aliases and retained distinctions
+
+- Accepted design naming aliases: `housing-staff → housing-coordinator`, `dining-staff → dining-manager`, `parking-office → parking-manager`, `safety-officer → safety-responder`, and `employee → staff`. These describe the function in the current designs; they are not a general assertion that every employee holds office-manager privileges.
+- `admitted-student → applicant` retains admitted lifecycle status before matriculation. It never becomes `student` merely through name normalization.
+- Retain the deployed platform spelling `financial_aid_reviewer`. The pilot's `aid` and `aid-reviewer` are two experiences of that responsibility, while `aid-director` remains distinct. No token or identity-provider migration is required by this decision.
+- The pilot `admissions` experience supports `admissions-reader` and `admissions-director`; neither permission implies the other. `safety-lead` remains distinct from `safety-responder`. A registrar fixture also performing policy review is explicitly mapped to both responsibilities; the platform `registrar` name alone maps only to itself.
+- `policy` is retained as an experience id for `policy-author`. Author and reviewer authority remain separate, including when one person holds both roles.
+- `admin` describes the Operations experience and maps descriptively to `operations-manager`. `access-admin` is its own function. Neither is a synonym for the `institution-admin` permission. Their existing broad runtime mapping is unchanged here and is decided separately by 7.4.7.
+- `guest` stays a public visitor; `recruit` describes a `prospect`; `enrollee` describes an admitted `applicant`. Full-time and part-time personas both describe `student` with distinct study-load state. Staff does not imply educator, advisor or a specialist office. Educator does not imply advisor. A proxy remains consent-bound and distinct from the student.
+- Existing Atlas demo projections (guest into the prospect column, recruit into applicant, institution admin into Operations) remain display-only historical groupings. Consumers needing canonical identity must use the source-qualified vocabulary, not infer permission equivalence from those projections.
+
+### 8.3 Migration and delivery
+
+All six accepted design-name changes are assigned to follow-up build step **5.2.30**, added on `plan/role-vocabulary-followup`. It normalizes design metadata and Atlas inputs together, preserves admitted status and source-qualified compatibility, and updates validators and generated registry data. No runtime rename or pilot route migration is performed by decision 5.2.28. Merge the follow-up plan before implementing that build step; it depends on this decision.
+
+7.4.7 still owns least privilege for Operations/access administration. 5.2.29 still owns uncovered role/module outcomes. 7.9.10 can reference these source-qualified identities while preserving each role's independent authority on a shared person record.
+
+The interaction remains existing AI/contextual explanations, governed work and the Atlas's current presentation. A naming decision needs no new screen or navigation shell. A missing screen alone supplies no reason to build one.
+
+Verification compares the complete structured design inventory, pilot directory, platform registry and demo profiles to the vocabulary; checks known targets and documented interpretations; and verifies independent permission roles, immutable persona metadata, detached lookups and rejection of unknown/prototype names. Existing authorization and policy regressions must also pass. No new configuration or deployment is introduced.

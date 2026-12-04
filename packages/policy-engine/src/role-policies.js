@@ -1,5 +1,6 @@
 import { createPolicy } from '../../../src/contracts/policy.js'
 import { createProposal } from '../../../src/contracts/proposal.js'
+import { canonicalRoleIdsFor } from '../../../src/contracts/pilot-roles.js'
 import { evaluatePolicies, isPolicyActive } from './evaluate.js'
 
 /**
@@ -17,6 +18,8 @@ const ROLE_REQUEST = 'highered.people.role-request'
 const profile = (role, side, label, description, color, objective) => Object.freeze({
   id: `portal.role.${role}`,
   role,
+  // Vocabulary metadata only; the original persona id and access policies remain authoritative.
+  canonicalRoles: Object.freeze(canonicalRoleIdsFor('demo', role)),
   side,
   version: 1,
   effectiveFrom: EFFECTIVE_FROM,

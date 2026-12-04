@@ -10800,15 +10800,54 @@
               "onboarding": "none"
             },
             {
-              "id": "5.2.28", "title": "Decide one role vocabulary across module designs, pilot roles, platform roles and demo personas", "summary": "The atlas found four role vocabularies. The designs use housing-staff, dining-staff, parking-office, safety-officer, operations-manager, compliance-officer, admissions-reader/director and admitted-student. The pilot uses housing-coordinator, dining-manager, parking-manager, safety-responder, admin and admissions. The platform uses financial_aid_reviewer where the pilot has aid and aid-reviewer. The demo's eight personas (policy-engine ROLE_PROFILES) map to none of them in code. Record the canonical names and the aliases.",
-              "status": "roadmap", "kind": "decision", "modules": ["policy-engine"],
-              "scope": { "contracts": ["src/contracts/module-designs.js", "src/contracts/pilot-roles.js", "src/contracts/module-atlas.js"], "docs": ["docs/plans/MODULE-ATLAS-DESIGN.md"] },
-              "effort": { "size": "S" },
-              "risk": { "level": "low", "notes": "Decision only; any rename goes in a follow-up build step." },
-              "value": { "score": 3, "why": "Without one vocabulary, access checks, design records and the atlas can disagree about who a role is." },
-              "tags": ["atlas", "roles", "decision"],
-              "acceptance": ["A decision record lists every role name in the four sources with its canonical id or a reason it stays distinct.", "The demo's eight personas each map to one or more canonical roles in code.", "Each accepted rename has a follow-up build step added on a plan branch."],
-              "onboarding": "none"
+              "id": "5.2.28",
+              "title": "Decide one role vocabulary across module designs, pilot roles, platform roles and demo personas",
+              "summary": "The atlas found four role vocabularies. The designs use housing-staff, dining-staff, parking-office, safety-officer, operations-manager, compliance-officer, admissions-reader/director and admitted-student. The pilot uses housing-coordinator, dining-manager, parking-manager, safety-responder, admin and admissions. The platform uses financial_aid_reviewer where the pilot has aid and aid-reviewer. The demo's eight personas (policy-engine ROLE_PROFILES) map to none of them in code. Record the canonical names and the aliases.",
+              "status": "complete",
+              "kind": "decision",
+              "modules": [
+                "policy-engine"
+              ],
+              "scope": {
+                "contracts": [
+                  "src/contracts/module-designs.js",
+                  "src/contracts/pilot-roles.js",
+                  "src/contracts/module-atlas.js"
+                ],
+                "docs": [
+                  "docs/plans/MODULE-ATLAS-DESIGN.md"
+                ]
+              },
+              "effort": {
+                "size": "S"
+              },
+              "risk": {
+                "level": "low",
+                "notes": "Decision only; any rename goes in a follow-up build step."
+              },
+              "value": {
+                "score": 3,
+                "why": "Without one vocabulary, access checks, design records and the atlas can disagree about who a role is."
+              },
+              "tags": [
+                "atlas",
+                "roles",
+                "decision"
+              ],
+              "acceptance": [
+                "A decision record lists every role name in the four sources with its canonical id or a reason it stays distinct.",
+                "The demo's eight personas each map to one or more canonical roles in code.",
+                "Each accepted rename has a follow-up build step added on a plan branch."
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-12-04",
+              "evidence": [
+                "src/contracts/pilot-roles.js",
+                "packages/policy-engine/src/role-policies.js",
+                "packages/policy-engine/src/role-vocabulary.test.js",
+                "docs/plans/MODULE-ATLAS-DESIGN.md"
+              ],
+              "notes": "Source-qualified vocabulary records all design personas/journeys/actsAs, pilot directory roles, known platform roles and eight demo personas. ROLE_PROFILES exposes immutable canonicalRoles metadata; runtime grants, route ids, persona ids and financial_aid_reviewer remain unchanged. Distinct admissions, safety, policy-review and administrative responsibilities are preserved. Six accepted design aliases are assigned to proposed build step 5.2.30 in plan/role-vocabulary-followup, PR #530. No new screen, configuration or deployment. Delivery remains subject to exact-head checks and merge."
             },
             {
               "id": "5.2.29", "title": "Decide the uncovered module-by-role cells found by the module atlas", "summary": "AI-first reconciliation of the Atlas gaps using docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md: each no-screen cell, missing suite role and demo-navigation finding has an explicit step. A missing screen is not itself a product defect; prefer authorized intent/conversation/proposal or shared-view delivery and justify dedicated screens. Keep role vocabulary with 5.2.28 and least privilege with 7.4.7.",

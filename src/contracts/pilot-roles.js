@@ -44,3 +44,120 @@ export const pilotRoleMapErrors = ({ pilotRoles, platformRoles, map = PILOT_PLAT
   }
   return errors
 }
+
+/**
+ * Vocabulary decision 5.2.28. These are descriptive identities, not grants.
+ * Source is mandatory: an experience may present several permission roles;
+ * a persona may illustrate a role without holding an authenticated role.
+ * Runtime authentication continues to use PILOT_PLATFORM_ROLES and auth.js.
+ */
+export const ROLE_VOCABULARY_VERSION = '2026-12-04.roles.v1'
+
+const definition = (id, purpose, kind = 'person') => Object.freeze({ id, purpose, kind })
+export const CANONICAL_ROLE_DEFINITIONS = Object.freeze([
+  definition('guest', 'Unauthenticated public visitor; no authenticated student or staff authority.'),
+  definition('prospect', 'Prospective learner before an application; distinct from an applicant.'),
+  definition('applicant', 'Applicant, including an admitted applicant before matriculation.'),
+  definition('student', 'Matriculated learner; study load is a status, not a separate permission role.'),
+  definition('educator', 'Faculty or instructor; distinct from an advisor and general staff.'),
+  definition('staff', 'General staff; employment alone does not imply a specialist office role.'),
+  definition('advisor', 'Academic advisor.'),
+  definition('registrar', 'Registrar; policy review requires a separate assignment.'),
+  definition('policy-author', 'Authors policy proposals; cannot approve their own change.'),
+  definition('policy-reviewer', 'Independently reviews policy changes; distinct from registrar authority.'),
+  definition('auditor', 'Reads audit evidence; distinct from managing compliance work.'),
+  definition('compliance-officer', 'Owns compliance work; does not inherit auditor authority.'),
+  definition('operations-manager', 'Operations function; not an alias granting institution-wide administration.'),
+  definition('access-admin', 'Access administration function; permission narrowing is decided in 7.4.7.'),
+  definition('institution-admin', 'Institution-wide administrative permission; distinct from an operations or access job.'),
+  definition('executive', 'Institution leadership.'),
+  definition('admissions-reader', 'Reviews applications; distinct from director authority.'),
+  definition('admissions-director', 'Directs admissions with additional enrollment/report access.'),
+  definition('financial_aid_reviewer', 'Financial aid review; retain the deployed identifier and its underscore spelling.'),
+  definition('aid-director', 'Financial aid director; separate approval responsibility.'),
+  definition('student-accounts', 'Student accounts office.'),
+  definition('recruiter', 'Recruiting work.'),
+  definition('enrollment-manager', 'Enrollment management.'),
+  definition('talent-lead', 'Talent acquisition lead.'),
+  definition('curriculum-lead', 'Authors curriculum revisions.'),
+  definition('curriculum-committee', 'Reviews curriculum revisions.'),
+  definition('dean', 'School or college dean.'),
+  definition('catalog-manager', 'Course catalog management.'),
+  definition('scheduler', 'Schedule planning.'),
+  definition('support-coach', 'Assigned student support.'),
+  definition('health-staff', 'Authorized health staff; not general staff.'),
+  definition('id-office', 'Student identity credential office.'),
+  definition('department-admin', 'Department administration.'),
+  definition('housing-coordinator', 'Housing office function described as housing-staff in designs.'),
+  definition('dining-manager', 'Dining office function described as dining-staff in designs.'),
+  definition('parking-manager', 'Parking office function described as parking-office in designs.'),
+  definition('safety-responder', 'Safety response; distinct from safety-lead approval responsibility.'),
+  definition('safety-lead', 'Safety leadership and review responsibility.'),
+  definition('events-moderator', 'Campus event moderation.'),
+  definition('student-affairs', 'Student affairs office.'),
+  definition('institutional-research', 'Institutional research analysis.'),
+  definition('data-steward', 'Data stewardship and governed data publication.'),
+  definition('proxy', 'Delegated person with explicit consent-bound access; not a student alias.'),
+  definition('service', 'Non-person domain service; never a demo human persona.', 'service'),
+])
+
+const mapping = (canonicalRoles, relation, reason) => Object.freeze({ canonicalRoles: Object.freeze(canonicalRoles), relation, reason })
+const identity = (id) => mapping([id], 'identity', 'Retained as a distinct canonical role with the purpose recorded in CANONICAL_ROLE_DEFINITIONS.')
+const identities = (ids) => Object.fromEntries(ids.map((id) => [id, identity(id)]))
+
+/** Every structured persona (primary/also and journeys) and actsAs role in MODULE_DESIGNS. */
+const design = Object.freeze({
+  ...identities(['admissions-director', 'admissions-reader', 'advisor', 'aid-director', 'applicant', 'catalog-manager',
+    'compliance-officer', 'curriculum-committee', 'curriculum-lead', 'data-steward', 'dean', 'department-admin',
+    'enrollment-manager', 'executive', 'financial_aid_reviewer', 'health-staff', 'id-office', 'institution-admin',
+    'institutional-research', 'operations-manager', 'recruiter', 'registrar', 'scheduler', 'student', 'student-accounts',
+    'student-affairs', 'support-coach', 'talent-lead', 'housing-coordinator', 'dining-manager', 'parking-manager',
+    'safety-responder', 'events-moderator']),
+  employee: mapping(['staff'], 'alias', 'The people journey describes general employment; no specialist office authority follows.'),
+  'admitted-student': mapping(['applicant'], 'alias', 'Admitted is applicant lifecycle status before matriculation; retain that status when normalizing the name.'),
+  'housing-staff': mapping(['housing-coordinator'], 'alias', 'The existing housing design names the housing office function, not a new permission tier.'),
+  'dining-staff': mapping(['dining-manager'], 'alias', 'The existing dining design names the dining office function.'),
+  'parking-office': mapping(['parking-manager'], 'alias', 'The existing parking design names the parking office function.'),
+  'safety-officer': mapping(['safety-responder'], 'alias', 'The existing safety design describes the responder; safety-lead remains distinct.'),
+})
+
+/** Pilot keys identify experiences. Multiple targets describe supported jobs, never an actor's role union. */
+const pilot = Object.freeze({
+  ...identities(['student', 'advisor', 'auditor', 'executive', 'applicant', 'recruiter', 'enrollment-manager', 'talent-lead',
+    'curriculum-lead', 'curriculum-committee', 'dean', 'catalog-manager', 'scheduler', 'aid-director', 'student-accounts',
+    'support-coach', 'id-office', 'department-admin', 'access-admin', 'housing-coordinator', 'dining-manager', 'parking-manager',
+    'safety-responder', 'events-moderator', 'student-affairs', 'institutional-research', 'data-steward']),
+  policy: mapping(['policy-author'], 'experience', 'Policy author experience; reviewer authority is separately assigned.'),
+  registrar: mapping(['registrar', 'policy-reviewer'], 'experience', 'The fixture combines two jobs; registrar alone never implies policy-reviewer.'),
+  admin: mapping(['operations-manager'], 'experience', 'Operations experience; its current institution-admin runtime mapping is separately governed by 7.4.7.'),
+  admissions: mapping(['admissions-reader', 'admissions-director'], 'experience', 'One UI supports two distinct permission roles; actual authority comes from the authenticated assignment.'),
+  aid: mapping(['financial_aid_reviewer'], 'experience', 'Financial aid workspace experience using the existing aid-review permission identity.'),
+  'aid-reviewer': mapping(['financial_aid_reviewer'], 'experience', 'Eligibility/review experience using the same canonical aid-review permission identity.'),
+})
+
+const platform = Object.freeze(identities(['student', 'proxy', 'advisor', 'registrar', 'financial_aid_reviewer', 'student-accounts',
+  'aid-director', 'support-coach', 'id-office', 'department-admin', 'safety-lead', 'staff', 'admissions-reader', 'admissions-director',
+  'recruiter', 'talent-lead', 'enrollment-manager', 'curriculum-lead', 'curriculum-committee', 'dean', 'catalog-manager', 'scheduler',
+  'health-staff', 'housing-coordinator', 'dining-manager', 'parking-manager', 'safety-responder', 'events-moderator', 'student-affairs',
+  'institutional-research', 'data-steward', 'executive', 'institution-admin', 'service', 'auditor', 'policy-author', 'policy-reviewer']))
+
+/** Persona identities are retained; these descriptive mappings grant no runtime roles. */
+const demo = Object.freeze({
+  guest: mapping(['guest'], 'persona', 'Public visitor, not an authenticated prospect; atlas prospect grouping is display-only.'),
+  recruit: mapping(['prospect'], 'persona', 'Pre-application prospective learner; does not become an applicant by viewing admissions.'),
+  enrollee: mapping(['applicant'], 'persona', 'Admitted applicant before matriculation; preserve admission status.'),
+  'student-full': mapping(['student'], 'persona', 'Full-time is study-load status, not an additional permission role.'),
+  'student-part': mapping(['student'], 'persona', 'Part-time is study-load status, not an additional permission role.'),
+  staff: mapping(['staff'], 'persona', 'General employment never grants a specialist role.'),
+  educator: mapping(['educator'], 'persona', 'Faculty/instructor identity does not imply advisor permission.'),
+  'institution-admin': mapping(['institution-admin'], 'persona', 'Administrative persona; does not imply the Operations job.'),
+})
+
+export const ROLE_SOURCE_MAPPINGS = Object.freeze({ design, pilot, platform, demo })
+
+/** Descriptive lookup only. Unknown sources/names fail closed; returned lists are detached. */
+export const canonicalRoleIdsFor = (source, name) => {
+  if (!Object.hasOwn(ROLE_SOURCE_MAPPINGS, source)) return []
+  const table = ROLE_SOURCE_MAPPINGS[source]
+  return Object.hasOwn(table, name) ? [...table[name].canonicalRoles] : []
+}
