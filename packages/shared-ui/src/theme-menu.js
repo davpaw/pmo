@@ -9,10 +9,10 @@ export const THEME_SELECT_ID = 'theme-select'
  * surface passes THEME_OPTIONS from shared-personalization and applies the
  * choice with storeGlobalTheme, so shared-ui stays free of theme data.
  */
-export const themeMenu = ({ options, current, label = 'Menu' }) => html`<details class="theme-menu" id="${THEME_MENU_ID}">
+export const themeMenu = ({ options, current, label = 'Menu', themeLabel = 'Theme' }) => html`<details class="theme-menu" id="${THEME_MENU_ID}">
   <summary class="theme-menu__toggle" id="${THEME_MENU_ID}-toggle"><span class="theme-menu__icon" aria-hidden="true"></span><span>${label}</span></summary>
   <div class="theme-menu__panel">
-    <label for="${THEME_SELECT_ID}">Theme</label>
+    <label for="${THEME_SELECT_ID}">${themeLabel}</label>
     <select id="${THEME_SELECT_ID}" data-change="theme">${options.map((theme) => html`<option value="${theme.id}" ${current === theme.id ? raw('selected') : ''}>${theme.label}</option>`)}</select>
   </div>
 </details>`

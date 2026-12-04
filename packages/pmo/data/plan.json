@@ -19628,14 +19628,46 @@
               "onboarding": "none"
             },
             {
-              "id": "8.37.2", "title": "Locale-aware formatting and translatable messages in shared-ui", "summary": "Add shared-ui helpers that every surface uses instead of hand-built strings: date, time, number, currency, list, relative-time and person-name formatting through Intl with the user's locale and time zone, and a message catalog with ICU-style plurals and named placeholders so user-facing text can be translated without assembling fragments (G-036). Values stay escaped through toHtml (G-010).",
-              "status": "roadmap", "kind": "build", "modules": ["shared-ui"], "dependsOn": ["8.38.2"],
-              "effort": { "size": "M" },
-              "risk": { "level": "low", "notes": "New helpers only; surfaces adopt them in their own steps." },
-              "value": { "score": 4, "why": "Gives every UI package one way to format values and write translatable text." },
-              "tags": ["ui", "i18n"],
-              "acceptance": ["Formatting helpers produce correct output for en-US, es-US and a right-to-left locale, including time zones and currencies.", "A message with a plural and a placeholder renders in two languages from catalogs, and a missing translation falls back to the source language.", "Interpolated values are escaped (G-010), and a test fails if a helper returns raw markup from input."],
-              "onboarding": "none"
+              "id": "8.37.2",
+              "title": "Locale-aware formatting and translatable messages in shared-ui",
+              "summary": "Add shared-ui helpers that every surface uses instead of hand-built strings: date, time, number, currency, list, relative-time and person-name formatting through Intl with the user's locale and time zone, and a message catalog with ICU-style plurals and named placeholders so user-facing text can be translated without assembling fragments (G-036). Values stay escaped through toHtml (G-010).",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "shared-ui"
+              ],
+              "dependsOn": [
+                "8.38.2"
+              ],
+              "effort": {
+                "size": "M"
+              },
+              "risk": {
+                "level": "low",
+                "notes": "New helpers only; surfaces adopt them in their own steps."
+              },
+              "value": {
+                "score": 4,
+                "why": "Gives every UI package one way to format values and write translatable text."
+              },
+              "tags": [
+                "ui",
+                "i18n"
+              ],
+              "acceptance": [
+                "Formatting helpers produce correct output for en-US, es-US and a right-to-left locale, including time zones and currencies.",
+                "A message with a plural and a placeholder renders in two languages from catalogs, and a missing translation falls back to the source language.",
+                "Interpolated values are escaped (G-010), and a test fails if a helper returns raw markup from input."
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-12-04",
+              "evidence": [
+                "packages/shared-ui/src/locale.js",
+                "packages/shared-ui/src/locale.test.js",
+                "packages/shared-ui/src/index.js",
+                "packages/shared-ui/README.md"
+              ],
+              "notes": "Added safely composable Intl date/time/number/currency/list/relative-time/name helpers and bounded whole-message catalogs with named placeholders, cardinal/ordinal/exact/nested plurals and source fallback. Calendar-date strings preserve their day while instants use the selected time zone. Common structured name ordering honors preferred display names and explicit order; no universal name parser is claimed. All values and catalog literals escape once through html/toHtml. Tests cover English, Spanish, Arabic, currencies/zones, malformed/oversized messages and adversarial markup. No external catalogs, dependencies, configuration or deployment."
             },
             {
               "id": "8.37.3", "title": "Decide how UI labels, formats and translations come from the data dictionary", "summary": "Field labels, descriptions, allowed values and display formats should come from the data dictionary and its vocabularies (src/contracts/data-dictionary.js, vocabularies) instead of literals in each view, and they need translations (G-036). Decide where translated labels live (in the dictionary entries, in vocabulary entries, or in per-locale catalogs keyed by dictionary ids), how a college's own entities and extensions supply them, and which helper surfaces use to resolve a field's label and format for the user's locale. Record the decision and add the build steps it implies.",

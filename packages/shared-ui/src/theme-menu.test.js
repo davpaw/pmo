@@ -31,3 +31,9 @@ test('keepThemeMenuOpen restores an open menu after a re-render', () => {
   restoreClosed()
   assert.equal(menu.open, false)
 })
+
+
+test('theme menu accepts translated labels without accepting markup', () => {
+  const out = toHtml(themeMenu({ options: [{ id: 'daylight', label: 'Claro' }], current: 'daylight', label: 'Menú', themeLabel: 'Tema <img src=x>' }))
+  assert.match(out, /Menú/); assert.match(out, /Tema &lt;img src=x&gt;/); assert.ok(!out.includes('<img'))
+})

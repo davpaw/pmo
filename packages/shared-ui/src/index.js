@@ -1,3 +1,4 @@
+export { createFormatters, createMessages } from './locale.js'
 export { escapeHtml, escapeUrl, escapeRecord } from './escape.js'
 export { html, raw, toHtml, isRaw } from './html.js'
 export { themeMenu, keepThemeMenuOpen, THEME_MENU_ID, THEME_SELECT_ID } from './theme-menu.js'

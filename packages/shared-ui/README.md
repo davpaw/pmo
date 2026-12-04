@@ -61,3 +61,31 @@ file ingestion bounds an upload *before* decompressing it.
 ```
 npm --workspace @highered/shared-ui test
 ```
+
+## Locale formats and whole messages
+
+`createFormatters(preferences)` accepts the shared preferences object's locale and
+timeZone. Its date, time, dateTime, number, currency, list, relativeTime and
+personName methods return escaped `html` fragments: compose them inside `html`
+and render with `toHtml`, without `raw()` or double escaping. Invalid values
+throw; invalid locale/zone preferences fall back to en-US/UTC. ISO calendar-date
+strings retain their day; instants use the user's time zone. Name formatting
+honors displayName first. Structured givenName/familyName uses a small documented
+common-order convention derived from Intl.Locale (family first for zh/ja/ko/hu),
+with an explicit order override; it is not a universal cultural name parser.
+
+`createMessages(catalogs, preferences, { sourceLanguage: 'en-US' }).message(id, values)`
+returns the same safely composable fragment. Catalogs are code-owned objects
+keyed by BCP47 language and message id. A missing translation falls back to the
+whole source message. The bounded ICU-style subset supports `{name}`, cardinal
+`{count, plural, one {...} other {...}}`, exact `=n` branches, selectordinal,
+nested plurals and `#`. Source-message plural rules follow the source language;
+number digits follow the user's formatting locale. Apostrophes are literal;
+offset, select, rich text and executable formatter functions are unsupported.
+Values must be scalar; HTML in values or catalogs is escaped, never executed.
+Messages are limited to 20,000 source characters, eight nesting levels and
+100,000 output characters. Unknown ids render as escaped ids. Invalid syntax or
+missing values fail explicitly. There are no remote catalog URLs, new keys or
+runtime dependencies. Surfaces adopt the helpers in their own scoped steps.
+
+The existing `themeMenu` also accepts a translated `themeLabel` (default “Theme”), alongside its existing disclosure `label`; both are escaped. Callers own their catalogs and option labels.
