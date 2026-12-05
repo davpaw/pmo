@@ -14415,14 +14415,14 @@
             },
             {
               "id": "6.2.5", "title": "Annotator in the pilot shell and demo surfaces", "summary": "Load the feedback installer from the pilot shell and the root demo, with the environment and a reviewer token per audience, and mark private regions so no text is captured from them.",
-              "status": "roadmap", "modules": ["ui-prototype", "root-app"], "dependsOn": ["6.2.4"],
-              "scope": { "crossModuleReason": "The pilot shell and the root demo are separate surfaces that must both load the installer; the change in each is a few lines." },
+              "status": "roadmap", "modules": ["ui-prototype", "root-app", "feedback"], "dependsOn": ["6.2.4"],
+              "scope": { "extra": ["package.json", "package-lock.json"], "crossModuleReason": "The pilot shell and demo load the feedback installer through declared workspace dependencies; the shared overlay must exclude private subtrees before reading landmark text.", "onboardingReason": "Existing feedback setup in packages/setup-orchestrator/src/feedback-adapter.js records Jira connection, allowed gateway origins, reviewer token vault references and rotation. Hosts use the existing window.HIGHERED_FEEDBACK runtime configuration with separate pilot/demo reviewer credentials; no new configuration keys." },
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "ui-prototype is frozen without a step that names it; tokens in a page are visible to everyone who can open it, so they only allow filing a note." },
               "value": { "score": 1, "why": "Puts the capture where reviewers already are. Frozen until after the GA beta." },
               "tags": ["post-beta"],
               "questions": [{ "id": "feedback-surfaces", "ask": "Which surfaces show the Feedback button?", "why": "Sets which pages load the installer.", "default": "Pilot and demo only; production waits for 6.2.6.", "blocking": false }],
-              "acceptance": ["The Feedback button and Alt+Shift+F open the overlay on a pilot page and the demo", "Elements marked data-private are never read", "No token appears in a committed file"],
+              "acceptance": ["The Feedback button and Alt+Shift+F open the overlay on a pilot page and the demo; public marketing pages and production configuration remain disabled.", "Elements marked data-private or data-sensitive, including nested descendants and landmark labels, are excluded before any text is read; editable and person-specific demo regions are marked private.", "No token appears in a committed file; runtime-only reviewer credentials are scoped per audience by existing feedback setup.", "The installer inherits theme and text-size tokens and keyboard access. This step adds no domain fields, formatted values or new screen; existing feedback copy localization remains owned by the shared feedback experience."],
               "onboarding": "none"
             },
             {
