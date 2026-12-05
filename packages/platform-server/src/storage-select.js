@@ -1,3 +1,4 @@
+import { bindInstitutionStore, institutionFromEnvironment } from './institution-binding.js'
 import { createPlatformStorage } from './file-storage.js'
 import { createPlatformPostgresStorage } from './postgres-storage.js'
 import { MIGRATIONS, migratePostgres } from './postgres-storage.js'
@@ -64,10 +65,12 @@ export const openPlatformStorage = ({ env = process.env, root, recordEncryption 
   const url = urlFrom(env)
   let storage = null
   try {
+    const identity = institutionFromEnvironment({ env, host })
     storage = createPlatformStorageFromEnvironment({ env, root, ...options, migrate: false })
+    storage.institution = bindInstitutionStore({ storage, identity })
     const encryption = recordEncryption ? applyRecordEncryption(storage, { env, host }) : null
     const protection = recordEncryption ? applyFieldProtection(storage, { env, host, dictionary: dictionary ?? deliveredDictionary() }) : null
-    return { storage, kind: url ? 'postgres' : 'file', close: () => storage.close?.(), encryption, protection }
+    return { storage, institution: storage.institution, kind: url ? 'postgres' : 'file', close: () => storage.close?.(), encryption, protection }
   } catch (error) {
     try { storage?.close?.() } catch { /* already failing */ }
     throw new StorageStartError(redact(error?.message, url))

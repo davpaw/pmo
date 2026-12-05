@@ -1,0 +1,41 @@
+# A separate stack/store for one institution. Use an immutable image reference.
+# Starting any nonlocal deployment still requires that deployment's explicit approval.
+services:
+  platform:
+    image: ${HIGHERED_PLATFORM_IMAGE:?Set the reviewed immutable platform image}
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    tmpfs: [/tmp:rw,noexec,nosuid,size=64m]
+    ports: ["127.0.0.1:8787:8787"]
+    environment:
+      NODE_ENV: production
+      PLATFORM_HOST: 0.0.0.0
+      HIGHERED_INSTITUTION_ID: ${HIGHERED_INSTITUTION_ID:?Record the institution id in setup}
+      HIGHERED_INSTITUTION_NAME: ${HIGHERED_INSTITUTION_NAME:?Record the exact institution display name in setup}
+      HIGHERED_DATABASE_URL: ${HIGHERED_DATABASE_URL:-}
+      PLATFORM_AUDIT_HMAC_KEY: ${PLATFORM_AUDIT_HMAC_KEY:?Inject the audit key from its secret reference}
+      HIGHERED_RECORD_KEY: ${HIGHERED_RECORD_KEY:?Inject the active record key}
+      HIGHERED_RECORD_KEYS_RETIRED: ${HIGHERED_RECORD_KEYS_RETIRED:-}
+      HIGHERED_COLUMN_KEYS: ${HIGHERED_COLUMN_KEYS:?Inject dictionary column keys}
+      HIGHERED_HASH_PEPPERS: ${HIGHERED_HASH_PEPPERS:?Inject dictionary hash peppers}
+      PLATFORM_ORIGINS: ${PLATFORM_ORIGINS:-}
+      PLATFORM_OIDC_PROVIDER_PROFILE: ${PLATFORM_OIDC_PROVIDER_PROFILE:?Select the institution provider profile}
+      PLATFORM_OIDC_ISSUER: ${PLATFORM_OIDC_ISSUER:?Set the institution issuer}
+      PLATFORM_OIDC_AUDIENCE: ${PLATFORM_OIDC_AUDIENCE:?Set the registered audience}
+      PLATFORM_OIDC_JWKS_URI: ${PLATFORM_OIDC_JWKS_URI:?Set the provider signing-key endpoint}
+      PLATFORM_OIDC_ROLE_MAP_JSON: ${PLATFORM_OIDC_ROLE_MAP_JSON:?Supply only the reviewed group-to-role JSON mapping}
+      PLATFORM_OIDC_CLIENT_ID: ${PLATFORM_OIDC_CLIENT_ID:-}
+      PLATFORM_OIDC_REDIRECT_URI: ${PLATFORM_OIDC_REDIRECT_URI:-}
+      PLATFORM_OIDC_CLIENT_SECRET: ${PLATFORM_OIDC_CLIENT_SECRET:-}
+      PLATFORM_SESSION_SECRET: ${PLATFORM_SESSION_SECRET:-}
+      PLATFORM_SESSION_IDLE_SECONDS: ${PLATFORM_SESSION_IDLE_SECONDS:-1800}
+      PLATFORM_SESSION_MAX_SECONDS: ${PLATFORM_SESSION_MAX_SECONDS:-28800}
+    volumes:
+      - platform-data:/data
+      - platform-checkpoints:/checkpoints
+volumes:
+  platform-data:
+  platform-checkpoints:

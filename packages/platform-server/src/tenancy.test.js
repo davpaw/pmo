@@ -22,7 +22,7 @@ test('the decision is one deployment per college, with a consequence stated for 
 })
 
 test('the files where tenancy matters say so: the stores, the database choice and sign-in', () => {
-  for (const name of ['file-storage.js', 'postgres-storage.js', 'storage-select.js', 'sign-in-setup.js']) {
+  for (const name of ['file-storage.js', 'postgres-storage.js', 'storage-select.js', 'sign-in-setup.js', 'institution-binding.js']) {
     assert.ok(read(name).includes(TENANCY_MARKER), `${name} must carry "${TENANCY_MARKER}"`)
   }
 })
@@ -35,11 +35,15 @@ test('domain stores and routing have no tenant dimension; policy applicability h
     // multiple institutions, and stores/identity/routing remain unchanged.
     if (name === 'policy-catalog.js') code = code.replaceAll(/\binstitutionId\b/g, 'policyNamespace')
     if (name === 'api.js') code = code.split('\n').map((line) => line.includes("'/v1/platform/policy-catalog/") ? line.replaceAll(/\binstitutionId\b/g, 'policyNamespace') : line).join('\n')
+    // 7.5.1 binds the entire deployment once. These exact schema/validation tokens
+    // do not add an institution parameter to any domain record, route or SQL table.
+    if (name === 'institution-binding.js') code = code.replaceAll(/\b(?:institutionIdentity|validateInstitutionIdentity|INSTITUTION_IDENTITY_VERSION|INSTITUTION_IDENTITY_REQUIRED)\b/g, 'deploymentBinding')
     const hit = /tenant|institution_?id|college_?id|consortium/i.exec(code)
     if (hit) offenders.push(`${name}: ${hit[0]}`)
   }
   assert.deepEqual(offenders, [], 'a half-built multi-college idea: decide it for GA and update tenancy.js instead')
   assert.match(TENANCY.policyApplicability, /exactly one configured institution/)
+  assert.match(TENANCY.consequences.storage, /checks that global identity/)
 })
 
 test('a storage key cannot carry a tenant prefix, and the database tables have no tenant column', () => {

@@ -13,7 +13,7 @@ export const TENANCY = Object.freeze({
   decidedOn: '2026-10-24',
   policyApplicability: 'Policy catalog metadata names exactly one configured institution and its organizational hierarchy. Foreign applicability is rejected; it never partitions domain records, changes identity providers or switches a session between colleges.',
   consequences: Object.freeze({
-    storage: 'One data directory or one database for each college. There is no tenant column, so two colleges must never share a directory or a database. Backup and restore are per college.',
+    storage: 'One data directory or one database for each college. There is no tenant column, so two colleges must never share a directory or a database. Backup and restore are per college. The first configured start records the institution id and display name under a durable lock; every later start checks that global identity before resealing records and refuses a different college.',
     identity: 'One identity provider and one role map for each deployment (the PLATFORM_OIDC settings). A person from another college has no sign-in here.',
     audit: 'One ledger and one signing key for each college (PLATFORM_AUDIT_HMAC_KEY), so each college verifies its own history on its own.',
     upgrades: 'Each college upgrades on its own schedule. Migrations run per database (npm run platform:migrate), and a release can be proved on one deployment before the next.',

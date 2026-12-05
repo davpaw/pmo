@@ -61,7 +61,10 @@ export const signInFromEnvironment = async ({
   fetchImpl = globalThis.fetch,
 } = {}) => {
   const get = (name) => read(env, `PLATFORM_OIDC_${name}`)
-  const providerSettings = OIDC_NAMES.map(get)
+  const roleMapJson = read(env, 'PLATFORM_OIDC_ROLE_MAP_JSON')
+  const roleMapFile = get('ROLE_MAP_FILE')
+  if (roleMapJson && roleMapFile) throw new SignInConfigError('Choose PLATFORM_OIDC_ROLE_MAP_JSON or PLATFORM_OIDC_ROLE_MAP_FILE, not both.')
+  const providerSettings = OIDC_NAMES.map(name => name === 'ROLE_MAP_FILE' ? roleMapFile || roleMapJson : get(name))
   // true and google are the Google simulation; generic is the older group-based stand-in; anything else is off.
   const stubFlavor = ({ true: 'google', google: 'google', generic: 'generic' })[env.PLATFORM_OIDC_STUB]
   const stubWanted = Boolean(stubFlavor)
@@ -104,7 +107,7 @@ export const signInFromEnvironment = async ({
   }
 
   if (providerSettings.some(Boolean) && !providerSettings.every(Boolean)) {
-    throw new SignInConfigError('Sign-in is half set up: PLATFORM_OIDC_ISSUER, _AUDIENCE, _JWKS_URI and _ROLE_MAP_FILE must all be given.')
+    throw new SignInConfigError('Sign-in is half set up: PLATFORM_OIDC_ISSUER, _AUDIENCE, _JWKS_URI and either _ROLE_MAP_FILE or _ROLE_MAP_JSON must all be given.')
   }
   const browserSettings = [...SIGN_IN_NAMES.map(get), read(env, 'PLATFORM_SESSION_SECRET')]
   if (!providerSettings.every(Boolean)) {
@@ -115,7 +118,9 @@ export const signInFromEnvironment = async ({
     throw new SignInConfigError('Browser sign-in is half set up: PLATFORM_OIDC_CLIENT_ID, _REDIRECT_URI and PLATFORM_SESSION_SECRET must all be given.')
   }
 
-  const [issuer, audience, jwksUri, roleMapFile] = providerSettings
+  const [issuer, audience, jwksUri] = providerSettings
+  let roleMap
+  try { roleMap = JSON.parse(roleMapJson || readFile(roleMapFile)) } catch { throw new SignInConfigError('The configured OpenID Connect role map must be valid JSON; its contents are not logged.') }
   // The provider is a choice made at setup. An unknown or missing profile stops sign-in from starting; it never falls
   // back to accepting a token because it looks plausible.
   const profileId = read(env, 'PLATFORM_OIDC_PROVIDER_PROFILE')
@@ -124,14 +129,18 @@ export const signInFromEnvironment = async ({
   if (!profile.issuerPattern.test(issuer)) throw new SignInConfigError(`PLATFORM_OIDC_ISSUER is not an issuer address for the ${profile.id} profile.`)
   const roleClaim = profile.roleClaim ? get('ROLE_CLAIM') || profile.roleClaim : undefined
   const clientId = get('CLIENT_ID')
-  const bearer = createOidcAuthenticator({
+  let bearer
+  try { bearer = createOidcAuthenticator({
     issuer,
     audience: clientId ? [audience, clientId] : audience,
     jwksUri,
-    roleMap: JSON.parse(readFile(roleMapFile)),
+    roleMap,
     roleMapStyle: profile.roleMapStyle,
     ...(roleClaim ? { roleClaim } : {}),
-  })
+  }) } catch (error) {
+    if (roleMapJson) throw new SignInConfigError('The environment role map or provider configuration is invalid. Verify the reviewed mapping and settings; map contents are not logged.')
+    throw error
+  }
   if (!clientId) return { mode: 'provider', bearer, signIn: null, stub: null }
 
   const endpoints = await discoverEndpoints({ issuer, fetchImpl })

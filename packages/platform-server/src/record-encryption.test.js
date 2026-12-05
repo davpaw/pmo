@@ -21,7 +21,7 @@ const tempDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'highered-records-')
 const newKey = (id) => ({ id, key: randomBytes(32) })
 const keyText = ({ id, key }) => `${id}:${key.toString('base64')}`
 const envWith = (active, retired = [], extra = {}) => ({ [RECORD_KEY_ENV]: keyText(active), ...(retired.length ? { [RETIRED_RECORD_KEYS_ENV]: retired.map(keyText).join(',') } : {}), ...extra })
-const PRODUCTION = { NODE_ENV: 'production' }
+const PRODUCTION = { NODE_ENV: 'production', HIGHERED_INSTITUTION_ID: 'record-test-college', HIGHERED_INSTITUTION_NAME: 'Record Test College' }
 const RECORD = JSON.stringify([{ id: 'r1', studentId: 'S1000001', name: 'Ada Lovelace', gpa: 3.91 }])
 const filesUnder = (dir) => fs.readdirSync(dir, { recursive: true }).map((name) => path.join(dir, name)).filter((file) => fs.statSync(file).isFile())
 const disk = (dir) => filesUnder(dir).map((file) => fs.readFileSync(file, 'utf8')).join('\n')

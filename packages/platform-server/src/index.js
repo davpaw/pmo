@@ -99,3 +99,5 @@ export {
   coverageForWorkUnit,
   institutionCoverageReport,
 } from './dictionary-coverage.js'
+
+export { INSTITUTION_BINDING_RECORD, InstitutionBindingError, institutionFromEnvironment, bindInstitutionStore } from './institution-binding.js'

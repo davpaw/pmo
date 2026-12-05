@@ -64,9 +64,9 @@ test('API entity inventory and dining import types all have usable templates', (
 })
 
 test('profiles using none of the setup detail retain the complete existing plan', () => {
-  // Reviewed with database column keys/hash peppers and lifecycle owner records; setup settings remain opt-in.
+  // Reviewed with institution identity as the first setting and environment-only provider mapping (7.5.1).
   const existing = [{}, { scheduler: false, documents: 0, entities: [], feeds: [] }].map(buildOnboardingPlan)
-  assert.equal(createHash('sha256').update(JSON.stringify(existing)).digest('hex'), 'c35a6ed3e58343e22d23afa7b5da98cea26fd01cb5bd17b6b2427a0a8838a294')
+  assert.equal(createHash('sha256').update(JSON.stringify(existing)).digest('hex'), '466032ecb8e010b1a7e27ce3805ec5e70adf88d3b8706dba5206b444fc0bcf05')
   for (const profile of [{}, { scheduler: false, documents: 0, entities: [], feeds: [] }]) {
     assert.deepEqual(buildOnboardingPlan(profile), buildOnboardingPlan({ ...profile, setupModules: [] }))
     assert.equal(buildOnboardingPlan(profile).steps.some(item => item.settings), false)

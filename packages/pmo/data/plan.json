@@ -16734,16 +16734,72 @@
           "summary": "Deploy, back up, observe, upgrade, load-test and operate the platform.",
           "steps": [
             {
-              "id": "7.5.1", "title": "Package and deploy: container image and a documented install", "summary": "Build a container image of the platform server (non-root, health checks, configuration from the environment and a secret store, TLS in front), with an example compose file and an install section in the administrator guide. Each deployment is for one college (step 7.4.1), so it is also given an institution identity that is recorded in its store at first start.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["7.4.1"],
-              "scope": { "extra": ["Dockerfile", ".dockerignore", "deploy/**", ".github/workflows/ci.yml"], "crossModuleReason": "The image is of the platform server and its settings are recorded by setup (G-031). The runtime and setup share the public institution identity schema so the same immutable id and display name are validated before binding either durable store. CI builds and verifies the image on its local runner only; this adds no image publishing, deploy hook or external deployment.", "contracts": ["src/contracts/institution-identity.js", "src/contracts/institution-identity.test.js"] },
-              "effort": { "size": "L" },
-              "risk": { "level": "medium", "notes": "A deployment that silently runs with the wrong settings is a security and data risk." },
-              "value": { "score": 5, "why": "A college cannot run the beta without a repeatable way to install it." },
-              "tags": ["beta"],
-              "tasks": ["Dockerfile, health checks, non-root user, example compose file and install guide", "An institution identity setting (an id and a display name), recorded in the file store and in Postgres at first start and checked at every start", "Setup entry and onboarding step for the institution identity, with what to do if a store was recorded for the wrong college"],
-              "acceptance": ["The image builds in CI and starts with only environment configuration", "It refuses to start with the development settings in production", "Setup lists each setting and says how each credential is rotated", "A deployment records its institution identity in its store at first start and refuses to start against a store recorded for a different college, so two colleges can never be pointed at one database or data directory", "Setup records the institution identity, and the onboarding plan names it as the first setting"],
-              "onboarding": "config"
+              "id": "7.5.1",
+              "title": "Package and deploy: container image and a documented install",
+              "summary": "Build a container image of the platform server (non-root, health checks, configuration from the environment and a secret store, TLS in front), with an example compose file and an install section in the administrator guide. Each deployment is for one college (step 7.4.1), so it is also given an institution identity that is recorded in its store at first start.",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "platform-server",
+                "setup-orchestrator",
+                "customer-onboarding"
+              ],
+              "dependsOn": [
+                "7.4.1"
+              ],
+              "scope": {
+                "extra": [
+                  "Dockerfile",
+                  ".dockerignore",
+                  "deploy/**",
+                  ".github/workflows/ci.yml"
+                ],
+                "crossModuleReason": "The image is of the platform server and its settings are recorded by setup (G-031). The runtime and setup share the public institution identity schema so the same immutable id and display name are validated before binding either durable store. CI builds and verifies the image on its local runner only; this adds no image publishing, deploy hook or external deployment.",
+                "contracts": [
+                  "src/contracts/institution-identity.js",
+                  "src/contracts/institution-identity.test.js"
+                ]
+              },
+              "effort": {
+                "size": "L"
+              },
+              "risk": {
+                "level": "medium",
+                "notes": "A deployment that silently runs with the wrong settings is a security and data risk."
+              },
+              "value": {
+                "score": 5,
+                "why": "A college cannot run the beta without a repeatable way to install it."
+              },
+              "tags": [
+                "beta"
+              ],
+              "tasks": [
+                "Dockerfile, health checks, non-root user, example compose file and install guide",
+                "An institution identity setting (an id and a display name), recorded in the file store and in Postgres at first start and checked at every start",
+                "Setup entry and onboarding step for the institution identity, with what to do if a store was recorded for the wrong college"
+              ],
+              "acceptance": [
+                "The image builds in CI and starts with only environment configuration",
+                "It refuses to start with the development settings in production",
+                "Setup lists each setting and says how each credential is rotated",
+                "A deployment records its institution identity in its store at first start and refuses to start against a store recorded for a different college, so two colleges can never be pointed at one database or data directory",
+                "Setup records the institution identity, and the onboarding plan names it as the first setting"
+              ],
+              "onboarding": "config",
+              "completedAt": "2026-12-05",
+              "evidence": [
+                "Dockerfile",
+                ".dockerignore",
+                "deploy/platform/INSTALL.md",
+                "deploy/platform/verify-image.mjs",
+                "packages/platform-server/src/institution-binding.js",
+                "packages/platform-server/src/institution-postgres.test.js",
+                "packages/setup-orchestrator/src/institution-adapter.js",
+                "src/contracts/institution-identity.js",
+                ".github/workflows/ci.yml"
+              ],
+              "notes": "Pinned Node 24 production image installs locked production dependencies, runs as uid 1000 with a real health check, excludes private dotenv/configuration and accepts environment-only OIDC role mapping. A locked public policy-store binding records this deployment’s institution id/display name and refuses mismatches before record resealing, without adding a tenant dimension. File, stand-in and real PostgreSQL tests cover restart, failed/corrupt storage and competing first-start claims. Setup records identity/store provenance first and retains existing credential-reference/rotation owners; the install guide covers separate stores/checkpoints, migrations, restore and deployment approval. Local production-image verification uses an isolated TLS provider and owned ephemeral stores, proving health, same-college restart, foreign-college refusal and production refusal of development tokens/stub/data. CI builds and verifies locally only; no publishing or external deployment was performed."
             },
             {
               "id": "7.5.2",

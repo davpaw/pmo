@@ -182,7 +182,7 @@ test('the platform store applies the protections at start: clear datasets are se
   assert.doesNotMatch(fs.readFileSync(path.join(dir, 'records', 'dataset-charges-v1.json'), 'utf8'), /Tuition|1250/)
   // Without the column keys, a store with sealed columns does not start.
   assert.throws(() => openPlatformStorage({ env: { [RECORD_KEY_ENV]: env[RECORD_KEY_ENV] }, root: dir }), (error) => error instanceof StorageStartError && /column keys/.test(error.message))
-  assert.throws(() => openPlatformStorage({ env: { NODE_ENV: 'production', [RECORD_KEY_ENV]: keyText('r9') }, root: tempDir() }), (error) => error instanceof StorageStartError && error.message.includes(COLUMN_KEYS_ENV))
+  assert.throws(() => openPlatformStorage({ env: { NODE_ENV: 'production', HIGHERED_INSTITUTION_ID: 'column-test-college', HIGHERED_INSTITUTION_NAME: 'Column Test College', [RECORD_KEY_ENV]: keyText('r9') }, root: tempDir() }), (error) => error instanceof StorageStartError && error.message.includes(COLUMN_KEYS_ENV))
   // A local start with no keys and nothing sealed is unchanged.
   assert.equal(openPlatformStorage({ env: {}, root: tempDir() }).protection.protected, false)
 })

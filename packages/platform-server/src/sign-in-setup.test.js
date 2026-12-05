@@ -107,3 +107,14 @@ test('an unknown or missing profile stops sign-in from starting instead of leavi
 test('an issuer that does not belong to the chosen profile stops sign-in from starting', async () => {
   await assert.rejects(signInFromEnvironment({ env: { ...PROVIDER, PLATFORM_OIDC_PROVIDER_PROFILE: 'okta' }, readFile }), /issuer address for the okta profile/)
 })
+
+
+test('an environment-only role map uses the same reviewed provider authorization without reading a file', async () => {
+ const env = { ...PROVIDER, PLATFORM_OIDC_ROLE_MAP_FILE: undefined, PLATFORM_OIDC_ROLE_MAP_JSON: JSON.stringify({ 'Registrar Office': 'registrar' }) }
+ const result = await signInFromEnvironment({ env, readFile: () => { throw Error('must not read a role-map file') } })
+ assert.equal(result.mode, 'provider'); assert.equal(result.bearer.keyCount(), 0)
+ await assert.rejects(signInFromEnvironment({ env: { ...env, PLATFORM_OIDC_ROLE_MAP_FILE: 'roles.json' }, readFile }), /Choose PLATFORM_OIDC_ROLE_MAP_JSON or PLATFORM_OIDC_ROLE_MAP_FILE/)
+ await assert.rejects(signInFromEnvironment({ env: { ...env, PLATFORM_OIDC_ROLE_MAP_JSON: '{PRIVATE-CANARY' }, readFile }), error => error instanceof SignInConfigError && !error.message.includes('PRIVATE-CANARY'))
+ await assert.rejects(signInFromEnvironment({ env: { ...env, PLATFORM_OIDC_ROLE_MAP_JSON: JSON.stringify({ group: 'PRIVATE-CANARY' }) }, readFile }), error => error instanceof SignInConfigError && !error.message.includes('PRIVATE-CANARY'))
+ await assert.rejects(signInFromEnvironment({ env: { ...env, PLATFORM_OIDC_STUB: 'true' }, readFile }), /cannot sit beside real provider/)
+})

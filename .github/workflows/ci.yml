@@ -35,6 +35,8 @@ jobs:
         run: npm test
       - name: Build every surface
         run: npm run build && npm run build:all
+      - name: Build and verify the local platform image
+        run: node deploy/platform/verify-image.mjs --output "$RUNNER_TEMP/platform-image-verification.json"
       - name: Repository validators
         run: |
           npm run pmo:validate

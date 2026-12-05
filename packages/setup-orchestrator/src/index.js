@@ -57,3 +57,5 @@ export { OUTBOX_ENV, OUTBOX_PACKAGE_SCHEMA, OUTBOX_PROMPTS, OUTBOX_ROTATION, out
 export * from './retention-adapter.js'
 export { workflowSetupAdapter, WORKFLOW_SETUP_GUIDE } from './workflow-adapter.js'
 export * from './policy-catalog-adapter.js'
+
+export { institutionSetupAdapter, INSTITUTION_SETUP_ENV, INSTITUTION_SETUP_GUIDE } from './institution-adapter.js'

@@ -1,3 +1,4 @@
+import * as institution from '../src/institution-adapter.js'
 import * as workflow from '../src/workflow-adapter.js'
 import * as adapter0 from '../src/ai-router-adapter.js'
 import * as adapter1 from '../src/audit-adapter.js'
@@ -29,6 +30,7 @@ import { readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 const ADAPTER_MODULES = {
+  'institution-adapter.js': institution,
   'workflow-adapter.js': workflow,
   'ai-router-adapter.js': adapter0,
   'audit-adapter.js': adapter1,
