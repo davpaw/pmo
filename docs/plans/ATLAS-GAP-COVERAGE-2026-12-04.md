@@ -20,7 +20,7 @@ The individual decision steps remain roadmap owners. The aggregate beta outcomes
 | educator | 8.1.4 | 5.2.28 | Demo-only educator journey; no advisor or general-staff permission implied. No new suite shell. |
 | health-staff | 8.1.5 | 4.6.1, 8.17.2 | API-only assigned-student appointment/immunization status with consent and recorded purpose; no clinical data or private LLM context. No new suite shell. Standalone ui-health remains synthetic (4.6.1); 8.17.3 owns any future shared client and presentation gaps, while 8.17.2 retains the Purpose repair. Typed requests are proposals, not booking/message delivery. See 8.1.5 notes for an allow/deny scenario. |
 | staff | 8.1.6 | 5.2.28 | Existing general-staff demo plus authorized catalog/campus-life/own-support/operations API reads; no specialist office alias or new shell. |
-| compliance-officer | 8.1.7 | 8.19.2 | Exclude authenticated operational UI until a scoped platform authority exists; never alias auditor or institution-admin. |
+| compliance-officer | 8.1.7 | 8.19.2 | Exclude authenticated operational UI until the 8.19.5 role/authority decision is approved; never alias auditor, Operations or institution-admin. Existing compliance builders are synthetic aggregate demonstrations only. [Plan PR #562](https://github.com/davpaw/HigherEd/pull/562) proposes for 8.19.2 a labelled demo/pilot-only overview with no configured-platform fallback. No cell delivery or private AI path is claimed; see 8.1.7 notes. |
 | proxy | 8.1.8 | 3.4.7, 3.4.8, 3.5.7 | Exclude a new suite shell in beta; retain explicit-consent, read-only delegated API access and deny proposals/health/support/safety. 3.4.8 and 3.5.7 remain safeguards owners. |
 
 ## Every cell without a suite screen
@@ -124,7 +124,7 @@ Baseline state is retained so a deliberate interaction decision cannot be mistak
 | reports | access-admin | no-screen-open-work | 8.24.6 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
 | operations | access-admin | no-screen-open-work | 8.19.3 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
 | compliance | access-admin | no-screen-open-work | 8.19.4 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
-| compliance | compliance-officer | no-screen-open-work | 8.19.5 | Scope correction: compliance-officer has no platform entitlement; auditor is not its alias. Exclude operational access until the separately scoped role/authority decision in 8.19.5. |
+| compliance | compliance-officer | no-screen-open-work | 8.19.5 | Role decision 8.1.7 excludes operational access pending this cell authority decision; library role constants and auditor/admin are not aliases or grants. [Plan PR #562](https://github.com/davpaw/HigherEd/pull/562) constrains 8.19.2 to a labelled aggregate fixture with no platform fallback. This cell is not completed by the role decision. |
 
 ## Demo navigation findings
 
