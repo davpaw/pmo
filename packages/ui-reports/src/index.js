@@ -1,3 +1,4 @@
+import { reportPlatform } from './api.js'
 import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
 import { designReportOffline } from '@highered/reports'
@@ -145,6 +146,7 @@ export const REPORT_ROUTES = Object.freeze({
 /** Institutional research: describes a report, previews it, and sends it for publication. */
 export const institutionalResearchModule = defineModule({
   id: 'institutional-research',
+  platform: reportPlatform('institutional-research'),
   requires: [reportsPart],
   role: roleOf('institutional-research', 'designer'),
   routes: [REPORT_ROUTES.designer, REPORT_ROUTES.library, REPORT_ROUTES.metrics],
@@ -166,6 +168,7 @@ export const institutionalResearchModule = defineModule({
 /** Data steward: publishes reports that agents will run on their own. */
 export const dataStewardModule = defineModule({
   id: 'data-steward',
+  platform: reportPlatform('data-steward'),
   requires: [reportsPart],
   role: roleOf('data-steward', 'inbox'),
   routes: [decisionInboxRoute, REPORT_ROUTES.library, REPORT_ROUTES.metrics],
