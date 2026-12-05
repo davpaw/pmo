@@ -110,7 +110,7 @@ Baseline state is retained so a deliberate interaction decision cannot be mistak
 | parking | admin | gap | 8.14.9 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
 | parking | access-admin | gap | 8.14.10 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
 | parking | proxy | gap | 8.14.11 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
-| safety | student | gap | 8.14.12 | Existing contextual read: highered.safety.emergency-guidance. Own record only (public catalog/program/directory reads contain no peer records). No dedicated screen; shared Ask/read result suffices. |
+| safety | student | gap | 8.14.12 | Retain the existing guidance read API as the contextual answer source; no dedicated student safety administration screen. See decision 8.14.12 below; access remains policy-defined independently of UI. |
 | safety | access-admin | gap | 8.14.13 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
 | campus-life | student | no-screen-open-work | 8.14.14 | Existing contextual read: highered.campus-life.event-search. Own record only (public catalog/program/directory reads contain no peer records). No dedicated screen; shared Ask/read result suffices. |
 | campus-life | staff | no-screen-open-work | 8.14.15 | API-only campus-life.event-search for permitted published events. No student-specific RSVP, membership or moderation authority and no new suite shell. |
@@ -345,6 +345,22 @@ Access may be defined by institutional policy after identity and journeys exist,
 G-036: this documentation-only exclusion creates no dictionary field, label/value renderer, formatted count/date or translated control. Existing dictionary identities remain source-owned; a future shared client must use dictionary display labels and shared Intl helpers (8.37.2), language/locale/time-zone and saved theme/text-size/motion preferences (8.2.2/8.38.2). No claim is made that raw API values are translated or that an excluded shell applies visual preferences.
 
 Verification scenario: a proxy with an active grant reads one covered unit for the named student; the same call for another student, uncovered unit, expired/revoked grant or a proposal is refused and audited. With no proxy suite shell, this ends at the existing authorized API result, not at a claimed live chat/inbox journey. Invitation and first-sign-in verification remains 3.4.8; no new human approval or module navigation is introduced by this decision.
+
+## 8.14.12 — safety for student
+
+Intent: Ask what to do in an emergency and retrieve the institution’s published safety guidance.
+
+Outcome: Retain the existing guidance read API as the contextual answer source; no dedicated student safety administration screen. A missing Atlas screen alone is not a task/accessibility/structured-input/visual-comparison reason to create one. Prefer a bounded authorized contextual answer or existing shared result; a private AI data path is not accepted implicitly.
+
+Current path and boundaries: The safety emergency-guidance handler returns institution guidance, optionally selected by building. It does not return incident records, disclosure fields, responder rules or another student’s report. Current service policy and subject checks remain authoritative. Safety reporting or escort requests are separate governed propose units; reading guidance neither dispatches a responder nor approves an action. Use institution-owned guidance rather than invented model instructions.
+
+Intent-to-outcome verification: An authenticated student requests GET /v1/safety/emergency-guidance and receives the published institution guidance, with building context only when supported. If the institution source is unavailable, show the unavailable/not-loaded state rather than invent guidance. Asking to inspect another student’s incident or change escalation rules gains no authority from the guidance read. This read requires no approval or staff-module navigation; no newly delivered chat binding is claimed.
+
+Implementation handoff: No new screen/private AI integration is accepted. Existing safety API and institution guidance sources remain the owners; a future conversational client must invoke that read with the existing gate. New incident/report/dispatch behavior would need its own scoped build and policy.
+
+G-036: this is a documented no-new-screen/API-only decision, so it adds no dictionary field, label/value renderer, translated control, date/count or saved visual preference surface. Source dictionary identities and domain values remain owned by their contracts; raw API data is not claimed localized. An accepted future shared client must use dictionary display labels, shared Intl formatting (8.37.2), and language/locale/time-zone/theme/text-size/motion preferences (8.2.2/8.38.2). Existing kernel shell preferences do not prove every domain record is translated.
+
+Evidence: src/contracts/pilot-roles.js and gw-mcp-work-units.js; packages/ui-campus/src/index.js/api.js; packages/ui-suite/src/suite.js; packages/platform-server/src/auth.js, access-scope.js, api.js and authorization-matrix-expectations.js; the owning safety read handlers and scripts/serve-platform.mjs. Runtime data may be absent or configured differently; registry membership is not service-health evidence. No permission, source, navigation or deployment change is made here. The dated Atlas baseline is retained; this individual decision does not relabel API-only delivery as a suite screen.
 
 ## General staff role decision — 8.1.6
 
