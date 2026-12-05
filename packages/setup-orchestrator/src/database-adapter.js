@@ -91,6 +91,7 @@ export const databaseSetupAdapter = {
         demonstrationData: run.detections?.demonstrationData === 'on' ? 'on' : 'off',
         demonstration: { ...DEMONSTRATION_DATA },
         whenUnset: 'The platform uses its file store.',
+        lifecycleRecords: { stores: ['owner-admissions-lifecycle-v1', 'owner-enrollment-lifecycle-v1', 'owner-aid-lifecycle-v1', 'owner-registration-lifecycle-v1', 'notifications-v1'], sources: ['Published terms', 'Approved application and offer evidence', 'Existing aid awards, aid verifications, student and hold imports'], privacy: 'Private owner records and receipt metadata; never credential values.', changes: 'Office decisions and self-service lifecycle actions require current record revisions and applicable policy approval. Owner versions and audit evidence persist; a deposit preparation is not a payment.' },
         startBehaviour: 'The server refuses to start on a database that has not been migrated, and never migrates by itself.',
         migrationCommand: DATABASE_MIGRATE_COMMAND,
         credentialReferences: { HIGHERED_DATABASE_URL: config.connectionReference },

@@ -68,6 +68,7 @@ export const CAST = Object.freeze({
  * health, counselling and safety, in the workspaces a student uses, and never files a request.
  */
 export const UNIT_EXPECTATIONS = Object.freeze({
+  'highered.admissions.application-submit': [202, 403, 403, 202, 403],
   'highered.admissions.application-status': [200, 403, 403, 200, 200],
   'highered.admissions.requirements': [200, 403, 403, 200, 200],
   'highered.admissions.document-submission': [202, 403, 403, 202, 403],
@@ -88,6 +89,7 @@ export const UNIT_EXPECTATIONS = Object.freeze({
   'highered.enrollment.onboarding-task': [202, 403, 403, 202, 403],
   'highered.enrollment.yield-scenario': [200, 403, 403, 200, 200],
   'highered.enrollment.offer-strategy': [202, 403, 403, 202, 403],
+  'highered.registration.hold-clearance': [403, 403, 403, 403, 403],
   'highered.registration.schedule': [200, 403, 403, 200, 200],
   'highered.registration.course-search': [200, 403, 403, 200, 200],
   'highered.registration.schedule-plan': [202, 403, 403, 202, 403],
@@ -122,6 +124,8 @@ export const UNIT_EXPECTATIONS = Object.freeze({
   'highered.finances.reconciliation': [200, 403, 403, 200, 200],
   'highered.finances.refund': [200, 403, 403, 200, 200],
   'highered.finances.tax-document': [200, 403, 403, 200, 200],
+  'highered.student-aid.package-release': [403, 403, 403, 202, 403],
+  'highered.student-aid.package-response': [202, 403, 403, 202, 403],
   'highered.student-aid.aid-summary': [200, 403, 403, 200, 200],
   'highered.student-aid.aid-document': [202, 403, 403, 202, 403],
   'highered.student-aid.loan-decision': [202, 403, 403, 202, 403],

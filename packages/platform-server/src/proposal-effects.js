@@ -45,6 +45,7 @@ export const PROPOSAL_EFFECTS = Object.freeze({
   'highered.records.disclosure': record('The release consent takes effect here from the next request.'),
   'highered.records.record-correction': outbox('the registrar', 'the student information system', "the student's academic record"),
   'highered.records.record-request': outbox('the registrar', 'the student information system', 'the official record', 'none'),
+  'highered.registration.hold-clearance': record('The registrar must execute the approved clearance against the current hold revision; approval alone clears no hold.'),
   'highered.registration.override-request': outbox('the registrar', 'the student information system', "the student's registration"),
   'highered.registration.registration-change': outbox('the registrar', 'the student information system', "the student's schedule"),
   'highered.registration.schedule-plan': record('The plan is saved here for the student; it does not register them for anything.'),
@@ -54,7 +55,9 @@ export const PROPOSAL_EFFECTS = Object.freeze({
   'highered.reports.report-subscription': record('The subscription is saved here and starts from the next run.'),
   'highered.student-aid.aid-appeal': outbox('the financial aid office', 'the financial aid system', "the student's aid award"),
   'highered.student-aid.aid-document': outbox('the financial aid office', 'the financial aid system', "the student's aid file"),
-  'highered.student-aid.loan-decision': outbox('the financial aid office', 'the financial aid system', "the student's loan"),
+  'highered.student-aid.loan-decision': record('The student must execute the approved response against the current award revision; approval alone changes no award.'),
+  'highered.student-aid.package-release': record('The aid office must execute the approved release or hold against the current award revision; approval alone changes no award.'),
+  'highered.student-aid.package-response': record('The student must execute the approved package response against the current award revision; approval alone changes no award.'),
 })
 
 /** The sentence an approver reads. It says what is recorded and, for an outbox unit, who carries it out and what it does not do. */

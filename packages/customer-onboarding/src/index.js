@@ -27,3 +27,4 @@ export { FEED_TEMPLATES, FEED_EXCEPTIONS, onboardingDrift } from './onboarding-d
 export { deliveredDictionary, deliveredStorage, validateDeliveredDictionary } from './delivered-dictionary.js'
 export { WORKFLOW_DATA } from './workflow.js'
 export { policyInventoryExample } from './policy-inventory.js'
+export { lifecycleDataPlan } from './lifecycle-data.js'

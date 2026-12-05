@@ -103,17 +103,17 @@ import { createDiningActionHandlers, createDiningReadHandlers, createDiningServi
 import { createParkingReadHandlers, createParkingPermitView, recordFinePaid } from '../packages/parking/src/index.js'
 import { createSafetyReadHandlers, createSafetyService, recordDisclosureDecided } from '../packages/safety/src/index.js'
 import { createCampusLifeActionHandlers, createCampusLifeReadHandlers, recordContentDecided } from '../packages/campus-life/src/index.js'
-import { createAdmissionsReadHandlers } from '../packages/admissions/src/index.js'
+import { createAdmissionsLifecycleOwner, createAdmissionsReadHandlers } from '../packages/admissions/src/index.js'
 import { createRecruitingReadHandlers } from '../packages/recruiting/src/index.js'
-import { createEnrollmentReadHandlers } from '../packages/enrollment/src/index.js'
+import { createEnrollmentLifecycleOwner, createEnrollmentReadHandlers } from '../packages/enrollment/src/index.js'
 import { createProgramsReadHandlers } from '../packages/programs/src/index.js'
-import { REGISTRATION_PUBLISHED_ENTITIES, createRegistrationActionRecords, createRegistrationActionHandlers, createRegistrationReadHandlersFromPublished, registrationTablesFromPublished } from '../packages/student-registration/src/index.js'
+import { REGISTRATION_PUBLISHED_ENTITIES, createRegistrationLifecycleOwner, createRegistrationActionRecords, createRegistrationActionHandlers, createRegistrationReadHandlersFromPublished, registrationTablesFromPublished, holdsFromPublished } from '../packages/student-registration/src/index.js'
 import { ACADEMICS_PUBLISHED_ENTITIES, createAcademicsActionRecords, createAcademicsActionHandlers, createAcademicsReadHandlersFromPublished } from '../packages/student-academics/src/index.js'
 import { CATALOG_PUBLISHED_ENTITIES, createCatalogActionRecords, createCatalogActionHandlers, createCatalogReadHandlersFromPublished, createCatalogService } from '../packages/catalog/src/index.js'
 import { createScheduleReadHandlers } from '../packages/schedule-optimizer/src/index.js'
 import { RECORDS_PUBLISHED_ENTITIES, createRecordsActionHandlers, createRecordsReadHandlersFromPublished, createRecordsService, createTranscriptExporter, createTranscriptVerificationHandler, recordsTablesFromPublished } from '../packages/student-records/src/index.js'
 import { FINANCE_PUBLISHED_ENTITIES, createFinanceActionHandlers, createFinanceReadHandlersFromPublished, financeTablesFromPublished } from '../packages/finance-operations/src/index.js'
-import { AID_PUBLISHED_ENTITIES, createStudentAidActionHandlers, createStudentAidReadHandlersFromPublished } from '../packages/student-aid/src/index.js'
+import { AID_PUBLISHED_ENTITIES, createAidLifecycleOwner, aidTablesFromPublished, createStudentAidReadHandlers, createStudentAidService, createStudentAidActionHandlers, createStudentAidReadHandlersFromPublished } from '../packages/student-aid/src/index.js'
 import { ELIGIBILITY_PUBLISHED_ENTITIES, createEligibilityReadHandlers, createEligibilityReadHandlersFromPublished, sapReviewsFromPublished, eligibilityTablesFromPublished, createEligibilityService } from '../packages/aid-eligibility/src/index.js'
 import { createSupportActionHandlers, createSupportReadHandlers, recordCaseRouting, recordConsentEvent } from '../packages/student-support/src/index.js'
 import { createHealthActionHandlers, createStudentHealthReadHandlers, createStudentHealthService, createHealthPilotDataset } from '../packages/student-health/src/index.js'
@@ -311,6 +311,12 @@ const liveReports = live(
 )
 const liveId = live(ID_PUBLISHED_ENTITIES, createIdReadHandlersFromPublished, ['id_credentials'])
 const liveAid = live(AID_PUBLISHED_ENTITIES, createStudentAidReadHandlersFromPublished, ['aid_awards', 'aid_verifications'])
+// Durable lifecycle owners read the same published records used by their public read handlers.
+const admissionsLifecycle = createAdmissionsLifecycleOwner({ createStore, criteria: institutionPolicyData.admissions, source: () => ({ terms: api?.imports.datasetRows('terms') || [] }) })
+const enrollmentLifecycle = createEnrollmentLifecycleOwner({ createStore, source: () => ({ applications: admissionsLifecycle.tables().applications || [] }) })
+const aidLifecycle = createAidLifecycleOwner({ createStore, source: () => api?.imports ? { ...(aidTablesFromPublished(api.imports) || { aidAwards: [], aidVerifications: [], students: [] }), terms: api.imports.datasetRows('terms').map(row => ({ id: row.term_code, start: row.start_date, end: row.end_date })), accountLedger: [] } : {} })
+const registrationLifecycle = createRegistrationLifecycleOwner({ createStore, source: () => ({ holds: api?.imports ? holdsFromPublished(api.imports) : [] }) })
+const lifecycleOwners = [admissionsLifecycle, enrollmentLifecycle, aidLifecycle, registrationLifecycle]
 const auditKey = process.env.PLATFORM_AUDIT_HMAC_KEY
 let auditSigner = null
 if (auditPolicy.set) {
@@ -395,6 +401,34 @@ const readHandlers = {
   // Space answers come from the class timetable in the demonstration data; a college has no way to publish its own yet.
   ...demonstrationOnly(createOperationsReadHandlers(createOperationsService(defaultDataset()))),
   ...liveCompliance,
+}
+Object.assign(readHandlers, admissionsLifecycle.readHandlers, enrollmentLifecycle.readHandlers)
+const baseAidReads = { ...liveAid }
+for (const id of Object.keys(baseAidReads)) {
+  readHandlers[id] = context => {
+    const tables = aidLifecycle.tables()
+    if (!tables.aidAwards?.length) return baseAidReads[id](context)
+    const source = { meta: { id: 'published-lifecycle-aid', asOf: new Date().toISOString() }, tables: { staff: [], sections: [], rooms: [], applications: [], transcripts: [], enrollments: [], ...tables } }
+    const result = createStudentAidReadHandlers(createStudentAidService(source))[id](context)
+    return { ...result, revision: aidLifecycle.read(context.subject).revision }
+  }
+}
+for (const [id, entry] of Object.entries(liveRegistration)) {
+  const run = context => {
+    if (!entry.loaded?.() || !(registrationLifecycle.tables().holds || []).some(row => row.clearedAt)) return (typeof entry === 'function' ? entry : entry.run)(context)
+    const target = createRegistrationReadHandlersFromPublished(api.imports, { holdDecisions: () => registrationLifecycle.tables().holds || [] })[id]
+    return (typeof target === 'function' ? target : target.run)(context)
+  }
+  run.loaded = entry.loaded
+  readHandlers[id] = typeof entry === 'function' ? run : { ...entry, run }
+}
+// A hold revision is readable only through the already-authorized personal schedule route.
+const scheduleRead = readHandlers['highered.registration.schedule']
+readHandlers['highered.registration.schedule'] = context => {
+  const result = (typeof scheduleRead === 'function' ? scheduleRead : scheduleRead.run)(context)
+  const holds = registrationLifecycle.holdsFor(context.subject)
+  if (!holds.length) return result
+  return { ...result, found: true, ...(result.notLoaded ? { notLoaded: false, partial: true, missing: ['schedule'] } : {}), holds, canRegister: !holds.some(row => row.blocksRegistration) }
 }
 const campusConnections = createCampusConnections()
 const diningFeed = createDiningBalanceFeed({ read: () => campusConnections.read('dining') })
@@ -488,6 +522,7 @@ const actionHandlers = {
   ...createDiningActionHandlers(),
   ...createCampusLifeActionHandlers(),
   ...Object.assign({}, ...Object.values(decisionOwners).map((owner) => owner.actionHandlers)),
+  ...Object.assign({}, ...lifecycleOwners.map(owner => owner.actionHandlers)),
 }
 // Dynamic reads must recompose owner changes on every call, not just when the published import revision changes.
 const ownedRead = (id, owner, required, build) => {

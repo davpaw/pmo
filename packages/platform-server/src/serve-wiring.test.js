@@ -671,3 +671,76 @@ test('7.3.6 unreadable People, compliance or report receipts stop the launcher b
   finally { fs.rmSync(dir, { recursive: true, force: true }) }
  }
 })
+
+test('7.3.10 real lifecycle outcomes persist, reject stale approvals and isolate private receipts', { timeout: 90000 }, async t => {
+  const server = await startServer({ PLATFORM_DEMONSTRATION_DATA: 'false' }, undefined, true)
+  t.after(() => fs.rmSync(server.dataDir, { recursive: true, force: true }))
+  t.after(server.stop)
+  const publish = async (entity, rows) => {
+    const staged = await server.call('admin-demo', 'POST', '/v1/platform/imports', { body: { entity, rows } })
+    assert.equal(staged.status, 201, JSON.stringify(staged.body))
+    const done = await server.call('steward-demo', 'POST', `/v1/platform/imports/${staged.body.import.id}/publish`, { body: { rationale: 'The owning office reviewed the source.' } })
+    assert.equal(done.status, 200, JSON.stringify(done.body))
+  }
+  await publish('terms', [{ term_code: 'F26', name: 'Fall 2026', start_date: '2026-08-24', end_date: '2026-12-18' }])
+  await publish('programs', [{ program_code: 'CS', title: 'Computer Science' }])
+  await publish('students', [{ student_id: 'student-full', first_name: 'Ana', last_name: 'Ng', email: 'ana@college.edu', program_code: 'CS', term_code: 'F26', status: 'active' }])
+  await publish('aid_awards', [{ student_id: 'student-full', term_code: 'F26', award_type: 'Grant', amount: 2000, status: 'pending' }])
+  await publish('holds', [{ student_id: 'student-full', hold_code: 'ADV', hold_type: 'advising', owner: 'Registrar', label: 'Advising review', status: 'active', placed_date: '2026-08-01', blocks_registration: 'true' }])
+  const read = async pathname => { const response = await server.call('student-full', 'GET', pathname); assert.equal(response.status, 200, JSON.stringify(response.body)); return response.body.data }
+  const actors = { null: 'admin-demo', 'admissions-director': 'director-demo', 'enrollment-manager': 'yield-demo', financial_aid_reviewer: 'aid-demo', 'aid-director': 'aid-director-demo', registrar: 'registrar-demo' }
+  const executed = []
+  const prepare = async (pathname, requester, payload) => {
+    const made = await server.call(requester, 'POST', pathname, { body: { subject: 'student-full', accessReason: 'Owning office lifecycle review.', rationale: 'Review current evidence.', payload } })
+    assert.equal(made.status, 202, JSON.stringify(made.body))
+    let record = made.body.proposal
+    for (const role of [...new Set((record.decision?.requiredApprovals || []).map(task => task.role))]) {
+      assert.ok(actors[role], `Unknown approver ${role}: ${JSON.stringify(record.decision)}`)
+      const approved = await server.call(actors[role], 'POST', `/v1/platform/proposals/${record.id}/approve`, { body: { rationale: 'Independent review of current record.' } })
+      assert.equal(approved.status, 200, JSON.stringify(approved.body)); record = approved.body.proposal
+    }
+    assert.equal(record.status, 'approved', JSON.stringify(record))
+    return record
+  }
+  const execute = async (record, actor) => {
+    const done = await server.call(actor, 'POST', `/v1/platform/proposals/${record.id}/run`, { body: {} })
+    assert.equal(done.status, 200, JSON.stringify(done.body)); executed.push({ id: record.id, actor })
+  }
+  const initial = await prepare('/v1/admissions/application-submit', 'student-full', { expectedRevision: 'absent', term: 'F26', intendedMajor: 'CS', evidenceRef: 'application-evidence' })
+  assert.equal((await read('/v1/admissions/application-status')).found, false, 'approval alone creates no application')
+  await execute(initial, 'director-demo')
+  let application = await read('/v1/admissions/application-status')
+  const stale = await prepare('/v1/admissions/decision', 'reader-demo', { applicationId: application.applicationId, expectedRevision: application.revision, decision: 'admit' })
+  const document = await prepare('/v1/admissions/document-submission', 'student-full', { expectedRevision: application.revision, evidenceRef: 'transcript-evidence' })
+  assert.equal((await server.call('student-full', 'POST', `/v1/platform/proposals/${document.id}/execute`, { body: {} })).body.error.code, 'STEP_UP_REQUIRED')
+  await execute(document, 'student-full')
+  assert.notEqual((await server.call('director-demo', 'POST', `/v1/platform/proposals/${stale.id}/run`, { body: {} })).status, 200)
+  application = await read('/v1/admissions/application-status')
+  await execute(await prepare('/v1/admissions/decision', 'reader-demo', { applicationId: application.applicationId, expectedRevision: application.revision, decision: 'admit' }), 'director-demo')
+  const missingOffer = await read('/v1/enrollment/offer')
+  await execute(await prepare('/v1/enrollment/offer-strategy', 'director-demo', { expectedRevision: missingOffer.revision, deadline: '2035-01-01', depositCents: 5000 }), 'yield-demo')
+  const offer = await read('/v1/enrollment/offer')
+  await execute(await prepare('/v1/enrollment/acceptance', 'student-full', { expectedRevision: offer.revision, decision: 'accept' }), 'student-full')
+  let aid = await read('/v1/student-aid/aid-summary')
+  assert.equal((await server.call('student-full', 'POST', '/v1/student-aid/package-release', { body: {} })).status, 403)
+  await execute(await prepare('/v1/student-aid/package-release', 'aid-demo', { expectedRevision: aid.revision, aidYear: '2026-27', decision: 'release', evidenceRef: 'aid-review' }), 'aid-director-demo')
+  aid = await read('/v1/student-aid/aid-summary')
+  await execute(await prepare('/v1/student-aid/package-response', 'student-full', { expectedRevision: aid.revision, aidYear: '2026-27', decision: 'accept' }), 'aid-demo')
+  const schedule = await read('/v1/registration/schedule'), hold = schedule.holds[0]
+  await execute(await prepare('/v1/registration/hold-clearance', 'admin-demo', { holdId: hold.id, expectedRevision: hold.revision, evidenceRef: 'clearance-review' }), 'registrar-demo')
+  assert.equal((await read('/v1/registration/schedule')).holds[0].blocksRegistration, false)
+  assert.equal((await server.call('student-full', 'GET', '/v1/admissions/application-status', { query: { subject: 'another-person' } })).status, 403)
+  const inbox = await server.call('student-full', 'GET', '/v1/platform/notifications/inbox')
+  const notice = inbox.body.notices[0]
+  assert.ok(notice)
+  assert.equal((await server.call('advisor-demo', 'POST', `/v1/platform/notifications/inbox/${notice.id}/read`, { body: {} })).status, 404)
+  const receipt = await server.call('student-full', 'POST', `/v1/platform/notifications/inbox/${notice.id}/read`, { body: {} })
+  assert.equal(receipt.status, 200)
+  await server.stop()
+  const restarted = await startServer({ PLATFORM_DATA_DIR: server.dataDir, PLATFORM_DEMONSTRATION_DATA: 'false' }, undefined, true)
+  t.after(restarted.stop)
+  assert.equal((await restarted.call('student-full', 'GET', '/v1/enrollment/offer')).body.data.status, 'accepted')
+  assert.equal((await restarted.call('student-full', 'GET', '/v1/student-aid/aid-summary')).body.data.awards[0].status, 'accepted')
+  assert.equal((await restarted.call('student-full', 'GET', '/v1/platform/notifications/inbox')).body.notices.find(row => row.id === notice.id).readAt, receipt.body.notice.readAt)
+  for (const record of executed) assert.notEqual((await restarted.call(record.actor, 'POST', `/v1/platform/proposals/${record.id}/run`, { body: {} })).status, 200)
+})

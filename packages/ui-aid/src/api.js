@@ -1,7 +1,9 @@
+import { createLifecycleApi } from '@highered/ui-lifecycle'
 import { html } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 
-const AID_UNITS = new Set(['highered.student-aid.aid-appeal', 'highered.aid-eligibility.exception-review'])
+const lifecycle = createLifecycleApi({ actions: ['releaseAid'] })
+const AID_UNITS = new Set(['highered.student-aid.package-release', 'highered.student-aid.package-response', 'highered.student-aid.aid-appeal', 'highered.aid-eligibility.exception-review'])
 const READS = Object.freeze({
   application: { label: 'Applicant status', path: '/v1/admissions/application-status' },
   award: { label: 'Aid award summary', path: '/v1/student-aid/aid-summary' },
@@ -35,6 +37,7 @@ const card = (proposal, canDecide) => html`<article class="card"><h3>${proposal.
 
 export const aidApi = Object.freeze({
   allows(path, method) {
+    if (lifecycle.allows(path, method)) return true
     if (method === 'GET') return /^\/v1\/(admissions\/application-status|student-aid\/aid-summary|aid-eligibility\/eligibility)\?subject=[^&#]+&accessReason=[^&#]+$/.test(path)
     if (method !== 'POST') return false
     return path === '/v1/aid-eligibility/rule-simulation' || /^\/v1\/platform\/proposals\/[a-zA-Z0-9_-]+\/(approve|reject)$/.test(path)
@@ -43,7 +46,7 @@ export const aidApi = Object.freeze({
     const actor = state.actor
     if (id === 'detail') {
       const kind = actor && selectedRead.get(actor)
-      return html`<h3>${READS[kind]?.label || 'Authorized record'}</h3>${renderApiRecord(body.data ?? body)}<p>Applicant status, aid awards and continuing-student eligibility are separate server records.</p>`
+      return html`<h3>${READS[kind]?.label || 'Authorized record'}</h3>${kind === 'award' ? lifecycle.render('student-aid.aid-summary', body, state) : renderApiRecord(body.data ?? body)}<p>Applicant status, aid awards and continuing-student eligibility are separate server records.</p>`
     }
     if (id === 'aid-inbox') {
       const waiting = (body.queue || []).filter(relevant)
@@ -51,7 +54,7 @@ export const aidApi = Object.freeze({
       const decision = actor && lastDecision.get(actor)
       return html`${state.route === 'aid' ? html`<p>Review a person’s applicant status and aid award separately. The server requires a record reference and an access reason.</p>
         <form data-form="aid-lookup"><label>Record type<select name="kind"><option value="application">Applicant status</option><option value="award">Aid award summary</option><option value="eligibility">Continuing-student eligibility</option></select></label><label>Person record reference<input name="subject" required maxlength="100" /></label><label>Reason for access<input name="accessReason" required minlength="3" maxlength="500" /></label><button class="btn">Read authorized record</button></form>
-        <p role="status">Direct package release or hold has no connected operation. This workspace cannot change an award locally.</p>
+        <p role="status">Package release and hold require the current authorized award record, independent approval and server execution.</p>
         ${actor?.roles?.includes('financial_aid_reviewer') ? html`<form data-form="aid-rule-simulation"><h3>Propose an eligibility rule simulation</h3><label>Review goal<textarea name="summary" required minlength="3" maxlength="500"></textarea></label><button class="btn">Submit proposal</button></form>` : ''}` : ''}
         <h3>${state.route === 'aid-appeals' ? 'Aid appeals and exceptions awaiting review' : 'Aid decisions awaiting review'}</h3>
         ${waiting.length ? waiting.map(item => card(item, true)) : html`<p>No aid decisions are waiting in your server inbox.</p>`}
@@ -66,6 +69,7 @@ export const aidApi = Object.freeze({
   },
   bindings: {
     submit: {
+      ...lifecycle.bindings.submit,
       'aid-lookup': (store, form) => {
         const actor = store.getState().actor
         if (!actor) return { ok: false, code: 'ROLE_REQUIRED' }
@@ -74,20 +78,22 @@ export const aidApi = Object.freeze({
         const subject = field(form, 'subject'), accessReason = field(form, 'accessReason')
         if (!subject || accessReason.length < 3) return { ok: false, code: 'ACCESS_REASON_REQUIRED' }
         selectedRead.set(actor, kind)
-        return store.loadDetail(`${READS[kind].path}?subject=${encodeURIComponent(subject)}&accessReason=${encodeURIComponent(accessReason)}`)
+        return lifecycle.loadRecord(store, READS[kind].path, subject, accessReason)
       },
       'aid-rule-simulation': async (store, form) => {
-        if (!store.getState().actor?.roles?.includes('financial_aid_reviewer')) return { ok: false, code: 'ROLE_REQUIRED' }
+        const actor = store.getState().actor
+        if (!actor?.roles?.includes('financial_aid_reviewer')) return { ok: false, code: 'ROLE_REQUIRED' }
         const summary = field(form, 'summary')
         if (summary.length < 3) return { ok: false, code: 'INVALID_INPUT' }
         const response = await once(store, '/v1/aid-eligibility/rule-simulation', { summary })
-        if (response?.status >= 200 && response.status < 300 && response.body?.proposal && store.getState().actor) {
-          lastDecision.set(store.getState().actor, response.body.proposal)
+        if (response?.status >= 200 && response.status < 300 && response.body?.proposal && store.getState().actor === actor) {
+          lastDecision.set(actor, response.body.proposal)
           await store.load()
         }
         return response
       },
       'aid-review': async (store, form, event) => {
+        const actor = store.getState().actor
         const action = event.submitter?.value
         if (!['approve', 'reject'].includes(action)) return { ok: false, code: 'INVALID_ACTION' }
         const item = store.getState().resources['aid-inbox']?.data?.queue?.find(proposal => proposal.id === form.dataset.id && relevant(proposal))
@@ -95,8 +101,8 @@ export const aidApi = Object.freeze({
         const rationale = field(form, 'rationale')
         if (rationale.length < 3) return { ok: false, code: 'RATIONALE_REQUIRED' }
         const response = await once(store, `/v1/platform/proposals/${encodeURIComponent(item.id)}/${action}`, { rationale, baseRevision: item.revision })
-        if (response?.status >= 200 && response.status < 300 && response.body?.proposal && store.getState().actor) {
-          lastDecision.set(store.getState().actor, response.body.proposal)
+        if (response?.status >= 200 && response.status < 300 && response.body?.proposal && store.getState().actor === actor) {
+          lastDecision.set(actor, response.body.proposal)
           await store.load()
         }
         return response

@@ -94,6 +94,7 @@ export const createNotifier = ({
   if (!state || typeof state !== 'object' || Array.isArray(state) || typeof state.startedAt !== 'string' || typeof state.preferences !== 'object' || typeof state.messages !== 'object' || !state.preferences || !state.messages) {
     throw new Error('The notification store is unreadable. Restore it from backup before starting.')
   }
+  if (state.receipts !== undefined && (!state.receipts || typeof state.receipts !== 'object' || Array.isArray(state.receipts) || Object.values(state.receipts).some(rows => !rows || typeof rows !== 'object' || Array.isArray(rows) || Object.values(rows).some(value => typeof value !== 'string' || !Number.isFinite(Date.parse(value)))))) throw new Error('The notification receipt store is unreadable.')
   const save = () => storage.setItem(NOTIFY_STORE, JSON.stringify(state))
   const durable = () => { try { save() } catch { return false } return !failed() }
   const inflight = new Map()
@@ -195,6 +196,25 @@ export const createNotifier = ({
       }
     }
     return found
+  }
+
+  // In-app decision notices do not require an email address or permission to send messages.
+  // Only subject/requester outcomes are exposed here; staff delivery diagnostics remain separate.
+  const inbox = (personId) => wanted().filter(item => item.personId === personId && item.kind === 'decision_outcome' && item.role === null)
+    .map(item => ({ id: item.id, proposalId: item.proposalId, kind: item.kind, outcome: item.outcome, at: item.eventAt, readAt: state.receipts?.[personId]?.[item.id] ?? null }))
+  const markRead = (personId, id) => {
+    const notice = inbox(personId).find(item => item.id === id)
+    if (!notice) throw new NotificationError('No such notice.', 'NOTIFICATION_NOT_FOUND')
+    if (notice.readAt) return notice
+    const readAt = now()
+    const candidate = { ...state, receipts: { ...(state.receipts || {}), [personId]: { ...(state.receipts?.[personId] || {}), [id]: readAt } } }
+    audit?.append({ event: createEvent({ type: 'platform.notification_read_requested', actor: { kind: 'person', id: personId }, at: readAt, entityRefs: [{ type: 'notification', id }, { type: 'person', id: personId }], payload: { proposalId: notice.proposalId } }) })
+    try {
+      storage.setItem(NOTIFY_STORE, JSON.stringify(candidate))
+      if (failed() || storage.getItem(NOTIFY_STORE) !== JSON.stringify(candidate)) throw new Error()
+    } catch { throw new NotificationError('The receipt could not be saved.', 'NOTIFICATION_STORAGE_UNAVAILABLE') }
+    state = candidate
+    return { ...notice, readAt }
   }
 
   /** Makes the messages that are wanted and do not yet exist. A person who has not chosen a channel, or who chose after
@@ -336,6 +356,8 @@ export const createNotifier = ({
 
   return Object.freeze({
     preferences,
+    inbox,
+    markRead,
     sweep,
     runDue,
     /** Everything started so far has finished; for tests and for a clean shutdown. */

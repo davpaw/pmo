@@ -14,7 +14,7 @@ const outsideBeta = catalog.capabilities.find((unit) => !betaModules.has(unit.mo
 
 test('every beta propose unit says what approving it does, and nothing else is listed', () => {
   assert.deepEqual(Object.keys(PROPOSAL_EFFECTS).sort(), [...betaProposals].sort())
-  assert.equal(betaProposals.length, 35)
+  assert.equal(betaProposals.length, 38)
 })
 
 test('each entry is a record or an outbox, an outbox names who carries it out where, and write-back is decided per unit', () => {
@@ -29,8 +29,8 @@ test('each entry is a record or an outbox, an outbox names who carries it out wh
     }
   }
   const kinds = Object.values(PROPOSAL_EFFECTS).map((entry) => entry.kind)
-  assert.equal(kinds.filter((kind) => kind === 'record').length, 14)
-  assert.equal(kinds.filter((kind) => kind === 'outbox').length, 21)
+  assert.equal(kinds.filter((kind) => kind === 'record').length, 18)
+  assert.equal(kinds.filter((kind) => kind === 'outbox').length, 20)
 })
 
 test('the wording says what is recorded and what is not done, and never claims a change that approval does not make', () => {

@@ -26,3 +26,5 @@ export * from './service.js'
 export { AID_PUBLISHED_ENTITIES, aidMoneyExceptions, aidTablesFromPublished, aidVerificationsFromPublished, aidYearOf, awardKindOf, createStudentAidReadHandlersFromPublished } from './published.js'
 export * from './actions.js'
 export * from './events.js'
+
+export { createAidLifecycleOwner } from './lifecycle.js'

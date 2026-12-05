@@ -87,3 +87,5 @@ export const admissionsPackage = Object.freeze({
 })
 
 export default admissionsPackage
+
+export { createAdmissionsLifecycleOwner } from './lifecycle.js'

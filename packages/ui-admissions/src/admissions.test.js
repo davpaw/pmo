@@ -85,18 +85,18 @@ test('connected admissions reads the server queue and proposes against its recor
   const store = connected(['admissions-reader'], (path, options) => {
     calls.push({ path, method: options.method, body: options.body && JSON.parse(options.body) })
     if (options.method === 'POST') return response({ proposal: { id: 'server-proposal', status: 'awaiting_approval' } }, 201)
-    return response({ data: { found: true, applications: [{ id: 'server-app', status: 'review-ready' }] } })
+    return response({ data: { found: true, rows: [{ applicationId: 'server-app', stage: 'in-review', revision: 'observed-application' }] } })
   })
   await store.ready
   assert.equal(store.getState().remote, true)
-  assert.deepEqual(calls.map(call => call.path), ['/v1/admissions/queue'])
+  assert.deepEqual(calls.map(call => call.path), ['/v1/admissions/queue', '/v1/enrollment/offer'])
   assert.match(page(store), /server-app/)
   assert.match(page(store), /Submit request/)
   assert.match(page(store), /href="#main"/)
   assert.doesNotMatch(page(store), /Priya Nair/)
   assert.equal(typeof store.decideApplication, 'undefined')
   const domain = store.meta.platform.admissions.domain
-  const values = { applicationId: 'server-app', decision: 'admit', subject: 'server-person', accessReason: 'Review assigned application', rationale: 'Meets published criteria' }
+  const values = { expectedRevision: 'observed-application', applicationId: 'server-app', decision: 'admit', subject: 'server-person', accessReason: 'Review assigned application', rationale: 'Meets published criteria' }
   const first = await domain.submit(store, 'decideApplication', values)
   const again = await domain.submit(store, 'decideApplication', values)
   assert.equal(first.body.proposal.status, 'awaiting_approval')

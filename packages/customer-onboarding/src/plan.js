@@ -1,3 +1,4 @@
+import { lifecycleDataPlan } from './lifecycle-data.js'
 import { SETUP_COVERAGE } from './setup-coverage.js'
 import { betaEntityPlan } from './beta-entities.js'
 import { IDENTITY_PROVIDERS, identityProvider } from './identity-providers.js'
@@ -308,7 +309,7 @@ export const buildOnboardingPlan = (input = {}) => {
     item.settings = [...(item.settings || []), ...coverage.prompts, ...coverage.environment]
     if (module === 'policy-catalog') item.how += '. Record policy catalog and requirements owners, organizational mappings and taxonomy stewardship. An authenticated institution administrator approves scope assignments and real obligation/source mappings with POST /v1/platform/policy-catalog/configuration. Synthetic examples have no approval; an empty matrix means unknown coverage. Existing sign-in, durable storage and audit-signing setup owns credentials and rotation.'
   }
-  const plan = { profile, steps: steps.map((item) => ({ ...item, minutes: item.minutes })), phases: PHASES.map((phase) => ({ ...phase })), data: { entities: betaEntityPlan() } }
+  const plan = { profile, steps: steps.map((item) => ({ ...item, minutes: item.minutes })), phases: PHASES.map((phase) => ({ ...phase })), data: { entities: betaEntityPlan(), lifecycle: lifecycleDataPlan() } }
   return { ...plan, ...schedulePlan(plan) }
 }
 
@@ -416,6 +417,10 @@ export const renderPlanText = (plan, { detail = true } = {}) => {
     }
   }
   lines.push('')
+  if (detail && plan.data?.lifecycle?.length) {
+    lines.push('Private lifecycle records (existing platform storage):')
+    for (const item of plan.data.lifecycle) lines.push(`  ${item.id}: ${item.source}; owner: ${item.owner}. ${item.note}`)
+  }
   lines.push('* on the critical path   ! a step with no working tool yet')
   return lines.join('\n')
 }

@@ -60,3 +60,5 @@ export const enrollmentPackage = Object.freeze({
 })
 
 export default enrollmentPackage
+
+export { createEnrollmentLifecycleOwner } from './lifecycle.js'

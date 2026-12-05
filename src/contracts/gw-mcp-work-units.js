@@ -122,6 +122,7 @@ const work = (moduleId, key, effect, label, examples) => {
 }
 
 const units = [
+  work('admissions', 'application-submit', 'propose', 'Submit an initial application', ['Submit my application']),
   work('admissions', 'application-status', 'read', 'Check application status', ['What is the status of my application?', 'What document is still missing?']),
   work('admissions', 'requirements', 'read', 'Explain admission requirements', ['What are the requirements for this program?', 'Do I meet the minimum GPA?']),
   work('admissions', 'document-submission', 'propose', 'Submit or replace application evidence', ['Upload my transcript', 'Replace my recommendation letter']),
@@ -150,6 +151,7 @@ const units = [
   work('registration', 'schedule-plan', 'propose', 'Build or revise a schedule plan', ['Build schedule options A, B, and C', 'Avoid Friday classes']),
   work('registration', 'registration-change', 'propose', 'Add, drop, or swap a class', ['Add this section', 'Swap my chemistry lab']),
   work('registration', 'waitlist', 'propose', 'Join or manage a waitlist', ['Join the waitlist', 'What is my waitlist status?']),
+  work('registration', 'hold-clearance', 'propose', 'Clear a registration hold', ['Clear this registration hold']),
   work('registration', 'override-request', 'propose', 'Request registration review or override', ['Request a prerequisite override', 'Ask an advisor to review this conflict']),
 
   work('academics', 'degree-progress', 'read', 'Review degree progress', ['What requirements do I have left?', 'Can I graduate this year?']),
@@ -187,6 +189,8 @@ const units = [
 
   work('student-aid', 'aid-summary', 'read', 'Review financial-aid summary', ['What aid did I receive?', 'What is still pending?']),
   work('student-aid', 'aid-document', 'propose', 'Submit aid documentation', ['Upload verification documents', 'Replace my aid form']),
+  work('student-aid', 'package-release', 'propose', 'Release or hold an aid package', ['Release this aid package']),
+  work('student-aid', 'package-response', 'propose', 'Accept or decline an aid package', ['Accept my aid package']),
   work('student-aid', 'loan-decision', 'propose', 'Accept, reduce, or decline a loan', ['Accept my loan', 'Reduce this loan amount']),
   work('student-aid', 'aid-appeal', 'propose', 'Request aid reconsideration', ['Appeal my financial-aid award', 'Report a change in circumstances']),
   work('student-aid', 'disbursement-dates', 'read', 'See when aid is expected', ['When is my aid expected?', 'Is my aid late?']),
@@ -286,6 +290,23 @@ const units = [
   work('reports', 'report-export', 'propose', 'Request a report export', ['Export this report', 'Send this report to my team']),
   work('reports', 'report-subscription', 'propose', 'Subscribe to a report change', ['Email me this report weekly', 'Alert me when occupancy changes']),
 ]
+
+/** These lifecycle operations are applied by their owning services after independent approval. */
+export const LIFECYCLE_DECISION_UNITS = Object.freeze([
+  ['admissions', 'application-submit', 'admissions-director'],
+  ['admissions', 'document-submission', 'student', true],
+  ['admissions', 'interview', 'admissions-director'],
+  ['admissions', 'decision-appeal', 'admissions-director'],
+  ['admissions', 'decision', 'admissions-director'],
+  ['enrollment', 'acceptance', 'student', true],
+  ['enrollment', 'deposit', 'enrollment-manager'],
+  ['enrollment', 'onboarding-task', 'student', true],
+  ['enrollment', 'offer-strategy', 'enrollment-manager'],
+  ['student-aid', 'package-release', 'aid-director'],
+  ['student-aid', 'package-response', 'financial_aid_reviewer'],
+  ['student-aid', 'loan-decision', 'student', true],
+  ['registration', 'hold-clearance', 'registrar'],
+].map(([moduleId, key, role, selfService = false]) => Object.freeze({ ...units.find(unit => unit.moduleId === moduleId && unit.id.endsWith(`.${key}`)), role, selfService })))
 
 /** Owner decisions are distinct from requests, read answers and delivery acknowledgements. */
 export const OWNER_DECISION_UNITS = Object.freeze([

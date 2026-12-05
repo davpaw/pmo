@@ -16,6 +16,7 @@ export const renderApiRecord = (value, depth = 0, preferences = {}) => {
   return html`<span>${String(value)}</span>`
 }
 const resourceView = (resource, result, state, config) => {
+  if (result?.status === 'no-result' && !result.stale && config.domain?.renderEmpty) return html`<section class="card"><h2>${resource.label}</h2>${renderReadNotice({ label: resource.label }, result, resource.id, state.preferences)}${config.domain.renderEmpty(resource.id, result.data, state)}</section>`
   if (!result && state.connection?.online === false) return html`<section class="card"><h2>${resource.label}</h2><p>${mobileMessage('offline', state.locale)}</p></section>`
   if (!result || !['loaded', 'partial'].includes(result.status)) return renderReadNotice({ label: resource.label }, result || { status: 'loading' }, resource.id, state.preferences)
   const custom = config.domain?.render?.(resource.id, result.data, state)

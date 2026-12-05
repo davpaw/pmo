@@ -94,8 +94,9 @@ export const createOwnerDecisionStore = ({ storage, owner, workspace, units, sou
     const subject = proposal.intent?.subject?.id
     if (!subject || !proposal.decision?.policyVersions?.length || proposal.decision.policyVersions.some((item) => !(item?.id || item?.policyId) || !Number.isInteger(item.version) || item.version < 1)) ownerFailure('OWNER_CONTEXT_REQUIRED')
     if (!proposal.facts?.requestedBy?.id) ownerFailure('OWNER_CONTEXT_REQUIRED')
-    if (!unit.id.endsWith('.case-consent') && (proposal.facts?.requestedBy?.id === actor.id || proposal.approvals?.some((approval) => approval.actorId === proposal.facts?.requestedBy?.id))) ownerFailure('SELF_APPROVAL')
-    if (!unit.id.endsWith('.case-consent') && (!grant.approvedBy?.includes(actor.id) || !proposal.approvals?.some((approval) => approval.actorId === actor.id && approval.role === unit.role))) ownerFailure('OWNER_APPROVAL_REQUIRED')
+    if (unit.selfService && (subject !== actor.id || proposal.facts.requestedBy.id !== actor.id)) ownerFailure('SELF_SERVICE_SUBJECT_REQUIRED')
+    if (!unit.selfService && !unit.id.endsWith('.case-consent') && (proposal.facts?.requestedBy?.id === actor.id || proposal.approvals?.some((approval) => approval.actorId === proposal.facts?.requestedBy?.id))) ownerFailure('SELF_APPROVAL')
+    if (!unit.selfService && !unit.id.endsWith('.case-consent') && (!grant.approvedBy?.includes(actor.id) || !proposal.approvals?.some((approval) => approval.actorId === actor.id && approval.role === unit.role))) ownerFailure('OWNER_APPROVAL_REQUIRED')
   }
   const execute = (call, decide) => {
     const unit = units.find((entry) => entry.id === call.step?.workUnitId)
@@ -160,6 +161,7 @@ export const createOwnerDecisionStore = ({ storage, owner, workspace, units, sou
   }
   return Object.freeze({
     execute, tables,
+    revision: value => digest(value),
     /** The current version of a row, with its envelope and values, or null. */
     current: (name, id) => clone(currentOf(load(), name, String(id))),
     /** Every version of a row, oldest first, current last. */

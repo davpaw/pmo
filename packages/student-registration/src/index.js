@@ -45,3 +45,5 @@ export const studentRegistrationModule = {
 
 export default studentRegistrationModule
 export * from './actions.js'
+
+export { createRegistrationLifecycleOwner } from './lifecycle.js'

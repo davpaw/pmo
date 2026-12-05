@@ -113,8 +113,9 @@ let baseDataset
 const demonstrationDataset = () => (baseDataset ||= defaultDataset())
 
 /** Read handlers over what was published, or over the demonstration data when nothing was. */
-export const createRegistrationReadHandlersFromPublished = (source) => {
+export const createRegistrationReadHandlersFromPublished = (source, { holdDecisions = null } = {}) => {
   const base = demonstrationDataset()
   const tables = source ? registrationTablesFromPublished(source) : null
+  if (tables && holdDecisions) tables.holds = holdDecisions()
   return createRegistrationReadHandlers(createRegistrationService(tables ? { ...base, tables: { ...base.tables, ...tables } } : base))
 }

@@ -29,6 +29,7 @@ const RENEWABLE = ['Scholarship', 'Grant']
  */
 const awardState = (award, verificationOpen) => {
   if (award.status === 'disbursed') return { state: 'disbursed', reason: 'Paid to the student account.' }
+  if (award.status === 'held') return { state: 'held', reason: 'The aid office has placed this award on hold.' }
   if (award.status === 'declined') return { state: 'declined', reason: 'The student declined this award.' }
   if (award.status === 'unknown') return { state: 'unknown', reason: 'The aid office has this award with a status the portal does not recognise. Ask the aid office.' }
   if (award.status === 'offered') return { state: 'not-accepted', reason: 'Waiting for the student to accept or decline.' }

@@ -1,5 +1,6 @@
 import { WorkflowError, createWorkflowRegistry } from './workflow-registry.js'
 import { WORKFLOW_CONTROL_POLICY } from '../../../src/contracts/workflow.js'
+import { LIFECYCLE_DECISION_UNITS } from '../../../src/contracts/gw-mcp-work-units.js'
 import { createDictionaryApi, DictionaryApiError } from './dictionary-api.js'
 import { createPersonProfileStore, ProfileError } from './person-profile-store.js'
 import { AUTH_CONTEXT, hasRecentStepUp } from './auth-context.js'
@@ -1086,6 +1087,11 @@ export const createPlatformApi = ({
     notifier.preferences.set(actor.id, body, { roles: actor.roles })
     return respond(200, notificationChoice(actor.id))
   }, { writes: true })
+  route('GET', '/v1/platform/notifications/inbox', anyone, ({ actor }) => { const notices = notifier.inbox(actor.id); return respond(200, { notices: notices.slice(-100), total: notices.length }) })
+  route('POST', '/v1/platform/notifications/inbox/:id/read', anyone, ({ actor, params, body }) => {
+    if (actor.kind !== 'person' || Object.keys(body).length) return failure(400, 'NOTIFICATION_INPUT_INVALID', 'Read receipts belong to the signed-in person and accept no other subject.')
+    return respond(200, { notice: notifier.markRead(actor.id, params.id) })
+  }, { writes: true })
   const NOTIFICATION_READERS = [PLATFORM_ROLES.ADMIN, PLATFORM_ROLES.AUDITOR]
   route('GET', '/v1/platform/notifications', requireRole(...NOTIFICATION_READERS), ({ query }) => respond(200, {
     providerConfigured: notifier.configured(), counts: notifier.counts(),
@@ -1250,7 +1256,9 @@ export const createPlatformApi = ({
     const found = proposalOr404(actor, params.id)
     if (found.response) return found.response
     const record = found.record
-    if (actor.kind !== 'person' || !canReadDetail(actor, record) || !hasRole(actor, ...record.approvals.map(a => a.role))) return failure(403, 'NOT_AN_APPROVER', 'Only an approving role can execute this action.')
+    const ownLifecycle = requesterOf(record) === actor.id && record.intent?.subject?.id === actor.id && record.steps.length > 0
+      && record.steps.every(step => LIFECYCLE_DECISION_UNITS.some(unit => unit.id === step.workUnitId && unit.selfService))
+    if (actor.kind !== 'person' || !canReadDetail(actor, record) || (!ownLifecycle && !hasRole(actor, ...record.approvals.map(a => a.role)))) return failure(403, 'NOT_AN_APPROVER', 'Only an approving role or the owner of a self-service lifecycle action can execute this action.')
     const stale = staleRevision(actor, record, body)
     if (stale) return stale
     if (!hasRecentStepUp(actor, now())) return failure(403, 'STEP_UP_REQUIRED', 'Sign in with recent multi-factor verification before executing.')
@@ -1578,6 +1586,8 @@ export const createPlatformApi = ({
         if (!gate.allowed) return failure(403, gate.code, gate.reason)
         const resolved = resolveSubject(context.actor, context.body.subject, unit, context.body.accessReason)
         if (resolved.response) return resolved.response
+        const staffOnly = { 'highered.student-aid.package-release': ['financial_aid_reviewer', 'aid-director'], 'highered.registration.hold-clearance': ['registrar', 'institution-admin'] }
+        if (staffOnly[unit.id] && !hasRole(context.actor, ...staffOnly[unit.id])) return failure(403, 'ROLE_REQUIRED', 'This operation belongs to the owning office.')
         const agent = getAgentForWorkUnit(unit.id)
         if (!agent) return failure(500, 'NO_OWNING_AGENT', 'No agent owns this work unit.')
         // Entities a client names are a hint, not a fact: a plain type, and never another person.
@@ -1653,7 +1663,7 @@ export const createPlatformApi = ({
     if (error instanceof DictionaryApiError) return failure(error.status, error.code, error.message)
     if (error instanceof ProfileError) return failure(error.status, error.code, error.message)
     if (error instanceof ConsentError) return failure(400, error.code, error.message)
-    if (error instanceof NotificationError) return failure(400, error.code, error.message)
+    if (error instanceof NotificationError) return failure(error.code === 'NOTIFICATION_NOT_FOUND' ? 404 : error.code === 'NOTIFICATION_STORAGE_UNAVAILABLE' ? 503 : 400, error.code, error.message)
     if (error instanceof AuthorizationError) return failure(error.status, error.code, error.message)
     if (error instanceof AssignmentError) return failure(error.status, error.code, error.message)
     if (error instanceof WorkspaceError) return failure(error.status, error.code, error.message, error.details)

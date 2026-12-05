@@ -1,3 +1,4 @@
+import { LIFECYCLE_DECISION_UNITS } from './gw-mcp-work-units.js'
 import { createPolicy, validatePolicy } from './policy.js'
 
 /**
@@ -8,6 +9,13 @@ import { createPolicy, validatePolicy } from './policy.js'
 const policy = (overrides) => createPolicy({ effectiveFrom: '2026-01-01', authority: 'unit', ...overrides })
 
 export const ACADEMIC_POLICIES = Object.freeze([
+  ...LIFECYCLE_DECISION_UNITS.filter(unit => !unit.selfService && ['student-aid', 'registration'].includes(unit.moduleId)).map(unit => policy({
+    id: `lifecycle.${unit.id}.approval`, title: `Independent approval: ${unit.label}`,
+    kind: 'approval_threshold', effect: 'require_approval', approverRole: unit.role,
+    appliesTo: { workUnitIds: [unit.id] }, objective: 'The owning office reviews the current record before a durable lifecycle change.',
+    explanation: 'The requester and subject cannot approve their own change; execution rechecks the observed record revision.',
+  })),
+
   policy({
     id: 'programs.requirement-change-committee',
     version: 2,

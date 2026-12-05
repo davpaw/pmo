@@ -52,6 +52,7 @@ export const notificationsSetupAdapter = {
     if (errors.length) return { errors }
     const config = run.moduleConfig?.[this.id] || this.buildConfig(run)
     return { resources: {
+      inAppReceipts: 'Signed-in people read only their decision outcomes and record durable read receipts. This uses existing platform storage and does not require a delivery destination or grant messaging consent.',
       notificationsState: config.enabled ? 'configured_not_activated' : 'not_connected',
       ...(config.enabled ? {
         endpoint: config.endpoint, schema: NOTIFY_MESSAGE_SCHEMA, envKeys: Object.values(NOTIFY_ENV), consentScopes: [...NOTIFY_CONSENT_SCOPES],

@@ -17,9 +17,9 @@
       "ui-role": 20,
       "ui-suite": 1
     },
-    "capabilities": 156,
+    "capabilities": 160,
     "read": 66,
-    "propose": 90,
+    "propose": 94,
     "agents": 13,
     "agentsDefined": 13,
     "designs": 24
@@ -3706,6 +3706,19 @@
       "agentDefined": true
     },
     {
+      "id": "highered.admissions.application-submit",
+      "module": "admissions",
+      "phase": "post-beta",
+      "label": "Submit an initial application",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/admissions/application-submit",
+      "proposalPath": "/v1/admissions/application-submit/proposals",
+      "agent": "admissions-agent",
+      "agentDefined": true
+    },
+    {
       "id": "highered.admissions.decision",
       "module": "admissions",
       "phase": "post-beta",
@@ -5084,6 +5097,19 @@
       "agentDefined": true
     },
     {
+      "id": "highered.registration.hold-clearance",
+      "module": "student-registration",
+      "phase": "beta",
+      "label": "Clear a registration hold",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/registration/hold-clearance",
+      "proposalPath": "/v1/registration/hold-clearance/proposals",
+      "agent": "registrar-agent",
+      "agentDefined": true
+    },
+    {
       "id": "highered.registration.override-request",
       "module": "student-registration",
       "phase": "beta",
@@ -5470,6 +5496,32 @@
       "method": "GET",
       "path": "/v1/student-aid/multi-year-plan",
       "proposalPath": null,
+      "agent": "financial-aid-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.student-aid.package-release",
+      "module": "student-aid",
+      "phase": "beta",
+      "label": "Release or hold an aid package",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/student-aid/package-release",
+      "proposalPath": "/v1/student-aid/package-release/proposals",
+      "agent": "financial-aid-agent",
+      "agentDefined": true
+    },
+    {
+      "id": "highered.student-aid.package-response",
+      "module": "student-aid",
+      "phase": "beta",
+      "label": "Accept or decline an aid package",
+      "effect": "propose",
+      "registryStatus": "mounted",
+      "method": "POST",
+      "path": "/v1/student-aid/package-response",
+      "proposalPath": "/v1/student-aid/package-response/proposals",
       "agent": "financial-aid-agent",
       "agentDefined": true
     },

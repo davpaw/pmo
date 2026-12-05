@@ -4,14 +4,14 @@ import { html } from '@highered/shared-ui'
 import { renderApplications } from './views.js'
 
 export const ADMISSIONS_ROUTE = Object.freeze({ id: 'applications', label: 'Applications', icon: '☰' })
-const lifecycleApi = createLifecycleApi({ actions: ['decideApplication'] })
+const lifecycleApi = createLifecycleApi({ actions: ['decideApplication', 'createOffer'] })
 const submittedByActor = new WeakMap()
 const admissionsApi = {
   ...lifecycleApi,
   async submit(store, action, values) {
-    const response = await lifecycleApi.submit(store, action, values)
     const actor = store.getState().actor
-    if (actor && response?.body?.proposal && response.status >= 200 && response.status < 300) {
+    const response = await lifecycleApi.submitObserved(store, action, values)
+    if (actor && store.getState().actor === actor && response?.body?.proposal && response.status >= 200 && response.status < 300) {
       submittedByActor.set(actor, response.body.proposal)
       await store.load()
     }
@@ -19,10 +19,11 @@ const admissionsApi = {
   },
   render(id, data, state) {
     const proposal = state.actor && submittedByActor.get(state.actor)
-    return html`${lifecycleApi.render(id, data)}${id === 'admissions.queue' && proposal ? html`<section role="status"><h3>Request recorded by the server</h3>${renderApiRecord({ id: proposal.id, status: proposal.status })}<p>This is a proposal. The admissions decision awaits its required review and server execution.</p></section>` : ''}`
+    return html`${lifecycleApi.render(id, data, state)}${id === 'admissions.queue' && proposal ? html`<section role="status"><h3>Request recorded by the server</h3>${renderApiRecord({ id: proposal.id, status: proposal.status })}<p>This is a proposal. The admissions decision awaits its required review and server execution.</p></section>` : ''}`
   },
   bindings: {
     submit: {
+      ...lifecycleApi.bindings.submit,
       'lifecycle-proposal': (store, form) => admissionsApi.submit(store, form.dataset.operation, Object.fromEntries([...form.elements].filter(el => el.name).map(el => [el.name, el.value]))),
     },
   },
@@ -37,7 +38,7 @@ export const createAdmissionsModule = ({ criteria } = {}) => defineModule({
   id: 'admissions',
   platform: {
     roles: ['admissions-reader', 'admissions-director'],
-    routes: { applications: [lifecycleResources['admissions.queue']] },
+    routes: { applications: [lifecycleResources['admissions.queue'], lifecycleResources['enrollment.offer']] },
     domain: admissionsApi,
   },
   requires: [criteria === undefined ? lifecyclePart : createLifecyclePart({ admissionsCriteria: criteria })],

@@ -32,11 +32,11 @@ test('lifecycle adapter submits a real governed proposal and reloads only server
   await store.ready
   assert.equal(store.getState().actor.id, 'student-full')
   const before = JSON.stringify(store.getState().resources)
-  const result = await domain.submit(store, 'acceptOffer', { rationale: 'Please review my offer acceptance.' })
+  const result = await domain.submit(store, 'acceptOffer', { rationale: 'Please review my offer acceptance.', expectedRevision: store.getState().resources['enrollment.offer'].data.data.revision })
   assert.ok([200, 202].includes(result.status), JSON.stringify(result.body))
   assert.ok(result.body.proposal.id)
   assert.notEqual(result.body.proposal.status, 'executed')
-  const again = await domain.submit(store, 'acceptOffer', { rationale: 'Please review my offer acceptance.' })
+  const again = await domain.submit(store, 'acceptOffer', { rationale: 'Please review my offer acceptance.', expectedRevision: store.getState().resources['enrollment.offer'].data.data.revision })
   assert.equal(again.body.proposal.id, result.body.proposal.id)
   assert.equal(JSON.stringify(store.getState().resources), before)
   assert.doesNotMatch(renderAppHtml(store.getState(), store.meta), /Alex Rivera|Fixture data/)

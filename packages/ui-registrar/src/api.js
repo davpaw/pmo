@@ -55,7 +55,7 @@ export const registrarResources = Object.freeze({
 
 export const createRegistrarApi = () => {
   const governanceApi = createGovernanceApi({ reviewer: true })
-  const enrollmentApi = createLifecycleApi({ unavailable: ['clearHold'] })
+  const enrollmentApi = createLifecycleApi({ actions: ['clearHold'] })
 
   const findInQueue = (store, form, set) => {
     const queue = store.getState().resources[requestResources.inbox.id]?.data?.queue || []
@@ -75,12 +75,13 @@ export const createRegistrarApi = () => {
       if (id === governanceResources.policies.id || id === governanceResources.drafts.id) {
         return governanceApi.render(id, body, state)
       }
+      if (id === 'detail' && body.workUnitId === 'highered.registration.schedule') return enrollmentApi.render(id, body, state)
       if (id === requestResources.inbox.id || id === requestResources.proposals.id || id === 'detail') {
         return apiRequests.render(id, body, state)
       }
       if (id === lifecycleResources['enrollment.matriculation'].id) {
-        return html`${enrollmentApi.render(id, body.data ?? body)}
-          <p role="status">Clearing a registration hold has no connected operation yet. Do not treat this as a local override.</p>`
+        return html`${enrollmentApi.render(id, body, state)}
+          ${enrollmentApi.render('registration.schedule', { data: {} }, state)}`
       }
       if (id === registrarResources.corrections.id) {
         const proposals = (body.proposals || []).filter((item) => hasAny(item, CORRECTION_UNITS))
@@ -114,6 +115,7 @@ export const createRegistrarApi = () => {
       return undefined
     },
 
+    renderEmpty(id, body, state) { return this.render(id, body, state) },
     bindings: {
       click: {
         ...(apiRequests.bindings.click || {}),

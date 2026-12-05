@@ -8,6 +8,7 @@ export const planToView = (plan) => {
   const critical = new Set(plan.criticalPath)
   const { totals } = plan
   return {
+    lifecycle: (plan.data?.lifecycle || []).map(item => ({ id: item.id, owner: item.owner, source: item.source, note: item.note, privacy: item.privacy })),
     summary: {
       typical: formatMinutes(totals.elapsed.typical),
       best: formatMinutes(totals.elapsed.min),

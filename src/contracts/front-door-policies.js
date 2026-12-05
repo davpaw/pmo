@@ -1,3 +1,4 @@
+import { LIFECYCLE_DECISION_UNITS } from './gw-mcp-work-units.js'
 import { resolveSapThresholds } from './money-policies.js'
 import { resolveDutyMatrix, resolveReviewRule } from './services-policies.js'
 import { resolveConductStandard, resolveCampusRules } from './campus-policies.js'
@@ -16,6 +17,13 @@ import { createPolicy, validatePolicy } from './policy.js'
 const policy = (overrides) => createPolicy({ effectiveFrom: '2026-01-01', authority: 'unit', ...overrides })
 
 export const FRONT_DOOR_POLICIES = Object.freeze([
+  ...LIFECYCLE_DECISION_UNITS.filter(unit => !unit.selfService && ['admissions', 'enrollment'].includes(unit.moduleId) && !['highered.admissions.decision', 'highered.admissions.decision-appeal'].includes(unit.id)).map(unit => policy({
+    id: `lifecycle.${unit.id}.approval`, title: `Independent approval: ${unit.label}`,
+    kind: 'approval_threshold', effect: 'require_approval', approverRole: unit.role,
+    appliesTo: { workUnitIds: [unit.id] }, objective: 'The owning office reviews the current record before a durable lifecycle change.',
+    explanation: 'The requester and subject cannot approve their own change; execution rechecks the observed record revision.',
+  })),
+
   policy({
     id: 'front-door.admissions-decision-confirm',
     title: 'A director confirms every admissions decision',
