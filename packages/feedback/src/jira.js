@@ -267,6 +267,18 @@ export const createJiraClient = ({ config, fetchImpl = globalThis.fetch } = {}) 
       const key = String(result.data?.key ?? '')
       return KEY.test(key) ? { ok: true, key, url: `${config.baseUrl}/browse/${key}` } : { ok: false, code: 'server' }
     },
+    addAttachment: (key, bytes) => withKey(key, async (id) => {
+      if (!config?.configured) return { ok: false, code: 'not_configured' }
+      const form = new FormData()
+      form.append('file', new Blob([bytes], { type: 'image/png' }), 'feedback-area.png')
+      try {
+        const response = await fetchImpl(`${config.baseUrl}/rest/api/3/issue/${id}/attachments`, {
+          method: 'POST', headers: { Accept: 'application/json', Authorization: config.authorization(), 'X-Atlassian-Token': 'no-check' },
+          body: form, signal: AbortSignal.timeout(config.timeoutMs), redirect: 'error',
+        })
+        return response.ok ? { ok: true } : { ok: false, code: codeFor(response.status) }
+      } catch (error) { return { ok: false, code: error?.name === 'TimeoutError' ? 'timeout' : 'unreachable' } }
+    }),
     async approvedChanges() {
       const result = await call('POST', '/rest/api/3/search/jql', {
         jql: approvedJql(config),

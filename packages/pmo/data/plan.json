@@ -14485,7 +14485,7 @@
               "id": "6.2.7",
               "title": "Screenshot capture with redaction",
               "summary": "Attach a screenshot of the circled area to the Jira issue with private regions blurred before it leaves the browser.",
-              "status": "roadmap",
+              "status": "complete", "completedAt": "2026-12-04", "evidence": ["packages/feedback/src/screenshot.js", "packages/feedback/src/screenshot-validation.js", "packages/feedback/src/screenshot.test.js", "packages/feedback/src/screenshot-browser.test.js", "packages/feedback/src/handler.js", "packages/feedback/src/jira.js"], "notes": "Optional browser-rendered PNG capture crops the selected area, replaces private subtrees with blurred opaque masks before serialization, masks editable values, shadow/custom elements and embedded/external media, and asks before capture when no private markers exist. External assets and generated pseudo content are omitted. Bounded PNG validation checks chunks, CRCs, decoded dimensions and scanlines and strips metadata before multipart Jira upload to the newly created issue. Upload failures preserve the saved note and report a partial result. Browser pixel/privacy tests and mocked local HTTP/Jira multipart tests provide evidence without filing real feedback. A pure client entry also preserves explicit host installation alongside the existing automatic entry.",
               "modules": [
                 "feedback"
               ],

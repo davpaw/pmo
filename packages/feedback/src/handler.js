@@ -6,11 +6,12 @@
  * the issue key only. Jira's own errors are mapped to short fixed messages.
  */
 
+import { validateScreenshot } from './screenshot-validation.js'
 import { normalizeAnnotation } from './annotation.js'
 import { JIRA_MESSAGES, buildFeedbackIssue } from './jira.js'
 
 export const FEEDBACK_PATH = '/api/feedback'
-export const MAX_BODY = 32 * 1024
+export const MAX_BODY = 1450 * 1024
 export const MAX_PER_MINUTE = 10
 
 const send = (res, status, body, headers = {}) => {
@@ -81,6 +82,10 @@ export const createFeedbackHandler = ({ jira, config, authorize, origins = [], o
     let input
     try { input = JSON.parse(body.text) } catch { send(res, 400, { ok: false, error: 'The note was not valid JSON.' }, cors); return true }
 
+    const { screenshot: image, ...note } = input && typeof input === 'object' ? input : {}
+    if (Buffer.byteLength(JSON.stringify(note)) > 32 * 1024) { send(res, 413, { ok: false, error: 'That note is too large.' }, cors); return true }
+    const screenshot = validateScreenshot(image)
+    if (!screenshot.ok) { send(res, 400, { ok: false, error: 'The screenshot is invalid or too large.' }, cors); return true }
     const checked = normalizeAnnotation(input)
     if (!checked.ok) { send(res, 400, { ok: false, error: 'The note is incomplete.', details: checked.errors }, cors); return true }
 
@@ -91,7 +96,14 @@ export const createFeedbackHandler = ({ jira, config, authorize, origins = [], o
       return true
     }
     onEvent({ type: 'feedback.created', actor: actor.id, role: actor.role ?? null, key: result.key, environment: checked.annotation.environment, module: checked.annotation.module })
-    send(res, 201, { ok: true, key: result.key, url: result.url }, cors)
+    let attachmentError = false
+    if (screenshot.bytes) {
+      let attached
+      try { attached = await jira.addAttachment(result.key, screenshot.bytes) } catch { attached = { ok: false } }
+      attachmentError = !attached.ok
+      onEvent({ type: attached.ok ? 'feedback.attachment.created' : 'feedback.attachment.failed', actor: actor.id, key: result.key })
+    }
+    send(res, 201, { ok: true, key: result.key, url: result.url, ...(attachmentError ? { attachmentError: true } : {}) }, cors)
     return true
   }
 }

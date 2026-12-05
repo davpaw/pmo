@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/index.js",
     "./overlay": "./src/overlay.js",
-    "./install": "./src/install.js"
+    "./install": "./src/install.js",
+    "./client": "./src/client.js"
   },
   "scripts": {
     "serve": "node scripts/serve.mjs",
@@ -18,5 +19,7 @@
     "@highered/model-gateway": "file:../model-gateway"
   },
   "license": "UNLICENSED",
-  "sideEffects": ["./src/install.js"]
+  "sideEffects": [
+    "./src/install.js"
+  ]
 }

@@ -8,6 +8,8 @@
  * data-private or data-sensitive, and is off by default for production.
  */
 
+import { captureScreenshot } from './screenshot.js'
+
 export const HOST_ID = 'highered-feedback'
 const MIN_AREA = 8
 const MAX_TARGETS = 6
@@ -181,12 +183,15 @@ export const startAnnotation = ({ doc = document, send, environment, module = nu
     const status = el(doc, 'div', { class: 'status', role: 'status', 'aria-live': 'polite' })
     const submit = el(doc, 'button', { type: 'submit', class: 'primary', text: 'Send' })
     const cancel = el(doc, 'button', { type: 'button', text: 'Cancel', onclick: close })
+    const screenshot = el(doc, 'input', { type: 'checkbox', id: 'screenshot' })
+    const screenshotChoice = el(doc, 'label', { for: 'screenshot', class: 'hint' }, [screenshot, doc.createTextNode(' Attach a screenshot (private regions and fields are masked; external media is omitted)')])
 
     composer = el(doc, 'form', { class: 'composer', role: 'dialog', 'aria-label': 'Send feedback about this screen' }, [
       el(doc, 'label', { for: 'note', text: rect ? 'What should change in this area?' : 'What should change on this screen?' }),
       text,
       category,
       el(doc, 'div', { class: 'hint', text: 'Describe the screen, not a person. Leave out names, IDs and grades.' }),
+      screenshotChoice,
       status,
       el(doc, 'div', { class: 'row' }, [cancel, submit]),
     ])
@@ -197,9 +202,16 @@ export const startAnnotation = ({ doc = document, send, environment, module = nu
       status.className = 'status'
       status.textContent = 'Sending...'
       const context = collectContext({ doc, rect: area, host, captureText })
-      let result
+      let result, attachment
+      try { attachment = screenshot.checked ? await captureScreenshot({ doc, rect: area }) : null } catch {
+        status.className = 'status error'
+        status.textContent = 'Could not capture this area safely. Choose a smaller area or clear the screenshot checkbox to send only the note.'
+        submit.disabled = false
+        return
+      }
+      if (!host.isConnected) return
       try {
-        result = await send({ ...context, comment: text.value, category: category.value, environment, module })
+        result = await send({ ...context, comment: text.value, category: category.value, environment, module, ...(attachment ? { screenshot: attachment } : {}) })
       } catch {
         result = { ok: false, error: 'Could not send. Check the connection and try again.' }
       }
@@ -210,7 +222,8 @@ export const startAnnotation = ({ doc = document, send, environment, module = nu
         return
       }
       status.className = 'status'
-      status.textContent = `Sent as ${result.key ?? 'a new issue'}. `
+      status.textContent = `Sent as ${result.key ?? 'a new issue'}. ${result.attachmentError ? 'The screenshot could not be attached. The note was saved. ' : ''}`
+      screenshot.disabled = true
       const href = safeHref(result.url)
       if (href) status.append(el(doc, 'a', { href, target: '_blank', rel: 'noopener noreferrer', text: 'Open it' }))
       text.disabled = true

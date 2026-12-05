@@ -283,7 +283,7 @@ test('an unconfigured gateway says so rather than failing silently', async () =>
 
 test('the overlay builds its DOM safely and uses no literal colours', () => {
   const source = readFileSync(new URL('./overlay.js', import.meta.url), 'utf8')
-  const install = readFileSync(new URL('./install.js', import.meta.url), 'utf8')
+  const install = readFileSync(new URL('./client.js', import.meta.url), 'utf8')
   for (const text of [source, install].map((code) => code.replace(/\/\*[\s\S]*?\*\//g, ''))) {
     assert.doesNotMatch(text, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(/)
     assert.doesNotMatch(text, /#[0-9a-fA-F]{3,8}\b|rgba?\(/)
