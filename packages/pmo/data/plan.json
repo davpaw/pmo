@@ -17712,41 +17712,14 @@
               "onboarding": "none"
             },
             {
-              "id": "7.9.8",
-              "title": "My profile screen in the student experience",
-              "summary": "Review of people and demographic data, 2026-11-08, finding F-1, F-2. Give a student a screen to set their chosen name, pronouns, pronunciation and visibility, to see which name appears where, and to see who has been shown what, built on the profile routes (7.9.2). Pronouns offer a list, a free-text entry, \"use my name only\" and \"prefer not to say\" with plain wording; the screen warns before anything becomes visible to a proxy or to instructors, and is accessible by keyboard and screen reader, with no data stored in the browser beyond the session.",
-              "status": "roadmap",
-              "kind": "build",
-              "modules": [
-                "ui-student"
-              ],
-              "dependsOn": [
-                "7.9.2"
-              ],
-              "effort": {
-                "size": "M"
-              },
-              "risk": {
-                "level": "medium",
-                "notes": "A confusing visibility control can expose someone; the wording and defaults are tested with the safest option as the default."
-              },
-              "value": {
-                "score": 4,
-                "why": "People can set their own details where they will look for them."
-              },
-              "tags": [
-                "backend",
-                "privacy",
-                "beta",
-                "ui"
-              ],
-              "acceptance": [
-                "A signed-in student can set and change chosen name, pronouns, pronunciation and visibility, and the change appears on the next load",
-                "A preview shows which name each audience sees",
-                "Visibility defaults to the most private option, and anything that widens it asks for confirmation",
-                "The screen passes the keyboard and screen-reader checks the other pilot screens do",
-                "Nothing from the profile is kept in browser storage"
-              ],
+              "id": "7.9.8", "title": "My profile screen in the student experience", "summary": "Review of people and demographic data, 2026-11-08, finding F-1, F-2. Give a student a screen to set their chosen name, pronouns, pronunciation and visibility, to see which name appears where, and to see who has been shown what, built on the profile routes (7.9.2). Pronouns offer a list, a free-text entry, \"use my name only\" and \"prefer not to say\" with plain wording; the screen warns before anything becomes visible to a proxy or to instructors, and is accessible by keyboard and screen reader, with no data stored in the browser beyond the session.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-student"], "dependsOn": ["7.9.2"],
+              "scope": { "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A confusing visibility control can expose someone; the wording and defaults are tested with the safest option as the default." },
+              "value": { "score": 4, "why": "People can set their own details where they will look for them." },
+              "tags": ["backend", "privacy", "beta", "ui"],
+              "acceptance": ["A signed-in student can set and change chosen name, pronouns, pronunciation and visibility, and the change appears on the next load", "A preview shows which name each audience sees", "Visibility defaults to the most private option, and anything that widens it asks for confirmation", "The screen passes the keyboard and screen-reader checks the other pilot screens do", "Nothing from the profile is kept in browser storage"],
               "onboarding": "none"
             },
             {
