@@ -17025,6 +17025,18 @@
               "questions": [{ "id": "licence-model", "ask": "What source-access and licensing model applies to an institution building on HigherEd, and does the PMO become open source?", "why": "Marketing language and the school-builds story depend on it.", "blocking": true }],
               "acceptance": ["A written decision states who may read, change, run and redistribute HigherEd and the PMO, under what terms", "The PMO repository carries the decided licence through its own upstream step, or the decision records why not", "Marketing may use the decision's wording and nothing broader"],
               "onboarding": "none"
+            },
+            {
+              "id": "7.5.11", "title": "Triage and remediate production image vulnerability findings", "summary": "Follow up the real local image scan from PR #607 (Trivy 0.77.0, source 1d742ed40841a5d29573d6eb9b2c89d69cf46ca8, linux/arm64): 1 critical, 41 high, 118 medium, 99 low and 12 unknown findings. The critical finding is CVE-2023-45853 in Debian zlib1g 1:1.2.13.dfsg-1, reported will_not_fix with no fixed version. These are scanner findings, not verified exploitability or accepted waivers. Confirm applicability from primary distribution advisories, update affected supported image/dependency components, and record residual risk for review.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.5.1", "7.5.4"],
+              "scope": { "extra": ["Dockerfile", ".dockerignore", ".github/workflows/**", "deploy/platform/**"], "docs": ["docs/security/PLATFORM-IMAGE-SCAN-TRIAGE.md"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "Scanner severity alone neither establishes exploitability nor justifies suppressing a finding." },
+              "value": { "score": 5, "why": "Production release decisions need an explicit assessment of the actual image and supported fixes." },
+              "tags": ["beta"],
+              "tasks": ["Reproduce scans against an exact supported production image digest and identify affected components and distributions.", "Use primary vendor advisories to distinguish applicable vulnerabilities from distribution-specific package findings; record source links and rationale.", "Update applicable components within scope and retain full scan evidence; do not add broad scanner exceptions or silently waive unfixed findings."],
+              "acceptance": ["A dated report names the exact source/image digest, architecture, scanner/database versions, each critical/high finding and primary advisory evidence.", "Applicable supported fixes are applied and verified; unresolved findings retain an explicit reviewable risk decision rather than a clean-scan claim.", "The non-root production image, environment-only startup, institution isolation, full local suite with PostgreSQL and required CI pass after any image change.", "Secret detection, licence scanning, SBOM generation and release provenance checks remain enforced."],
+              "onboarding": "none"
             }
           ]
         },
