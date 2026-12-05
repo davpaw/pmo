@@ -14289,7 +14289,7 @@
             },
             {
               "id": "6.1.66", "title": "Keep host UI brief tests independent of the last open pilot step", "summary": "Completing feedback step 6.2.5 removes the last open ui-prototype step and exposes a host PMO test assumption. Replace that host-specific fixture selection with a deterministic copied context, covering the completed-only pilot case without changing the real plan or generic PMO behavior.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.11"],
+              "status": "complete", "completedAt": "2026-12-04", "evidence": ["packages/pmo/src/views.test.js", "packages/pmo/data/upstream.json"], "notes": "The copied fixture completes every real pilot step and supplies exactly one synthetic open host brief. It preserves onboarding and gateway-gap assertions and adds an unowned-module negative control for the freeze. An exact-content host-specific receipt records the approved source exception; no real backlog item or generic PMO behavior is changed.", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.11"],
               "scope": { "upstreamExceptions": [{ "path": "src/views.test.js", "reason": "HigherEd-only UI brief regression fixture: this test exercises its ui-prototype freeze, onboarding reasons and gateway catalog. The standalone davpaw/pmo views.test.js has no UI briefs, firstOpen or ui-prototype test. Keep these host fixtures local and record an exact-content host-specific receipt; no generic PMO code or upstream test is changed." }] },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "Test fixture only; preserve the assertions on freeze ownership, onboarding explanations and module gaps." },

@@ -7,6 +7,16 @@
   "revision": "8c2e388da5a8cb956de74894adca501585ad741c",
   "contributions": [
     {
+      "kind": "host-specific",
+      "reason": "Approved step 6.1.66 isolates the HigherEd-only UI brief regression fixture for ui-prototype ownership, onboarding reasons and gateway gaps. The standalone upstream views.test.js has no corresponding host case; no generic PMO behavior changes.",
+      "files": [
+        {
+          "path": "src/views.test.js",
+          "sha256": "2d36eec2ec5c3cbf9a799f9c659bf187489a9a94ee1b52f764ccb1f9ef3c0fcd"
+        }
+      ]
+    },
+    {
       "kind": "generic",
       "upstream": {
         "repository": "davpaw/pmo",

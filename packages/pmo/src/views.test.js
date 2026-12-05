@@ -85,27 +85,43 @@ test('the launcher link and its port appear only when the PMO is open on this ma
 // The first open step that satisfies a rule, so these tests hold whatever the plan says about any one step.
 const firstOpen = (rule) => [...ctx.index.steps.values()].find(({ step }) => step.status !== 'complete' && rule(step))
 
-test('UI briefs retain module gaps and show effective frozen paths', () => {
-  const pilotUi = firstOpen((step) => step.modules?.includes('ui-prototype'))
-  assert.ok(pilotUi, 'the plan has an open step that lists ui-prototype')
-  const owned = toHtml(renderRoute({ name: 'steps', arg: pilotUi.id }, ctx, DEFAULT_UI()))
+test('UI briefs retain module gaps and frozen paths after every real pilot step completes', () => {
+  // The host's last pilot step may be complete. Supply the open brief under test
+  // explicitly, without reopening a real step or relying on another backlog item.
+  const plan = structuredClone(ctx.plan)
+  for (const workstream of plan.workstreams) for (const epic of workstream.epics) for (const step of epic.steps) {
+    if (step.modules?.includes('ui-prototype')) step.status = 'complete'
+  }
+  const id = '99.1.1'
+  const fixture = {
+    id, title: 'Host pilot brief fixture', status: 'roadmap', kind: 'build',
+    modules: ['ui-prototype'], onboarding: 'config',
+    scope: { onboardingReason: 'Existing host setup covers this fixture configuration.' },
+    effort: { size: 'XS' }, risk: { level: 'low' }, value: { score: 1, why: 'Fixture' },
+    acceptance: ['The host brief preserves its scope explanations.'],
+  }
+  plan.workstreams.push({ id: '99', title: 'Host fixture', epics: [{ id: '99.1', title: 'Host fixture', steps: [fixture] }] })
+  const catalog = structuredClone(ctx.catalog)
+  const pilot = catalog.modules.find(module => module.id === 'ui-prototype')
+  assert.ok(pilot, 'the host declares its frozen pilot module')
+  pilot.gateway = { ...pilot.gateway, domainId: 'host-pilot-fixture' }
+  pilot.design = { ...pilot.design, gapRecords: [{ text: 'Fixture gap for the brief.', step: id }] }
+  const fixtureCtx = { ...ctx, plan, index: indexPlan(plan), catalog }
+  assert.deepEqual([...fixtureCtx.index.steps.values()].filter(({ step }) => step.status !== 'complete' && step.modules?.includes('ui-prototype')).map(item => item.id), [id])
+  const owned = render(`#/steps/${id}`, fixtureCtx)
   const brief = owned.split('id="brief-text"')[1]
   assert.ok(brief)
   const forbidden = brief.split('You may not change:')[1]?.split('## Tasks')[0] ?? ''
   assert.ok(!forbidden.includes('packages/ui-prototype/**'))
-  const accepted = firstOpen((step) => step.scope?.onboardingReason)
-  assert.ok(accepted, 'the plan has an open step with an accepted onboarding reason')
-  assert.match(render(`#/steps/${accepted.id}`), /Reason:/)
-  assert.ok(!render(`#/steps/${accepted.id}`).includes('Not in this step&#39;s modules'))
-  // The gap case is built from a copy of the catalog, so it does not depend on which gaps the real modules still carry.
-  const withGaps = firstOpen((step) => step.modules?.some((id) => ctx.catalog.modules.some((m) => m.id === id && m.gateway)))
-  assert.ok(withGaps, 'the plan has an open step on a module with a gateway')
-  const catalog = structuredClone(ctx.catalog)
-  const touched = catalog.modules.find((m) => withGaps.step.modules.includes(m.id) && m.gateway)
-  touched.design = { ...touched.design, gapRecords: [{ text: 'Fixture gap for the brief.', step: '9.9.9' }] }
-  const gapOut = render(`#/steps/${withGaps.id}`, { ...ctx, catalog })
-  assert.match(gapOut, /Open gaps in these modules/i)
-  assert.match(gapOut, /Fixture gap for the brief/)
+  assert.match(owned, /Reason:/)
+  assert.ok(!owned.includes('Not in this step&#39;s modules'))
+  assert.match(owned, /Open gaps in these modules/i)
+  assert.match(owned, /Fixture gap for the brief/)
+  // A negative control keeps the ownership assertion meaningful.
+  const unownedPlan = structuredClone(plan)
+  unownedPlan.workstreams.at(-1).epics[0].steps[0].modules = ['pmo']
+  const unowned = render(`#/steps/${id}`, { ...fixtureCtx, plan: unownedPlan, index: indexPlan(unownedPlan) })
+  assert.match(unowned.split('You may not change:')[1] ?? '', /packages\/ui-prototype\/\*\*/)
   assert.match(render('#/steps/%ZZ'), /invalid URL encoding/)
 })
 
