@@ -18,3 +18,6 @@ export const renderPreferenceControls = state => {
     <label class="shell-motion" for="motion-select"><input type="checkbox" id="motion-select" data-change="reduced-motion" ${preferences.reducedMotion ? raw('checked') : ''}>${t(state, 'reduceMotion')}</label>
   </div>`
 }
+
+/** A flat control for the compact header menu; other headers keep their theme disclosure. */
+export const renderThemeControl = state => html`<label for="theme-select">${t(state, 'theme')}<select id="theme-select" data-change="theme">${THEME_OPTIONS.map(option => html`<option value="${option.id}" ${state.theme === option.id ? raw('selected') : ''}>${t(state, `theme.${option.id}`)}</option>`)}</select></label>`

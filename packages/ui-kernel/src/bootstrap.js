@@ -7,6 +7,7 @@ import { createMobileController } from './mobile-runtime.js'
 import { createHost } from './host.js'
 import { shellMessages } from './shell-copy.js'
 import { renderApp } from './shell.js'
+import { hasCompactHeader } from './compact-header.js'
 
 const BASE_KEY_ATTRS = ['action', 'scope', 'option', 'id', 'route', 'role', 'text', 'topic', 'ref', 'field', 'item', 'mode', 'step', 'channel']
 const toAttr = (key) => key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)
@@ -46,7 +47,9 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     const state = store.getState()
     const active = document.activeElement
     const activeSelector = focusAfter || (root.contains(active) ? selectorFor(active) : null)
-    const intentValue = clearIntent ? '' : root.querySelector('#intent-input')?.value || ''
+    const intentField = root.querySelector('#intent-input')
+    const selection = intentField ? [intentField.selectionStart, intentField.selectionEnd, intentField.selectionDirection] : null
+    const intentValue = clearIntent ? '' : intentField?.value || ''
     const actor = state.remote ? state.actor?.id : null
     const identityChanged = actor && previousActor && actor !== previousActor
     if (identityChanged) draftCache = {}
@@ -61,12 +64,20 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
 
     applyPreferences({ ...state.preferences, theme: state.theme, language: shellMessages(state).language })
     const restoreMenu = keepThemeMenuOpen(root)
-    root.innerHTML = toHtml(html`${renderApp(state, meta)}${mobile.view()}`)
+    const menuWasOpen = Boolean(root.querySelector('#header-menu')?.open)
+    const compact = hasCompactHeader(state, meta)
+    const tools = mobile.view()
+    root.innerHTML = toHtml(html`${renderApp(state, meta, compact ? tools : '')}${compact ? '' : tools}`)
+    const menu = root.querySelector('#header-menu')
+    if (menu && menuWasOpen) menu.open = true
     mobile.updateControls(root)
     restoreMenu()
 
     const intent = root.querySelector('#intent-input')
-    if (intent) intent.value = identityChanged ? '' : intentValue
+    if (intent) {
+      intent.value = identityChanged ? '' : intentValue
+      if (selection && !identityChanged) intent.setSelectionRange(...selection)
+    }
     for (const [id, value] of Object.entries(drafts)) {
       const field = root.querySelector(`#${CSS.escape(id)}`)
       if (field) field.value = value
@@ -144,6 +155,11 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     if (!mobile.allowEvent(event)) return
     const el = event.target.closest('[data-action]')
     if (!el || !root.contains(el)) return
+    const menu = el.closest('#header-menu')
+    if (menu && ['navigate', 'open-drawer', 'api-refresh', 'api-reconcile', 'reset'].includes(el.dataset.action)) {
+      menu.open = false
+      focusAfter = '#main'
+    }
     clicks[el.dataset.action]?.(store, el, ui)
   })
 
@@ -151,6 +167,10 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     if (!mobile.allowEvent(event)) return
     const el = event.target.closest('[data-change]')
     if (!el) return
+    if (el.dataset.change === 'role' && el.closest('#header-menu')) {
+      el.closest('#header-menu').open = false
+      focusAfter = '#main'
+    }
     changes[el.dataset.change]?.(store, el, ui)
   })
 
@@ -171,7 +191,22 @@ export const mountHost = ({ root, store, institutionPreferences = {} }) => {
     submits[kind]?.(store, form, event, ui)
   })
 
+  document.addEventListener('pointerdown', (event) => {
+    const menu = root.querySelector('#header-menu')
+    if (menu?.open && !menu.contains(event.target)) {
+      menu.open = false
+      menu.querySelector('summary').focus({ preventScroll: true })
+    }
+  })
+
   document.addEventListener('keydown', (event) => {
+    const menu = root.querySelector('#header-menu')
+    if (event.key === 'Escape' && menu?.open) {
+      menu.open = false
+      menu.querySelector('summary').focus({ preventScroll: true })
+      event.preventDefault()
+      return
+    }
     if (event.key === 'Escape' && store.getState().drawer) {
       focusAfter = drawerOpener
       store.closeDrawer()

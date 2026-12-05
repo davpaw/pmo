@@ -1,0 +1,19 @@
+import { html, raw } from '@highered/shared-ui'
+import { shellMessage as t } from './shell-copy.js'
+
+/** Presentation only: selecting a header never supplies a role or permission. */
+export const hasCompactHeader = (state, meta) => !state.hostView && meta.headerLayouts?.[state.role] === 'compact'
+
+export const renderCompactHeader = (state, { menu, placeholder, homeRoute = 'home', disabledReason = '' }) => html`<header class="topbar compact-topbar">
+  <button type="button" class="compact-logo" data-action="navigate" data-route="${homeRoute}" aria-label="${t(state, 'homeLogo')}"><span class="brand-mark" aria-hidden="true">H</span></button>
+  <form class="intent compact-intent" data-form="ask" role="search">
+    <label class="sr-only" for="intent-input">${t(state, 'askLabel')}</label>
+    <input id="intent-input" name="utterance" type="text" maxlength="280" autocomplete="off" placeholder="${placeholder}" title="${disabledReason || t(state, 'askLabel')}" aria-describedby="${disabledReason ? 'header-request-status' : ''}" ${disabledReason ? raw('disabled') : ''}>
+    <button type="submit" class="compact-send" aria-label="${t(state, 'ask')}" title="${t(state, 'ask')}" ${disabledReason ? raw('disabled') : ''}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    ${disabledReason ? html`<span class="sr-only" id="header-request-status">${disabledReason}</span>` : ''}
+  </form>
+  <details class="header-menu" id="header-menu">
+    <summary id="header-menu-toggle" aria-label="${t(state, 'menu')}" aria-controls="header-menu-panel"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary>
+    <div class="header-menu-panel" id="header-menu-panel">${menu}</div>
+  </details>
+</header>`

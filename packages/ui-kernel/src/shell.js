@@ -1,12 +1,20 @@
 import { renderApiApp } from './api-view.js'
-import { renderThemeMenu, renderPreferenceControls } from './preferences.js'
+import { renderCompactHeader, hasCompactHeader } from './compact-header.js'
+import { renderThemeMenu, renderThemeControl, renderPreferenceControls } from './preferences.js'
 import { shellMessage as t, shellError, shellFlash, sourceText } from './shell-copy.js'
 import { html, raw, toHtml } from '@highered/shared-ui'
 import { renderSessionBanner } from './reads.js'
 
 const roleOf = (state, meta) => meta.roles.find((role) => role.id === state.role) || meta.roles[0]
 
-const renderTopbar = (state, meta) => html`<header class="topbar">
+const renderTopbar = (state, meta, tools = '') => hasCompactHeader(state, meta) ? renderCompactHeader(state, {
+  placeholder: t(state, 'askPlaceholder'), homeRoute: roleOf(state, meta).landing,
+  menu: html`${renderRail(state, meta)}
+    ${meta.roles.length > 1 || meta.hostViews.length ? html`<label for="role-select">${t(state, 'viewAs')}<select id="role-select" data-change="role">${meta.hostViews.map(view => html`<option value="view:${view.id}">${view.label}</option>`)}${meta.roles.map(role => html`<option value="${role.id}" ${state.role === role.id ? raw('selected') : ''}>${role.label}</option>`)}</select></label>` : ''}
+    <div class="compact-menu-settings">${renderThemeControl(state)}${renderPreferenceControls(state)}</div>
+    <section aria-label="${t(state, 'channels')}" title="${t(state, 'channelHint')}"><ul class="channels"><li class="channel is-active">${t(state, 'web')}</li><li class="channel">${t(state, 'sms')}</li><li class="channel">${t(state, 'voice')}</li></ul></section>
+    <p class="muted">${t(state, 'pilot')}</p>${tools}`,
+}) : html`<header class="topbar">
   <div class="brand"><span class="brand-mark" aria-hidden="true">H</span><span>HigherEd <small>${t(state, 'pilot')}</small></span></div>
   <form class="intent" data-form="ask" role="search">
     <label class="sr-only" for="intent-input">${t(state, 'askLabel')}</label>
@@ -108,18 +116,18 @@ ${renderBanner(state, meta)}
 <div class="live" role="status" aria-live="polite">${state.flash && html`<p class="toast toast--${state.flash.tone}">${shellFlash(state)}</p>`}</div>`
 
 /** Renders the whole app for the current role from what the loaded modules declare. */
-export const renderApp = (state, meta) => {
-  if (state.remote) return renderApiApp(state, meta)
+export const renderApp = (state, meta, tools = '') => {
+  if (state.remote) return renderApiApp(state, meta, tools)
   const hostView = state.hostView && meta.hostViews.find((view) => view.id === state.hostView)
   if (hostView) return renderHostView(state, meta, hostView)
   const routes = meta.routes[state.role]
   const view = meta.views[state.role][routes.some((item) => item.id === state.route) ? state.route : roleOf(state, meta).landing]
   return html`<a class="skip" href="#main">${t(state, 'skip')}</a>
-${renderTopbar(state, meta)}
+${renderTopbar(state, meta, tools)}
 ${renderBanner(state, meta)}
 ${renderSessionBanner(state, meta)}
-<div class="layout ${state.drawer ? 'has-drawer' : ''}">
-  ${renderRail(state, meta)}
+<div class="layout ${hasCompactHeader(state, meta) ? 'layout--compact' : ''} ${state.drawer ? 'has-drawer' : ''}">
+  ${hasCompactHeader(state, meta) ? '' : renderRail(state, meta)}
   <main id="main" tabindex="-1">${renderAnswer(state, meta)}${view(state, meta)}${renderFooter(state, meta)}</main>
   ${renderDrawer(state, meta)}
 </div>

@@ -36,6 +36,7 @@ export const definePart = (part) => {
 
 /** A role module. Same as a part, but it must name a role. */
 export const defineModule = (module) => {
+  if (module?.headerLayout !== undefined && !['standard', 'compact'].includes(module.headerLayout)) throw new Error('Unknown header layout')
   if (!module?.role?.id) throw new Error('A module needs a role')
   return definePart(module)
 }

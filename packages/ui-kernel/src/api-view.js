@@ -1,5 +1,6 @@
 import { html, raw, createFormatters, toHtml } from '@highered/shared-ui'
-import { renderThemeMenu, renderPreferenceControls } from './preferences.js'
+import { renderCompactHeader, hasCompactHeader } from './compact-header.js'
+import { renderThemeMenu, renderThemeControl, renderPreferenceControls } from './preferences.js'
 import { shellMessage as t } from './shell-copy.js'
 import { renderConnectionStatus } from './mobile-runtime.js'
 import { mobileMessage } from './mobile-copy.js'
@@ -20,26 +21,42 @@ const resourceView = (resource, result, state, config) => {
   const custom = config.domain?.render?.(resource.id, result.data, state)
   return html`<section class="card" data-stale="${Boolean(result.stale)}"><h2>${resource.label}</h2>${result.stale ? html`<p role="status">${mobileMessage('stale', state.preferences?.language || state.locale)}</p>` : ''}${result.status === 'partial' ? renderReadNotice({ label: resource.label }, result, resource.id, state.preferences) : ''}${custom ?? renderApiRecord(result.data?.data ?? result.data, 0, state.preferences)}</section>`
 }
-export const renderApiApp = (state, meta) => {
+export const renderApiApp = (state, meta, tools = '') => {
   const config = meta.platform[state.role]
   const allowed = meta.roles.filter((role) => state.actor && meta.platform[role.id]?.roles?.some((id) => state.actor.roles.includes(id)))
   const ready = state.identity.status === 'loaded' && allowed.length
   const views = ready ? (meta.hostViews || []).filter((view) => view.audience.some((id) => state.actor.roles.includes(id))) : []
   const hostView = state.hostView && views.find((view) => view.id === state.hostView)
   const drawer = hostView && state.drawer && meta.drawers?.[state.drawer.topic]?.(state, state.drawer, meta)
+  const compact = hasCompactHeader(state, meta)
+  const requestBlocked = !ready ? t(state, state.actor ? 'read.denied.message' : 'signInContinue')
+    : config.readOnly ? t(state, 'readOnly')
+      : !state.connection.online ? mobileMessage('offline', state.preferences?.language || state.locale)
+        : state.connection.needsRefresh ? mobileMessage('refreshNeeded', state.preferences?.language || state.locale)
+          : state.connection.uncertain ? mobileMessage('uncertain', state.preferences?.language || state.locale)
+            : state.busy ? mobileMessage('busy', state.preferences?.language || state.locale) : ''
+  const navigation = html`<nav class="rail" aria-label="${t(state, 'main')}">${ready ? meta.routes[state.role].map(route => html`<button type="button" class="rail-item" data-action="navigate" data-route="${route.id}" ${route.id === state.route ? raw('aria-current="page"') : ''}>${route.label}</button>`) : ''}</nav>`
   return html`<a class="skip" href="#main">${t(state, 'skip')}</a>
-    <header class="topbar"><div class="brand">HigherEd</div><p>${state.actor?.id || t(state, 'signInContinue')}</p>
+    ${compact ? renderCompactHeader(state, {
+      placeholder: t(state, 'askCollege'), homeRoute: meta.roles.find(role => role.id === state.role)?.landing, disabledReason: requestBlocked,
+      menu: html`<p data-private>${state.actor?.id || t(state, 'signInContinue')}</p>
+        ${allowed.length > 1 || views.length ? html`<label>${t(state, 'workspace')} <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${view.label}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${role.label}</option>`)}</select></label>` : ''}
+        ${navigation}
+        <button type="button" class="btn" data-action="api-refresh">${t(state, 'refresh')}</button>
+        <div class="compact-menu-settings">${renderThemeControl(state)}${renderPreferenceControls(state)}</div>
+        ${renderConnectionStatus(state)}${tools}`,
+    }) : html`<header class="topbar"><div class="brand">HigherEd</div><p>${state.actor?.id || t(state, 'signInContinue')}</p>
       ${allowed.length > 1 || views.length ? html`<label>${t(state, 'workspace')} <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${view.label}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${role.label}</option>`)}</select></label>` : ''}
       <button class="btn" data-action="api-refresh">${t(state, 'refresh')}</button>
       ${renderThemeMenu(state)}${renderPreferenceControls(state)}
-    </header>
-    ${renderConnectionStatus(state)}
+    </header>`}
+    ${compact ? '' : renderConnectionStatus(state)}
     ${hostView ? html`<div class="layout layout--host ${drawer ? 'has-drawer' : ''}"><main id="main" tabindex="-1">${hostView.view(state, meta)}</main>
       ${drawer ? html`<aside class="drawer" aria-labelledby="drawer-title"><div class="row row--between"><h2 id="drawer-title">${drawer.title}</h2><button type="button" id="drawer-close" class="btn btn--quiet" data-action="close-drawer" aria-label="${t(state, 'close')}">${t(state, 'close')}</button></div>${drawer.body}</aside>` : ''}</div>` : html`
-    <div class="layout"><nav class="rail" aria-label="${t(state, 'main')}">${ready ? meta.routes[state.role].map((route) => html`<button class="rail-item" data-action="navigate" data-route="${route.id}" ${route.id === state.route ? raw('aria-current="page"') : ''}>${route.label}</button>`) : ''}</nav>
+    <div class="layout ${compact ? 'layout--compact' : ''}">${compact ? '' : navigation}
     <main id="main" tabindex="-1">
       ${!ready ? html`${renderReadNotice({ label: toHtml(t(state, 'yourAccount')) }, state.identity, '', state.preferences)}${state.connection?.online === false ? '' : html`<a class="btn" href="${meta.loginUrl}">${t(state, 'signIn')}</a>`}` : html`
-        ${config.readOnly ? html`<p>${t(state, 'readOnly')}</p>` : html`<form class="intent" data-form="ask"><label for="intent-input">${t(state, 'askCollege')}</label><input id="intent-input" name="utterance" maxlength="280" /><button class="btn" type="submit">${t(state, 'ask')}</button></form>
+        ${config.readOnly ? html`<p>${t(state, 'readOnly')}</p>` : html`${compact ? '' : html`<form class="intent" data-form="ask"><label for="intent-input">${t(state, 'askCollege')}</label><input id="intent-input" name="utterance" maxlength="280" /><button class="btn" type="submit">${t(state, 'ask')}</button></form>`}
         ${state.answer && !['loaded', 'partial'].includes(state.answer.status) ? renderReadNotice({ label: toHtml(t(state, 'yourRequest')) }, state.answer, '', state.preferences) : ''}
         ${state.suggestion ? html`<section class="card"><h2>${state.suggestion.label}</h2><p>${state.suggestion.effect === 'read' ? t(state, 'readCurrent') : t(state, 'submitExplanation')}</p><button class="btn" data-action="api-submit" ${state.submission ? raw('disabled') : ''}>${state.suggestion.effect === 'read' ? t(state, 'readRecord') : t(state, 'submitRequest')}</button></section>` : ''}
         ${state.answer?.status === 'loaded' && !state.suggestion ? html`<p role="status">${state.answer.data?.clarify || t(state, 'noService')}</p>` : ''}

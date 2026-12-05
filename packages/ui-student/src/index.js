@@ -96,6 +96,7 @@ const apiRead = (id) => {
 }
 
 export const studentModule = defineModule({
+  headerLayout: 'compact',
   platform: {
     roles: ['student'], domain: apiRequests,
     routes: {

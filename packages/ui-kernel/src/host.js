@@ -129,6 +129,7 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
   }
 
   const meta = Object.freeze({
+    headerLayouts: Object.freeze(Object.fromEntries(roleModules.map(module => [module.role.id, module.headerLayout || 'standard']))),
     roles: Object.freeze(roleModules.map((module) => module.role)),
     routes: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.routes]))),
     views: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.views]))),
