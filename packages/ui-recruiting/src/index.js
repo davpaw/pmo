@@ -5,6 +5,7 @@ import {
 } from '@highered/recruiting'
 import { RECRUITING_ERRORS, audienceOf, campaignProposal, campaignStatus } from './data.js'
 import { patchFromFields, renderCampaigns, renderPipeline, renderTargets } from './views.js'
+import { recruitingApi, recruitingResources } from './api.js'
 
 export * from './data.js'
 export { patchFromFields } from './views.js'
@@ -171,6 +172,7 @@ const targetsIntent = { id: 'targets', match: /target|setting|configure|limit|ki
 /** Recruiter module: see each target kind's pipeline, build campaigns, and change the settings the rules allow. */
 export const recruitingModule = defineModule({
   id: 'recruiter',
+  platform: { roles: ['recruiter'], routes: recruitingResources.recruiter, domain: recruitingApi },
   requires: [recruitingPart],
   role: roleOf('recruiter', 'pipeline'),
   routes: [ROUTES.pipeline, ROUTES.campaigns, ROUTES.targets],
@@ -194,6 +196,7 @@ export const recruitingModule = defineModule({
 
 const approverModule = (id, role, route, who) => defineModule({
   id,
+  platform: { roles: [role], routes: recruitingResources[role], domain: recruitingApi },
   requires: [recruitingPart],
   role: roleOf(role, route),
   routes: [decisionInboxRoute, ROUTES.targets],

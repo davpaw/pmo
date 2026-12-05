@@ -78,6 +78,12 @@ Aid staff read an identified person's applicant status, award summary and contin
 
 Direct release or hold of a whole applicant package, the prototype's file-opening event and its account notice are unavailable in the connected API. The route states the package gap and never substitutes the seeded applicant list. The local demonstration remains available when no platform URL is configured. Existing sign-in and setup cover these calls.
 
+### Recruiting API mapping (5.2.17)
+
+Before implementation, pipeline/target inspection mapped to the authorized cohort read, campaign requests to governed proposals, and enrollment-manager/talent-lead decisions to their server-assigned inbox. Target filters, channels, approval limits, message editing and direct sending have no client-connected operation and remain explicitly unavailable. A campaign proposal is not a sent message. The server computes consent exclusions, deduplication and approval routing from its own audience facts; the request supplies only the target reference and the person's rationale.
+
+The preserved adapter was updated across the package rename without discarding earlier work. Configured mode constructs no seeded campaigns or local action methods. Aggregate-only projections exclude person rows and ids. Requests preserve server ids, prevent duplicate/unknown-outcome retries and carry the displayed revision for decisions; missing, partial, stale, denied, expired and offline reads cannot authorize a write. English/Spanish whole messages, locale-aware count formatting, shared saved preferences and native labeled forms reuse the existing shell. Source-owned aggregate field vocabulary remains published by the service. An isolated real server verifies the consent-aware cohort and governed campaign route; standalone and suite tests cover the retained demonstration. Existing sign-in/setup is sufficient.
+
 ### Dictionary API prerequisite (7.3.11)
 
 The platform reads the existing published dictionary from its records store. `GET /v1/platform/dictionary` supports definition search by `q`, `module` and `workspace`; `GET /v1/platform/dictionary/entities/:id` returns effective attribute definitions, origins, descendants and references. Only data stewards and institution administrators can use these routes. An unpublished dictionary reports `found: false, notLoaded: true`; no fixture is substituted.
