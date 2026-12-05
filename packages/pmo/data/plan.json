@@ -18872,13 +18872,16 @@
             },
             {
               "id": "8.11.2", "title": "Replace the placeholder aid appeals view and its dead Open appeal button", "summary": "packages/ui-aid/src/appeals-view.js:2 renders a fixed card with <button class=\"btn\" type=\"button\">Open appeal</button>. The button has no data-action, and index.js has no binding for it, so activating it does nothing. The view also starts at h2 with no h1 (the aid route uses h1 in views.js:44). Give the view an h1, and either list appeals from state with a working, bound action or remove the button and state plainly that demo mode has no appeals.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-aid"], "dependsOn": ["8.11.1"],
+              "status": "complete", "kind": "build", "modules": ["ui-aid"], "dependsOn": ["8.11.1"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Demo-mode view only; platform mode renders through aidApi.render and is unchanged." },
               "value": { "score": 3, "why": "A control that does nothing on a decision screen misleads reviewers and fails the button-has-function expectation." },
               "tags": ["ui"],
               "acceptance": ["The aid-appeals view renders exactly one h1", "Every button in the aid-appeals view has a data-action handled by a module binding or the kernel, or the button is gone", "An aid.test.js case renders the aid-appeals route and asserts both"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-12-05",
+              "evidence": ["packages/ui-aid/src/appeals-view.js", "packages/ui-aid/src/aid.test.js"],
+              "notes": "Removed the unbound Open appeal control instead of inventing appeal records or a synthetic decision. The no-URL appeals route has exactly one h1, a subordinate Appeals h2 and an explicit empty local-demonstration state; existing connected aid inbox and governed decisions are unchanged. The route regression verifies the heading and every remaining main-content button's binding or submit behavior. No new records, configuration, dependencies or deployment. Assumptions: no step questions or defaults; retain the existing fixture-free appeals state."
             },
             {
               "id": "8.11.3", "title": "Resolve Atlas gap: student-aid for student", "summary": "AI-first design governs this decision: begin with user intent, conversation, contextual answers and governed proposals; justify any dedicated screen. Atlas cell student-aid|student has no suite screen (baseline state no-screen-open-work, platform access propose, design intent also). Existing module-level work does not explicitly resolve this role's journey.",

@@ -16,6 +16,17 @@ test('the aid module runs alone and opens on the aid queue', () => {
   assert.match(page(store), /Sofia Alvarez/)
 })
 
+test('the standalone appeals route has one main heading and an honest empty state with no dead controls', () => {
+  const store = standalone()
+  store.navigate('aid-appeals')
+  const out = page(store)
+  assert.equal((out.match(/<h1\b/g) || []).length, 1)
+  assert.match(out, /No appeals are included in this local demonstration/)
+  assert.doesNotMatch(out, /Open appeal/)
+  const main = out.slice(out.indexOf('<main'), out.indexOf('</main>'))
+  for (const button of main.matchAll(/<button\b([^>]*)>/g)) assert.match(button[1], /data-action=|type="submit"/)
+})
+
 test('only applicants with an aid case can be opened', () => {
   const store = standalone()
   assert.equal(store.selectApplication('app-priya').code, 'NOT_FOUND')
