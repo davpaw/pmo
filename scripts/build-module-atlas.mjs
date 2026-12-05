@@ -139,7 +139,7 @@ export const buildAtlas = async ({ planText = readFileSync(join(root, PLAN_PATH)
       depth: design.depth,
       pilotPackage: pkg,
       pilotPackageInSuite: Boolean(pkg && suitePackages.has(pkg)),
-      designPersona: { primary: design.persona.primary, also: [...(design.persona.also || [])] },
+      designPersona: { primary: design.persona.primary, also: [...(design.persona.also || [])], ...(design.persona.contexts ? { contexts: design.persona.contexts.map(context => ({ ...context })) } : {}) },
       demoRoute: demo ? `demo.html#${demo.section}/${demo.id}` : null,
       packages: unique([domainPackageOf[design.moduleId], pkg].filter(Boolean)),
     }

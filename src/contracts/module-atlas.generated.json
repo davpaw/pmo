@@ -561,8 +561,14 @@
       "designPersona": {
         "primary": "enrollment-manager",
         "also": [
-          "admitted-student",
+          "applicant",
           "financial_aid_reviewer"
+        ],
+        "contexts": [
+          {
+            "role": "applicant",
+            "lifecycleStatus": "admitted"
+          }
         ]
       },
       "demoRoute": "demo.html#student/enrollment",
@@ -832,7 +838,7 @@
       "pilotPackage": "ui-campus",
       "pilotPackageInSuite": true,
       "designPersona": {
-        "primary": "housing-staff",
+        "primary": "housing-coordinator",
         "also": [
           "student"
         ]
@@ -851,7 +857,7 @@
       "pilotPackage": "ui-campus",
       "pilotPackageInSuite": true,
       "designPersona": {
-        "primary": "dining-staff",
+        "primary": "dining-manager",
         "also": [
           "student"
         ]
@@ -870,7 +876,7 @@
       "pilotPackage": "ui-campus",
       "pilotPackageInSuite": true,
       "designPersona": {
-        "primary": "parking-office",
+        "primary": "parking-manager",
         "also": [
           "student"
         ]
@@ -889,7 +895,7 @@
       "pilotPackage": "ui-campus",
       "pilotPackageInSuite": true,
       "designPersona": {
-        "primary": "safety-officer",
+        "primary": "safety-responder",
         "also": [
           "student"
         ]
@@ -4013,12 +4019,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "4f4ac8f4c46d2460b1255aead64e7e7120cc25ca",
-    "committedAt": "2026-12-04T15:43:30-05:00",
-    "sha256": "9d13ea11a0b9482259af529368bd686fec1b84d62e997dc0c3078a9414f3e248",
+    "commit": null,
+    "committedAt": null,
+    "sha256": "7714e81cfee6cf002e28d29cea4deb96568d4cb56864e99e02073c7e0af13bda",
     "stepCounts": {
-      "complete": 388,
-      "roadmap": 207
+      "complete": 433,
+      "roadmap": 165
     },
     "modules": {
       "admissions": [
@@ -4073,74 +4079,74 @@
         {
           "id": "8.9.2",
           "title": "Resolve Atlas gap: admissions for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.9.3",
           "title": "Resolve Atlas gap: admissions for registrar",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.9.4",
           "title": "Resolve Atlas gap: admissions for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.9.5",
           "title": "Resolve Atlas gap: admissions for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.9.6",
           "title": "Resolve Atlas gap: admissions for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.9.7",
           "title": "Resolve Atlas gap: enrollment for advisor",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.9.8",
           "title": "Resolve Atlas gap: enrollment for admissions",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.9.9",
           "title": "Resolve Atlas gap: enrollment for aid",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.9.10",
           "title": "Resolve Atlas gap: enrollment for aid-reviewer",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.9.11",
           "title": "Resolve Atlas gap: enrollment for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.9.12",
           "title": "Resolve Atlas gap: enrollment for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.9.13",
           "title": "Resolve Atlas gap: enrollment for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.41.1",
@@ -4257,74 +4263,74 @@
         {
           "id": "8.9.2",
           "title": "Resolve Atlas gap: admissions for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.9.3",
           "title": "Resolve Atlas gap: admissions for registrar",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.9.4",
           "title": "Resolve Atlas gap: admissions for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.9.5",
           "title": "Resolve Atlas gap: admissions for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.9.6",
           "title": "Resolve Atlas gap: admissions for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.9.7",
           "title": "Resolve Atlas gap: enrollment for advisor",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.9.8",
           "title": "Resolve Atlas gap: enrollment for admissions",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.9.9",
           "title": "Resolve Atlas gap: enrollment for aid",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.9.10",
           "title": "Resolve Atlas gap: enrollment for aid-reviewer",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.9.11",
           "title": "Resolve Atlas gap: enrollment for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.9.12",
           "title": "Resolve Atlas gap: enrollment for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.9.13",
           "title": "Resolve Atlas gap: enrollment for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.46.1",
@@ -4697,56 +4703,56 @@
         {
           "id": "8.15.2",
           "title": "Resolve Atlas gap: catalog for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.15.3",
           "title": "Resolve Atlas gap: catalog for advisor",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.15.4",
           "title": "Resolve Atlas gap: catalog for curriculum-lead",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.15.5",
           "title": "Resolve Atlas gap: catalog for curriculum-committee",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.15.6",
           "title": "Resolve Atlas gap: catalog for scheduler",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.15.7",
           "title": "Resolve Atlas gap: catalog for staff",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.15.8",
           "title": "Resolve Atlas gap: catalog for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.15.9",
           "title": "Resolve Atlas gap: catalog for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.15.10",
           "title": "Resolve Atlas gap: catalog for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.32.1",
@@ -5905,8 +5911,8 @@
         {
           "id": "8.14.8",
           "title": "Resolve Atlas gap: parking for student-affairs",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.14.9",
@@ -5929,8 +5935,8 @@
         {
           "id": "8.14.12",
           "title": "Resolve Atlas gap: safety for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.14.13",
@@ -5941,8 +5947,8 @@
         {
           "id": "8.14.14",
           "title": "Resolve Atlas gap: campus-life for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.14.15",
@@ -6093,8 +6099,8 @@
         {
           "id": "8.14.8",
           "title": "Resolve Atlas gap: parking for student-affairs",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.14.9",
@@ -6117,8 +6123,8 @@
         {
           "id": "8.14.12",
           "title": "Resolve Atlas gap: safety for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.14.13",
@@ -6129,8 +6135,8 @@
         {
           "id": "8.14.14",
           "title": "Resolve Atlas gap: campus-life for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.14.15",
@@ -6257,8 +6263,8 @@
         {
           "id": "8.14.8",
           "title": "Resolve Atlas gap: parking for student-affairs",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.14.9",
@@ -6281,8 +6287,8 @@
         {
           "id": "8.14.12",
           "title": "Resolve Atlas gap: safety for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.14.13",
@@ -6293,8 +6299,8 @@
         {
           "id": "8.14.14",
           "title": "Resolve Atlas gap: campus-life for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.14.15",
@@ -6415,8 +6421,8 @@
         {
           "id": "8.14.8",
           "title": "Resolve Atlas gap: parking for student-affairs",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.14.9",
@@ -6439,8 +6445,8 @@
         {
           "id": "8.14.12",
           "title": "Resolve Atlas gap: safety for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.14.13",
@@ -6451,8 +6457,8 @@
         {
           "id": "8.14.14",
           "title": "Resolve Atlas gap: campus-life for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.14.15",
@@ -6603,8 +6609,8 @@
         {
           "id": "8.14.8",
           "title": "Resolve Atlas gap: parking for student-affairs",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.14.9",
@@ -6627,8 +6633,8 @@
         {
           "id": "8.14.12",
           "title": "Resolve Atlas gap: safety for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.14.13",
@@ -6639,8 +6645,8 @@
         {
           "id": "8.14.14",
           "title": "Resolve Atlas gap: campus-life for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.14.15",
@@ -6840,7 +6846,7 @@
         },
         {
           "id": "8.19.2",
-          "title": "Render the compliance overview screen from the compliance role shell",
+          "title": "Demonstrate the aggregate compliance overview without operational role authority",
           "status": "roadmap",
           "completedAt": null
         },
@@ -7384,32 +7390,32 @@
         {
           "id": "8.4.3",
           "title": "Resolve Atlas demo navigation gap: catalog",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.4.4",
           "title": "Resolve Atlas demo navigation gap: schedule-optimizer",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.4.5",
           "title": "Resolve Atlas demo navigation gap: student-aid",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.4.6",
           "title": "Resolve Atlas demo navigation gap: aid-eligibility",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.4.7",
           "title": "Resolve Atlas demo navigation gap: campus-life",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.4.8",
@@ -7458,8 +7464,8 @@
         {
           "id": "8.38.2",
           "title": "Language, locale and display preferences in shared-personalization",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         }
       ],
       "shared-ui": [
@@ -7472,8 +7478,8 @@
         {
           "id": "8.37.2",
           "title": "Locale-aware formatting and translatable messages in shared-ui",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.37.3",
@@ -7606,74 +7612,74 @@
         {
           "id": "8.9.2",
           "title": "Resolve Atlas gap: admissions for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.9.3",
           "title": "Resolve Atlas gap: admissions for registrar",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.9.4",
           "title": "Resolve Atlas gap: admissions for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.9.5",
           "title": "Resolve Atlas gap: admissions for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.9.6",
           "title": "Resolve Atlas gap: admissions for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.9.7",
           "title": "Resolve Atlas gap: enrollment for advisor",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.9.8",
           "title": "Resolve Atlas gap: enrollment for admissions",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.9.9",
           "title": "Resolve Atlas gap: enrollment for aid",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.9.10",
           "title": "Resolve Atlas gap: enrollment for aid-reviewer",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.9.11",
           "title": "Resolve Atlas gap: enrollment for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.9.12",
           "title": "Resolve Atlas gap: enrollment for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.9.13",
           "title": "Resolve Atlas gap: enrollment for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         }
       ],
       "ui-advisor": [
@@ -7820,8 +7826,8 @@
         {
           "id": "8.14.8",
           "title": "Resolve Atlas gap: parking for student-affairs",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.14.9",
@@ -7844,8 +7850,8 @@
         {
           "id": "8.14.12",
           "title": "Resolve Atlas gap: safety for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.14.13",
@@ -7856,8 +7862,8 @@
         {
           "id": "8.14.14",
           "title": "Resolve Atlas gap: campus-life for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.14.15",
@@ -7894,56 +7900,56 @@
         {
           "id": "8.15.2",
           "title": "Resolve Atlas gap: catalog for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.15.3",
           "title": "Resolve Atlas gap: catalog for advisor",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.15.4",
           "title": "Resolve Atlas gap: catalog for curriculum-lead",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.15.5",
           "title": "Resolve Atlas gap: catalog for curriculum-committee",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.15.6",
           "title": "Resolve Atlas gap: catalog for scheduler",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.15.7",
           "title": "Resolve Atlas gap: catalog for staff",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.15.8",
           "title": "Resolve Atlas gap: catalog for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.15.9",
           "title": "Resolve Atlas gap: catalog for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.15.10",
           "title": "Resolve Atlas gap: catalog for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         }
       ],
       "ui-executive": [
@@ -7992,8 +7998,8 @@
         {
           "id": "8.2.2",
           "title": "Apply language, locale and preferences in the pilot shell",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         }
       ],
       "ui-lifecycle": [
@@ -8081,7 +8087,7 @@
         },
         {
           "id": "8.19.2",
-          "title": "Render the compliance overview screen from the compliance role shell",
+          "title": "Demonstrate the aggregate compliance overview without operational role authority",
           "status": "roadmap",
           "completedAt": null
         },
@@ -8416,6 +8422,12 @@
           "title": "UI review and backlog for ui-student",
           "status": "complete",
           "completedAt": "2026-12-03"
+        },
+        {
+          "id": "8.27.2",
+          "title": "Reduce the student header to logo, AI request field and hamburger menu",
+          "status": "complete",
+          "completedAt": "2026-12-04"
         }
       ],
       "ui-suite": [
@@ -8434,38 +8446,38 @@
         {
           "id": "8.1.3",
           "title": "Decide the missing Atlas suite role: prospect",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.1.4",
           "title": "Decide the missing Atlas suite role: educator",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.1.5",
           "title": "Decide the missing Atlas suite role: health-staff",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.1.6",
           "title": "Decide the missing Atlas suite role: staff",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.1.7",
           "title": "Decide the missing Atlas suite role: compliance-officer",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         },
         {
           "id": "8.1.8",
           "title": "Decide the missing Atlas suite role: proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-04"
         }
       ],
       "ui-workflow": [

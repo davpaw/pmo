@@ -32,7 +32,9 @@ test('vocabulary covers every design, pilot, platform and demo source name', () 
     }
   }
   collect(MODULE_DESIGNS)
-  assert.deepEqual(sorted(Object.keys(ROLE_SOURCE_MAPPINGS.design)), sorted(designNames))
+  const legacy = ['housing-staff', 'dining-staff', 'parking-office', 'safety-officer', 'employee', 'admitted-student']
+  assert.ok(designNames.every(name => !legacy.includes(name)))
+  assert.deepEqual(sorted(Object.keys(ROLE_SOURCE_MAPPINGS.design)), sorted([...designNames, ...legacy]))
   assert.deepEqual(sorted(Object.keys(ROLE_SOURCE_MAPPINGS.pilot)), sorted(pilotNames))
   assert.deepEqual(sorted(Object.keys(ROLE_SOURCE_MAPPINGS.platform)), sorted(platformNames))
   assert.deepEqual(sorted(Object.keys(ROLE_SOURCE_MAPPINGS.demo)), sorted(ROLE_PROFILES.map((item) => item.role)))
@@ -88,4 +90,19 @@ test('lookup requires a known source/name, resists prototype names and returns d
   roles.push('institution-admin')
   assert.deepEqual(canonicalRoleIdsFor('demo', 'student-full'), ['student'])
   assert.ok(Object.isFrozen(ROLE_SOURCE_MAPPINGS.design['housing-staff'].canonicalRoles))
+})
+
+test('legacy design lookups stay source-qualified and cannot add runtime authority', () => {
+  const aliases = { 'housing-staff': 'housing-coordinator', 'dining-staff': 'dining-manager', 'parking-office': 'parking-manager', 'safety-officer': 'safety-responder', employee: 'staff', 'admitted-student': 'applicant' }
+  for (const [oldName, canonical] of Object.entries(aliases)) {
+    assert.deepEqual(canonicalRoleIdsFor('design', oldName), [canonical])
+    assert.deepEqual(canonicalRoleIdsFor('design', canonical), [canonical])
+    assert.deepEqual(canonicalRoleIdsFor('platform', oldName), [])
+    assert.deepEqual(canonicalRoleIdsFor('pilot', oldName), [])
+  }
+  assert.deepEqual(ROLE_SOURCE_MAPPINGS.design['admitted-student'].context, { lifecycleStatus: 'admitted' })
+  assert.ok(Object.isFrozen(ROLE_SOURCE_MAPPINGS.design['admitted-student'].context))
+  assert.deepEqual(canonicalRoleIdsFor('platform', 'staff'), ['staff'])
+  assert.deepEqual(canonicalRoleIdsFor('platform', 'safety-responder'), ['safety-responder'])
+  assert.deepEqual(canonicalRoleIdsFor('platform', 'safety-lead'), ['safety-lead'])
 })

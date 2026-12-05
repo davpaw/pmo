@@ -165,3 +165,22 @@ test('every gap points at a step or says why it is out of scope, and few are out
   assert.ok(records.filter((gap) => gap.outOfScope).length <= 8, 'only a few gaps are out of scope')
   for (const gap of records.filter((item) => item.outOfScope)) assert.ok(gap.outOfScope.reason.length >= 12, gap.text)
 })
+
+test('canonical design roles retain admitted applicant context in every enrollment journey', () => {
+  const enrollment = MODULE_DESIGNS.find(card => card.moduleId === 'enrollment')
+  assert.deepEqual(enrollment.persona.contexts, [{ role: 'applicant', lifecycleStatus: 'admitted' }])
+  for (const item of [...enrollment.asks, ...enrollment.acceptance].filter(item => (item.as || item.persona) === 'applicant')) assert.equal(item.lifecycleStatus, 'admitted')
+  for (const mutate of [
+    card => { card.persona.contexts = [] },
+    card => { delete card.asks.find(item => item.as === 'applicant').lifecycleStatus },
+    card => { card.persona.also[0] = 'admitted-student' },
+    card => { card.persona.contexts[0].role = 'student' },
+  ]) {
+    const designs = structuredClone(MODULE_DESIGNS)
+    mutate(designs.find(card => card.moduleId === 'enrollment'))
+    assert.ok(validateModuleDesigns({ designs }).some(message => /canonical|admitted|lifecycle/.test(message)))
+  }
+  const designs = structuredClone(MODULE_DESIGNS)
+  designs.find(card => card.moduleId === 'dorms').acceptance[0].persona = 'housing-staff'
+  assert.ok(validateModuleDesigns({ designs }).some(message => /not canonical/.test(message)))
+})

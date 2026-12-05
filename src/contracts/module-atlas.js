@@ -131,7 +131,7 @@ export const NON_PERSON_PLATFORM_ROLES = Object.freeze({
   service: 'A domain service reporting events, not a person.',
 })
 
-/** Persona names used in the module designs that differ from the canonical role ids. */
+/** Display projections and legacy source-name compatibility; these never assign runtime permissions. */
 export const DESIGN_PERSONA_ALIASES = Object.freeze({
   'admissions-reader': Object.freeze(['admissions']),
   'admissions-director': Object.freeze(['admissions']),

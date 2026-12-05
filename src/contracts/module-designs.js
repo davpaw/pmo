@@ -1,4 +1,5 @@
 import { GW_MCP_DOMAIN_MODULES, GW_MCP_WORK_UNIT_REGISTRY } from './gw-mcp-work-units.js'
+import { CANONICAL_ROLE_DEFINITIONS } from './pilot-roles.js'
 import { getAgentForModule } from './agent.js'
 import { ACADEMIC_POLICIES } from './academic-policies.js'
 import { MONEY_POLICIES } from './money-policies.js'
@@ -243,13 +244,13 @@ const enrollment = Object.freeze({
   family: 'front-door',
   depth: 'designed',
   wave: 1,
-  persona: Object.freeze({ primary: 'enrollment-manager', also: Object.freeze(['admitted-student', 'financial_aid_reviewer']) }),
+  persona: Object.freeze({ primary: 'enrollment-manager', also: Object.freeze(['applicant', 'financial_aid_reviewer']), contexts: Object.freeze([Object.freeze({ role: 'applicant', lifecycleStatus: 'admitted' })]) }),
   headline: 'How many admitted students will enroll, and what would move that number?',
   assets: Object.freeze({ widget: 'enrollment', studios: Object.freeze(['enrollment-acceptance-studio']), pilot: 'ui-admissions' }),
   asks: Object.freeze([
-    { as: 'admitted-student', say: 'When does my offer expire?', workUnitId: A('enrollment', 'offer') },
-    { as: 'admitted-student', say: 'Accept my offer', workUnitId: A('enrollment', 'acceptance') },
-    { as: 'admitted-student', say: 'Is my onboarding complete?', workUnitId: A('enrollment', 'matriculation') },
+    { as: 'applicant', lifecycleStatus: 'admitted', say: 'When does my offer expire?', workUnitId: A('enrollment', 'offer') },
+    { as: 'applicant', lifecycleStatus: 'admitted', say: 'Accept my offer', workUnitId: A('enrollment', 'acceptance') },
+    { as: 'applicant', lifecycleStatus: 'admitted', say: 'Is my onboarding complete?', workUnitId: A('enrollment', 'matriculation') },
     { as: 'enrollment-manager', say: 'What happens to yield if we add aid?', workUnitId: A('enrollment', 'yield-scenario') },
     { as: 'enrollment-manager', say: 'Add aid for admitted students without a deposit', workUnitId: A('enrollment', 'offer-strategy') },
   ]),
@@ -303,7 +304,7 @@ const enrollment = Object.freeze({
   service: Object.freeze({ packageName: '@highered/enrollment', methods: Object.freeze(['offers', 'funnel', 'scenarios', 'multiTermScenarios', 'observedYield']) }),
   agent: Object.freeze({ id: 'enrollment-agent', runtime: 'defined' }),
   acceptance: Object.freeze([
-    { persona: 'admitted-student', task: 'Accept an offer and see what is left before the first day', via: 'intent', narrative: 'B' },
+    { persona: 'applicant', lifecycleStatus: 'admitted', task: 'Accept an offer and see what is left before the first day', via: 'intent', narrative: 'B' },
     { persona: 'enrollment-manager', task: 'Compare two yield scenarios and send one for approval', via: 'inbox', narrative: 'B' },
     { persona: 'financial_aid_reviewer', task: 'Approve the aid part of a strategy', via: 'inbox', narrative: 'B' },
   ]),
@@ -1245,9 +1246,9 @@ const people = freezeDeep({
   headline: 'Who holds which role, and which access needs review?',
   assets: { widget: null, studios: [], pilot: 'ui-services' },
   asks: [
-    { as: 'employee', say: 'Who is the dean of students?', workUnitId: A('people', 'directory') },
-    { as: 'employee', say: 'Find the registrar’s office', workUnitId: A('people', 'directory') },
-    { as: 'employee', say: 'Show my employee profile', workUnitId: A('people', 'profile') },
+    { as: 'staff', say: 'Who is the dean of students?', workUnitId: A('people', 'directory') },
+    { as: 'staff', say: 'Find the registrar’s office', workUnitId: A('people', 'directory') },
+    { as: 'staff', say: 'Show my employee profile', workUnitId: A('people', 'profile') },
     { as: 'department-admin', say: 'Request advisor access', workUnitId: A('people', 'role-request') },
     { as: 'department-admin', say: 'Remove an old employee role', workUnitId: A('people', 'role-request') },
     { as: 'department-admin', say: 'Review access for this department', workUnitId: A('people', 'access-review') },
@@ -1297,7 +1298,7 @@ const people = freezeDeep({
   service: { packageName: '@highered/people', methods: ['assignments', 'pendingApprovals', 'expiringAdvisorRelationships', 'separationConflicts'] },
   agent: { id: 'operations-agent', runtime: 'declared' },
   acceptance: [
-    { persona: 'employee', task: 'Find who holds a role, from the staff directory', via: 'intent' },
+    { persona: 'staff', task: 'Find who holds a role, from the staff directory', via: 'intent' },
     { persona: 'department-admin', task: 'Ask for a role and be stopped when it would pair two separated roles', via: 'studio' },
     { persona: 'institution-admin', task: 'Decide a role request, and keep the separation rules', via: 'inbox' },
     { persona: 'department-admin', task: 'Certify the access a review asks about', via: 'inbox' },
@@ -1311,7 +1312,7 @@ const dorms = freezeDeep({
   family: 'campus',
   depth: 'designed',
   wave: 2,
-  persona: { primary: 'housing-staff', also: ['student'] },
+  persona: { primary: 'housing-coordinator', also: ['student'] },
   headline: 'Where do I live, and what is happening in my building?',
   assets: { widget: 'dorms', studios: ['housing-match-studio', 'housing-arrival-studio'], pilot: 'ui-campus' },
   asks: [
@@ -1371,9 +1372,9 @@ const dorms = freezeDeep({
   agent: { id: 'campus-services-agent', runtime: 'declared' },
   acceptance: [
     { persona: 'student', task: 'Ask where they are assigned and who the roommate is, and see nobody else’s room', via: 'intent' },
-    { persona: 'housing-staff', task: 'See open beds, arrivals and how many accessible beds are held back', via: 'studio' },
-    { persona: 'housing-staff', task: 'Choose how many beds stay reserved for accessible rooms, with a reason', via: 'studio' },
-    { persona: 'housing-staff', task: 'Decide a service request or a visitor with a reason', via: 'inbox' },
+    { persona: 'housing-coordinator', task: 'See open beds, arrivals and how many accessible beds are held back', via: 'studio' },
+    { persona: 'housing-coordinator', task: 'Choose how many beds stay reserved for accessible rooms, with a reason', via: 'studio' },
+    { persona: 'housing-coordinator', task: 'Decide a service request or a visitor with a reason', via: 'inbox' },
   ],
   gaps: [
     planned('5.2.2', 'Service and visitor decisions are in the platform API, not in the pilot inbox.'),
@@ -1386,7 +1387,7 @@ const foodPlans = freezeDeep({
   family: 'campus',
   depth: 'designed',
   wave: 2,
-  persona: { primary: 'dining-staff', also: ['student'] },
+  persona: { primary: 'dining-manager', also: ['student'] },
   headline: 'What is my balance, and am I on pace?',
   assets: { widget: 'food-plans', studios: ['dining-plan-studio', 'dining-operations-studio'], pilot: 'ui-campus' },
   asks: [
@@ -1442,9 +1443,9 @@ const foodPlans = freezeDeep({
   agent: { id: 'campus-services-agent', runtime: 'declared' },
   acceptance: [
     { persona: 'student', task: 'Ask for the dining balance and the swipes left', via: 'intent' },
-    { persona: 'dining-staff', task: 'See how many plans run low against the pace', via: 'studio' },
-    { persona: 'dining-staff', task: 'Choose how far a plan may drift from the pace, with a reason', via: 'studio' },
-    { persona: 'dining-staff', task: 'Decide a plan change or an accommodation with a reason', via: 'inbox' },
+    { persona: 'dining-manager', task: 'See how many plans run low against the pace', via: 'studio' },
+    { persona: 'dining-manager', task: 'Choose how far a plan may drift from the pace, with a reason', via: 'studio' },
+    { persona: 'dining-manager', task: 'Decide a plan change or an accommodation with a reason', via: 'inbox' },
   ],
   integrations: Object.freeze(["Configured card-reader/POS snapshots supply current meal-plan balances with provider timestamps. Stale, malformed or failed snapshots answer not loaded; responses contain no other student records."]),
   gaps: [
@@ -1457,7 +1458,7 @@ const parking = freezeDeep({
   family: 'campus',
   depth: 'designed',
   wave: 2,
-  persona: { primary: 'parking-office', also: ['student'] },
+  persona: { primary: 'parking-manager', also: ['student'] },
   headline: 'Where can I park now?',
   assets: { widget: 'parking', studios: [], pilot: 'ui-campus' },
   asks: [
@@ -1523,8 +1524,8 @@ const parking = freezeDeep({
   agent: { id: 'campus-services-agent', runtime: 'declared' },
   acceptance: [
     { persona: 'student', task: 'Ask where to park now and whether the permit is active', via: 'intent' },
-    { persona: 'parking-office', task: 'See which lots are crowded', via: 'studio' },
-    { persona: 'parking-office', task: 'Choose when a lot counts as crowded, with a reason', via: 'studio' },
+    { persona: 'parking-manager', task: 'See which lots are crowded', via: 'studio' },
+    { persona: 'parking-manager', task: 'Choose when a lot counts as crowded, with a reason', via: 'studio' },
     { persona: 'student-affairs', task: 'Decide a citation appeal with a reason', via: 'inbox' },
   ],
   integrations: Object.freeze(["Configured gate/sensor snapshots supply absolute occupied/capacity counts. Replays cannot double-count arrivals and a failed or invalid source never falls back to modeled occupancy."]),
@@ -1538,7 +1539,7 @@ const safety = freezeDeep({
   family: 'campus',
   depth: 'designed',
   wave: 2,
-  persona: { primary: 'safety-officer', also: ['student'] },
+  persona: { primary: 'safety-responder', also: ['student'] },
   headline: 'Which incidents are open, and which follow-ups are overdue?',
   assets: { widget: null, studios: [], pilot: 'ui-campus' },
   asks: [
@@ -1602,9 +1603,9 @@ const safety = freezeDeep({
   acceptance: [
     { persona: 'student', task: 'Ask what to do in an emergency and where the nearest safe place is', via: 'intent' },
     { persona: 'student', task: 'Report an incident without seeing anyone else’s report', via: 'intent' },
-    { persona: 'safety-officer', task: 'See open incidents, overdue follow-ups and responder load', via: 'studio' },
-    { persona: 'safety-officer', task: 'Choose how long an incident waits before it escalates, with a reason', via: 'studio' },
-    { persona: 'safety-officer', task: 'Triage a report or assign an escort with a reason', via: 'inbox' },
+    { persona: 'safety-responder', task: 'See open incidents, overdue follow-ups and responder load', via: 'studio' },
+    { persona: 'safety-responder', task: 'Choose how long an incident waits before it escalates, with a reason', via: 'studio' },
+    { persona: 'safety-responder', task: 'Triage a report or assign an escort with a reason', via: 'inbox' },
   ],
   gaps: [
     planned('5.2.2', 'Triage decisions are in the platform API, not in the pilot inbox.'),
@@ -1844,6 +1845,16 @@ export const validateModuleDesigns = ({
     if (!DESIGN_DEPTHS.includes(card.depth)) errors.push(`${label}: depth is invalid`)
     if (card.family !== familyOf(card.moduleId)) errors.push(`${label}: family does not match the family list`)
     if (!card.persona?.primary) errors.push(`${label}: needs a primary persona`)
+    const knownRoles = new Set(CANONICAL_ROLE_DEFINITIONS.map(role => role.id))
+    const roleNames = [card.persona?.primary, ...(card.persona?.also || []), ...(card.asks || []).map(ask => ask.as), ...(card.acceptance || []).map(task => task.persona), ...(card.inbox || []).flatMap(item => item.actsAs || [])]
+    for (const role of roleNames.filter(Boolean)) if (!knownRoles.has(role)) errors.push(`${label}: design role ${role} is not canonical`)
+    const contexts = card.persona?.contexts || []
+    for (const context of contexts) if (context.role !== 'applicant' || context.lifecycleStatus !== 'admitted' || ![card.persona.primary, ...(card.persona.also || [])].includes(context.role)) errors.push(`${label}: invalid admitted applicant context`)
+    if (label === 'enrollment') {
+      if (!contexts.some(context => context.role === 'applicant' && context.lifecycleStatus === 'admitted')) errors.push(`${label}: retain admitted applicant context`)
+      for (const item of [...(card.asks || []), ...(card.acceptance || [])]) if ((item.as || item.persona) === 'applicant' && item.lifecycleStatus !== 'admitted') errors.push(`${label}: applicant journey must retain admitted lifecycle status`)
+    }
+
     if (!/\?$/.test(String(card.headline || ''))) errors.push(`${label}: headline must be the question the module answers`)
     if (!PRIVACY_TIERS.includes(card.privacy?.tier)) errors.push(`${label}: privacy tier is invalid`)
     if (!Array.isArray(card.gaps)) errors.push(`${label}: record remaining gaps, using an empty list when all are closed`)

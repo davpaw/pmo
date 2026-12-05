@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "metadataSha256": "3c162d79f93d3c1f8da8c80df674ef384133388ca7ed04697cdc0866ec2e0e08",
+  "metadataSha256": "3c52b3315c3dfb3448e53d312a19c41987ce4277e21840296b6b0cac21a4e380",
   "entities": 33,
   "sources": [
     {
@@ -40,7 +40,7 @@
     },
     {
       "path": "src/contracts/module-designs.js",
-      "sha256": "4ac6fdedf9d63dcd335c0dd6fbb5a99481d416ea605c7aa0751c526a4f62d068",
+      "sha256": "c796f8c9573cd05cf566c8e52fadc2b9f99fc6dbaa7343bc139df2893dc3e2a6",
       "revision": null,
       "schemaVersion": null,
       "status": "scoped-non-field"

@@ -563,7 +563,7 @@
         "depth": "designed",
         "wave": 2,
         "headline": "Where do I live, and what is happening in my building?",
-        "primaryPersona": "housing-staff",
+        "primaryPersona": "housing-coordinator",
         "agent": {
           "id": "campus-services-agent",
           "runtime": "declared"
@@ -870,7 +870,7 @@
         "depth": "designed",
         "wave": 2,
         "headline": "What is my balance, and am I on pace?",
-        "primaryPersona": "dining-staff",
+        "primaryPersona": "dining-manager",
         "agent": {
           "id": "campus-services-agent",
           "runtime": "declared"
@@ -1110,7 +1110,7 @@
         "depth": "designed",
         "wave": 2,
         "headline": "Where can I park now?",
-        "primaryPersona": "parking-office",
+        "primaryPersona": "parking-manager",
         "agent": {
           "id": "campus-services-agent",
           "runtime": "declared"
@@ -1594,7 +1594,7 @@
         "depth": "designed",
         "wave": 2,
         "headline": "Which incidents are open, and which follow-ups are overdue?",
-        "primaryPersona": "safety-officer",
+        "primaryPersona": "safety-responder",
         "agent": {
           "id": "campus-services-agent",
           "runtime": "declared"

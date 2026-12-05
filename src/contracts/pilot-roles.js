@@ -101,20 +101,20 @@ export const CANONICAL_ROLE_DEFINITIONS = Object.freeze([
   definition('service', 'Non-person domain service; never a demo human persona.', 'service'),
 ])
 
-const mapping = (canonicalRoles, relation, reason) => Object.freeze({ canonicalRoles: Object.freeze(canonicalRoles), relation, reason })
+const mapping = (canonicalRoles, relation, reason, context) => Object.freeze({ canonicalRoles: Object.freeze(canonicalRoles), relation, reason, ...(context ? { context: Object.freeze({ ...context }) } : {}) })
 const identity = (id) => mapping([id], 'identity', 'Retained as a distinct canonical role with the purpose recorded in CANONICAL_ROLE_DEFINITIONS.')
 const identities = (ids) => Object.fromEntries(ids.map((id) => [id, identity(id)]))
 
-/** Every structured persona (primary/also and journeys) and actsAs role in MODULE_DESIGNS. */
+/** Active design identities plus source-qualified legacy aliases; descriptive metadata grants no authority. */
 const design = Object.freeze({
   ...identities(['admissions-director', 'admissions-reader', 'advisor', 'aid-director', 'applicant', 'catalog-manager',
     'compliance-officer', 'curriculum-committee', 'curriculum-lead', 'data-steward', 'dean', 'department-admin',
     'enrollment-manager', 'executive', 'financial_aid_reviewer', 'health-staff', 'id-office', 'institution-admin',
     'institutional-research', 'operations-manager', 'recruiter', 'registrar', 'scheduler', 'student', 'student-accounts',
     'student-affairs', 'support-coach', 'talent-lead', 'housing-coordinator', 'dining-manager', 'parking-manager',
-    'safety-responder', 'events-moderator']),
+    'safety-responder', 'events-moderator', 'staff']),
   employee: mapping(['staff'], 'alias', 'The people journey describes general employment; no specialist office authority follows.'),
-  'admitted-student': mapping(['applicant'], 'alias', 'Admitted is applicant lifecycle status before matriculation; retain that status when normalizing the name.'),
+  'admitted-student': mapping(['applicant'], 'alias', 'Admitted is applicant lifecycle status before matriculation; retain that status when normalizing the name.', { lifecycleStatus: 'admitted' }),
   'housing-staff': mapping(['housing-coordinator'], 'alias', 'The existing housing design names the housing office function, not a new permission tier.'),
   'dining-staff': mapping(['dining-manager'], 'alias', 'The existing dining design names the dining office function.'),
   'parking-office': mapping(['parking-manager'], 'alias', 'The existing parking design names the parking office function.'),

@@ -194,7 +194,7 @@ The table lists every structured design persona (primary/also and journey person
 
 ### 8.3 Migration and delivery
 
-All six accepted design-name changes are assigned to follow-up build step **5.2.30**, added on `plan/role-vocabulary-followup`. It normalizes design metadata and Atlas inputs together, preserves admitted status and source-qualified compatibility, and updates validators and generated registry data. No runtime rename or pilot route migration is performed by decision 5.2.28. Merge the follow-up plan before implementing that build step; it depends on this decision.
+Build step **5.2.30** applies all six accepted design-name changes to structured personas, asks, acceptance tasks and generated Atlas metadata. Enrollment records `applicant` with `lifecycleStatus: admitted` in its persona context and each applicant journey. Validators reject legacy names in active design metadata and missing admission context. The source-qualified design map retains historical aliases, including the admitted lifecycle context; those aliases cannot resolve as runtime platform or pilot roles. Runtime role grants, pilot routes and persona identities remain unchanged. Existing Atlas and contextual explanations expose this metadata; no dedicated screen is added. This naming change adds no configuration, credentials or locale-formatted values; existing UI labels, translation and saved-preference paths remain in use.
 
 7.4.7 still owns least privilege for Operations/access administration. 5.2.29 still owns uncovered role/module outcomes. 7.9.10 can reference these source-qualified identities while preserving each role's independent authority on a shared person record.
 

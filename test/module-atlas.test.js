@@ -293,3 +293,10 @@ test('plan.packages lists each package UI steps, and a status change moves only 
   assert.notDeepEqual(moved.atlas.plan.packages['ui-suite'], packages['ui-suite'])
   assert.deepEqual(atlasDrift(built.atlas, moved.atlas, { registriesOnly: true, planStepIds: moved.planStepIds }), [])
 })
+
+test('Atlas publishes canonical design names and the admitted lifecycle context', () => {
+  const enrollment = built.atlas.modules.find(module => module.id === 'enrollment')
+  assert.ok(enrollment.designPersona.also.includes('applicant'))
+  assert.deepEqual(enrollment.designPersona.contexts, [{ role: 'applicant', lifecycleStatus: 'admitted' }])
+  for (const [moduleId, primary] of Object.entries({ dorms: 'housing-coordinator', 'food-plans': 'dining-manager', parking: 'parking-manager', safety: 'safety-responder' })) assert.equal(built.atlas.modules.find(module => module.id === moduleId).designPersona.primary, primary)
+})
