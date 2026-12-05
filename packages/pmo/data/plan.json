@@ -16103,15 +16103,53 @@
               "onboarding": "none"
             },
             {
-              "id": "7.4.7", "title": "Decide least privilege for the access administrator and operations roles on the platform", "summary": "PILOT_PLATFORM_ROLES maps the pilot's access-admin and admin (Operations) roles to institution-admin, which holds propose scope on 23 of 24 workspaces. Their pilot screens cover only People and Operations. Decide whether they keep institution-wide scope or get narrower platform roles. Found by the module atlas.",
-              "status": "roadmap", "kind": "decision", "modules": ["platform-server"],
-              "scope": { "contracts": ["src/contracts/pilot-roles.js"], "docs": ["docs/plans/MODULE-ATLAS-DESIGN.md"] },
-              "effort": { "size": "S" },
-              "risk": { "level": "medium", "notes": "Narrowing scopes can break operator journeys that depend on institution-wide reads; 7.4.3's authorization matrix should cover any change." },
-              "value": { "score": 4, "why": "An access administrator who can propose changes in every workspace breaks least privilege and separation of duties." },
-              "tags": ["atlas", "roles", "trust", "decision"],
-              "acceptance": ["A recorded decision for access-admin and admin: keep institution-admin with stated reasons, or name the narrower platform roles and their workspaces.", "If narrowed, a build step on platform-server is added and linked to 7.4.3."],
-              "onboarding": "none"
+              "id": "7.4.7",
+              "title": "Decide least privilege for the access administrator and operations roles on the platform",
+              "summary": "PILOT_PLATFORM_ROLES maps the pilot's access-admin and admin (Operations) roles to institution-admin, which holds propose scope on 23 of 24 workspaces. Their pilot screens cover only People and Operations. Decide whether they keep institution-wide scope or get narrower platform roles. Found by the module atlas.",
+              "status": "complete",
+              "kind": "decision",
+              "modules": [
+                "platform-server"
+              ],
+              "scope": {
+                "contracts": [
+                  "src/contracts/pilot-roles.js"
+                ],
+                "docs": [
+                  "docs/plans/MODULE-ATLAS-DESIGN.md"
+                ]
+              },
+              "effort": {
+                "size": "S"
+              },
+              "risk": {
+                "level": "medium",
+                "notes": "Narrowing scopes can break operator journeys that depend on institution-wide reads; 7.4.3's authorization matrix should cover any change."
+              },
+              "value": {
+                "score": 4,
+                "why": "An access administrator who can propose changes in every workspace breaks least privilege and separation of duties."
+              },
+              "tags": [
+                "atlas",
+                "roles",
+                "trust",
+                "decision"
+              ],
+              "acceptance": [
+                "A recorded decision for access-admin and admin: keep institution-admin with stated reasons, or name the narrower platform roles and their workspaces.",
+                "If narrowed, a build step on platform-server is added and linked to 7.4.3."
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-12-04",
+              "evidence": [
+                "docs/plans/MODULE-ATLAS-DESIGN.md",
+                "src/contracts/pilot-roles.js",
+                "packages/platform-server/src/auth.js",
+                "packages/platform-server/src/access-scope.js",
+                "packages/ui-operations/src/index.js"
+              ],
+              "notes": "Decision: access-admin and Operations (canonical operations-manager) are job identities distinct from institution-admin. Access can be defined or revised by versioned institution policy after roles exist; People access administration and Operations health are initial journey contexts, not immutable workspace grants. No new permission is conferred by a role alias or screen. Follow-up 7.4.8 implements policy-defined service-boundary access and is linked to authorization matrix 7.4.3; this decision does not claim the current broad runtime mapping is already narrowed. Protected subject/consent and independent approval floors remain mandatory. User direction: access can be defined by policy after the fact."
             }
           ]
         },
