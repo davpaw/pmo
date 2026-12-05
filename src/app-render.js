@@ -77,7 +77,7 @@ export const renderApp = () => {
           </div>
         </div>
 
-        <div class="user-card">
+        <div data-private class="user-card">
           <div class="avatar">${user.name
             .split(' ')
             .map((part) => part[0])
@@ -91,7 +91,7 @@ export const renderApp = () => {
 
         <div class="role-strip">${roleList}</div>
 
-        <section class="scenario-card panel">
+        <section data-private class="scenario-card panel">
           <p class="eyebrow">Session scenario</p>
           <label class="scenario-switch" for="scenario-select">
             <span>Current user</span>
@@ -194,7 +194,7 @@ export const renderApp = () => {
         </nav>
       </aside>
 
-      <main class="content-panel">
+      <main data-private class="content-panel">
         <header class="topbar">
           <div>
             <p class="eyebrow">Role-aware access</p>

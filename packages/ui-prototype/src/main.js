@@ -1,3 +1,4 @@
+import { installSurfaceFeedback } from './feedback.js'
 import '@highered/shared-ui/theme-menu.css'
 import './style.css'
 import { GLOBAL_THEME_STORAGE_KEY, readGlobalTheme, storeGlobalTheme } from '@highered/shared-personalization'
@@ -184,3 +185,6 @@ store.subscribe(render)
 window.addEventListener('popstate', applyHash)
 applyHash()
 render()
+
+// The hosting page supplies endpoint and the reviewer credential for this audience.
+installSurfaceFeedback()

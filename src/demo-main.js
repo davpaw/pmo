@@ -1,3 +1,4 @@
+import { installSurfaceFeedback } from './feedback.js'
 import './tokens.css'
 import './style.css'
 import { GLOBAL_THEME_IDS, GLOBAL_THEME_STORAGE_KEY } from '@highered/shared-personalization'
@@ -27,3 +28,6 @@ startStateSyncIfConfigured({
   baseUrl: import.meta.env.VITE_PLATFORM_API_URL,
   devToken: import.meta.env.DEV ? import.meta.env.VITE_PLATFORM_DEV_TOKEN : undefined,
 })
+
+// The hosting page supplies endpoint and the reviewer credential for this audience.
+installSurfaceFeedback()

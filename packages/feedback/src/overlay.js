@@ -70,6 +70,8 @@ const selectorFor = (node) => {
 
 /** Interface landmarks for one element. Never a value, never body text. */
 export const describeTarget = (node, { captureText = true } = {}) => {
+  // Exclude private ancestors and descendants before accessing labels or text.
+  if (isPrivate(node) || node.querySelector?.(PRIVATE)) return { tag: node.localName }
   const target = { tag: node.localName, selector: selectorFor(node) }
   if (node.id && /^[\w-]{1,60}$/.test(node.id)) target.id = node.id
   const role = node.getAttribute('role')
@@ -86,7 +88,7 @@ export const describeTarget = (node, { captureText = true } = {}) => {
   if (captureText && !isPrivate(node)) {
     const region = node.closest(REGION)
     const title = region?.querySelector('h1,h2,h3,h4')
-    if (title && !isPrivate(title)) target.heading = squeeze(title.textContent, 80)
+    if (title && !isPrivate(title) && !title.querySelector?.(PRIVATE)) target.heading = squeeze(title.textContent, 80)
   }
   return target
 }

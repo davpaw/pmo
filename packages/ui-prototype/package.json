@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "@highered/shared-personalization": "file:../shared-personalization",
-    "@highered/shared-ui": "file:../shared-ui"
+    "@highered/shared-ui": "file:../shared-ui",
+    "@highered/feedback": "file:../feedback"
   },
   "devDependencies": {
     "vite": "^8.2.2"

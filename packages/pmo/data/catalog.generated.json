@@ -677,7 +677,8 @@
         "model-gateway"
       ],
       "dependents": [
-        "pmo"
+        "pmo",
+        "ui-prototype"
       ],
       "policies": [],
       "excluded": {
@@ -3202,6 +3203,7 @@
         "base": "/"
       },
       "dependsOn": [
+        "feedback",
         "shared-personalization",
         "shared-ui"
       ],

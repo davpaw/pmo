@@ -29,7 +29,7 @@ const ROLE_PLACEHOLDER = Object.freeze({
 
 const renderTopbar = (state) => html`<header class="topbar">
   <div class="brand"><span class="brand-mark" aria-hidden="true">H</span><span>HigherEd <small>Pilot</small></span></div>
-  <form class="intent" data-form="ask" role="search">
+  <form data-private class="intent" data-form="ask" role="search">
     <label class="sr-only" for="intent-input">Ask or tell me anything</label>
     <input id="intent-input" name="utterance" type="text" maxlength="280" autocomplete="off"
       placeholder="${ROLE_PLACEHOLDER[state.role]}" />
@@ -53,7 +53,7 @@ const renderBanner = (state) => state.platform.mode === 'degraded' && html`<div 
 </div>`
 
 const renderRail = (state) => html`<nav class="rail" aria-label="Main">
-  <p class="rail-who">${ROLES[state.role].person}<small>${ROLES[state.role].title}</small></p>
+  <p data-private class="rail-who">${ROLES[state.role].person}<small>${ROLES[state.role].title}</small></p>
   ${ROUTES[state.role].map((item) => html`<button type="button" class="rail-item" data-action="navigate" data-route="${item.id}"
     ${state.route === item.id ? raw('aria-current="page"') : ''}><span aria-hidden="true">${item.icon}</span>${item.label}</button>`)}
 </nav>`
@@ -285,7 +285,7 @@ const renderDrawer = (state) => {
       <h3>Held back</h3><div class="chips">${fieldChips(ai.withheld, 'neutral')}</div>`
   }
   return html`<div class="scrim" data-action="close-drawer"></div>
-  <aside class="drawer" aria-labelledby="drawer-title">
+  <aside data-private class="drawer" aria-labelledby="drawer-title">
     <div class="row row--between"><h2 id="drawer-title">${title}</h2><button type="button" id="drawer-close" class="btn btn--quiet" data-action="close-drawer" aria-label="Close">Close</button></div>
     ${body}
   </aside>`
@@ -318,9 +318,9 @@ ${renderTopbar(state)}
 ${renderBanner(state)}
 <div class="layout ${state.drawer ? 'has-drawer' : ''}">
   ${renderRail(state)}
-  <main id="main" tabindex="-1">${renderAnswer(state)}${(VIEWS[state.route] || renderHome)(state)}${renderFooter(state)}</main>
+  <main data-private id="main" tabindex="-1">${renderAnswer(state)}${(VIEWS[state.route] || renderHome)(state)}${renderFooter(state)}</main>
   ${renderDrawer(state)}
 </div>
-<div class="live" role="status" aria-live="polite">${state.flash && html`<p class="toast toast--${state.flash.tone}">${state.flash.text}</p>`}</div>`
+<div data-private class="live" role="status" aria-live="polite">${state.flash && html`<p class="toast toast--${state.flash.tone}">${state.flash.text}</p>`}</div>`
 
 export const renderAppHtml = (state) => toHtml(renderApp(state))
