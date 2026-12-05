@@ -291,15 +291,8 @@
           "id": "student-success-agent",
           "runtime": "defined"
         },
-        "gaps": [
-          "Club and message decisions are in the platform API, not in the pilot inbox."
-        ],
-        "gapRecords": [
-          {
-            "text": "Club and message decisions are in the platform API, not in the pilot inbox.",
-            "step": "5.2.2"
-          }
-        ]
+        "gaps": [],
+        "gapRecords": []
       },
       "pilot": {
         "package": "ui-campus",
@@ -569,14 +562,9 @@
           "runtime": "declared"
         },
         "gaps": [
-          "Service and visitor decisions are in the platform API, not in the pilot inbox.",
           "Package status has no data, so highered.housing.package-status answers that nothing is recorded."
         ],
         "gapRecords": [
-          {
-            "text": "Service and visitor decisions are in the platform API, not in the pilot inbox.",
-            "step": "5.2.2"
-          },
           {
             "text": "Package status has no data, so highered.housing.package-status answers that nothing is recorded.",
             "outOfScope": {
@@ -875,15 +863,8 @@
           "id": "campus-services-agent",
           "runtime": "declared"
         },
-        "gaps": [
-          "Plan decisions are in the platform API, not in the pilot inbox."
-        ],
-        "gapRecords": [
-          {
-            "text": "Plan decisions are in the platform API, not in the pilot inbox.",
-            "step": "5.2.2"
-          }
-        ]
+        "gaps": [],
+        "gapRecords": []
       },
       "pilot": {
         "package": "ui-campus",
@@ -1115,15 +1096,8 @@
           "id": "campus-services-agent",
           "runtime": "declared"
         },
-        "gaps": [
-          "Permit and citation decisions are in the platform API, not in the pilot inbox."
-        ],
-        "gapRecords": [
-          {
-            "text": "Permit and citation decisions are in the platform API, not in the pilot inbox.",
-            "step": "5.2.2"
-          }
-        ]
+        "gaps": [],
+        "gapRecords": []
       },
       "pilot": {
         "package": "ui-campus",
@@ -1600,14 +1574,9 @@
           "runtime": "declared"
         },
         "gaps": [
-          "Triage decisions are in the platform API, not in the pilot inbox.",
           "This card is not a dispatch or emergency system: it never replaces calling campus safety or emergency services."
         ],
         "gapRecords": [
-          {
-            "text": "Triage decisions are in the platform API, not in the pilot inbox.",
-            "step": "5.2.2"
-          },
           {
             "text": "This card is not a dispatch or emergency system: it never replaces calling campus safety or emergency services.",
             "outOfScope": {
@@ -2092,15 +2061,8 @@
           "id": "campus-services-agent",
           "runtime": "declared"
         },
-        "gaps": [
-          "Replacement and access-fix decisions are in the platform API, not in the pilot inbox."
-        ],
-        "gapRecords": [
-          {
-            "text": "Replacement and access-fix decisions are in the platform API, not in the pilot inbox.",
-            "step": "5.2.2"
-          }
-        ]
+        "gaps": [],
+        "gapRecords": []
       },
       "pilot": {
         "package": "ui-services",
@@ -2365,15 +2327,8 @@
           "id": "student-success-agent",
           "runtime": "defined"
         },
-        "gaps": [
-          "Referral decisions are in the platform API, not in the pilot inbox."
-        ],
-        "gapRecords": [
-          {
-            "text": "Referral decisions are in the platform API, not in the pilot inbox.",
-            "step": "5.2.2"
-          }
-        ]
+        "gaps": [],
+        "gapRecords": []
       },
       "pilot": {
         "package": "ui-services",

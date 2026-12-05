@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
 import { createServer as httpServer } from 'node:http'
 import { build, createServer } from 'vite'
+import { rolloutFixture, freePort as rolloutPort } from './rollout-fixture.test-support.mjs'
 
 const chrome = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].filter(Boolean).find((path) => { try { accessSync(path); return true } catch { return false } })
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -161,4 +162,61 @@ test('phone browser completes student request and advisor review, blocks offline
     const normal = await client.command('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })
     writeFileSync(join(process.env.MOBILE_SCREENSHOT_DIR, 'advisor-phone-normal.png'), Buffer.from(normal.data, 'base64'))
   }
+})
+
+// Keep development-server probes after production-build smoke tests: Vite resolves NODE_ENV when starting a server.
+test('real server identity change clears private drafts, cached answers, grants and delayed inbox responses in the composed browser', { skip: !chrome, timeout: 90000 }, async t => {
+  const port = await rolloutPort(), origin = `http://127.0.0.1:${port}`
+  const fixture = await rolloutFixture(t, { browserOrigin: origin })
+  await fixture.seed()
+  const request = async (identity, goal) => {
+    const result = await fixture.call(identity, 'POST', '/v1/registration/override-request', { goal, rationale: 'Review the current published college record.' })
+    assert.equal(result.status, 202)
+    return result.body.proposal
+  }
+  const own = await request('student', 'OWN-STUDENT-REQUEST')
+  const other = await request('student-other', 'OTHER-STUDENT-PRIVATE-REQUEST')
+  const root = fileURLToPath(new URL('..', import.meta.url))
+  const server = await createServer({ configFile: false, envDir: false, root, logLevel: 'silent', server: { host: '127.0.0.1', port, strictPort: true }, plugins: [{ name: 'real-identity-composition-probe', configureServer(vite) {
+    vite.middlewares.use(async (req, res, next) => {
+      if (new URL(req.url, origin).pathname !== '/identity-probe') return next()
+      const html = `<!doctype html><html lang="en"><div id="app"></div><script type="module">
+        import {createHost} from '@highered/ui-kernel';import {mountHost} from '@highered/ui-kernel/bootstrap';import {suiteModules} from '/src/suite.js';
+        const advisor=${JSON.stringify(fixture.tokens.advisor)};window.sessionToken=advisor;window.holdInbox=false;
+        const fetchImpl=async(address,options)=>{const credential=window.sessionToken;const result=await fetch(address,{...options,headers:{...options.headers,authorization:'Bearer '+credential}});if(window.holdInbox&&credential===advisor&&new URL(address).pathname==='/v1/platform/inbox')return new Promise(resolve=>{window.releaseInbox=()=>resolve(result)});return result;};
+        window.rolloutStore=createHost({modules:suiteModules,platform:{url:${JSON.stringify(fixture.url)},development:true,fetchImpl}});mountHost({root:document.querySelector('#app'),store:window.rolloutStore});
+      </script></html>`
+      res.setHeader('Content-Type', 'text/html'); res.end(await vite.transformIndexHtml(req.url, html))
+    })
+  } }] })
+  t.after(async () => { await server.close() })
+  await server.listen()
+  const client = await browser(t)
+  await client.command('Page.navigate', { url: `${origin}/identity-probe` })
+  try { await until(() => client.evaluate(`document.querySelector('#app')?.textContent.includes(${JSON.stringify(other.id)}) && Boolean(document.querySelector('textarea[id="reason-${own.id}"]'))`)) }
+  catch (error) { throw Error(`${error.message}: ${JSON.stringify(await client.evaluate(`({app:document.querySelector('#app')?.textContent.slice(0,1800),actor:window.rolloutStore?.getState().actor,identity:window.rolloutStore?.getState().identity.status,role:window.rolloutStore?.getState().role})`))}`) }
+  await client.evaluate(`window.rolloutStore.ask('Plan my next two terms')`)
+  await until(() => client.evaluate(`window.rolloutStore.getState().answer?.status === 'loaded'`))
+  await client.evaluate(`document.querySelector('textarea[id="reason-${own.id}"]').value='PRIVATE-ADVISOR-DRAFT';document.querySelector('#intent-input').value='PRIVATE-ADVISOR-QUESTION';window.holdInbox=true;window.oldInbox=window.rolloutStore.load();true`)
+  await until(() => client.evaluate(`typeof window.releaseInbox === 'function'`))
+  await client.evaluate(`window.sessionToken=${JSON.stringify(fixture.tokens.student)};window.rolloutStore.refresh()`)
+  await until(() => client.evaluate(`window.rolloutStore.getState().actor?.id==='rollout-student' && window.rolloutStore.getState().resources.proposals?.status==='loaded'`))
+  const clean = async () => {
+    const state = await client.evaluate(`({actor:window.rolloutStore.getState().actor,answer:window.rolloutStore.getState().answer,suggestion:window.rolloutStore.getState().suggestion,grants:window.rolloutStore.getState().grants||null,resources:JSON.stringify(window.rolloutStore.getState().resources),body:document.querySelector('#app').textContent,reason:document.querySelector('textarea[id="reason-${own.id}"]')?.value,input:document.querySelector('#intent-input')?.value,denied:window.rolloutStore.setRole('advisor')})`)
+    assert.equal(state.actor.id, 'rollout-student')
+    assert.deepEqual(state.actor.roles, ['student'])
+    assert.equal(state.answer, null); assert.equal(state.suggestion, null); assert.equal(state.grants, null)
+    assert.ok(state.reason === undefined || state.reason === ''); assert.equal(state.input, '')
+    assert.equal(state.denied.ok, false)
+    assert.ok(!state.resources.includes(other.id))
+    assert.ok(!state.body.includes(other.id))
+    assert.doesNotMatch(state.body + state.resources, /OTHER-STUDENT-PRIVATE-REQUEST|PRIVATE-ADVISOR-DRAFT|PRIVATE-ADVISOR-QUESTION/)
+  }
+  await clean()
+  await client.evaluate(`window.releaseInbox();window.oldInbox`)
+  await clean()
+  await client.evaluate(`window.sessionToken=${JSON.stringify(fixture.tokens['advisor-other'])};window.rolloutStore.refresh()`)
+  await until(() => client.evaluate(`window.rolloutStore.getState().actor?.id==='rollout-advisor-other' && Boolean(document.querySelector('textarea[id="reason-${own.id}"]'))`))
+  assert.equal(await client.evaluate(`document.querySelector('textarea[id="reason-${own.id}"]').value`), '', 'Another reviewer must not inherit the prior reviewer’s draft for the same request.')
+  assert.equal(await client.evaluate(`document.querySelector('#intent-input').value`), '')
 })

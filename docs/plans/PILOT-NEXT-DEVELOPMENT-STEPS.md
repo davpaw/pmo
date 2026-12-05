@@ -78,13 +78,13 @@ Native labeled forms, whole English/Spanish messages, shared saved preferences a
 
 Before implementation, the current lifecycle actions were checked against the work-unit registry. Application status/requirements/queue, enrollment offer/matriculation/yield, aid summary/disbursement/eligibility and registration schedule have read routes. Evidence submission, admissions recommendation, offer acceptance/decline, loan response, onboarding tasks and registration changes have governed proposal routes. A proposal response is not a completed lifecycle transition; only refreshed server reads establish the outcome.
 
-Initial application submission, releasing/holding an entire aid package, clearing a registration hold and marking the prototype's local notices read have no equivalent registered operation. They remain explicitly unavailable in connected mode. The loan-decision route covers a loan response only, not acceptance of a whole grant/scholarship package. Document submission accepts an existing evidence reference; it does not upload file bytes or claim that a document was received. These gaps must be resolved by the owning services before the full parity/retirement gate can pass. Consumer adapters are delivered separately in 5.2.12–5.2.14 and 7.6.1.
+The initial 5.2.6 delivery identified missing initial application submission, whole-package aid release/hold/response, hold clearance and private notice receipts. Step 7.3.10 subsequently supplied those owner operations and updated the lifecycle, applicant, aid and registrar consumers. They now use observed revisions and governed execution; the old prototype transitions are not substituted. Document submission still accepts an existing evidence reference rather than uploading file bytes or claiming receipt of an external document.
 
 ### Applicant aid API mapping (5.2.14)
 
 Aid staff read an identified person's applicant status, award summary and continuing-student eligibility through separate authorized reads, each requiring a record reference and an access reason. The aid appeals route reads the signed-in review inbox and visible proposals, showing only student-aid appeals and eligibility exceptions. A reviewer approves or rejects an inbox request by server proposal id and the revision they saw; the server checks independent review and rejects stale decisions. A financial aid reviewer may submit an eligibility rule simulation proposal; the returned id and status are shown without claiming the rule was applied. A real isolated server with no published institution facts refuses that proposal under policy, and the connected screen keeps the refusal and makes no local award change.
 
-Direct release or hold of a whole applicant package, the prototype's file-opening event and its account notice are unavailable in the connected API. The route states the package gap and never substitutes the seeded applicant list. The local demonstration remains available when no platform URL is configured. Existing sign-in and setup cover these calls.
+Step 7.3.10 added governed whole-package release/hold with an observed award revision and review evidence. It creates a request, not an immediate award change. The prototype's file-opening event remains a demonstration action; private decision notices and read receipts now come from the owner's notification inbox. No seeded applicant list substitutes for missing college data. The local demonstration remains available without a platform URL, using the existing sign-in and setup coverage.
 
 ### Recruiting API mapping (5.2.17)
 
@@ -147,6 +147,54 @@ Configured mode never constructs demonstration actions or seeded records. Missin
 
 Before implementation, the journey mapped application status and requirements, offer, matriculation, aid summary/disbursement and registration schedule to existing authorized lifecycle reads. Evidence reference, offer acceptance/decline, loan response, onboarding completion and registration changes submit proposals through the 5.2.6 adapter. A missing document on a known application can request evidence review; no document receipt or lifecycle completion is fabricated. Other missing, partial, refused, expired or unavailable reads cannot enable those request controls. Server ids and statuses remain authoritative, repeated submissions reuse their first result, and only refreshed records establish outcomes.
 
-Initial application submission, whole-package aid response and personal account notice/read-receipt operations are the existing 7.3.10 gaps and remain explicitly unavailable. Notices reads only the caller's notification preferences, never the administrative delivery log; shared notification settings own preference changes. The existing platform self-service account uses its student permission for these routes. Presenting the Applicant experience adds no runtime role and does not turn canonical applicant lifecycle status into student authority. The standalone demonstration remains available without a configured API.
+Step 7.3.10 closed the initial application, whole-package aid response and personal notice/read-receipt gaps. Application and aid requests carry the observed revision; only execution and refreshed records establish the result. Notices reads the caller's private notification inbox and records that person's read receipt, never the administrative delivery log. Shared notification settings still own preference changes. The self-service account uses its existing student permission; choosing the Applicant view grants no additional server authority. The standalone demonstration remains available without a configured API.
 
 Existing shared intent and notification settings are reused; no screen or configuration is added. Connected forms use the lifecycle operation/field vocabulary with English/Spanish messages, shared preference-aware record formatting and native labels. Theme, text size and motion settings remain shared. Source-owned record text retains its published language. The isolated real launcher without institution data verifies honest not-loaded states and refusal to mutate; transport tests cover server proposals, duplicate/refused submissions and role boundaries.
+
+### All-role suite rollout gate (5.2.2, 2026-12-05)
+
+The executable matrix is in [rollout.test.js](../../packages/ui-suite/src/rollout.test.js). Every composed role signs in with a generated, verified OIDC identity matched to published fixture records. Its landing resources are read over real HTTP, unauthorized role changes are refused, and its applicable request or review runs through the composed host and owning domain. The auditor remains read only. Request creation and approval are not reported as execution.
+
+The request matrix explicitly enables the local server's deterministic demonstration inputs for modeled program, recruiting and scheduling scenarios. Separate tests disable server demonstration data and verify all roles' actual read states without substituting browser seeds. Independently published student, staff, grade, aid and account inputs supply the record-dependent cases. Independent fixture colleges keep this wide matrix below the unchanged rate limit. These are local acceptance fixtures, not evidence of a live college or external provider. Step 7.6.2 separately verifies browser approval, verified-MFA execution, PostgreSQL persistence, restart and replay protection without demonstration data.
+
+| Composed role | API read exercised | Applicable proposal journey | Explicit limit |
+| --- | --- | --- | --- |
+| `student` | Own proposals | Registration override request | No local registration outcome |
+| `advisor` | Assigned decision inbox | Independent override approval | Approval is not execution |
+| `policy` | Policies and policy drafts | Draft, simulate and submit a policy for review | No immediate rule publication |
+| `registrar` | Decision inbox | Independent catalog-source review | No direct catalog or section publication |
+| `auditor` | Ledger, events, verification and retention | Read-only refusal to mutate | No proposal or administrative write |
+| `admin` | Health, audit verification and facility status | AI-routed work-order request | Fault injection and recovery controls stay unavailable |
+| `executive` | Authorized enrollment aggregates | Report subscription request | Forecast tuning, report discovery and schedule editing stay unavailable |
+| `applicant` | Application, offer, aid and registration reads | Initial application request | Evidence references do not upload external files |
+| `admissions` | Admissions queue | Governed admission recommendation | A reader's offer read is denied; no local admission transition |
+| `aid` | Aid decision inbox | Whole-package release request with observed revision | No immediate award change |
+| `recruiter` | Consent-aware cohort | Student and workforce campaign requests | No direct sending or client-set approval limits |
+| `enrollment-manager` | Recruiting inbox | Independent student campaign approval | No delivery claim |
+| `talent-lead` | Recruiting inbox | Independent workforce campaign approval | No delivery claim |
+| `curriculum-lead` | Curriculum map | Requirement-change requests using server revision references | Impact is modeled; no local program mutation |
+| `curriculum-committee` | Program inbox | Review of a committee-assigned revision | No client-set review threshold |
+| `dean` | Program inbox | Independent program-review approval | No direct program publication |
+| `catalog-manager` | Published catalog and own requests | Catalog-source review request | No local release creation or publication |
+| `scheduler` | Scenario and own requests | Scenario approval request from the current snapshot | No section publication or registrar shadow-run claim |
+| `aid-reviewer` | Authorized lookup and money requests | Aid appeal review and eligibility-rule simulation request | Missing grade evidence refuses the simulation; no local threshold change |
+| `aid-director` | Money decision inbox | Independent rule-simulation approval | Whole-package decisions use the separately authorized Aid view |
+| `student-accounts` | Reconciliation and decision inbox | Independent payment-plan approval | No client-edited plan terms or recorded payment claim |
+| `support-coach` | Case-routing aggregate and requests | Consented referral approval | No client-edited routing rules |
+| `id-office` | Card-production aggregate and inbox | Replacement-card request approval | Approval does not claim a card was printed |
+| `department-admin` | Published people directory | Role-removal request against an observed assignment | Full department certification roster stays unavailable |
+| `access-admin` | Service inbox | Independent role-request approval | No browser-written permission grant |
+| `housing-coordinator` | Housing, roommate and inbox reads | Visitor-request approval | Missing college records never become available rooms |
+| `dining-manager` | Dining menu and inbox | Meal-plan request approval | No invented accommodation or meal-plan outcome |
+| `parking-manager` | Availability and inbox | Permit-request approval | No payment or permit issuance claim |
+| `safety-responder` | Incident counts, disclosures and inbox | Escort-request approval | No invented incident or disclosure outcome |
+| `events-moderator` | Own proposals and moderation queue | Campus-announcement request | No immediate publication or message delivery |
+| `student-affairs` | Campus decision inbox | Independent announcement approval | No delivery claim |
+| `institutional-research` | Authorized report library | Design, save and request report publication | Custom metric and schedule editing stay unavailable |
+| `data-steward` | Report decision inbox | Independent publication-request approval | A draft stays unpublished until owning-service execution |
+
+All 33 standalone roles retain the explicit “Prototype. Fixture data, no network” label without a platform URL. Configured failures are tested in standalone and composed hosts and never construct demonstration records, grants or local mutation methods. The production composition remains only module wiring; boundary tests still enforce package ownership.
+
+The real-server browser regression in [mobile-browser.test.js](../../packages/ui-suite/src/mobile-browser.test.js) changes from an advisor to a student in the same mounted host. Private decision reasons and typed requests are cleared, cached answers and prior permissions are removed, another student's request disappears, and a delayed prior inbox response cannot restore it. Shared presentation preferences remain preferences rather than authority.
+
+The configured browser transport includes credentials. The HTTP adapter therefore returns both the exact configured origin and `Access-Control-Allow-Credentials: true` for allowed reads and preflights. Absent or unlisted origins receive no credential grant; existing authorization and CSRF checks still decide access. No new configuration, secret, package dependency or deployment is introduced by this gate.

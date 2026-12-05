@@ -65,7 +65,7 @@ export const createPlatformServer = ({ api, bodyLimit = 64 * 1024, allowedOrigin
     try {
       const origin = req.headers.origin
       const corsHeaders = origin && allowedOrigins.includes(origin)
-        ? { 'access-control-allow-origin': origin, vary: 'Origin' }
+        ? { 'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true', vary: 'Origin' }
         : {}
       if (req.method === 'OPTIONS') {
         return send(res, corsHeaders['access-control-allow-origin'] ? 204 : 403, {

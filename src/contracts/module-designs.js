@@ -1100,7 +1100,6 @@ const support = freezeDeep({
     { persona: 'support-coach', task: 'Set how many days a case may wait, and decide a referral', via: 'inbox' },
   ],
   gaps: [
-    planned('5.2.2', 'Referral decisions are in the platform API, not in the pilot inbox.'),
   ],
 })
 
@@ -1233,7 +1232,6 @@ const studentId = freezeDeep({
     { persona: 'id-office', task: 'Choose which systems must be in sync before issue, and decide a replacement', via: 'inbox' },
   ],
   gaps: [
-    planned('5.2.2', 'Replacement and access-fix decisions are in the platform API, not in the pilot inbox.'),
   ],
 })
 
@@ -1377,7 +1375,6 @@ const dorms = freezeDeep({
     { persona: 'housing-coordinator', task: 'Decide a service request or a visitor with a reason', via: 'inbox' },
   ],
   gaps: [
-    planned('5.2.2', 'Service and visitor decisions are in the platform API, not in the pilot inbox.'),
     outOfScope('Package status has no data, so highered.housing.package-status answers that nothing is recorded.', 'Campus services are frozen until after the GA beta.'),
   ],
 })
@@ -1449,7 +1446,6 @@ const foodPlans = freezeDeep({
   ],
   integrations: Object.freeze(["Configured card-reader/POS snapshots supply current meal-plan balances with provider timestamps. Stale, malformed or failed snapshots answer not loaded; responses contain no other student records."]),
   gaps: [
-    planned('5.2.2', 'Plan decisions are in the platform API, not in the pilot inbox.'),
   ],
 })
 
@@ -1530,7 +1526,6 @@ const parking = freezeDeep({
   ],
   integrations: Object.freeze(["Configured gate/sensor snapshots supply absolute occupied/capacity counts. Replays cannot double-count arrivals and a failed or invalid source never falls back to modeled occupancy."]),
   gaps: [
-    planned('5.2.2', 'Permit and citation decisions are in the platform API, not in the pilot inbox.'),
   ],
 })
 
@@ -1608,7 +1603,6 @@ const safety = freezeDeep({
     { persona: 'safety-responder', task: 'Triage a report or assign an escort with a reason', via: 'inbox' },
   ],
   gaps: [
-    planned('5.2.2', 'Triage decisions are in the platform API, not in the pilot inbox.'),
     outOfScope('This card is not a dispatch or emergency system: it never replaces calling campus safety or emergency services.', 'By design: this is not a dispatch or emergency system and will not become one.'),
   ],
 })
@@ -1679,7 +1673,6 @@ const campusLife = freezeDeep({
   ],
   integrations: Object.freeze(["Configured calendar and organization feeds expose public fields only. An approving role explicitly hands a valid approved publication to GW MCP with a durable idempotency key; acceptance is recorded separately from channel delivery and recipient consent is enforced at the configured gateway."]),
   gaps: [
-    planned('5.2.2', 'Club and message decisions are in the platform API, not in the pilot inbox.'),
   ],
 })
 
