@@ -1,3 +1,4 @@
+import { servicePlatform } from './api.js'
 import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_SUPPORT_RULE, applySupportRuleChange } from '@highered/student-support'
@@ -218,6 +219,7 @@ export const SERVICES_ROUTES = Object.freeze({
 /** Support coach: how many cases are open and waiting, and how long a case may wait. */
 export const supportCoachModule = defineModule({
   id: 'support-coach',
+  platform: servicePlatform('support-coach'),
   requires: [supportPart],
   role: roleOf('support-coach', 'caseload'),
   routes: [SERVICES_ROUTES.caseload, SERVICES_ROUTES.routing],
@@ -238,6 +240,7 @@ export const supportCoachModule = defineModule({
 /** ID office: which cards are ready, and which systems must be in sync before one is issued. */
 export const idOfficeModule = defineModule({
   id: 'id-office',
+  platform: servicePlatform('id-office'),
   requires: [idPart],
   role: roleOf('id-office', 'credentials'),
   routes: [SERVICES_ROUTES.credentials, SERVICES_ROUTES.production],
@@ -258,6 +261,7 @@ export const idOfficeModule = defineModule({
 /** Department administrator: ask for a role to be granted or removed, and certify the department's access. */
 export const departmentAdminModule = defineModule({
   id: 'department-admin',
+  platform: servicePlatform('department-admin'),
   requires: [accessPart],
   role: roleOf('department-admin', 'access'),
   routes: [SERVICES_ROUTES.access, decisionInboxRoute, SERVICES_ROUTES.separation, SERVICES_ROUTES.reviews],
@@ -277,6 +281,7 @@ export const departmentAdminModule = defineModule({
 /** Access administrator: decides role requests, keeps the separation rules, and opens access reviews. */
 export const accessAdminModule = defineModule({
   id: 'access-admin',
+  platform: servicePlatform('access-admin'),
   requires: [accessPart],
   role: roleOf('access-admin', 'inbox'),
   routes: [decisionInboxRoute, SERVICES_ROUTES.access, SERVICES_ROUTES.separation, SERVICES_ROUTES.reviews],

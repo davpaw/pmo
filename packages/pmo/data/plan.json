@@ -10963,17 +10963,65 @@
               "evidence": ["packages/pilot-aid/src/index.js", "packages/pilot-aid/src/api.js", "packages/pilot-aid/src/aid.test.js", "packages/pilot-aid/src/api-live.test.js", "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"]
             },
             {
-              "id": "5.2.15", "title": "Services pilot on the platform API", "summary": "Connect support routing/referrals, ID replacement/access-fix and card production, access decisions and certification schedules for each of the four service roles. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-services"], "dependsOn": ["5.2.1", "7.3.4", "7.3.6"],
-              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
-              "effort": { "size": "L" },
-              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
-              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
-              "tags": ["post-beta", "backend", "ui"],
-              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."],
-              "env": { "services": ["platform-server"] },
-              "acceptance": ["Connect support routing/referrals, ID replacement/access-fix and card production, access decisions and certification schedules for each of the four service roles.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
-              "onboarding": "none"
+              "id": "5.2.15",
+              "title": "Services pilot on the platform API",
+              "summary": "Connect support routing/referrals, ID replacement/access-fix and card production, access decisions and certification schedules for each of the four service roles. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "ui-services"
+              ],
+              "dependsOn": [
+                "5.2.1",
+                "7.3.4",
+                "7.3.6"
+              ],
+              "scope": {
+                "docs": [
+                  "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+                ]
+              },
+              "effort": {
+                "size": "L"
+              },
+              "risk": {
+                "level": "medium",
+                "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+              },
+              "value": {
+                "score": 1,
+                "why": "Completes an explicit pilot delivery slice after the GA beta."
+              },
+              "tags": [
+                "post-beta",
+                "backend",
+                "ui"
+              ],
+              "tasks": [
+                "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+                "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+                "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."
+              ],
+              "env": {
+                "services": [
+                  "platform-server"
+                ]
+              },
+              "acceptance": [
+                "Connect support routing/referrals, ID replacement/access-fix and card production, access decisions and certification schedules for each of the four service roles.",
+                "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+                "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.",
+                "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+                "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-12-05",
+              "evidence": [
+                "packages/ui-services/src/api.js",
+                "packages/ui-services/src/api.test.js",
+                "packages/ui-services/src/api-live.test.js"
+              ],
+              "notes": "Support coach, ID office, department administrator and access administrator use the shared authenticated API host with existing runtime roles. Authorized person reads require a subject and access reason; current case/credential/profile results gate proposals. Support consent and current-case guards, evidenced card production, People role requests/owner decisions, current-revision review and MFA-gated execution remain server-owned. Aggregate projections omit unrelated fields and preserve small-count suppression. Rule editing and complete department certification are explicitly unavailable because their required HTTP operations/roster are absent. Standalone demonstrations, all four configured identities, native forms, shared preferences and English/Spanish controls pass; a real unpublished-server test publishes staff independently and creates an actual governed role-change request. Existing setup is reused; no new settings or credentials."
             },
             {
               "id": "5.2.16", "title": "Campus pilot on the platform API", "summary": "Connect housing, dining, parking, safety, events and moderation reads and decisions for all six campus roles; restrict sensitive incidents and disclosures. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
