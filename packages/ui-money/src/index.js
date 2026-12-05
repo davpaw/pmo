@@ -1,3 +1,5 @@
+import { moneyPlatform } from './api.js'
+export { moneyApi, moneyResources } from './api.js'
 import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_IMPACT_GATE, applyImpactGateChange, applyEligibilityRuleChange } from '@highered/aid-eligibility'
@@ -173,6 +175,7 @@ const ruleIntent = { id: 'impact-gate', match: /gate|limit|newly at risk|who dec
 /** Aid reviewer: see where eligibility stands and propose thresholds the director can approve. */
 export const aidReviewerModule = defineModule({
   id: 'aid-review',
+  platform: moneyPlatform('aid-reviewer'),
   requires: [eligibilityPart],
   role: roleOf('aid-reviewer', 'eligibility'),
   routes: [MONEY_ROUTES.eligibility, MONEY_ROUTES.exceptions, MONEY_ROUTES.disbursement, MONEY_ROUTES.multiYear, MONEY_ROUTES.aidTerms, MONEY_ROUTES.gate],
@@ -193,6 +196,7 @@ export const aidReviewerModule = defineModule({
 /** Aid director: decides threshold changes and sets how many students a change may newly put at risk. */
 export const aidDirectorModule = defineModule({
   id: 'aid-director',
+  platform: moneyPlatform('aid-director'),
   requires: [eligibilityPart],
   role: roleOf('aid-director', 'inbox'),
   routes: [decisionInboxRoute, MONEY_ROUTES.gate, MONEY_ROUTES.eligibility, MONEY_ROUTES.aidTerms],
@@ -212,6 +216,7 @@ export const aidDirectorModule = defineModule({
 /** Student accounts: who may be offered a payment plan, and over how many installments. */
 export const accountsModule = defineModule({
   id: 'student-accounts',
+  platform: moneyPlatform('student-accounts'),
   requires: [accountsPart],
   role: roleOf('student-accounts', 'accounts'),
   routes: [MONEY_ROUTES.accounts, MONEY_ROUTES.reconciliation, MONEY_ROUTES.planCheck, MONEY_ROUTES.terms],

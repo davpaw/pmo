@@ -11138,17 +11138,65 @@
               "notes": "Connected observed/modeled scenarios, current-revision office decisions and review-only handoff requests use the shared authenticated host and existing server work units. Proposal assumptions match the displayed server snapshot; changed/failed/partial/missing/offline reads cannot silently become requests. Handoffs reference an approved visible server scenario and preserve its assumptions; the server independently checks gates, reviewer roles and separation of duties. No client operation edits gate settings or publishes sections. English/Spanish controls, locale-formatted counts, shared preferences and native labeled forms are covered. Real isolated server verifies approval, handoff, self-approval refusal and modeled room-outage reads, alongside standalone and suite regressions. Existing 5.2.1 setup is reused without new settings or credentials."
             },
             {
-              "id": "5.2.21", "title": "Money pilot on the platform API", "summary": "Connect eligibility, exceptions, disbursement, multi-year aid, accounts, reconciliation and plan checks for reviewer, director and accounts roles; changes use governed server outcomes. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-money"], "dependsOn": ["5.2.1", "7.3.5"],
-              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"] },
-              "effort": { "size": "L" },
-              "risk": { "level": "medium", "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration." },
-              "value": { "score": 1, "why": "Completes an explicit pilot delivery slice after the GA beta." },
-              "tags": ["post-beta", "backend", "ui"],
-              "tasks": ["Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.", "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.", "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."],
-              "env": { "services": ["platform-server"] },
-              "acceptance": ["Connect eligibility, exceptions, disbursement, multi-year aid, accounts, reconciliation and plan checks for reviewer, director and accounts roles; changes use governed server outcomes.", "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.", "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.", "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.", "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."],
-              "onboarding": "none"
+              "id": "5.2.21",
+              "title": "Money pilot on the platform API",
+              "summary": "Connect eligibility, exceptions, disbursement, multi-year aid, accounts, reconciliation and plan checks for reviewer, director and accounts roles; changes use governed server outcomes. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "ui-money"
+              ],
+              "dependsOn": [
+                "5.2.1",
+                "7.3.5"
+              ],
+              "scope": {
+                "docs": [
+                  "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+                ]
+              },
+              "effort": {
+                "size": "L"
+              },
+              "risk": {
+                "level": "medium",
+                "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+              },
+              "value": {
+                "score": 1,
+                "why": "Completes an explicit pilot delivery slice after the GA beta."
+              },
+              "tags": [
+                "post-beta",
+                "backend",
+                "ui"
+              ],
+              "tasks": [
+                "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+                "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+                "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."
+              ],
+              "env": {
+                "services": [
+                  "platform-server"
+                ]
+              },
+              "acceptance": [
+                "Connect eligibility, exceptions, disbursement, multi-year aid, accounts, reconciliation and plan checks for reviewer, director and accounts roles; changes use governed server outcomes.",
+                "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+                "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.",
+                "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+                "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-12-05",
+              "evidence": [
+                "packages/ui-money/src/api.js",
+                "packages/ui-money/src/api.test.js",
+                "packages/ui-money/src/api-live.test.js",
+                "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+              ],
+              "notes": "Connected Money roles use authorized server reads, aggregate reconciliation and governed proposals/decisions. Individual eligibility, renewal, disbursement, multi-year aid and account/plan checks require an explicit person reference and access reason; no arbitrary client balance is evaluated. Rule simulation uses canonical domain limits and a server proposal, without local application. Inbox actions filter the current office units, carry current revisions and separate approval from server step-up execution. Missing/partial/denied/stale/expired/offline states never construct seeded actions or local rule/ledger changes. Impact-gate, renewal-counter and plan-term editing remain explicitly unavailable. English/Spanish controls, shared preferences, locale-aware dates/numbers/declared currencies, aggregate small-count suppression and native labels are tested. Real unpublished platform, standalone and suite journeys verify behavior. Existing 5.2.1 setup is reused; no new configuration or credentials."
             },
             {
               "id": "5.2.22", "title": "Reports pilot on the platform API", "summary": "Connect report design/library and metric proposals for institutional research and data stewards; preserve suppression, purpose limits and independent review. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
