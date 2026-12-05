@@ -1,3 +1,5 @@
+import { programsPlatform } from './api.js'
+export { programsApi, programsPlatform, programsResources } from './api.js'
 import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_REVIEW_RULES, applyReviewRulesChange } from '@highered/programs'
@@ -99,6 +101,7 @@ const rulesIntent = { id: 'rules', match: /rule|threshold|escalat|limit|dean|who
 /** Curriculum lead module: open a revision, see how many students it would newly affect, and send it for review. */
 export const curriculumLeadModule = defineModule({
   id: 'curriculum-lead',
+  platform: programsPlatform('curriculum-lead'),
   requires: [programsPart],
   role: roleOf('curriculum-lead', 'revisions'),
   routes: [ROUTES.revisions, ROUTES.impact, ROUTES.reviews, ROUTES.rules],
@@ -123,6 +126,7 @@ export const curriculumLeadModule = defineModule({
 
 const reviewerModule = (id, role, who, extra = {}) => defineModule({
   id,
+  platform: programsPlatform(role),
   requires: [programsPart],
   role: roleOf(role, 'inbox'),
   routes: [decisionInboxRoute, ROUTES.rules],
