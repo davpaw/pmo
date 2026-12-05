@@ -1,3 +1,4 @@
+import { executivePlatform } from './api.js'
 import { defineModule, roleLabel, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { APPROVER_FOR, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_SCENARIO, INTERVENTIONS, buildIntervention, normaliseScenario } from './data.js'
@@ -20,6 +21,7 @@ export const SUBSCRIPTIONS_ROUTE = Object.freeze({ id: 'report-subscriptions', l
  */
 export const executiveModule = defineModule({
   id: 'executive',
+  platform: executivePlatform,
   requires: [requestsPart],
   role: roleOf('executive', 'forecast'),
   routes: [FORECAST_ROUTE, SUBSCRIPTIONS_ROUTE],
