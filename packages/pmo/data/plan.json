@@ -17310,16 +17310,67 @@
               "onboarding": "none"
             },
             {
-              "id": "8.1.6", "title": "Decide the missing Atlas suite role: staff", "summary": "AI-first design governs this decision: begin with user intent, conversation, contextual answers and governed proposals; justify any dedicated screen. Atlas role staff (Staff (general)) has no suite role. Define its suite entry or record a justified exclusion, with its existing demo and platform identities.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-suite"], "dependsOn": ["5.2.28"],
-              "scope": { "docs": ["docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md"] },
-              "effort": { "size": "S" },
-              "risk": { "level": "medium", "notes": "An absent screen does not establish a permission to show protected records. Record the intended audience and access boundaries before implementation." },
-              "value": { "score": 3, "why": "Gives one identified Atlas gap an explicit owner, outcome and implementation handoff." },
-              "tags": ["atlas", "gap", "decision", "ai-first", "ui"],
-              "tasks": ["Define the user intent and evaluate existing AI conversation/proposal and shared-view capabilities before considering a dedicated screen.", "Inspect the current Atlas registries, module design, existing routes and applicable platform access rules.", "Record whether staff receives a suite role, uses a named existing role, stays demo only or is deliberately excluded, with rationale and canonical identity.", "Name the rendering package, initial journeys and allowed records/actions for staff; reconcile every related cell in the coverage ledger.", "For an accepted suite role, add scoped build steps for shell registration, routes, role aliases and applicable platform API behavior, including setup coverage if configuration is introduced; link existing work instead of duplicating it."],
-              "acceptance": ["Apply AI-first design: define the user intent and assess conversation, contextual answers, an actionable recommendation/proposal and existing shared views before deciding whether a dedicated screen or role shell is necessary.", "Record the preferred interaction and why it fits the task. A dedicated screen requires a concrete task, accessibility, structured-input or visual-comparison reason; missing Atlas screen coverage alone is insufficient.", "For any accepted AI interaction, identify the existing authorized read/tool path, policy/consent checks, human approval boundary and audit evidence; identify unavailable capabilities and add scoped follow-up steps rather than assume AI access.", "Record whether staff receives a suite role, uses a named existing role, stays demo only or is deliberately excluded, with rationale and canonical identity.", "Name the rendering package, initial user intents and journeys and allowed records/actions for staff; reconcile every related cell in the coverage ledger.", "For an accepted role experience, add scoped build steps for the chosen AI/shared-view interaction, role aliases and applicable platform API behavior; add shell registration and dedicated routes only when justified, including setup coverage if configuration is introduced; link existing work instead of duplicating it.", "For the chosen AI/shared-view or dedicated-screen journey, state how dictionary labels/values, locale-aware formats, translation and saved language/theme/text-size/motion preferences are covered, or give a specific reason each does not apply (G-036).", "Define a verifiable intent-to-outcome scenario and whether it completes through the shared intent/approval inbox without module navigation; record the rationale for any required screen drill-down (AI-NATIVE-ALIGNMENT-PLAN Phase 6)."],
-              "onboarding": "none"
+              "id": "8.1.6",
+              "title": "Decide the missing Atlas suite role: staff",
+              "summary": "AI-first design governs this decision: begin with user intent, conversation, contextual answers and governed proposals; justify any dedicated screen. Atlas role staff (Staff (general)) has no suite role. Define its suite entry or record a justified exclusion, with its existing demo and platform identities.",
+              "status": "complete",
+              "kind": "decision",
+              "modules": [
+                "ui-suite"
+              ],
+              "dependsOn": [
+                "5.2.28"
+              ],
+              "scope": {
+                "docs": [
+                  "docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md"
+                ]
+              },
+              "effort": {
+                "size": "S"
+              },
+              "risk": {
+                "level": "medium",
+                "notes": "An absent screen does not establish a permission to show protected records. Record the intended audience and access boundaries before implementation."
+              },
+              "value": {
+                "score": 3,
+                "why": "Gives one identified Atlas gap an explicit owner, outcome and implementation handoff."
+              },
+              "tags": [
+                "atlas",
+                "gap",
+                "decision",
+                "ai-first",
+                "ui"
+              ],
+              "tasks": [
+                "Define the user intent and evaluate existing AI conversation/proposal and shared-view capabilities before considering a dedicated screen.",
+                "Inspect the current Atlas registries, module design, existing routes and applicable platform access rules.",
+                "Record whether staff receives a suite role, uses a named existing role, stays demo only or is deliberately excluded, with rationale and canonical identity.",
+                "Name the rendering package, initial journeys and allowed records/actions for staff; reconcile every related cell in the coverage ledger.",
+                "For an accepted suite role, add scoped build steps for shell registration, routes, role aliases and applicable platform API behavior, including setup coverage if configuration is introduced; link existing work instead of duplicating it."
+              ],
+              "acceptance": [
+                "Apply AI-first design: define the user intent and assess conversation, contextual answers, an actionable recommendation/proposal and existing shared views before deciding whether a dedicated screen or role shell is necessary.",
+                "Record the preferred interaction and why it fits the task. A dedicated screen requires a concrete task, accessibility, structured-input or visual-comparison reason; missing Atlas screen coverage alone is insufficient.",
+                "For any accepted AI interaction, identify the existing authorized read/tool path, policy/consent checks, human approval boundary and audit evidence; identify unavailable capabilities and add scoped follow-up steps rather than assume AI access.",
+                "Record whether staff receives a suite role, uses a named existing role, stays demo only or is deliberately excluded, with rationale and canonical identity.",
+                "Name the rendering package, initial user intents and journeys and allowed records/actions for staff; reconcile every related cell in the coverage ledger.",
+                "For an accepted role experience, add scoped build steps for the chosen AI/shared-view interaction, role aliases and applicable platform API behavior; add shell registration and dedicated routes only when justified, including setup coverage if configuration is introduced; link existing work instead of duplicating it.",
+                "For the chosen AI/shared-view or dedicated-screen journey, state how dictionary labels/values, locale-aware formats, translation and saved language/theme/text-size/motion preferences are covered, or give a specific reason each does not apply (G-036).",
+                "Define a verifiable intent-to-outcome scenario and whether it completes through the shared intent/approval inbox without module navigation; record the rationale for any required screen drill-down (AI-NATIVE-ALIGNMENT-PLAN Phase 6)."
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-12-04",
+              "evidence": [
+                "docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md",
+                "src/contracts/pilot-roles.js",
+                "packages/ui-suite/src/suite.js",
+                "packages/platform-server/src/auth.js",
+                "packages/platform-server/src/access-scope.js"
+              ],
+              "notes": "Canonical staff remains distinct from educator, student-affairs and office/admin roles. Deliberate beta suite-shell exclusion; prefer existing permitted contextual/API catalog/event answers; support routing currently requires support-coach and is excluded for general staff, with no new private AI path or claimed live staff chat. Reconciles catalog 8.15.7, campus-life 8.14.15 and support 8.26.3 without bulk completion. Records current scopes as evidence only; access can be defined by policy later under 7.4.7/7.4.8, preserving subject/consent and approval floors. G-036 surface non-applicability/future shared presentation and allow/deny journey documented; no accepted new UI/configuration build."
             },
             {
               "id": "8.1.7", "title": "Decide the missing Atlas suite role: compliance-officer", "summary": "AI-first design governs this decision: begin with user intent, conversation, contextual answers and governed proposals; justify any dedicated screen. Atlas role compliance-officer (Compliance officer) has no suite role. Define its suite entry or record a justified exclusion, with its existing demo and platform identities. Reconcile the existing compliance overview task 8.19.2.",
