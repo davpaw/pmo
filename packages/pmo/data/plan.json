@@ -10476,7 +10476,7 @@
             {
               "id": "5.2.2", "title": "Verify all remaining pilots on the platform API in the suite", "summary": "Rollout acceptance gate after per-package migrations 5.2.6–5.2.22. Covers all fifteen non-beta role/domain packages, including the previously omitted recruiting, programs, catalog, scheduler, money and reports pilots. Historical references to 5.2.2 remain references to this rollout gate. Preserve the post-beta sequence.",
               "status": "roadmap", "modules": ["ui-suite", "platform-server"], "dependsOn": ["7.6.2", "5.2.6", "5.2.7", "5.2.8", "5.2.9", "5.2.10", "5.2.11", "5.2.12", "5.2.13", "5.2.14", "5.2.15", "5.2.16", "5.2.17", "5.2.18", "5.2.19", "5.2.20", "5.2.21", "5.2.22", "7.3.10"],
-              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"], "contracts": ["src/contracts/module-designs.js"], "crossModuleReason": "The actual composed-browser rollout exposed missing credentialed CORS response headers on the existing PLATFORM_ORIGINS allowlist. The gate must verify and repair that existing API transport configuration, in addition to suite identity isolation. Remove only the seven module-design gaps assigned to this rollout gate after their composed governed inbox journeys pass, and regenerate the derived catalog." },
+              "scope": { "docs": ["docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"], "contracts": ["src/contracts/module-designs.js"], "extra": ["packages/customer-onboarding/metadata/source-lock.json"], "crossModuleReason": "The actual composed-browser rollout exposed missing credentialed CORS response headers on the existing PLATFORM_ORIGINS allowlist. The gate must verify and repair that existing API transport configuration, in addition to suite identity isolation. Remove only the seven module-design gaps assigned to this rollout gate after their composed governed inbox journeys pass, regenerate the derived catalog and refresh the customer-onboarding metadata source lock after reviewing the changed module-design source hashes; entity schemas and persistence facts must remain unchanged." },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Mechanical but wide." },
               "value": { "score": 1, "why": "Every role sees the same facts as the server. Frozen until after the GA beta." },
@@ -17155,6 +17155,17 @@
                 "An expired session and a step-up prompt are handled without losing the user's place",
                 "Tests cover each state"
               ],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.6.4", "title": "Diagnose intermittent PostgreSQL browser-journey failures under CI load", "summary": "Two unchanged plan-only CI runs failed at different fixture stages: run 47563820175 timed out waiting for the signed-in student page and passed on retry; run 47566656431 returned STORAGE_UNAVAILABLE while staging staff records. Preserve these findings and diagnose the real database/browser boundary without treating a successful retry as proof of reliability.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.6.2"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Storage and sign-in failures may have different causes; retain fail-closed behavior and never expose credentials or private records in diagnostics." },
+              "value": { "score": 4, "why": "Makes the real PostgreSQL browser gate repeatable and failures diagnosable rather than relying on CI retries." },
+              "tags": ["testing", "reliability"],
+              "tasks": ["Capture sanitized failure codes and timing for fixture source publication, database operations and browser sign-in without logging credentials or private DOM content.", "Reproduce under the repository test concurrency and investigate storage worker messaging, transaction/lock contention and browser startup separately before selecting a fix.", "Add a regression for each reproduced root cause and verify repeated real PostgreSQL browser runs under CI-equivalent load."],
+              "acceptance": ["The observed sign-in timeout and staff-stage STORAGE_UNAVAILABLE are reproduced or distinguished with retained sanitized evidence; no cause is asserted without evidence.", "A demonstrated root cause is corrected with a meaningful regression, and repeated real PostgreSQL/browser runs pass under the normal concurrent suite.", "The gate still requires real Chrome and PostgreSQL, preserves independent source review, MFA, execution and restart/replay assertions, and adds no automatic retry that masks an assertion failure."],
               "onboarding": "none"
             }
           ]
