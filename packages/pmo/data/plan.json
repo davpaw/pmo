@@ -18713,16 +18713,70 @@
               "onboarding": "none"
             },
             {
-              "id": "8.14.14", "title": "Resolve Atlas gap: campus-life for student", "summary": "AI-first design governs this decision: begin with user intent, conversation, contextual answers and governed proposals; justify any dedicated screen. Atlas cell campus-life|student has no suite screen (baseline state no-screen-open-work, platform access propose, design intent also). Existing module-level work does not explicitly resolve this role's journey.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-campus"], "dependsOn": ["5.2.28"],
-              "scope": { "docs": ["docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md"] },
-              "effort": { "size": "S" },
-              "risk": { "level": "medium", "notes": "An absent screen does not establish a permission to show protected records. Record the intended audience and access boundaries before implementation." },
-              "value": { "score": 3, "why": "Gives one identified Atlas gap an explicit owner, outcome and implementation handoff." },
-              "tags": ["atlas", "gap", "decision", "ai-first", "ui"],
-              "tasks": ["Define the user intent and evaluate existing AI conversation/proposal and shared-view capabilities before considering a dedicated screen.", "Inspect the current Atlas registries, module design, existing routes and applicable platform access rules.", "Record an explicit outcome for Atlas cell campus-life|student: build a named journey, reuse a reachable existing route, retain demo-only access, exclude with rationale, or correct the platform/design scope.", "Identify the source of student's propose access to campus-life, the allowed records/actions and the rendering package; do not infer a screen requirement from broad workspace scope.", "If a screen or scope correction is accepted, add or link a scoped build step with dependencies and access-boundary verification; a completed module-level step alone cannot close campus-life|student.", "Update the campus-life|student row in docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md with the decision, evidence and implementation step id, or the justified exclusion; keep delivery claims separate from the Atlas module-level state."],
-              "acceptance": ["Apply AI-first design: define the user intent and assess conversation, contextual answers, an actionable recommendation/proposal and existing shared views before deciding whether a dedicated screen or role shell is necessary.", "Record the preferred interaction and why it fits the task. A dedicated screen requires a concrete task, accessibility, structured-input or visual-comparison reason; missing Atlas screen coverage alone is insufficient.", "For any accepted AI interaction, identify the existing authorized read/tool path, policy/consent checks, human approval boundary and audit evidence; identify unavailable capabilities and add scoped follow-up steps rather than assume AI access.", "Record an explicit outcome for Atlas cell campus-life|student: serve a named intent through an authorized AI conversation/proposal or shared view, justify a dedicated screen, reuse a reachable existing route, retain demo-only access, exclude with rationale, or correct the platform/design scope.", "Identify the source of student's propose access to campus-life, the allowed records/actions and the rendering package; do not infer a screen requirement from broad workspace scope.", "If an AI interaction, justified dedicated screen or scope correction is accepted, add or link a scoped build step with dependencies and access-boundary verification; a completed module-level step alone cannot close campus-life|student.", "Update the campus-life|student row in docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md with the decision, evidence and implementation step id, or the justified exclusion; keep delivery claims separate from the Atlas module-level state.", "For the chosen AI/shared-view or dedicated-screen journey, state how dictionary labels/values, locale-aware formats, translation and saved language/theme/text-size/motion preferences are covered, or give a specific reason each does not apply (G-036).", "Define a verifiable intent-to-outcome scenario and whether it completes through the shared intent/approval inbox without module navigation; record the rationale for any required screen drill-down (AI-NATIVE-ALIGNMENT-PLAN Phase 6)."],
-              "onboarding": "none"
+              "id": "8.14.14",
+              "title": "Resolve Atlas gap: campus-life for student",
+              "summary": "AI-first design governs this decision: begin with user intent, conversation, contextual answers and governed proposals; justify any dedicated screen. Atlas cell campus-life|student has no suite screen (baseline state no-screen-open-work, platform access propose, design intent also). Existing module-level work does not explicitly resolve this role's journey.",
+              "status": "complete",
+              "kind": "decision",
+              "modules": [
+                "ui-campus"
+              ],
+              "dependsOn": [
+                "5.2.28"
+              ],
+              "scope": {
+                "docs": [
+                  "docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md"
+                ]
+              },
+              "effort": {
+                "size": "S"
+              },
+              "risk": {
+                "level": "medium",
+                "notes": "An absent screen does not establish a permission to show protected records. Record the intended audience and access boundaries before implementation."
+              },
+              "value": {
+                "score": 3,
+                "why": "Gives one identified Atlas gap an explicit owner, outcome and implementation handoff."
+              },
+              "tags": [
+                "atlas",
+                "gap",
+                "decision",
+                "ai-first",
+                "ui"
+              ],
+              "tasks": [
+                "Define the user intent and evaluate existing AI conversation/proposal and shared-view capabilities before considering a dedicated screen.",
+                "Inspect the current Atlas registries, module design, existing routes and applicable platform access rules.",
+                "Record an explicit outcome for Atlas cell campus-life|student: build a named journey, reuse a reachable existing route, retain demo-only access, exclude with rationale, or correct the platform/design scope.",
+                "Identify the source of student's propose access to campus-life, the allowed records/actions and the rendering package; do not infer a screen requirement from broad workspace scope.",
+                "If a screen or scope correction is accepted, add or link a scoped build step with dependencies and access-boundary verification; a completed module-level step alone cannot close campus-life|student.",
+                "Update the campus-life|student row in docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md with the decision, evidence and implementation step id, or the justified exclusion; keep delivery claims separate from the Atlas module-level state."
+              ],
+              "acceptance": [
+                "Apply AI-first design: define the user intent and assess conversation, contextual answers, an actionable recommendation/proposal and existing shared views before deciding whether a dedicated screen or role shell is necessary.",
+                "Record the preferred interaction and why it fits the task. A dedicated screen requires a concrete task, accessibility, structured-input or visual-comparison reason; missing Atlas screen coverage alone is insufficient.",
+                "For any accepted AI interaction, identify the existing authorized read/tool path, policy/consent checks, human approval boundary and audit evidence; identify unavailable capabilities and add scoped follow-up steps rather than assume AI access.",
+                "Record an explicit outcome for Atlas cell campus-life|student: serve a named intent through an authorized AI conversation/proposal or shared view, justify a dedicated screen, reuse a reachable existing route, retain demo-only access, exclude with rationale, or correct the platform/design scope.",
+                "Identify the source of student's propose access to campus-life, the allowed records/actions and the rendering package; do not infer a screen requirement from broad workspace scope.",
+                "If an AI interaction, justified dedicated screen or scope correction is accepted, add or link a scoped build step with dependencies and access-boundary verification; a completed module-level step alone cannot close campus-life|student.",
+                "Update the campus-life|student row in docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md with the decision, evidence and implementation step id, or the justified exclusion; keep delivery claims separate from the Atlas module-level state.",
+                "For the chosen AI/shared-view or dedicated-screen journey, state how dictionary labels/values, locale-aware formats, translation and saved language/theme/text-size/motion preferences are covered, or give a specific reason each does not apply (G-036).",
+                "Define a verifiable intent-to-outcome scenario and whether it completes through the shared intent/approval inbox without module navigation; record the rationale for any required screen drill-down (AI-NATIVE-ALIGNMENT-PLAN Phase 6)."
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-12-04",
+              "evidence": [
+                "docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md",
+                "packages/ui-campus/src/index.js",
+                "packages/ui-campus/src/api.js",
+                "packages/platform-server/src/auth.js",
+                "packages/platform-server/src/api.js",
+                "src/contracts/gw-mcp-work-units.js"
+              ],
+              "notes": "campus-life|student: Retain the existing published-event API/contextual read; no new student campus-life suite screen. 8.4.7 retains existing moderator/student-affairs drill-downs; it is not evidence of a student screen. No new screen or private AI build is accepted. Any later client integration requires its own reviewed scope; 7.4.8 owns policy-defined access enforcement. Current work-unit/service/subject boundaries, verifiable intent-to-result/refusal scenario, no-new-screen rationale and G-036 presentation non-applicability/future contract are recorded. Access may be defined by policy after identity/journey creation; this decision changes no runtime authority or live AI binding and retains the dated Atlas baseline."
             },
             {
               "id": "8.14.15", "title": "Resolve Atlas gap: campus-life for staff", "summary": "AI-first design governs this decision: begin with user intent, conversation, contextual answers and governed proposals; justify any dedicated screen. Atlas cell campus-life|staff has no suite screen (baseline state no-screen-open-work, platform access propose, design intent none). Existing module-level work does not explicitly resolve this role's journey.",
