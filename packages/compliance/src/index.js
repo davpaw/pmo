@@ -40,3 +40,5 @@ export const compliancePackage = Object.freeze({
 export default compliancePackage
 
 export * from './published.js'
+
+export * from './actions.js'

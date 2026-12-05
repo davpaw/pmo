@@ -129,19 +129,25 @@ test('with no data published a pass does nothing, and the scheduler never overla
   assert.equal(timers.length, 1)
 })
 
-test('only a data steward other than the author publishes, through the approved proposal', () => {
-  const host = hostOn(memory())
+test('only a data steward other than the author publishes through a live scoped proposal, once', () => {
+  const storage = memory(), host = hostOn(storage), events = []
   const { report } = host.saveDraft({ definition: definition(), author: 'author' })
-  const handlers = createReportActionHandlers({ host })
+  const handlers = createReportActionHandlers({ host, audit: entry => events.push(entry) })
   const step = { payload: { reportId: report.id, version: report.version }, workUnitId: 'highered.reports.report-build' }
-  const proposal = (actorId, role = 'data-steward') => ({ status: 'approved', approvals: [{ actorId, role, roles: [role], rationale: 'checked' }] })
-
-  assert.throws(() => handlers['highered.reports.report-build']({ proposal: { status: 'approved', approvals: [] }, step }), /steward/)
-  assert.throws(() => handlers['highered.reports.report-build']({ proposal: proposal('analyst', 'institutional-research'), step }), /steward/)
-  assert.throws(() => handlers['highered.reports.report-build']({ proposal: proposal('author'), step }), { code: 'REPORT_REFUSED' })
-  const done = handlers['highered.reports.report-build']({ proposal: proposal('steward'), step })
+  const context = (actorId, role = 'data-steward') => ({
+    proposal: { id: `proposal-${actorId}`, status: 'approved', expiresAt: '2026-11-01T00:00:00Z', intent: { subject: { id: 'author' } }, steps: [step], decision: { executable: true, policyVersions: [{ policyId: 'reports.publish', version: 1 }] }, approvals: [{ actorId, role, roles: [role], rationale: 'checked' }] },
+    step, actor: { id: actorId }, grant: { proposalId: `proposal-${actorId}`, workUnitIds: [step.workUnitId], expiresAt: '2026-11-01T00:00:00Z' },
+  })
+  assert.throws(() => handlers[step.workUnitId](context('analyst', 'institutional-research')), /steward/)
+  assert.throws(() => handlers[step.workUnitId](context('author')), { code: 'REPORT_REFUSED' })
+  const call = context('steward'), done = handlers[step.workUnitId](call)
   assert.equal(done.status, 'published')
   assert.equal(host.get(report.id).report.state, 'published')
+  assert.deepEqual(done.policyVersions, call.proposal.decision.policyVersions)
+  assert.equal(events.at(-1).approvedBy[0].actorId, 'steward')
+  assert.throws(() => handlers[step.workUnitId](call), { code: 'ALREADY_EXECUTED' })
+  const restarted = createReportActionHandlers({ host: hostOn(storage), audit: () => {} })
+  assert.throws(() => restarted[step.workUnitId](call), { code: 'ALREADY_EXECUTED' })
 })
 
 const AI_ENV = { HIGHERED_AI_PRIMARY_BASE_URL: 'https://primary.example/v1', HIGHERED_AI_PRIMARY_API_KEY: 'sk-report-test-key-3333', HIGHERED_AI_PRIMARY_MODEL: 'text-a', HIGHERED_AI_PRIMARY_AGREEMENT_REFERENCE: 'agreement://test/primary' }

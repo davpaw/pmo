@@ -70,7 +70,9 @@ export const createComplianceRecords = ({ storage = memoryStorage(), key = COMPL
     let parsed
     try { parsed = JSON.parse(raw) } catch { fail('The compliance record is unreadable. Restore it from backup before starting.', 'COMPLIANCE_STORE_CORRUPT') }
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) fail('The compliance record is not in the expected shape.', 'COMPLIANCE_STORE_CORRUPT')
-    return { ...EMPTY(), ...parsed }
+    const restored = { ...EMPTY(), ...parsed }
+    if (Object.keys(EMPTY()).some(section => !Array.isArray(restored[section]))) fail('The compliance record lists cannot be read; refusing to start.', 'COMPLIANCE_STORE_CORRUPT')
+    return restored
   }
   let state = load()
 

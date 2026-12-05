@@ -13,33 +13,13 @@ export const REPORTS_STATE_KEY = 'reports-library-v1'
 export const REPORTS_STATE_SCHEMA = 'highered.reports-state.v1'
 export const DEFAULT_SCHEDULER_INTERVAL_MS = 60 * 1000
 
-export const REPORT_ACTION_WORK_UNITS = Object.freeze(['highered.reports.report-build', 'highered.reports.report-subscription'])
+export const REPORT_ACTION_WORK_UNITS = Object.freeze(['highered.reports.report-build', 'highered.reports.report-export', 'highered.reports.report-subscription'])
 
-const refused = (result) => Object.assign(new Error(result.errors?.[0] || 'The report action was refused.'), { code: result.code === 'storage_unavailable' ? 'REPORT_STORE_UNAVAILABLE' : 'REPORT_REFUSED' })
-
-/**
- * What runs after the proposal gate has approved a report step. Publishing needs the approval of a data steward recorded
- * on the proposal, and the library still refuses the author's own approval. Subscribing is the person's own act.
- */
-export const createReportActionHandlers = ({ host } = {}) => Object.freeze({
-  'highered.reports.report-build': ({ proposal, step }) => {
-    if (proposal?.status !== 'approved') throw Object.assign(new Error('Only an approved proposal may publish a report.'), { code: 'NOT_APPROVED' })
-    const approval = (proposal.approvals || []).find((item) => item.role === 'data-steward' || item.roles?.includes('data-steward'))
-    if (!approval) throw Object.assign(new Error('Publishing a report needs a data steward\'s approval.'), { code: 'NOT_APPROVED' })
-    const { reportId, version } = step.payload || {}
-    const done = host.publish({ id: reportId, version: Number(version), approver: approval.actorId, note: approval.rationale || '' })
-    if (!done.ok) throw refused(done)
-    return { recordId: `${done.report.id}@v${done.report.version}`, status: 'published', workUnitId: step.workUnitId }
-  },
-  'highered.reports.report-subscription': ({ proposal, step, actor }) => {
-    if (proposal?.status !== 'approved') throw Object.assign(new Error('Only an approved proposal may change a subscription.'), { code: 'NOT_APPROVED' })
-    const { reportId, action = 'subscribe', channel = 'inbox' } = step.payload || {}
-    const subscriber = proposal.intent?.subject?.id || actor.id
-    const done = action === 'unsubscribe' ? host.unsubscribe({ id: reportId, subscriber }) : host.subscribe({ id: reportId, subscriber, channel })
-    if (!done.ok) throw refused(done)
-    return { recordId: `${reportId}:${subscriber}`, status: action === 'unsubscribe' ? 'unsubscribed' : 'subscribed', workUnitId: step.workUnitId }
-  },
-})
+/** Compatibility seam: executable behavior belongs to the injected reports module. */
+export const createReportActionHandlers = ({ host, ...options } = {}) => {
+  if (typeof host?.actionHandlers !== 'function') throw new TypeError('A report owner host is required.')
+  return host.actionHandlers(options)
+}
 
 export class ReportHostError extends Error {
   constructor(message) {
@@ -110,6 +90,7 @@ export const createReportHost = ({
 
     get: (id, version = null) => run(() => ({ ok: true, report: library.get(id, version) })),
     list: (filter = {}) => library.list(filter),
+    published: () => library.published(),
     runs: (id) => run(() => ({ ok: true, runs: library.runs(id) })),
     /** How many sends to a report's role audience were skipped, by reason. */
     skippedDeliveries: (id) => library.skippedDeliveries(id),
@@ -167,5 +148,6 @@ export const createReportHost = ({
     },
     stopScheduler: () => scheduler?.stop(),
   }
+  host.actionHandlers = ({ records = reports.createReportActionRecords({ storage }), audit, ...options } = {}) => reports.createReportActionHandlers({ host, records, audit, now, ...options })
   return Object.freeze(host)
 }

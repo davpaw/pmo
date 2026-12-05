@@ -1,9 +1,11 @@
 #!/usr/bin/env node
+import { createEvent } from '../src/contracts/event.js'
+import { createComplianceRecords, createComplianceService, createComplianceActionRecords, createComplianceActionHandlers } from '../packages/compliance/src/index.js'
 import { createCampusConnections } from '../packages/platform-server/src/campus-connections.js'
 import { createOwnerDecisionStore } from '../packages/platform-server/src/owner-decision-store.js'
 import { createSupportDecisionOwner, createSupportService } from '../packages/student-support/src/index.js'
 import { createIdDecisionOwner, idTablesFromPublished, createStudentIdService, createIdReadHandlers } from '../packages/student-id/src/index.js'
-import { createPeopleDecisionOwner, recordAccessCertification } from '../packages/people/src/index.js'
+import { createPeopleActionRecords, createPeopleActionHandlers, createPeopleDecisionOwner, recordAccessCertification } from '../packages/people/src/index.js'
 import { createHousingDecisionOwner } from '../packages/dorms/src/index.js'
 import { createParkingDecisionOwner } from '../packages/parking/src/index.js'
 import { createSafetyDecisionOwner } from '../packages/safety/src/index.js'
@@ -446,8 +448,35 @@ const reportRecipientConsent = (to, channel) => {
   const scope = NOTIFY_CONSENT_SCOPES[channel]
   return Boolean(scope) && (api?.consentFor(to.id) || []).includes(scope)
 }
+// The owners interpret their private receipts; the platform supplies storage and audit only.
+const officeAudit = entry => {
+  const { type, actorId, proposalId, recordId, at, ...payload } = entry
+  if (!api?.audit) throw new Error('The execution audit is unavailable.')
+  return api.audit.append({ event: createEvent({ type, actor: { kind: 'person', id: actorId }, at,
+    causedBy: { proposalId }, entityRefs: [{ type: 'proposal', id: proposalId }, { type: 'record', id: recordId }], payload }) })
+}
+let officeActions
+try {
+  const options = { storage: storage.records, failed: () => storage.failed() }
+  officeActions = {
+    ...createPeopleActionHandlers({ records: createPeopleActionRecords(options), audit: officeAudit }),
+    ...createComplianceActionHandlers({ records: createComplianceActionRecords(options), complianceRecords: createComplianceRecords({ storage: storage.records }), audit: officeAudit,
+      context: () => ({ consent: api.consent, audit: api.audit, service: { completion: () => {
+        const tables = complianceTablesFromPublished(api.imports)
+        if (!tables && !demonstration.on) throw Object.assign(new Error('Compliance obligations are not loaded; no evidence export is prepared.'), { code: 'DATA_NOT_LOADED' })
+        const base = defaultDataset()
+        return createComplianceService(tables ? { ...base, tables: { ...base.tables, ...tables } } : base).completion()
+      } } }),
+    }),
+    ...createReportActionHandlers({ host: reportHost, records: reportsModule.createReportActionRecords(options), audit: officeAudit }),
+  }
+} catch (error) {
+  console.error(error.message)
+  store.close()
+  process.exit(1)
+}
 const actionHandlers = {
-  ...createReportActionHandlers({ host: reportHost }),
+  ...officeActions,
   ...academicActions,
   ...createRecordsActionHandlers(),
   ...createFinanceActionHandlers(),

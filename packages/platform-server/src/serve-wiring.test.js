@@ -31,7 +31,7 @@ const startServer = async (extraEnv = {}, policyData, preserveData = false) => {
     env.HIGHERED_INSTITUTION_POLICY_FILE = path.join(dataDir, 'institution-rules.json')
     fs.writeFileSync(env.HIGHERED_INSTITUTION_POLICY_FILE, JSON.stringify(policyData))
   }
-  const child = spawn(process.execPath, [path.join(root, 'scripts', 'serve-platform.mjs')], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] })
+  const child = spawn(process.execPath, ['--import', 'data:text/javascript,process.loadEnvFile=()=>{}', path.join(root, 'scripts', 'serve-platform.mjs')], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] })
   let output = ''
   child.stdout.on('data', (chunk) => { output += chunk })
   child.stderr.on('data', (chunk) => { output += chunk })
@@ -441,7 +441,7 @@ const startRefused = async (extraEnv) => {
   const port = await freePort()
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'highered-refused-'))
   const env = { ...process.env, ...Object.fromEntries(BLANK.map((name) => [name, ''])), PLATFORM_PORT: String(port), PLATFORM_HOST: '127.0.0.1', PLATFORM_DATA_DIR: dataDir, PLATFORM_DEV_TOKENS: 'true', ...extraEnv }
-  const child = spawn(process.execPath, [path.join(root, 'scripts', 'serve-platform.mjs')], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] })
+  const child = spawn(process.execPath, ['--import', 'data:text/javascript,process.loadEnvFile=()=>{}', path.join(root, 'scripts', 'serve-platform.mjs')], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] })
   let output = ''
   child.stdout.on('data', (chunk) => { output += chunk })
   child.stderr.on('data', (chunk) => { output += chunk })
@@ -605,4 +605,69 @@ test('7.3.11 real launcher serves the existing published dictionary and keeps dr
   const draft = await server.call('admin-demo', 'POST', '/v1/platform/dictionary/drafts', { body: request })
   assert.equal(draft.status, 201, JSON.stringify(draft.body))
   assert.equal((await server.call('admin-demo', 'GET', '/v1/platform/dictionary/entities/course')).body.data.entity.attributes.length, 1)
+})
+
+test('7.3.6 real launcher persists office handoffs and report publication/export/subscription only through execution', async t => {
+ const server = await startServer({ PLATFORM_DEMONSTRATION_DATA: 'true' }, undefined, true)
+ let active = server
+ t.after(async () => { await active.stop(); fs.rmSync(server.dataDir, { recursive: true, force: true }) })
+ const executed = []
+ const execute = async (owner, action, requester, approver, payload, executor = approver) => {
+  const file = path.join(server.dataDir, 'records', `${owner}-actions-v1.json`)
+  const before = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null
+  const made = await server.call(requester, 'POST', `/v1/${owner}/${action}`, { body: { rationale: 'Review this local execution test.', payload } })
+  assert.ok([200, 202].includes(made.status), `${owner}.${action}: ${JSON.stringify(made.body)}`)
+  let proposal = made.body.proposal
+  if (proposal.status !== 'approved') {
+   assert.notEqual((await server.call(approver, 'POST', `/v1/platform/proposals/${proposal.id}/run`, { body: {} })).status, 200)
+   const approved = await server.call(approver, 'POST', `/v1/platform/proposals/${proposal.id}/approve`, { body: { rationale: 'Independently reviewed.' } })
+   assert.equal(approved.status, 200, `${owner}.${action}: ${JSON.stringify(approved.body)}`)
+   proposal = approved.body.proposal
+  }
+  assert.equal(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null, before, 'approval does not write an execution receipt')
+  const done = await server.call(executor, 'POST', `/v1/platform/proposals/${proposal.id}/run`, { body: {} })
+  assert.equal(done.status, 200, `${owner}.${action}: ${JSON.stringify(done.body)}`)
+  const rows = JSON.parse(fs.readFileSync(file, 'utf8')), receipt = rows.find(row => row.proposalId === proposal.id)
+  assert.ok(receipt)
+  assert.equal(receipt.workUnitId, `highered.${owner}.${action}`)
+  assert.equal(receipt.actorId, executor)
+  assert.ok(Array.isArray(receipt.policyVersions))
+  assert.equal(fs.statSync(file).mode & 0o777, 0o600)
+  executed.push({ id: proposal.id, approver: executor })
+  return done
+ }
+ await execute('people', 'role-request', 'dept-admin-demo', 'admin-demo', { role: 'advisor', reason: 'Review an access request.' })
+ await execute('people', 'access-review', 'admin-demo', 'dept-admin-demo', { scope: 'department', reason: 'Review access evidence.' })
+ await execute('compliance', 'consent', 'admin-demo', 'registrar-demo', { action: 'grant', scopes: ['test:consent'] }, 'admin-demo')
+ assert.ok((await server.call('admin-demo', 'GET', '/v1/platform/consent')).body.scopes.includes('test:consent'), 'approved consent is effective on the next request')
+ const designed = await server.call('research-demo', 'POST', '/v1/platform/reports/design', { body: { question: 'Occupancy by building' } })
+ assert.equal(designed.status, 200, JSON.stringify(designed.body))
+ const saved = await server.call('research-demo', 'POST', '/v1/platform/reports', { body: { definition: designed.body.design.definition } })
+ assert.equal(saved.status, 201, JSON.stringify(saved.body))
+ const { id: reportId, version } = saved.body.report
+ await execute('reports', 'report-build', 'research-demo', 'steward-demo', { reportId, version })
+ const exported = await execute('reports', 'report-export', 'exec-demo', 'steward-demo', { reportId, version })
+ const receipt = JSON.parse(fs.readFileSync(path.join(server.dataDir, 'records', 'reports-actions-v1.json'), 'utf8')).find(row => row.workUnitId === 'highered.reports.report-export')
+ assert.equal(receipt.status, 'completed')
+ assert.equal(receipt.result.status, 'prepared')
+ assert.equal(receipt.result.artifact.data.ok, true)
+ assert.doesNotMatch(JSON.stringify(receipt.result.artifact.data), /studentId|student_id|staffId|@example/)
+ await execute('reports', 'report-subscription', 'exec-demo', 'admin-demo', { reportId, action: 'subscribe', channel: 'inbox' }, 'exec-demo')
+ const before = Object.fromEntries(['people', 'compliance', 'reports'].map(owner => [owner, fs.readFileSync(path.join(server.dataDir, 'records', `${owner}-actions-v1.json`), 'utf8')]))
+ await server.stop()
+ const restarted = await startServer({ PLATFORM_DATA_DIR: server.dataDir, PLATFORM_DEMONSTRATION_DATA: 'true' }, undefined, true)
+ active = restarted
+ assert.ok((await restarted.call('admin-demo', 'GET', '/v1/platform/consent')).body.scopes.includes('test:consent'), 'consent survives restart')
+ for (const { id, approver } of executed) assert.notEqual((await restarted.call(approver, 'POST', `/v1/platform/proposals/${id}/run`, { body: {} })).status, 200)
+ for (const [owner, content] of Object.entries(before)) assert.equal(fs.readFileSync(path.join(server.dataDir, 'records', `${owner}-actions-v1.json`), 'utf8'), content)
+})
+
+test('7.3.6 unreadable People, compliance or report receipts stop the launcher before token issuance', async () => {
+ for (const storeName of ['people-actions-v1', 'compliance-actions-v1', 'reports-actions-v1', 'compliance-records-v1']) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'office-corrupt-'))
+  fs.mkdirSync(path.join(dir, 'records'))
+  fs.writeFileSync(path.join(dir, 'records', `${storeName}.json`), JSON.stringify(storeName === 'compliance-records-v1' ? { holds: null } : { invalid: 'not an owner receipt list' }))
+  try { await assert.rejects(startServer({ PLATFORM_DATA_DIR: dir }), /did not start/) }
+  finally { fs.rmSync(dir, { recursive: true, force: true }) }
+ }
 })

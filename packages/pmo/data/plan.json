@@ -15927,15 +15927,63 @@
               "onboarding": "none"
             },
             {
-              "id": "7.3.6", "title": "Executors for people, compliance and reports proposals", "summary": "For the beta propose units of these modules (7 propose units), the owning service applies the approved decision to its record and hands the action package to the outbox. Each refuses a proposal that was not approved and a second execution of the same one.",
-              "status": "roadmap", "kind": "build", "modules": ["people", "compliance", "reports", "platform-server"], "dependsOn": ["7.3.2"],
-              "scope": { "crossModuleReason": "People, Compliance and Reports own their executors; platform-server composes them through injected domain modules. The launcher must wire the owners and the root report-host regression must exercise full approved proposals.", "extra": ["scripts/serve-platform.mjs", "test/report-host.test.js"] },
-              "effort": { "size": "L" },
-              "risk": { "level": "high", "notes": "Executors change records or money; each is the only code allowed to, and must be idempotent and audited (G-003)." },
-              "value": { "score": 5, "why": "Turns approved proposals into recorded decisions on the owning module's data." },
-              "tags": ["beta"],
-              "acceptance": ["Every beta propose unit of these modules has an executor with tests", "An unapproved, expired or already-executed proposal is refused", "Each execution writes an audit event with the policy version and approvers", "Only the owning module's executor changes its records (no cross-module writes)"],
-              "onboarding": "none"
+              "id": "7.3.6",
+              "title": "Executors for people, compliance and reports proposals",
+              "summary": "For the beta propose units of these modules (7 propose units), the owning service applies the approved decision to its record and hands the action package to the outbox. Each refuses a proposal that was not approved and a second execution of the same one.",
+              "status": "complete",
+              "kind": "build",
+              "modules": [
+                "people",
+                "compliance",
+                "reports",
+                "platform-server"
+              ],
+              "dependsOn": [
+                "7.3.2"
+              ],
+              "scope": {
+                "crossModuleReason": "People, Compliance and Reports own their executors; platform-server composes them through injected domain modules. The launcher must wire the owners and the root report-host regression must exercise full approved proposals.",
+                "extra": [
+                  "scripts/serve-platform.mjs",
+                  "test/report-host.test.js"
+                ]
+              },
+              "effort": {
+                "size": "L"
+              },
+              "risk": {
+                "level": "high",
+                "notes": "Executors change records or money; each is the only code allowed to, and must be idempotent and audited (G-003)."
+              },
+              "value": {
+                "score": 5,
+                "why": "Turns approved proposals into recorded decisions on the owning module's data."
+              },
+              "tags": [
+                "beta"
+              ],
+              "acceptance": [
+                "Every beta propose unit of these modules has an executor with tests",
+                "An unapproved, expired or already-executed proposal is refused",
+                "Each execution writes an audit event with the policy version and approvers",
+                "Only the owning module's executor changes its records (no cross-module writes)"
+              ],
+              "onboarding": "none",
+              "completedAt": "2026-12-05",
+              "evidence": [
+                "packages/people/src/actions.js",
+                "packages/people/src/actions.test.js",
+                "packages/people/src/decisions.test.js",
+                "packages/compliance/src/actions.js",
+                "packages/compliance/src/actions.test.js",
+                "packages/reports/src/actions.js",
+                "packages/reports/src/actions.test.js",
+                "packages/platform-server/src/report-host.js",
+                "packages/platform-server/src/serve-wiring.test.js",
+                "scripts/serve-platform.mjs",
+                "test/report-host.test.js"
+              ],
+              "notes": "Reconciled the current registry: four People propose units (including the two existing governed decisions), three compliance units and three report units are covered; the historical summary count of seven omitted report export and later People decisions. People requests/reviews and compliance incidents persist approved outbox handoffs without claiming external effects. Consent/disclosure and evidence export reuse the owning compliance service and persistent consent/records; reports owns publication, a pinned/intact published-version aggregate export and subscriptions. Durable receipts guard grant scope, expiry, replay and interrupted outcomes; corrupt owner/compliance stores stop startup. Audit attempts and execution events retain policy versions and approver ids/roles, never rationale/payload free text. Real launcher tests verify separate approval/execution, next-request/restart consent, report artifacts, receipt persistence and replay refusal. Reuses onboarded records/audit/outbox/report storage and published compliance entities; no new setting, credential or imported schema."
             },
             {
               "id": "7.3.7",
