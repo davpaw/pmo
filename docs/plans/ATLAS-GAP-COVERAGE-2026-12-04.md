@@ -106,7 +106,7 @@ Baseline state is retained so a deliberate interaction decision cannot be mistak
 | food-plans | admin | no-screen-open-work | 8.14.5 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
 | food-plans | access-admin | no-screen-open-work | 8.14.6 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
 | food-plans | proxy | no-screen-open-work | 8.14.7 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
-| parking | student-affairs | gap | 8.14.8 | Existing contextual parking.availability for non-person availability; no cross-student permit/citation read inferred. Domain owner handles protected follow-up. |
+| parking | student-affairs | gap | 8.14.8 | Retain an API/contextual-read journey for parking availability; no dedicated student-affairs parking screen. See decision 8.14.8 below; access remains policy-defined independently of UI. |
 | parking | admin | gap | 8.14.9 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
 | parking | access-admin | gap | 8.14.10 | Scope correction: exclude a new domain screen or domain entitlement for this job. Existing broad institution-admin inheritance is not evidence of need; 7.4.7 owns least privilege. |
 | parking | proxy | gap | 8.14.11 | Deliberate suite-UI exclusion for beta. Existing consent-bound read API only; no student alias, proposal, private AI context or new shell. Invitation/first-sign-in remains 3.4.8; delivered 3.5.7 owns consent-bound authorization. |
@@ -313,6 +313,22 @@ G-036: no user-facing label, event/time field, audience value or new message is 
 Implementation handoff: none for this no-new-navigation outcome. Existing contextual reads and live-bound staff drill-downs are retained. A later new top-level route, capability or permission requires a separately scoped reviewed build; an absent Atlas screen is not sufficient justification.
 
 Dictionary, locale, translation and preference limitations remain explicit in the shared G-036 ownership paragraph above.
+
+## 8.14.8 — parking for student-affairs
+
+Intent: Find available parking for a campus event without inspecting another person’s permit or citations.
+
+Outcome: Retain an API/contextual-read journey for parking availability; no dedicated student-affairs parking screen. A missing Atlas screen alone is not a task/accessibility/structured-input/visual-comparison reason to create one. Prefer a bounded authorized contextual answer or existing shared result; a private AI data path is not accepted implicitly.
+
+Current path and boundaries: auth.js currently includes parking for student-affairs. The parking availability handler returns lot availability, not permit-holder or citation records. ui-campus binds student-affairs to announcements, not a new parking view. Existing campus proposal/inbox responsibilities do not authorize arbitrary parking reads or enforcement actions. The parking service and current policy/subject checks decide any follow-up; workspace scope is not proof of every action. Access can be configured by policy after identity exists, without adding a UI role.
+
+Intent-to-outcome verification: A student-affairs actor asks where visitors can park. GET /v1/parking/availability returns only available lot facts (or an explicit not-loaded/unavailable result). A follow-up naming another student’s permit or citation is subject to existing authorization and must not inherit cross-student reach from this read. The availability question needs no proposal approval or module navigation. Do not claim the student-affairs Ask client is newly wired to this endpoint.
+
+Implementation handoff: No new screen or AI integration is accepted for beta; retain the existing API capability. Existing office routes remain staff drill-downs. A later accepted shared-client integration requires its own scoped build; 7.4.8 owns policy-configurable access.
+
+G-036: this is a documented no-new-screen/API-only decision, so it adds no dictionary field, label/value renderer, translated control, date/count or saved visual preference surface. Source dictionary identities and domain values remain owned by their contracts; raw API data is not claimed localized. An accepted future shared client must use dictionary display labels, shared Intl formatting (8.37.2), and language/locale/time-zone/theme/text-size/motion preferences (8.2.2/8.38.2). Existing kernel shell preferences do not prove every domain record is translated.
+
+Evidence: src/contracts/pilot-roles.js and gw-mcp-work-units.js; packages/ui-campus/src/index.js/api.js; packages/ui-suite/src/suite.js; packages/platform-server/src/auth.js, access-scope.js, api.js and authorization-matrix-expectations.js; the owning parking read handlers and scripts/serve-platform.mjs. Runtime data may be absent or configured differently; registry membership is not service-health evidence. No permission, source, navigation or deployment change is made here. The dated Atlas baseline is retained; this individual decision does not relabel API-only delivery as a suite screen.
 
 ## Proxy role decision — 8.1.8
 
