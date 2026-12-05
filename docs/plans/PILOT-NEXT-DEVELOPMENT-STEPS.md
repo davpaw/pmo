@@ -66,6 +66,14 @@ Student schedule, progress, money, support, requests, consent and access history
 
 Verification includes real isolated platform launchers for both roles, cross-subject refusal, consent persistence, approval without execution, duplicate submission prevention, stale response isolation and production token exclusion. No college service or credentials were supplied; live college verification is not run. Other roles connect in their own 5.2 steps; configured mode never substitutes their demo screens.
 
+### Scheduler API mapping (5.2.20)
+
+Before implementation, observed scenarios and modeled demand/room-outage assumptions mapped to the existing scenario/simulation reads. Scenario approval, office decisions and review-only handoff use governed proposals. Reading/editing gate settings and section publication have no connected client operation and remain explicitly unavailable. The shared intent path remains available; the existing scenario view provides structured assumptions and visual comparison without adding a screen.
+
+A request carries the assumptions actually displayed by the server; a changed or failed simulation cannot fall back silently to a different scenario. The handoff form references an approved visible server proposal and copies its assumptions. This client prerequisite is not a replacement for server policy: the server rechecks its current gate facts, reviewer assignments and separation of duties for every request/decision. Approvals and handoffs never publish sections, reserve rooms or enroll students. Missing, partial, denied, expired, stale and offline states cannot enable local actions; repeated requests are held and decisions carry the revision the reviewer saw.
+
+Native labeled forms, whole English/Spanish messages, shared saved preferences and locale-formatted counts cover the connected view. Server-owned identifiers, status vocabulary and record text retain their published form; no currency or date field is introduced. The real isolated server journey verifies scenario approval, handoff preparation, refusal of self-approval and a model-only room-outage read. Standalone/suite regressions retain the demonstration. Existing sign-in and setup are sufficient.
+
 ### Lifecycle API mapping (5.2.6)
 
 Before implementation, the current lifecycle actions were checked against the work-unit registry. Application status/requirements/queue, enrollment offer/matriculation/yield, aid summary/disbursement/eligibility and registration schedule have read routes. Evidence submission, admissions recommendation, offer acceptance/decline, loan response, onboarding tasks and registration changes have governed proposal routes. A proposal response is not a completed lifecycle transition; only refreshed server reads establish the outcome.

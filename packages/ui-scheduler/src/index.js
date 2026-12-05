@@ -1,3 +1,5 @@
+import { schedulerPlatform } from './api.js'
+export { schedulerApi, schedulerResources } from './api.js'
 import { definePart, defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
 import { decisionInboxRoute, decisionQueueIntent, renderDecisionInbox, requestsPart } from '@highered/ui-requests'
 import { DEFAULT_SCENARIO_GATE, applyScenarioGateChange } from '@highered/schedule-optimizer'
@@ -111,6 +113,7 @@ const gateIntent = { id: 'scenario-gate', match: /gate|rule|limit|unassigned all
 /** Scheduler module: try assumptions, see what breaks, and ask the registrar to approve a scenario. */
 export const schedulerModule = defineModule({
   id: 'scheduler',
+  platform: schedulerPlatform('scheduler'),
   requires: [schedulerPart],
   role: roleOf('scheduler', 'scenario'),
   routes: [SCHEDULER_ROUTES.scenario, decisionInboxRoute, SCHEDULER_ROUTES.gate],
@@ -135,6 +138,7 @@ export const schedulerModule = defineModule({
 /** Registrar module when the scheduler runs alone: approves a scenario, prepares the handoff and sets the gate. */
 export const registrarSchedulerModule = defineModule({
   id: 'registrar',
+  platform: schedulerPlatform('registrar'),
   requires: [schedulerPart],
   role: roleOf('registrar', 'inbox'),
   routes: [decisionInboxRoute, SCHEDULER_ROUTES.gate],
