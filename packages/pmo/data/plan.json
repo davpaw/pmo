@@ -17091,45 +17091,18 @@
               "notes": "Registrar connected mode now uses platform API resources and proposal routes across inbox, policy review, enrollment reads, records correction requests, and registrar decision routes. Added a real-server integration test that proves sign-in, role-scoped queue reads, approval, and STEP_UP_REQUIRED on execution."
             },
             {
-              "id": "7.6.2",
-              "title": "End-to-end tests of the three journeys on the real server and Postgres",
-              "summary": "Drive the student, advisor and registrar journeys in a browser against the real server and a real Postgres loaded with a seeded college, and run them in CI.",
-              "status": "roadmap",
-              "kind": "build",
-              "modules": [
-                "platform-server",
-                "ui-kernel"
-              ],
-              "dependsOn": [
-                "7.6.1",
-                "7.3.3",
-                "7.5.4",
-                "3.4.5",
-                "7.2.6"
-              ],
-              "scope": {
-                "crossModuleReason": "The tests drive the pilots against the platform server."
-              },
-              "effort": {
-                "size": "L"
-              },
-              "risk": {
-                "level": "medium",
-                "notes": "Unit tests pass while a real journey is broken."
-              },
-              "value": {
-                "score": 5,
-                "why": "The only proof that the beta works as a user sees it."
-              },
-              "tags": [
-                "beta"
-              ],
-              "acceptance": [
-                "Each of the three journeys runs end to end, including a proposal approved and executed",
-                "The suite runs in CI on a real Postgres",
-                "A failure shows which journey and step"
-              ],
-              "onboarding": "none"
+              "id": "7.6.2", "title": "End-to-end tests of the three journeys on the real server and Postgres", "summary": "Drive the student, advisor and registrar journeys in a browser against the real server and a real Postgres loaded with a seeded college, and run them in CI.",
+              "status": "complete", "kind": "build", "modules": ["platform-server", "ui-kernel"], "dependsOn": ["7.6.1", "7.3.3", "7.5.4", "3.4.5", "7.2.6"],
+              "scope": { "crossModuleReason": "The tests drive the pilots against the platform server." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Unit tests pass while a real journey is broken." },
+              "value": { "score": 5, "why": "The only proof that the beta works as a user sees it." },
+              "tags": ["beta"],
+              "acceptance": ["Each of the three journeys runs end to end, including a proposal approved and executed", "The suite runs in CI on a real Postgres", "A failure shows which journey and step"],
+              "onboarding": "none",
+              "completedAt": "2026-12-05",
+              "evidence": ["packages/platform-server/src/browser-journeys.test.js", "packages/platform-server/src/browser-journeys.test-support.mjs", ".github/workflows/ci.yml", "packages/platform-server/src/browser-process-cleanup.test.js"],
+              "notes": "Real Chrome drives the actual composed suite against the real launcher and a schema-isolated PostgreSQL college. Independent admin/steward source publication and verified-email OIDC matching precede student registration review, advisor academic-plan approval and registrar catalog-source review. Every proposal is independently approved in the browser, refused without trusted MFA, executed once by its owner, retained across a real server restart and protected against replay. The local TLS IdP and bearer-transport proxy are fixtures; signatures, role mapping, matching, policy, revisions, execution and persistence use production code. Development tokens and demonstration data are disabled; private environment files and external providers are not used. CI supplies PostgreSQL and refuses to skip missing Chrome. Fixture subprocesses use isolated process groups and terminate owned grandchildren after npm exits, with a regression that reproduces the Linux worker-hang mechanism."
             },
             {
               "id": "7.6.3",
