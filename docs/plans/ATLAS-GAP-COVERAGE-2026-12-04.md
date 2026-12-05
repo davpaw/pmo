@@ -16,7 +16,7 @@ The individual decision steps remain roadmap owners. The aggregate beta outcomes
 
 | Role | Step | Related existing work | Recorded beta outcome |
 | --- | --- | --- | --- |
-| prospect | 8.1.3 | 5.2.28 | Demo-only public guest journey; no authenticated student shell or person data. Role vocabulary stays source-qualified. |
+| prospect | 8.1.3 | 5.2.28 | Demo-only discovery; canonical prospect (demo recruit) remains distinct from canonical guest. Atlas admissions/support guest links are legacy display grouping, not authenticated prospect or applicant grants. Root-app renders the existing synthetic journey; no new suite shell/private AI path. 5.2.30 retains canonical design-name follow-up; detailed intent, refusal scenario and presentation boundary are in 8.1.3 notes. |
 | educator | 8.1.4 | 5.2.28 | Demo-only educator journey; no advisor or general-staff permission implied. No new suite shell. |
 | health-staff | 8.1.5 | 4.6.1, 8.17.2 | API-only assigned-student appointment/immunization work; no clinical records and no new suite shell. |
 | staff | 8.1.6 | 5.2.28 | Existing general-staff demo plus authorized catalog/campus-life/own-support/operations API reads; no specialist office alias or new shell. |
