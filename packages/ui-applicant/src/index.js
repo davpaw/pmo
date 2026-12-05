@@ -1,3 +1,5 @@
+import { applicantPlatform } from './api.js'
+export { applicantApi, applicantResources } from './api.js'
 import { defineModule, roleOf } from '@highered/ui-kernel'
 import { lifecyclePart, mineOf, nextStepFor } from '@highered/ui-lifecycle'
 import { renderJourney, renderNotices } from './views.js'
@@ -50,6 +52,7 @@ const applicantAssistant = {
  */
 export const applicantModule = defineModule({
   id: 'applicant',
+  platform: applicantPlatform,
   requires: [lifecyclePart],
   role: roleOf('applicant', 'journey'),
   routes: APPLICANT_ROUTES,
