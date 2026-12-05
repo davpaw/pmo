@@ -3258,7 +3258,13 @@
     {
       "module": "people",
       "role": "student",
-      "pilotPages": [],
+      "pilotPages": [
+        {
+          "id": "profile",
+          "label": "My profile",
+          "href": "#/student/profile"
+        }
+      ],
       "demoRoutes": [],
       "access": "read",
       "designed": null
@@ -4021,10 +4027,10 @@
     "source": "packages/pmo/data/plan.json",
     "commit": null,
     "committedAt": null,
-    "sha256": "7714e81cfee6cf002e28d29cea4deb96568d4cb56864e99e02073c7e0af13bda",
+    "sha256": "20bebf41026081b44a4e73e0040b7d5e56fe7728257007437b15b224a6c13f7f",
     "stepCounts": {
-      "complete": 433,
-      "roadmap": 165
+      "complete": 448,
+      "roadmap": 152
     },
     "modules": {
       "admissions": [
@@ -4067,8 +4073,8 @@
         {
           "id": "7.3.10",
           "title": "Close lifecycle server gaps required by experience parity",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.9.1",
@@ -4189,8 +4195,8 @@
         {
           "id": "5.2.17",
           "title": "Recruiting pilot on the platform API",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.22.1",
@@ -4251,8 +4257,8 @@
         {
           "id": "7.3.10",
           "title": "Close lifecycle server gaps required by experience parity",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.9.1",
@@ -4373,8 +4379,8 @@
         {
           "id": "5.2.18",
           "title": "Programs pilot on the platform API",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.21.1",
@@ -4449,6 +4455,12 @@
           "title": "Rename the pilot-* packages and update every reference",
           "status": "complete",
           "completedAt": "2026-12-02"
+        },
+        {
+          "id": "7.3.10",
+          "title": "Close lifecycle server gaps required by experience parity",
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "7.4.5",
@@ -4849,8 +4861,8 @@
         {
           "id": "5.2.20",
           "title": "Scheduler pilot on the platform API",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "6.1.18",
@@ -4919,6 +4931,12 @@
           "title": "Rename the pilot-* packages and update every reference",
           "status": "complete",
           "completedAt": "2026-12-02"
+        },
+        {
+          "id": "7.3.10",
+          "title": "Close lifecycle server gaps required by experience parity",
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "7.4.5",
@@ -5033,8 +5051,8 @@
         {
           "id": "5.2.21",
           "title": "Money pilot on the platform API",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.18.1",
@@ -5179,8 +5197,8 @@
         {
           "id": "7.3.10",
           "title": "Close lifecycle server gaps required by experience parity",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.11.1",
@@ -5283,8 +5301,8 @@
         {
           "id": "5.2.21",
           "title": "Money pilot on the platform API",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "7.2.7",
@@ -5393,8 +5411,8 @@
         {
           "id": "5.2.15",
           "title": "Services pilot on the platform API",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.26.1",
@@ -5565,8 +5583,8 @@
         {
           "id": "5.2.15",
           "title": "Services pilot on the platform API",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "7.2.7",
@@ -5717,8 +5735,8 @@
         {
           "id": "5.2.15",
           "title": "Services pilot on the platform API",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "7.2.2",
@@ -5735,8 +5753,8 @@
         {
           "id": "7.3.6",
           "title": "Executors for people, compliance and reports proposals",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "7.9.3",
@@ -6749,8 +6767,8 @@
         {
           "id": "5.2.22",
           "title": "Reports pilot on the platform API",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "7.2.3",
@@ -6761,8 +6779,8 @@
         {
           "id": "7.3.6",
           "title": "Executors for people, compliance and reports proposals",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "7.9.7",
@@ -6927,8 +6945,8 @@
         {
           "id": "7.3.6",
           "title": "Executors for people, compliance and reports proposals",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "7.4.6",
@@ -6952,8 +6970,8 @@
       },
       "applicant": {
         "step": "5.2.12",
-        "status": "roadmap",
-        "completedAt": null
+        "status": "complete",
+        "completedAt": "2026-12-05"
       },
       "advisor": {
         "step": "5.2.1",
@@ -6967,18 +6985,18 @@
       },
       "curriculum-lead": {
         "step": "5.2.18",
-        "status": "roadmap",
-        "completedAt": null
+        "status": "complete",
+        "completedAt": "2026-12-05"
       },
       "curriculum-committee": {
         "step": "5.2.18",
-        "status": "roadmap",
-        "completedAt": null
+        "status": "complete",
+        "completedAt": "2026-12-05"
       },
       "dean": {
         "step": "5.2.18",
-        "status": "roadmap",
-        "completedAt": null
+        "status": "complete",
+        "completedAt": "2026-12-05"
       },
       "catalog-manager": {
         "step": "5.2.19",
@@ -6987,8 +7005,8 @@
       },
       "scheduler": {
         "step": "5.2.20",
-        "status": "roadmap",
-        "completedAt": null
+        "status": "complete",
+        "completedAt": "2026-12-05"
       },
       "admissions": {
         "step": "5.2.13",
@@ -6997,18 +7015,18 @@
       },
       "recruiter": {
         "step": "5.2.17",
-        "status": "roadmap",
-        "completedAt": null
+        "status": "complete",
+        "completedAt": "2026-12-05"
       },
       "enrollment-manager": {
         "step": "5.2.17",
-        "status": "roadmap",
-        "completedAt": null
+        "status": "complete",
+        "completedAt": "2026-12-05"
       },
       "talent-lead": {
         "step": "5.2.17",
-        "status": "roadmap",
-        "completedAt": null
+        "status": "complete",
+        "completedAt": "2026-12-05"
       },
       "aid": {
         "step": "5.2.14",
@@ -7017,28 +7035,28 @@
       },
       "aid-reviewer": {
         "step": "5.2.21",
-        "status": "roadmap",
-        "completedAt": null
+        "status": "complete",
+        "completedAt": "2026-12-05"
       },
       "aid-director": {
         "step": "5.2.21",
-        "status": "roadmap",
-        "completedAt": null
+        "status": "complete",
+        "completedAt": "2026-12-05"
       },
       "student-accounts": {
         "step": "5.2.21",
-        "status": "roadmap",
-        "completedAt": null
+        "status": "complete",
+        "completedAt": "2026-12-05"
       },
       "support-coach": {
         "step": "5.2.15",
-        "status": "roadmap",
-        "completedAt": null
+        "status": "complete",
+        "completedAt": "2026-12-05"
       },
       "id-office": {
         "step": "5.2.15",
-        "status": "roadmap",
-        "completedAt": null
+        "status": "complete",
+        "completedAt": "2026-12-05"
       },
       "housing-coordinator": {
         "step": "5.2.16",
@@ -7077,13 +7095,13 @@
       },
       "department-admin": {
         "step": "5.2.15",
-        "status": "roadmap",
-        "completedAt": null
+        "status": "complete",
+        "completedAt": "2026-12-05"
       },
       "access-admin": {
         "step": "5.2.15",
-        "status": "roadmap",
-        "completedAt": null
+        "status": "complete",
+        "completedAt": "2026-12-05"
       },
       "policy": {
         "step": "5.2.8",
@@ -7097,18 +7115,18 @@
       },
       "executive": {
         "step": "5.2.11",
-        "status": "roadmap",
-        "completedAt": null
+        "status": "complete",
+        "completedAt": "2026-12-05"
       },
       "institutional-research": {
         "step": "5.2.22",
-        "status": "roadmap",
-        "completedAt": null
+        "status": "complete",
+        "completedAt": "2026-12-05"
       },
       "data-steward": {
         "step": "5.2.22",
-        "status": "roadmap",
-        "completedAt": null
+        "status": "complete",
+        "completedAt": "2026-12-05"
       }
     },
     "packages": {
@@ -8491,38 +8509,38 @@
     },
     "pendingPackages": {},
     "states": {
-      "admissions|student": "no-screen-open-work",
-      "admissions|applicant": "pilot-fixture",
+      "admissions|student": "gap",
+      "admissions|applicant": "live-api",
       "admissions|prospect": "demo-only",
-      "admissions|registrar": "no-screen-open-work",
+      "admissions|registrar": "gap",
       "admissions|admissions": "live-api",
-      "admissions|admin": "no-screen-open-work",
-      "admissions|access-admin": "no-screen-open-work",
-      "admissions|proxy": "no-screen-open-work",
-      "recruiting|recruiter": "pilot-fixture",
-      "recruiting|enrollment-manager": "pilot-fixture",
-      "recruiting|talent-lead": "pilot-fixture",
+      "admissions|admin": "gap",
+      "admissions|access-admin": "gap",
+      "admissions|proxy": "gap",
+      "recruiting|recruiter": "live-api",
+      "recruiting|enrollment-manager": "live-api",
+      "recruiting|talent-lead": "live-api",
       "recruiting|staff": "demo-only",
       "recruiting|admin": "demo-only",
       "recruiting|access-admin": "no-screen-open-work",
       "enrollment|student": "demo-only",
       "enrollment|applicant": "demo-only",
-      "enrollment|advisor": "no-screen-open-work",
+      "enrollment|advisor": "gap",
       "enrollment|registrar": "live-api",
-      "enrollment|admissions": "no-screen-open-work",
-      "enrollment|enrollment-manager": "pilot-fixture",
-      "enrollment|aid": "no-screen-open-work",
-      "enrollment|aid-reviewer": "no-screen-open-work",
-      "enrollment|admin": "no-screen-open-work",
-      "enrollment|access-admin": "no-screen-open-work",
-      "enrollment|proxy": "no-screen-open-work",
+      "enrollment|admissions": "gap",
+      "enrollment|enrollment-manager": "live-api",
+      "enrollment|aid": "gap",
+      "enrollment|aid-reviewer": "gap",
+      "enrollment|admin": "gap",
+      "enrollment|access-admin": "gap",
+      "enrollment|proxy": "gap",
       "programs|student": "no-screen-open-work",
       "programs|advisor": "no-screen-open-work",
       "programs|educator": "demo-only",
       "programs|registrar": "no-screen-open-work",
-      "programs|curriculum-lead": "pilot-fixture",
-      "programs|curriculum-committee": "pilot-fixture",
-      "programs|dean": "pilot-fixture",
+      "programs|curriculum-lead": "live-api",
+      "programs|curriculum-committee": "live-api",
+      "programs|dean": "live-api",
       "programs|catalog-manager": "no-screen-open-work",
       "programs|staff": "demo-only",
       "programs|admin": "demo-only",
@@ -8557,7 +8575,7 @@
       "schedule-optimizer|student": "no-screen-open-work",
       "schedule-optimizer|advisor": "no-screen-open-work",
       "schedule-optimizer|registrar": "live-api",
-      "schedule-optimizer|scheduler": "pilot-fixture",
+      "schedule-optimizer|scheduler": "live-api",
       "schedule-optimizer|admin": "no-screen-open-work",
       "schedule-optimizer|access-admin": "no-screen-open-work",
       "schedule-optimizer|proxy": "no-screen-open-work",
@@ -8571,22 +8589,22 @@
       "finances|student": "live-api",
       "finances|aid": "no-screen-open-work",
       "finances|aid-reviewer": "no-screen-open-work",
-      "finances|student-accounts": "pilot-fixture",
+      "finances|student-accounts": "live-api",
       "finances|admin": "no-screen-open-work",
       "finances|access-admin": "no-screen-open-work",
       "finances|proxy": "no-screen-open-work",
       "student-aid|student": "no-screen-open-work",
       "student-aid|aid": "live-api",
-      "student-aid|aid-reviewer": "pilot-fixture",
-      "student-aid|aid-director": "pilot-fixture",
+      "student-aid|aid-reviewer": "live-api",
+      "student-aid|aid-director": "live-api",
       "student-aid|student-accounts": "no-screen-open-work",
       "student-aid|admin": "no-screen-open-work",
       "student-aid|access-admin": "no-screen-open-work",
       "student-aid|proxy": "no-screen-open-work",
       "aid-eligibility|student": "no-screen-open-work",
       "aid-eligibility|aid": "no-screen-open-work",
-      "aid-eligibility|aid-reviewer": "pilot-fixture",
-      "aid-eligibility|aid-director": "pilot-fixture",
+      "aid-eligibility|aid-reviewer": "live-api",
+      "aid-eligibility|aid-director": "live-api",
       "aid-eligibility|admin": "no-screen-open-work",
       "aid-eligibility|access-admin": "no-screen-open-work",
       "aid-eligibility|proxy": "no-screen-open-work",
@@ -8595,7 +8613,7 @@
       "support|prospect": "demo-only",
       "support|advisor": "no-screen-open-work",
       "support|educator": "demo-only",
-      "support|support-coach": "pilot-fixture",
+      "support|support-coach": "live-api",
       "support|staff": "no-screen-open-work",
       "support|admin": "no-screen-open-work",
       "support|access-admin": "no-screen-open-work",
@@ -8603,15 +8621,15 @@
       "student-health|health-staff": "no-screen-open-work",
       "student-id|student": "demo-only",
       "student-id|applicant": "demo-only",
-      "student-id|id-office": "pilot-fixture",
+      "student-id|id-office": "live-api",
       "student-id|admin": "no-screen-open-work",
       "student-id|access-admin": "no-screen-open-work",
       "student-id|proxy": "no-screen-open-work",
-      "people|student": "no-screen-open-work",
+      "people|student": "live-api",
       "people|staff": "demo-only",
       "people|admin": "demo-only",
-      "people|department-admin": "pilot-fixture",
-      "people|access-admin": "pilot-fixture",
+      "people|department-admin": "live-api",
+      "people|access-admin": "live-api",
       "dorms|student": "demo-only",
       "dorms|applicant": "demo-only",
       "dorms|housing-coordinator": "live-api",
@@ -8651,9 +8669,9 @@
       "reports|staff": "demo-only",
       "reports|admin": "demo-only",
       "reports|access-admin": "no-screen-open-work",
-      "reports|executive": "pilot-fixture",
-      "reports|institutional-research": "pilot-fixture",
-      "reports|data-steward": "pilot-fixture",
+      "reports|executive": "live-api",
+      "reports|institutional-research": "live-api",
+      "reports|data-steward": "live-api",
       "operations|staff": "demo-only",
       "operations|admin": "live-api",
       "operations|access-admin": "no-screen-open-work",
@@ -8665,11 +8683,11 @@
       "compliance|compliance-officer": "no-screen-open-work"
     },
     "summary": {
-      "live-api": 21,
-      "pilot-fixture": 21,
+      "live-api": 43,
+      "pilot-fixture": 0,
       "demo-only": 34,
-      "no-screen-open-work": 96,
-      "gap": 0
+      "no-screen-open-work": 83,
+      "gap": 12
     }
   }
 }

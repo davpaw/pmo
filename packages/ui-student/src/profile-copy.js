@@ -1,0 +1,48 @@
+import { personField, PERSON_VOCABULARIES } from '../../../src/contracts/person-profile.js'
+
+// Whole messages; profile values are never sent to a translation/model service.
+const en = {
+  previewScroll: 'Focus the preview and use the arrow keys, or scroll sideways, to compare all columns.',
+  title: 'My profile', intro: 'Choose how you are addressed and who can see each detail. These choices do not change your legal record.',
+  legal: 'Legal name on file', chosen: 'Chosen name', pronunciation: 'Name pronunciation', pronunciationHelp: 'Write how to say your name. Leave blank to remove the pronunciation and any saved recording reference.',
+  chosenHelp: 'Leave blank to use your legal name. Your legal name still appears on official records.',
+  pronouns: 'Pronouns', choice: 'How would you like to provide pronouns?', listed: 'Choose from the list', free: 'Write my own', nameOnly: 'Use my name only', declined: 'Prefer not to say', notAsked: 'Not provided', unknown: 'Unknown',
+  sets: 'Listed pronouns (choose one or more)', own: 'Pronouns in your own words', ownHelp: 'Used only when “Write my own” is selected.',
+  visibility: 'Who can see these details', chosenVisibility: 'Chosen name visibility', pronounVisibility: 'Pronoun visibility', pronunciationVisibility: 'Pronunciation visibility',
+  only: 'Only me', staff: 'Staff who need it', instructors: 'My instructors and staff who need it', everyone: 'Everyone who can see the surface',
+  proxy: 'Share these details with my authorized proxy', proxyHelp: 'Off by default. Turning this on shares your chosen name, pronouns and pronunciation with an authorized parent, guardian or sponsor, independently of the other visibility choices.',
+  visibilityHelp: 'Each audience includes the narrower audiences. Only me is the default. Visibility does not grant record access or override directory privacy rules.',
+  preview: 'Preview changes', savedPreview: 'Where your saved details may appear', previewTitle: 'Review your profile changes', previewHelp: 'This is a preview of the name-use rules, not proof that another system has received an update.',
+  wider: 'These changes share your details beyond you. Review the instructors, campus and proxy rows before confirming. An authorized proxy can receive all three details when proxy sharing is on.',
+  unchanged: 'Review the preview before saving. Nothing has been changed yet.', confirmWider: 'Confirm sharing and save', save: 'Save changes', cancel: 'Cancel',
+  surface: 'Surface and audience', name: 'Name shown', pronounsShown: 'Pronouns shown', pronunciationShown: 'Pronunciation shown', hidden: 'Not shown',
+  invalid: 'Check the name, pronunciation and pronoun choices. Choose at least one listed set or provide valid words for your own pronouns.',
+  unavailable: 'Your profile is unavailable. Refresh your session and college records before editing. No sample profile is substituted.',
+  version: 'Review the current saved profile before editing. A newer server version cannot be overwritten by this form.',
+  readOnly: 'Editing is unavailable while offline, refreshing, read only or waiting for another request.',
+  demo: 'Local prototype only. Profile changes stay in this session and disappear when you reload.',
+  demoSaved: 'Profile updated in this local prototype session.',
+  access: 'Who accessed my record', accessHelp: 'The access log records who accessed which service, when and why. It is not a field-by-field disclosure receipt or a delivery receipt for an external system.',
+  emptyAccess: 'No access entries were returned for your record.', who: 'Who', service: 'Service accessed', when: 'When', why: 'Reason',
+  transcript: 'Transcript · official record', diploma: 'Diploma · official record', 'federal-aid': 'Federal aid · authorized staff', 'tax-form': 'Tax forms · authorized staff', immigration: 'Immigration · authorized staff',
+  'classroom-roster': 'Class roster · your instructors', 'lms-roster': 'LMS roster · your instructors', email: 'Messages addressed to you', advising: 'Advising · staff who need it', 'id-card': 'ID card · anyone who sees it', directory: 'Directory · permitted viewers', 'proxy-portal': 'Proxy portal · authorized proxy',
+}
+const es = {
+  previewScroll: 'Enfoca la vista previa y usa las flechas, o desplázate horizontalmente, para comparar todas las columnas.',
+  title: 'Mi perfil', intro: 'Elige cómo quieres que se dirijan a ti y quién puede ver cada dato. Estas opciones no cambian tu registro legal.',
+  legal: 'Nombre legal registrado', chosen: 'Nombre elegido', pronunciation: 'Pronunciación del nombre', pronunciationHelp: 'Escribe cómo se pronuncia tu nombre. Deja el campo vacío para quitar la pronunciación y la referencia a cualquier grabación guardada.', chosenHelp: 'Deja el campo vacío para usar tu nombre legal. Los documentos oficiales siguen usando el nombre legal.',
+  pronouns: 'Pronombres', choice: '¿Cómo quieres indicar tus pronombres?', listed: 'Elegir de la lista', free: 'Escribir los míos', nameOnly: 'Usar solo mi nombre', declined: 'Prefiero no responder', notAsked: 'Sin proporcionar', unknown: 'Desconocido', sets: 'Pronombres de la lista (elige uno o más)', own: 'Pronombres con tus propias palabras', ownHelp: 'Se usa solo al seleccionar «Escribir los míos».',
+  visibility: 'Quién puede ver estos datos', chosenVisibility: 'Visibilidad del nombre elegido', pronounVisibility: 'Visibilidad de los pronombres', pronunciationVisibility: 'Visibilidad de la pronunciación', only: 'Solo yo', staff: 'Personal que lo necesita', instructors: 'Mis docentes y el personal que lo necesita', everyone: 'Cualquiera que pueda ver la página', proxy: 'Compartir estos datos con mi representante autorizado', proxyHelp: 'Desactivado por defecto. Al activarlo compartes el nombre elegido, los pronombres y la pronunciación con tu representante autorizado, independientemente de las otras opciones de visibilidad.', visibilityHelp: 'Cada público incluye los públicos más limitados. Solo yo es la opción predeterminada. La visibilidad no otorga acceso ni anula las reglas de privacidad del directorio.',
+  preview: 'Vista previa de los cambios', savedPreview: 'Dónde pueden aparecer tus datos guardados', previewTitle: 'Revisar los cambios del perfil', previewHelp: 'Esta vista previa aplica las reglas de nombres. No confirma que otro sistema haya recibido la actualización.', wider: 'Estos cambios comparten tus datos con otras personas. Revisa las filas de docentes, campus y representante antes de confirmar. Tu representante autorizado puede recibir los tres datos si activas esa opción.', unchanged: 'Revisa la vista previa antes de guardar. Todavía no se ha cambiado nada.', confirmWider: 'Confirmar datos compartidos y guardar', save: 'Guardar cambios', cancel: 'Cancelar',
+  surface: 'Página y público', name: 'Nombre mostrado', pronounsShown: 'Pronombres mostrados', pronunciationShown: 'Pronunciación mostrada', hidden: 'No se muestra', invalid: 'Revisa el nombre, la pronunciación y los pronombres. Elige al menos una opción de la lista o escribe pronombres válidos.', unavailable: 'Tu perfil no está disponible. Actualiza la sesión y los datos antes de editar. No se sustituye por un perfil de ejemplo.', version: 'Revisa el perfil guardado antes de editar. Este formulario no puede sobrescribir una versión más reciente del servidor.', readOnly: 'No se puede editar sin conexión, durante una actualización, en modo de solo lectura o mientras se espera otra solicitud.', demo: 'Solo prototipo local. Los cambios duran esta sesión y desaparecen al recargar.', demoSaved: 'Perfil actualizado en esta sesión del prototipo local.',
+  access: 'Quién accedió a mi registro', accessHelp: 'El registro indica quién accedió a qué servicio, cuándo y por qué. No es un recibo de divulgación de cada campo ni de entrega a otro sistema.', emptyAccess: 'No se devolvieron accesos a tu registro.', who: 'Quién', service: 'Servicio consultado', when: 'Cuándo', why: 'Motivo',
+  transcript: 'Expediente · registro oficial', diploma: 'Diploma · registro oficial', 'federal-aid': 'Ayuda federal · personal autorizado', 'tax-form': 'Formularios fiscales · personal autorizado', immigration: 'Inmigración · personal autorizado', 'classroom-roster': 'Lista de clase · tus docentes', 'lms-roster': 'Lista del LMS · tus docentes', email: 'Mensajes dirigidos a ti', advising: 'Asesoría · personal que lo necesita', 'id-card': 'Tarjeta de identidad · quien la vea', directory: 'Directorio · público permitido', 'proxy-portal': 'Portal · representante autorizado',
+}
+const fields = { legal: 'names.legal.full', chosen: 'names.chosen', pronunciation: 'names.pronunciation.text', pronouns: 'pronouns', chosenVisibility: 'visibility.chosenName', pronounVisibility: 'visibility.pronouns', pronunciationVisibility: 'visibility.pronunciation', proxy: 'visibility.shareWithProxy' }
+const visibility = { only: 'only-me', staff: 'staff-with-need', instructors: 'instructors-of-my-courses', everyone: 'everyone' }
+export const profileMessage = (state, key) => {
+  if (String(state.preferences?.language || state.locale || 'en').startsWith('es')) return es[key] || en[key]
+  if (fields[key]) return personField(fields[key]).label
+  if (visibility[key]) return PERSON_VOCABULARIES['visibility-level'].values.find(item => item.id === visibility[key]).label
+  return en[key]
+}

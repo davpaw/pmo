@@ -1,13 +1,16 @@
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
-import { apiRequests, requestResources } from '@highered/ui-requests'
+import { requestResources } from '@highered/ui-requests'
 import { html } from '@highered/shared-ui'
 import { defineModule, readGate, roleOf } from '@highered/ui-kernel'
 import { consentChip, fieldChips, minimizationFor, requestsPart, scopeLabel } from '@highered/ui-requests'
-import { scheduleGroupFor } from './data.js'
+import { STUDENT, scheduleGroupFor } from './data.js'
 import { nextMoveFor, studentAssistant } from './logic.js'
 import { renderHome, renderRequests, renderSchedule, renderTrust } from './views.js'
 import { renderMoney, renderProgress } from './views-money.js'
 import { renderAcademicSupport } from './support-view.js'
+import { applyProfileChanges, profileBindings, profileResource, profileAccessResource, renderProfile, studentProfileDomain } from './profile.js'
+import { profileMessage } from './profile-copy.js'
+import { validatePersonProfile } from '../../../src/contracts/person-profile.js'
 
 export * from './data.js'
 export { REQUIRED_SCOPES, answerFor, interpret, nextMoveFor } from './logic.js'
@@ -21,6 +24,7 @@ export const STUDENT_ROUTES = Object.freeze([
   { id: 'money', label: 'Money', icon: '$' },
   { id: 'academic-support', label: 'Support', icon: '+' },
   { id: 'trust', label: 'Privacy', icon: '◐' },
+  { id: 'profile', label: 'My profile', icon: '◉' },
 ])
 
 /** Buttons the student sees on an answer: open the request, turn on a missing permission, see what was sent. */
@@ -98,7 +102,7 @@ const apiRead = (id) => {
 export const studentModule = defineModule({
   headerLayout: 'compact',
   platform: {
-    roles: ['student'], domain: apiRequests,
+    roles: ['student'], domain: studentProfileDomain,
     routes: {
       home: [requestResources.proposals],
       schedule: [apiRead('highered.registration.schedule')],
@@ -107,6 +111,7 @@ export const studentModule = defineModule({
       money: [apiRead(STUDENT_READS.balance), apiRead(STUDENT_READS.aid)],
       'academic-support': [apiRead('highered.support.case-status')],
       trust: [requestResources.consent, requestResources.access],
+      profile: [profileResource, profileAccessResource],
     },
   },
   id: 'student',
@@ -121,14 +126,23 @@ export const studentModule = defineModule({
     money: readGate([STUDENT_READS.balance, STUDENT_READS.aid], renderMoney),
     'academic-support': renderAcademicSupport,
     trust: renderTrust,
+    profile: state => html`<section class="card"><h1>${profileMessage(state, 'title')}</h1>${renderProfile(state.localProfile, state)}</section>`,
   },
   reads: STUDENT_READ_UNITS,
   grants: [],
   assistant: studentAssistant,
   answerExtras,
   drawers,
-  state: () => ({ selectedOption: null, lastAI: null }),
+  state: () => ({ selectedOption: null, lastAI: null, localProfile: { version: 0, profile: { personId: STUDENT.id, names: { legal: { full: STUDENT.name } } } } }),
   actions: (ctx) => ({
+    saveLocalProfile(changes) {
+      const state = ctx.get()
+      if (state.role !== 'student') return { ok: false }
+      const profile = applyProfileChanges(state.localProfile.profile, changes)
+      if (!validatePersonProfile(profile).ok) return { ok: false }
+      ctx.set({ localProfile: { version: state.localProfile.version + 1, profile }, ...ctx.flash(profileMessage(state, 'demoSaved')) })
+      return { ok: true }
+    },
     chooseOption(id) {
       const option = scheduleGroupFor(ctx.get()).options.find((item) => item.id === id)
       if (!option) return { ok: false, code: 'UNKNOWN_OPTION' }
@@ -138,6 +152,7 @@ export const studentModule = defineModule({
   }),
   bindings: {
     click: {
+      ...profileBindings.click,
       'choose-option': (store, el) => store.chooseOption(el.dataset.option),
       withdraw: (store, el) => store.withdrawRequest(el.dataset.id),
       'toggle-consent': (store, el) => store.toggleConsent(el.dataset.scope),
@@ -146,6 +161,7 @@ export const studentModule = defineModule({
         store.ask(el.dataset.text)
       },
     },
+    submit: profileBindings.submit,
   },
   tour: [
     'Ask “Switch me to computer science and graduate by May 2029”. A request is drafted for your advisor.',

@@ -55,7 +55,7 @@ export const ATLAS_MODULE_LABELS = Object.freeze({
 
 /** Which module each pilot route serves, for every route of every role in suiteModules. */
 export const ROUTE_MODULES = Object.freeze({
-  student: Object.freeze({ home: CROSS_MODULE, schedule: 'registration', requests: CROSS_MODULE, progress: 'academics', money: 'finances', 'academic-support': 'support', trust: CROSS_MODULE }),
+  student: Object.freeze({ home: CROSS_MODULE, schedule: 'registration', requests: CROSS_MODULE, progress: 'academics', money: 'finances', 'academic-support': 'support', trust: CROSS_MODULE, profile: 'people' }),
   advisor: Object.freeze({ inbox: 'academics' }),
   policy: Object.freeze({ studio: CROSS_MODULE }),
   registrar: Object.freeze({ inbox: 'registration', studio: CROSS_MODULE, enrollment: 'enrollment', 'record-corrections': 'records', 'publication-gate': 'catalog', 'scenario-gate': 'schedule-optimizer' }),
