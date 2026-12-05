@@ -16868,43 +16868,18 @@
               "onboarding": "none"
             },
             {
-              "id": "7.5.4",
-              "title": "CI for the beta: real Postgres, scans, SBOM and release artifacts",
-              "summary": "Run the build and tests on a real Postgres service in CI, add security and licence scans and an SBOM, publish versioned release artifacts and release notes.",
-              "status": "roadmap",
-              "kind": "build",
-              "modules": [
-                "pmo"
-              ],
-              "dependsOn": [
-                "7.5.1"
-              ],
-              "scope": {
-                "extra": [
-                  ".github/workflows/**"
-                ],
-                "crossModuleReason": "CI configuration sits outside the packages and belongs to the PMO guard."
-              },
-              "effort": {
-                "size": "M"
-              },
-              "risk": {
-                "level": "low",
-                "notes": "A release process with gaps ships unreviewed changes."
-              },
-              "value": {
-                "score": 4,
-                "why": "Every beta release is built, tested and traceable the same way."
-              },
-              "tags": [
-                "beta"
-              ],
-              "acceptance": [
-                "CI runs the whole suite, including the real-Postgres tests, on every pull request",
-                "Scans and an SBOM are produced for each release",
-                "A tagged release publishes the image and notes"
-              ],
-              "onboarding": "none"
+              "id": "7.5.4", "title": "CI for the beta: real Postgres, scans, SBOM and release artifacts", "summary": "Run the build and tests on a real Postgres service in CI, add security and licence scans and an SBOM, publish versioned release artifacts and release notes.",
+              "status": "complete", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.5.1"],
+              "scope": { "extra": [".github/workflows/**"], "crossModuleReason": "CI configuration sits outside the packages and belongs to the PMO guard." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "A release process with gaps ships unreviewed changes." },
+              "value": { "score": 4, "why": "Every beta release is built, tested and traceable the same way." },
+              "tags": ["beta"],
+              "acceptance": ["CI runs the whole suite, including the real-Postgres tests, on every pull request", "Scans and an SBOM are produced for each release", "A tagged release publishes the image and notes"],
+              "onboarding": "none",
+              "completedAt": "2026-12-05",
+              "evidence": [".github/workflows/ci.yml", ".github/workflows/release.yml", ".github/workflows/release-tools/artifacts.mjs", ".github/workflows/release-tools/artifacts.test.mjs"],
+              "notes": "Every PR and reusable release quality run uses an isolated PostgreSQL 16 service. Version tags on main build a versioned GHCR image and publish notes, SPDX SBOM, redacted source and image scans, runtime licence report, source/image provenance and checksums. Publication refuses source/image secret findings, licence failures and mismatched evidence; vulnerability findings remain visible in release artifacts. No tag, registry publication or deployment was performed during implementation."
             },
             {
               "id": "7.5.5",

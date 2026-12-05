@@ -1,0 +1,33 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "Public storage identifiers used by the delivered owner stores"
+condition = "AND"
+paths = ['''^packages/compliance/src/records\.js$''', '''^packages/platform-server/src/approved-delivery\.js$''']
+regexTarget = "secret"
+regexes = ['''^compliance-records-v1$''', '''^campus-deliveries-v1$''']
+
+[[rules.allowlists]]
+description = "Deterministic PMO rejection fixture, never an issued credential"
+condition = "AND"
+paths = ['''^packages/pmo/src/agent/agent\.test\.js$''']
+regexTarget = "secret"
+regexes = ['''^sk-test-0123456789abcdef$''']
+
+[[rules.allowlists]]
+description = "Deterministic model agreement credential-rejection fixture"
+condition = "AND"
+paths = ['''^packages/setup-orchestrator/src/model-agreements-adapter\.test\.js$''']
+regexTarget = "secret"
+regexes = ['''^sk-live-ABCDEFGH12345678$''']
+
+[[rules.allowlists]]
+description = "Deterministic integration credential-rejection fixtures"
+condition = "AND"
+paths = ['''^packages/setup-orchestrator/src/integration-adapters\.test\.js$''']
+regexTarget = "secret"
+regexes = ['''^ATATT3xFfGF0abcdefghijklmnop1234567890$''', '''^sk-proj-abcdefghijklmnopqrstuvwxyz123456$''', '''^(label=)?0123456789abcdef0123456789abcdef$''']
