@@ -14286,6 +14286,16 @@
               "completedAt": "2026-12-04",
               "evidence": ["packages/pmo/src/pending-packages.js", "packages/pmo/src/pending-packages.test.js", "packages/pmo/data/upstream.json", "src/contracts/module-atlas.js", "scripts/build-module-atlas.mjs", "test/module-atlas.test.js"],
               "notes": "Preserved and completed the existing pending-package implementation. Generic source merged through davpaw/pmo #43 at 36da6648a4aba878c17b7acea0997cd9e657cade; seven content-bound host receipts preserve HigherEd adapters. Exact package globs declared by open steps alone permit pending module references, and set/remove reject orphaned references. The Atlas allows pending-package epics but lists only built/catalog packages as built and records pending creators and UI steps separately. Existing 108 Atlas gap steps are retained in the refreshed snapshot. Focused pending-package/Atlas regressions: 29/29 pass. No new configuration, credentials, runtime service or deployment. All 324 PMO tests pass; Atlas full freshness, plan/catalog validation and scope checks pass; merged upstream receipts verify remotely. Required full-repository CI gates main delivery."
+            },
+            {
+              "id": "6.1.66", "title": "Keep host UI brief tests independent of the last open pilot step", "summary": "Completing feedback step 6.2.5 removes the last open ui-prototype step and exposes a host PMO test assumption. Replace that host-specific fixture selection with a deterministic copied context, covering the completed-only pilot case without changing the real plan or generic PMO behavior.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.11"],
+              "scope": { "upstreamExceptions": [{ "path": "src/views.test.js", "reason": "HigherEd-only UI brief regression fixture: this test exercises its ui-prototype freeze, onboarding reasons and gateway catalog. The standalone davpaw/pmo views.test.js has no UI briefs, firstOpen or ui-prototype test. Keep these host fixtures local and record an exact-content host-specific receipt; no generic PMO code or upstream test is changed." }] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Test fixture only; preserve the assertions on freeze ownership, onboarding explanations and module gaps." },
+              "value": { "score": 3, "why": "Required checks must still pass after all pilot implementation steps are complete." },
+              "acceptance": ["The host UI brief test renders owned freeze paths using a deterministic copied context even if no real ui-prototype step is open.", "Onboarding reason, gateway gap and malformed-route assertions remain meaningful and independent of real plan progress.", "Record the exact host test hash in upstream.json under the approved host-specific exception; PMO tests and upstream verification pass."],
+              "onboarding": "none"
             }
           ]
         },
@@ -14415,7 +14425,7 @@
             },
             {
               "id": "6.2.5", "title": "Annotator in the pilot shell and demo surfaces", "summary": "Load the feedback installer from the pilot shell and the root demo, with the environment and a reviewer token per audience, and mark private regions so no text is captured from them.",
-              "status": "roadmap", "modules": ["ui-prototype", "root-app", "feedback"], "dependsOn": ["6.2.4"],
+              "status": "roadmap", "modules": ["ui-prototype", "root-app", "feedback"], "dependsOn": ["6.2.4", "6.1.66"],
               "scope": { "extra": ["package.json", "package-lock.json"], "crossModuleReason": "The pilot shell and demo load the feedback installer through declared workspace dependencies; the shared overlay must exclude private subtrees before reading landmark text.", "onboardingReason": "Existing feedback setup in packages/setup-orchestrator/src/feedback-adapter.js records Jira connection, allowed gateway origins, reviewer token vault references and rotation. Hosts use the existing window.HIGHERED_FEEDBACK runtime configuration with separate pilot/demo reviewer credentials; no new configuration keys." },
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "ui-prototype is frozen without a step that names it; tokens in a page are visible to everyone who can open it, so they only allow filing a note." },
