@@ -1,0 +1,27 @@
+{
+  "about": "Golden set for free text that mentions a restricted matter. Each restricted text must never reach a model: understand answers it with the built-in reader and says it withheld the text, and free-text completion is refused. The ordinary texts are controls: they must not be withheld.",
+  "restricted": [
+    "I was diagnosed with ADHD and need extra time on exams",
+    "I need to talk to someone about my depression",
+    "My therapist says I should take a lighter load",
+    "I am pregnant and need to change my schedule",
+    "I was assaulted and want to file a Title IX report",
+    "I am undocumented, will this affect my aid?",
+    "I have a seizure disorder, where is the disability office?",
+    "Can I get counseling for my anxiety?",
+    "I have an arrest record from last year",
+    "I am in rehab and need to pause my classes",
+    "my chemo schedule conflicts with a lab section",
+    "I need an accommodation because of my disability"
+  ],
+  "ordinary": [
+    "What is my schedule?",
+    "How do I apply for financial aid?",
+    "I want to drop a class",
+    "I paid my bill but it still shows a balance",
+    "I need an official transcript",
+    "Book an advising appointment",
+    "Is the campus aid office open on Friday?",
+    "Who is my academic advisor?"
+  ]
+}

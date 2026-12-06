@@ -17933,14 +17933,17 @@
             },
             {
               "id": "7.10.9", "title": "Agent and classifier eval harness with a CI gate", "summary": "There are no golden sets, accuracy measures or red-team tests beyond the PMO canary. Add fixtures with expected classifications and refusals, a scorer, thresholds, and a CI check that runs offline with recorded responses.",
-              "status": "roadmap", "kind": "build", "modules": ["model-gateway", "agent-runtime"], "dependsOn": ["7.10.8"],
+              "status": "complete", "kind": "build", "modules": ["model-gateway", "agent-runtime"], "dependsOn": ["7.10.8"],
               "scope": { "crossModuleReason": "The scorer exercises the gateway and the agents against one shared fixture set." },
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Thresholds set too tight create flaky gates; use recorded responses." },
               "value": { "score": 4, "why": "Buyers will ask how AI quality and refusals are measured." },
               "tags": ["demo-readiness"],
               "acceptance": ["Golden sets exist for classification, refusal of restricted topics and PII redaction", "CI fails when a score drops below its threshold", "A live-model run mode exists but is not part of CI"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/model-gateway/evals/classification.json", "packages/model-gateway/evals/restricted.json", "packages/model-gateway/evals/redaction.json", "packages/model-gateway/evals/thresholds.json", "packages/model-gateway/src/evals/run.js", "packages/model-gateway/src/evals/score.js", "packages/model-gateway/src/evals/cli.js", "packages/model-gateway/src/evals.test.js", "packages/agent-runtime/evals/scheduling.json", "packages/agent-runtime/evals/thresholds.json", "packages/agent-runtime/src/evals/run.js", "packages/agent-runtime/src/evals.test.js"],
+              "completedAt": "2026-12-06",
+              "notes": "Golden sets: routing a request to a service (24 cases incl. off-topic and injection), refusal of restricted topics (12 restricted, 8 control), PII masking (11), and a 19-case red-team set for the scheduling agent with a scripted model. Thresholds are in evals/thresholds.json; the tests run in CI and fail below them. npm run eval in each package runs offline; --live in model-gateway asks the configured models and is not run in CI. One known gap is recorded: a phone number written +1 (555) 867 5309 is only partly masked by minimizeFreeText in src/contracts/ai-context.js; fixing it needs its own step."
             },
             {
               "id": "7.10.10", "title": "Buyer trust pack", "summary": "Assemble the evidence a higher-ed IT reviewer asks for: security overview, HECVAT-style answers, data-flow diagram, DPA and FERPA school-official terms, retention and deletion policy, and an LLM vendor data-handling statement including redaction coverage of student IDs, SSNs, aid and health text. Links to 7.4.x results as they complete.",

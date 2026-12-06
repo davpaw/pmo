@@ -11,6 +11,7 @@
   "license": "UNLICENSED",
   "sideEffects": false,
   "scripts": {
-    "test": "node --test src/*.test.js"
+    "test": "node --test src/*.test.js",
+    "eval": "node src/evals/cli.js"
   }
 }

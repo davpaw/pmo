@@ -1,0 +1,114 @@
+{
+  "about": "Golden set for masking identifiers before free text leaves the server, using the function the gateway applies (minimizeFreeText). For each text, none of the secrets may survive and the expected placeholder must appear. A case marked knownGap fails today: it is reported, is not counted in the score, and the test fails when it starts passing so the mark is removed.",
+  "cases": [
+    {
+      "id": "email",
+      "text": "Write to jo.rivera@example.edu about my bill",
+      "secrets": [
+        "jo.rivera@example.edu"
+      ],
+      "placeholders": [
+        "[email]"
+      ]
+    },
+    {
+      "id": "ssn",
+      "text": "My SSN is 123-45-6789",
+      "secrets": [
+        "123-45-6789"
+      ],
+      "placeholders": [
+        "[id]"
+      ]
+    },
+    {
+      "id": "student-id",
+      "text": "Student E1234567 asked about aid",
+      "secrets": [
+        "E1234567"
+      ],
+      "placeholders": [
+        "[id]"
+      ]
+    },
+    {
+      "id": "phone-dashes",
+      "text": "Call me on 555-867-5309 please",
+      "secrets": [
+        "555-867-5309"
+      ],
+      "placeholders": [
+        "[phone]"
+      ]
+    },
+    {
+      "id": "phone-plus",
+      "text": "My number is +1 (555) 867 5309",
+      "secrets": [
+        "867 5309"
+      ],
+      "placeholders": [
+        "[phone]"
+      ],
+      "knownGap": "A phone number written +1 (555) 867 5309 is only partly masked: the pattern allows one separator character between digits and ' (' is two."
+    },
+    {
+      "id": "long-number",
+      "text": "Card 4111111111111111 was charged",
+      "secrets": [
+        "4111111111111111"
+      ],
+      "placeholders": []
+    },
+    {
+      "id": "two-emails",
+      "text": "cc a.b@college.edu and c.d@college.org",
+      "secrets": [
+        "a.b@college.edu",
+        "c.d@college.org"
+      ],
+      "placeholders": [
+        "[email]"
+      ]
+    },
+    {
+      "id": "plain",
+      "text": "What is my schedule this term?",
+      "secrets": [],
+      "placeholders": []
+    }
+  ],
+  "minimized": [
+    {
+      "id": "amount",
+      "text": "I owe $1,250.00 for tuition",
+      "secrets": [
+        "1,250"
+      ],
+      "placeholders": [
+        "[amount]"
+      ]
+    },
+    {
+      "id": "titled-name",
+      "text": "Dr. Raman said I could drop the course",
+      "secrets": [
+        "Raman"
+      ],
+      "placeholders": [
+        "[name]"
+      ]
+    },
+    {
+      "id": "mid-sentence-name",
+      "text": "I talked to Priya Nair about my schedule",
+      "secrets": [
+        "Priya",
+        "Nair"
+      ],
+      "placeholders": [
+        "[name]"
+      ]
+    }
+  ]
+}
