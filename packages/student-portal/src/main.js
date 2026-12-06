@@ -26,6 +26,7 @@ import { buildDormSelectionModel } from './dorm-selection.js'
 import { buildMockStudentScheduleOptions, buildSampleStudentAIRouterPayload, deriveAIRouterTaskForStudent } from '../../../src/integrations/ai-router-client.js'
 import { buildJiraIssuePayload, getJiraRuntimeConfig } from '../../../src/integrations/jira-client.js'
 import { buildPortalLifecycleStatus } from './lifecycle-status.js'
+import { renderPortalHero } from './portal-hero.js'
 import {
   applyStudentOverride,
   getCampusMessages,
@@ -2249,7 +2250,7 @@ const renderWidgetContent = ({
         <button data-action="reset-brand" type="button">Reset brand for this student</button>
         <button data-action="reset-preferences" type="button">Reset all my preferences</button>
         <p class="muted">Clears theme, layout, widgets, language and branding. Your plans, tickets and messages are kept.</p>
-        <p class="muted">Branding contract: ${portalBranding.surface} · ${portalBranding.sharedConfigPackage}</p>
+        <p class="muted">Branding contract: ${escapeHtml(portalBranding.surface)} · ${escapeHtml(portalBranding.sharedConfigPackage)}</p>
       </article>
     `
   }
@@ -3253,12 +3254,7 @@ const render = () => {
   app.innerHTML = `
     <div class="portal-shell">
       <header class="hero-panel widget">
-        <div>
-          <p class="eyebrow">${portalBranding.schoolNickname || portalBranding.schoolName || 'University of Pittsburgh'} · ${studentPortalDefaults.navigation.homeRoute}</p>
-          <h1>${student.name}</h1>
-          <p class="subline">${portalBranding.schoolName || 'University of Pittsburgh'}</p>
-          <div class="chips">${roleTags.map((label) => `<span class="chip">${label}</span>`).join('')}</div>
-        </div>
+${renderPortalHero({ student, portalBranding, roleTags, homeRoute: studentPortalDefaults.navigation.homeRoute })}
         <div class="hero-actions">
           <div class="header-menu" data-header-menu-root>
             <button

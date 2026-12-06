@@ -17814,14 +17814,17 @@
             },
             {
               "id": "7.10.2", "title": "Escape student-portal shell output and ban raw innerHTML", "summary": "packages/student-portal/src/main.js lines 3253-3258 interpolate the student name and branding into innerHTML unescaped, a stored-XSS path through roster import. Use the shared auto-escaping html template, check the other sites named in the assessment, and add a test that fails on raw innerHTML assignment outside it.",
-              "status": "roadmap", "kind": "build", "modules": ["student-portal", "shared-ui"], "dependsOn": ["7.10.1"],
+              "status": "complete", "kind": "build", "modules": ["student-portal", "shared-ui"], "dependsOn": ["7.10.1"],
               "scope": { "crossModuleReason": "The ban is a lint-style test using the shared escaping template owned by shared-ui; student-portal is the affected consumer." },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Small, well-tested change; keep visual output identical." },
               "value": { "score": 5, "why": "A basic XSS probe by a buyer security reviewer would find this." },
               "tags": ["demo-readiness"],
               "acceptance": ["A name containing markup renders as text in the portal shell and branding", "A test fails when a raw innerHTML assignment is added outside the shared template", "suite-showcase and the other sites in the assessment are checked and fixed or recorded as safe"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/student-portal/src/portal-hero.js", "packages/student-portal/src/portal-hero.test.js", "packages/shared-ui/src/render-safety.test.js"],
+              "completedAt": "2026-12-05",
+              "notes": "Fixed the unescaped student name, branding and role labels in the portal header by moving them to a tested module, and the unescaped branding contract line (portalBranding.surface and sharedConfigPackage, main.js:2253) that the extended guard found. Added guards: the user-writable list now covers student.name, portalBranding.* and roleTags; a ratchet fixes student-portal's raw innerHTML sinks at three in main.js. Reviewed and recorded as safe: suite-showcase main.js:51 and :97 and auto-demo.js:85 interpolate only numbers, constants and static workflow text and escape the rest; student-portal main.js overlay sinks (:3816, :3976) escape student.name and package fields. Private escapeHtml copies remain and are removed by 7.10.3. Assumption: student-portal keeps its per-value escapeHtml pattern (G-030 forbids wholesale template conversion)."
             },
             {
               "id": "7.10.3", "title": "Consolidate duplicate HTML-escape helpers into shared-ui", "summary": "About eight private escapeHtml copies exist (student-portal utils, suite-showcase, intent-experience render, root landing-view and app-constants, four platform-server files). Replace them with the shared-ui implementation (G-010) and add a test that fails on a new private copy.",

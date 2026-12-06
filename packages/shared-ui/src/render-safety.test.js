@@ -93,6 +93,10 @@ test('student-portal escapes every user-writable field it puts into markup', () 
     'brand\\.(motto|brandingSourceDomain|brandingLogoUrl|brandingBackgroundUrl)',
     'state\\.(portalAiQuestion|portalAiAnswer|aiAnswer|safetyNotice|brandCarouselDomain)',
     '(draft|ticket)\\.(summary|description|labels|projectKey|issueKey)',
+    // the portal header: roster-imported names and administrator-set branding (step 7.10.2)
+    'student\\.name',
+    'portalBranding\\.\\w+',
+    'roleTags',
   ].join('|'))
 
   /** The template literal that encloses `index`, or null. */
@@ -115,7 +119,7 @@ test('student-portal escapes every user-writable field it puts into markup', () 
   for (const match of src.matchAll(/\$\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g)) {
     const expr = match[1]
     if (!USER_WRITABLE.test(expr)) continue
-    if (/escapeHtml\(|encodeURIComponent\(|toHex\(/.test(expr)) continue
+    if (/escapeHtml\(|encodeURIComponent\(|toHex\(|renderPortalHero\(/.test(expr)) continue
     // a template with no tags builds a plain string (a status message, a query),
     // not markup — those are covered by the escaped-sink test below
     const template = enclosingTemplate(match.index)
@@ -124,6 +128,38 @@ test('student-portal escapes every user-writable field it puts into markup', () 
     offenders.push(`main.js:${line}  \${${expr.replace(/\s+/g, ' ').slice(0, 80)}}`)
   }
   assert.deepEqual(offenders, [], 'unescaped user-writable field in markup:\n' + offenders.join('\n'))
+})
+
+test('student-portal innerHTML sinks are a known, shrinking list', () => {
+  // student-portal escapes per value, so every `innerHTML = \`…\`` is a place a
+  // missed escapeHtml becomes XSS. Step 7.10.2 fixed the portal header (an
+  // unescaped student name, branding and role labels) and froze the remaining
+  // sinks. A new sink must use toHtml(html`…`); convert an old one and lower the
+  // number. The list can only shrink.
+  const KNOWN = { 'main.js': 3 }
+  const dir = join(PACKAGES_DIR, 'student-portal', 'src')
+  const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)])
+  const found = {}
+  for (const file of walk(dir).filter((f) => f.endsWith('.js') && !f.endsWith('.test.js'))) {
+    const src = stripComments(readFileSync(file, 'utf8'))
+    for (const match of src.matchAll(/\.(?:innerHTML|outerHTML)\s*\+?=\s*([^\n]*)/g)) {
+      const rhs = match[1].trim()
+      if (rhs.startsWith('toHtml(') || rhs.startsWith("''") || rhs.startsWith('""')) continue
+      const name = file.slice(dir.length + 1)
+      found[name] = (found[name] || 0) + 1
+    }
+    assert.ok(!/insertAdjacentHTML|document\.write\(/.test(src), `${file}: raw HTML sink other than innerHTML`)
+  }
+  assert.deepEqual(found, KNOWN, 'student-portal has a new or removed raw innerHTML sink; use toHtml(html`…`) for new markup')
+})
+
+test('the student-portal header module escapes every value it renders', () => {
+  const src = stripComments(readFileSync(join(PACKAGES_DIR, 'student-portal', 'src', 'portal-hero.js'), 'utf8'))
+  const bare = [...src.matchAll(/\$\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g)]
+    .map((m) => m[1])
+    .filter((expr) => !/^escapeHtml\(/.test(expr) && !/roleTags\.map\(/.test(expr))
+  assert.deepEqual(bare, [], `unescaped interpolation in portal-hero.js: ${bare.join(' | ')}`)
 })
 
 test('student-portal escapes the AI answer sinks that user text flows into', () => {
