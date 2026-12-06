@@ -1,4 +1,5 @@
 import '@highered/shared-personalization/tokens.css'
+import { getPersona } from '@highered/demo-state/personas'
 import './style.css'
 import {
   assignFixedScheduleToStudent,
@@ -109,10 +110,12 @@ const downloadAuditArchive = (archive) => {
   URL.revokeObjectURL(url)
 }
 
+// People come from the demo-state persona seed; the catalog adds only its own fields (program, cohorts).
+const seedStudent = (personaId, id, fields) => ({ id, name: getPersona(personaId).name, ...fields })
 const students = [
-  { id: 'priya-shah', name: 'Priya Shah', academicProfile: { program: 'BSN', cohortIds: ['cohort-12'] } },
+  seedStudent('student-full', 'priya-shah', { academicProfile: { program: 'BSN', cohortIds: ['cohort-12'] } }),
   { id: 'morgan-cole', name: 'Morgan Cole', studentType: 'continuing_education' },
-  { id: 'jordan-kim', name: 'Jordan Kim', academicProfile: { program: 'Psychology', cohortIds: ['cohort-12'] } },
+  seedStudent('guest', 'jordan-kim', { academicProfile: { program: 'Psychology', cohortIds: ['cohort-12'] } }),
 ]
 
 const sectionOccurrences = [

@@ -18170,14 +18170,17 @@
             },
             {
               "id": "7.10.32", "title": "Catalog demo reads the persona seed", "summary": "packages/catalog/src/main.js hard-codes students (for example Priya Shah, program BSN). Read them from the demo-state persona seed (7.10.6) so the catalog demo shows the same people. The catalog does not depend on @highered/demo-state yet: declare it (package.json and package-lock.json), confirm demo-state does not depend on catalog (no cycle, G-018) and re-test the catalog dependents (agent-runtime, student-registration, ui-catalog).",
-              "status": "roadmap", "kind": "build", "modules": ["catalog"], "dependsOn": ["7.10.6"],
+              "status": "complete", "kind": "build", "modules": ["catalog"], "dependsOn": ["7.10.6"],
               "scope": { "extra": ["package-lock.json"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Catalog tests may assert specific student ids." },
               "value": { "score": 2, "why": "Removes one more private copy of the personas." },
               "tags": ["demo-readiness"],
               "acceptance": ["catalog/src/main.js has no hard-coded seed persona", "Catalog tests pass"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/catalog/src/main.js", "packages/catalog/src/persona-seed-guard.test.js", "packages/catalog/package.json", "package-lock.json"],
+              "completedAt": "2026-12-05",
+              "notes": "Catalog demo students take names from the demo-state persona seed (student-full -> priya-shah, guest -> jordan-kim); student ids, program and cohorts stay in catalog. Morgan Cole is not a seed persona and stays. Guard test fails if a seed full name is written in catalog non-test sources."
             },
             {
               "id": "7.10.33", "title": "Persona figures match between ui-suite and suite-showcase", "summary": "ui-suite reads the platform API (demonstration data) while suite-showcase reads synthetic-data and the seed. After 7.10.31, check that the same persona shows the same figures in both and add a test that compares them, so numbers cannot drift between the live suite and the leave-behind.",

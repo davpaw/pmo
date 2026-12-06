@@ -22,6 +22,7 @@
     "vite": "^8.2.2"
   },
   "dependencies": {
+    "@highered/demo-state": "file:../demo-state",
     "@highered/flow-designer": "file:../flow-designer",
     "@highered/map-views": "file:../map-views",
     "@highered/schedule-optimizer": "file:../schedule-optimizer",

@@ -327,6 +327,7 @@
         "base": "/"
       },
       "dependsOn": [
+        "demo-state",
         "flow-designer",
         "map-views",
         "schedule-optimizer",
@@ -488,6 +489,7 @@
       "dev": null,
       "dependsOn": [],
       "dependents": [
+        "catalog",
         "institution-twin",
         "intent-experience",
         "platform-server",
