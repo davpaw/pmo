@@ -17780,6 +17780,246 @@
               "onboarding": "none"
             }
           ]
+        },
+        {
+          "id": "7.10",
+          "title": "Industry demo readiness",
+          "summary": "What it takes to demonstrate the product to the higher-ed industry: one demo surface, a defensible AI story, a buyer trust pack and a rehearsed narrative, from docs/reports/DEMO-READINESS-ASSESSMENT-2026-12-05.md.",
+          "steps": [
+            {
+              "id": "7.10.1", "title": "Decide the single demo surface, freeze list and UI vocabulary", "summary": "Owner confirmed on 2026-12-05 that ui-suite is the one surface shown to buyers. Freeze ui-prototype, student-portal and the root app role studios with a visible banner and no new features. Define portal, suite, module, shell, demo, showcase, prototype and pilot once. See docs/reports/DEMO-READINESS-ASSESSMENT-2026-12-05.md.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-suite"],
+              "scope": { "docs": ["docs/EXPERIENCE-PACKAGE-DECISION.md", "docs/MVP-DEMO-PLAN.md"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "A wrong freeze list stalls journeys that still live only in a frozen surface." },
+              "value": { "score": 5, "why": "Four overlapping front ends and overloaded terms are the largest source of duplicated effort." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["A decision record names ui-suite as the demo surface and lists each frozen surface with its retirement step", "Frozen surfaces show a banner and the plan forbids new features in them", "The vocabulary is added to the docs and linked from AGENTS.md or the docs index"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.2", "title": "Escape student-portal shell output and ban raw innerHTML", "summary": "packages/student-portal/src/main.js lines 3253-3258 interpolate the student name and branding into innerHTML unescaped, a stored-XSS path through roster import. Use the shared auto-escaping html template, check the other sites named in the assessment, and add a test that fails on raw innerHTML assignment outside it.",
+              "status": "roadmap", "kind": "build", "modules": ["student-portal", "shared-ui"], "dependsOn": ["7.10.1"],
+              "scope": { "crossModuleReason": "The ban is a lint-style test using the shared escaping template owned by shared-ui; student-portal is the affected consumer." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Small, well-tested change; keep visual output identical." },
+              "value": { "score": 5, "why": "A basic XSS probe by a buyer security reviewer would find this." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["A name containing markup renders as text in the portal shell and branding", "A test fails when a raw innerHTML assignment is added outside the shared template", "suite-showcase and the other sites in the assessment are checked and fixed or recorded as safe"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.3", "title": "Consolidate duplicate HTML-escape helpers into shared-ui", "summary": "About eight private escapeHtml copies exist (student-portal utils, suite-showcase, intent-experience render, root landing-view and app-constants, four platform-server files). Replace them with the shared-ui implementation (G-010) and add a test that fails on a new private copy.",
+              "status": "roadmap", "kind": "build", "modules": ["shared-ui", "suite-showcase", "intent-experience"], "dependsOn": ["7.10.2"],
+              "scope": { "crossModuleReason": "The helper lives in shared-ui and each listed package holds a private copy that must be replaced in one change so the guard test can pass.", "extra": ["src/landing-view.js", "src/app-constants.js"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changing escaping can change rendered output; compare snapshots." },
+              "value": { "score": 4, "why": "One audited escape routine is a security and maintenance requirement." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["Each private copy is replaced by the shared helper or recorded with a reason", "A test fails when a new private escape function is added", "Existing render tests pass unchanged"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.4", "title": "Add security headers to front ends and Origin checks to mutating routes", "summary": "ui-suite/vercel.json has no headers block. Add a strict Content-Security-Policy, HSTS, frame-ancestors none, nosniff and Referrer-Policy for the static front ends, and an Origin or Sec-Fetch-Site check on mutating platform-server routes as defence in depth. No deployment is performed.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite", "platform-server"], "dependsOn": ["7.10.1"],
+              "scope": { "crossModuleReason": "Headers are static front-end configuration while the Origin check is a server route guard; both close the same reviewed finding and share one test fixture for the allowed origins." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A strict CSP can break inline styles; verify locally in the built suite." },
+              "value": { "score": 4, "why": "Missing headers are an immediate finding in any buyer security review." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["A header test asserts the policy for the built ui-suite", "Mutating routes reject a cross-site Origin and accept the configured origins", "The demo still loads and works locally with the policy applied"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.5", "title": "Reconcile the two design-token files", "summary": "Root src/tokens.css (206 lines) and packages/shared-personalization/src/tokens.css (542 lines) differ. Make shared-personalization the single source, have the root app consume it, and record the mapping. tokens.css requires the shared-personalization module.",
+              "status": "roadmap", "kind": "build", "modules": ["shared-personalization"], "dependsOn": ["7.10.1"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Visual regressions in the frozen root app; keep a mapping layer." },
+              "value": { "score": 3, "why": "One token source stops visual drift between surfaces." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["One token file is the source and the other is generated or removed", "A test fails if a surface declares a token that conflicts with the source", "Contrast validation for the themes still passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.6", "title": "One persona seed for every surface", "summary": "Persona fixtures (Priya Shah, Mateo Brooks and others) are hard-coded in root src, gradebook-demo, campus-map-model and catalog. Make demo-state the single seed read by ui-suite, suite-showcase and the root app so numbers match across surfaces.",
+              "status": "roadmap", "kind": "build", "modules": ["demo-state", "suite-showcase"], "dependsOn": ["7.10.1"],
+              "scope": { "crossModuleReason": "The seed is owned by demo-state and the showcase is the first consumer that must move in the same change to prove the figures match." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Changing seeds can break fixture-based tests across packages." },
+              "value": { "score": 5, "why": "A buyer who sees different numbers on two screens stops trusting the demo." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["Persona and metric seeds are defined once in demo-state", "suite-showcase and ui-suite read the same seed and show the same figures for the same persona", "A test fails when a hard-coded persona name appears outside the seed"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.7", "title": "One command for a server-backed buyer demo", "summary": "npm run demo serves front ends without platform-server; a server-backed demo needs separate commands. Provide one command that starts platform-server with demonstration data, serves ui-suite and the showcase, and records the port and URLs, with a stop command. Local only.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.10.6"],
+              "scope": { "extra": ["package.json", "scripts/**", "README.md"], "crossModuleReason": "Orchestration spans the server start and the front-end serving script." },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Local process orchestration only; no deployment." },
+              "value": { "score": 5, "why": "A presenter needs a single reliable start before a meeting." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["One command starts the server, ui-suite and showcase and prints the URLs", "The command refuses to run in a non-local mode", "README documents it and a smoke test hits the health route and one persona read"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.8", "title": "Model-driven agent on the server with recorded rationale", "summary": "Today agent-runtime agents are deterministic rules, run in the browser, and the server records no agent reasoning. Run agent-runtime on the server, let a model (through model-gateway) choose among read tools and draft one proposal, record rationale and citations on the proposal, and remove the duplicate client-side origination path. Setup records the model connection as a secret reference.",
+              "status": "roadmap", "kind": "build", "modules": ["agent-runtime", "platform-server", "model-gateway"], "dependsOn": ["7.10.1"],
+              "scope": { "crossModuleReason": "The agent logic, the server route that stores its output and the gateway call must change together so the recorded rationale is the one the model produced.", "extra": ["packages/setup-orchestrator/**"] },
+              "effort": { "size": "XL" },
+              "risk": { "level": "high", "notes": "Model behaviour is non-deterministic; approvals and consent checks must remain the control." },
+              "value": { "score": 5, "why": "An AI-native claim needs a model that actually drives a visible decision." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["One agent drafts a proposal using a model with tool selection, with rationale and citations stored on the proposal", "Approval, step-up and consent checks are unchanged and tested", "The browser desk uses the server path, not a private one", "Without a key the agent runs from a recorded fixture and says so"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.9", "title": "Agent and classifier eval harness with a CI gate", "summary": "There are no golden sets, accuracy measures or red-team tests beyond the PMO canary. Add fixtures with expected classifications and refusals, a scorer, thresholds, and a CI check that runs offline with recorded responses.",
+              "status": "roadmap", "kind": "build", "modules": ["model-gateway", "agent-runtime"], "dependsOn": ["7.10.8"],
+              "scope": { "crossModuleReason": "The scorer exercises the gateway and the agents against one shared fixture set." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Thresholds set too tight create flaky gates; use recorded responses." },
+              "value": { "score": 4, "why": "Buyers will ask how AI quality and refusals are measured." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["Golden sets exist for classification, refusal of restricted topics and PII redaction", "CI fails when a score drops below its threshold", "A live-model run mode exists but is not part of CI"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.10", "title": "Buyer trust pack", "summary": "Assemble the evidence a higher-ed IT reviewer asks for: security overview, HECVAT-style answers, data-flow diagram, DPA and FERPA school-official terms, retention and deletion policy, and an LLM vendor data-handling statement including redaction coverage of student IDs, SSNs, aid and health text. Links to 7.4.x results as they complete.",
+              "status": "roadmap", "kind": "build", "modules": ["compliance"], "dependsOn": ["7.10.4"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Legal text needs owner or counsel review; mark drafts as such." },
+              "value": { "score": 5, "why": "Without this pack the product cannot pass a procurement review." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["A trust pack folder with each document and an index exists", "Redaction coverage for the named identifier types is tested or the gap is listed", "Each document states its owner and review date"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.11", "title": "Scripted provost journeys and leave-behind", "summary": "Owner chose the provost as the lead buyer. Script three journeys on the API for a provost: academic program health and degree progress, enrollment and yield from application to enrolled, and schedule capacity with an AI-built schedule and approver. Add a presenter guide and a leave-behind built from suite-showcase on the shared seed. Reuse the SIS and FA partner data when 7.10.22 is complete.",
+              "status": "roadmap", "kind": "build", "modules": ["suite-showcase"], "dependsOn": ["7.10.7"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Lead persona depends on the buyer chosen by the owner; default registrar and enrollment." },
+              "value": { "score": 5, "why": "The demo needs a rehearsed narrative, not a tour of screens." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["Three provost journeys run through ui-suite against the server with the seed", "A presenter guide lists steps, expected screens and recovery from a failure", "The leave-behind shows the same figures as the live demo", "The journeys run on the partner data once 7.10.22 is complete"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.12", "title": "Decide micro-package consolidation", "summary": "Ten packages are under 270 source lines and about 20 more under 500. Decide whether to merge admissions, enrollment, programs and student-shell; people, student-records, student-id and student-academics; student-aid, aid-eligibility and finance-operations; policy-engine and compliance; demo-state, synthetic-data and institution-twin; and the campus service packages. Record the order and a migration step per merge.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Decision only; no package changes. Overlap is judged from sizes and names and must be diffed first." },
+              "value": { "score": 3, "why": "Fewer packages cut import-declaration and PMO overhead." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["A decision record lists each proposed merge with a diff-based overlap finding and an accept or reject", "Accepted merges become roadmap steps", "Rejected merges state why"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.13", "title": "Split platform-server routes and put persistence behind one store interface", "summary": "api.js is 1,742 lines and src is a flat directory of about 200 files. Split routes by domain into subfolders and define one store interface that the JSON file stores implement so the Postgres store in 7.2 and 7.5 is a swap. Behaviour must not change.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.10.4"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Large mechanical move; rely on the existing 105 test files and the authorization matrix." },
+              "value": { "score": 4, "why": "A reviewable server layout and a store seam are needed before a database and a second developer." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["api.js is split by domain with no behaviour change and all tests pass", "Stores implement one documented interface", "The authorization matrix test covers every moved route"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.14", "title": "Decide plan archiving and lighter plan-only checks", "summary": "plan.json holds 21k lines and about 440 completed steps; every task needs a branch, PR and finish run. Decide whether to archive completed steps out of the live plan and whether plan-only and docs-only changes can use lighter checks. packages/pmo is an attached copy of the upstream source, so any change goes through the upstream contribution process.",
+              "status": "roadmap", "kind": "decision", "modules": ["pmo"],
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Archiving touches history and evidence links; keep traceability." },
+              "value": { "score": 3, "why": "Process cost should not exceed product progress for a single developer." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["A decision record states what is archived, where, and how evidence links survive", "If accepted, the change is a step in the upstream PMO source or a recorded source exception"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.15", "title": "Shared-store rate limiting and trusted-proxy documentation", "summary": "Rate limits are in memory per process and keyed by IP, and trustProxy takes the last forwarded hop, which is only right behind one proxy. Move counters behind a store interface with an in-memory default and a shared option, and document the proxy assumption in the install guide.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.10.13"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Shared stores add a dependency; the in-memory default must remain for local use." },
+              "value": { "score": 3, "why": "A multi-instance deployment story is a standard reviewer question." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["Limits hold across two server instances in a test using the shared option", "The install guide states the trusted-proxy requirement", "Local mode still needs no extra service"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.16", "title": "Split the test suite into smaller pieces", "summary": "npm test runs the root tests, src tests and every workspace in sequence and takes many minutes. Split it into named groups (contracts and root, pmo, platform-server, ui, domain packages) each runnable alone with its own script, run them as parallel jobs in CI, and add test:changed that runs only affected packages and their dependents. Full npm test remains the sum of the groups.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.10.21"],
+              "scope": { "extra": ["package.json", "scripts/**", ".github/workflows/ci.yml"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Affected-package detection must not skip a dependent package." },
+              "value": { "score": 3, "why": "Slow tests discourage running them before each push." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["Each group runs alone with one script and the groups together cover every test file", "CI runs the groups as parallel jobs and still reports one required quality check", "test:changed runs the changed packages and their dependents and is documented for agents", "Total CI test time is reported before and after"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.17", "title": "Port student-portal capabilities and retire it", "summary": "After the freeze, move the five contrast-validated themes, i18n and accessibility work from student-portal into shared-personalization and ui-student, then retire student-portal and its mount. The root app imports student-portal data, so those imports move first.",
+              "status": "roadmap", "kind": "build", "modules": ["student-portal", "ui-student", "shared-personalization"], "dependsOn": ["7.10.5"],
+              "scope": { "crossModuleReason": "The capabilities move from student-portal to ui-student and shared-personalization in one change so no surface loses a feature." },
+              "effort": { "size": "XL" },
+              "risk": { "level": "high", "notes": "Root app depends on student-portal fixtures; retire only after those imports move." },
+              "value": { "score": 3, "why": "Removes about 11k lines of duplicated learner experience." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["Themes, i18n and accessibility checks pass in ui-student", "No package imports student-portal", "student-portal is removed and the retirement is recorded with its date"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.18", "title": "Fix the failing module-atlas registry check", "summary": "On main (cfa5529) node --test test/module-atlas.test.js fails: route student/profile is classified in src/contracts/module-atlas.js but does not exist. Reconcile the classification with the real routes, regenerate src/contracts/module-atlas.generated.json, and find out how a failing test reached main (npm test runs this check).",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite"],
+              "scope": { "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json", "src/contracts/module-atlas.test.js"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Contract change only; confirm the route was removed on purpose before dropping the classification." },
+              "value": { "score": 4, "why": "A red test on main undermines every other green signal and the atlas is the coverage record." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["node scripts/build-module-atlas.mjs --check passes and test/module-atlas.test.js passes", "The cause of the mismatch and why CI did not block the merge are recorded in the step evidence"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.19", "title": "Settle the remaining atlas cell decisions by rule instead of one pull request per cell", "summary": "Recommendation: batch. Of the 96 no-screen atlas cells, 43 resolve to exclusion or least privilege, 36 to a contextual read through the shared Ask result and 16 to a proxy exclusion (one other). Record those three rules, apply each in one reviewed plan change (three at most), and keep individual steps only for cells that need a real screen. Cells that open pull requests today (8.21.4 to 8.21.8 and similar) are closed or re-scoped by the rule. No entitlement is granted by batching.",
+              "status": "roadmap", "kind": "decision", "modules": ["ui-suite"], "dependsOn": ["7.10.1"],
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Batching must not grant any entitlement; every outcome stays a recorded exclusion or read-only rule." },
+              "value": { "score": 4, "why": "Per-cell pull requests for documentation decisions are the clearest process cost in the plan and delay demo-facing work." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["A rule table (contextual read, exclusion, build) is recorded with the guardrail G-037 and 7.4.7 references", "Open cell steps are closed or re-scoped by the rule in one plan change with validation passing", "Only cells with a concrete screen need remain as individual steps"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.20", "title": "Show buyers what is live: label live, fixture and demo-only screens in the atlas and suite", "summary": "Only 21 of 172 atlas cells are live on the API; the rest are fixtures, demo-only or have no screen, and the deployed suite page is titled HigherEd - Pilot suite. Make the atlas and each suite module state live, sample-data or demo-only, use the agreed vocabulary in titles, and keep the atlas the first screen a buyer can use to see real coverage.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite"], "dependsOn": ["7.10.18", "7.10.1"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Labels must come from the generated contract so they cannot drift from the code." },
+              "value": { "score": 4, "why": "An industry audience will trust a demo that says what is real; a mislabelled fixture screen loses the room." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["Each module and atlas cell shows live, sample-data or demo-only from the contract", "The suite title and headings use the 7.10.1 vocabulary", "A test fails if a screen lacks a state label"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.21", "title": "Run the root src tests that npm test skips", "summary": "The test script passes an unquoted src/**/*.test.js to sh, which expands it one directory deep. It matches 37 nested files and skips the 27 top-level src/*.test.js files (landing, feedback, studios and others); nothing else in package.json or the workflows references them. Run them, quote or replace the glob, fix whatever fails, and add a check that every test file is covered by a script.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "extra": ["package.json", "scripts/**", "test/**"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "medium", "notes": "Tests that have not run in CI may fail or be stale; fix or record each." },
+              "value": { "score": 4, "why": "Tests that never run give false confidence, and the root app is the largest unreviewed code." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["All 27 top-level src tests run under npm test", "A check fails when a *.test.js file is not covered by any test script", "Failing or stale tests are fixed or recorded with a reason"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.22", "title": "Design-partner data path for the SIS partner and the financial-aid partner", "summary": "The owner has an SIS partner and a financial-aid (FA) partner. Define what each supplies (SIS: an Ed-Fi or CSV extract of students, programs, terms and sections; FA: aid awards and eligibility status through the aid provider client or an extract), map them to the beta entities, load them through file-ingestion and onboarding, and show them in ui-suite with the reconciliation report. Credentials are setup secret references only (G-031).",
+              "status": "roadmap", "kind": "build", "modules": ["file-ingestion-manager", "customer-onboarding", "setup-orchestrator"], "dependsOn": ["7.7.1"],
+              "scope": { "crossModuleReason": "The SIS and aid extracts are ingested, mapped to onboarding templates and their connections recorded by setup in one proving path." },
+              "effort": { "size": "L" },
+              "risk": { "level": "high", "notes": "Real student and aid data; needs each partner agreement, a de-identification or access decision, and staging only." },
+              "value": { "score": 5, "why": "Showing a provost their own SIS and aid data is what turns a demo into a pilot." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["A written extract specification exists for each partner with owner, format and refresh cadence", "Both extracts load into a staging deployment and pass the 7.2.4 reconciliation report", "ui-suite shows one provost journey on partner data, with credentials recorded as setup references only"],
+              "onboarding": "none"
+            }
+          ]
         }
       ]
     },
