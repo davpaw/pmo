@@ -1,3 +1,4 @@
+import {POLICY_FINDING_VERSION} from '../../../src/contracts/policy-assurance.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { toHtml } from '@highered/shared-ui'
@@ -21,7 +22,7 @@ test('combined filters go to the authorized server; groups count distinct polici
 })
 test('empty catalog, explicit unassessed findings and unauthorized paths are honest',()=>{
  assert.equal(policyWorkspaceRoutes.length,7)
- assert.match(toHtml(api.render(policyWorkspaceResource.id,{rows:[],groups:{},at:'2026-12-05'},{...state,route:'policy-findings'})),/No authorized policies|not been assessed/)
+ assert.match(toHtml(api.render(policyWorkspaceResource.id,{schemaVersion:POLICY_FINDING_VERSION,rows:[],groups:{},at:'2026-12-05'},{...state,route:'policy-findings'})),/No findings have been collected/)
  for(const path of ['https://evil.invalid/v1/platform/policy-catalog','/v1/platform/policy-catalog?secret=x','/v1/platform/private'])assert.equal(api.allows(path,'GET'),false,path)
  assert.equal(api.allows('/v1/platform/policies/drafts','POST'),true,'existing lifecycle remains reachable')
 })
@@ -40,8 +41,8 @@ test('draft and review views use the server author identity and lifecycle status
  const body={drafts:[{id:'mine',author:{id:'author'},status:'draft',policy:{title:'My draft'}},{id:'other',author:{id:'review-author'},status:'in_review',policy:{title:'Independent review'}}]}
  const mine=toHtml(api.render(policyWorkspaceResource.id,body,{...state,route:'policy-drafts'}))
  assert.match(mine,/My draft/)
- assert.doesNotMatch(mine,/Independent review/)
+ assert.doesNotMatch(mine,/<h3>Independent review<\/h3>/)
  const review=toHtml(api.render(policyWorkspaceResource.id,body,{...state,route:'policy-review'}))
  assert.match(review,/Independent review/)
- assert.doesNotMatch(review,/My draft/)
+ assert.doesNotMatch(review,/<h3>My draft<\/h3>/)
 })

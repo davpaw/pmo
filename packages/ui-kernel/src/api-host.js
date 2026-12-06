@@ -170,6 +170,18 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
         return response
       } finally { mutationInFlight = false; busy(false) }
     },
+    async inspect(path, body) {
+      if (blocked()) return blocked()
+      if (!permitted(current()) || pending || !current().platform.domain?.allowsRead?.(path, 'POST')) return deny()
+      const generation=epoch
+      busy(true)
+      emit({detail:{status:'loading'}})
+      try {
+        const response=await request(path,{method:'POST',body})
+        if(generation===epoch)emit({detail:record(response)})
+        return response
+      } finally {busy(false)}
+    },
     async loadDetail(path) {
       if (!state.connection.online || state.connection.needsRefresh || pending) return { ok: false, code: 'OFFLINE' }
       if (!permitted(current()) || !current().platform.domain?.allows?.(path, 'GET')) return deny()

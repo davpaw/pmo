@@ -46,11 +46,25 @@ import {createHost} from '/@fs/${fileURLToPath(new URL("../../ui-kernel/src/host
 import {mountHost} from '/@fs/${fileURLToPath(new URL("../../ui-kernel/src/bootstrap.js", import.meta.url))}';
 import {policyModule} from '/src/index.js';
 const rows=[{id:'release',title:'Scoped release',version:2,effectiveFrom:'2026-01-01',objective:'Protect records',inventory:{state:'active',enforcement:'mapped'},metadata:{institutionId:'college',organizationIds:['college'],includeDescendants:true,ownerId:'owner',moduleIds:['records'],workspaceIds:['records'],categories:['privacy'],frameworks:['ferpa'],sources:[{id:'source',reference:'source://approved'}]}}];
-window.paths=[];window.readStatus=200;
-window.store=createHost({modules:[policyModule],platform:{url:location.origin,development:true,fetchImpl:async url=>{
- const u=new URL(url);window.paths.push(u.pathname+u.search);
- const body=u.pathname.endsWith('session') ? {actor:{id:'author',roles:['policy-author']}} : u.pathname.endsWith('/effective') ? {scope:{organizationId:'campus'},at:'2026-12-05',precedence:'Compatible obligations accumulate',rows:[{id:'release',inherited:true,applies:true,reason:'Inherited from college'}]} : {rows,total:1,versions:1,groups:{active:1},at:'2026-12-05',taxonomy:{categories:['privacy'],frameworks:['ferpa']}};
- return {status:u.pathname.endsWith('session') ? 200 : window.readStatus,json:async()=>body};
+window.paths=[];window.readStatus=200;window.actorId='author';window.actorRoles=['policy-author'];window.apiDrafts=[];window.saved={};window.posted=[];
+const context=()=>({canCreate:window.actorRoles.includes('policy-author'),configured:false,organizations:[],taxonomy:{categories:['privacy'],frameworks:['ferpa']}});
+const report={id:'pinned-browser-report',mode:'prospective-effective-dates',pins:{at:'2030-01-01'},coverage:{status:'unknown'},bounds:{resultsTruncated:false},unassessed:['External obligations'],results:[],findings:[]};
+const draftRows=()=>window.apiDrafts.map(d=>({...d,scenarioRevision:window.saved[d.id]?.revision||0,capabilities:{write:window.actorId===d.author.id&&window.actorRoles.includes('policy-author'),actions:window.actorId===d.author.id?(d.status==='approved'?['publish']:d.status==='draft'?['revise','simulate',...(d.simulation?['submit']:[])]:[]):window.actorRoles.includes('policy-reviewer')&&d.status==='in_review'?['review']:[]}}));
+window.store=createHost({modules:[policyModule],platform:{url:location.origin,development:true,fetchImpl:async(url,options={})=>{
+ const u=new URL(url);window.paths.push(u.pathname+u.search);let body,status=window.readStatus;const data=options.body?JSON.parse(options.body):{};
+ if(u.pathname.endsWith('session')){body={actor:{id:window.actorId,roles:window.actorRoles}};status=200}
+ else if(options.method==='POST'){
+  window.posted.push({path:u.pathname,body:data});status=200;
+  if(u.pathname==='/v1/platform/policies/drafts'){const d={id:'draft-browser',revision:1,author:{id:window.actorId},policy:{...data.policy,version:1},status:'draft',reviews:[],requiredReviews:1,assuranceStale:false};window.apiDrafts.push(d);body={draft:d};status=201}
+  else if(u.pathname.endsWith('/scenarios')){window.saved['draft-browser']={draftId:'draft-browser',revision:(window.saved['draft-browser']?.revision||0)+1,scenarios:data.scenarios,at:data.at,replay:data.replay};body={scenarioSet:window.saved['draft-browser']}}
+  else if(u.pathname.endsWith('/compare'))body={report};
+  else {const d=window.apiDrafts[0];if(u.pathname.endsWith('/simulate'))d.simulation={analysis:report};if(u.pathname.endsWith('/submit'))d.status='in_review';if(u.pathname.endsWith('/review')){d.status='approved';d.reviews.push({actorId:window.actorId,decision:data.decision})}if(u.pathname.endsWith('/publish'))d.status='published';body={draft:d}}
+ }
+ else if(u.pathname.endsWith('/scenarios'))body={scenarioSet:window.saved['draft-browser']||{draftId:'draft-browser',revision:0,scenarios:[],at:'2030-01-01',replay:false}};
+ else if(u.pathname.endsWith('/drafts'))body={context:context(),drafts:draftRows()};
+ else if(u.pathname.endsWith('/effective'))body={scope:{organizationId:'campus'},at:'2026-12-05',precedence:'Compatible obligations accumulate',rows:[{id:'release',inherited:true,applies:true,reason:'Inherited from college'}]};
+ else body={rows,total:1,versions:1,groups:{active:1},at:'2026-12-05',taxonomy:{categories:['privacy'],frameworks:['ferpa']},context:context()};
+ return{status,json:async()=>body};
 }}});
 mountHost({root:document.querySelector('#app'),store:window.store});
 </script></body></html>`
@@ -138,4 +152,46 @@ test('browser workspace applies combined filters by keyboard, opens details and 
  await p.wait(`window.store.getState().resources['policy-workspace']?.status==='denied'`)
  assert.equal(await p.evaluate(`document.querySelector('[data-action="policy-workspace-open"]')===null`),true)
  assert.deepEqual(await p.evaluate(`window.store.getState().viewState`),{})
+})
+
+test('browser authoring saves source fields and scenarios, then requires a separate reviewer before publication', {skip:chrome?false:'Chrome is not installed',timeout:90000},async t=>{
+ const page=await launch(t),p=await page()
+ await p.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true})
+ await p.evaluate(`window.store.navigate('policy-drafts')`)
+ await p.wait(`!!document.querySelector('[data-form="policy-source-editor"]')`)
+ await p.evaluate(`var form=document.querySelector('[data-form="policy-source-editor"]');form.closest('details').open=true;for(var [key,value] of Object.entries({id:'browser-policy',title:'Browser consent policy',objective:'Respect consent',explanation:'Require consent before release.',effectiveFrom:'2030-01-01',consentScope:'records-release',changeNote:'Review the source-aware rule.'}))form.elements.namedItem(key).value=value;form.requestSubmit()`)
+ await p.wait(`window.apiDrafts.length===1 && !!document.querySelector('[data-action="policy-edit-draft"]')`)
+ await p.evaluate(`document.querySelector('[data-action="policy-edit-draft"]').click()`)
+ await p.wait(`!!document.querySelector('[data-action="policy-edit-scenarios"]')`)
+ await p.evaluate(`document.querySelector('[data-action="policy-edit-scenarios"]').click()`)
+ await p.wait(`!!document.querySelector('[data-form="policy-scenarios"]')`)
+ await p.evaluate(`document.querySelector('[data-form="policy-scenarios"]').requestSubmit()`)
+ await p.wait(`window.saved['draft-browser']?.revision===1 && !!document.querySelector('[data-operation="simulate"]')`)
+ await p.evaluate(`document.querySelector('[data-operation="simulate"]').requestSubmit()`)
+ await p.wait(`!!document.querySelector('[data-operation="submit"]')`)
+ assert.equal(await p.evaluate(`window.posted.find(p=>p.path.endsWith('/simulate')).body.expectedScenarioRevision`),1)
+ await p.evaluate(`document.querySelector('[data-operation="submit"]').requestSubmit()`)
+ await p.wait(`window.apiDrafts[0].status==='in_review'`)
+ assert.equal(await p.evaluate(`!!document.querySelector('[data-form="policy-independent-review"]')`),false)
+ assert.equal(await p.evaluate(`!!document.querySelector('[data-operation="publish"]')`),false)
+ await p.evaluate(`window.actorId='reviewer';window.actorRoles=['policy-reviewer'];window.store.refresh()`)
+ await p.wait(`window.store.getState().actor?.id==='reviewer' && window.store.getState().resources['policy-workspace']?.status==='loaded'`)
+ await p.evaluate(`window.store.navigate('policy-review')`)
+ await p.wait(`!!document.querySelector('[data-action="policy-edit-draft"]')`)
+ await p.evaluate(`document.querySelector('[data-action="policy-edit-draft"]').click()`)
+ await p.wait(`!!document.querySelector('[data-form="policy-independent-review"]')`)
+ assert.equal(await p.evaluate(`window.store.getState().route`),'policy-review')
+ assert.equal(await p.evaluate(`!!document.querySelector('[data-form="policy-source-editor"]')`),false)
+ await p.evaluate(`var form=document.querySelector('[data-form="policy-independent-review"]');form.elements.namedItem('rationale').value='Independently checked source, scope and evidence.';form.querySelector('[value="approve"]').click()`)
+ await p.wait(`window.apiDrafts[0].status==='approved'`)
+ await p.evaluate(`window.actorId='author';window.actorRoles=['policy-author'];window.store.refresh()`)
+ await p.wait(`window.store.getState().actor?.id==='author' && window.store.getState().resources['policy-workspace']?.status==='loaded'`)
+ await p.evaluate(`window.store.navigate('policy-drafts')`)
+ await p.wait(`!!document.querySelector('[data-action="policy-edit-draft"]')`)
+ await p.evaluate(`document.querySelector('[data-action="policy-edit-draft"]').click()`)
+ await p.wait(`!!document.querySelector('[data-operation="publish"]')`)
+ await p.evaluate(`document.querySelector('[data-operation="publish"]').requestSubmit()`)
+ await p.wait(`window.apiDrafts[0].status==='published'`)
+ assert.equal(await p.evaluate(`window.apiDrafts[0].reviews[0].actorId`),'reviewer')
+ assert.equal(await p.evaluate(`document.documentElement.scrollWidth<=window.innerWidth`),true,'structured workspace fits the phone viewport')
 })

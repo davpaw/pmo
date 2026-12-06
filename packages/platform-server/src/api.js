@@ -42,6 +42,7 @@ import { AuthorizationError, createAuthorizationStore } from './authorization-st
 import { ConsentError, createConsentStore } from './consent-store.js'
 import { unitServedStatus } from './coverage.js'
 import { PolicyWorkflowError, createPolicyRegistry } from './policy-lifecycle.js'
+import { createPolicyFindings } from './policy-findings.js'
 import { createPolicyCatalog } from './policy-catalog.js'
 import { RetentionError } from './retention.js'
 import { retentionDigest, retentionScheduleFromEnvironment } from './retention-storage.js'
@@ -278,10 +279,11 @@ export const createPlatformApi = ({
     assertStateMutable: (personId, key, ruleId = 'state.handoffs') => retention.assertNotHeld({ ruleId, id: JSON.stringify([personId,key]), subjectIds: [personId] }),
   })
   const dictionary = createDictionaryApi({ storage: storage.records, audit, failed: () => storage.failed(), now, legacyGaps: dictionaryLegacyGaps })
-  let policyCatalog
+  let policyCatalog, policyFindings
   const policies = createPolicyRegistry({ storage: storage.policy, audit, now, workUnits,
     authorizePolicy: (...args) => policyCatalog?.requireScope(...args),
     scopeRevision: () => policyCatalog?.revision() ?? null,
+    scenarioRevision: id => policyFindings?.scenarioPin(id) ?? null,
     scopeForPolicy: (policy) => policyCatalog?.scopeForPolicy(policy) || {},
     validateSimulationScopes: (input) => policyCatalog?.validateSimulationScopes(input),
     readablePolicy: (actor, policy) => policyCatalog?.can(actor, policy) ?? !policy.metadata,
@@ -295,6 +297,10 @@ export const createPlatformApi = ({
   policies.seedMissing(additionalSeedPolicies)
   policyCatalog = createPolicyCatalog({ storage: storage.policy, policies, now,
     audit: (type, actor, payload) => audit.append({ event: createEvent({ type, actor: { kind: 'person', id: actor.id }, at: now(), payload }) }),
+  })
+  policyFindings=createPolicyFindings({storage:storage.policy,policies,catalog:policyCatalog,now,
+    proposalsFor:actor=>proposals.list().filter(record=>canSeeProposal(actor,record)&&canReadDetail(actor,record)),
+    audit:(type,actor,payload)=>audit.append({event:createEvent({type,actor:{kind:'person',id:actor.id},at:now(),payload})}),
   })
   const resolveRecordFacts = async (record, actor) => {
     const snapshots = []
@@ -1518,7 +1524,13 @@ export const createPlatformApi = ({
   route('GET', '/v1/platform/policies', requireRole(...AUTHORS), ({ actor, query }) => respond(200, {
     active: policies.active().filter((p) => policyCatalog.can(actor, p)), history: query.history === 'true' ? policies.history(text(query.id, 80) || null).filter((p) => policyCatalog.can(actor, p)) : undefined,
   }))
-  route('GET', '/v1/platform/policies/drafts', requireRole(...AUTHORS), ({ actor, query }) => respond(200, { drafts: policies.listDrafts({ status: text(query.status, 40) || undefined }).filter((d) => policyCatalog.can(actor, d.policy)) }))
+  route('GET', '/v1/platform/policies/drafts', requireRole(...AUTHORS), ({actor,query})=>{const related=policyFindings.list(actor).rows;return respond(200,{context:policyCatalog.context(actor),drafts:policies.listDrafts({status:text(query.status,40)||undefined}).filter(d=>policyCatalog.can(actor,d.policy)).map(d=>{
+    const write=actor.kind==='person'&&actor.roles.includes(PLATFORM_ROLES.POLICY_AUTHOR)&&d.author.id===actor.id&&policyCatalog.can(actor,d.policy,'write')
+    const review=actor.kind==='person'&&actor.roles.includes(PLATFORM_ROLES.POLICY_REVIEWER)&&d.author.id!==actor.id&&policyCatalog.can(actor,d.policy,'review')
+    const fresh=Boolean(d.simulation)&&!d.assuranceStale&&!d.simulation.analysis?.blocking
+    const actions=[...(write&&d.status!=='published'?['revise']:[]),...(write&&['draft','in_review','approved'].includes(d.status)?['simulate']:[]),...(write&&d.status==='draft'&&fresh?['submit']:[]),...(write&&d.status==='approved'&&fresh?['publish']:[]),...(review&&d.status==='in_review'&&fresh&&!(d.reviews||[]).some(r=>r.actorId===actor.id)?['review']:[])]
+    return{...d,relatedFindings:related.filter(f=>f.draftId===d.id),predecessor:policies.history(d.policy.id).filter(p=>p.version<d.policy.version&&policyCatalog.can(actor,p)).at(-1)||null,scenarioRevision:write?policyFindings.scenarioSummary(d.id).revision:undefined,capabilities:{write,review,actions}}
+  })})})
   route('POST', '/v1/platform/policies/drafts', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, body }) => {
     const policy = isPlain(body.policy) ? body.policy : {}
     policyCatalog.requireScope(actor, policy, 'write')
@@ -1528,10 +1540,26 @@ export const createPlatformApi = ({
   route('POST', '/v1/platform/policies/drafts/:id/revise', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params, body }) => respond(200, { draft: policies.revise(params.id, { actor, policy: body.policy, changeNote: body.changeNote, expectedRevision: body.expectedRevision }) }), { writes: true })
   route('POST', '/v1/platform/policies/rollback', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, body }) => respond(201, { draft: policies.rollback(body.policyId, { actor, version: body.version, effectiveFrom: body.effectiveFrom, effectiveUntil: body.effectiveUntil, changeNote: body.changeNote }) }), { writes: true })
   route('POST', '/v1/platform/policies/drafts/:id/adopt', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => { scopeDraft(actor, params.id); return respond(200, { draft: policies.adopt(params.id, { actor }) }) }, { writes: true })
-  route('POST', '/v1/platform/policies/drafts/:id/simulate', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params, body }) => respond(200, {
-    simulation: (scopeDraft(actor, params.id), policies.simulate(params.id, { actor, scenarios: body.scenarios || [], at: body.at, proposals: body.replay === true ? proposals.list().filter((record) => canSeeProposal(actor, record) && canReadDetail(actor, record)) : [] })),
-  }), { writes: true, proposals: true })
-  route('POST', '/v1/platform/policies/compare', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, body }) => respond(200, { report: policies.compare(body.draftIds, { actor, scenarios: body.scenarios || [], at: body.at }) }))
+  route('GET','/v1/platform/policy-findings',requireRole(...AUTHORS),({actor})=>respond(200,{...policyFindings.list(actor),canCollect:policyCatalog.context(actor).canCreate}))
+  route('POST','/v1/platform/policy-findings/refresh',requireRole(PLATFORM_ROLES.POLICY_AUTHOR),({actor})=>respond(200,policyFindings.refresh(actor)),{writes:true})
+  route('POST','/v1/platform/policy-findings/:id/actions',requireRole(...AUTHORS),({actor,params,body})=>respond(200,{finding:policyFindings.act(actor,params.id,body)}),{writes:true})
+  route('GET','/v1/platform/policies/drafts/:id/scenarios',requireRole(PLATFORM_ROLES.POLICY_AUTHOR),({actor,params})=>respond(200,{scenarioSet:policyFindings.scenarios(actor,params.id)}))
+  route('POST','/v1/platform/policies/drafts/:id/scenarios',requireRole(PLATFORM_ROLES.POLICY_AUTHOR),({actor,params,body})=>respond(200,{scenarioSet:policyFindings.saveScenarios(actor,params.id,body)}),{writes:true})
+  route('POST', '/v1/platform/policies/drafts/:id/simulate', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params, body }) => {
+    scopeDraft(actor,params.id)
+    let inputs
+    if(body.useSavedScenarios===true){
+      inputs=policyFindings.scenarios(actor,params.id)
+      if(body.expectedScenarioRevision!==inputs.revision)throw new PolicyWorkflowError('REVISION_CONFLICT','Scenario inputs changed; reload them.')
+    } else {
+      const saved=policyFindings.scenarios(actor,params.id),current=policies.listDrafts().find(d=>d.id===params.id)
+      inputs=policyFindings.saveScenarios(actor,params.id,{expectedRevision:saved.revision,expectedDraftRevision:current.revision,scenarios:body.scenarios||[],at:body.at||current.policy.effectiveFrom,replay:body.replay===true})
+    }
+    const simulation=policies.simulate(params.id,{actor,scenarios:inputs.scenarios,at:inputs.at,scenarioPin:inputs.pin,expectedRevision:body.expectedDraftRevision,proposals:inputs.replay?proposals.list().filter(record=>canSeeProposal(actor,record)&&canReadDetail(actor,record)):[]})
+    policyFindings.ingest(actor,params.id)
+    return respond(200,{simulation})
+  }, { writes: true, proposals: true })
+  route('POST', '/v1/platform/policies/compare', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, body }) => respond(200, { report: policies.compare(body.draftIds, { actor, scenarios: body.scenarios || [], at: body.at, expectedRevisions:body.expectedRevisions }) }))
   route('POST', '/v1/platform/policies/drafts/:id/submit', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => { scopeDraft(actor, params.id); return respond(200, { draft: policies.submit(params.id, { actor }) }) }, { writes: true })
   route('POST', '/v1/platform/policies/drafts/:id/review', requireRole(PLATFORM_ROLES.POLICY_REVIEWER), ({ actor, params, body }) => respond(200, {
     draft: (scopeDraft(actor, params.id, 'review'), policies.review(params.id, { actor, decision: body.decision, rationale: body.rationale })),
@@ -1675,7 +1703,7 @@ export const createPlatformApi = ({
 
   const executionsInFlight = new Set()
   const api = {
-    audit, eventStore, dictionary, consent, authorizations, assignments, privateWorkspaces, policies, policyCatalog, proposals, imports, profiles, state, freeText, retention, workflows, notifications: notifier,
+    audit, eventStore, dictionary, consent, authorizations, assignments, privateWorkspaces, policies, policyCatalog, policyFindings, proposals, imports, profiles, state, freeText, retention, workflows, notifications: notifier,
     /** An owner calls after its successful decision is persisted. Disconnected owners are refused, not simulated. */
     recordOwnerDecision: (owner, id) => serviceEvents.record(owner, id),
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */

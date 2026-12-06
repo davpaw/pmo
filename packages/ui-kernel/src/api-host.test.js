@@ -92,3 +92,21 @@ test('old read responses cannot overwrite a refreshed identity', async () => {
   assert.equal(foreignReads,0)
   assert.equal(store.getState().resources.records.status,'denied')
 })
+
+test('read-only POST inspection displays a report without invoking mutation effects or granting other paths',async()=>{
+ let writes=0
+ const domain={allows:()=>false,allowsRead:(path,method)=>path==='/v1/compare'&&method==='POST'}
+ const store=createHost({modules:[{...module,platform:{...module.platform,domain}}],platform:{url:'https://college.example',fetchImpl:async(url,options)=>{
+  if(url.endsWith('/session'))return response({actor:{id:'reader',roles:['reader']}})
+  if(options.method==='POST'){writes++;return response({report:{id:'pinned',coverage:'unknown'}})}
+  return response({data:{found:true}})
+ }}})
+ await store.ready
+ assert.equal((await store.inspect('/v1/private',{})).ok,false)
+ await store.inspect('/v1/compare',{draftIds:['candidate']})
+ assert.equal(writes,1)
+ assert.equal(store.getState().detail.data.report.id,'pinned')
+ assert.equal(store.getState().flash,null)
+ assert.equal(store.getState().connection.uncertain,false)
+ assert.equal((await store.change('/v1/compare',{})).ok,false)
+})

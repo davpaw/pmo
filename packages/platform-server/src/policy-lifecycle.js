@@ -86,6 +86,7 @@ export const createPolicyRegistry = ({
   artifacts = [],
   authorizePolicy = () => {},
   scopeRevision = () => null,
+  scenarioRevision = () => null,
   scopeForPolicy = () => ({}),
   reviewerAuthorized = () => true,
   readablePolicy = () => true,
@@ -145,14 +146,14 @@ export const createPolicyRegistry = ({
   /** Policies in force on the day the candidate would start, before it. */
   const inForceAt = (s, policy) => s.published.filter((item) => isPolicyActive(item, policy.effectiveFrom))
   const invariantsFor = (s, policy) => checkInvariants({ baseline: inForceAt(s, policy), candidate: policy, workUnits, policyScope: scopeForPolicy(policy) })
-  const bindingFor = (record) => ({ candidate: policyContentHash(record.policy), baseline: policyContentHash(state.published), scope: policyContentHash(scopeRevision()), revision: record.revision || 1, reportVersion: POLICY_REPORT_VERSION, evaluatorVersion: POLICY_ANALYSIS_VERSION })
+  const bindingFor = (record) => ({ candidate: policyContentHash(record.policy), baseline: policyContentHash(state.published), scope: policyContentHash(scopeRevision()), scenarios: scenarioRevision(record.id), revision: record.revision || 1, reportVersion: POLICY_REPORT_VERSION, evaluatorVersion: POLICY_ANALYSIS_VERSION })
   const fresh = (record) => Boolean(record.simulation?.binding) && policyContentHash(record.simulation.binding) === policyContentHash(bindingFor(record))
   const requireFresh = (record) => { if (!fresh(record)) fail('ASSURANCE_STALE', 'The candidate, policy baseline or scope/source mappings changed. Simulate again and obtain fresh independent reviews.') }
   const view = (record) => {
     const published = record.status === 'published'
     const policy = published ? state.published.find((p) => p.id === record.policy.id && p.version === record.policy.version) || record.policy : record.policy
     const superseded = published && state.published.some((p) => p.id === policy.id && p.version > policy.version && Date.parse(p.effectiveFrom) <= Date.parse(now()))
-    return { ...clone(record), assuranceStale: !published && Boolean(record.simulation) && !fresh(record), displayState: superseded ? 'superseded' : published ? policyDisplayState(policy, now()) : record.simulation && !fresh(record) ? 'needs-simulation' : record.status }
+    return { ...clone(record), revision:record.revision||1, assuranceStale: !published && Boolean(record.simulation) && !fresh(record), displayState: superseded ? 'superseded' : published ? policyDisplayState(policy, now()) : record.simulation && !fresh(record) ? 'needs-simulation' : record.status }
   }
   const refuseBrokenInvariants = (report) => {
     if (!report.blocking) return
@@ -175,6 +176,7 @@ export const createPolicyRegistry = ({
       if (built.authority === 'practice') fail('AUTHORITY_TOO_WEAK', 'A guard policy needs at least unit-level authority; custom alone is not enough.')
     }
     const predecessor = latestPublished(state, built.id)
+    if (predecessor) authorizePolicy(actor, predecessor, 'write')
     if (predecessor && authorityRank(built) > authorityRank(predecessor)) {
       fail('AUTHORITY_DOWNGRADE', `This would move ${built.id} from ${authorityOf(predecessor)} to ${authorityOf(built)} authority.`)
     }
@@ -311,10 +313,10 @@ export const createPolicyRegistry = ({
     },
 
     /** Replay the draft against recorded proposals, run the invariants, and attach what depends on it. */
-    compare(draftIds, { actor, scenarios = [], at } = {}) {
+    compare(draftIds, { actor, scenarios = [], at, expectedRevisions } = {}) {
       requireRole(actor, POLICY_AUTHOR_ROLE, 'compare policy drafts')
       if (!Array.isArray(draftIds) || !draftIds.length || draftIds.length > 20 || new Set(draftIds).size !== draftIds.length) fail('SIMULATION_INVALID', 'Choose between one and twenty distinct drafts.')
-      const candidates = draftIds.map((id) => draftIn(state, id).policy)
+      const candidates = draftIds.map((id) => {const record=draftIn(state,id);authorizePolicy(actor,record.policy,'write');if(expectedRevisions&&expectedRevisions[id]!== (record.revision||1))fail('REVISION_CONFLICT','A selected candidate changed; reload it.');return record.policy})
       for (const policy of candidates) authorizePolicy(actor, policy, 'write')
       validateSimulationScopes({ actor, policies: candidates, scenarios })
       const catalogs = candidates.map((policy) => simulationCatalog({ actor, policy }))
@@ -322,10 +324,12 @@ export const createPolicyRegistry = ({
       return simulatePolicySet({ baseline: state.published, visiblePolicyIds: [...candidates, ...state.published.filter((p) => readablePolicy(actor, p))].map((p) => p.id), candidates, scenarios, at, workUnits, scopes: distinct(catalogs.flatMap((c) => c.scopes)), requirements: distinct(catalogs.flatMap((c) => c.requirements)), organizationSnapshot: distinct(catalogs.flatMap((c) => c.organizationSnapshot)) })
     },
 
-    simulate(draftId, { actor, proposals = [], scenarios = [], at } = {}) {
+    simulate(draftId, { actor, proposals = [], scenarios = [], at, scenarioPin, expectedRevision } = {}) {
       requireRole(actor, POLICY_AUTHOR_ROLE, 'simulate a policy change')
       const current = draftIn(state, draftId)
       authorizePolicy(actor, current.policy, 'write')
+      if(expectedRevision!==undefined&&expectedRevision!==(draftIn(state,draftId).revision||1))fail('REVISION_CONFLICT','The draft changed; reload it before simulation.')
+      if (scenarioPin !== undefined && scenarioPin !== scenarioRevision(draftId)) fail('REVISION_CONFLICT', 'Scenario inputs changed; reload them before simulation.')
       if (!['draft', 'in_review', 'approved'].includes(current.status)) fail('INVALID_STATE', `A ${current.status} draft cannot be simulated.`)
       if (current.author.id !== actor.id) fail('AUTHOR_ONLY', 'Only the author replaces a draft assurance report.')
       validateSimulationScopes({ actor, policies: [current.policy], scenarios })
@@ -448,7 +452,7 @@ export const createPolicyRegistry = ({
     const run = registry[name]
     registry[name] = (...args) => {
       const execute = () => { state = load(); return run(...args) }
-      return writes.has(name) && storage.withLock ? storage.withLock(key, execute) : execute()
+      return (writes.has(name)||name==='compare') && storage.withLock ? storage.withLock(key, execute) : execute()
     }
   }
   return registry

@@ -149,3 +149,15 @@ test('simulation enforces unreadable baseline controls while redacting their ide
   assert.ok(report.results[0].trace.some((t) => t.policyId === 'restricted-control'))
   assert.doesNotMatch(JSON.stringify(report), /t\.disclosure-consent|t\.advisor|t\.ai-may-prepare/)
 })
+
+test('an author cannot replace a broader published policy by reusing its id in a writable child scope',async()=>{
+ const h=createHarness({seedPolicies:[policy('protected-lineage','north',['north'])]})
+ const configuration=config();configuration.assignments[0].organizationIds=['campus']
+ assert.equal((await h.call('admin-1','POST','/v1/platform/policy-catalog/configuration',{body:{configuration}})).status,200)
+ const candidate=policy('protected-lineage','north',['campus'])
+ const denied=await h.call('author-1','POST','/v1/platform/policies/drafts',{body:{policy:candidate,changeNote:'Cannot retire the parent rule through an owned child.'}})
+ assert.equal(denied.status,403)
+ assert.equal((await h.call('author-1','POST','/v1/platform/policies/drafts',{body:{policy:policy('separate-child','north',['campus']),changeNote:'An independent owned child policy.'}})).status,201)
+ const catalog=(await h.call('author-1','GET','/v1/platform/policy-catalog')).body
+ assert.equal(catalog.rows.find(p=>p.id==='protected-lineage').capabilities.write,false)
+})

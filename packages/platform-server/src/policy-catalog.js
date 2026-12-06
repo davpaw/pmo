@@ -95,7 +95,14 @@ export const createPolicyCatalog = ({ storage, policies, now = () => new Date().
       }
     }
   }
+  const context=actor=>{
+      refresh()
+      const organizations=(configuration?.organizations || []).filter(o=>['read','write','review'].some(action=>assigned(actor,o.institutionId,o.id,action))).map(o=>({...copy(o),actions:['read','write','review'].filter(action=>assigned(actor,o.institutionId,o.id,action))}))
+      return {canCreate:actor?.kind==='person'&&actor.roles?.includes('policy-author')&&(!configuration||organizations.some(o=>o.actions.includes('write'))),configured:Boolean(configuration),organizations,taxonomy:copy(configuration?.taxonomy || POLICY_TAXONOMY)}
+  }
   return {
+    context,
+    ownerAllowed(ownerId,policy) {refresh();const m=policy.metadata;return Boolean(m)&&m.organizationIds.every(oid=>assigned({id:ownerId,kind:'person'},m.institutionId,oid,'read'))},
     configured: () => Boolean(refresh()),
     revision: () => JSON.stringify(refresh()),
     can, requireScope,
@@ -104,6 +111,11 @@ export const createPolicyCatalog = ({ storage, policies, now = () => new Date().
       const row = configuration?.subjectOrganizations?.find((s) => s.subjectId === subjectId)
       const organizationId = row?.organizationId || (configuration?.organizations.some((o) => o.id === trustedFacts?.organizationId) ? trustedFacts.organizationId : undefined)
       return { jurisdictions: trustedFacts?.jurisdictions || [], populations: trustedFacts?.populations || [], dataClasses: trustedFacts?.dataClasses || [], institutionId: configuration?.organizations[0]?.institutionId, organizationId, ancestorIds: organizationId ? ancestors(organizationId) : [] }
+    },
+    findingScope(policy) {
+      const m=policy.metadata
+      if(!m)return{}
+      return copy({institutionId:m.institutionId,organizationIds:m.organizationIds,includeDescendants:m.includeDescendants,workspaceIds:m.workspaceIds,moduleIds:m.moduleIds,jurisdictions:m.jurisdictions,roles:m.roles,populations:m.populations,dataClasses:m.dataClasses})
     },
     scopeForPolicy(policy) {
       refresh()
@@ -146,9 +158,12 @@ export const createPolicyCatalog = ({ storage, policies, now = () => new Date().
     list({ actor, filters = {} }) {
       const at = filters.at || now()
       if (!Number.isFinite(Date.parse(at))) fail('POLICY_INVALID', 'A valid as-of date is required.')
-      const candidates = policies.history().filter((policy) => can(actor, policy))
+      const history=policies.history(),latest=new Map();for(const policy of history)if(!latest.has(policy.id)||latest.get(policy.id).version<policy.version)latest.set(policy.id,policy)
+      const candidates = history.filter((policy) => can(actor, policy))
       const selected = filters.history === 'true' ? candidates : candidates.filter((policy) => !candidates.some((other) => other.id === policy.id && other.version > policy.version && Date.parse(other.effectiveFrom) <= Date.parse(at)))
-      return policyInventory({ policies: selected, filters, at })
+      const result=policyInventory({ policies: selected, filters, at })
+      result.rows=result.rows.map(policy=>({...policy,capabilities:{write:actor?.kind==='person'&&actor.roles?.includes('policy-author')&&can(actor,policy,'write')&&can(actor,latest.get(policy.id)||policy,'write'),review:actor?.kind==='person'&&actor.roles?.includes('policy-reviewer')&&can(actor,policy,'review')}}))
+      return {...result,context:context(actor)}
     },
     requirements({ actor, institutionId, organizationId }) {
       refresh()
