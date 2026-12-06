@@ -115,7 +115,7 @@ Ordered so each stage unlocks a demonstrable result.
 Examined from the repository source, because the deployed page (`https://highered-one.vercel.app/#/atlas`) is a client-rendered shell: a plain fetch returns only the title "HigherEd - Pilot suite" and none of the atlas content. I did not run the app or open it in a browser, so the on-screen layout is unreviewed; the review below is of the contract and design documents behind it (`src/contracts/module-atlas.generated.json`, `packages/ui-suite/src/atlas.js`, `docs/plans/MODULE-ATLAS-DESIGN.md`, `docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md`). It does not establish that the deployed site matches `main`.
 
 - **The atlas is the right artifact to show an industry audience**: 24 modules by 39 roles, 172 applicable cells, with each cell's state from the registry. It is generated from the code, so it cannot silently overstate coverage.
-- **Coverage is honest and thin**: 21 cells live on the API, 21 on fixtures, 34 demo-only and 96 with no screen. About 12 percent is live. A buyer who opens the atlas will see this at once, so the demo script should lead with the live cells.
+- **Coverage is honest and thin**: by the contract on 2026-12-06, 43 of 172 cells are live on the API (about 25 percent), 34 are demo-only, none are fixture-only and 95 have no screen (83 with open work, 12 gaps). An earlier version of this report said 21 live (about 12 percent); that came from an older snapshot and the atlas has since moved. A buyer who opens the atlas will see this at once, so the demo script should lead with the live cells.
 - **Correction (2026-12-05)**: an earlier version of this report said the atlas registry test fails on `main`. That was wrong. I ran it in a worktree whose `node_modules` symlink resolved workspace packages to an older checkout, so routes such as `student/profile` looked missing. CI passed on a clean tree, and step 7.10.18 was removed.
 - **Process cost**: each of the 96 no-screen cells has its own decision step and pull request (open pull requests 626 to 630 are single cells such as one role for one module). Most outcomes repeat three rules: contextual read, exclude proxy, exclude admin by least privilege. A rule table applied in one reviewed change would replace dozens of pull requests (step 7.10.19).
 - **AI-first rule (G-037)** is a sound stance, and it links to the agents finding: the "shared Ask/read result" that replaces dedicated screens is only convincing if a model drives it (step 7.10.8).
@@ -176,5 +176,7 @@ Examined from the repository source, because the deployed page (`https://highere
 | 7.10.35 | Parity test for the aid-eligibility local readers |
 | 7.10.36 | Declare the policy-engine dependency of aid-eligibility and fix its test import |
 | 7.10.37 | Delete the exact-money re-export wrappers once the plan archive lands |
+| 7.10.38 | ui-kernel: remove the shell brand pilot wording and show the state label in the shell |
+| 7.10.39 | Build the ui-suite Content-Security-Policy from the API address |
 
 Not duplicated here: 5.2.3 (retire `ui-prototype` after parity), 7.4.x (pen test, accessibility audit, legal), 7.5.x (production operations), 7.6.2 (end-to-end tests on Postgres), 7.7.1 (dry run).
