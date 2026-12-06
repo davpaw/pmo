@@ -13,6 +13,8 @@
     "stop:local": "./scripts/stop.sh",
     "demo": "npm run build && npm run build:all && node scripts/serve-demo.mjs",
     "demo:serve": "node scripts/serve-demo.mjs",
+    "demo:suite": "node scripts/demo-suite.mjs",
+    "demo:suite:stop": "node scripts/demo-suite.mjs stop",
     "platform:serve": "node scripts/serve-platform.mjs",
     "platform:serve:demo": "PLATFORM_DEMONSTRATION_DATA=true npm run platform:serve",
     "platform:migrate": "node packages/platform-server/scripts/migrate.mjs",

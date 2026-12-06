@@ -145,6 +145,17 @@ The Academic Catalog workspace can retrieve cited catalog passages from Query th
 
 The Pitt Catalog prototype uses a server-side catalog API for metadata, paged search, lazy subject slices, and individual course records. `npm --workspace @highered/catalog run dev` mounts it at `/api/catalog`; use `npm --workspace @highered/catalog run serve:api` for the standalone API. Set `VITE_CATALOG_API_URL` when the UI is served behind a different API origin and set `PITT_CATALOG_SOURCE` on the API host when the source model is not at its development path. The current Pitt source includes subject, program/major, class/course, level, credit, format, tag, and academic-period facets; campus and school remain disabled until an approved source enrichment supplies them.
 
+## Buyer demo (one command, this machine only)
+
+```bash
+npm run demo:suite          # start; Ctrl-C stops everything
+npm run demo:suite:stop     # stop a stack that another terminal started
+```
+
+One command starts the platform server on demonstration data, the real `ui-suite` and the suite showcase, waits until each answers, and prints the URLs (suite `http://127.0.0.1:5180`, showcase `http://127.0.0.1:5174/showcase/`, server on 8787). The URLs are also recorded in `.data/demo-suite/run.json` while it runs. Sign in as one of the simulated people the launcher lists; use `exec` (the executive role) for the provost story. The browser reaches the server through the suite's own address, so no extra setting is needed.
+
+It is local only. It binds `127.0.0.1`, signs in through the simulated identity provider and refuses to start with a reason when `NODE_ENV` is `production`, `HIGHERED_DATABASE_URL` is set, `PLATFORM_HOST` is not a loopback address, or real identity provider settings are present. It never deploys anything. `.env.local` is not loaded, so a demo cannot pick up a real database address or real keys; add `--with-env-local` to use the model keys in it. Other options: `--api-port`, `--suite-port`, `--showcase-port`, and `--reset` (empty the demo data first). `npm run demo` still serves the older fixture-only surfaces without the server.
+
 ## Start and stop helpers
 
 ```bash

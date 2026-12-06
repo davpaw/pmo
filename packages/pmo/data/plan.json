@@ -17896,14 +17896,17 @@
             },
             {
               "id": "7.10.7", "title": "One command for a server-backed buyer demo", "summary": "npm run demo serves front ends without platform-server; a server-backed demo needs separate commands. Provide one command that starts platform-server with demonstration data, serves ui-suite and the showcase, and records the port and URLs, with a stop command. Local only.",
-              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.10.6"],
+              "status": "complete", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.10.6"],
               "scope": { "extra": ["package.json", "scripts/**", "README.md"], "crossModuleReason": "Orchestration spans the server start and the front-end serving script." },
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Local process orchestration only; no deployment." },
               "value": { "score": 5, "why": "A presenter needs a single reliable start before a meeting." },
               "tags": ["demo-readiness"],
               "acceptance": ["One command starts the server, ui-suite and showcase and prints the URLs", "The command refuses to run in a non-local mode", "README documents it and a smoke test hits the health route and one persona read"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/platform-server/src/demo-suite.js", "packages/platform-server/src/demo-suite.test.js", "scripts/demo-suite.mjs", "scripts/demo-suite.vite.config.mjs", "README.md"],
+              "completedAt": "2026-12-05",
+              "notes": "npm run demo:suite starts the platform server on demonstration data, the real ui-suite and the showcase from one command, waits for each, prints the URLs and records them in .data/demo-suite/run.json; Ctrl-C or npm run demo:suite:stop stops them. It refuses with a reason for NODE_ENV production, HIGHERED_DATABASE_URL, a non-loopback PLATFORM_HOST and real identity provider settings, and the server refuses the same itself. Sign-in is the simulated provider, driven through the suite origin (checked: the exec login is the executive role). Assumptions: the suite and showcase run on Vite dev servers (no build step), the browser reaches the API through a proxy on the suite origin, .env.local is not loaded unless --with-env-local, and the stack has no model configured by default. No onboarding module change (brief: onboarding impact none): ports and flags are local tooling defaults, and it records no key or token. A test-driven fix: the launcher first reused the caller env for child processes, which dropped PATH; the guard reads the caller env and children inherit the normal one minus PLATFORM_, HIGHERED_, VITE_ and DEMO_ names."
             },
             {
               "id": "7.10.8", "title": "Model-driven agent on the server with recorded rationale", "summary": "Today agent-runtime agents are deterministic rules, run in the browser, and the server records no agent reasoning. Run agent-runtime on the server, let a model (through model-gateway) choose among read tools and draft one proposal, record rationale and citations on the proposal, and remove the duplicate client-side origination path. Setup records the model connection as a secret reference.",
