@@ -17918,13 +17918,16 @@
             },
             {
               "id": "7.10.12", "title": "Decide micro-package consolidation", "summary": "Ten packages are under 270 source lines and about 20 more under 500. Decide whether to merge admissions, enrollment, programs and student-shell; people, student-records, student-id and student-academics; student-aid, aid-eligibility and finance-operations; policy-engine and compliance; demo-state, synthetic-data and institution-twin; and the campus service packages. Record the order and a migration step per merge.",
-              "status": "roadmap", "kind": "decision", "modules": ["pmo"],
+              "status": "complete", "kind": "decision", "modules": ["pmo"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Decision only; no package changes. Overlap is judged from sizes and names and must be diffed first." },
               "value": { "score": 3, "why": "Fewer packages cut import-declaration and PMO overhead." },
               "tags": ["demo-readiness"],
               "acceptance": ["A decision record lists each proposed merge with a diff-based overlap finding and an accept or reject", "Accepted merges become roadmap steps", "Rejected merges state why"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/pmo/data/decisions/7.10.12-micro-package-consolidation.md"],
+              "completedAt": "2026-12-05",
+              "notes": "Decision: accept one merge (institution-twin into demo-state, after the 7.10.14 archive migration), defer food-plans and parking, keep five groups; record corrective and dedupe follow-ups. Assumption: the owner's 'merge 7.10.12' meant accept consolidation where the code supports it. Roadmap steps for the accepted work are added on a plan branch."
             },
             {
               "id": "7.10.13", "title": "Split platform-server routes and put persistence behind one store interface", "summary": "api.js is 1,742 lines and src is a flat directory of about 200 files. Split routes by domain into subfolders and define one store interface that the JSON file stores implement so the Postgres store in 7.2 and 7.5 is a swap. Behaviour must not change.",
