@@ -1,6 +1,6 @@
 import { createGovernanceApi, governanceResources } from '@highered/ui-governance'
 import { createLifecycleApi, lifecycleResources } from '@highered/ui-lifecycle'
-import { apiRequests, requestResources } from '@highered/ui-requests'
+import { apiRequests, renderProposalReasoning, requestResources } from '@highered/ui-requests'
 import { html } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 
@@ -29,10 +29,11 @@ const once = (store, path, body) => {
   return calls.get(key)
 }
 
-const decisionCard = (proposal, formId) => html`<article class="card">
+const decisionCard = (proposal, formId, state) => html`<article class="card">
   <h3>${proposal.intent?.goal || proposal.goal || proposal.id}</h3>
   <p>Status: <strong>${proposal.status}</strong></p>
   ${renderApiRecord({ workUnitIds: unitsOf(proposal), decision: proposal.decision, delivery: proposal.delivery })}
+  ${renderProposalReasoning(proposal, state)}
   ${proposal.status === 'awaiting_approval' && proposal.revision
     ? html`<form data-form="${formId}" data-id="${proposal.id}" data-revision="${proposal.revision}">
       <label for="reason-${proposal.id}">Reason</label>
@@ -86,7 +87,7 @@ export const createRegistrarApi = () => {
       if (id === registrarResources.corrections.id) {
         const proposals = (body.proposals || []).filter((item) => hasAny(item, CORRECTION_UNITS))
         return html`${proposals.length
-          ? proposals.map((item) => decisionCard(item, 'registrar-decision'))
+          ? proposals.map((item) => decisionCard(item, 'registrar-decision', state))
           : html`<p>No records correction requests are currently visible.</p>`}
           <form data-form="record-correction" class="card">
             <h3>Request a records correction</h3>
@@ -102,15 +103,15 @@ export const createRegistrarApi = () => {
         const queue = queueFor(body, CATALOG_UNITS)
         const recent = recentFor(body, CATALOG_UNITS)
         return html`<p>Catalog release gate settings are server-owned. This screen shows queued and recent release approvals.</p>
-          ${queue.length ? queue.map((item) => decisionCard(item, 'catalog-decision')) : html`<p>No catalog release approvals are waiting.</p>`}
-          ${recent.length ? html`<h3>Recent release decisions</h3>${recent.map((item) => decisionCard(item, 'catalog-decision'))}` : ''}`
+          ${queue.length ? queue.map((item) => decisionCard(item, 'catalog-decision', state)) : html`<p>No catalog release approvals are waiting.</p>`}
+          ${recent.length ? html`<h3>Recent release decisions</h3>${recent.map((item) => decisionCard(item, 'catalog-decision', state))}` : ''}`
       }
       if (id === registrarResources.scenarioGate.id) {
         const queue = queueFor(body, SCHEDULE_UNITS)
         const recent = recentFor(body, SCHEDULE_UNITS)
         return html`<p>Schedule scenario gate settings are server-owned. This screen shows queued and recent scenario approvals.</p>
-          ${queue.length ? queue.map((item) => decisionCard(item, 'scenario-decision')) : html`<p>No schedule scenario approvals are waiting.</p>`}
-          ${recent.length ? html`<h3>Recent scenario decisions</h3>${recent.map((item) => decisionCard(item, 'scenario-decision'))}` : ''}`
+          ${queue.length ? queue.map((item) => decisionCard(item, 'scenario-decision', state)) : html`<p>No schedule scenario approvals are waiting.</p>`}
+          ${recent.length ? html`<h3>Recent scenario decisions</h3>${recent.map((item) => decisionCard(item, 'scenario-decision', state))}` : ''}`
       }
       return undefined
     },

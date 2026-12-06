@@ -18371,14 +18371,17 @@
             },
             {
               "id": "7.10.47", "title": "The approver sees what the agent read and why", "summary": "The registrar approves a schedule plan in ui-registrar's scenario gate, and approvals also arrive in ui-requests; neither shows the proposal's rationale or citations, only the approver's own reason box. For a proposal an agent drafted (step 7.10.8) show, above the decision: the rationale (the model's sentence and the sentence built from the figures read, which already ends with the recorded-or-live label), the citations as a list, the plan's assumptions from the step payload, and who drafted it. A proposal with no rationale or citations shows what it has and says so. The approver must be able to see all of it before the approve and reject buttons, as text, through the shared html template, with the shell's strings (en and es, G-036).",
-              "status": "roadmap", "kind": "build", "modules": ["ui-registrar", "ui-requests"], "dependsOn": ["7.10.8"],
+              "status": "complete", "kind": "build", "modules": ["ui-registrar", "ui-requests"], "dependsOn": ["7.10.8"],
               "scope": { "crossModuleReason": "The registrar approves in ui-registrar and general approvals are in ui-requests; both must show the same agent reasoning so no approver decides without it." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Both views drive real approvals; the decision forms and their baseRevision checks must not change." },
               "value": { "score": 4, "why": "An approver can only be accountable for what they can see; the agent's reasoning is the thing they are approving." },
               "tags": ["demo-readiness"],
               "acceptance": ["The registrar's scenario gate and the requests approvals show the rationale, the citations and the assumptions of an agent-drafted proposal before the decision buttons", "A proposal without a rationale or citations says so and still works", "The decision forms, the reason requirement and the baseRevision check are unchanged, and a test fails if the rationale or citations are dropped from either view"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/ui-requests/src/proposal-reasoning.js", "packages/ui-requests/src/proposal-reasoning.test.js", "packages/ui-requests/src/api.js", "packages/ui-registrar/src/api.js", "packages/ui-registrar/src/scenario-reasoning.test.js"],
+              "completedAt": "2026-12-06",
+              "notes": "An agent-drafted proposal shows who drafted it, the rationale, the citations and the plan's assumptions (scalar step payload values) above the decision buttons in ui-requests approvals and the registrar's catalog, correction and scenario gates, in en and es. A proposal with none of these says so. Decision forms, the reason requirement and baseRevision are unchanged. Assumption labels are the payload keys as sent; mapping them to dictionary labels is not done here."
             }
           ]
         }

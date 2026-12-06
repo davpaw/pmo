@@ -1,6 +1,7 @@
 import { CONSENT_SCOPES } from './data.js'
 import { html, raw } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
+import { renderProposalReasoning } from './proposal-reasoning.js'
 import { renderWorkflowReview, workflowReviewAllows, workflowReviewBindings } from './workflow-review.js'
 
 export const requestResources = Object.freeze({
@@ -12,6 +13,7 @@ export const requestResources = Object.freeze({
 const proposalCard = (proposal, state) => html`<article class="card"><h3>${proposal.intent?.goal || proposal.goal || proposal.id}</h3><p>Status: <strong>${proposal.status}</strong></p>
   <button class="btn" data-action="api-detail" data-id="${proposal.id}">Review current details</button>
   ${proposal.intent ? html`<details><summary>Request, policy and audit details</summary>${renderApiRecord(proposal)}</details>` : ''}
+  ${proposal.revision && proposal.intent ? renderProposalReasoning(proposal, state) : ''}
   ${proposal.revision && proposal.intent ? html`<form data-form="api-decision" data-id="${proposal.id}" data-revision="${proposal.revision}">
     <label for="reason-${proposal.id}">Reason</label><textarea id="reason-${proposal.id}" name="rationale" required maxlength="2000"></textarea>
     ${proposal.status === 'awaiting_approval' ? html`<button class="btn" name="decision" value="approve">Approve</button><button class="btn" name="decision" value="reject">Decline or withdraw</button>` : ''}
