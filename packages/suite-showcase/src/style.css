@@ -37,7 +37,7 @@ h3 { margin-bottom: var(--space-1); font-size: var(--size-md); }
 .showcase-outcome span { color: var(--text-muted); }
 .role-switcher { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
 .role-switcher a { display: grid; gap: var(--space-1); min-height: 78px; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); text-decoration: none; }
-.role-switcher a.is-active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface-1)); }
+.role-switcher a.is-active { border-inline-start-width: var(--accent-bar); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface-1)); }
 .role-switcher small { color: var(--text-muted); font-size: var(--size-xs); }
 .showcase-command { padding: var(--space-4); border-left: var(--accent-bar) solid var(--accent); }
 .showcase-command h2 { max-width: 780px; margin-bottom: 0; font-size: var(--size-lg); }

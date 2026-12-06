@@ -97,6 +97,13 @@ test('real showcase navigation, keyboard skip and workflow storage recovery', { 
   await t.test('query role supports links and browser back/forward; keyboard skip preserves role and URL', async () => {
     const p = await page('?role=academic-operations')
     assert.equal(await p.evaluate(active), '#academic-operations')
+    const currentRole = () => p.evaluate(`Array.from(document.querySelectorAll('.role-switcher [aria-current]'), link => [link.getAttribute('href'), link.getAttribute('aria-current')])`)
+    assert.deepEqual(await currentRole(), [['#academic-operations', 'page']])
+    assert.equal(await p.evaluate(`(() => {
+      const selected = getComputedStyle(document.querySelector('.role-switcher [aria-current]'))
+      const other = getComputedStyle(document.querySelector('.role-switcher a:not([aria-current])'))
+      return parseFloat(selected.borderInlineStartWidth) > parseFloat(other.borderInlineStartWidth)
+    })()`), true, 'selection has a non-colour border cue')
     const url = await p.evaluate('location.href')
     await p.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 })
     await p.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 })
@@ -110,6 +117,7 @@ test('real showcase navigation, keyboard skip and workflow storage recovery', { 
     assert.equal(await p.evaluate(active), '#academic-operations')
     await p.evaluate("document.querySelector('.role-switcher a[href=\"#campus-operations\"]').click()")
     await p.wait(`${active} === '#campus-operations'`)
+    assert.deepEqual(await currentRole(), [['#campus-operations', 'page']])
     const history = await p.send('Page.getNavigationHistory')
     await p.send('Page.navigateToHistoryEntry', { entryId: history.entries[history.currentIndex - 1].id })
     await p.wait(`${active} === '#academic-operations'`)

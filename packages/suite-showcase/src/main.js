@@ -112,7 +112,7 @@ const render = () => {
       </section>
 
       <nav class="role-switcher" aria-label="Role application examples">
-        ${ROLE_APPLICATIONS.map((application) => `<a href="#${application.id}" class="${application.id === role.id ? 'is-active' : ''}"><strong>${escapeHtml(application.label)}</strong><small>${escapeHtml(application.persona)}</small></a>`).join('')}
+        ${ROLE_APPLICATIONS.map((application) => `<a href="#${application.id}" class="${application.id === role.id ? 'is-active' : ''}"${application.id === role.id ? ' aria-current="page"' : ''}><strong>${escapeHtml(application.label)}</strong><small>${escapeHtml(application.persona)}</small></a>`).join('')}
       </nav>
 
       ${workflowStorage.isTemporary() ? '<p class="showcase-boundary" role="status">Browser storage is unavailable. Demo changes are kept on this page only and may be lost on reload.</p>' : ''}
