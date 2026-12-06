@@ -18232,14 +18232,17 @@
             },
             {
               "id": "7.10.36", "title": "Declare the policy-engine dependency of aid-eligibility and fix its test import", "summary": "packages/aid-eligibility/src/sap-policies.test.js imports ../../policy-engine/src/index.js, a relative import out of the package that pmo check does not flag. policy-engine is shared scope, so an institution package may depend on it under G-018. Declare @highered/policy-engine in aid-eligibility/package.json and package-lock.json and import it by name.",
-              "status": "roadmap", "kind": "build", "modules": ["aid-eligibility"], "dependsOn": ["7.10.26"],
+              "status": "complete", "kind": "build", "modules": ["aid-eligibility"], "dependsOn": ["7.10.26"],
               "scope": { "extra": ["package-lock.json"] },
               "effort": { "size": "XS" },
               "risk": { "level": "low", "notes": "A dependency edit; confirm no cycle between policy-engine and aid-eligibility." },
               "value": { "score": 2, "why": "Completes the 7.10.26 goal: no import leaves the package." },
               "tags": ["demo-readiness"],
               "acceptance": ["aid-eligibility imports policy-engine by package name and declares it", "No test or source file in aid-eligibility has a relative import out of the package except src/contracts", "validate:module-attachment passes"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/aid-eligibility/package.json", "packages/aid-eligibility/src/sap-policies.test.js", "packages/aid-eligibility/src/package-boundary.test.js", "packages/pmo/data/catalog.generated.json", "package-lock.json"],
+              "completedAt": "2026-12-06",
+              "notes": "aid-eligibility declares @highered/policy-engine (file:../policy-engine) and its test imports it by package name. Added package-boundary.test.js, which fails against the old relative import. policy-engine does not depend on aid-eligibility, so there is no cycle. Assumption: guard scans all .js files under aid-eligibility/src."
             },
             {
               "id": "7.10.37", "title": "Delete the exact-money re-export wrappers once the plan archive lands", "summary": "Step 7.10.27 kept packages/student-aid/src/exact-money.js and packages/finance-operations/src/exact-money.js as three-line re-exports of src/contracts/exact-money.js, because completed step 3.9.7 cites them (and their tests) as evidence and validation requires every evidence path to exist. After the plan archive (7.10.24) archived steps are no longer checked, so delete the wrappers, import src/contracts/exact-money.js directly and rename the reader tests.",

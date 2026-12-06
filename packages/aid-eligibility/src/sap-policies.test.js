@@ -4,7 +4,7 @@ import { calculateSatisfactoryAcademicProgress, createSapPolicy } from './sap.js
 import { createSapPolicyFacts, createSapSharedPolicies } from './sap-policies.js'
 import { validatePolicy } from '../../../src/contracts/policy.js'
 import { createProposal } from '../../../src/contracts/proposal.js'
-import { evaluatePolicies } from '../../policy-engine/src/index.js'
+import { evaluatePolicies } from '@highered/policy-engine'
 
 const sapPolicy = createSapPolicy({
   id: 'undergrad-sap', title: 'Undergraduate SAP', effectiveFrom: '2026-08-01',

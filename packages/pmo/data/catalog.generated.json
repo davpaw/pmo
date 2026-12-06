@@ -144,6 +144,7 @@
       "hasTests": true,
       "dev": null,
       "dependsOn": [
+        "policy-engine",
         "synthetic-data"
       ],
       "dependents": [
@@ -1272,6 +1273,7 @@
       "dev": null,
       "dependsOn": [],
       "dependents": [
+        "aid-eligibility",
         "intent-experience",
         "platform-server",
         "proposals"
