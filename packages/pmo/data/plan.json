@@ -18206,9 +18206,9 @@
               "onboarding": "none"
             },
             {
-              "id": "7.10.34", "title": "Fix the stale module-split tests and stop skipping them", "summary": "Step 7.10.21 made the 27 top-level src tests run and found two stale tests in src/module-split.test.js (the main.js size limit and the static-reach check): main.js is now the landing page, so both should check src/demo-main.js, and the import walk must resolve paths relative to the importer. 7.10.21 could not edit src/**, so test:root skips exactly those two with --test-skip-pattern. Fix the tests and remove the skip.",
+              "id": "7.10.34", "title": "Fix the stale module-split tests and stop skipping them", "summary": "Step 7.10.21 made the 27 top-level src tests run and found two stale tests in src/module-split.test.js (the main.js size limit and the static-reach check): main.js is now the landing page, so both should check src/demo-main.js, and the import walk must resolve paths relative to the importer. 7.10.21 could not edit src/**, so the root test group skips exactly those two by name. Step 7.10.16 moved that skip pattern into scripts/test-groups.mjs (ROOT_SKIP). Fix the tests and remove the skip there.",
               "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.10.21"],
-              "scope": { "extra": ["src/module-split.test.js", "package.json"] },
+              "scope": { "extra": ["src/module-split.test.js", "package.json", "scripts/test-groups.mjs", "scripts/test-groups.test.mjs"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "The tests guard the root app split; confirm the fixed limits still protect it." },
               "value": { "score": 3, "why": "A skipped test is a silent gap in the suite that the coverage check cannot see." },
