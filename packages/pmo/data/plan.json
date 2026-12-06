@@ -18218,14 +18218,17 @@
             },
             {
               "id": "7.10.35", "title": "Parity test for the aid-eligibility local readers", "summary": "Step 7.10.26 removed the forbidden imports of student-aid and student-records from aid-eligibility by adding local copies of the transcripts and aid-awards mapping (published-readers.js: the grade-points scale, award-kind rules, status aliases and aid-year rule), which can drift from the originals. Add a root-level test that loads one published dataset through the local readers and through the originals and asserts the fields eligibility uses are equal, including the Loan, Work-Study, Scholarship, Grant and Other award kinds and inexact amounts.",
-              "status": "roadmap", "kind": "build", "modules": ["aid-eligibility"], "dependsOn": ["7.10.26"],
+              "status": "complete", "kind": "build", "modules": ["aid-eligibility"], "dependsOn": ["7.10.26"],
               "scope": { "extra": ["test/aid-eligibility-reader-parity.test.js"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "The test imports three packages, so it lives in test/, not in a package (a package may not import student packages)." },
               "value": { "score": 3, "why": "The copy is only safe while something fails when it drifts." },
               "tags": ["demo-readiness"],
               "acceptance": ["A test fails when a mapping rule in the local readers is changed", "It covers every award kind and an inexact amount", "It runs under npm run test:root"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["test/aid-eligibility-reader-parity.test.js", "packages/aid-eligibility/src/published-readers.js"],
+              "completedAt": "2026-12-06",
+              "notes": "Root test loads one hand-built published dataset and the demonstration dataset (converted to published rows) through the local aid-eligibility readers and the student-records and student-aid originals. Assumption: defaultDataset() holds internal tables, not published rows, so the test maps it to grades, aid_awards and terms rows first. No drift found; no source change. Guard proven by mutating the grade scale, W points, status alias, aid-year boundary, award-kind rule and amount filter in a copy-restored local reader."
             },
             {
               "id": "7.10.36", "title": "Declare the policy-engine dependency of aid-eligibility and fix its test import", "summary": "packages/aid-eligibility/src/sap-policies.test.js imports ../../policy-engine/src/index.js, a relative import out of the package that pmo check does not flag. policy-engine is shared scope, so an institution package may depend on it under G-018. Declare @highered/policy-engine in aid-eligibility/package.json and package-lock.json and import it by name.",
