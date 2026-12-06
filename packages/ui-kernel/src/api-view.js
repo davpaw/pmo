@@ -20,7 +20,7 @@ const resourceView = (resource, result, state, config) => {
   if (!result && state.connection?.online === false) return html`<section class="card"><h2>${resource.label}</h2><p>${mobileMessage('offline', state.locale)}</p></section>`
   if (!result || !['loaded', 'partial'].includes(result.status)) return renderReadNotice({ label: resource.label }, result || { status: 'loading' }, resource.id, state.preferences)
   const custom = config.domain?.render?.(resource.id, result.data, state)
-  return html`<section class="card" data-stale="${Boolean(result.stale)}"><h2>${resource.label}</h2>${result.stale ? html`<p role="status">${mobileMessage('stale', state.preferences?.language || state.locale)}</p>` : ''}${result.status === 'partial' ? renderReadNotice({ label: resource.label }, result, resource.id, state.preferences) : ''}${custom ?? renderApiRecord(result.data?.data ?? result.data, 0, state.preferences)}</section>`
+  return html`<section class="card" data-stale="${String(Boolean(result.stale))}"><h2>${resource.label}</h2>${result.stale ? html`<p role="status">${mobileMessage('stale', state.preferences?.language || state.locale)}</p>` : ''}${result.status === 'partial' ? renderReadNotice({ label: resource.label }, result, resource.id, state.preferences) : ''}${custom ?? renderApiRecord(result.data?.data ?? result.data, 0, state.preferences)}</section>`
 }
 export const renderApiApp = (state, meta, tools = '') => {
   const config = meta.platform[state.role]

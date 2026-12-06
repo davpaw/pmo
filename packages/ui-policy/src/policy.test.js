@@ -74,29 +74,28 @@ const remote = (roles, handler) => createHost({
   },
 })
 
-test('configured studio reads server policies and drafts, with role-specific controls', async () => {
+test('configured workspace reads authorized inventory, retains filters and opens scoped details', async () => {
   const paths = []
-  const handler = (path) => {
-    paths.push(path)
-    return response(path.endsWith('/drafts')
-      ? { drafts: [{ id: 'server-draft', status: 'in-review', policy: { title: 'Server review' } }] }
-      : { active: [{ id: 'server-rule', title: 'Server policy', version: 3 }] })
-  }
-  const author = remote(['policy-author'], handler)
-  await author.ready
-  assert.deepEqual(paths, ['/v1/platform/policies', '/v1/platform/policies/drafts'])
-  assert.equal(author.getState().remote, true)
-  assert.match(page(author), /Server policy/)
-  assert.match(page(author), /Create policy draft/)
-  assert.match(page(author), /href="#main"|href=&quot;#main&quot;/)
-  assert.match(page(author), /<label>Effective date<input/)
-  assert.doesNotMatch(page(author), /Record review|Transfer overload limit/)
-
-  const reviewer = remote(['policy-reviewer'], handler)
-  await reviewer.ready
-  assert.match(page(reviewer), /Server review|Record review/)
-  assert.match(page(reviewer), /Record review/)
-  assert.doesNotMatch(page(reviewer), /Create policy draft|Ask server to proceed/)
+  const policy = { id:'server-rule', title:'Server policy', version:3, objective:'Protect records', inventory:{state:'active',enforcement:'mapped'}, metadata:{ownerId:'owner',sources:[{id:'source',reference:'approved://source'}],workspaceIds:['records'],moduleIds:['records']} }
+  const store = remote(['policy-author'], path => { paths.push(path); return response({rows:[policy],total:1,versions:1,groups:{active:1},at:'2026-12-05'}) })
+  await store.ready
+  assert.deepEqual(paths, ['/v1/platform/policy-catalog'])
+  assert.equal(store.getState().remote,true)
+  assert.match(page(store), /Server policy|Distinct policies/)
+  assert.match(page(store), /data-form="policy-workspace-filters"/)
+  assert.doesNotMatch(page(store), /Transfer overload limit|Create policy draft/)
+  assert.equal(store.setViewState({policyFilters:{category:'privacy',groupBy:'workspace'}}).ok,true)
+  store.navigate('policy-library')
+  await store.load()
+  assert.deepEqual(store.getState().viewState.policyFilters,{category:'privacy',groupBy:'workspace'})
+  await store.meta.bindings.click['policy-workspace-open'](store,{dataset:{id:'server-rule'}})
+  assert.match(page(store), /Authorized version history|approved:\/\/source/)
+  assert.match(page(store), /data-form="policy-workspace-scope"/)
+  await store.meta.bindings.click['policy-workspace-back'](store)
+  assert.equal(store.getState().route,'policy-library')
+  assert.equal(store.getState().viewState.policyFilters.category,'privacy')
+  await store.refresh()
+  assert.deepEqual(store.getState().viewState,{})
 })
 
 test('configured failures and denied identity never show seeded studio data or local mutations', async () => {
@@ -104,7 +103,7 @@ test('configured failures and denied identity never show seeded studio data or l
     const store = remote(['policy-author'], () => response({ error: { code: `HTTP_${status}` } }, status))
     await store.ready
     assert.doesNotMatch(page(store), /Transfer overload limit|Create policy draft/)
-    assert.equal(store.getState().resources.policies.status === 'loaded', false)
+    assert.equal(store.getState().resources['policy-workspace'].status === 'loaded', false)
     assert.equal(typeof store.createDraft, 'undefined')
   }
   const offline = remote(['policy-author'], () => { throw Error('offline') })

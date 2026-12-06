@@ -1,21 +1,7 @@
 import { defineModule, roleOf, routeAssistant } from '@highered/ui-kernel'
-import { createGovernanceApi, governancePart, governanceResources, renderStudio, studioIntent, studioRoute } from '@highered/ui-governance'
-
-// The studio's two reads and five actions are owned by the platform policy
-// lifecycle. The server decides who may draft, simulate, submit, review and
-// publish; the local governance part remains the standalone demonstration.
-const policyApi = createGovernanceApi({ author: true, reviewer: true })
-const policyDomain = {
-  ...policyApi,
-  render(id, body, state) {
-    const roles = state.actor?.roles || []
-    return createGovernanceApi({
-      author: roles.includes('policy-author'),
-      reviewer: roles.includes('policy-reviewer'),
-    }).render(id, body)
-  },
-}
-
+import { createPolicyWorkspace, policyWorkspaceRoutes, policyWorkspaceResource, renderPolicyWorkspaceUnavailable, governancePart, renderStudio, studioIntent } from '@highered/ui-governance'
+import { html } from '@highered/shared-ui'
+const policyDomain = createPolicyWorkspace()
 /**
  * Policy author module: draft a policy change, replay it on past cases, and
  * send it for review. The author can never review their own change.
@@ -24,13 +10,13 @@ export const policyModule = defineModule({
   id: 'policy',
   platform: {
     roles: ['policy-author', 'policy-reviewer'],
-    routes: { studio: [governanceResources.policies, governanceResources.drafts] },
+    routes: Object.fromEntries(policyWorkspaceRoutes.map(route => [route.id, [policyWorkspaceResource]])),
     domain: policyDomain,
   },
   requires: [governancePart],
   role: roleOf('policy', 'studio'),
-  routes: [studioRoute],
-  views: { studio: renderStudio },
+  routes: policyWorkspaceRoutes,
+  views: Object.fromEntries(policyWorkspaceRoutes.map(route => [route.id, route.id === 'studio' ? (state,meta) => html`<p role="status">Synthetic standalone demonstration; no server policy is published.</p>${renderStudio(state,meta)}` : renderPolicyWorkspaceUnavailable])),
   grants: ['policy.author'],
   assistant: routeAssistant({
     placeholder: 'Ask, e.g. “Show policy drafts”',

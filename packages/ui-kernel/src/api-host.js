@@ -20,7 +20,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
   checkHostViews(hostViews, eligible.map((module) => module.role.id))
   let wantedView = null
   let lastActorId = null
-  let state = { remote: true, role: first.role.id, route: first.role.landing, hostView: null, theme: initialPreferences.theme, preferences: initialPreferences, drawer: null, flash: null, answer: null, actor: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null, submission: null, platform: { mode: 'normal' }, session: null, busy: false, locale, connection: { online: platform.online !== false, needsRefresh: false, uncertain: false, lastCheckedAt: null } }
+  let state = { viewState: {}, remote: true, role: first.role.id, route: first.role.landing, hostView: null, theme: initialPreferences.theme, preferences: initialPreferences, drawer: null, flash: null, answer: null, actor: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null, submission: null, platform: { mode: 'normal' }, session: null, busy: false, locale, connection: { online: platform.online !== false, needsRefresh: false, uncertain: false, lastCheckedAt: null } }
   const emit = (patch) => { state = { ...state, ...patch }; listeners.forEach((fn) => fn(state)) }
   const current = () => eligible.find((module) => module.role.id === state.role)
   const permitted = (module) => Boolean(state.actor && module.platform?.roles?.some((role) => state.actor.roles.includes(role)))
@@ -37,7 +37,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
     if (response.status === 0 && generation === epoch) markStale(mutationInFlight)
     if (response.status === 401 && generation === epoch) {
       ++epoch
-      emit({ actor: null, hostView: null, drawer: null, identity: record(response), resources: {}, detail: null, answer: null, submission: null, suggestion: null, flash: null })
+      emit({ viewState: {}, actor: null, hostView: null, drawer: null, identity: record(response), resources: {}, detail: null, answer: null, submission: null, suggestion: null, flash: null })
     }
     return response
   }
@@ -46,6 +46,14 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
     meta,
     getState: () => state,
     subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn) },
+    setViewState(patch) {
+      if (!permitted(current()) || !current().platform.domain?.viewState || pending) return deny()
+      if (!patch || Object.getPrototypeOf(patch) !== Object.prototype) return { ok: false, code: 'INVALID_VIEW_STATE' }
+      let next
+      try { next = JSON.parse(JSON.stringify({ ...state.viewState, ...patch })); if (JSON.stringify(next).length > 50000) throw Error('Bound exceeded') } catch { return { ok: false, code: 'INVALID_VIEW_STATE' } }
+      emit({ viewState: next })
+      return { ok: true }
+    },
     setTheme(id) { if (!THEME_IDS.includes(id)) return { ok: false }; emit({ theme: id, preferences: { ...state.preferences, theme: id } }); return { ok: true } },
     setPreferences(patch) {
       const result = validatePreferencePatch(state.preferences, patch)
@@ -76,7 +84,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
       if (pending) return { ok: false, code: 'BUSY' }
       if (!state.connection.online) { if (!state.actor) emit({ identity: { status: 'failed', code: 'OFFLINE', message: mobileMessage('offline', state.preferences.language) } }); return { ok: false, code: 'OFFLINE' } }
       const generation = ++epoch
-      emit({ actor: null, hostView: null, drawer: null, answer: null, submission: null, flash: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null })
+      emit({ viewState: {}, actor: null, hostView: null, drawer: null, answer: null, submission: null, flash: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null })
       const response = await request('/v1/platform/auth/session')
       if (generation !== epoch) return
       const identity = record(response)
@@ -98,10 +106,15 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
       const resources = current().platform.routes?.[state.route] || []
       emit({ resources: Object.fromEntries(resources.map((resource) => [resource.id, { status: 'loading' }])) })
       await Promise.all(resources.map(async (resource) => {
-        const response = await request(resource.path)
+        const path = current().platform.domain?.readPath?.(resource, state) || resource.path
+        if (path !== resource.path && !current().platform.domain?.allows?.(path, 'GET')) {
+          emit({ resources: { ...state.resources, [resource.id]: { status: 'denied', code: 'READ_PATH_REQUIRED' } } })
+          return
+        }
+        const response = await request(path)
         if (generation !== epoch) return
         const result = record(response)
-        if (result.status === 'session-expired') { ++epoch; emit({ actor: null, resources: {}, detail: null, answer: null, submission: null, identity: result, suggestion: null }); return }
+        if (result.status === 'session-expired') { ++epoch; emit({ viewState: {}, actor: null, resources: {}, detail: null, answer: null, submission: null, identity: result, suggestion: null }); return }
         emit({ resources: { ...state.resources, [resource.id]: result } })
       }))
       if (generation === epoch && state.connection.online && (!state.connection.uncertain || resources.length) && resources.every((resource) => ['loaded', 'partial', 'no-result'].includes(state.resources[resource.id]?.status))) emit({ connection: { ...state.connection, needsRefresh: false, lastCheckedAt: now() } })
@@ -110,7 +123,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
       const module = eligible.find((item) => item.role.id === id)
       if (!module || !permitted(module) || pending) return deny()
       ++epoch
-      emit({ role: id, route: module.role.landing, hostView: null, drawer: null, resources: {}, detail: null, suggestion: null, submission: null, flash: null })
+      emit({ viewState: {}, role: id, route: module.role.landing, hostView: null, drawer: null, resources: {}, detail: null, suggestion: null, submission: null, flash: null })
       void store.load()
       return { ok: true }
     },

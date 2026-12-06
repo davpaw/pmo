@@ -1,3 +1,4 @@
+export { createPolicyWorkspace, policyWorkspaceRoutes, policyWorkspaceResource, renderPolicyWorkspaceUnavailable } from './policy-workspace.js'
 export { createGovernanceApi, governanceResources } from './api.js'
 import { definePart, personOf } from '@highered/ui-kernel'
 import { html, toHtml } from '@highered/shared-ui'

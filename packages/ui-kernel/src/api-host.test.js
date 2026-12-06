@@ -61,3 +61,34 @@ test('old read responses cannot overwrite a refreshed identity', async () => {
   await store.ready
   assert.doesNotMatch(JSON.stringify(store.getState()), /old private record/)
 })
+
+ test('opted-in presentation state survives navigation, controls read paths and resets with identity', async () => {
+  const paths=[]
+  let expired=false
+  const domain={viewState:true,allows:(path,method)=>method==='GET' && path.startsWith('/v1/test?'),readPath:(resource,state)=>state.viewState.query ? `/v1/test?q=${encodeURIComponent(state.viewState.query)}` : resource.path}
+  const store=createHost({modules:[{...module,platform:{...module.platform,domain}}],platform:{url:'https://college.example',fetchImpl:async url=>{
+   const path=new URL(url).pathname+new URL(url).search;paths.push(path)
+   return path.endsWith('session') ? response({actor:{id:'a',roles:['reader']}}) : expired ? response({},401) : response({data:{found:true}})
+  }}})
+  await store.ready
+  assert.equal(store.setViewState({query:'private filter'}).ok,true)
+  store.navigate('home');await store.load()
+  assert.ok(paths.includes('/v1/test?q=private%20filter'))
+  assert.equal(store.getState().viewState.query,'private filter')
+  assert.equal(store.setViewState([]).code,'INVALID_VIEW_STATE')
+  assert.equal(store.setViewState({query:'a'.repeat(60000)}).code,'INVALID_VIEW_STATE')
+  expired=true;await store.load()
+  assert.equal(store.getState().actor,null)
+  assert.deepEqual(store.getState().viewState,{})
+  assert.equal(store.setViewState({query:'no identity'}).ok,false)
+})
+ test('a dynamic presentation read cannot escape the domain allowlist', async () => {
+  let foreignReads=0
+  const store=createHost({modules:[{...module,platform:{...module.platform,domain:{viewState:true,readPath:()=>'/v1/private',allows:()=>false}}}],platform:{url:'https://college.example',fetchImpl:async url=>{
+   if(!url.endsWith('session'))foreignReads++
+   return response({actor:{id:'a',roles:['reader']}})
+  }}})
+  await store.ready
+  assert.equal(foreignReads,0)
+  assert.equal(store.getState().resources.records.status,'denied')
+})

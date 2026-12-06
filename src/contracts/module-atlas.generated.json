@@ -4007,8 +4007,44 @@
     {
       "role": "policy",
       "id": "studio",
-      "label": "Policy studio",
+      "label": "Overview",
       "href": "#/policy/studio"
+    },
+    {
+      "role": "policy",
+      "id": "policy-library",
+      "label": "Policy library",
+      "href": "#/policy/policy-library"
+    },
+    {
+      "role": "policy",
+      "id": "policy-drafts",
+      "label": "My drafts",
+      "href": "#/policy/policy-drafts"
+    },
+    {
+      "role": "policy",
+      "id": "policy-simulation",
+      "label": "Simulation lab",
+      "href": "#/policy/policy-simulation"
+    },
+    {
+      "role": "policy",
+      "id": "policy-findings",
+      "label": "Findings",
+      "href": "#/policy/policy-findings"
+    },
+    {
+      "role": "policy",
+      "id": "policy-review",
+      "label": "Review queue",
+      "href": "#/policy/policy-review"
+    },
+    {
+      "role": "policy",
+      "id": "policy-history",
+      "label": "History",
+      "href": "#/policy/policy-history"
     },
     {
       "role": "registrar",
@@ -4025,12 +4061,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": null,
-    "committedAt": null,
-    "sha256": "20bebf41026081b44a4e73e0040b7d5e56fe7728257007437b15b224a6c13f7f",
+    "commit": "96bf17c463720002cd4015c60b6320bcd7483a85",
+    "committedAt": "2026-12-05T22:34:34-05:00",
+    "sha256": "36ed39af22f28ca2a75fa0e656c99f8610af1d1413b08e289b39cd69970f3e2f",
     "stepCounts": {
-      "complete": 448,
-      "roadmap": 152
+      "complete": 455,
+      "roadmap": 145
     },
     "modules": {
       "admissions": [
@@ -5209,38 +5245,38 @@
         {
           "id": "8.11.2",
           "title": "Replace the placeholder aid appeals view and its dead Open appeal button",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.11.3",
           "title": "Resolve Atlas gap: student-aid for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.11.4",
           "title": "Resolve Atlas gap: student-aid for student-accounts",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.11.5",
           "title": "Resolve Atlas gap: student-aid for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.11.6",
           "title": "Resolve Atlas gap: student-aid for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.11.7",
           "title": "Resolve Atlas gap: student-aid for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.57.1",
@@ -7748,38 +7784,38 @@
         {
           "id": "8.11.2",
           "title": "Replace the placeholder aid appeals view and its dead Open appeal button",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.11.3",
           "title": "Resolve Atlas gap: student-aid for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.11.4",
           "title": "Resolve Atlas gap: student-aid for student-accounts",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.11.5",
           "title": "Resolve Atlas gap: student-aid for admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.11.6",
           "title": "Resolve Atlas gap: student-aid for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.11.7",
           "title": "Resolve Atlas gap: student-aid for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         }
       ],
       "ui-applicant": [
@@ -8138,8 +8174,8 @@
         {
           "id": "8.20.2",
           "title": "Build the policy-author workspace and grouped policy library",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.20.3",
