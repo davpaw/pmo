@@ -495,7 +495,9 @@
         "platform-server",
         "proposals",
         "student-shell",
-        "suite-showcase"
+        "suite-showcase",
+        "ui-kernel",
+        "ui-lifecycle"
       ],
       "policies": [
         "The lifecycle stage is derived from status flags by the lifecycle contract, never stored here; actions set the flags the contract already reads.",
@@ -2891,6 +2893,7 @@
       "hasTests": true,
       "dev": null,
       "dependsOn": [
+        "demo-state",
         "shared-personalization",
         "shared-ui"
       ],
@@ -2948,6 +2951,7 @@
       "hasTests": true,
       "dev": null,
       "dependsOn": [
+        "demo-state",
         "shared-ui",
         "ui-kernel"
       ],

@@ -1,6 +1,9 @@
 /**
  * The persona seed: the people every demo surface shows, defined once.
  *
+ * The names are the suite's (ui-suite is the demo surface): the student and the applicant are the people ui-kernel and
+ * ui-student already show, so the showcase, the shell and the fixtures say the same name. The frozen root app keeps its own.
+ *
  * A persona is data keyed to a canonical platform role (src/contracts/pilot-roles.js).
  * It names a person and says which role they act in; it grants no permission.
  * Permissions stay in the platform server's authorization grants and the role
@@ -66,8 +69,8 @@ export const definePersona = (record) => {
 export const PERSONAS = Object.freeze([
   definePersona({ id: 'guest', name: 'Jordan Kim', given: 'Jordan', short: 'Jordan', label: 'Guest explorer', roles: ['guest'] }),
   definePersona({ id: 'recruit', name: 'Nia Carter', given: 'Nia', short: 'Nia', label: 'Recruit candidate', roles: ['recruit'] }),
-  definePersona({ id: 'enrollee', name: 'Mateo Brooks', given: 'Mateo', short: 'Mateo', label: 'Incoming enrollee', roles: ['enrollee'] }),
-  definePersona({ id: 'student-full', name: 'Priya Shah', given: 'Priya', short: 'Priya', label: 'Full-time student', roles: ['student-full'] }),
+  definePersona({ id: 'enrollee', name: 'Jamie Okoye', given: 'Jamie', short: 'Jamie', label: 'Incoming enrollee', roles: ['enrollee'] }),
+  definePersona({ id: 'student-full', name: 'Alex Rivera', given: 'Alex', short: 'Alex', label: 'Full-time student', roles: ['student-full'] }),
   definePersona({ id: 'student-part-staff', name: 'Ariana Lee', given: 'Ariana', short: 'Ariana', label: 'Work-study staff learner', roles: ['staff', 'student-part'] }),
   definePersona({ id: 'staff', name: 'Morgan Ellis', given: 'Morgan', short: 'Morgan', label: 'Staff', roles: ['staff'] }),
   definePersona({ id: 'educator', name: 'Dr. Elena Park', given: 'Elena', short: 'Dr. Park', label: 'Educator', roles: ['educator'] }),

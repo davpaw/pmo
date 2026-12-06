@@ -12,8 +12,9 @@
     "test": "node --test src/*.test.js"
   },
   "dependencies": {
-    "@highered/ui-kernel": "file:../ui-kernel",
-    "@highered/shared-ui": "file:../shared-ui"
+    "@highered/demo-state": "file:../demo-state",
+    "@highered/shared-ui": "file:../shared-ui",
+    "@highered/ui-kernel": "file:../ui-kernel"
   },
   "license": "UNLICENSED",
   "sideEffects": false

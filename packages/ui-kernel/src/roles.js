@@ -4,15 +4,23 @@
  * proposal can name the person who must decide it without importing that
  * person's module.
  */
+import { getPersona } from '@highered/demo-state/personas'
+
+/** The person for a role the persona seed covers: the seed's name and, when it has one, its title. */
+const seeded = (personaId, title) => {
+  const persona = getPersona(personaId)
+  return { person: persona.name, title: persona.title || title }
+}
+
 export const ROLE_DIRECTORY = Object.freeze({
-  student: Object.freeze({ id: 'student', label: 'Student', person: 'Alex Rivera', title: 'Biology B.S. · Fall 2026' }),
+  student: Object.freeze({ id: 'student', label: 'Student', ...seeded('student-full', 'Biology B.S. · Fall 2026') }),
   advisor: Object.freeze({ id: 'advisor', label: 'Advisor', person: 'Dana Whitfield', title: 'Academic advisor' }),
   policy: Object.freeze({ id: 'policy', label: 'Policy author', person: 'Priya Raman', title: 'Policy author' }),
   registrar: Object.freeze({ id: 'registrar', label: 'Registrar', person: 'Marcus Oyelaran', title: 'Registrar and policy reviewer' }),
   auditor: Object.freeze({ id: 'auditor', label: 'Auditor', person: 'Hana Kobayashi', title: 'Internal auditor' }),
   admin: Object.freeze({ id: 'admin', label: 'Operations', person: 'Sam Okafor', title: 'Institution administrator' }),
-  executive: Object.freeze({ id: 'executive', label: 'Executive', person: 'Elena Brooks', title: 'Provost' }),
-  applicant: Object.freeze({ id: 'applicant', label: 'Applicant', person: 'Jamie Okoye', title: 'Applying to Biology B.S. · Spring 2027' }),
+  executive: Object.freeze({ id: 'executive', label: 'Executive', ...seeded('provost') }),
+  applicant: Object.freeze({ id: 'applicant', label: 'Applicant', ...seeded('enrollee', 'Applying to Biology B.S. · Spring 2027') }),
   admissions: Object.freeze({ id: 'admissions', label: 'Admissions', person: 'Rosa Delgado', title: 'Admissions reviewer' }),
   aid: Object.freeze({ id: 'aid', label: 'Financial aid', person: 'Tomas Whitaker', title: 'Financial aid officer' }),
   recruiter: Object.freeze({ id: 'recruiter', label: 'Recruiter', person: 'Casey Morgan', title: 'Recruiter' }),

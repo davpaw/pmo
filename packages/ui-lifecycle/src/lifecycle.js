@@ -6,6 +6,8 @@
  * Everything here is pure: the store decides who may act and when.
  */
 
+import { getPersona } from '@highered/demo-state/personas'
+import { personOf } from '@highered/ui-kernel'
 import { DEFAULT_ADMISSIONS_CRITERIA, resolveAdmissionsCriteria } from '../../../src/contracts/front-door-policies.js'
 
 export const TERM = 'Spring 2027'
@@ -16,9 +18,9 @@ export const OFFER_DEADLINE = 'Nov 15'
 export const COST_OF_ATTENDANCE = 28400
 export const SEATS = 2
 
-export const APPLICANT = Object.freeze({ id: 'applicant-1', name: 'Jamie Okoye' })
-export const ADMISSIONS_OFFICER = Object.freeze({ id: 'admissions-1', name: 'Rosa Delgado' })
-export const AID_OFFICER = Object.freeze({ id: 'aid-1', name: 'Tomas Whitaker' })
+export const APPLICANT = Object.freeze({ id: 'applicant-1', name: getPersona('enrollee').name })
+export const ADMISSIONS_OFFICER = Object.freeze({ id: 'admissions-1', name: personOf('admissions') })
+export const AID_OFFICER = Object.freeze({ id: 'aid-1', name: personOf('aid') })
 
 export const STAGES = Object.freeze({
   prospect: ['Not submitted', 'neutral'],
