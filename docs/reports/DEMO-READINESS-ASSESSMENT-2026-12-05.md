@@ -172,5 +172,9 @@ Examined from the repository source, because the deployed page (`https://highere
 | 7.10.31 | ui-suite role modules read the persona seed |
 | 7.10.32 | Catalog demo reads the persona seed |
 | 7.10.33 | Persona figures match between ui-suite and suite-showcase |
+| 7.10.34 | Fix the stale module-split tests and stop skipping them |
+| 7.10.35 | Parity test for the aid-eligibility local readers |
+| 7.10.36 | Declare the policy-engine dependency of aid-eligibility and fix its test import |
+| 7.10.37 | Delete the exact-money re-export wrappers once the plan archive lands |
 
 Not duplicated here: 5.2.3 (retire `ui-prototype` after parity), 7.4.x (pen test, accessibility audit, legal), 7.5.x (production operations), 7.6.2 (end-to-end tests on Postgres), 7.7.1 (dry run).

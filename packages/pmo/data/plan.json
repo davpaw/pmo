@@ -18179,6 +18179,50 @@
               "tags": ["demo-readiness"],
               "acceptance": ["A test compares the figures shown for each seed persona in ui-suite demonstration data and in suite-showcase", "Any difference found is fixed or recorded with its cause"],
               "onboarding": "none"
+            },
+            {
+              "id": "7.10.34", "title": "Fix the stale module-split tests and stop skipping them", "summary": "Step 7.10.21 made the 27 top-level src tests run and found two stale tests in src/module-split.test.js (the main.js size limit and the static-reach check): main.js is now the landing page, so both should check src/demo-main.js, and the import walk must resolve paths relative to the importer. 7.10.21 could not edit src/**, so test:root skips exactly those two with --test-skip-pattern. Fix the tests and remove the skip.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.10.21"],
+              "scope": { "extra": ["src/module-split.test.js", "package.json"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "The tests guard the root app split; confirm the fixed limits still protect it." },
+              "value": { "score": 3, "why": "A skipped test is a silent gap in the suite that the coverage check cannot see." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["Both module-split tests check src/demo-main.js, resolve imports relative to the importer, and pass", "The --test-skip-pattern in test:root is removed and npm run test:root passes", "The test-coverage check still passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.35", "title": "Parity test for the aid-eligibility local readers", "summary": "Step 7.10.26 removed the forbidden imports of student-aid and student-records from aid-eligibility by adding local copies of the transcripts and aid-awards mapping (published-readers.js: the grade-points scale, award-kind rules, status aliases and aid-year rule), which can drift from the originals. Add a root-level test that loads one published dataset through the local readers and through the originals and asserts the fields eligibility uses are equal, including the Loan, Work-Study, Scholarship, Grant and Other award kinds and inexact amounts.",
+              "status": "roadmap", "kind": "build", "modules": ["aid-eligibility"], "dependsOn": ["7.10.26"],
+              "scope": { "extra": ["test/aid-eligibility-reader-parity.test.js"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "The test imports three packages, so it lives in test/, not in a package (a package may not import student packages)." },
+              "value": { "score": 3, "why": "The copy is only safe while something fails when it drifts." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["A test fails when a mapping rule in the local readers is changed", "It covers every award kind and an inexact amount", "It runs under npm run test:root"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.36", "title": "Declare the policy-engine dependency of aid-eligibility and fix its test import", "summary": "packages/aid-eligibility/src/sap-policies.test.js imports ../../policy-engine/src/index.js, a relative import out of the package that pmo check does not flag. policy-engine is shared scope, so an institution package may depend on it under G-018. Declare @highered/policy-engine in aid-eligibility/package.json and package-lock.json and import it by name.",
+              "status": "roadmap", "kind": "build", "modules": ["aid-eligibility"], "dependsOn": ["7.10.26"],
+              "scope": { "extra": ["package-lock.json"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "A dependency edit; confirm no cycle between policy-engine and aid-eligibility." },
+              "value": { "score": 2, "why": "Completes the 7.10.26 goal: no import leaves the package." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["aid-eligibility imports policy-engine by package name and declares it", "No test or source file in aid-eligibility has a relative import out of the package except src/contracts", "validate:module-attachment passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.37", "title": "Delete the exact-money re-export wrappers once the plan archive lands", "summary": "Step 7.10.27 kept packages/student-aid/src/exact-money.js and packages/finance-operations/src/exact-money.js as three-line re-exports of src/contracts/exact-money.js, because completed step 3.9.7 cites them (and their tests) as evidence and validation requires every evidence path to exist. After the plan archive (7.10.24) archived steps are no longer checked, so delete the wrappers, import src/contracts/exact-money.js directly and rename the reader tests.",
+              "status": "roadmap", "kind": "build", "modules": ["student-aid", "finance-operations"], "dependsOn": ["7.10.24", "7.10.27"],
+              "scope": { "crossModuleReason": "The wrapper in each package is removed together so no import is left pointing at a deleted file." },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Mechanical once validation no longer checks archived evidence." },
+              "value": { "score": 1, "why": "Removes the last duplicate paths of a deduplicated module." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["Both wrapper files are deleted and both packages import the shared module directly", "pmo:validate passes with 3.9.7 archived", "The contracts test no longer asserts that wrappers exist"],
+              "onboarding": "none"
             }
           ]
         }
