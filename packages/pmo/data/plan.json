@@ -17975,7 +17975,7 @@
             },
             {
               "id": "7.10.17", "title": "Port student-portal capabilities and retire it", "summary": "After the freeze, move the five contrast-validated themes, i18n and accessibility work from student-portal into shared-personalization and ui-student, then retire student-portal and its mount. The root app imports student-portal data, so those imports move first.",
-              "status": "roadmap", "kind": "build", "modules": ["student-portal", "ui-student", "shared-personalization"], "dependsOn": ["7.10.5"],
+              "status": "roadmap", "kind": "build", "modules": ["student-portal", "ui-student", "shared-personalization"], "dependsOn": ["7.10.5", "7.10.24"],
               "scope": { "crossModuleReason": "The capabilities move from student-portal to ui-student and shared-personalization in one change so no surface loses a feature." },
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "Root app depends on student-portal fixtures; retire only after those imports move." },
@@ -18024,6 +18024,81 @@
               "value": { "score": 5, "why": "Showing a provost their own SIS and aid data is what turns a demo into a pilot." },
               "tags": ["demo-readiness"],
               "acceptance": ["A written extract specification exists for each partner with owner, format and refresh cadence", "Both extracts load into a staging deployment and pass the 7.2.4 reconciliation report", "ui-suite shows one provost journey on partner data, with credentials recorded as setup references only"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.23", "title": "Upstream PMO: archived-step schema, loader and pmo archive command", "summary": "Per the 7.10.14 decision, add to the PMO source repo davpaw/pmo an archived-step stub (id, title, status, completedAt, archive file and sha256), validation that skips module and evidence-path checks for stubs but verifies the archive hash, a loader that reads archives on demand, and a pmo archive command. Merge upstream first (G-033), then record the host receipt.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.10.14"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Generic PMO source change; must not weaken validation of open steps or the plan structure check." },
+              "value": { "score": 4, "why": "Plan.json is 2.18 MB and 62 percent completed steps; archiving is also a prerequisite for package merges." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["Upstream pull request merged with tests for stub validation, hash verification and the archive command", "Host receipt recorded and pmo upstream check --verify-remote passes", "A fixture shows validation passing when a package named by an archived step is removed"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.24", "title": "Migrate completed steps to the plan archive and update plan readers", "summary": "Move the 458 completed steps out of plan.json into per-workstream archive files, leaving verified stubs; update the module-atlas builder, the PMO agent snapshot and the PMO UI to read stubs and load archives on demand. Record evidenceCommit for each archived step from the PR sync data.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.10.23"],
+              "scope": { "extra": ["scripts/build-module-atlas.mjs", "src/contracts/module-atlas.generated.json"] },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Touches history and evidence links; verify counts and hashes before and after." },
+              "value": { "score": 4, "why": "Cuts plan.json to about a quarter of its size and unblocks package merges and removals." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["plan.json shrinks by at least 60 percent and every archived step is hash-verified", "Step counts by status, dependsOn resolution and the atlas plan snapshot are unchanged", "The agent snapshot and PMO UI still answer questions about archived steps"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.25", "title": "Lighter CI checks for plan-only and docs-only pull requests", "summary": "Classify the diff in the quality workflow. When every changed path is under packages/pmo/data/** or docs/**, run pmo:validate, pmo check, the module-atlas check, the validate:* scripts and the PMO package tests and skip the root suite, the other packages and the browser smoke tests. Keep the required check names (quality, guard, secret-scan) and never reduce guard or secret-scan.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.10.14"],
+              "scope": { "extra": [".github/workflows/ci.yml"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "A plan change a skipped test would have caught merges unnoticed; the full suite still runs on main." },
+              "value": { "score": 3, "why": "Plan-only pull requests currently run the full multi-minute suite." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["A plan-only change runs the reduced set and a source change runs everything", "Required check names are unchanged and Protect main still passes", "The module-atlas check still runs on plan-only changes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.26", "title": "Remove cross-package relative imports from aid-eligibility", "summary": "packages/aid-eligibility/src/published.js lines 2 and 3 import ../../student-aid/src/published.js and ../../student-records/src/published.js. AGENTS.md forbids relative imports out of a package, and an institution package must not depend on student packages (G-018). Take the readers as parameters or through src/contracts so no import leaves the package.",
+              "status": "roadmap", "kind": "build", "modules": ["aid-eligibility"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Callers (ui-money, src/portal-data-*, test/module-exports.test.js) must keep working." },
+              "value": { "score": 3, "why": "It is an existing rule violation found by the 7.10.12 diff." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["No import in aid-eligibility leaves the package except src/contracts", "npm run validate:module-attachment passes", "Existing aid-eligibility and ui-money tests pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.27", "title": "One exact-money module for student-aid and finance-operations", "summary": "exact-money.js and its test are byte-identical in student-aid and finance-operations. Move the code to src/contracts (or a shared package) with its test and import it from both. Student-aid is student scope and finance-operations is institution scope, so the home must be shared.",
+              "status": "roadmap", "kind": "build", "modules": ["student-aid", "finance-operations"],
+              "scope": { "crossModuleReason": "The duplicate exists in both packages and must be replaced together so one shared implementation remains.", "contracts": ["src/contracts/exact-money.js", "src/contracts/exact-money.test.js"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Byte-identical today; moving it must not change money arithmetic." },
+              "value": { "score": 2, "why": "Duplicated money arithmetic is a defect risk." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["One implementation and one test remain", "Both packages import it with no relative import leaving the package", "Money arithmetic tests pass unchanged"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.28", "title": "Factor the common published-data helpers of student-records and student-academics", "summary": "student-records/src/published.js and student-academics/src/published.js export similar helpers and differ in 109 lines when compared. Compare them, move the common part to one place both may import under G-018, and keep the domain-specific parts where they are.",
+              "status": "roadmap", "kind": "build", "modules": ["student-records", "student-academics"],
+              "scope": { "crossModuleReason": "The overlap spans both packages and must be factored in one change so one shared helper remains.", "contracts": ["src/contracts/published-helpers.js", "src/contracts/published-helpers.test.js"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Helpers are similar, not identical; keep behaviour per package." },
+              "value": { "score": 2, "why": "Reduces duplicated published-data code." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["The common helpers exist once with tests", "Both packages pass their tests unchanged", "validate:module-attachment passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.29", "title": "Merge institution-twin into demo-state as a sub-export", "summary": "Per the 7.10.12 decision, move institution-twin into demo-state as @highered/demo-state/twin so the read model stays a separate responsibility. Update importers (simulation, intent-experience, agent-runtime, src/contracts), add a moduleRenames entry and keep the tests. Needs the plan archive migration, because validation checks every historical step for existing modules.",
+              "status": "roadmap", "kind": "build", "modules": ["demo-state", "institution-twin", "simulation", "intent-experience", "agent-runtime"], "dependsOn": ["7.10.24", "7.10.12"],
+              "scope": { "crossModuleReason": "The twin moves into demo-state and every package that imports it changes in the same step so no import breaks." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "demo-state has many importers; keep the old import path working until all importers move." },
+              "value": { "score": 2, "why": "Removes one shared package with a single dependency direction." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["institution-twin no longer exists as a package and its tests run under demo-state", "All importers use the sub-export and validate:module-attachment passes", "pmo:validate passes with the rename recorded"],
               "onboarding": "none"
             }
           ]

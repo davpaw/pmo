@@ -132,9 +132,8 @@ Examined from the repository source, because the deployed page (`https://highere
 
 ## 8. Decisions still open
 
-1. Whether to merge micro-packages now or after beta (step 7.10.12, a decision step).
-2. Whether to archive completed plan steps (step 7.10.14, a decision step), which touches the PMO source and so goes through the upstream contribution process.
-3. For the partners: what each will supply, in what format, and whether staging data may be real or must be de-identified (step 7.10.22).
+1. Review pull requests 636 (7.10.12) and 637 (7.10.14), which record these decisions. 7.10.12: of seven proposed package groups only institution-twin into demo-state is accepted (after the archive migration); the others are kept because merging mixes student, institution and shared scopes (G-018) or the packages do not overlap. The diff found three real defects instead, now steps 7.10.26 to 7.10.28. 7.10.14: archive completed steps as hash-verified stubs (a prerequisite for any package merge, because validation checks every historical step for existing modules and evidence) and run lighter checks on plan-only pull requests; the generic part goes upstream first (7.10.23).
+2. For the partners: what each will supply, in what format, and whether staging data may be real or must be de-identified (step 7.10.22).
 
 ## 9. Steps added
 
@@ -162,5 +161,12 @@ Examined from the repository source, because the deployed page (`https://highere
 | 7.10.20 | Show buyers what is live: label live, fixture and demo-only screens |
 | 7.10.21 | Run the root src tests that npm test skips |
 | 7.10.22 | Design-partner data path for the SIS partner and the financial-aid partner |
+| 7.10.23 | Upstream PMO: archived-step schema, loader and pmo archive command |
+| 7.10.24 | Migrate completed steps to the plan archive and update plan readers |
+| 7.10.25 | Lighter CI checks for plan-only and docs-only pull requests |
+| 7.10.26 | Remove cross-package relative imports from aid-eligibility |
+| 7.10.27 | One exact-money module for student-aid and finance-operations |
+| 7.10.28 | Factor the common published-data helpers of student-records and student-academics |
+| 7.10.29 | Merge institution-twin into demo-state as a sub-export |
 
 Not duplicated here: 5.2.3 (retire `ui-prototype` after parity), 7.4.x (pen test, accessibility audit, legal), 7.5.x (production operations), 7.6.2 (end-to-end tests on Postgres), 7.7.1 (dry run).
