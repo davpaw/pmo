@@ -8,8 +8,8 @@
  * leave-behind (the figures in them are captured from a live server, see provost-pack.js).
  *
  * Honest limits, repeated in the guide: the scheduling agent that drafts a proposal is rule-based today (a model drives it
- * after step 7.10.8); the demonstration data holds no applications or offers, so "application to enrolled" is shown from
- * the showcase story and not from the server; signing in as a person gives the dataset's record for that role.
+ * after step 7.10.8); the applicants in the demonstration data are a fixed handful (one at each stage) and the file
+ * the provost opens is read-only, not a real person's; signing in as a person gives the dataset's record for that role.
  */
 
 /** The simulated people the demo server signs in, with the role each acts in (checked against the live session). */
@@ -24,6 +24,9 @@ export const DEMO_LOGINS = Object.freeze({
 const TREND_PATH = '/v1/reports/dashboard?name=enrollment'
 const SCENARIO_TERM = '2026-fall'
 const WHAT_IF_DEMAND = 120
+// The demonstration applicant walked from application to enrolled (packages/synthetic-data/src/demonstration-applicants.js).
+const APPLICANT = 'S1000001'
+const ACCESS_REASON = 'Provost walkthrough of one applicant file'
 
 const body = (response) => response.body?.data ?? {}
 const proposalOf = (response) => response.body?.proposal ?? {}
@@ -115,7 +118,7 @@ export const JOURNEYS = Object.freeze([
     title: 'Enrollment trend and a governed request',
     promise: 'The provost asks for a standing report; the request is a proposal that waits for a person, and nothing is saved until that person decides.',
     limits: Object.freeze([
-      'The demonstration data holds no applications or offers, so the path from application to enrolled is shown from the showcase story (Admissions and yield), not from the server.',
+      'The applicants are four fixed demonstration records, one at each stage (submitted, in review, admitted with an open offer, enrolled). The server reads them; nobody here is a real person, and the steps only read, they do not move an applicant on.',
     ]),
     steps: Object.freeze([
       {
@@ -166,6 +169,70 @@ export const JOURNEYS = Object.freeze([
         ],
         figure: (response) => ({ status: proposalOf(response).status }),
         recovery: 'If approval says the proposal changed, reopen it and approve the current version; if it says rationale is required, type a reason.',
+      },
+      {
+        id: 'applicants-by-stage', actor: 'admin',
+        say: 'Application to enrolled, from the server: the admissions queue shows every applicant by stage, with no names.',
+        screen: null, ask: 'Where are our applicants in the funnel?',
+        request: () => ({ path: '/v1/admissions/queue' }),
+        check: (response) => {
+          const rows = body(response).rows || []
+          const stages = new Set(rows.map((row) => row.stage))
+          return [
+            ...is(response.status === 200, `the admissions queue answered ${response.status}`),
+            ...is(rows.length === 4, `expected the four demonstration applicants, got ${rows.length}`),
+            ...is(['in-review', 'admitted'].every((stage) => stages.has(stage)), 'expected applicants in review and admitted'),
+            ...is(!/"(name|email|firstName|lastName)"/.test(JSON.stringify(body(response))), 'the queue must carry no names'),
+          ]
+        },
+        figure: (response) => {
+          const rows = body(response).rows || []
+          const byStage = {}
+          for (const row of rows) byStage[row.stage] = (byStage[row.stage] || 0) + 1
+          return { total: rows.length, byStage }
+        },
+        recovery: 'If the queue is empty, the demo server is not on demonstration data; restart it with npm run demo:suite.',
+      },
+      {
+        id: 'applicant-file', actor: 'admin',
+        say: 'Open one applicant, with a stated reason: the file is complete and the decision is an admit.',
+        screen: null, ask: null,
+        request: () => ({ path: `/v1/admissions/application-status?subject=${APPLICANT}&accessReason=${encodeURIComponent(ACCESS_REASON)}` }),
+        check: (response) => [
+          ...is(response.status === 200 && body(response).found === true, 'the applicant file was not found'),
+          ...is(body(response).stage === 'admitted', `expected admitted, got ${body(response).stage}`),
+          ...is(body(response).decision === 'admit', 'the decision should be admit'),
+        ],
+        figure: (response) => ({ term: body(response).term, stage: body(response).stage, documents: (body(response).documents || []).length, decision: body(response).decision }),
+        recovery: 'If the read asks for a reason, state one of at least a few words; the access is audited.',
+      },
+      {
+        id: 'applicant-offer', actor: 'admin',
+        say: 'The offer that followed the decision, with its deposit and deadline.',
+        screen: null, ask: null,
+        request: () => ({ path: `/v1/enrollment/offer?subject=${APPLICANT}&accessReason=${encodeURIComponent(ACCESS_REASON)}` }),
+        check: (response) => [
+          ...is(response.status === 200 && body(response).found === true, 'the offer was not found'),
+          ...is(body(response).status === 'accepted', `expected an accepted offer, got ${body(response).status}`),
+        ],
+        figure: (response) => ({ status: body(response).status, depositCents: body(response).depositCents, deadline: body(response).deadline, deposit: body(response).deposit?.status }),
+        recovery: 'The offer is read-only; repeat the read.',
+      },
+      {
+        id: 'applicant-enrolled', actor: 'admin',
+        say: 'Enrolled: the offer is accepted, the deposit is recorded and the onboarding tasks are done.',
+        screen: null, ask: null,
+        request: () => ({ path: `/v1/enrollment/matriculation?subject=${APPLICANT}&accessReason=${encodeURIComponent(ACCESS_REASON)}` }),
+        check: (response) => {
+          const tasks = Object.values(body(response).tasks || {})
+          return [
+            ...is(response.status === 200 && body(response).found === true, 'the matriculation record was not found'),
+            ...is(body(response).status === 'accepted' && body(response).deposit?.status === 'prepared', 'expected an accepted offer with a deposit'),
+            ...is(tasks.length > 0 && tasks.every((task) => task.status === 'completed'), 'every onboarding task should be completed'),
+          ]
+        },
+        figure: (response) => ({ status: body(response).status, deposit: body(response).deposit?.status, onboardingTasks: Object.keys(body(response).tasks || {}).length, onboardingDone: Object.values(body(response).tasks || {}).filter((task) => task.status === 'completed').length }),
+        recovery: 'The record is read-only; repeat the read.',
       },
     ]),
   }),

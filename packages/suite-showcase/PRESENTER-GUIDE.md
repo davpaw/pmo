@@ -16,7 +16,7 @@ The people: `exec` (Provost, role executive), `registrar` (Registrar, role regis
 - Every figure comes from the platform server on the demonstration dataset. Each says whether it is observed or modeled; say so out loud.
 - The suite screens may show fixture names (for example the student in the shell); the server session is the dataset record for that role.
 - Proposals are real server proposals with real approval rules. Nothing is sent to another system.
-- The demonstration data holds no applications or offers, so the path from application to enrolled is shown from the showcase story (Admissions and yield), not from the server.
+- The applicants are four fixed demonstration records, one at each stage (submitted, in review, admitted with an open offer, enrolled). The server reads them; nobody here is a real person, and the steps only read, they do not move an applicant on.
 - The scheduling agent that drafts the proposal is rule-based today; a model drives it after step 7.10.8. The approval rule is real.
 
 ## Journey 1: Program health and degree progress
@@ -81,6 +81,34 @@ The provost asks for a standing report; the request is a proposal that waits for
 - **Show:** stay on the same screen and use the action shown.
 - **You should see:** The proposal's status becomes approved.
 - **If it goes wrong:** If approval says the proposal changed, reopen it and approve the current version; if it says rationale is required, type a reason.
+
+### 2.5 applicants by stage
+
+- **Who:** sign in as `admin` (Institution administrator).
+- **Say:** Application to enrolled, from the server: the admissions queue shows every applicant by stage, with no names.
+- **Show:** ask in the suite: "Where are our applicants in the funnel?".
+- **If it goes wrong:** If the queue is empty, the demo server is not on demonstration data; restart it with npm run demo:suite.
+
+### 2.6 applicant file
+
+- **Who:** sign in as `admin` (Institution administrator).
+- **Say:** Open one applicant, with a stated reason: the file is complete and the decision is an admit.
+- **Show:** stay on the same screen and use the action shown.
+- **If it goes wrong:** If the read asks for a reason, state one of at least a few words; the access is audited.
+
+### 2.7 applicant offer
+
+- **Who:** sign in as `admin` (Institution administrator).
+- **Say:** The offer that followed the decision, with its deposit and deadline.
+- **Show:** stay on the same screen and use the action shown.
+- **If it goes wrong:** The offer is read-only; repeat the read.
+
+### 2.8 applicant enrolled
+
+- **Who:** sign in as `admin` (Institution administrator).
+- **Say:** Enrolled: the offer is accepted, the deposit is recorded and the onboarding tasks are done.
+- **Show:** stay on the same screen and use the action shown.
+- **If it goes wrong:** The record is read-only; repeat the read.
 
 ## Journey 3: Schedule capacity, a proposal and an approver
 

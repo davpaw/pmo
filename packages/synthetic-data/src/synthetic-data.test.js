@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { PITT_CATALOG, PERSON_PROFILE_RATES, SERVICE_IDS, createServices, generateDataset, generatePersonProfileFixtures } from './index.js'
+import { PITT_CATALOG, PERSON_PROFILE_RATES, SERVICE_IDS, createServices, defaultDataset, generateDataset, generatePersonProfileFixtures } from './index.js'
 import { validatePersonProfile } from '../../../src/contracts/person-profile.js'
 import { meetingsOverlap } from './time.js'
 
@@ -223,4 +223,26 @@ test('workforce candidates are deterministic, hold no protected attributes, and 
   assert.deepEqual(Object.keys(candidates[0]).sort(), ['consent', 'createdAt', 'duplicateOf', 'id', 'name', 'roleFamily', 'source', 'stage', 'track'])
   assert.equal(candidates.filter((row) => row.duplicateOf).length, 6)
   assert.equal(a.tables.prospects.length, 520)
+})
+
+test('demonstration applicants: one per stage, fixed, tied to the dataset and to the lifecycle row shapes', async () => {
+  const { demonstrationApplicants, DEMONSTRATION_APPLICANT_STAGES } = await import('./demonstration-applicants.js')
+  const first = demonstrationApplicants()
+  assert.deepEqual(first, demonstrationApplicants(), 'two reads are identical')
+  assert.deepEqual(Object.values(DEMONSTRATION_APPLICANT_STAGES).sort(), ['admitted', 'in-review', 'matriculated', 'submitted'])
+  const students = new Set(defaultDataset().tables.students.map((row) => row.id))
+  assert.equal(first.applications.length, 4)
+  for (const row of first.applications) { assert.ok(students.has(row.prospectId), `${row.prospectId} is a student in the dataset`); assert.ok(DEMONSTRATION_APPLICANT_STAGES[row.prospectId]) }
+  const byStudent = Object.fromEntries(first.applications.map((row) => [row.prospectId, row]))
+  assert.equal(byStudent.S1000004.decision, null)
+  assert.equal(byStudent.S1000004.documents.length, 0)
+  assert.equal(byStudent.S1000003.decision, null)
+  assert.ok(byStudent.S1000003.documents.length > 0)
+  assert.equal(byStudent.S1000002.decision, 'admit')
+  assert.equal(first.offers.find((offer) => offer.studentId === 'S1000002').status, 'open')
+  const done = first.offers.find((offer) => offer.studentId === 'S1000001')
+  assert.equal(done.status, 'accepted')
+  assert.equal(done.deposit.status, 'prepared')
+  assert.ok(Object.values(done.tasks).every((task) => task.status === 'completed'))
+  for (const offer of first.offers) assert.ok(first.applications.some((row) => row.id === offer.applicationId))
 })

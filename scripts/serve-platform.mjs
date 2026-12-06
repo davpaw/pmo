@@ -120,7 +120,7 @@ import { createHealthActionHandlers, createStudentHealthReadHandlers, createStud
 import { ID_PUBLISHED_ENTITIES, createStudentIdActionHandlers, createIdReadHandlersFromPublished, recordCardAdvance } from '../packages/student-id/src/index.js'
 import { PEOPLE_PUBLISHED_ENTITIES, createPeopleReadHandlersFromPublished, createPeopleService, createPeopleDirectory, createPeopleReadHandlers, peopleTablesFromPublished, roleAssignmentsFromPublished, recordRoleChanges } from '../packages/people/src/index.js'
 import { createOperationsReadHandlers, createOperationsService } from '../packages/business-operations/src/index.js'
-import { defaultDataset } from '../packages/synthetic-data/src/index.js'
+import { defaultDataset, demonstrationApplicants } from '../packages/synthetic-data/src/index.js'
 import { COMPLIANCE_PUBLISHED_ENTITIES, complianceTablesFromPublished, createComplianceReadHandlersFromPublished } from '../packages/compliance/src/index.js'
 
 import { loadInstitutionPolicyData } from '../packages/platform-server/src/institution-policy-data.js'
@@ -311,8 +311,8 @@ const liveReports = live(
 const liveId = live(ID_PUBLISHED_ENTITIES, createIdReadHandlersFromPublished, ['id_credentials'])
 const liveAid = live(AID_PUBLISHED_ENTITIES, createStudentAidReadHandlersFromPublished, ['aid_awards', 'aid_verifications'])
 // Durable lifecycle owners read the same published records used by their public read handlers.
-const admissionsLifecycle = createAdmissionsLifecycleOwner({ createStore, criteria: institutionPolicyData.admissions, source: () => ({ terms: api?.imports.datasetRows('terms') || [] }) })
-const enrollmentLifecycle = createEnrollmentLifecycleOwner({ createStore, source: () => ({ applications: admissionsLifecycle.tables().applications || [] }) })
+const admissionsLifecycle = createAdmissionsLifecycleOwner({ createStore, criteria: institutionPolicyData.admissions, source: () => ({ terms: api?.imports.datasetRows('terms') || [], ...(demonstration.on ? { applications: demonstrationApplicants().applications } : {}) }) })
+const enrollmentLifecycle = createEnrollmentLifecycleOwner({ createStore, source: () => ({ applications: admissionsLifecycle.tables().applications || [], ...(demonstration.on ? { offers: demonstrationApplicants().offers } : {}) }) })
 const aidLifecycle = createAidLifecycleOwner({ createStore, source: () => api?.imports ? { ...(aidTablesFromPublished(api.imports) || { aidAwards: [], aidVerifications: [], students: [] }), terms: api.imports.datasetRows('terms').map(row => ({ id: row.term_code, start: row.start_date, end: row.end_date })), accountLedger: [] } : {} })
 const registrationLifecycle = createRegistrationLifecycleOwner({ createStore, source: () => ({ holds: api?.imports ? holdsFromPublished(api.imports) : [] }) })
 const lifecycleOwners = [admissionsLifecycle, enrollmentLifecycle, aidLifecycle, registrationLifecycle]

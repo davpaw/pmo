@@ -139,6 +139,31 @@
       },
       "approve-the-request": {
         "status": "approved"
+      },
+      "applicants-by-stage": {
+        "total": 4,
+        "byStage": {
+          "admitted": 2,
+          "in-review": 2
+        }
+      },
+      "applicant-file": {
+        "term": "2027-fall",
+        "stage": "admitted",
+        "documents": 2,
+        "decision": "admit"
+      },
+      "applicant-offer": {
+        "status": "accepted",
+        "depositCents": 50000,
+        "deadline": "2027-05-01",
+        "deposit": "prepared"
+      },
+      "applicant-enrolled": {
+        "status": "accepted",
+        "deposit": "prepared",
+        "onboardingTasks": 2,
+        "onboardingDone": 2
       }
     },
     "schedule-capacity": {
