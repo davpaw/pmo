@@ -18110,17 +18110,6 @@
               "onboarding": "none"
             },
             {
-              "id": "7.10.28", "title": "Factor the common published-data helpers of student-records and student-academics", "summary": "student-records/src/published.js and student-academics/src/published.js export similar helpers and differ in 109 lines when compared. Compare them, move the common part to one place both may import under G-018, and keep the domain-specific parts where they are.",
-              "status": "roadmap", "kind": "build", "modules": ["student-records", "student-academics"],
-              "scope": { "crossModuleReason": "The overlap spans both packages and must be factored in one change so one shared helper remains.", "contracts": ["src/contracts/published-helpers.js", "src/contracts/published-helpers.test.js"] },
-              "effort": { "size": "S" },
-              "risk": { "level": "low", "notes": "Helpers are similar, not identical; keep behaviour per package." },
-              "value": { "score": 2, "why": "Reduces duplicated published-data code." },
-              "tags": ["demo-readiness"],
-              "acceptance": ["The common helpers exist once with tests", "Both packages pass their tests unchanged", "validate:module-attachment passes"],
-              "onboarding": "none"
-            },
-            {
               "id": "7.10.29", "title": "Merge institution-twin into demo-state as a sub-export", "summary": "Per the 7.10.12 decision, move institution-twin into demo-state as @highered/demo-state/twin so the read model stays a separate responsibility. Update importers (simulation, intent-experience, agent-runtime, src/contracts), add a moduleRenames entry and keep the tests. Needs the plan archive migration, because validation checks every historical step for existing modules.",
               "status": "roadmap", "kind": "build", "modules": ["demo-state", "institution-twin", "simulation", "intent-experience", "agent-runtime"], "dependsOn": ["7.10.24", "7.10.12"],
               "scope": { "crossModuleReason": "The twin moves into demo-state and every package that imports it changes in the same step so no import breaks." },
@@ -18143,9 +18132,9 @@
               "onboarding": "none"
             },
             {
-              "id": "7.10.31", "title": "ui-suite role modules read the persona seed", "summary": "ui-kernel/src/roles.js (the people shown for each role, for example Priya Raman and Elena Brooks) and the ui-lifecycle fixture applications (for example Priya Nair) hard-code their own people, so the same person has different names across surfaces. Read them from the demo-state seed (7.10.6) and remove the copies. Roles and permissions are unchanged.",
+              "id": "7.10.31", "title": "ui-suite role modules read the persona seed", "summary": "ui-kernel/src/roles.js (the people shown for each role, for example Priya Raman and Elena Brooks) and the ui-lifecycle fixture applications (for example Priya Nair) hard-code their own people, so the same person has different names across surfaces. Read them from the demo-state persona seed (7.10.6) and remove the copies. Neither package depends on @highered/demo-state yet: declare it (package.json and package-lock.json, a shared package depending on a shared package under G-018) and confirm demo-state does not depend on them. Roles and permissions are unchanged.",
               "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "ui-lifecycle"], "dependsOn": ["7.10.6"],
-              "scope": { "crossModuleReason": "ui-kernel and ui-lifecycle both carry persona fixtures that must change together so a person has one name in the composed suite." },
+              "scope": { "crossModuleReason": "ui-kernel and ui-lifecycle both carry persona fixtures that must change together so a person has one name in the composed suite.", "extra": ["package-lock.json"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "ui-kernel is imported by about 24 ui-* packages; names appear in tests and fixtures." },
               "value": { "score": 4, "why": "A buyer sees the same person under the same name in the suite and the showcase." },
@@ -18154,8 +18143,9 @@
               "onboarding": "none"
             },
             {
-              "id": "7.10.32", "title": "Catalog demo reads the persona seed", "summary": "packages/catalog/src/main.js hard-codes students (for example Priya Shah, program BSN). Read them from the demo-state seed (7.10.6) so the catalog demo shows the same people.",
+              "id": "7.10.32", "title": "Catalog demo reads the persona seed", "summary": "packages/catalog/src/main.js hard-codes students (for example Priya Shah, program BSN). Read them from the demo-state persona seed (7.10.6) so the catalog demo shows the same people. The catalog does not depend on @highered/demo-state yet: declare it (package.json and package-lock.json), confirm demo-state does not depend on catalog (no cycle, G-018) and re-test the catalog dependents (agent-runtime, student-registration, ui-catalog).",
               "status": "roadmap", "kind": "build", "modules": ["catalog"], "dependsOn": ["7.10.6"],
+              "scope": { "extra": ["package-lock.json"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Catalog tests may assert specific student ids." },
               "value": { "score": 2, "why": "Removes one more private copy of the personas." },
