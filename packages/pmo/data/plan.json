@@ -19859,13 +19859,16 @@
             },
             {
               "id": "8.21.2", "title": "Replace the inert program-review placeholder screen", "summary": "packages/ui-programs/src/review-view.js:2 renders the Program reviews route with fixed counts (Evidence ready 4, Needs follow-up 2) that come from no data, and a button 'Open review record' with no data-action or handler, so activating it does nothing. Either wire the screen to programs data with a working action, or render an honest 'not available yet' state without the dead button and invented numbers.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-programs"], "dependsOn": ["8.21.1"],
+              "status": "complete", "kind": "build", "modules": ["ui-programs"], "dependsOn": ["8.21.1"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Single view file in one package; no domain or API change." },
               "value": { "score": 3, "why": "A control that does nothing and invented counts mislead the curriculum lead and fail the expectation that every button acts." },
               "tags": ["ui"],
               "acceptance": ["The program-reviews view renders no button without a bound data-action or form submit handler", "Any count shown on the screen is computed from programs data, or the screen states the data is not available", "A test in programs.test.js renders renderProgramReviews and asserts the above"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "completedAt": "2026-12-05",
+              "evidence": ["packages/ui-programs/src/review-view.js", "packages/ui-programs/src/programs.test.js"],
+              "notes": "Replaced unsupported review totals and unbound control with an explicit unavailable-data state. Program review remains a demonstration; no live review record or authority is fabricated. Semantic page heading and status text retain shared preferences and tokens; no locale-dependent values or new configuration."
             },
             {
               "id": "8.21.3", "title": "Resolve Atlas gap: programs for student", "summary": "AI-first design governs this decision: begin with user intent, conversation, contextual answers and governed proposals; justify any dedicated screen. Atlas cell programs|student has no suite screen (baseline state no-screen-open-work, platform access propose, design intent also). Existing module-level work does not explicitly resolve this role's journey.",

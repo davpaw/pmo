@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
+import { toHtml } from '@highered/shared-ui'
+import { renderProgramReviews } from './review-view.js'
 import { createHost, renderAppHtml, verifyLedger } from '@highered/ui-kernel'
 import { operationsModule } from '@highered/ui-operations'
 import { committeeModule, curriculumLeadModule, deanModule, programsData } from './index.js'
@@ -149,4 +151,11 @@ test('the package writes nothing to the page directly and holds no colour values
     assert.ok(!/\.innerHTML\s*=/.test(src), `${name} writes innerHTML`)
     assert.ok(!/#[0-9a-f]{3,8}\b/i.test(src.replace(/\/\/.*$/gm, '')), `${name} holds a colour value`)
   }
+})
+
+ test('program review reports unavailable data without invented counts or inactive controls', () => {
+  const rendered = toHtml(renderProgramReviews())
+  assert.match(rendered, /<h1>Review outcomes/)
+  assert.match(rendered, /Program review data is not available/)
+  assert.doesNotMatch(rendered, /<button|<form|<dd>\d+|Open review record/)
 })
