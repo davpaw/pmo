@@ -178,5 +178,6 @@ Examined from the repository source, because the deployed page (`https://highere
 | 7.10.37 | Delete the exact-money re-export wrappers once the plan archive lands |
 | 7.10.38 | ui-kernel: remove the shell brand pilot wording and show the state label in the shell |
 | 7.10.39 | Build the ui-suite Content-Security-Policy from the API address |
+| 7.10.40 | Seed personas for the remaining suite roles |
 
 Not duplicated here: 5.2.3 (retire `ui-prototype` after parity), 7.4.x (pen test, accessibility audit, legal), 7.5.x (production operations), 7.6.2 (end-to-end tests on Postgres), 7.7.1 (dry run).
