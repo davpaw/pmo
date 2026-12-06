@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HigherEd for the provost: what you saw</title>
+<style>
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.45 }
+body { margin: 0 auto; max-width: 52rem; padding: 2rem 1.25rem; background: Canvas; color: CanvasText }
+h1 { font-size: 1.9rem; margin: 0 0 .25rem }
+h2 { font-size: 1.2rem; margin: 2rem 0 .25rem }
+p.lede, p.note, small { color: GrayText }
+section.card { border: 1px solid GrayText; border-radius: .6rem; padding: 1rem 1.25rem; margin: 1rem 0 }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0 }
+th, td { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid GrayText }
+td.num { text-align: right; font-variant-numeric: tabular-nums }
+.figures { display: flex; flex-wrap: wrap; gap: .75rem 2rem; margin: .5rem 0 }
+.figures div strong { display: block; font-size: 1.5rem }
+@media print { body { padding: 0 } section.card { break-inside: avoid } }
+</style>
+</head>
+<body>
+<h1>HigherEd for the provost</h1>
+<p class="lede">What you saw in the demo, with the same figures. Every number below was captured from the running platform on demonstration data, and says whether it is observed or modeled.</p>
+
+<section class="card">
+<h2>Program health and degree progress</h2>
+<p>One question, three views: how enrollment is trending, which curriculum changes are in flight, and what a student sees of their own path.</p>
+<div class="figures">
+<div><strong>9 terms</strong><span>of enrollment, each labelled observed or modeled</span></div>
+<div><strong>4</strong><span>curriculum changes in flight, each with a reviewer</span></div>
+<div><strong>98 credits</strong><span>left for a student of Gender, Sexuality, and Women&#39;s Studies, BA</span></div>
+</div>
+<table><thead><tr><th>Term</th><th>Headcount</th><th>Basis</th></tr></thead><tbody><tr><td>2022-fall</td><td class="num">323</td><td>modeled</td></tr><tr><td>2023-fall</td><td class="num">340</td><td>modeled</td></tr><tr><td>2023-spring</td><td class="num">334</td><td>modeled</td></tr><tr><td>2024-fall</td><td class="num">368</td><td>modeled</td></tr><tr><td>2024-spring</td><td class="num">356</td><td>modeled</td></tr><tr><td>2025-fall</td><td class="num">380</td><td>modeled</td></tr><tr><td>2025-spring</td><td class="num">375</td><td>modeled</td></tr><tr><td>2026-fall</td><td class="num">389</td><td>observed</td></tr><tr><td>2026-spring</td><td class="num">395</td><td>modeled</td></tr></tbody></table>
+<small>Enrollment dashboard, as of 2026-10-18, dataset highered-synthetic-2026-400.</small>
+</section>
+
+<section class="card">
+<h2>Enrollment trend and a governed request</h2>
+<p>The provost asks for a standing report; the request is a proposal that waits for a person, and nothing is saved until that person decides.</p>
+<div class="figures">
+<div><strong>awaiting_approval</strong><span>status of the provost&#39;s request until a person decides</span></div>
+<div><strong>default.requires_approval</strong><span>the policy that required the approval</span></div>
+</div>
+</section>
+
+<section class="card">
+<h2>Schedule capacity, a proposal and an approver</h2>
+<p>See capacity now, test it under pressure, and put a plan in front of the person who must approve it, who cannot be the person who drafted it.</p>
+<div class="figures">
+<div><strong>723</strong><span>sections in 2026-fall (observed)</span></div>
+<div><strong>68.2%</strong><span>of seats full today</span></div>
+<div><strong>0</strong><span>hard scheduling conflicts today</span></div>
+</div>
+<div class="figures">
+<div><strong>80%</strong><span>of seats full at 120% demand (modeled)</span></div>
+<div><strong>115</strong><span>sections over capacity in that case</span></div>
+<div><strong>1,067</strong><span>seats short in that case</span></div>
+</div>
+<p>The plan for that demand goes to a registrar for approval; the platform refuses the person who drafted it (403 NOT_AN_APPROVER).</p>
+</section>
+
+<p class="note">This is demonstration data on a local demo, not a customer's records. Figures marked modeled are scenarios, not forecasts. Agents draft proposals; people decide.</p>
+</body>
+</html>

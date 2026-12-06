@@ -1,0 +1,176 @@
+{
+  "generatedBy": "packages/suite-showcase/scripts/provost-pack.mjs build",
+  "source": "the platform server on demonstration data, through the simulated sign-in",
+  "journeys": {
+    "program-health": {
+      "enrollment-trend": {
+        "title": "Enrollment dashboard",
+        "asOf": "2026-10-18T14:00:00.000Z",
+        "dataset": "highered-synthetic-2026-400",
+        "terms": [
+          {
+            "term": "2022-fall",
+            "headcount": 323,
+            "basis": "modeled"
+          },
+          {
+            "term": "2023-fall",
+            "headcount": 340,
+            "basis": "modeled"
+          },
+          {
+            "term": "2023-spring",
+            "headcount": 334,
+            "basis": "modeled"
+          },
+          {
+            "term": "2024-fall",
+            "headcount": 368,
+            "basis": "modeled"
+          },
+          {
+            "term": "2024-spring",
+            "headcount": 356,
+            "basis": "modeled"
+          },
+          {
+            "term": "2025-fall",
+            "headcount": 380,
+            "basis": "modeled"
+          },
+          {
+            "term": "2025-spring",
+            "headcount": 375,
+            "basis": "modeled"
+          },
+          {
+            "term": "2026-fall",
+            "headcount": 389,
+            "basis": "observed"
+          },
+          {
+            "term": "2026-spring",
+            "headcount": 395,
+            "basis": "modeled"
+          }
+        ]
+      },
+      "curriculum-changes": {
+        "revisions": 4,
+        "byStatus": {
+          "in-review": 3,
+          "proposed": 1
+        },
+        "example": {
+          "id": "CR-100",
+          "program": "Emergency Medicine, BS",
+          "change": "Make EM 1125 Special Populations a required class",
+          "status": "in-review",
+          "reviewer": "curriculum-committee"
+        }
+      },
+      "degree-progress": {
+        "major": "Gender, Sexuality, and Women's Studies, BA",
+        "cohortYear": 2025,
+        "creditsEarned": 22,
+        "creditsToGraduate": 120,
+        "creditsLeft": 98,
+        "coreRequired": 12,
+        "coreDone": 4
+      }
+    },
+    "enrollment-and-approval": {
+      "enrollment-trend": {
+        "title": "Enrollment dashboard",
+        "asOf": "2026-10-18T14:00:00.000Z",
+        "dataset": "highered-synthetic-2026-400",
+        "terms": [
+          {
+            "term": "2022-fall",
+            "headcount": 323,
+            "basis": "modeled"
+          },
+          {
+            "term": "2023-fall",
+            "headcount": 340,
+            "basis": "modeled"
+          },
+          {
+            "term": "2023-spring",
+            "headcount": 334,
+            "basis": "modeled"
+          },
+          {
+            "term": "2024-fall",
+            "headcount": 368,
+            "basis": "modeled"
+          },
+          {
+            "term": "2024-spring",
+            "headcount": 356,
+            "basis": "modeled"
+          },
+          {
+            "term": "2025-fall",
+            "headcount": 380,
+            "basis": "modeled"
+          },
+          {
+            "term": "2025-spring",
+            "headcount": 375,
+            "basis": "modeled"
+          },
+          {
+            "term": "2026-fall",
+            "headcount": 389,
+            "basis": "observed"
+          },
+          {
+            "term": "2026-spring",
+            "headcount": 395,
+            "basis": "modeled"
+          }
+        ]
+      },
+      "request-subscription": {
+        "status": "awaiting_approval",
+        "outcome": "require_approval",
+        "approvalPolicy": "default.requires_approval"
+      },
+      "approve-the-request": {
+        "status": "approved"
+      }
+    },
+    "schedule-capacity": {
+      "capacity-now": {
+        "basis": "observed",
+        "term": "2026-fall",
+        "sections": 723,
+        "assigned": 723,
+        "hardViolations": 0,
+        "seatUtilisationPct": 68.2,
+        "sectionsOverCapacity": 0,
+        "seatsShort": 0
+      },
+      "capacity-under-pressure": {
+        "basis": "modeled",
+        "demandPct": 120,
+        "seatUtilisationPct": 80,
+        "sectionsOverCapacity": 115,
+        "seatsShort": 1067,
+        "hardViolations": 0
+      },
+      "propose-the-plan": {
+        "status": "awaiting_approval",
+        "approverRole": "registrar"
+      },
+      "self-approval-refused": {
+        "status": 403,
+        "code": "NOT_AN_APPROVER"
+      },
+      "registrar-approves": {
+        "status": "approved"
+      }
+    }
+  }
+}
