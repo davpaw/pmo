@@ -24,7 +24,11 @@ const css = stripComments(readFileSync(TOKENS_CSS, 'utf8'))
 const themeBlocks = () => {
   const blocks = {}
   for (const match of css.matchAll(/\[data-theme='([a-z-]+)'\][^{]*\{([^}]*)\}/g)) {
-    blocks[match[1]] = [...match[2].matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1])
+    const declared = [...match[2].matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1])
+    // The root portal mapping adds one non-colour shell override per theme
+    // (--portal-*); it is not a theme definition and must stay colour-free.
+    if (declared.length && declared.every((t) => t.startsWith('--portal-'))) continue
+    blocks[match[1]] = declared
   }
   return blocks
 }
@@ -221,4 +225,11 @@ test('storeGlobalTheme writes global themes, clears the default and refuses unkn
   assert.equal(storeGlobalTheme('neon', storage), false)
   const blocked = { setItem: () => { throw new Error('blocked') }, removeItem: () => { throw new Error('blocked') } }
   assert.equal(storeGlobalTheme('midnight', blocked), true)
+})
+
+test('the root portal mapping adds only non-theme tokens and never a literal hex in a theme override', () => {
+  const overrides = [...css.matchAll(/\[data-theme='([a-z-]+)'\][^{]*\{([^}]*)\}/g)]
+    .filter((m) => [...m[2].matchAll(/(--[a-z0-9-]+)\s*:/g)].every((t) => t[1].startsWith('--portal-')))
+  assert.ok(overrides.length >= 1, 'expected the BusMap shell override')
+  for (const [, theme, body] of overrides) assert.doesNotMatch(body, /#[0-9a-f]{3,8}\b/i, `${theme} override`)
 })

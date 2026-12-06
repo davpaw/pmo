@@ -298,7 +298,8 @@ test('the type, radius and space scales are the only ones', () => {
   const unique = (list) => [...new Set(list)]
   assert.equal(unique(scaleOf('size')).length, 8, 'type size scale changed')
   // --text-* must stay colour-only, so the two never blur again
-  assert.deepEqual(unique(scaleOf('text')).sort(), ['--text-muted', '--text-subtle'])
+  // --text-soft is the root app's colour token (step 7.10.5 moved it into the shared file); still colour-only
+  assert.deepEqual(unique(scaleOf('text')).sort(), ['--text-muted', '--text-soft', '--text-subtle'])
   assert.equal(unique(scaleOf('radius')).length, 4, 'radius scale must stay at sm/md/lg/pill')
   assert.equal(unique(scaleOf('space')).length, 11, 'space scale changed')
   assert.equal(unique(scaleOf('shadow')).length, 3, 'elevation must stay at three steps')

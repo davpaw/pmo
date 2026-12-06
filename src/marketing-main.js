@@ -1,4 +1,4 @@
-import './tokens.css'
+import '@highered/shared-personalization/tokens.css'
 import './style.css'
 import './landing.css'
 import { GLOBAL_THEME_IDS, GLOBAL_THEME_STORAGE_KEY } from '@highered/shared-personalization'
@@ -12,6 +12,7 @@ import { renderPage } from './marketing-view.js'
 // static — it renders cards and navigation between marketing pages only, and
 // never mounts or links into a live module runtime.
 const initialTheme = window.localStorage.getItem(STORAGE_KEYS.theme) || 'daylight'
+root.setAttribute('data-surface', 'root-portal')
 root.setAttribute('data-theme', initialTheme)
 if (GLOBAL_THEME_IDS.includes(initialTheme)) {
   window.localStorage.setItem(GLOBAL_THEME_STORAGE_KEY, initialTheme)
