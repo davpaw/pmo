@@ -19803,8 +19803,8 @@
             },
             {
               "id": "8.20.2", "title": "Build the policy-author workspace and grouped policy library", "summary": "Extend ui-policy and its shared governance surface with Overview, Policy library, My drafts, Simulation lab, Findings, Review queue and History navigation, showing only authorized views and actions. Deliver grouped inventory, combined filters and policy detail before richer authoring and simulation. Product scope and acceptance examples: docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-policy", "ui-governance"], "dependsOn": ["1.2.3", "8.20.1", "8.28.1"],
-              "scope": { "docs": ["docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md"], "crossModuleReason": "The role workspace consumes the shared governance UI and server-owned policy lifecycle; policy semantics remain in the shared contract and decision point." },
+              "status": "roadmap", "kind": "build", "modules": ["ui-policy", "ui-governance", "ui-kernel"], "dependsOn": ["1.2.3", "8.20.1", "8.28.1"],
+              "scope": { "docs": ["docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md"], "crossModuleReason": "The policy workspace needs generic actor-scoped ephemeral view state in the configured kernel and explicit Atlas classification for its seven structured routes. Policy semantics, permissions and lifecycle decisions remain server-owned; existing governance consumers retain their current interface.", "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Policy applicability and publication affect authorization; preserve server enforcement, existing policy semantics and independent review." },
               "value": { "score": 5, "why": "Gives policy authors explainable, scoped policy governance with reproducible evidence before a change takes effect." },
@@ -19816,7 +19816,7 @@
             {
               "id": "8.20.3", "title": "Add policy authoring, review, Simulation lab and findings views", "summary": "Deliver a source-aware policy editor and review packet, plus a Simulation lab comparing current and candidate policies across scopes, scenarios and dates. Make consistency and gap findings assignable, explainable and retestable without publishing a change. Product scope and acceptance examples: docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md.",
               "status": "roadmap", "kind": "build", "modules": ["ui-policy", "ui-governance", "platform-server"], "dependsOn": ["8.20.2", "1.2.4", "1.2.5"],
-              "scope": { "docs": ["docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md"], "crossModuleReason": "The role workspace consumes the shared governance UI and server-owned policy lifecycle; policy semantics remain in the shared contract and decision point." },
+              "scope": { "docs": ["docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md"], "crossModuleReason": "The role workspace consumes the shared governance UI and server-owned policy lifecycle; policy semantics remain in the shared contract and decision point.", "contracts": ["src/contracts/policy-assurance.js", "src/contracts/policy-assurance.test.js"] },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Policy applicability and publication affect authorization; preserve server enforcement, existing policy semantics and independent review." },
               "value": { "score": 5, "why": "Gives policy authors explainable, scoped policy governance with reproducible evidence before a change takes effect." },
@@ -19828,7 +19828,7 @@
             {
               "id": "8.20.4", "title": "Add policy assurance monitoring, review reminders and acceptance evidence", "summary": "Surface overdue reviews, policy expiry, missing sources/owners, coverage gaps, conflicts and stale assurance. Reassess affected scopes on relevant changes and configure review/expiry reminders through setup, with end-to-end evidence for the general policy-author workflow. Product scope and acceptance examples: docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md.",
               "status": "roadmap", "kind": "build", "modules": ["ui-policy", "ui-governance", "platform-server", "setup-orchestrator", "customer-onboarding"], "dependsOn": ["8.20.3"],
-              "scope": { "docs": ["docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md"], "crossModuleReason": "The role workspace consumes the shared governance UI and server-owned policy lifecycle; policy semantics remain in the shared contract and decision point." },
+              "scope": { "docs": ["docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md"], "crossModuleReason": "The role workspace consumes the shared governance UI and server-owned policy lifecycle; policy semantics remain in the shared contract and decision point.", "contracts": ["src/contracts/policy-assurance.js", "src/contracts/policy-assurance.test.js"] },
               "effort": { "size": "L" },
               "risk": { "level": "high", "notes": "Policy applicability and publication affect authorization; preserve server enforcement, existing policy semantics and independent review." },
               "value": { "score": 5, "why": "Gives policy authors explainable, scoped policy governance with reproducible evidence before a change takes effect." },
