@@ -17170,6 +17170,18 @@
               "tasks": ["Capture sanitized failure codes and timing for fixture source publication, database operations and browser sign-in without logging credentials or private DOM content.", "Reproduce under the repository test concurrency and investigate storage worker messaging, transaction/lock contention and browser startup separately before selecting a fix.", "Add a regression for each reproduced root cause and verify repeated real PostgreSQL browser runs under CI-equivalent load."],
               "acceptance": ["The observed sign-in timeout and staff-stage STORAGE_UNAVAILABLE are reproduced or distinguished with retained sanitized evidence; no cause is asserted without evidence.", "A demonstrated root cause is corrected with a meaningful regression, and repeated real PostgreSQL/browser runs pass under the normal concurrent suite.", "The gate still requires real Chrome and PostgreSQL, preserves independent source review, MFA, execution and restart/replay assertions, and adds no automatic retry that masks an assertion failure."],
               "onboarding": "none"
+            },
+            {
+              "id": "7.6.5", "title": "Diagnose intermittent registrar identity denial in the all-role rollout gate", "summary": "The unchanged programs decision head b7c1c94 passed an initial 137-test suite and required CI, but its full local run and focused suite recheck failed at rollout.test.js asRole when selecting registrar. The registrar subtest failed in 11–41 ms after the policy journey. An isolated proposal matrix with status-only identity tracing passed all 34 tests and captured no refusal. Record and diagnose this non-PostgreSQL fixture boundary separately from 7.6.4; no rate-limit, timeout or authorization cause is established.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite", "platform-server"], "dependsOn": ["7.6.2"],
+              "scope": { "crossModuleReason": "The suite fixture and server identity boundary must expose safe evidence for a reproducible registrar selection failure without weakening runtime authentication or authorization." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Keep runtime limits, identity checks and assertions intact. Diagnostics must never include tokens, addresses, private records or private configuration." },
+              "value": { "score": 4, "why": "Prevents a passing retry from hiding an unresolved rollout-gate reliability failure." },
+              "tags": ["testing", "reliability"],
+              "tasks": ["Capture sanitized identity status, role, connection state and request timing when asRole cannot select registrar; retain no credentials or record values.", "Reproduce in the complete suite and isolated matrix; verify any request-budget or timing explanation rather than infer it.", "Correct the proven fixture or boundary cause with deterministic regression coverage; do not add silent retries or raise runtime limits to make the gate pass."],
+              "acceptance": ["A reproducible failure or a bounded documented investigation identifies the actual identity/selection refusal state and preserves both failing and passing evidence.", "Any correction keeps existing authentication, subject, consent, separation-of-duties and rate-limit assertions intact.", "Full suite and isolated matrix pass on the corrected head, with no secret-bearing diagnostic output."],
+              "onboarding": "none"
             }
           ]
         },
