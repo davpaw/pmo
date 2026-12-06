@@ -17849,14 +17849,17 @@
             },
             {
               "id": "7.10.3", "title": "Consolidate duplicate HTML-escape helpers into shared-ui", "summary": "About eight private escapeHtml copies exist (student-portal utils, suite-showcase main and auto-demo, intent-experience render, root landing-view and app-constants, four platform-server files). Replace each with the shared-ui implementation (G-010) where the package can depend on it, and add a test that fails on a new private copy, with a shrinking allowlist for any copy that stays (each with its reason). suite-showcase, intent-experience and student-portal do not depend on @highered/shared-ui yet: declare it (package.json and package-lock.json). student-portal is frozen (7.10.1): this step lists it, so it may change. A server-side copy that should not import a UI package is recorded in the allowlist, not forced.",
-              "status": "roadmap", "kind": "build", "modules": ["shared-ui", "suite-showcase", "intent-experience", "student-portal", "platform-server"], "dependsOn": ["7.10.2"],
+              "status": "complete", "kind": "build", "modules": ["shared-ui", "suite-showcase", "intent-experience", "student-portal", "platform-server"], "dependsOn": ["7.10.2"],
               "scope": { "crossModuleReason": "The helper lives in shared-ui and each listed package holds a private copy that must be replaced in one change so the guard test can pass.", "extra": ["src/landing-view.js", "src/app-constants.js", "package-lock.json"] },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Changing escaping can change rendered output; compare snapshots." },
               "value": { "score": 4, "why": "One audited escape routine is a security and maintenance requirement." },
               "tags": ["demo-readiness"],
               "acceptance": ["Each private copy is replaced by the shared helper or recorded with a reason", "A test fails when a new private escape function is added", "Existing render tests pass unchanged"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/shared-ui/src/escape-guard.test.js", "packages/shared-ui/src/escape.js", "packages/suite-showcase/src/main.js", "packages/suite-showcase/src/auto-demo.js", "packages/intent-experience/src/render.js"],
+              "completedAt": "2026-12-06",
+              "notes": "Assumptions: migrated suite-showcase (main, auto-demo) and intent-experience render to @highered/shared-ui/escape (output verified identical for empty, null, numbers, objects and all five characters). Kept on a shrinking allowlist in shared-ui/src/escape-guard.test.js with reasons: student-portal utils.js and a11y.js, src/landing-view.js and src/app-constants.js (differ: null renders as the text null, or non-strings dropped), four platform-server files (server pages should not import a UI package), catalog certificate template (trims first; outside scope). student-portal gets no dependency because it keeps its copy. package-lock.json only adds the workspace links."
             },
             {
               "id": "7.10.4", "title": "Add security headers to front ends and Origin checks to mutating routes", "summary": "ui-suite/vercel.json has no headers block. Add a strict Content-Security-Policy, HSTS, frame-ancestors none, nosniff and Referrer-Policy for the static front ends, and an Origin or Sec-Fetch-Site check on mutating platform-server routes as defence in depth. No deployment is performed.",

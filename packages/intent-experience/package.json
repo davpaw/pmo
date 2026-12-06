@@ -19,6 +19,7 @@
     "@highered/institution-twin": "file:../institution-twin",
     "@highered/policy-engine": "file:../policy-engine",
     "@highered/proposals": "file:../proposals",
+    "@highered/shared-ui": "file:../shared-ui",
     "@highered/simulation": "file:../simulation"
   }
 }

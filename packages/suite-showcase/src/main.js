@@ -1,3 +1,4 @@
+import { escapeHtml } from '@highered/shared-ui/escape'
 import { createWorkflowStorage } from './workflow-storage.js'
 import { createShowcaseWorkspaceVisitObserver } from './workspace-visits.js'
 import '@highered/shared-personalization/tokens.css'
@@ -10,13 +11,6 @@ import { loadServiceCards, servicePackagesForRole } from './service-packages.js'
 
 const app = document.querySelector('#app')
 const observeWorkspaces = createShowcaseWorkspaceVisitObserver()
-
-const escapeHtml = (value) => String(value ?? '')
-  .replace(/&/g, '&amp;')
-  .replace(/</g, '&lt;')
-  .replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;')
-  .replace(/'/g, '&#39;')
 
 const selectedId = () => {
   const candidates = [window.location.hash.slice(1), new URLSearchParams(window.location.search).get('role')]

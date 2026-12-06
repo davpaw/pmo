@@ -22,6 +22,7 @@
     "@highered/reports": "file:../reports",
     "@highered/safety": "file:../safety",
     "@highered/shared-personalization": "file:../shared-personalization",
+    "@highered/shared-ui": "file:../shared-ui",
     "@highered/student-health": "file:../student-health",
     "@highered/student-id": "file:../student-id",
     "@highered/demo-state": "file:../demo-state"

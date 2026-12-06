@@ -4,7 +4,9 @@
  * functions that touch the DOM and they use event delegation so a re-render
  * never loses a handler.
  */
-export const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]))
+import { escapeHtml } from '@highered/shared-ui/escape'
+
+export { escapeHtml }
 
 const STATUS_TEXT = Object.freeze({
   awaiting_approval: 'Needs decision', approved: 'Approved', executed: 'Done', observed: 'Done and checked', rejected: 'Declined', expired: 'Expired', rolled_back: 'Undone',

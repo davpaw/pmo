@@ -943,6 +943,7 @@
         "institution-twin",
         "policy-engine",
         "proposals",
+        "shared-ui",
         "simulation"
       ],
       "dependents": [],
@@ -1771,7 +1772,9 @@
       "dev": null,
       "dependsOn": [],
       "dependents": [
+        "intent-experience",
         "pmo",
+        "suite-showcase",
         "ui-admissions",
         "ui-advisor",
         "ui-aid",
@@ -2378,6 +2381,7 @@
         "reports",
         "safety",
         "shared-personalization",
+        "shared-ui",
         "student-health",
         "student-id"
       ],

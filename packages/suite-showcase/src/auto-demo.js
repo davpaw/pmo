@@ -1,5 +1,7 @@
 /** Presentation layer only: guided annotations never invoke product actions. */
 
+import { escapeHtml } from '@highered/shared-ui/escape'
+
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
 
 let activeAutoDemo = null
@@ -10,13 +12,6 @@ export const normalizeAutoDemoIndex = (index, count) => {
 }
 
 export const autoDemoLabel = (index, count) => `${normalizeAutoDemoIndex(index, count) + 1} of ${count}`
-
-const escapeHtml = (value) => String(value ?? '')
-  .replace(/&/g, '&amp;')
-  .replace(/</g, '&lt;')
-  .replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;')
-  .replace(/'/g, '&#39;')
 
 export const closeActiveAutoDemo = ({ silent = false } = {}) => {
   if (!activeAutoDemo) return false
