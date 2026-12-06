@@ -20,10 +20,10 @@
 
 /* A state is a glyph and a text label, never colour alone. */
 .atlas-glyph { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: var(--radius-sm); font-weight: 700; border: var(--border-width) solid transparent; }
-.atlas-glyph--live-api, .atlas-glyph--screen { background: var(--ok-soft); color: var(--ok-text); border-color: var(--ok); }
+.atlas-glyph--live-api { background: var(--ok-soft); color: var(--ok-text); border-color: var(--ok); }
 .atlas-glyph--pilot-fixture { background: var(--info-soft); color: var(--info-text); border-color: var(--info); }
 .atlas-glyph--demo-only { background: var(--warn-soft); color: var(--warn-text); border-color: var(--warn); }
-.atlas-glyph--no-screen-open-work, .atlas-glyph--access { background: var(--surface-2); color: var(--text); border: var(--border-width) dashed var(--border-strong); }
+.atlas-glyph--no-screen-open-work, .atlas-glyph--no-screen { background: var(--surface-2); color: var(--text); border: var(--border-width) dashed var(--border-strong); }
 .atlas-glyph--gap { background: var(--danger-soft); color: var(--danger-text); border-color: var(--danger); }
 
 .atlas-scroll { overflow: auto; max-height: 72vh; border: var(--border-width) solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); }
@@ -74,3 +74,8 @@
 .atlas-plan input[type="text"], .atlas-plan textarea, .atlas-plan select { min-height: var(--tap-min); padding: var(--space-1) var(--space-2); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-1); color: var(--text); font: inherit; }
 .atlas-plan input:focus-visible, .atlas-plan textarea:focus-visible, .atlas-plan select:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
 .atlas-command { white-space: pre-wrap; word-break: break-all; background: var(--surface-2); border: var(--border-width) solid var(--border); border-radius: var(--radius-md); padding: var(--space-2); font-size: 0.8rem; }
+
+/* State text sits beside its glyph so a state is never colour alone (G-011: tokens only). */
+.atlas-state { display: inline-flex; align-items: center; gap: var(--space-2); }
+.atlas-state-text { color: var(--text); font-size: 0.85rem; }
+.atlas-modstate { margin: 0; color: var(--text); font-size: 0.8rem; font-weight: 600; }

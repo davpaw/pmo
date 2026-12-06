@@ -1,12 +1,12 @@
 import { definePart, html, raw } from '@highered/ui-kernel'
 import atlasData from '../../../src/contracts/module-atlas.generated.json' with { type: 'json' }
-import { ATLAS_CELL_STATES } from '../../../src/contracts/module-atlas.js'
+import { NO_SCREEN, PLATFORM_STATE_INFO, SCREEN_STATE_IDS, STATE_INFO, contractScreens, contractState, labelOf, screenState } from './state-labels.js'
 
 /**
  * The Module atlas: every designed module for every role, on one host view (#/atlas). It belongs to no role and grants
  * nothing; it reads only the generated contract (src/contracts/module-atlas.generated.json, step 5.2.26).
  *
- * In demo and pilot builds it shows delivery status from the contract's plan snapshot. With a platform URL configured
+ * In demo builds it shows delivery status from the contract's plan snapshot. With a platform URL configured
  * (meta.mode === 'platform') it shows screens and access only, and the host offers it only to the audience below.
  */
 export const ATLAS_VIEW_ID = 'atlas'
@@ -15,14 +15,10 @@ const LAYOUTS = Object.freeze([
   Object.freeze({ id: 'matrix', label: 'Matrix' }),
   Object.freeze({ id: 'roles', label: 'By role' }),
   Object.freeze({ id: 'modules', label: 'By module' }),
+  Object.freeze({ id: 'screens', label: 'By screen' }),
   Object.freeze({ id: 'packages', label: 'Packages', delivery: true }),
 ])
 const layoutsFor = (meta) => LAYOUTS.filter((layout) => !layout.delivery || showsDelivery(meta))
-const PLATFORM_STATES = Object.freeze([
-  Object.freeze({ id: 'screen', glyph: '●', label: 'Has a screen' }),
-  Object.freeze({ id: 'access', glyph: '○', label: 'Access, no screen' }),
-])
-
 const roleById = Object.fromEntries(atlasData.roles.map((role) => [role.id, role]))
 const moduleById = Object.fromEntries(atlasData.modules.map((module) => [module.id, module]))
 const packageById = Object.fromEntries(atlasData.packages.map((pkg) => [pkg.id, pkg]))
@@ -33,18 +29,34 @@ const words = (id) => id.replace(/-/g, ' ').replace(/^./, (ch) => ch.toUpperCase
 
 /** Whether delivery status (plan steps, dates, demo routes, API progress) may be shown. */
 export const showsDelivery = (meta) => meta?.mode !== 'platform'
-const statesFor = (meta) => (showsDelivery(meta) ? ATLAS_CELL_STATES : PLATFORM_STATES)
+const statesFor = (meta) => (showsDelivery(meta) ? STATE_INFO : PLATFORM_STATE_INFO)
 
-/** A cell's state for this mode, or null when the cell is empty. */
+/**
+ * A cell's state for this mode, or null when the cell is empty. The state is the contract's (plan.states) in both modes;
+ * with a platform URL the two no-screen states are shown as one, so no plan detail appears.
+ */
 export const cellState = (key, meta) => {
   const cell = cellByKey[key]
   if (!cell) return null
-  if (showsDelivery(meta)) return atlasData.plan.states[key] || null
-  if (cell.pilotPages.length) return 'screen'
-  return cell.access || cell.designed ? 'access' : null
+  const id = contractState(key)
+  if (showsDelivery(meta) || SCREEN_STATE_IDS.includes(id)) return id
+  return cell.access || cell.designed ? NO_SCREEN.id : null
+}
+
+/** How a module stands across roles, in words: "Live on the platform API for 2 roles · Sample data for 1 role". */
+export const moduleSummary = (moduleId, meta) => {
+  const counts = new Map()
+  for (const role of atlasData.roles) {
+    const id = cellState(`${moduleId}|${role.id}`, meta)
+    if (SCREEN_STATE_IDS.includes(id)) counts.set(id, (counts.get(id) || 0) + 1)
+  }
+  const parts = [...counts].map(([id, count]) => `${labelOf(id)} for ${count} ${count === 1 ? 'role' : 'roles'}`)
+  return parts.length ? parts.join(' · ') : NO_SCREEN.label
 }
 
 const stateInfo = (id, meta) => statesFor(meta).find((state) => state.id === id)
+/** A state as visible text next to a glyph, for any screen or module. */
+const stateText = (id, meta) => html`<span class="atlas-state">${glyph(id, meta)} ${stateInfo(id, meta).label}</span>`
 const glyph = (id, meta) => html`<span class="atlas-glyph atlas-glyph--${id}" aria-hidden="true">${stateInfo(id, meta).glyph}</span>`
 const stateChip = (id, meta) => html`<span class="atlas-chip">${glyph(id, meta)}${stateInfo(id, meta).label}</span>`
 
@@ -62,7 +74,7 @@ export const filterAtlas = (query) => {
 const visibleState = (state, key, meta) => {
   const id = cellState(key, meta)
   if (!id || state.atlas.hidden.includes(id)) return null
-  if (state.atlas.needsWork && id === (showsDelivery(meta) ? 'live-api' : 'screen')) return null
+  if (state.atlas.needsWork && id === 'live-api') return null
   return id
 }
 
@@ -76,14 +88,14 @@ const summaryTiles = (meta) => {
   const pilotRoles = atlasData.roles.filter((role) => role.inPilot)
   const tiles = [
     [String(atlasData.modules.length), 'modules'],
-    [String(atlasData.roles.length), `roles (${pilotRoles.length} in the pilot)`],
+    [String(atlasData.roles.length), `roles (${pilotRoles.length} in the suite)`],
     ...states.map((state) => [String(counts[state.id]), state.label]),
   ]
   if (showsDelivery(meta)) {
     const onApi = pilotRoles.filter((role) => atlasData.plan.platformApi[role.id]?.status === 'complete').length
     const { complete = 0, ...rest } = atlasData.plan.stepCounts
     const total = complete + Object.values(rest).reduce((sum, count) => sum + count, 0)
-    tiles.push([`${onApi}/${pilotRoles.length}`, 'pilot roles on the platform API'], [`${complete}/${total}`, 'plan steps complete'])
+    tiles.push([`${onApi}/${pilotRoles.length}`, 'suite roles on the platform API'], [`${complete}/${total}`, 'plan steps complete'])
   }
   return html`<ul class="atlas-tiles" aria-label="Summary">${tiles.map(([value, label]) => html`<li class="atlas-tile"><strong>${value}</strong><span>${label}</span></li>`)}</ul>`
 }
@@ -98,7 +110,7 @@ const controls = (state, meta) => html`<div class="atlas-controls">
 const apiMarker = (role) => {
   const api = atlasData.plan.platformApi[role.id]
   const status = api ? api.status : 'none'
-  const text = api ? `Platform API step ${api.step}: ${api.status}` : 'No pilot role yet'
+  const text = api ? `Platform API step ${api.step}: ${api.status}` : 'No suite role yet'
   return html`<span class="atlas-api atlas-api--${status === 'complete' ? 'complete' : status === 'none' ? 'none' : 'open'}" title="${text}"><span class="sr-only">${text}</span></span>`
 }
 
@@ -122,7 +134,8 @@ const matrix = (state, meta) => {
         const steps = atlasData.plan.modules[module.id] || []
         const done = steps.filter((step) => step.status === 'complete').length
         return html`<tr><th scope="row" class="atlas-rowhead"><button type="button" class="atlas-link" data-action="open-drawer" data-topic="atlas-module" data-ref="${module.id}">${module.label}</button>
-          <small>${delivery ? `${done} done · ${steps.length - done} open · ` : ''}${module.pilotPackage || 'no pilot package'}${module.pilotPackage && !module.pilotPackageInSuite ? ' (not in suite)' : ''}</small></th>
+          <small class="atlas-modstate">${moduleSummary(module.id, meta)}</small>
+          <small>${delivery ? `${done} done · ${steps.length - done} open · ` : ''}${module.pilotPackage || 'no package'}${module.pilotPackage && !module.pilotPackageInSuite ? ' (not in suite)' : ''}</small></th>
           ${roles.map((role) => {
             const id = visibleState(state, `${module.id}|${role.id}`, meta)
             return html`<td class="${firstOfFamily.has(role.id) ? 'atlas-fs' : ''}">${id ? cellButton(module, role, id, meta) : ''}</td>`
@@ -139,8 +152,8 @@ const byRole = (state, meta) => {
     const items = atlasData.modules.map((module) => [module, visibleState(state, `${module.id}|${role.id}`, meta)]).filter(([, id]) => id)
     const api = atlasData.plan.platformApi[role.id]
     return html`<section class="card atlas-card" aria-labelledby="atlas-role-${role.id}"><h2 id="atlas-role-${role.id}">${role.label}</h2>
-      <p class="muted">${familyLabel[role.family]}${role.person ? ` · ${role.person}` : ''} · ${role.pilotPackage || 'not in the pilot'}${showsDelivery(meta) && api ? ` · platform API ${api.step} ${api.status}` : ''}</p>
-      ${items.length ? html`<ul class="atlas-list">${items.map(([module, id]) => html`<li>${glyph(id, meta)}<button type="button" class="atlas-link" data-action="open-drawer" data-topic="atlas-cell" data-ref="${module.id}|${role.id}">${module.label}<span class="sr-only">: ${stateInfo(id, meta).label}</span></button></li>`)}</ul>` : html`<p class="muted">No modules in the current filter.</p>`}
+      <p class="muted">${familyLabel[role.family]}${role.person ? ` · ${role.person}` : ''} · ${role.pilotPackage || 'not in the suite'}${showsDelivery(meta) && api ? ` · platform API ${api.step} ${api.status}` : ''}</p>
+      ${items.length ? html`<ul class="atlas-list">${items.map(([module, id]) => html`<li>${glyph(id, meta)}<button type="button" class="atlas-link" data-action="open-drawer" data-topic="atlas-cell" data-ref="${module.id}|${role.id}">${module.label}</button> <span class="atlas-state-text">${stateInfo(id, meta).label}</span></li>`)}</ul>` : html`<p class="muted">No modules in the current filter.</p>`}
     </section>`
   })}</div>`
 }
@@ -150,8 +163,24 @@ const byModule = (state, meta) => {
   return html`<div class="atlas-cards">${modules.map((module) => {
     const items = atlasData.roles.map((role) => [role, visibleState(state, `${module.id}|${role.id}`, meta)]).filter(([, id]) => id)
     return html`<section class="card atlas-card" aria-labelledby="atlas-module-${module.id}"><h2 id="atlas-module-${module.id}"><button type="button" class="atlas-link" data-action="open-drawer" data-topic="atlas-module" data-ref="${module.id}">${module.label}</button></h2>
-      <p class="muted">${words(module.family)} · ${module.depth} · ${module.pilotPackage || 'no pilot package'}</p>
-      ${items.length ? html`<ul class="atlas-list">${items.map(([role, id]) => html`<li>${glyph(id, meta)}<button type="button" class="atlas-link" data-action="open-drawer" data-topic="atlas-cell" data-ref="${module.id}|${role.id}">${role.label}<span class="sr-only">: ${stateInfo(id, meta).label}</span></button></li>`)}</ul>` : html`<p class="muted">No roles in the current filter.</p>`}
+      <p class="muted">${words(module.family)} · ${module.depth} · ${module.pilotPackage || 'no package'}</p>
+      <p class="atlas-modstate">${moduleSummary(module.id, meta)}</p>
+      ${items.length ? html`<ul class="atlas-list">${items.map(([role, id]) => html`<li>${glyph(id, meta)}<button type="button" class="atlas-link" data-action="open-drawer" data-topic="atlas-cell" data-ref="${module.id}|${role.id}">${role.label}</button> <span class="atlas-state-text">${stateInfo(id, meta).label}</span></li>`)}</ul>` : html`<p class="muted">No roles in the current filter.</p>`}
+    </section>`
+  })}</div>`
+}
+
+/** Every suite screen by role, each with its state from the contract. */
+const byScreen = (state, meta) => {
+  const q = String(state.atlas.query || '').trim().toLowerCase()
+  const screens = contractScreens()
+  const roles = atlasData.roles.filter((role) => screens.some((screen) => screen.role === role.id)
+    && (!q || matches(q, role.label, role.id, familyLabel[role.family], ...screens.filter((screen) => screen.role === role.id).map((screen) => screen.label))))
+  const hidden = state.atlas.hidden
+  return html`<div class="atlas-cards">${roles.map((role) => {
+    const items = screens.filter((screen) => screen.role === role.id && screen.state && !hidden.includes(screen.state) && !(state.atlas.needsWork && screen.state === 'live-api'))
+    return html`<section class="card atlas-card" aria-labelledby="atlas-screens-${role.id}"><h2 id="atlas-screens-${role.id}">${role.label}</h2>
+      ${items.length ? html`<ul class="atlas-list">${items.map((screen) => html`<li>${glyph(screen.state, meta)}<a href="${screen.href}">${screen.label}</a> <span class="atlas-state-text">${stateInfo(screen.state, meta).label}</span></li>`)}</ul>` : html`<p class="muted">No screens in the current filter.</p>`}
     </section>`
   })}</div>`
 }
@@ -165,10 +194,11 @@ export const atlasView = (state, meta) => {
   <p class="eyebrow">All roles</p>
   <h1 id="atlas-title">Module atlas</h1>
   <p class="muted">Every module and every role on one screen${delivery ? `: what each role can do today, where it runs, and which roadmap step closes each open cell. Delivery status is from the plan as of ${snapshot}.` : ': which roles have a screen for each module, and which hold access without one.'}</p>
+  <p class="notice" role="note">${delivery ? 'Each state says how the screen is classified on the platform. This build runs on sample data whatever the label says.' : 'Each state says how the screen is classified: live on the platform API, sample data or demo only.'}</p>
   ${summaryTiles(meta)}
   ${controls(state, meta)}
   ${empty ? html`<p class="notice" role="status">Nothing matches “${state.atlas.query}”. Showing everything.</p>` : ''}
-  ${state.atlas.layout === 'roles' ? byRole(state, meta) : state.atlas.layout === 'modules' ? byModule(state, meta) : state.atlas.layout === 'packages' && showsDelivery(meta) ? byPackage(state) : matrix(state, meta)}
+  ${state.atlas.layout === 'roles' ? byRole(state, meta) : state.atlas.layout === 'modules' ? byModule(state, meta) : state.atlas.layout === 'screens' ? byScreen(state, meta) : state.atlas.layout === 'packages' && showsDelivery(meta) ? byPackage(state) : matrix(state, meta)}
 </section>`
 }
 
@@ -191,8 +221,8 @@ export const cellDrawer = (state, drawer, meta) => {
   return {
     title: `${module.label} · ${role.label}`,
     body: html`${id ? html`<p>${stateChip(id, meta)}</p>` : ''}
-      <h3>Pilot screens</h3>
-      ${cell.pilotPages.length ? html`<ul>${cell.pilotPages.map((page) => html`<li><a href="${page.href}">${page.label}</a> <code>${page.href}</code></li>`)}</ul>` : html`<p class="muted">None.</p>`}
+      <h3>Screens</h3>
+      ${cell.pilotPages.length ? html`<ul>${cell.pilotPages.map((page) => html`<li><a href="${page.href}">${page.label}</a> <code>${page.href}</code> ${stateText(screenState(page.href), meta)}</li>`)}</ul>` : html`<p class="muted">None.</p>`}
       ${delivery && api ? html`<p>Data source: step ${api.step}, <span class="atlas-step atlas-step--${api.status === 'complete' ? 'complete' : 'open'}">${api.status}</span>${api.status === 'complete' ? ' (platform API)' : ' (fixtures until it completes)'}.</p>` : ''}
       ${delivery ? html`<h3>Demo routes</h3>${cell.demoRoutes.length ? html`<ul>${cell.demoRoutes.map((route) => html`<li>${route.persona}: <code>${route.href}</code></li>`)}</ul>` : html`<p class="muted">None.</p>`}` : ''}
       <h3>Platform access</h3>
@@ -211,9 +241,10 @@ export const moduleDrawer = (state, drawer, meta) => {
   const roles = atlasData.roles.map((role) => [role, cellState(`${module.id}|${role.id}`, meta)]).filter(([, id]) => id)
   return {
     title: module.label,
-    body: html`<p>${words(module.family)} · ${module.depth} · pilot package ${module.pilotPackage || 'none'}${module.pilotPackage && !module.pilotPackageInSuite ? ' (not composed in the suite)' : ''}</p>
+    body: html`<p>${words(module.family)} · ${module.depth} · package ${module.pilotPackage || 'none'}${module.pilotPackage && !module.pilotPackageInSuite ? ' (not composed in the suite)' : ''}</p>
+      <p class="atlas-modstate">${moduleSummary(module.id, meta)}</p>
       <h3>Design personas</h3><p>${module.designPersona.primary}${module.designPersona.also.length ? `; also ${module.designPersona.also.join(', ')}` : ''}</p>
-      <h3>Roles</h3><ul class="atlas-list">${roles.map(([role, id]) => html`<li>${glyph(id, meta)}<button type="button" class="atlas-link" data-action="open-drawer" data-topic="atlas-cell" data-ref="${module.id}|${role.id}">${role.label}<span class="sr-only">: ${stateInfo(id, meta).label}</span></button></li>`)}</ul>
+      <h3>Roles</h3><ul class="atlas-list">${roles.map(([role, id]) => html`<li>${glyph(id, meta)}<button type="button" class="atlas-link" data-action="open-drawer" data-topic="atlas-cell" data-ref="${module.id}|${role.id}">${role.label}</button> <span class="atlas-state-text">${stateInfo(id, meta).label}</span></li>`)}</ul>
       ${showsDelivery(meta) ? html`<h3>Packages</h3>${packageLinks(module.packages)}<h3>Steps</h3>${stepList(atlasData.plan.modules[module.id] || [])}` : ''}`,
   }
 }
@@ -299,11 +330,11 @@ export const planCommand = (epicId, step) => `npm run pmo -- plan add --epic ${e
 const draftFor = (state, pkgId) => (state.atlas.draft?.pkg === pkgId ? state.atlas.draft : emptyDraft(pkgId))
 const fieldId = (name) => `atlas-plan-${name}`
 
-/** The Plan UI work panel for one package. Demo and pilot mode only. */
+/** The Plan UI work panel for one package. Demo mode only. */
 export const packageDrawer = (state, drawer, meta) => {
   const pkg = packageById[drawer.ref]
   if (!pkg) return { title: 'Not in the atlas', body: html`<p>This package is not in the atlas.</p>` }
-  if (!showsDelivery(meta)) return { title: pkg.id, body: html`<p>Planning UI work is available in demo and pilot mode only.</p>` }
+  if (!showsDelivery(meta)) return { title: pkg.id, body: html`<p>Planning UI work is available in demo mode only.</p>` }
   const draft = draftFor(state, pkg.id)
   const step = draftStep(draft)
   const command = step ? planCommand(pkg.uiEpic.id, step) : ''

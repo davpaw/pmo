@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Pilot suite: the composition shell. Loads every pilot role module into one host. Contains no role logic of its own.",
+  "description": "Suite: the composition shell. Loads every role module into one host. Contains no role logic of its own.",
   "main": "./src/suite.js",
   "exports": {
     ".": "./src/suite.js"

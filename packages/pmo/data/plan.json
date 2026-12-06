@@ -18036,14 +18036,17 @@
             },
             {
               "id": "7.10.20", "title": "Show buyers what is live: label live, fixture and demo-only screens in the atlas and suite", "summary": "Only 21 of 172 atlas cells are live on the API; the rest are fixtures, demo-only or have no screen, and the deployed suite page is titled HigherEd - Pilot suite. Make the atlas and each suite module state live, sample-data or demo-only, use the agreed vocabulary in titles, and keep the atlas the first screen a buyer can use to see real coverage.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-suite"], "dependsOn": ["7.10.1"],
+              "status": "complete", "kind": "build", "modules": ["ui-suite"], "dependsOn": ["7.10.1"],
               "scope": { "contracts": ["src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Labels must come from the generated contract so they cannot drift from the code." },
               "value": { "score": 4, "why": "An industry audience will trust a demo that says what is real; a mislabelled fixture screen loses the room." },
               "tags": ["demo-readiness"],
               "acceptance": ["Each module and atlas cell shows live, sample-data or demo-only from the contract", "The suite title and headings use the 7.10.1 vocabulary", "A test fails if a screen lacks a state label"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/ui-suite/src/state-labels.js", "packages/ui-suite/src/state-labels.test.js", "packages/ui-suite/src/atlas.js", "packages/ui-suite/src/atlas.test.js", "packages/ui-suite/index.html"],
+              "completedAt": "2026-12-05",
+              "notes": "Every atlas cell, module summary and suite screen shows live on the platform API, sample data or demo only (plus no screen yet), read from plan.states in src/contracts/module-atlas.generated.json; state-labels.js throws if the contract adds a state without a buyer label. Added a By screen layout listing all 95 suite screens with labels, and labels on the cell panel's screen links. Suite title is now HigherEd - Suite and ui-suite headings no longer say pilot. Assumptions: the label states the contract classification in both local fixture mode and platform mode (the demo-mode notice says the local build runs on sample data); with a platform URL the two no-screen states collapse to No screen yet so no plan detail shows; screens shared across modules take live or sample data from their role's platform API step. The contract currently has no pilot-fixture cells (43 live, 34 demo-only, 95 no screen). G-036 gap: ui-suite has no message catalogue and ui-kernel's is out of scope, so labels are literals in state-labels.js. Needs ui-kernel: the shell brand still shows Pilot, and the View as selector and per-page header cannot show a per-module or per-screen label; ui-kernel would need to accept a label from the module or host view."
             },
             {
               "id": "7.10.21", "title": "Run the root src tests that npm test skips", "summary": "The test script passes an unquoted src/**/*.test.js to sh, which expands it one directory deep. It matches 37 nested files and skips the 27 top-level src/*.test.js files (landing, feedback, studios and others); nothing else in package.json or the workflows references them. Run them, quote or replace the glob, fix whatever fails, and add a check that every test file is covered by a script.",

@@ -3490,8 +3490,8 @@
     {
       "id": "ui-suite",
       "name": "@highered/ui-suite",
-      "title": "Pilot suite: the composition shell",
-      "summary": "Pilot suite: the composition shell. Loads every pilot role module into one host. Contains no role logic of its own.",
+      "title": "Suite: the composition shell",
+      "summary": "Suite: the composition shell. Loads every role module into one host. Contains no role logic of its own.",
       "kind": "ui-suite",
       "scope": null,
       "version": "0.0.0",

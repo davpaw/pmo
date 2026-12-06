@@ -1848,7 +1848,7 @@
     },
     {
       "id": "ui-suite",
-      "title": "Pilot suite: the composition shell",
+      "title": "Suite: the composition shell",
       "kind": "ui-suite",
       "rendersUi": true,
       "modules": [],
@@ -4061,12 +4061,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "96bf17c463720002cd4015c60b6320bcd7483a85",
-    "committedAt": "2026-12-05T22:34:34-05:00",
-    "sha256": "36ed39af22f28ca2a75fa0e656c99f8610af1d1413b08e289b39cd69970f3e2f",
+    "commit": null,
+    "committedAt": null,
+    "sha256": "ed9d2c2ef8817d6986992e8e4d1e83647ad91c1b9d43ec543d8a5e9f37b16bcf",
     "stepCounts": {
-      "complete": 455,
-      "roadmap": 145
+      "complete": 478,
+      "roadmap": 162
     },
     "modules": {
       "admissions": [
@@ -4427,44 +4427,44 @@
         {
           "id": "8.21.2",
           "title": "Replace the inert program-review placeholder screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.21.3",
           "title": "Resolve Atlas gap: programs for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.21.4",
           "title": "Resolve Atlas gap: programs for advisor",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.21.5",
           "title": "Resolve Atlas gap: programs for registrar",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.21.6",
           "title": "Resolve Atlas gap: programs for catalog-manager",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.21.7",
           "title": "Resolve Atlas gap: programs for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.21.8",
           "title": "Resolve Atlas gap: programs for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.51.1",
@@ -4741,6 +4741,12 @@
           "title": "Wire the owning executors in the platform server and keep their records",
           "status": "complete",
           "completedAt": "2026-11-07"
+        },
+        {
+          "id": "7.10.32",
+          "title": "Catalog demo reads the persona seed",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "8.15.1",
@@ -5237,6 +5243,18 @@
           "completedAt": "2026-12-05"
         },
         {
+          "id": "7.10.27",
+          "title": "One exact-money module for student-aid and finance-operations",
+          "status": "complete",
+          "completedAt": "2026-12-05"
+        },
+        {
+          "id": "7.10.37",
+          "title": "Delete the exact-money re-export wrappers once the plan archive lands",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.11.1",
           "title": "UI review and backlog for ui-aid",
           "status": "complete",
@@ -5351,6 +5369,24 @@
           "title": "Executors for finance, aid and eligibility proposals",
           "status": "complete",
           "completedAt": "2026-11-11"
+        },
+        {
+          "id": "7.10.26",
+          "title": "Remove cross-package relative imports from aid-eligibility",
+          "status": "complete",
+          "completedAt": "2026-12-05"
+        },
+        {
+          "id": "7.10.35",
+          "title": "Parity test for the aid-eligibility local readers",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "7.10.36",
+          "title": "Declare the policy-engine dependency of aid-eligibility and fix its test import",
+          "status": "roadmap",
+          "completedAt": null
         },
         {
           "id": "8.18.1",
@@ -6991,6 +7027,12 @@
           "completedAt": null
         },
         {
+          "id": "7.10.10",
+          "title": "Buyer trust pack",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
           "id": "8.44.1",
           "title": "Decide the UI surface for compliance",
           "status": "complete",
@@ -7644,8 +7686,8 @@
         {
           "id": "8.7.2",
           "title": "Mark the selected role in the showcase role switcher with aria-current",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         }
       ],
       "synthetic-data": [
@@ -8180,14 +8222,14 @@
         {
           "id": "8.20.3",
           "title": "Add policy authoring, review, Simulation lab and findings views",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-06"
         },
         {
           "id": "8.20.4",
           "title": "Add policy assurance monitoring, review reminders and acceptance evidence",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-06"
         }
       ],
       "ui-programs": [
@@ -8200,44 +8242,44 @@
         {
           "id": "8.21.2",
           "title": "Replace the inert program-review placeholder screen",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.21.3",
           "title": "Resolve Atlas gap: programs for student",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.21.4",
           "title": "Resolve Atlas gap: programs for advisor",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.21.5",
           "title": "Resolve Atlas gap: programs for registrar",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.21.6",
           "title": "Resolve Atlas gap: programs for catalog-manager",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.21.7",
           "title": "Resolve Atlas gap: programs for access-admin",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.21.8",
           "title": "Resolve Atlas gap: programs for proxy",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         }
       ],
       "ui-prototype": [
@@ -8570,18 +8612,18 @@
       "enrollment|admin": "gap",
       "enrollment|access-admin": "gap",
       "enrollment|proxy": "gap",
-      "programs|student": "no-screen-open-work",
-      "programs|advisor": "no-screen-open-work",
+      "programs|student": "gap",
+      "programs|advisor": "gap",
       "programs|educator": "demo-only",
-      "programs|registrar": "no-screen-open-work",
+      "programs|registrar": "gap",
       "programs|curriculum-lead": "live-api",
       "programs|curriculum-committee": "live-api",
       "programs|dean": "live-api",
-      "programs|catalog-manager": "no-screen-open-work",
+      "programs|catalog-manager": "gap",
       "programs|staff": "demo-only",
       "programs|admin": "demo-only",
-      "programs|access-admin": "no-screen-open-work",
-      "programs|proxy": "no-screen-open-work",
+      "programs|access-admin": "gap",
+      "programs|proxy": "gap",
       "registration|student": "live-api",
       "registration|advisor": "no-screen-open-work",
       "registration|registrar": "live-api",
@@ -8722,8 +8764,8 @@
       "live-api": 43,
       "pilot-fixture": 0,
       "demo-only": 34,
-      "no-screen-open-work": 83,
-      "gap": 12
+      "no-screen-open-work": 77,
+      "gap": 18
     }
   }
 }

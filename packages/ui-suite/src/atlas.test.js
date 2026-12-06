@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHost, renderAppHtml } from '@highered/ui-kernel'
 import atlasData from '../../../src/contracts/module-atlas.generated.json' with { type: 'json' }
-import { ATLAS_CELL_STATES } from '../../../src/contracts/module-atlas.js'
+import { STATE_INFO } from './state-labels.js'
 import { suiteModules } from './suite.js'
 import { ATLAS_VIEW_ID, atlasHostView, cellDrawer, draftStep, filterAtlas, moduleDrawer, packageDrawer, packageGroups, planCommand, shellQuote } from './atlas.js'
 
@@ -43,11 +43,11 @@ test('the matrix shows every module and role, grouped by family, with one button
 
 test('each cell is a labelled button with a glyph and a text label for its state', () => {
   const out = atlasOf(suite())
-  const labels = new Set(ATLAS_CELL_STATES.map((state) => state.label))
+  const labels = new Set(STATE_INFO.map((state) => state.label))
   const cells = [...out.matchAll(/<button type="button" class="atlas-cell"[^>]*aria-label="([^"]+)"[^>]*>/g)]
   assert.equal(cells.length, atlasData.cells.length)
   for (const [, label] of cells) assert.ok(labels.has(label.split(': ').at(-1)), label)
-  for (const state of ATLAS_CELL_STATES) assert.ok(out.includes(`atlas-glyph--${state.id}`) || !Object.values(atlasData.plan.states).includes(state.id), state.id)
+  for (const state of STATE_INFO) assert.ok(out.includes(`atlas-glyph--${state.id}`) || !Object.values(atlasData.plan.states).includes(state.id), state.id)
 })
 
 test('the cell panel links each pilot screen and lists demo routes, scope, design intent and steps', () => {
@@ -72,7 +72,8 @@ test('with a platform URL the atlas shows screens and access only: no steps, dat
   assert.doesNotMatch(out, /demo\.html/)
   assert.doesNotMatch(out, /atlas-api/)
   assert.doesNotMatch(out, /plan steps complete/)
-  assert.match(out, /Has a screen/)
+  assert.match(out, /Live on the platform API/)
+  assert.doesNotMatch(out, /work planned|no work planned/, 'plan detail stays out of platform mode')
   const panel = cellDrawer(store.getState(), { ref: 'dorms|housing-coordinator' }, PLATFORM)
   const panelHtml = renderAppHtml({ ...store.getState(), hostView: 'atlas', drawer: { topic: 'atlas-cell', ref: 'dorms|housing-coordinator' } }, { ...store.meta, mode: 'platform' })
   assert.match(panelHtml, /<a href="#\/housing-coordinator\/housing">Housing<\/a>/)
@@ -115,7 +116,7 @@ test('layouts and filters change what is shown', () => {
 test('the atlas reads only the generated contract and contains no role logic', () => {
   const source = readFileSync(fileURLToPath(new URL('./atlas.js', import.meta.url)), 'utf8')
   const imports = [...source.matchAll(/from\s+'([^']+)'/g)].map((match) => match[1])
-  assert.deepEqual(imports.sort(), ['../../../src/contracts/module-atlas.generated.json', '../../../src/contracts/module-atlas.js', '@highered/ui-kernel'])
+  assert.deepEqual(imports.sort(), ['../../../src/contracts/module-atlas.generated.json', './state-labels.js', '@highered/ui-kernel'])
   assert.doesNotMatch(source, /\.grants\b|setRole|\.can\(|roleOf\(|defineModule/)
   assert.equal(atlasHostView.part.role, undefined)
   const main = readFileSync(fileURLToPath(new URL('./main.js', import.meta.url)), 'utf8')
