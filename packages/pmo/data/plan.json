@@ -14739,6 +14739,27 @@
               "value": { "score": 3, "why": "Required checks must still pass after all pilot implementation steps are complete." },
               "acceptance": ["The host UI brief test renders owned freeze paths using a deterministic copied context even if no real ui-prototype step is open.", "Onboarding reason, gateway gap and malformed-route assertions remain meaningful and independent of real plan progress.", "Record the exact host test hash in upstream.json under the approved host-specific exception; PMO tests and upstream verification pass."],
               "onboarding": "none"
+            },
+            {
+              "id": "6.1.67", "title": "Upstream PMO: group a workstream's epics by module kind", "summary": "Workstream 8 already has one epic per module and every step is filed under its own module, but the 74 epics list in id order, mixing suite, role UI, domain and shared packages. In the PMO source repo (davpaw/pmo), group the epics of a workstream in the app by the kind of their module (from the catalog), with a header, count and progress per group, and ids unchanged. No plan schema change. Add a scoped product step to the PMO repo plan, implement and merge it there first (G-033).",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "extra": ["packages/pmo/**"] },
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "Display only; plan.json, ids and step order are unchanged. Must not break the existing catalog check that each package has exactly one UI epic." },
+              "value": { "score": 3, "why": "Makes the 74-epic UI workstream readable by module family instead of by creation order." },
+              "tags": ["pmo", "ui-development"],
+              "acceptance": ["A scoped step exists in the PMO repo plan and its pull request is merged to the PMO main branch", "The workstream view groups epics by module kind in this order: suite and kernel (ui-suite, ui-kernel); role UIs (ui-role, ui-domain); domain packages (domain); shared, platform and tooling (shared, platform, tooling); apps and legacy surfaces (app, ui-prototype); an epic whose module has no kind falls under Other", "Each group shows its epic count and complete, in-progress and roadmap step counts; an epic appears in exactly one group; ids and the numeric order inside a group are unchanged", "A test covers grouping, the Other fallback and a workstream whose epics share one kind (no group headers)"],
+              "onboarding": "none"
+            },
+            {
+              "id": "6.1.68", "title": "Adopt the grouped workstream view and verify workstream 8", "summary": "After the upstream change is merged, update the host copy of packages/pmo, record the contribution receipt (pmo upstream check --verify-remote) and confirm in the PMO app that workstream 8 shows its 74 epics in the module-kind groups with the right counts. Record in the step notes that the epic ids and step order are unchanged.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.67"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "A stale or mismatched receipt blocks the upstream check." },
+              "value": { "score": 3, "why": "Delivers the grouped view to this project." },
+              "tags": ["pmo", "ui-development"],
+              "acceptance": ["pmo upstream check --verify-remote passes with a receipt for the changed source files", "The PMO app shows workstream 8 in the module-kind groups and the group counts add up to 74 epics and 206 steps", "npm run pmo:validate passes and plan.json epic and step ids are unchanged"],
+              "onboarding": "none"
             }
           ]
         },
