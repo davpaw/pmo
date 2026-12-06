@@ -17979,17 +17979,6 @@
               "onboarding": "none"
             },
             {
-              "id": "7.10.18", "title": "Fix the failing module-atlas registry check", "summary": "On main (cfa5529) node --test test/module-atlas.test.js fails: route student/profile is classified in src/contracts/module-atlas.js but does not exist. Reconcile the classification with the real routes, regenerate src/contracts/module-atlas.generated.json, and find out how a failing test reached main (npm test runs this check).",
-              "status": "roadmap", "kind": "build", "modules": ["ui-suite"],
-              "scope": { "contracts": ["src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json", "src/contracts/module-atlas.test.js"] },
-              "effort": { "size": "S" },
-              "risk": { "level": "low", "notes": "Contract change only; confirm the route was removed on purpose before dropping the classification." },
-              "value": { "score": 4, "why": "A red test on main undermines every other green signal and the atlas is the coverage record." },
-              "tags": ["demo-readiness"],
-              "acceptance": ["node scripts/build-module-atlas.mjs --check passes and test/module-atlas.test.js passes", "The cause of the mismatch and why CI did not block the merge are recorded in the step evidence"],
-              "onboarding": "none"
-            },
-            {
               "id": "7.10.19", "title": "Settle the remaining atlas cell decisions by rule instead of one pull request per cell", "summary": "Recommendation: batch. Of the 96 no-screen atlas cells, 43 resolve to exclusion or least privilege, 36 to a contextual read through the shared Ask result and 16 to a proxy exclusion (one other). Record those three rules, apply each in one reviewed plan change (three at most), and keep individual steps only for cells that need a real screen. Cells that open pull requests today (8.21.4 to 8.21.8 and similar) are closed or re-scoped by the rule. No entitlement is granted by batching.",
               "status": "roadmap", "kind": "decision", "modules": ["ui-suite"], "dependsOn": ["7.10.1"],
               "effort": { "size": "M" },
@@ -18001,7 +17990,7 @@
             },
             {
               "id": "7.10.20", "title": "Show buyers what is live: label live, fixture and demo-only screens in the atlas and suite", "summary": "Only 21 of 172 atlas cells are live on the API; the rest are fixtures, demo-only or have no screen, and the deployed suite page is titled HigherEd - Pilot suite. Make the atlas and each suite module state live, sample-data or demo-only, use the agreed vocabulary in titles, and keep the atlas the first screen a buyer can use to see real coverage.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-suite"], "dependsOn": ["7.10.18", "7.10.1"],
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite"], "dependsOn": ["7.10.1"],
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Labels must come from the generated contract so they cannot drift from the code." },
               "value": { "score": 4, "why": "An industry audience will trust a demo that says what is real; a mislabelled fixture screen loses the room." },

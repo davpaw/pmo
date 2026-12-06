@@ -116,7 +116,7 @@ Examined from the repository source, because the deployed page (`https://highere
 
 - **The atlas is the right artifact to show an industry audience**: 24 modules by 39 roles, 172 applicable cells, with each cell's state from the registry. It is generated from the code, so it cannot silently overstate coverage.
 - **Coverage is honest and thin**: 21 cells live on the API, 21 on fixtures, 34 demo-only and 96 with no screen. About 12 percent is live. A buyer who opens the atlas will see this at once, so the demo script should lead with the live cells.
-- **The check is failing on main**: at `cfa5529`, `node --test test/module-atlas.test.js` fails with `route student/profile is classified but does not exist`. Cause and why the merge was not blocked are unknown; step 7.10.18 covers it.
+- **Correction (2026-12-05)**: an earlier version of this report said the atlas registry test fails on `main`. That was wrong. I ran it in a worktree whose `node_modules` symlink resolved workspace packages to an older checkout, so routes such as `student/profile` looked missing. CI passed on a clean tree, and step 7.10.18 was removed.
 - **Process cost**: each of the 96 no-screen cells has its own decision step and pull request (open pull requests 626 to 630 are single cells such as one role for one module). Most outcomes repeat three rules: contextual read, exclude proxy, exclude admin by least privilege. A rule table applied in one reviewed change would replace dozens of pull requests (step 7.10.19).
 - **AI-first rule (G-037)** is a sound stance, and it links to the agents finding: the "shared Ask/read result" that replaces dedicated screens is only convincing if a model drives it (step 7.10.8).
 - **Vocabulary and labelling**: the deployed suite is titled "Pilot suite", which conflicts with the owner's rule that pilot means a customer trial. The suite should label each screen live, sample-data or demo-only from the contract (step 7.10.20).
@@ -157,7 +157,7 @@ Examined from the repository source, because the deployed page (`https://highere
 | 7.10.15 | Shared-store rate limiting and trusted-proxy documentation |
 | 7.10.16 | Split the test suite into smaller pieces |
 | 7.10.17 | Port student-portal capabilities and retire it |
-| 7.10.18 | Fix the failing module-atlas registry check |
+| 7.10.18 | (removed: based on a false finding) |
 | 7.10.19 | Settle the remaining atlas cell decisions by rule instead of one pull request per cell |
 | 7.10.20 | Show buyers what is live: label live, fixture and demo-only screens |
 | 7.10.21 | Run the root src tests that npm test skips |
