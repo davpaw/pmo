@@ -9,6 +9,23 @@ import { activeStateLabel, hostViewEntryText, renderStateLabel, roleEntryText } 
 
 const label = (key) => key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ')
 /** Escaped, bounded records; individual domains can replace this with their own presentation. */
+const AGENT_FAILURE = { AGENT_UNAVAILABLE: 'agentUnavailable', AGENT_OUTPUT_REFUSED: 'agentRefused', ROLE_REQUIRED: 'agentNotAllowed' }
+/** The server agent's answer: the draft with why, what it read and how it was made, or what happened and that nothing was drafted. */
+export const renderAgentResult = (state) => {
+  const submission = state.submission, data = submission.data || {}, info = data.agent || {}
+  if (!['loaded', 'partial'].includes(submission.status)) {
+    const key = AGENT_FAILURE[submission.code] || 'agentFailed'
+    return html`<section class="card" data-agent-result="not-drafted"><h2>${t(state, 'agentNotDraftedTitle')}</h2><p role="status">${t(state, key)}</p><p>${t(state, 'agentDeclinedNothing')}</p></section>`
+  }
+  const label = info.label ? html`<p data-agent-label>${info.mode === 'live' ? t(state, 'agentModeLive') : t(state, 'agentModeRecorded')}: ${info.label}</p>` : ''
+  const trace = html`<section data-agent-trace><h3>${t(state, 'agentLabel')}</h3>${label}<p>${t(state, 'agentReads', { reads: (info.reads || []).join(', ') })}</p><p>${t(state, 'agentPrompt', { version: info.promptVersion ?? '', ms: info.durationMs ?? '' })}</p></section>`
+  if (data.declined) return html`<section class="card" data-agent-result="declined"><h2>${t(state, 'agentDeclinedTitle')}</h2><p role="status">${data.reason ?? ''}</p><p>${t(state, 'agentDeclinedNothing')}</p>${trace}</section>`
+  const proposal = data.proposal || {}
+  return html`<section class="card" data-agent-result="drafted"><h2>${t(state, 'agentDraftTitle')}</h2><p>${t(state, 'agentDraftStatus', { status: proposal.status ?? '' })}</p>
+    <h3>${t(state, 'agentRationale')}</h3><p data-agent-rationale>${state.submission.stored?.rationale ?? ''}</p>
+    ${(state.submission.stored?.citations || []).length ? html`<h3>${t(state, 'agentCitations')}</h3><ul data-agent-citations>${state.submission.stored.citations.map((c) => html`<li>${c.label ?? c.ref}</li>`)}</ul>` : ''}${trace}</section>`
+}
+
 export const renderApiRecord = (value, depth = 0, preferences = {}) => {
   if (depth > 6) return html`<p>${t(preferences, 'furtherDetail')}</p>`
   if (value === null || value === undefined) return html`<span>${t(preferences, 'notProvided')}</span>`
@@ -62,7 +79,8 @@ export const renderApiApp = (state, meta, tools = '') => {
         ${state.answer && !['loaded', 'partial'].includes(state.answer.status) ? renderReadNotice({ label: toHtml(t(state, 'yourRequest')) }, state.answer, '', state.preferences) : ''}
         ${state.suggestion ? html`<section class="card"><h2>${state.suggestion.label}</h2><p>${state.suggestion.effect === 'read' ? t(state, 'readCurrent') : t(state, 'submitExplanation')}</p><button class="btn" data-action="api-submit" ${state.submission ? raw('disabled') : ''}>${state.suggestion.effect === 'read' ? t(state, 'readRecord') : t(state, 'submitRequest')}</button></section>` : ''}
         ${state.answer?.status === 'loaded' && !state.suggestion ? html`<p role="status">${state.answer.data?.clarify || t(state, 'noService')}</p>` : ''}
-        ${state.submission ? (['loaded', 'partial'].includes(state.submission.status) ? html`<section class="card"><h2>${t(state, 'serverResponse')}</h2>${renderApiRecord(state.submission.data, 0, state.preferences)}</section>` : renderReadNotice({ label: toHtml(t(state, 'yourSubmission')) }, state.submission, '', state.preferences)) : ''}
+        ${state.submission?.agent && state.submission.status !== 'loading' && state.submission.status !== 'session-expired' ? renderAgentResult(state) : ''}
+        ${state.submission && !(state.submission.agent && state.submission.status !== 'loading' && state.submission.status !== 'session-expired') ? (['loaded', 'partial'].includes(state.submission.status) ? html`<section class="card"><h2>${t(state, 'serverResponse')}</h2>${renderApiRecord(state.submission.data, 0, state.preferences)}</section>` : renderReadNotice({ label: toHtml(t(state, 'yourSubmission')) }, state.submission, '', state.preferences)) : ''}
         `}
         ${state.detail ? resourceView({ id: 'detail', label: toHtml(t(state, 'details')) }, state.detail, state, config) : ''}
         ${(config.routes?.[state.route] || []).map((resource) => resourceView(resource, state.resources[resource.id], state, config))}

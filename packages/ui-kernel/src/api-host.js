@@ -6,6 +6,9 @@ import { mobileMessage } from './mobile-copy.js'
 import { initialHostPreferences, validatePreferencePatch } from './preferences.js'
 import { THEME_IDS } from '@highered/shared-personalization'
 
+/** A suggestion for one of these services goes to the server agent that owns it; the browser never interprets the request itself. */
+export const AGENT_SERVICES = Object.freeze({ '/v1/schedule-optimizer/scenario-approval': 'scheduling' })
+
 /** Configured hosts never construct local state, services, assistants or mutation actions. */
 export const createApiHost = ({ modules, platform, theme = 'daylight', preferences, hostViews = [] }) => {
   const client = createApiClient(platform)
@@ -164,9 +167,20 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
       busy(true)
       emit({ submission: { status: 'loading' } })
       try {
-        const response = await request(suggestion.path, { method: suggestion.method, ...(suggestion.method === 'GET' ? {} : { body: { utterance: suggestion.utterance, goal: suggestion.label } }) })
+        const agent = suggestion.method === 'POST' && Object.hasOwn(AGENT_SERVICES, suggestion.path) ? AGENT_SERVICES[suggestion.path] : null
+        const response = agent
+          ? await request(`/v1/platform/agents/${agent}/ask`, { method: 'POST', body: { request: suggestion.utterance } })
+          : await request(suggestion.path, { method: suggestion.method, ...(suggestion.method === 'GET' ? {} : { body: { utterance: suggestion.utterance, goal: suggestion.label } }) })
         if (generation !== epoch) return response
-        emit({ submission: record(response) })
+        // The ask answers with the proposal's id and status; its rationale and citations are read back from the stored proposal.
+        let stored = null
+        const proposalId = agent && response.status >= 200 && response.status < 300 ? response.body?.proposal?.id : null
+        if (typeof proposalId === 'string') {
+          const read = await request(`/v1/platform/proposals/${encodeURIComponent(proposalId)}`, { method: 'GET' })
+          if (generation !== epoch) return response
+          if (read.status === 200 && read.body?.proposal) stored = { rationale: read.body.proposal.rationale, citations: read.body.proposal.citations }
+        }
+        emit({ submission: { ...record(response), ...(agent ? { agent } : {}), ...(stored ? { stored } : {}) } })
         // Preserve uncertain outcomes. A new submission is a new explicit intent, never a network retry.
         return response
       } finally { mutationInFlight = false; busy(false) }
