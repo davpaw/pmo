@@ -18343,6 +18343,28 @@
               "tags": ["demo-readiness"],
               "acceptance": ["The Ask drafts a scheduling proposal through the server endpoint and shows rationale, citations, the recorded or live label and the trace", "No proposal is originated by browser-side interpretation from the Ask; direct form submissions are unchanged", "The approver sees what the agent read and why, and a test fails if the label or the trace is dropped"],
               "onboarding": "none"
+            },
+            {
+              "id": "7.10.45", "title": "Fix the E06 test that fails with ECONNRESET", "summary": "E06 in test/pmo-entity-evaluation.test.mjs (source digest, deletion and revision drift is quarantined) has failed with fetch failed and read ECONNRESET on loopback in about six CI runs, and on its pull request 680 it failed twice in a row, defeating the single retry the test group allows. It takes about 7 seconds when it passes and 9 to 10 when it fails, and it runs entity scans (synchronous and slow) between local HTTP requests. A likely cause, not yet confirmed: Node's default 5 second keep-alive on the test servers racing a pooled client connection that sat idle while a scan blocked the event loop. Reproduce it under CPU load (it never failed in 8 local runs), find the real cause, fix the test harness so it no longer depends on a pooled idle socket, and show it stays green under load.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "scope": { "extra": ["test/pmo-entity-evaluation.test.mjs"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "A test-only change; the assertions about quarantined drift must stay exactly as strong." },
+              "value": { "score": 4, "why": "A test that fails at random costs a re-run on most pull requests and has already blocked a merge." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["The cause is found by reproducing the failure under load, and recorded in the notes", "The test harness no longer relies on an idle pooled connection, and the assertions are unchanged", "The test passes 20 times in a row under CPU load"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.46", "title": "test:changed also selects packages whose tests read other packages by path", "summary": "Step 7.10.8 changed packages/setup-orchestrator, but npm run test:changed did not select packages/customer-onboarding, whose onboarding drift test scans the setup adapters' source for environment keys by file path, so the failure only showed in CI. test:changed follows declared package dependencies only. Find the packages whose tests read other packages' files by path (for example by reading ../../ paths or the repository tree), record each with the packages it reads, and have test:changed add them as dependents of what they read, with a test that the list is complete (a test file that reads another package's files by path and is not on the list fails).",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.10.16"],
+              "scope": { "extra": ["scripts/test-groups.mjs", "scripts/test-groups.test.mjs"] },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "The scan is heuristic; the guard test lists what it cannot classify." },
+              "value": { "score": 3, "why": "A change check that misses a coupled package gives false confidence before a push." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["test:changed selects customer-onboarding when a setup-orchestrator source file changes", "A test fails when a test file reads another package by path and is not in the coupling list"],
+              "onboarding": "none"
             }
           ]
         }

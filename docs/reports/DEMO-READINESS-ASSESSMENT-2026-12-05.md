@@ -183,5 +183,7 @@ Examined from the repository source, because the deployed page (`https://highere
 | 7.10.42 | ui-suite passes the state label to the shell |
 | 7.10.43 | Refresh the module atlas plan snapshot |
 | 7.10.44 | The Ask and the intent desk use the server agent |
+| 7.10.45 | Fix the E06 test that fails with ECONNRESET |
+| 7.10.46 | test:changed also selects packages whose tests read other packages by path |
 
 Not duplicated here: 5.2.3 (retire `ui-prototype` after parity), 7.4.x (pen test, accessibility audit, legal), 7.5.x (production operations), 7.6.2 (end-to-end tests on Postgres), 7.7.1 (dry run).
