@@ -17941,13 +17941,16 @@
             },
             {
               "id": "7.10.14", "title": "Decide plan archiving and lighter plan-only checks", "summary": "plan.json holds 21k lines and about 440 completed steps; every task needs a branch, PR and finish run. Decide whether to archive completed steps out of the live plan and whether plan-only and docs-only changes can use lighter checks. packages/pmo is an attached copy of the upstream source, so any change goes through the upstream contribution process.",
-              "status": "roadmap", "kind": "decision", "modules": ["pmo"],
+              "status": "complete", "kind": "decision", "modules": ["pmo"],
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "Archiving touches history and evidence links; keep traceability." },
               "value": { "score": 3, "why": "Process cost should not exceed product progress for a single developer." },
               "tags": ["demo-readiness"],
               "acceptance": ["A decision record states what is archived, where, and how evidence links survive", "If accepted, the change is a step in the upstream PMO source or a recorded source exception"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/pmo/data/decisions/7.10.14-plan-archiving.md"],
+              "completedAt": "2026-12-05",
+              "notes": "Decision: archive completed steps as sha256-verified stubs, a prerequisite for package merges and removals; lighter plan-only CI checks that keep the required check names. Generic parts go upstream to davpaw/pmo first (G-033); no host-only source exception. Follow-up steps are added on a plan branch."
             },
             {
               "id": "7.10.15", "title": "Shared-store rate limiting and trusted-proxy documentation", "summary": "Rate limits are in memory per process and keyed by IP, and trustProxy takes the last forwarded hop, which is only right behind one proxy. Move counters behind a store interface with an in-memory default and a shared option, and document the proxy assumption in the install guide.",
