@@ -31,8 +31,6 @@ const TEST_FILE = /\.test\.m?js$/
 export const GROUPS = Object.freeze(['root', 'pmo-entity', 'release-tools', 'pmo', 'platform-server', 'ui', 'domain', 'e2e'])
 const RETRY_GROUPS = new Set(['e2e', 'pmo-entity'])
 const PACKAGE_GROUPS = ['pmo', 'platform-server', 'ui', 'domain', 'e2e']
-// Stale root tests that step 7.10.34 fixes; skipped by name until then.
-const ROOT_SKIP = '^main\\.js (is only the entry point|statically reaches only)'
 const NEEDS_BROWSER_OR_DATABASE = /google-chrome|remote-debugging|HIGHERED_TEST_DATABASE_URL|openBrowser|collegeFixture|smoke\/runner/
 const UI_PACKAGES = /^(ui-.+|student-portal|suite-showcase|shared-ui|shared-personalization|map-views|campus-life)$/
 
@@ -78,7 +76,7 @@ export function planRuns(group, files) {
   }
   return [...runs].map(([dir, list]) => ({
     dir,
-    args: ['--test', ...(group === 'root' && dir === ROOT ? [`--test-skip-pattern=${ROOT_SKIP}`] : []), ...list],
+    args: ['--test', ...list],
   }))
 }
 

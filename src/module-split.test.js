@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { dirname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
@@ -58,9 +58,10 @@ for (const [file, names] of Object.entries(MODULES)) {
   })
 }
 
-test('main.js is only the entry point and no root source file exceeds the size limit', () => {
-  const main = read('main.js')
-  assert.ok(main.split('\n').length < 100, 'main.js should stay a thin entry point')
+test('demo-main.js is only the entry point and no root source file exceeds the size limit', () => {
+  // main.js is the landing page; demo-main.js is the root app's real entry.
+  const main = read('demo-main.js')
+  assert.ok(main.split('\n').length < 100, 'demo-main.js should stay a thin entry point')
   assert.match(main, /renderApp\(\)/)
   const oversized = readdirSync(SRC)
     .filter((f) => f.endsWith('.js') && !f.endsWith('.test.js'))
@@ -87,17 +88,29 @@ test('portal-data.js re-exports the split data modules', () => {
 
 // Step 2.3.4: the opening portal's first paint must not pull in the pages. The
 // route pages and their studios load on demand; the main chunk stays under 300 KB.
-test('main.js statically reaches only the shell, never the on-demand pages', () => {
+test('demo-main.js statically reaches only the shell, never the on-demand pages', () => {
   const seen = new Set()
+  // Resolve a relative specifier against the importer: './x.js', '../x.js',
+  // 'x' (adds .js) and a directory (index.js). Returns a path relative to SRC or null.
+  const resolve = (importer, spec) => {
+    const base = normalize(join(dirname(importer), spec))
+    for (const candidate of [base, `${base}.js`, join(base, 'index.js')]) {
+      const full = join(SRC, candidate)
+      if (existsSync(full) && statSync(full).isFile()) return candidate
+    }
+    return null
+  }
   const visit = (file) => {
     if (seen.has(file)) return
     seen.add(file)
-    // static imports only: `import(...)` is the lazy edge
-    for (const match of read(file).matchAll(/^(?:import|export)\s[^'"]*?from\s+'(\.\/[^']+\.js)'/gm)) {
-      visit(match[1].slice(2))
+    // static imports only: `import(...)` is the lazy edge; bare package imports are not walked
+    for (const match of read(file).matchAll(/^(?:import|export)\s[^'"]*?from\s+'(\.{1,2}\/[^']*)'|^import\s+'(\.{1,2}\/[^']*)'/gm)) {
+      const target = resolve(file, match[1] ?? match[2])
+      if (target && target.endsWith('.js')) visit(target)
     }
   }
-  visit('main.js')
+  visit('demo-main.js')
+  assert.ok(seen.has('app-render.js'), 'the walk should reach the shell from demo-main.js')
   const heavy = [
     'app-routes.js', 'overview-module-pages.js', 'portal-data-registration.js',
     'portal-data-ai.js', 'recruiting-workbench.js', 'catalog-workbench-state.js',

@@ -18207,14 +18207,17 @@
             },
             {
               "id": "7.10.34", "title": "Fix the stale module-split tests and stop skipping them", "summary": "Step 7.10.21 made the 27 top-level src tests run and found two stale tests in src/module-split.test.js (the main.js size limit and the static-reach check): main.js is now the landing page, so both should check src/demo-main.js, and the import walk must resolve paths relative to the importer. 7.10.21 could not edit src/**, so the root test group skips exactly those two by name. Step 7.10.16 moved that skip pattern into scripts/test-groups.mjs (ROOT_SKIP). Fix the tests and remove the skip there.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.10.21"],
+              "status": "complete", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.10.21"],
               "scope": { "extra": ["src/module-split.test.js", "package.json", "scripts/test-groups.mjs", "scripts/test-groups.test.mjs"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "The tests guard the root app split; confirm the fixed limits still protect it." },
               "value": { "score": 3, "why": "A skipped test is a silent gap in the suite that the coverage check cannot see." },
               "tags": ["demo-readiness"],
               "acceptance": ["Both module-split tests check src/demo-main.js, resolve imports relative to the importer, and pass", "The --test-skip-pattern in test:root is removed and npm run test:root passes", "The test-coverage check still passes"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["src/module-split.test.js", "scripts/test-groups.mjs", "scripts/test-groups.test.mjs"],
+              "completedAt": "2026-12-06",
+              "notes": "Both module-split tests now check src/demo-main.js (the root app entry); the import walk resolves './', '../', extensionless and directory imports relative to the importer and skips bare package imports. Limits unchanged: the entry limit stays under 100 lines (demo-main.js is 34) and the heavy-module list is unchanged; proved the tests fail with a static import of app-routes.js and with 100 added lines in demo-main.js (restored from a copy). ROOT_SKIP and the --test-skip-pattern are removed from scripts/test-groups.mjs; its test now asserts no skip argument. Assumption: package.json needed no change because test:root runs through test-groups."
             },
             {
               "id": "7.10.35", "title": "Parity test for the aid-eligibility local readers", "summary": "Step 7.10.26 removed the forbidden imports of student-aid and student-records from aid-eligibility by adding local copies of the transcripts and aid-awards mapping (published-readers.js: the grade-points scale, award-kind rules, status aliases and aid-year rule), which can drift from the originals. Add a root-level test that loads one published dataset through the local readers and through the originals and asserts the fields eligibility uses are equal, including the Loan, Work-Study, Scholarship, Grant and Other award kinds and inexact amounts.",

@@ -56,15 +56,15 @@ test('check fails for a group no workflow runs, and for a group name that does n
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
-test('package files run once per package from that package, the root group skips the stale tests', () => {
+test('package files run once per package from that package, no group skips tests by name', () => {
   const runs = planRuns('domain', ['packages/a/src/x.test.js', 'packages/a/src/y.test.js', 'packages/b/src/z.test.js'])
   assert.equal(runs.length, 2)
   assert.deepEqual(runs[0].args, ['--test', 'src/x.test.js', 'src/y.test.js'])
   assert.match(runs[0].dir, /packages\/a$/)
   const root = planRuns('root', ['test/a.test.js', 'src/b.test.js'])
   assert.equal(root.length, 1)
-  assert.match(root[0].args[1], /^--test-skip-pattern=/)
-  assert.deepEqual(root[0].args.slice(2), ['test/a.test.js', 'src/b.test.js'])
+  assert.deepEqual(root[0].args, ['--test', 'test/a.test.js', 'src/b.test.js'])
+  assert.ok(!root[0].args.some((a) => a.startsWith('--test-skip-pattern')))
   assert.ok(!planRuns('pmo', ['packages/pmo/src/a.test.js'])[0].args.some((a) => a.startsWith('--test-skip-pattern')))
 })
 
