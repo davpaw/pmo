@@ -4,6 +4,10 @@ export {
 } from './runtime.js'
 export { runWorkflow, validateWorkflow, workflowHandoffs } from './workflow.js'
 export { proposeFromFragment } from './assemble.js'
+export {
+  DEMAND_RANGE, MAX_READS, MAX_REQUEST, MAX_TURNS, PROMPT_VERSION, SCENARIO_APPROVAL, SYSTEM_PROMPT, asAgentModel, createSchedulingAskRunner, parseAction, readArgs, schedulingModelAgent,
+} from './agents/scheduling-model.js'
+export { authorAction, createAuthorGateway } from './author-model.js'
 export { createDemoServices } from './demo-services.js'
 export {
   COMPLIANCE_AGENT_POLICIES, DEMO_AGENTS, DEMO_SAP_POLICY, PROGRAM_CHANGE_WORKFLOW, STUDENT_HEALTH_CONSENT_SCOPE,

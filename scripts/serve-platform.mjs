@@ -67,6 +67,12 @@ import { createMarketCircleDelivery, createRecruitingAudienceFeed } from '../pac
 // mode only (NODE_ENV not production, PLATFORM_HOST loopback): anywhere else they are off, PLATFORM_DEV_TOKENS=true stops the start,
 // and so does having no sign-in provider.
 //
+// Scheduling agent (step 7.10.8):
+//   PLATFORM_AGENT_MODE        replay (answer from the committed recordings; the default when no model is configured), live (ask the model),
+//                              record (ask the model and keep each answer as a live recording) or author (write demo fixtures from a
+//                              built-in stand-in; demonstration data only). With no model and no demonstration data there is no agent.
+//   PLATFORM_AGENT_RECORDINGS  another recordings file than packages/agent-runtime/recordings/scheduling-agent.json
+//
 // AI models (server side only; put keys in .env.local, which is not committed):
 //   HIGHERED_AI_PRIMARY_*   a direct, keyed, OpenAI-compatible connection (BASE_URL, API_KEY, MODEL, SPEECH_MODEL, VOICE_MODEL)
 //   HIGHERED_AI_BACKUP_*    the same shape, used when the primary fails
@@ -79,6 +85,8 @@ import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { createModelGateway, resolveModelConfig, describeModelConfig } from '../packages/model-gateway/src/index.js'
+import { createRecordedGateway } from '../packages/model-gateway/src/index.js'
+import { asAgentModel, createSchedulingAskRunner, createAuthorGateway } from '../packages/agent-runtime/src/index.js'
 import {
   LedgerCheckpointError, auditCheckpointPolicy, createAuditCheckpoint, createFileCheckpointSink,
   combineAuthenticators, createAuditSigner, createDocumentSigner, createPlatformApi, createPlatformServer, openPlatformStorage, watchStorage,
@@ -133,6 +141,24 @@ if (fs.existsSync(path.join(root, '.env.local'))) process.loadEnvFile(path.join(
 const institutionPolicyData = loadInstitutionPolicyData({ root })
 const modelConfig = resolveModelConfig(process.env)
 const modelGateway = createModelGateway({ config: modelConfig })
+
+// The scheduling agent (step 7.10.8). With a model connection configured it asks the model; with none it answers from the committed
+// recordings and says so on every proposal. PLATFORM_AGENT_MODE overrides: replay, live, record (live, and keep each answer as a
+// live recording) or author (write demo fixtures from a built-in stand-in, never shown as a live model). PLATFORM_AGENT_RECORDINGS
+// names another recordings file (the recording commands use it).
+const agentRecordingsFile = process.env.PLATFORM_AGENT_RECORDINGS || path.join(root, 'packages/agent-runtime/recordings/scheduling-agent.json')
+const agentMode = process.env.PLATFORM_AGENT_MODE || (modelConfig.connections?.length ? 'live' : 'replay')
+if (!['replay', 'live', 'record', 'author'].includes(agentMode)) throw new Error(`PLATFORM_AGENT_MODE must be replay, live, record or author, not ${agentMode}.`)
+if (agentMode === 'live' && !modelConfig.connections?.length) throw new Error('PLATFORM_AGENT_MODE=live needs a model connection (HIGHERED_AI_AIROUTER_* or HIGHERED_AI_PRIMARY_*).')
+const agentRecordings = fs.existsSync(agentRecordingsFile) ? JSON.parse(fs.readFileSync(agentRecordingsFile, 'utf8')) : { version: 1, entries: {} }
+const keepRecording = (key, entry) => {
+  agentRecordings.entries[key] = entry
+  fs.mkdirSync(path.dirname(agentRecordingsFile), { recursive: true })
+  fs.writeFileSync(agentRecordingsFile, `${JSON.stringify(agentRecordings, null, 2)}\n`)
+}
+const agentGateway = agentMode === 'author'
+  ? createRecordedGateway({ recordings: agentRecordings, gateway: createAuthorGateway(), mode: 'record', onRecord: (key, entry) => keepRecording(key, { source: 'authored-fixture', model: 'author stand-in', text: entry.text }) })
+  : createRecordedGateway({ recordings: agentRecordings, gateway: agentMode === 'replay' ? null : modelGateway, mode: agentMode, onRecord: agentMode === 'record' ? keepRecording : null })
 const dataDir = path.resolve(process.env.PLATFORM_DATA_DIR || path.join(root, '.data', 'platform'))
 const port = Number(process.env.PLATFORM_PORT || 8787)
 const host = process.env.PLATFORM_HOST || '127.0.0.1'
@@ -143,6 +169,12 @@ if (demonstration.problems.length) {
   process.exit(1)
 }
 if (demonstration.on) console.warn('Demonstration data is on (this machine only): modules with nothing published answer from made-up records. Do not load a real college here.')
+// The agent exists only where it can be honest: with a live model, or on demonstration data (recorded or authored). A real college
+// with no model has no agent endpoint at all, and authored fixtures can never be switched on there.
+if (agentMode === 'author' && !demonstration.on) throw new Error('PLATFORM_AGENT_MODE=author writes demo fixtures and needs PLATFORM_DEMONSTRATION_DATA=true.')
+const agentRunners = (demonstration.on || agentMode === 'live' || agentMode === 'record')
+  ? { scheduling: createSchedulingAskRunner({ model: asAgentModel(agentGateway) }) }
+  : {}
 // Outside local mode the audit signing key is required, so a missing one stops the start before anything else is set up.
 const auditPolicy = auditKeyPolicy({ env: process.env, host })
 if (auditPolicy.problems.length) {
@@ -585,6 +617,7 @@ api = createPlatformApi({
     ...FRONT_DOOR_POLICIES, ...ACADEMIC_POLICIES, ...MONEY_POLICIES, ...SERVICES_POLICIES, ...CAMPUS_POLICIES, ...REPORTS_POLICIES, ...COMPLIANCE_POLICIES,
   ],
   modelGateway,
+  agentRunners,
   allowHandoffDelete: process.env.PLATFORM_ALLOW_STATE_DELETE === 'true',
   auditSigner,
   auditCheckpoint,
@@ -628,6 +661,7 @@ server.listen(port, host, () => {
   console.log(`HigherEd platform API on http://${host}:${port}  (${store.kind === 'postgres' ? 'store: Postgres' : `store: files in ${dataDir}`})`)
   const ai = describeModelConfig(modelConfig)
   console.log(`AI models: ${ai.connections.length ? ai.connections.map((item) => `${item.role} (${item.host})`).join(', ') : 'none configured; requests are read by built-in rules'}`)
+  console.log(`Scheduling agent: ${!Object.keys(agentRunners).length ? 'none (it needs a live model or demonstration data)' : agentMode}${agentMode === 'replay' && Object.keys(agentRunners).length ? ` (${Object.keys(agentRecordings.entries).length} recordings; no model is called)` : agentMode === 'author' ? ' (writing demo fixtures, not a live model)' : ''}`)
   for (const line of [...ai.issues, ...ai.warnings]) console.log(`  note: ${line}`)
   if (oidc) console.log(`Sign-in: ${process.env.PLATFORM_OIDC_ISSUER} (${oidc.keyCount()} signing keys${signIn ? '; browser sign-in on' : ''})`)
   api.policyAssurance.startScheduler()

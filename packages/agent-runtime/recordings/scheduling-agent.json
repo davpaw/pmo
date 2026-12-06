@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "entries": {
+    "0fe78845630dde3c6133c492eadde731df94b7035be923cc34a063f7e6b53e65": {
+      "source": "authored-fixture",
+      "model": "author stand-in",
+      "text": "{\"action\":\"read\",\"workUnitId\":\"highered.schedule-optimizer.simulation\",\"args\":{\"term\":\"2026-fall\",\"demandPct\":130,\"roomOutage\":null}}"
+    },
+    "2ccfff27b128d98db9a1da6dc45ed8909e823d8d18352a94db87ff43f02b4dbb": {
+      "source": "authored-fixture",
+      "model": "author stand-in",
+      "text": "{\"action\":\"read\",\"workUnitId\":\"highered.schedule-optimizer.scenario\",\"args\":{\"term\":\"2026-fall\"}}"
+    },
+    "3932478e71d4d3864b1a27803496a2142d22df70d4ea1d35c42061696fbdde75": {
+      "source": "authored-fixture",
+      "model": "author stand-in",
+      "text": "{\"action\":\"read\",\"workUnitId\":\"highered.schedule-optimizer.simulation\",\"args\":{\"term\":\"2026-fall\",\"demandPct\":120,\"roomOutage\":null}}"
+    },
+    "49f50bfcb285392d02082fd4b61e0c99cefe5b137b2cf3cc5c5a2d1e12d94490": {
+      "source": "authored-fixture",
+      "model": "author stand-in",
+      "text": "{\"action\":\"propose\",\"term\":\"2026-fall\",\"demandPct\":130,\"roomOutage\":null,\"rationale\":\"Planning for 130% demand in 2026-fall: the registrar should review capacity and open sections before registration, because the what-if shows seats running short.\"}"
+    },
+    "69d19d4178616d22a1bde9da8abd3fe673c51bbfc4715490b9a3dadcc2ce7126": {
+      "source": "authored-fixture",
+      "model": "author stand-in",
+      "text": "{\"action\":\"propose\",\"term\":\"2026-fall\",\"demandPct\":120,\"roomOutage\":null,\"rationale\":\"Planning for 120% demand in 2026-fall: the registrar should review capacity and open sections before registration, because the what-if shows seats running short.\"}"
+    },
+    "92ff4828024cb256c4891961edf624cb32bde1f2db0469069f6eefcee6a47230": {
+      "source": "authored-fixture",
+      "model": "author stand-in",
+      "text": "{\"action\":\"read\",\"workUnitId\":\"highered.schedule-optimizer.scenario\",\"args\":{\"term\":\"2026-fall\"}}"
+    },
+    "c5a93a7da64738f0530083e7b4b23a2a49be43b588913e410a17732118b220cf": {
+      "source": "authored-fixture",
+      "model": "author stand-in",
+      "text": "{\"action\":\"read\",\"workUnitId\":\"highered.schedule-optimizer.simulation\",\"args\":{\"term\":\"2026-fall\",\"demandPct\":120,\"roomOutage\":null}}"
+    },
+    "e1c800ebaa818fa8af6f86d272274257171cbcc9cbd2b512e17c7759f4360a0f": {
+      "source": "authored-fixture",
+      "model": "author stand-in",
+      "text": "{\"action\":\"propose\",\"term\":\"2026-fall\",\"demandPct\":120,\"roomOutage\":null,\"rationale\":\"Planning for 120% demand in 2026-fall: the registrar should review capacity and open sections before registration, because the what-if shows seats running short.\"}"
+    },
+    "eefb9800f6b6fa998ced8071d7cbd51f75e0d5e89acd64b077416e6943c8f2f3": {
+      "source": "authored-fixture",
+      "model": "author stand-in",
+      "text": "{\"action\":\"read\",\"workUnitId\":\"highered.schedule-optimizer.scenario\",\"args\":{\"term\":\"2026-fall\"}}"
+    },
+    "f7dc0ebec420028af2ce74835f95ab50d0a3f7d5c2446a305701c6a004e8460e": {
+      "source": "authored-fixture",
+      "model": "author stand-in",
+      "text": "{\"action\":\"decline\",\"reason\":\"That is not a schedule plan I can draft: name a term and how much demand to plan for.\"}"
+    }
+  }
+}

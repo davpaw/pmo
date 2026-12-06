@@ -81,6 +81,7 @@ const respond = (status, body, headers = {}) => ({ status, headers: { ...JSON_HE
 const errorBody = (code, message, details) => ({ error: { code, message, ...(details ? { details } : {}) } })
 const failure = (status, code, message, details, headers) => respond(status, errorBody(code, message, details), headers)
 
+const AGENT_REQUEST_MAX = 1000
 const isPlain = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 const text = (value, max = 500) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
 const intParam = (value, fallback, max) => {
@@ -178,6 +179,8 @@ export const createPlatformApi = ({
   transcriptVerificationHandler = null,
   /** Reaches the configured AI models for speech and text. Without one, requests are read by the built-in rules. */
   modelGateway = createModelGateway({ config: resolveModelConfig({}) }),
+  /** Model-driven agents the launcher injects, keyed by name (see agent-ask.js). The server never imports an agent package. */
+  agentRunners = {},
   /** Reaches Query for cited catalog passages (catalog-retrieval.js). It holds the Query token; without one the routes answer 501. */
   catalogRetrieval = createCatalogRetrieval(),
   campusMaps = createCampusMapService(),
@@ -1573,6 +1576,71 @@ export const createPlatformApi = ({
   }), { writes: true })
   route('POST', '/v1/platform/policies/drafts/:id/publish', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params }) => { scopeDraft(actor, params.id); return respond(200, { policy: policies.publish(params.id, { actor }) }) }, { writes: true })
 
+  /** One read, with every gate the read route applies. The agent's reads call this too, as the person who asked. */
+  const performRead = async (unit, context) => {
+    const gate = gatewayCheck(context.actor, unit, context.channel)
+    if (!gate.allowed) return failure(403, gate.code, gate.reason)
+    const entry = readHandlers[unit.id]
+    // A role-restricted read is refused before anything is resolved or logged about another person.
+    if (Array.isArray(entry?.roles) && !hasRole(context.actor, ...entry.roles)) return failure(403, 'ROLE_REQUIRED', 'Your role does not permit this.')
+    const resolved = resolveSubject(context.actor, context.query.subject, unit, context.query.accessReason)
+    if (resolved.response) return resolved.response
+    const requiredConsent = HEALTH_READ_CONSENT[unit.id]
+    if (requiredConsent && !consent.scopesFor(resolved.subject).includes(requiredConsent)) return failure(403, 'CONSENT_REQUIRED', 'The student’s consent is required before health status is read.', { requiredConsents:[requiredConsent] })
+    const handler = typeof entry === 'function' ? entry : entry?.run
+    if (typeof handler !== 'function') return failure(501, 'NOT_IMPLEMENTED', `${unit.label} is planned; no service provides this data yet.`, { workUnitId: unit.id })
+    let data = await handler({ actor: context.actor, subject: resolved.subject, query: context.query, unit, consentScopes: consent.scopesFor(resolved.subject) })
+    const governedReads = policies.active().filter((p) => p.metadata && p.effect !== 'flag')
+    if (governedReads.length) {
+      const facts = await factsProvider({ unit, subject: resolved.subject, actor: context.actor, payload: {}, data })
+      const decision = evaluatePolicies({ policies: governedReads, workUnits, now: now(), proposal: { steps: [{ workUnitId: unit.id, payload: {} }] }, context: { ...facts, policyScope: policyCatalog.runtimeScope(resolved.subject, facts.policyScope), actor: context.actor, subject: { id: resolved.subject }, consent: { scopes: consent.scopesFor(resolved.subject) } } })
+      if (decision.outcome !== 'allow') {
+        auditEvent('policy.read_denied', context.actor, [{ type: 'work-unit', id: unit.id }], { outcome: decision.outcome, policyVersions: decision.policyVersions })
+        return failure(403, 'POLICY_DENIED', 'Scoped policy does not permit this read.', { outcome: decision.outcome })
+      }
+    }
+    const flags = policies.active().filter((policy) => policy.effect === 'flag' && policy.appliesTo?.workUnitIds?.includes(unit.id))
+    let policy
+    if (flags.length) {
+      const facts = await factsProvider({ unit, subject: resolved.subject, actor: context.actor, payload: {}, data })
+      const classified = evaluateThresholdRead({ unit, data, facts: { ...facts, policyScope: policyCatalog.runtimeScope(resolved.subject, facts.policyScope) }, policies: flags, actor: context.actor, subject: resolved.subject, now: now(), workUnits })
+      data = classified.data
+      policy = classified.policy
+    }
+    return respond(200, { workUnitId: unit.id, data, ...(policy ? { policy } : {}) })
+  }
+
+  /**
+   * Drafts a proposal and sends it through policy to approval. A person's request and an agent's draft both end here, so
+   * the same gates apply to both: consent, policy, the approver rules and the audit entry.
+   */
+  const draftForReview = async ({ context, unit, resolved, agent, intent, steps, rationale, citations = [], payload }) => {
+    const serverFacts = await factsProvider({ unit, subject: resolved.subject, actor: context.actor, requester: context.actor, payload })
+    const drafted = proposals.draft({
+      intent,
+      agentId: agent.id,
+      steps,
+      rationale,
+      citations,
+      // requestedBy is set last so no provider or client value can replace it; approval excludes this person.
+      facts: { ...serverFacts, requestedBy: { id: context.actor.id }, ...(policyCatalog.configured() ? { policyScope: policyCatalog.runtimeScope(resolved.subject, serverFacts.policyScope) } : {}) },
+    })
+    auditEvent('proposal.requested', context.actor, [{ type: 'proposal', id: drafted.id }, { type: 'person', id: resolved.subject }], { workUnitId: unit.id })
+    const checked = proposals.checkPolicy(drafted.id)
+    if (checked.status === 'rejected') {
+      return failure(403, 'POLICY_DENIED', checked.decision.denials[0]?.reason || 'Policy does not permit this.', { proposalId: checked.id })
+    }
+    try {
+      const submitted = proposals.submitForApproval(drafted.id)
+      return respond(submitted.status === 'approved' ? 200 : 202, { proposal: { id: submitted.id, status: submitted.status, decision: decisionSummary(submitted), expiresAt: submitted.expiresAt } })
+    } catch (error) {
+      if (error instanceof ProposalError && ['CONSENT_REQUIRED', 'RECOMMEND_ONLY'].includes(error.code)) {
+        return failure(409, error.code, error.message, { proposalId: checked.id, requiredConsents: checked.decision.requiredConsents })
+      }
+      throw error
+    }
+  }
+
   // work-unit routes from the registry: the planned API paths
   const seen = new Set(routes.map((item) => `${item.method} ${item.matcher.source}`))
   for (const unit of workUnits) {
@@ -1583,38 +1651,7 @@ export const createPlatformApi = ({
     seen.add(key)
 
     if (unit.effect === 'read') {
-      route(method, path, anyone, async (context) => {
-        const gate = gatewayCheck(context.actor, unit, context.channel)
-        if (!gate.allowed) return failure(403, gate.code, gate.reason)
-        const entry = readHandlers[unit.id]
-        // A role-restricted read is refused before anything is resolved or logged about another person.
-        if (Array.isArray(entry?.roles) && !hasRole(context.actor, ...entry.roles)) return failure(403, 'ROLE_REQUIRED', 'Your role does not permit this.')
-        const resolved = resolveSubject(context.actor, context.query.subject, unit, context.query.accessReason)
-        if (resolved.response) return resolved.response
-        const requiredConsent = HEALTH_READ_CONSENT[unit.id]
-        if (requiredConsent && !consent.scopesFor(resolved.subject).includes(requiredConsent)) return failure(403, 'CONSENT_REQUIRED', 'The student’s consent is required before health status is read.', { requiredConsents:[requiredConsent] })
-        const handler = typeof entry === 'function' ? entry : entry?.run
-        if (typeof handler !== 'function') return failure(501, 'NOT_IMPLEMENTED', `${unit.label} is planned; no service provides this data yet.`, { workUnitId: unit.id })
-        let data = await handler({ actor: context.actor, subject: resolved.subject, query: context.query, unit, consentScopes: consent.scopesFor(resolved.subject) })
-        const governedReads = policies.active().filter((p) => p.metadata && p.effect !== 'flag')
-        if (governedReads.length) {
-          const facts = await factsProvider({ unit, subject: resolved.subject, actor: context.actor, payload: {}, data })
-          const decision = evaluatePolicies({ policies: governedReads, workUnits, now: now(), proposal: { steps: [{ workUnitId: unit.id, payload: {} }] }, context: { ...facts, policyScope: policyCatalog.runtimeScope(resolved.subject, facts.policyScope), actor: context.actor, subject: { id: resolved.subject }, consent: { scopes: consent.scopesFor(resolved.subject) } } })
-          if (decision.outcome !== 'allow') {
-            auditEvent('policy.read_denied', context.actor, [{ type: 'work-unit', id: unit.id }], { outcome: decision.outcome, policyVersions: decision.policyVersions })
-            return failure(403, 'POLICY_DENIED', 'Scoped policy does not permit this read.', { outcome: decision.outcome })
-          }
-        }
-        const flags = policies.active().filter((policy) => policy.effect === 'flag' && policy.appliesTo?.workUnitIds?.includes(unit.id))
-        let policy
-        if (flags.length) {
-          const facts = await factsProvider({ unit, subject: resolved.subject, actor: context.actor, payload: {}, data })
-          const classified = evaluateThresholdRead({ unit, data, facts: { ...facts, policyScope: policyCatalog.runtimeScope(resolved.subject, facts.policyScope) }, policies: flags, actor: context.actor, subject: resolved.subject, now: now(), workUnits })
-          data = classified.data
-          policy = classified.policy
-        }
-        return respond(200, { workUnitId: unit.id, data, ...(policy ? { policy } : {}) })
-      })
+      route(method, path, anyone, (context) => performRead(unit, context))
     } else {
       route(method, path, anyone, async (context) => {
         const gate = gatewayCheck(context.actor, unit, context.channel)
@@ -1639,32 +1676,75 @@ export const createPlatformApi = ({
           consentScopes: consent.scopesFor(resolved.subject), // from the store, never from the request
           createdAt: now(),
         })
-        const serverFacts = await factsProvider({ unit, subject: resolved.subject, actor: context.actor, requester: context.actor, payload: isPlain(context.body.payload) ? context.body.payload : {} })
-        const drafted = proposals.draft({
-          intent,
-          agentId: agent.id,
-          steps: [{ workUnitId: unit.id, payload: isPlain(context.body.payload) ? context.body.payload : {} }],
+        const payload = isPlain(context.body.payload) ? context.body.payload : {}
+        return draftForReview({
+          context, unit, resolved, agent, intent,
+          steps: [{ workUnitId: unit.id, payload }],
           rationale: text(context.body.rationale, 2000) || `Requested through ${unit.api.path}`,
-          // requestedBy is set last so no provider or client value can replace it; approval excludes this person.
-          facts: { ...serverFacts, requestedBy: { id: context.actor.id }, ...(policyCatalog.configured() ? { policyScope: policyCatalog.runtimeScope(resolved.subject, serverFacts.policyScope) } : {}) },
+          payload,
         })
-        auditEvent('proposal.requested', context.actor, [{ type: 'proposal', id: drafted.id }, { type: 'person', id: resolved.subject }], { workUnitId: unit.id })
-        const checked = proposals.checkPolicy(drafted.id)
-        if (checked.status === 'rejected') {
-          return failure(403, 'POLICY_DENIED', checked.decision.denials[0]?.reason || 'Policy does not permit this.', { proposalId: checked.id })
-        }
-        try {
-          const submitted = proposals.submitForApproval(drafted.id)
-          return respond(submitted.status === 'approved' ? 200 : 202, { proposal: { id: submitted.id, status: submitted.status, decision: decisionSummary(submitted), expiresAt: submitted.expiresAt } })
-        } catch (error) {
-          if (error instanceof ProposalError && ['CONSENT_REQUIRED', 'RECOMMEND_ONLY'].includes(error.code)) {
-            return failure(409, error.code, error.message, { proposalId: checked.id, requiredConsents: checked.decision.requiredConsents })
-          }
-          throw error
-        }
       }, { writes: true, proposals: true })
     }
   }
+
+  // ---- model-driven agents (agent-ask.js) --------------------------------------
+  // The launcher injects each runner; this route holds every rule that does not belong to the model:
+  // the person must be allowed to propose what the agent proposes, the agent's reads go through performRead as that
+  // person, and what it drafts goes through draftForReview, so policy, consent and the approver rules are unchanged.
+  const AGENT_REFUSALS = new Set(['READ_NOT_ALLOWED', 'ARGS_INVALID', 'UNSUPPORTED_PROPOSAL', 'RATIONALE_REQUIRED', 'MODEL_REPLY_INVALID', 'MODEL_ACTION_UNKNOWN', 'READ_LIMIT', 'STEP_PAYLOAD_INVALID', 'AGENT_NO_ANSWER', 'AGENT_SCOPE', 'TOOL_NOT_BOUND', 'NO_STEPS', 'CITATIONS_REQUIRED'])
+  route('POST', '/v1/platform/agents/:name/ask', anyone, async (context) => {
+    const runner = Object.hasOwn(agentRunners, context.params.name) ? agentRunners[context.params.name] : null
+    if (!runner) return failure(404, 'AGENT_NOT_FOUND', 'No such agent.')
+    const request = text(context.body?.request, AGENT_REQUEST_MAX)
+    if (!request) return failure(400, 'REQUEST_REQUIRED', 'Say what you want the agent to do.')
+    const unit = workUnits.find((item) => item.id === runner.proposes)
+    const owner = unit && getAgentForWorkUnit(unit.id)
+    if (!unit || !owner || owner.id !== runner.agentId) return failure(500, 'AGENT_MISCONFIGURED', 'This agent is not set up to propose a work unit it owns.')
+    // Before any model is asked: the agent declares who may ask it (no list, no asking), and the person must be allowed to
+    // propose what the agent would propose.
+    if (!Array.isArray(runner.roles) || !runner.roles.length) return failure(500, 'AGENT_MISCONFIGURED', 'This agent does not say who may ask it.')
+    if (!hasRole(context.actor, ...runner.roles)) return failure(403, 'ROLE_REQUIRED', 'Your role does not permit asking this agent.')
+    const gate = gatewayCheck(context.actor, unit, context.channel)
+    if (!gate.allowed) return failure(403, gate.code, gate.reason)
+    const resolved = resolveSubject(context.actor, undefined, unit, undefined)
+    if (resolved.response) return resolved.response
+    const intent = createIntent({
+      subject: { id: resolved.subject, roles: context.actor.roles },
+      channel: context.channel,
+      utterance: request,
+      goal: unit.label,
+      targetEntities: [],
+      consentScopes: consent.scopesFor(resolved.subject), // from the store, never from the request
+      createdAt: now(),
+    })
+    const readAs = async (workUnitId, query) => {
+      const readUnit = workUnits.find((item) => item.id === workUnitId)
+      if (!readUnit || !runner.reads.includes(workUnitId)) throw Object.assign(new Error('The agent may not read that.'), { code: 'READ_REFUSED', status: 403, refusal: 'READ_NOT_ALLOWED' })
+      const response = await performRead(readUnit, { actor: context.actor, channel: context.channel, query, body: {} })
+      if (response.status !== 200) throw Object.assign(new Error(response.body?.error?.message || 'That read was refused.'), { code: 'READ_REFUSED', status: response.status, refusal: response.body?.error?.code })
+      return response.body.data
+    }
+    const record = (outcome, extra = {}, entityRefs = []) => auditEvent('agent.asked', context.actor, [{ type: 'agent', id: runner.agentId }, ...entityRefs], { agent: context.params.name, outcome, ...extra })
+    let result
+    try {
+      result = await runner.ask({ intent, request, readAs })
+    } catch (error) {
+      if (error?.code === 'READ_REFUSED') { record('read_refused', { code: error.refusal || error.code }); return failure(error.status === 403 ? 403 : 409, error.refusal || 'READ_REFUSED', error.message) }
+      if (error?.name === 'AgentRuntimeError' && error.code === 'MODEL_UNAVAILABLE') { record('model_unavailable', { code: error.details?.code ?? null }); return failure(503, 'AGENT_UNAVAILABLE', 'The agent could not get an answer from its model, so it drafted nothing.', { code: error.details?.code ?? null }) }
+      if (error?.name === 'AgentRuntimeError' && AGENT_REFUSALS.has(error.code)) { record('refused', { code: error.code }); return failure(422, 'AGENT_OUTPUT_REFUSED', 'The agent\'s answer was refused by the rules that bound it, so nothing was drafted.', { code: error.code, reason: error.message }) }
+      throw error
+    }
+    // What an approver may see about how this was drafted. No prompt text and no request text.
+    const info = { agent: context.params.name, mode: result.trace.route?.mode ?? null, label: result.trace.route?.label ?? null, reads: result.trace.reads, promptVersion: result.trace.promptVersion, durationMs: result.trace.durationMs }
+    const auditTrace = { mode: info.mode, source: result.trace.route?.source ?? null, connection: result.trace.route?.connection ?? null, fallbackUsed: Boolean(result.trace.route?.fallbackUsed), promptVersion: info.promptVersion, reads: info.reads, durationMs: info.durationMs }
+    if (result.declined) { record('declined', auditTrace); return respond(200, { declined: true, reason: result.reason, agent: info }) }
+    if (!result.steps.length) { record('refused', { code: 'NO_STEPS' }); return failure(422, 'AGENT_OUTPUT_REFUSED', 'The agent drafted nothing.', { code: 'NO_STEPS' }) }
+    const response = await draftForReview({ context, unit, resolved, agent: owner, intent, steps: result.steps, rationale: result.rationale, citations: result.citations, payload: result.steps[0].payload })
+    const proposalId = response.body?.proposal?.id
+    record(response.status < 300 ? 'drafted' : 'not_submitted', { ...auditTrace, ...(response.status < 300 ? {} : { code: response.body?.error?.code }) }, proposalId ? [{ type: 'proposal', id: proposalId }] : [])
+    if (response.status < 300) response.body.agent = info
+    return response
+  }, { writes: true, proposals: true })
 
   // ---- request handling ------------------------------------------------------
 
