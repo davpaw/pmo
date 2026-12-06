@@ -18037,14 +18037,17 @@
             },
             {
               "id": "7.10.21", "title": "Run the root src tests that npm test skips", "summary": "The test script passes an unquoted src/**/*.test.js to sh, which expands it one directory deep. It matches 37 nested files and skips the 27 top-level src/*.test.js files (landing, feedback, studios and others); nothing else in package.json or the workflows references them. Run them, quote or replace the glob, fix whatever fails, and add a check that every test file is covered by a script.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "status": "complete", "kind": "build", "modules": ["pmo"],
               "scope": { "extra": ["package.json", "scripts/**", "test/**"] },
               "effort": { "size": "S" },
               "risk": { "level": "medium", "notes": "Tests that have not run in CI may fail or be stale; fix or record each." },
               "value": { "score": 4, "why": "Tests that never run give false confidence, and the root app is the largest unreviewed code." },
               "tags": ["demo-readiness"],
               "acceptance": ["All 27 top-level src tests run under npm test", "A check fails when a *.test.js file is not covered by any test script", "Failing or stale tests are fixed or recorded with a reason"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["scripts/check-test-coverage.mjs", "test/test-coverage-check.test.js", "package.json"],
+              "completedAt": "2026-12-06",
+              "notes": "Root test now runs test/*.test.js, test/*.test.mjs and a quoted src/**/*.test.js (Node expands it), so all 27 top-level src tests run. Added scripts/check-test-coverage.mjs (npm run check:test-coverage, part of npm test): fails when a test file is not named or globbed by a node --test command in a package.json script or workflow; it also found 3 test/pmo-persistence-*.test.mjs files that were never run, now covered. Two stale tests in src/module-split.test.js fail (148 run, 146 pass): main.js is now the static landing page, so the tests 'main.js is only the entry point...' and 'main.js statically reaches only the shell...' should check src/demo-main.js, and the import walk must resolve paths relative to the importer (src/contracts imports). src/ is outside this step's scope, so test:root skips exactly those two by --test-skip-pattern; a follow-up step must fix them and remove the skip. Assumption: .github/workflows/release-tools/artifacts.test.mjs counts as covered via ci.yml."
             },
             {
               "id": "7.10.22", "title": "Design-partner data path for the SIS partner and the financial-aid partner", "summary": "The owner has an SIS partner and a financial-aid (FA) partner. Define what each supplies (SIS: an Ed-Fi or CSV extract of students, programs, terms and sections; FA: aid awards and eligibility status through the aid provider client or an extract), map them to the beta entities, load them through file-ingestion and onboarding, and show them in ui-suite with the reconciliation report. Credentials are setup secret references only (G-031).",
