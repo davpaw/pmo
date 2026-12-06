@@ -22,6 +22,27 @@ const SECURITY_HEADERS = Object.freeze({
 const FORM_PATHS = Object.freeze(['/v1/platform/lti/login', '/v1/platform/lti/launch', '/v1/platform/lti/link/confirm'])
 const MAX_FORM_FIELDS = 30
 
+const MUTATING = Object.freeze(['POST', 'PUT', 'PATCH', 'DELETE'])
+/**
+ * Exactly the routes that receive legitimate cross-site form posts. A learning management system posts the LTI login initiation and the
+ * signed launch from its own site, so neither can pass an Origin check; each carries its own state, nonce and cookie checks (lti-launch.js).
+ * Every other mutating route, including the same-site link confirmation form, is checked.
+ */
+const CROSS_SITE_EXEMPT = Object.freeze(['/v1/platform/lti/login', '/v1/platform/lti/launch'])
+
+/**
+ * Defence in depth against a cross-site browser request on a route that changes something (the session cookie is SameSite and the
+ * API needs a bearer token or cookie as well). A request with an Origin must name a configured origin (the same list CORS uses) or be
+ * same-origin as the browser reports it. With no Origin, only a browser that declares Sec-Fetch-Site: cross-site (or an unknown value)
+ * is refused; clients that send neither header (bearer-token and server-to-server callers) pass.
+ */
+export const mutationOriginAllowed = ({ method, path, origin, fetchSite, allowedOrigins = [] }) => {
+  if (!MUTATING.includes(method) || CROSS_SITE_EXEMPT.includes(path)) return true
+  const site = typeof fetchSite === 'string' ? fetchSite.toLowerCase() : ''
+  if (typeof origin === 'string' && origin !== '') return allowedOrigins.includes(origin) || site === 'same-origin'
+  return site === '' || site === 'same-origin' || site === 'none'
+}
+
 /** A form body as a plain object of strings. A repeated field, too many fields or a field that is not text is refused. */
 const parseForm = (raw) => {
   const params = new URLSearchParams(raw)
@@ -78,6 +99,9 @@ export const createPlatformServer = ({ api, bodyLimit = 64 * 1024, allowedOrigin
 
       let url
       try { url = new URL(req.url, 'http://localhost') } catch { return problem(res, 400, 'URL_INVALID', 'The request URL is not valid.') }
+      if (!mutationOriginAllowed({ method: req.method, path: url.pathname, origin, fetchSite: req.headers['sec-fetch-site'], allowedOrigins })) {
+        return problem(res, 403, 'ORIGIN_NOT_ALLOWED', 'This request came from a site that is not allowed.')
+      }
       let body = null
       if (['POST', 'PUT'].includes(req.method)) {
         const declared = Number(req.headers['content-length'] || 0)

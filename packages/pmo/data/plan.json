@@ -17860,14 +17860,17 @@
             },
             {
               "id": "7.10.4", "title": "Add security headers to front ends and Origin checks to mutating routes", "summary": "ui-suite/vercel.json has no headers block. Add a strict Content-Security-Policy, HSTS, frame-ancestors none, nosniff and Referrer-Policy for the static front ends, and an Origin or Sec-Fetch-Site check on mutating platform-server routes as defence in depth. No deployment is performed.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-suite", "platform-server"], "dependsOn": ["7.10.1"],
+              "status": "complete", "kind": "build", "modules": ["ui-suite", "platform-server"], "dependsOn": ["7.10.1"],
               "scope": { "crossModuleReason": "Headers are static front-end configuration while the Origin check is a server route guard; both close the same reviewed finding and share one test fixture for the allowed origins." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "A strict CSP can break inline styles; verify locally in the built suite." },
               "value": { "score": 4, "why": "Missing headers are an immediate finding in any buyer security review." },
               "tags": ["demo-readiness"],
               "acceptance": ["A header test asserts the policy for the built ui-suite", "Mutating routes reject a cross-site Origin and accept the configured origins", "The demo still loads and works locally with the policy applied"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/ui-suite/vercel.json", "packages/ui-suite/src/security-headers.test.js", "packages/platform-server/src/server.js", "packages/platform-server/src/origin-check.test.js", "packages/platform-server/src/origin-fixture.test-support.mjs"],
+              "completedAt": "2026-12-05",
+              "notes": "CSP: default-src none; script-src, style-src, img-src, font-src, connect-src, manifest-src, worker-src and form-action self; style-src-attr unsafe-inline is the one loosening, because views write a few style=width attributes into markup; no unsafe-inline for scripts or style elements; base-uri and object-src none; frame-ancestors none. Plus HSTS 2 years includeSubDomains, nosniff, Referrer-Policy no-referrer. connect-src is self only: the suite's API must be same origin or its origin added to vercel.json (VITE_PLATFORM_API_URL cannot be read by a static headers file). The production bundle also requires an https API URL. Origin check (server.js mutationOriginAllowed) on POST/PUT/PATCH/DELETE: an Origin must be in allowedOrigins (PLATFORM_ORIGINS, no new setting) or the browser must report Sec-Fetch-Site same-origin; no Origin passes unless Sec-Fetch-Site is cross-site or unknown; an allowed Origin passes even when Sec-Fetch-Site is cross-site, since the suite may be hosted on another site. Exempt: exactly the LTI login and launch posts. Verified locally on the built suite served over local TLS with the headers from vercel.json: page loads with no CSP violation, stub sign-in completes, same-origin PUT accepted; a cross-site PUT gets 403. Nothing deployed."
             },
             {
               "id": "7.10.5", "title": "Reconcile the two design-token files", "summary": "Root src/tokens.css (206 lines) and packages/shared-personalization/src/tokens.css (542 lines) differ. Make shared-personalization the single source: have the root entries (src/demo-main.js, src/main.js, src/marketing-main.js) import the shared file, remove or generate the root copy, and record the mapping for any token that existed only in the root. tokens.css requires the shared-personalization module. The root app role studios are frozen (7.10.1); only the token import changes, no feature.",
