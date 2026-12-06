@@ -160,7 +160,7 @@ Examined from the repository source, because the deployed page (`https://highere
 | 7.10.19 | Settle the remaining atlas cell decisions by rule instead of one pull request per cell |
 | 7.10.20 | Show buyers what is live: label live, fixture and demo-only screens |
 | 7.10.21 | Run the root src tests that npm test skips |
-| 7.10.22 | Design-partner data path for the SIS partner and the financial-aid partner |
+| 7.10.22 | Partner-shaped synthetic SIS and financial-aid data path |
 | 7.10.23 | Upstream PMO: archived-step schema, loader and pmo archive command |
 | 7.10.24 | Migrate completed steps to the plan archive and update plan readers |
 | 7.10.25 | Lighter CI checks for plan-only and docs-only pull requests |
@@ -186,5 +186,8 @@ Examined from the repository source, because the deployed page (`https://highere
 | 7.10.45 | Fix the E06 test that fails with ECONNRESET |
 | 7.10.46 | test:changed also selects packages whose tests read other packages by path |
 | 7.10.47 | The approver sees what the agent read and why |
+| 7.10.48 | Free-text masking and personal-data identification are rules in the data dictionary |
 
 Not duplicated here: 5.2.3 (retire `ui-prototype` after parity), 7.4.x (pen test, accessibility audit, legal), 7.5.x (production operations), 7.6.2 (end-to-end tests on Postgres), 7.7.1 (dry run).
+
+**Update 2026-12-06 (owner decision):** nothing waits on partner data or on lawyers. The demo and the partner data path use synthetic data (7.10.22); the trust pack (7.10.10) holds technical evidence only; every legal and contract item is collected in one later task, 7.8.4, with 7.4.6 and 7.8.2, and nothing depends on it. Masking and personal-data identification become rules owned by the data dictionary (7.10.48). Stage 5 above therefore starts on synthetic partner-shaped data and swaps in real extracts when a partner is ready.
