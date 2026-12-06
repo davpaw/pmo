@@ -50,3 +50,12 @@ test('with nothing published the reads are the demonstration data, or "not loade
   const off = createEligibilityReadHandlersFromPublished(source({}), { demonstration: false })
   for (const id of ['highered.aid-eligibility.eligibility', 'highered.aid-eligibility.renewal']) assert.deepEqual(off[id]({ subject: 'S1' }), { found: false, notLoaded: true, message: 'Aid eligibility records are not loaded yet.' }, id)
 })
+
+test('the package reads published rows itself, and a host can inject its own readers', () => {
+  const tables = eligibilityTablesFromPublished(source({ ...DATA, aid_awards: [...DATA.aid_awards, { student_id: 'S1', term_code: 'F26', award_type: 'Pell Grant', amount: '1.234', status: 'paid' }] }))
+  assert.deepEqual(tables.aidAwards.map((a) => [a.id, a.type, a.aidYear, a.status]), [['AW-00001', 'Scholarship', '2026-27', 'accepted']])
+  assert.equal(tables.transcripts.find((t) => t.grade === 'A').points, 4)
+  const injected = eligibilityTablesFromPublished(source({}), { transcriptsFromPublished: () => [], aidTablesFromPublished: () => ({ aidAwards: [{ id: 'X' }] }) })
+  assert.deepEqual(injected.aidAwards, [{ id: 'X' }])
+  assert.equal(eligibilityTablesFromPublished(source({}), { transcriptsFromPublished: () => [], aidTablesFromPublished: () => null }), null)
+})

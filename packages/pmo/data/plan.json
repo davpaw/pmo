@@ -18097,13 +18097,16 @@
             },
             {
               "id": "7.10.26", "title": "Remove cross-package relative imports from aid-eligibility", "summary": "packages/aid-eligibility/src/published.js lines 2 and 3 import ../../student-aid/src/published.js and ../../student-records/src/published.js. AGENTS.md forbids relative imports out of a package, and an institution package must not depend on student packages (G-018). Take the readers as parameters or through src/contracts so no import leaves the package.",
-              "status": "roadmap", "kind": "build", "modules": ["aid-eligibility"],
+              "status": "complete", "kind": "build", "modules": ["aid-eligibility"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Callers (ui-money, src/portal-data-*, test/module-exports.test.js) must keep working." },
               "value": { "score": 3, "why": "It is an existing rule violation found by the 7.10.12 diff." },
               "tags": ["demo-readiness"],
               "acceptance": ["No import in aid-eligibility leaves the package except src/contracts", "npm run validate:module-attachment passes", "Existing aid-eligibility and ui-money tests pass"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/aid-eligibility/src/published.js", "packages/aid-eligibility/src/published-readers.js", "packages/aid-eligibility/src/published.test.js"],
+              "completedAt": "2026-12-05",
+              "notes": "aid-eligibility reads published grades and awards with its own readers (published-readers.js, using src/contracts parseMoney) and accepts host readers through options.readers / eligibilityTablesFromPublished(source, readers). Old call shape unchanged, so callers outside scope (serve-platform, validate-gw-mcp-work-units, platform-server tests) needed no edit. Assumption: the local aid reader keeps only the fields eligibility uses. Residual: sap-policies.test.js still imports ../../policy-engine/src (test-only); fixing needs a declared dependency and package-lock, outside this step."
             },
             {
               "id": "7.10.27", "title": "One exact-money module for student-aid and finance-operations", "summary": "exact-money.js and its test are byte-identical in student-aid and finance-operations. Move the code to src/contracts (or a shared package) with its test and import it from both. Student-aid is student scope and finance-operations is institution scope, so the home must be shared.",
