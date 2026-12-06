@@ -18308,6 +18308,27 @@
               "evidence": ["packages/synthetic-data/src/demonstration-applicants.js", "packages/synthetic-data/src/synthetic-data.test.js", "scripts/serve-platform.mjs", "packages/suite-showcase/src/provost-journeys.js", "packages/suite-showcase/src/provost-pack.generated.json", "packages/suite-showcase/PRESENTER-GUIDE.md"],
               "completedAt": "2026-12-06",
               "notes": "Four fixed demonstration applicants (S1000004 submitted, S1000003 in review, S1000002 admitted with an open offer, S1000001 matriculated) seed the admissions and enrollment lifecycle sources only when demonstration.on, in scripts/serve-platform.mjs; demonstration-mode.js is unchanged. The provost journey on enrollment adds four institution-administrator read steps (queue, file, offer, matriculation) for S1000001. Assumptions: enrolled means an accepted offer with a prepared deposit and completed onboarding tasks; submitted means no documents, in review means documents and an interview request. Headcount by term and the schedule figures are identical to before, and two builds were identical. No seeded sign-in person was added."
+            },
+            {
+              "id": "7.10.42", "title": "ui-suite passes the state label to the shell", "summary": "Step 7.10.38 let ui-kernel's shell show an optional stateLabel (live, sample data or demo only) in the View-as selector and the page header, but nothing supplies one yet. Pass stateLabel from packages/ui-suite/src/state-labels.js on every module and host view the suite hosts, as already-localized text (the kernel does not translate it), so a buyer sees what is live on every screen and not only in the atlas. Labels are per module or host view, not per screen.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite"], "dependsOn": ["7.10.38"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "The label text must come from the contract-derived labels so it cannot drift; the atlas contract may need regenerating if routes change." },
+              "value": { "score": 3, "why": "Finishes the live-versus-demo labelling a buyer sees in the shell." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["Every module and host view the suite hosts supplies a stateLabel derived from the atlas contract", "The shell shows it in the View-as selector and the page header, in both fixture and platform mode", "A test fails when a hosted module or host view supplies no label or one that disagrees with the contract"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.43", "title": "Refresh the module atlas plan snapshot", "summary": "src/contracts/module-atlas.generated.json embeds a snapshot of the plan (step counts and the plan commit). Every plan merge makes it stale: node scripts/build-module-atlas.mjs --check reports it, while the unit test CI runs (test/module-atlas.test.js) checks only the registry part and still passes. Regenerate the contract so the snapshot matches the plan again, and record in the notes how often it is worth doing (a release or a demo build). Needs a step because a plan branch may not edit src/contracts.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-suite"],
+              "scope": { "contracts": ["src/contracts/module-atlas.generated.json"] },
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Generated file; diff only the plan snapshot and states derived from it." },
+              "value": { "score": 2, "why": "Keeps the coverage figures a buyer sees in the atlas current." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["node scripts/build-module-atlas.mjs --check passes", "test/module-atlas.test.js passes and only the plan snapshot and the states derived from the plan changed"],
+              "onboarding": "none"
             }
           ]
         }
