@@ -17799,14 +17799,14 @@
           "summary": "What it takes to demonstrate the product to the higher-ed industry: one demo surface, a defensible AI story, a buyer trust pack and a rehearsed narrative, from docs/reports/DEMO-READINESS-ASSESSMENT-2026-12-05.md.",
           "steps": [
             {
-              "id": "7.10.1", "title": "Decide the single demo surface, freeze list and UI vocabulary", "summary": "Owner confirmed on 2026-12-05 that ui-suite is the one surface shown to buyers. Freeze ui-prototype, student-portal and the root app role studios with a visible banner and no new features. Define portal, suite, module, shell, demo, showcase, prototype and pilot once. See docs/reports/DEMO-READINESS-ASSESSMENT-2026-12-05.md.",
+              "id": "7.10.1", "title": "Decide the single demo surface, freeze list and UI vocabulary", "summary": "Owner confirmed on 2026-12-05 that ui-suite is the one surface shown to buyers. Record it, list each frozen surface (ui-prototype, student-portal, the root app role studios) with its retirement step or none yet, and define portal, suite, module, shell, demo, showcase, prototype and pilot once, in docs/EXPERIENCE-PACKAGE-DECISION.md. The banners and the enforced freeze are step 7.10.30. See docs/reports/DEMO-READINESS-ASSESSMENT-2026-12-05.md.",
               "status": "roadmap", "kind": "decision", "modules": ["ui-suite"],
               "scope": { "docs": ["docs/EXPERIENCE-PACKAGE-DECISION.md", "docs/MVP-DEMO-PLAN.md"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "A wrong freeze list stalls journeys that still live only in a frozen surface." },
               "value": { "score": 5, "why": "Four overlapping front ends and overloaded terms are the largest source of duplicated effort." },
               "tags": ["demo-readiness"],
-              "acceptance": ["A decision record names ui-suite as the demo surface and lists each frozen surface with its retirement step", "Frozen surfaces show a banner and the plan forbids new features in them", "The vocabulary is added to the docs and linked from AGENTS.md or the docs index"],
+              "acceptance": ["docs/EXPERIENCE-PACKAGE-DECISION.md names ui-suite as the demo surface and lists each frozen surface with its retirement step or states that none exists yet", "The vocabulary (portal, suite, module, shell, demo, showcase, prototype, pilot) is defined once in that document and linked from docs/MVP-DEMO-PLAN.md", "The decision names step 7.10.30 as the owner of the banners and the enforced freeze"],
               "onboarding": "none"
             },
             {
@@ -18099,6 +18099,17 @@
               "value": { "score": 2, "why": "Removes one shared package with a single dependency direction." },
               "tags": ["demo-readiness"],
               "acceptance": ["institution-twin no longer exists as a package and its tests run under demo-state", "All importers use the sub-export and validate:module-attachment passes", "pmo:validate passes with the rename recorded"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.30", "title": "Banner and freeze the superseded front ends", "summary": "Per the 7.10.1 decision, show a visible frozen banner in ui-prototype, student-portal and the root app role studios, and enforce no new features: add a frozen path for packages/student-portal/** that only a step listing student-portal may change (as ui-prototype already is in project.json). Retirement stays with 5.2.3 (ui-prototype) and 7.10.17 (student-portal); the root studios have no retirement step yet.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-prototype", "student-portal"], "dependsOn": ["7.10.1"],
+              "scope": { "extra": ["src/app-render.js", "packages/pmo/data/project.json"], "crossModuleReason": "The frozen banner appears in three surfaces and the freeze rule for student-portal is project configuration; one step keeps them consistent." },
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Banner text must come from one string and not alter the frozen surfaces behaviour; the freeze must not block 7.10.17." },
+              "value": { "score": 4, "why": "Stops duplicated effort on surfaces buyers should not see, and makes the decision enforceable." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["Each frozen surface shows the banner and a test fails if it is removed", "A change to packages/student-portal/** fails pmo check unless the step lists student-portal", "The banner wording uses the 7.10.1 vocabulary"],
               "onboarding": "none"
             }
           ]
