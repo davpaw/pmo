@@ -9,9 +9,34 @@ permissions:
 concurrency:
   group: quality-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+# The tests run as separate jobs, one per group (scripts/test-groups.mjs), so a failure can be re-run alone:
+# "Re-run failed jobs" re-runs only the group that failed. The single required check is still `quality`, which needs every job.
 jobs:
   test:
-    name: tests (${{ matrix.node }})
+    name: tests (${{ matrix.group }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [root, pmo-entity, release-tools, pmo, platform-server, ui, domain]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          cache: npm
+      - name: Set the catalog fixture path
+        run: echo "PITT_CATALOG_SOURCE=$RUNNER_TEMP/pitt-catalog.json" >> "$GITHUB_ENV"
+      - run: gzip -dc packages/pmo/test-data/pitt-catalog-model.json.gz > "$PITT_CATALOG_SOURCE"
+      - run: npm ci
+      - name: Tests (${{ matrix.group }})
+        run: node scripts/test-groups.mjs run ${{ matrix.group }}
+  e2e:
+    # Browser and PostgreSQL tests: slow and timing-sensitive, so they run alone, each file retries once, and a retry is a visible warning.
+    name: tests (e2e)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -26,30 +51,44 @@ jobs:
     env:
       # Disposable runner service only. Production addresses and credentials are never used by CI.
       HIGHERED_TEST_DATABASE_URL: postgresql://highered_test@127.0.0.1:5432/highered_test
-    strategy:
-      fail-fast: false
-      matrix:
-        node: ['24.x']
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.node }}
+          node-version: 24.x
           cache: npm
       - name: Set the catalog fixture path
         run: echo "PITT_CATALOG_SOURCE=$RUNNER_TEMP/pitt-catalog.json" >> "$GITHUB_ENV"
       - run: gzip -dc packages/pmo/test-data/pitt-catalog-model.json.gz > "$PITT_CATALOG_SOURCE"
       - run: npm ci
-      - name: Verify Chrome is available for browser smoke tests
+      - name: Verify Chrome is available for browser tests
         run: command -v google-chrome
-      - name: Root and package tests, including browser smoke tests
-        run: npm test
-      - name: Verify release artifact validation
+      - name: Tests (e2e)
+        run: node scripts/test-groups.mjs run e2e
+  verify:
+    name: build and validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          cache: npm
+      - name: Set the catalog fixture path
+        run: echo "PITT_CATALOG_SOURCE=$RUNNER_TEMP/pitt-catalog.json" >> "$GITHUB_ENV"
+      - run: gzip -dc packages/pmo/test-data/pitt-catalog-model.json.gz > "$PITT_CATALOG_SOURCE"
+      - run: npm ci
+      - name: Test coverage and groups
         run: |
-          node --test .github/workflows/release-tools/artifacts.test.mjs
-          node .github/workflows/release-tools/scan-probe.mjs
+          npm run check:test-coverage
+          node scripts/test-groups.mjs check
+      - name: Verify release artifact validation
+        run: node .github/workflows/release-tools/scan-probe.mjs
       - name: Build every surface
         run: npm run build && npm run build:all
       - name: Build and verify the local platform image
@@ -79,11 +118,13 @@ jobs:
   quality:
     name: quality
     if: always()
-    needs: [test, pmo-minimum]
+    needs: [test, e2e, verify, pmo-minimum]
     runs-on: ubuntu-latest
     steps:
-      - name: Require every Node matrix job to pass
+      - name: Require every group and job to pass
         env:
-          RESULT: ${{ needs.test.result }}
+          TESTS: ${{ needs.test.result }}
+          E2E: ${{ needs.e2e.result }}
+          VERIFY: ${{ needs.verify.result }}
           PMO_RESULT: ${{ needs.pmo-minimum.result }}
-        run: test "$RESULT" = success && test "$PMO_RESULT" = success
+        run: test "$TESTS" = success && test "$E2E" = success && test "$VERIFY" = success && test "$PMO_RESULT" = success

@@ -48,7 +48,9 @@
   "tests": {
     "root": "npm test",
     "package": "npm --workspace @highered/{pkg} test",
-    "allPackages": "npm run test:packages"
+    "allPackages": "npm run test:packages",
+    "changed": "npm run test:changed",
+    "group": "npm run test:group -- <group>"
   },
   "validators": [
     { "id": "agent-registry", "run": "npm run validate:agent-registry", "modules": ["agent-runtime"], "paths": ["src/contracts/agent.js"] },

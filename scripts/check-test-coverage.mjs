@@ -1,11 +1,13 @@
 // Fails when a *.test.js / *.test.mjs file is not run by any test script.
 // A file counts as covered when a `node --test` command in a package.json
-// script (resolved against that package) or a workflow step names or globs it.
+// script (resolved against that package) or a workflow step names or globs it,
+// or when a workflow runs the test group (scripts/test-groups.mjs) the file belongs to.
 // Run: node scripts/check-test-coverage.mjs   (npm run check:test-coverage)
 import { execFileSync } from 'node:child_process'
 import { existsSync, globSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assignGroups, groupsRunByWorkflows } from './test-groups.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const TEST_FILE = /\.test\.m?js$/
@@ -52,6 +54,9 @@ export function coveredFiles(root, testFiles) {
   for (const file of globSync('.github/workflows/*.{yml,yaml}', { cwd: root })) {
     for (const args of nodeTestArguments(readFileSync(join(root, file), 'utf8'))) cover(root, args)
   }
+  // The group runner (scripts/test-groups.mjs) runs a file when a workflow runs the group the file belongs to.
+  const groups = assignGroups(testFiles, (f) => readFileSync(join(root, f), 'utf8'))
+  for (const name of groupsRunByWorkflows(root)) for (const file of groups[name] || []) covered.add(file)
   return covered
 }
 

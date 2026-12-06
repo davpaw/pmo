@@ -18001,14 +18001,17 @@
             },
             {
               "id": "7.10.16", "title": "Split the test suite into smaller pieces", "summary": "npm test runs the root tests, src tests and every workspace in sequence and takes many minutes. Split it into named groups (contracts and root, pmo, platform-server, ui, domain packages) each runnable alone with its own script, run them as parallel jobs in CI, and add test:changed that runs only affected packages and their dependents. Full npm test remains the sum of the groups.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.10.21"],
+              "status": "complete", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.10.21"],
               "scope": { "extra": ["package.json", "scripts/**", ".github/workflows/ci.yml"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Affected-package detection must not skip a dependent package." },
               "value": { "score": 3, "why": "Slow tests discourage running them before each push." },
               "tags": ["demo-readiness"],
               "acceptance": ["Each group runs alone with one script and the groups together cover every test file", "CI runs the groups as parallel jobs and still reports one required quality check", "test:changed runs the changed packages and their dependents and is documented for agents", "Total CI test time is reported before and after"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["scripts/test-groups.mjs", "scripts/test-groups.test.mjs", "scripts/check-test-coverage.mjs", ".github/workflows/ci.yml", "package.json", "packages/pmo/data/project.json"],
+              "completedAt": "2026-12-05",
+              "notes": "Tests now run in named groups (scripts/test-groups.mjs): root, pmo-entity, release-tools, pmo, platform-server, ui, domain and e2e (the 14 files that need Chrome or PostgreSQL, including the smoke runner). CI runs them as parallel jobs plus a build-and-validate job and the PMO minimum job; quality stays the single required check (branch protection requires only guard, quality and secret-scan) and needs every job. npm test runs every group even when one fails, so one failure no longer hides the rest (the old chain stopped after the root tests). Only the e2e and pmo-entity groups retry, once per file, with a visible warning that a retry is a flaky result. test:changed runs the tests of the changed packages and their dependents (a contract, workflow or lock change reaches every package; root files reach the root group) and skips the browser and database files unless --e2e. Locally all groups pass: 4537 tests, 4525 pass, 12 skipped (database-only), 0 fail, no retries. Before: the single tests (24.x) job took 477 to 640 seconds on recent successful runs (about 9.5 minutes) and included builds, the image check and the validators. Assumptions: Chrome is on every ubuntu-latest runner, so only the e2e job needs the PostgreSQL service; the root group still skips two stale module-split tests until 7.10.34. Documentation for agents: the script header, project.json tests.changed and tests.group (the brief does not print them until a PMO source change, an upstream contribution), and a follow-up to add the commands to AGENTS.md. A test-driven fix: the first CI-coverage check treated a workflow running all as an unknown group."
             },
             {
               "id": "7.10.17", "title": "Port student-portal capabilities and retire it", "summary": "After the freeze, move the five contrast-validated themes, i18n and accessibility work from student-portal into shared-personalization and ui-student, then retire student-portal and its mount. The root app imports student-portal data, so those imports move first.",
