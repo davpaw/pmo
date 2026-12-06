@@ -6,7 +6,7 @@
  * regardless of what the previous run left behind.
  *
  * The two narratives need *different* starting states for the same student:
- * Narrative A turns on Mateo's registration hold, Narrative B needs it clear.
+ * Narrative A turns on the enrollee's registration hold, Narrative B needs it clear.
  * That is the whole reason scenarios exist rather than one fixed seed.
  */
 
@@ -14,19 +14,22 @@ import { emptyState, writeState, clearState } from './store.js'
 import { createEvent } from '../../../src/contracts/event.js'
 import { getEventBackbone } from './event-backbone.js'
 import { publishCampusMessages } from './actions.js'
+import { personaShort } from './personas.js'
+
+const who = personaShort
 
 export const SCENARIOS = [
   {
     id: 'narrative-a',
     label: 'One hold, five points of view',
-    summary: 'Mateo hits a registration hold. Follow it across the student portal, aid, ingestion, staff, and governance.',
+    summary: `${who('enrollee')} hits a registration hold. Follow it across the student portal, aid, ingestion, staff, and governance.`,
     student: 'enrollee',
     beats: [
-      'Mateo sees the hold and its owner',
+      `${who('enrollee')} sees the hold and its owner`,
       'Aid eligibility shows why it fired',
       'The registrar file that caused it, in the ingestion console',
-      'Ariana hits the role-overlap guard rail',
-      'Marcus sees it clear on governance',
+      `${who('student-part-staff')} hits the role-overlap guard rail`,
+      `${who('institution-admin')} sees it clear on governance`,
     ],
     seed: () => ({
       ...emptyState(),
@@ -51,7 +54,7 @@ export const SCENARIOS = [
   {
     id: 'narrative-b',
     label: 'Enroll, register, go to class',
-    summary: 'The ordinary path. Mateo moves from admitted to sitting in a class, and the registrar and educator see it happen.',
+    summary: `The ordinary path. ${who('enrollee')} moves from admitted to sitting in a class, and the registrar and educator see it happen.`,
     student: 'enrollee',
     beats: [
       'Accept the offer and matriculate',
@@ -59,7 +62,7 @@ export const SCENARIOS = [
       'Build a schedule',
       'Submit registration',
       'Day one: next class',
-      'Dr. Park sees Mateo on the roster',
+      `${who('educator')} sees ${who('enrollee')} on the roster`,
       'Campus Life message reaches the feed',
     ],
     // Start at the beginning: admitted, nothing done yet. Every later beat is

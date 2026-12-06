@@ -17860,14 +17860,17 @@
             },
             {
               "id": "7.10.6", "title": "One persona seed for every surface", "summary": "Define the persona seed once in demo-state: people keyed by canonical platform role id (src/contracts/pilot-roles.js), each with the metrics a surface shows for them. The initial set is the eight lifecycle personas of the root app plus the executive role's existing provost (Elena Brooks); adding a persona or role is adding one record, and grants no permission (permissions stay in platform-server auth.js and the role vocabulary steps). suite-showcase reads the seed. Other consumers are follow-up steps 7.10.31 to 7.10.33; the root app and ui-prototype are frozen (7.10.1) and are not migrated.",
-              "status": "roadmap", "kind": "build", "modules": ["demo-state", "suite-showcase"], "dependsOn": ["7.10.1"],
+              "status": "complete", "kind": "build", "modules": ["demo-state", "suite-showcase"], "dependsOn": ["7.10.1"],
               "scope": { "crossModuleReason": "The seed is owned by demo-state and the showcase is the first consumer that must move in the same change to prove the figures match." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Changing seeds can break fixture-based tests across packages." },
               "value": { "score": 5, "why": "A buyer who sees different numbers on two screens stops trusting the demo." },
               "tags": ["demo-readiness"],
               "acceptance": ["The persona seed and its metrics are defined once in demo-state, keyed by canonical role id, with a documented and tested way to add a persona", "suite-showcase reads the seed and has no persona name or persona figure of its own", "A test fails when a seed persona name is hard-coded in demo-state outside the seed or anywhere in suite-showcase"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/demo-state/src/personas.js", "packages/demo-state/src/personas.test.js", "packages/suite-showcase/src/showcase-model.js", "packages/suite-showcase/src/showcase-model.test.js"],
+              "completedAt": "2026-12-05",
+              "notes": "The persona seed is packages/demo-state/src/personas.js: nine personas (the eight root lifecycle personas plus the provost, Elena Brooks, who is the executive role) validated by definePersona against the canonical role vocabulary, and the featured person and illustrative figures (basis illustrative) for each showcase application. suite-showcase now reads both and the showcase shows a Follow-the-persona line. demo-state scenario narratives take their names from the seed. Guard test fails when a seed name appears elsewhere in demo-state or in suite-showcase (verified with probe edits). A test-driven fix: definePersona initially reserved an id before validation finished. Assumptions: the canonical set is the root lifecycle personas plus the provost; featured personas are student-full, enrollee, provost and institution-admin for the four applications. Not migrated, by scope: the frozen root app (src/demo-controls.js and portal-data), the generated probe bundle test/smoke/demo-state.js (already stale against the package source and not referenced by any test), ui-kernel and ui-lifecycle (7.10.31), catalog (7.10.32); the figures are illustrative until 7.10.33 compares them with the live suite."
             },
             {
               "id": "7.10.7", "title": "One command for a server-backed buyer demo", "summary": "npm run demo serves front ends without platform-server; a server-backed demo needs separate commands. Provide one command that starts platform-server with demonstration data, serves ui-suite and the showcase, and records the port and URLs, with a stop command. Local only.",

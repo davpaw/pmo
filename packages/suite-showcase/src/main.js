@@ -106,6 +106,7 @@ const render = () => {
           <p class="eyebrow">${escapeHtml(role.persona)}</p>
           <h1>${escapeHtml(role.title)}</h1>
           <p>${escapeHtml(role.summary)}</p>
+          <p class="showcase-featured">Follow ${escapeHtml(role.featured.name)}${role.featured.title ? `, ${escapeHtml(role.featured.title)}` : ''}.</p>
           <div class="showcase-actions"><button type="button" class="primary-button" data-showcase-action="tour">Start a guided conversation</button><button type="button" class="secondary-button" data-showcase-action="architecture">See the service boundary</button></div>
         </div>
         <aside class="showcase-outcome"><p class="eyebrow">The outcome</p><strong>${escapeHtml(role.outcome)}</strong><span>${role.moduleCount} connected workspaces · ${role.decisionCount} decision moments</span></aside>
@@ -122,7 +123,7 @@ const render = () => {
       </section>
 
       <section class="showcase-metrics" aria-label="Role application indicators">
-        ${role.metrics.map(([value, label]) => `<article><strong>${escapeHtml(value)}</strong><span>${escapeHtml(label)}</span><small>Demo signal, not production data</small></article>`).join('')}
+        ${role.metrics.map(({ value, label }) => `<article><strong>${escapeHtml(value)}</strong><span>${escapeHtml(label)}</span><small>Demo signal, not production data</small></article>`).join('')}
       </section>
 
       <section class="showcase-main-grid">

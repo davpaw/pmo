@@ -7,7 +7,8 @@
   "main": "./src/index.js",
   "exports": {
     ".": "./src/index.js",
-    "./scenarios": "./src/scenarios.js"
+    "./scenarios": "./src/scenarios.js",
+    "./personas": "./src/personas.js"
   },
   "scripts": {
     "test": "node --test src/*.test.js"

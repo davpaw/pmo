@@ -15,6 +15,10 @@ export {
 export { SCENARIOS, getScenario, loadScenario, resetScenario } from './scenarios.js'
 
 export {
+  PERSONAS, definePersona, getPersona, personaShort, SHOWCASE_APPLICATION_SEED, getShowcaseSeed,
+} from './personas.js'
+
+export {
   EVENT_LOG_KEY, matchesEventType, createEventLog, createEventBus, createEventBackbone,
   getEventBackbone, subscribeToEvents, getEventLog,
 } from './event-backbone.js'

@@ -1,4 +1,6 @@
-export const ROLE_APPLICATIONS = Object.freeze([
+import { getShowcaseSeed } from '@highered/demo-state'
+
+const ROLE_APPLICATION_TEXT = Object.freeze([
   {
     id: 'student-success',
     label: 'Student success',
@@ -7,7 +9,6 @@ export const ROLE_APPLICATIONS = Object.freeze([
     summary: 'One calm experience brings program fit, schedule options, seat requests, finances, housing, and support into the learner’s next best decision.',
     outcome: 'A student confirms a viable schedule and sees the support around it.',
     modules: ['Catalog & curriculum', 'AI-guided registration', 'Student finances', 'Housing & arrival services'],
-    metrics: [['3', 'curated schedules'], ['1', 'advisor handoff'], ['0', 'hidden eligibility surprises']],
     decisions: [
       ['Compare schedule options', 'Explain fit, workload, prerequisites, cost, and fallback without pretending there is one “perfect” choice.'],
       ['Reserve the next available path', 'Submit seat requests and waitlist actions through governed rules; notify the student only when an action is needed.'],
@@ -24,7 +25,6 @@ export const ROLE_APPLICATIONS = Object.freeze([
     summary: 'Recruit, deduplicate, enrich, evaluate, simulate yield, and communicate with cohorts that preserve source, consent, and approval history.',
     outcome: 'A governed offer strategy connects class composition, aid scenarios, and student follow-through.',
     modules: ['Recruitment funnel', 'Application review', 'Acceptance simulation', 'Cohort correspondence'],
-    metrics: [['84%', 'record freshness'], ['6', 'yield scenarios'], ['2', 'approval gates']],
     decisions: [
       ['Build a trusted cohort', 'Use origin, consent, freshness, and deduplication signals before a campaign or decision reaches a prospect.'],
       ['Simulate an offer strategy', 'Compare enrollment, aid, capacity, and second-choice patterns before committing a class-wide action.'],
@@ -41,7 +41,6 @@ export const ROLE_APPLICATIONS = Object.freeze([
     summary: 'Catalog, curriculum, scheduling, teaching assignments, grade entry, and lifecycle simulations share clear ownership instead of becoming isolated transactions.',
     outcome: 'Teams resolve the constraint before it affects a learner, section, or credential.',
     modules: ['Curriculum & catalog', 'Class schedule', 'Teaching assignments', 'Gradebook & records'],
-    metrics: [['12', 'decision-ready exceptions'], ['4', 'connected workflows'], ['100%', 'traceable handoffs']],
     decisions: [
       ['Inspect curriculum impact', 'Compare a change against requirements, term availability, teaching capacity, and student pathways before release.'],
       ['Resolve a scheduling constraint', 'Surface room, instructor, time, and enrollment conflicts at the point an accountable owner can act.'],
@@ -58,7 +57,6 @@ export const ROLE_APPLICATIONS = Object.freeze([
     summary: 'Housing, arrival services, dining, identity, parking, safety, and support operate from the same service-and-exception model.',
     outcome: 'A student gets a single understandable next step while teams see capacity, ownership, and escalation.',
     modules: ['Housing & roommate matching', 'Arrival services', 'Dining operations', 'Safety & service coordination'],
-    metrics: [['29', 'shared items available'], ['6', 'owned exceptions'], ['1', 'service API boundary']],
     decisions: [
       ['Plan move-in without the maze', 'Coordinate help, shared resources, guests, parking, and accessibility through time-bounded requests.'],
       ['Protect the service boundary', 'Keep health, security, access, and accommodation detail with the authorized team while showing a useful status.'],
@@ -68,6 +66,14 @@ export const ROLE_APPLICATIONS = Object.freeze([
     api: 'highered.dorms.housing.answer',
   },
 ])
+
+// The indicators and the featured person come from the persona seed in demo-state, so this
+// package holds no persona name or figure of its own.
+export const ROLE_APPLICATIONS = Object.freeze(ROLE_APPLICATION_TEXT.map((application) => {
+  const seed = getShowcaseSeed(application.id)
+  if (!seed) throw new Error(`role application ${application.id} has no entry in the persona seed`)
+  return Object.freeze({ ...application, metrics: seed.metrics, featured: seed.featured })
+}))
 
 export const getRoleApplication = (id) => ROLE_APPLICATIONS.find((application) => application.id === id) || ROLE_APPLICATIONS[0]
 
