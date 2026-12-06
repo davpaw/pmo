@@ -10,7 +10,7 @@ const fail=(code,message)=>{throw new PolicyWorkflowError(code,message)}
 export const createPolicyFindings=({storage,policies,catalog,now=()=>new Date().toISOString(),audit=()=>{},proposalsFor=()=>[]})=>{
  const load=()=>{const raw=storage.getItem(KEY);if(!raw)return{version:1,rows:[],inputs:{}};let value;try{value=JSON.parse(raw)}catch{};if(value?.version!==1||!Array.isArray(value.rows)||!value.inputs||typeof value.inputs!=='object'||Array.isArray(value.inputs)||value.rows.some(row=>policyFindingRecordErrors(row).length))fail('POLICY_STORE_CORRUPT','Finding records are unreadable.');return value}
  const pins=()=>{const raw=storage.getItem(PINS);if(!raw)return{};let value;try{value=JSON.parse(raw)}catch{};if(!value||typeof value!=='object'||Array.isArray(value)||Object.values(value).some(pin=>!/^[a-f0-9]{64}$/.test(pin)))fail('POLICY_STORE_CORRUPT','Scenario evidence pins are unreadable.');return value}
- const transaction=fn=>{const run=()=>{const state=load(),result=fn(state);storage.setItem(KEY,JSON.stringify(state));return copy(result)};return storage.withLock?storage.withLock(KEY,run):run()}
+ const transaction=fn=>{const run=()=>{const state=load(),before=JSON.stringify(state),result=fn(state),after=JSON.stringify(state);if(after!==before)storage.setItem(KEY,after);return copy(result)};return storage.withLock?storage.withLock(KEY,run):run()}
  const policyLock=fn=>storage.withLock?storage.withLock('policy-registry-v1',fn):fn()
  const person=(actor,role)=>{if(actor?.kind!=='person'||!actor.roles?.includes(role))fail('ROLE_REQUIRED','The current person does not hold the required policy role.')}
  const draft=(actor,id,action='read')=>{const row=policies.listDrafts().find(row=>row.id===id);if(!row||!catalog.can(actor,row.policy,action))fail('POLICY_SCOPE_REQUIRED','The draft is outside your assigned scope.');return row}
@@ -25,6 +25,21 @@ export const createPolicyFindings=({storage,policies,catalog,now=()=>new Date().
  const display=(actor,record,row)=>({...copy(record),status:stale(record,row)?'stale':record.status==='accepted'&&Date.parse(record.acceptance?.expiresAt)<=Date.parse(now())?'open':record.status,actions:actions(actor,record,row)})
  const event=(type,actor,payload)=>audit(`policy.finding_${type}`,actor,payload)
  const api={
+  reconcile(actor){return policyLock(()=>transaction(state=>{
+   let reopened=0
+   for(const record of state.rows){
+    const row=policies.listDrafts().find(row=>row.id===record.draftId)
+    if(actor&&(!row||!catalog.can(actor,row.policy)))continue
+    const invalid=stale(record,row),expired=record.status==='accepted'&&Date.parse(record.acceptance?.expiresAt)<=Date.parse(now())
+    const fingerprint=hash([invalid?binding(row||{policy:{},revision:0}):null,record.acceptance?.expiresAt&&Date.parse(record.acceptance.expiresAt)<=Date.parse(now())?record.acceptance.expiresAt:null])
+    if((invalid||expired)&&record.invalidation!==fingerprint){
+     record.status='open';record.revision++;record.invalidation=fingerprint
+     record.history.push({action:invalid?'evidence-invalidated':'acceptance-expired',actorId:actor?.id||'policy-assurance-monitor',at:now()});reopened++
+    }
+   }
+   if(reopened)event('reopened',actor||{id:'policy-assurance-monitor',kind:'system'},{reopened})
+   return{reopened}
+  }))},
   scenarioSummary(id){const saved=load().inputs[id];return{revision:saved?.revision||0}},
   scenarioPin(id){return pins()[id]||null},
   list(actor){const state=load(),rows=state.rows.flatMap(record=>{const row=visible(actor,record);return row?[display(actor,record,row)]:[]});return{schemaVersion:POLICY_FINDING_VERSION,rows,at:now(),assessedDrafts:new Set(rows.map(row=>row.draftId)).size,coverage:rows.length?'bounded-reports':'unassessed',truncated:false}},

@@ -79,7 +79,8 @@ test('configured workspace reads authorized inventory, retains filters and opens
   const policy = { id:'server-rule', title:'Server policy', version:3, objective:'Protect records', inventory:{state:'active',enforcement:'mapped'}, metadata:{ownerId:'owner',sources:[{id:'source',reference:'approved://source'}],workspaceIds:['records'],moduleIds:['records']} }
   const store = remote(['policy-author'], path => { paths.push(path); return response({rows:[policy],total:1,versions:1,groups:{active:1},at:'2026-12-05'}) })
   await store.ready
-  assert.deepEqual(paths, ['/v1/platform/policy-catalog'])
+  assert.deepEqual(paths, ['/v1/platform/policy-assurance'])
+  store.navigate('policy-library');await store.load()
   assert.equal(store.getState().remote,true)
   assert.match(page(store), /Server policy|Distinct policies/)
   assert.match(page(store), /data-form="policy-workspace-filters"/)

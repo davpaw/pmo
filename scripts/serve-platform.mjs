@@ -257,7 +257,6 @@ const campusOwner = createCampusLifeDecisionOwner({ createStore, moderationRule:
 const decisionOwners = { 'student-support': supportOwner, 'student-id': idOwner, people: peopleOwner, dorms: housingOwner, parking: parkingOwner, safety: safetyOwner, 'campus-life': campusOwner }
 // While the store is failing the API refuses changes; if it stays failed the server stops so it is restarted onto a working connection.
 const watcher = watchStorage({ storage, log: (line) => console.error(line), onGiveUp: () => process.exit(1) })
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { watcher.stop(); store.close(); process.exit(0) })
 // Every module's reads come from what a customer has published. Demonstration data answers only when it is asked for
 // (PLATFORM_DEMONSTRATION_DATA=true, refused in production or with a database); otherwise a module with nothing published
 // says it is not loaded, and so does one that has no published-data reader yet.
@@ -631,10 +630,11 @@ server.listen(port, host, () => {
   console.log(`AI models: ${ai.connections.length ? ai.connections.map((item) => `${item.role} (${item.host})`).join(', ') : 'none configured; requests are read by built-in rules'}`)
   for (const line of [...ai.issues, ...ai.warnings]) console.log(`  note: ${line}`)
   if (oidc) console.log(`Sign-in: ${process.env.PLATFORM_OIDC_ISSUER} (${oidc.keyCount()} signing keys${signIn ? '; browser sign-in on' : ''})`)
+  api.policyAssurance.startScheduler()
   reportHost.startScheduler({ dispatch: reportHost.deliveryFor({ send: campusConnections.send, consentFor: reportRecipientConsent }) })
   if (!devTokensOn) return
   console.log('Development tokens (valid 8 hours, shown once):')
   for (const item of issued) console.log(`  ${item.actor.id.padEnd(14)} ${item.actor.roles.join(',').padEnd(24)} ${item.token}`)
 })
 
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { reportHost.stopScheduler(); server.close(() => process.exit(0)) })
+for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => { api.policyAssurance.stopScheduler(); reportHost.stopScheduler(); watcher.stop(); server.close(() => { store.close(); process.exit(0) }); setTimeout(() => { store.close(); process.exit(0) }, 5000).unref() })

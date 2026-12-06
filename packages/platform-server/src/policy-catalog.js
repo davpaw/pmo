@@ -102,6 +102,8 @@ export const createPolicyCatalog = ({ storage, policies, now = () => new Date().
   }
   return {
     context,
+    scopedRequirements(actor) {refresh();const organizations=(configuration?.organizations||[]).filter(o=>assigned(actor,o.institutionId,o.id,'read'));return copy((configuration?.requirements||[]).filter(r=>organizations.some(o=>o.institutionId===r.institutionId&&r.organizationIds.some(id=>[o.id,...ancestors(o.id)].includes(id)))))},
+    matchesOrganization(policy,organizationId) {refresh();const m=policy.metadata;return Boolean(m)&&configuration?.organizations.some(o=>o.id===organizationId&&o.institutionId===m.institutionId)&&(m.organizationIds.includes(organizationId)||(m.includeDescendants&&m.organizationIds.some(id=>ancestors(organizationId).includes(id))))},
     ownerAllowed(ownerId,policy) {refresh();const m=policy.metadata;return Boolean(m)&&m.organizationIds.every(oid=>assigned({id:ownerId,kind:'person'},m.institutionId,oid,'read'))},
     configured: () => Boolean(refresh()),
     revision: () => JSON.stringify(refresh()),

@@ -1,3 +1,4 @@
+import {createPolicyAssurance} from './policy-assurance-monitor.js'
 import { WorkflowError, createWorkflowRegistry } from './workflow-registry.js'
 import { WORKFLOW_CONTROL_POLICY } from '../../../src/contracts/workflow.js'
 import { LIFECYCLE_DECISION_UNITS } from '../../../src/contracts/gw-mcp-work-units.js'
@@ -300,7 +301,7 @@ export const createPlatformApi = ({
   })
   policyFindings=createPolicyFindings({storage:storage.policy,policies,catalog:policyCatalog,now,
     proposalsFor:actor=>proposals.list().filter(record=>canSeeProposal(actor,record)&&canReadDetail(actor,record)),
-    audit:(type,actor,payload)=>audit.append({event:createEvent({type,actor:{kind:'person',id:actor.id},at:now(),payload})}),
+    audit:(type,actor,payload)=>audit.append({event:createEvent({type,actor:{kind:actor.kind==='system'?'system':'person',id:actor.id},at:now(),payload})}),
   })
   const resolveRecordFacts = async (record, actor) => {
     const snapshots = []
@@ -1517,6 +1518,11 @@ export const createPlatformApi = ({
 
   // policy lifecycle
   const AUTHORS = [PLATFORM_ROLES.POLICY_AUTHOR, PLATFORM_ROLES.POLICY_REVIEWER, PLATFORM_ROLES.AUDITOR, PLATFORM_ROLES.ADMIN]
+  route('GET','/v1/platform/policy-assurance',requireRole(...AUTHORS),({actor})=>respond(200,policyAssurance.overview(actor)))
+  route('GET','/v1/platform/policy-assurance/configuration',requireRole(PLATFORM_ROLES.ADMIN),({actor})=>respond(200,policyAssurance.configuration(actor)))
+  route('POST','/v1/platform/policy-assurance/configuration',requireRole(PLATFORM_ROLES.ADMIN),({actor,body})=>respond(200,policyAssurance.configure(actor,body.configuration)),{writes:true})
+  route('POST','/v1/platform/policy-assurance/reassess',requireRole(PLATFORM_ROLES.POLICY_AUTHOR,PLATFORM_ROLES.POLICY_REVIEWER),({actor})=>respond(200,policyAssurance.reassess(actor)),{writes:true})
+  route('POST','/v1/platform/policy-assurance/run',requireRole(PLATFORM_ROLES.ADMIN),({actor})=>respond(200,policyAssurance.run(actor)),{writes:true})
   route('POST', '/v1/platform/policy-catalog/configuration', requireRole(PLATFORM_ROLES.ADMIN), ({ actor, body }) => respond(200, policyCatalog.configure({ actor, config: body.configuration })), { writes: true })
   route('GET', '/v1/platform/policy-catalog', requireRole(...AUTHORS), ({ actor, query }) => respond(200, policyCatalog.list({ actor, filters: query })))
   route('GET', '/v1/platform/policy-catalog/requirements', requireRole(...AUTHORS), ({ actor, query }) => respond(200, policyCatalog.requirements({ actor, institutionId: query.institutionId, organizationId: query.organizationId })))
@@ -1536,6 +1542,7 @@ export const createPlatformApi = ({
     policyCatalog.requireScope(actor, policy, 'write')
     return respond(201, { draft: policies.draft({ actor, policy, changeNote: body.changeNote }) })
   }, { writes: true })
+  const policyAssurance=createPolicyAssurance({storage:storage.policy,policies,catalog:policyCatalog,findings:policyFindings,now,audit:(type,actor,payload)=>audit.append({event:createEvent({type,actor:{kind:actor.kind==='system'?'system':'person',id:actor.id},at:now(),payload})})})
   const scopeDraft = (actor, id, action = 'write') => policyCatalog.requireScope(actor, policies.getDraft(id).policy, action)
   route('POST', '/v1/platform/policies/drafts/:id/revise', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, params, body }) => respond(200, { draft: policies.revise(params.id, { actor, policy: body.policy, changeNote: body.changeNote, expectedRevision: body.expectedRevision }) }), { writes: true })
   route('POST', '/v1/platform/policies/rollback', requireRole(PLATFORM_ROLES.POLICY_AUTHOR), ({ actor, body }) => respond(201, { draft: policies.rollback(body.policyId, { actor, version: body.version, effectiveFrom: body.effectiveFrom, effectiveUntil: body.effectiveUntil, changeNote: body.changeNote }) }), { writes: true })
@@ -1703,7 +1710,7 @@ export const createPlatformApi = ({
 
   const executionsInFlight = new Set()
   const api = {
-    audit, eventStore, dictionary, consent, authorizations, assignments, privateWorkspaces, policies, policyCatalog, policyFindings, proposals, imports, profiles, state, freeText, retention, workflows, notifications: notifier,
+    audit, eventStore, dictionary, consent, authorizations, assignments, privateWorkspaces, policies, policyCatalog, policyFindings, policyAssurance, proposals, imports, profiles, state, freeText, retention, workflows, notifications: notifier,
     /** An owner calls after its successful decision is persisted. Disconnected owners are refused, not simulated. */
     recordOwnerDecision: (owner, id) => serviceEvents.record(owner, id),
     /** Consent a server-side caller (for example an AIRouter egress) must use for this person. */

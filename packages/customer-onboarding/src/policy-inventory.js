@@ -8,6 +8,7 @@ export const policyInventoryExample = () => ({
     organizations: [{ id: 'example-institution', institutionId: 'example-institution', parentId: null }, { id: 'example-campus', institutionId: 'example-institution', parentId: 'example-institution' }],
     assignments: [], requirements: [],
   },
+  assuranceExample:{enabled:false,timezone:'UTC',hour:9,leadDays:30,repeatDays:7,reminderRetentionDays:90,evidenceRetention:'retain-audit-history',destination:'policy-workspace-inbox',routes:[{organizationId:'example-campus',recipientIds:['example-policy-owner']}]},
   proposedRequirement: {
     id: 'example-record-release', institutionId: 'example-institution', organizationIds: ['example-campus'],
     workspaceIds: ['records'], moduleIds: ['records'], ownerId: 'example-requirements-owner',

@@ -146,7 +146,7 @@ export const createPolicyRegistry = ({
   /** Policies in force on the day the candidate would start, before it. */
   const inForceAt = (s, policy) => s.published.filter((item) => isPolicyActive(item, policy.effectiveFrom))
   const invariantsFor = (s, policy) => checkInvariants({ baseline: inForceAt(s, policy), candidate: policy, workUnits, policyScope: scopeForPolicy(policy) })
-  const bindingFor = (record) => ({ candidate: policyContentHash(record.policy), baseline: policyContentHash(state.published), scope: policyContentHash(scopeRevision()), scenarios: scenarioRevision(record.id), revision: record.revision || 1, reportVersion: POLICY_REPORT_VERSION, evaluatorVersion: POLICY_ANALYSIS_VERSION })
+  const bindingFor = (record) => ({ candidate: policyContentHash(record.policy), baseline: policyContentHash(state.published), scope: policyContentHash(scopeRevision()), scenarios: scenarioRevision(record.id), registry: policyContentHash(workUnits), temporal: policyContentHash([...state.published,record.policy].map(policy=>[policy.id,policy.version,Date.parse(now())<Date.parse(policy.effectiveFrom)?'scheduled':policy.effectiveUntil&&Date.parse(now())>=Date.parse(policy.effectiveUntil)?'expired':'active'])), revision: record.revision || 1, reportVersion: POLICY_REPORT_VERSION, evaluatorVersion: POLICY_ANALYSIS_VERSION })
   const fresh = (record) => Boolean(record.simulation?.binding) && policyContentHash(record.simulation.binding) === policyContentHash(bindingFor(record))
   const requireFresh = (record) => { if (!fresh(record)) fail('ASSURANCE_STALE', 'The candidate, policy baseline or scope/source mappings changed. Simulate again and obtain fresh independent reviews.') }
   const view = (record) => {

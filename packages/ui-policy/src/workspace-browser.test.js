@@ -55,11 +55,13 @@ window.store=createHost({modules:[policyModule],platform:{url:location.origin,de
  if(u.pathname.endsWith('session')){body={actor:{id:window.actorId,roles:window.actorRoles}};status=200}
  else if(options.method==='POST'){
   window.posted.push({path:u.pathname,body:data});status=200;
-  if(u.pathname==='/v1/platform/policies/drafts'){const d={id:'draft-browser',revision:1,author:{id:window.actorId},policy:{...data.policy,version:1},status:'draft',reviews:[],requiredReviews:1,assuranceStale:false};window.apiDrafts.push(d);body={draft:d};status=201}
+  if(u.pathname==='/v1/platform/policy-assurance/reassess')body={reopened:1};
+  else if(u.pathname==='/v1/platform/policies/drafts'){const d={id:'draft-browser',revision:1,author:{id:window.actorId},policy:{...data.policy,version:1},status:'draft',reviews:[],requiredReviews:1,assuranceStale:false};window.apiDrafts.push(d);body={draft:d};status=201}
   else if(u.pathname.endsWith('/scenarios')){window.saved['draft-browser']={draftId:'draft-browser',revision:(window.saved['draft-browser']?.revision||0)+1,scenarios:data.scenarios,at:data.at,replay:data.replay};body={scenarioSet:window.saved['draft-browser']}}
   else if(u.pathname.endsWith('/compare'))body={report};
   else {const d=window.apiDrafts[0];if(u.pathname.endsWith('/simulate'))d.simulation={analysis:report};if(u.pathname.endsWith('/submit'))d.status='in_review';if(u.pathname.endsWith('/review')){d.status='approved';d.reviews.push({actorId:window.actorId,decision:data.decision})}if(u.pathname.endsWith('/publish'))d.status='published';body={draft:d}}
  }
+ else if(u.pathname==='/v1/platform/policy-assurance')body={schemaVersion:'2026-12-06.policy-assurance.v1',at:'2026-12-06',canReassess:true,counts:{policies:1,findings:1,overdueReviews:1,staleSimulations:1},queues:[{policyId:'release',version:2,title:'Server-owned release policy',reason:'overdue-review',dueAt:'2026-12-01',ownerId:'author'}],ownerQueue:[],coverage:{universe:'unknown',denominator:0,reports:[]},reminders:[{policyId:'release',version:2,title:'Server-owned release policy',reason:'overdue-review',status:'failed',error:'INBOX_DELIVERY_FAILED'}],monitor:{configured:true,enabled:true,timezone:'UTC'},unassessed:['External sources require review.']};
  else if(u.pathname.endsWith('/scenarios'))body={scenarioSet:window.saved['draft-browser']||{draftId:'draft-browser',revision:0,scenarios:[],at:'2030-01-01',replay:false}};
  else if(u.pathname.endsWith('/drafts'))body={context:context(),drafts:draftRows()};
  else if(u.pathname.endsWith('/effective'))body={scope:{organizationId:'campus'},at:'2026-12-05',precedence:'Compatible obligations accumulate',rows:[{id:'release',inherited:true,applies:true,reason:'Inherited from college'}]};
@@ -194,4 +196,20 @@ test('browser authoring saves source fields and scenarios, then requires a separ
  await p.wait(`window.apiDrafts[0].status==='published'`)
  assert.equal(await p.evaluate(`window.apiDrafts[0].reviews[0].actorId`),'reviewer')
  assert.equal(await p.evaluate(`document.documentElement.scrollWidth<=window.innerWidth`),true,'structured workspace fits the phone viewport')
+})
+
+ test('browser overview shows unknown coverage and failed reminders and submits reassessment by keyboard',{skip:chrome?false:'Chrome is not installed',timeout:90000},async t=>{
+ const page=await launch(t),p=await page()
+ await p.wait(`document.body.textContent.includes('Policy assurance overview')`)
+ assert.equal(await p.evaluate(`document.body.textContent.includes('Requirement universe is unknown.')`),true)
+ assert.equal(await p.evaluate(`document.body.textContent.includes('INBOX_DELIVERY_FAILED')`),true)
+ await p.evaluate(`document.querySelector('[data-form="policy-assurance-reassess"] button').focus()`)
+ await p.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,text:'\r'})
+ await p.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13})
+ await p.wait(`window.posted.some(row=>row.path==='/v1/platform/policy-assurance/reassess')`)
+ await p.evaluate(`window.store.setPreferences({language:'es',locale:'es-ES'})`)
+ await p.wait(`document.body.textContent.includes('Resumen de garantías de políticas')`)
+ await p.evaluate(`window.readStatus=403;window.store.refresh()`)
+ await p.wait(`window.store.getState().resources['policy-workspace']?.status==='denied'`)
+ assert.equal(await p.evaluate(`!!document.querySelector('[data-form="policy-assurance-reassess"]')`),false)
 })

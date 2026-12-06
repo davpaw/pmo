@@ -13,3 +13,8 @@ test('synthetic requirement examples cannot be mistaken for approved institution
   example.configuration.organizations.length = 0
   assert.equal(policyInventoryExample().configuration.organizations.length, 2)
 })
+
+test('synthetic reminder example is disabled and never supplies recipient authority or credentials',()=>{
+ const example=policyInventoryExample()
+ assert.equal(example.assuranceExample.enabled,false);assert.equal(example.assuranceExample.destination,'policy-workspace-inbox');assert.equal(example.assuranceExample.evidenceRetention,'retain-audit-history');assert.deepEqual(example.configuration.assignments,[])
+})

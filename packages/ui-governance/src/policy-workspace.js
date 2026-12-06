@@ -1,3 +1,4 @@
+import {renderPolicyMonitor} from './policy-monitor.js'
 import {renderPolicyEditor,renderPolicyDrafts,renderPolicyScenarios,renderPolicyFindings,renderPolicyReport,policyAuthoringBindings} from './policy-authoring.js'
 import { html, raw, createFormatters } from '@highered/shared-ui'
 import { createGovernanceApi } from './api.js'
@@ -19,7 +20,7 @@ const ES = { ...EN, overview:'Resumen', library:'Biblioteca de políticas', draf
 export const policyWorkspaceCopy = state => state.preferences?.language?.startsWith('es') ? ES : EN
 const routes = [['studio','overview'],['policy-library','library'],['policy-drafts','drafts'],['policy-simulation','simulation'],['policy-findings','findings'],['policy-review','review'],['policy-history','history']]
 export const policyWorkspaceRoutes = Object.freeze(routes.map(([id,key]) => Object.freeze({ id, label:EN[key] })))
-export const policyWorkspaceResource = Object.freeze({ id:'policy-workspace', label:EN.title, path:'/v1/platform/policy-catalog?history=true' })
+export const policyWorkspaceResource = Object.freeze({ id:'policy-workspace', label:EN.title, path:'/v1/platform/policy-assurance' })
 const filterNames = ['search','groupBy','workspace','module','category','organization','jurisdiction','framework','duration','state','owner','at']
 const filtersOf = state => state.viewState?.policyFilters || {}
 const isDraftRoute = route => ['policy-drafts','policy-review','policy-simulation'].includes(route)
@@ -49,20 +50,21 @@ export const createPolicyWorkspace = () => ({
  viewState:true,
  allowsRead:(path,method)=>method==='POST'&&path==='/v1/platform/policies/compare',
  allows(path,method) {
-  if (method==='POST' && (path==='/v1/platform/policy-findings/refresh'||/^\/v1\/platform\/policy-findings\/[a-f0-9]{32}\/actions$/.test(path)||/^\/v1\/platform\/policies\/drafts\/[a-zA-Z0-9_-]+\/(revise|scenarios)$/.test(path)))return true
+  if (method==='POST' && (path==='/v1/platform/policy-assurance/reassess'||path==='/v1/platform/policy-findings/refresh'||/^\/v1\/platform\/policy-findings\/[a-f0-9]{32}\/actions$/.test(path)||/^\/v1\/platform\/policies\/drafts\/[a-zA-Z0-9_-]+\/(revise|scenarios)$/.test(path)))return true
   if (method!=='GET') return lifecycle.allows(path,method)
-  if(path==='/v1/platform/policy-findings'||/^\/v1\/platform\/policies\/drafts\/[a-zA-Z0-9_-]+\/scenarios$/.test(path))return true
+  if(path==='/v1/platform/policy-assurance'||path==='/v1/platform/policy-findings'||/^\/v1\/platform\/policies\/drafts\/[a-zA-Z0-9_-]+\/scenarios$/.test(path))return true
   if (path==='/v1/platform/policies/drafts') return true
   if (/^\/v1\/platform\/policy-catalog\/effective\?/.test(path)) { const q=new URL(path,'https://policy.invalid').searchParams; return [...q.keys()].every(key=>['institutionId','organizationId','workspaceId','moduleId','jurisdictions','at'].includes(key)) }
   try { const url=new URL(path,'https://policy.invalid'); return url.origin==='https://policy.invalid' && url.pathname==='/v1/platform/policy-catalog' && !url.hash && [...url.searchParams.keys()].every(key => ['history',...filterNames].includes(key)) } catch { return false }
  },
- readPath(resource,state) { return resource.id===policyWorkspaceResource.id ? state.route==='policy-findings'?'/v1/platform/policy-findings':isDraftRoute(state.route) ? '/v1/platform/policies/drafts' : catalogPath(filtersOf(state)) : resource.path },
+ readPath(resource,state) { return resource.id===policyWorkspaceResource.id ? state.route==='studio'?'/v1/platform/policy-assurance':state.route==='policy-findings'?'/v1/platform/policy-findings':isDraftRoute(state.route) ? '/v1/platform/policies/drafts' : catalogPath(filtersOf(state)) : resource.path },
  render(id,body,state) {
   if(id==='detail'&&body.report)return renderPolicyReport(body.report,state)
   if(id==='detail'&&body.scenarioSet)return renderPolicyScenarios(body.scenarioSet,state)
   if (id==='detail' && state.viewState?.policyId) return details(body,state)
   if (id!==policyWorkspaceResource.id) return undefined
   const t=policyWorkspaceCopy(state), f=createFormatters(state.preferences)
+  if(state.route==='studio')return renderPolicyMonitor(body,state)
   if(state.route==='policy-findings')return renderPolicyFindings(body,state)
   if (isDraftRoute(state.route)) return renderPolicyDrafts(body,state)
   if (state.viewState?.policyId) return html`<h1>${t[routes.find(([route]) => route===state.route)?.[1] || 'library']}</h1><p>${t.historyTitle}</p>`
@@ -74,7 +76,7 @@ export const createPolicyWorkspace = () => ({
    'policy-workspace-open':(store,el) => { if (!store.setViewState({policyId:el.dataset.id}).ok) return; return store.loadDetail(catalogPath({search:el.dataset.id})) },
    'policy-workspace-back':store => { if (store.setViewState({policyId:null}).ok) return store.navigate('policy-library') },
   },
-  submit:{...policyAuthoringBindings.submit, 'policy-workspace-scope':(store,form) => {
+  submit:{...policyAuthoringBindings.submit,'policy-assurance-reassess':store=>store.change('/v1/platform/policy-assurance/reassess',{}), 'policy-workspace-scope':(store,form) => {
    const keys={institution:'institutionId',organization:'organizationId',workspace:'workspaceId',module:'moduleId',jurisdiction:'jurisdictions',at:'at'}
    const params=new URLSearchParams(Object.entries(keys).flatMap(([key,target])=>{const value=String(form.elements.namedItem(key)?.value || '').trim();return value ? [[target,value]] : []}))
    return store.loadDetail(`/v1/platform/policy-catalog/effective?${params}`)
