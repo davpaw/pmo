@@ -17800,14 +17800,17 @@
           "steps": [
             {
               "id": "7.10.1", "title": "Decide the single demo surface, freeze list and UI vocabulary", "summary": "Owner confirmed on 2026-12-05 that ui-suite is the one surface shown to buyers. Record it, list each frozen surface (ui-prototype, student-portal, the root app role studios) with its retirement step or none yet, and define portal, suite, module, shell, demo, showcase, prototype and pilot once, in docs/EXPERIENCE-PACKAGE-DECISION.md. The banners and the enforced freeze are step 7.10.30. See docs/reports/DEMO-READINESS-ASSESSMENT-2026-12-05.md.",
-              "status": "roadmap", "kind": "decision", "modules": ["ui-suite"],
+              "status": "complete", "kind": "decision", "modules": ["ui-suite"],
               "scope": { "docs": ["docs/EXPERIENCE-PACKAGE-DECISION.md", "docs/MVP-DEMO-PLAN.md"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "A wrong freeze list stalls journeys that still live only in a frozen surface." },
               "value": { "score": 5, "why": "Four overlapping front ends and overloaded terms are the largest source of duplicated effort." },
               "tags": ["demo-readiness"],
               "acceptance": ["docs/EXPERIENCE-PACKAGE-DECISION.md names ui-suite as the demo surface and lists each frozen surface with its retirement step or states that none exists yet", "The vocabulary (portal, suite, module, shell, demo, showcase, prototype, pilot) is defined once in that document and linked from docs/MVP-DEMO-PLAN.md", "The decision names step 7.10.30 as the owner of the banners and the enforced freeze"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["docs/EXPERIENCE-PACKAGE-DECISION.md"],
+              "completedAt": "2026-12-05",
+              "notes": "Decision recorded in docs/EXPERIENCE-PACKAGE-DECISION.md: ui-suite is the demo surface; ui-prototype, student-portal and the root studios are frozen; vocabulary defined once and linked from docs/MVP-DEMO-PLAN.md. Banners and the enforced freeze are 7.10.30. The ui-prototype archive action has no step yet (5.2.3 only decided the timing). AGENTS.md was not edited: neither a step nor a plan branch may change it."
             },
             {
               "id": "7.10.2", "title": "Escape student-portal shell output and ban raw innerHTML", "summary": "packages/student-portal/src/main.js lines 3253-3258 interpolate the student name and branding into innerHTML unescaped, a stored-XSS path through roster import. Use the shared auto-escaping html template, check the other sites named in the assessment, and add a test that fails on raw innerHTML assignment outside it.",

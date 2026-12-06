@@ -3,6 +3,8 @@
 **Status:** draft for review · **Scope:** what it takes to demo HigherEd end to end
 **Premise:** the breadth is already built. What's missing is coherence.
 
+**Update 2026-12-05:** the demo surface is ui-suite, the frozen surfaces and the shared vocabulary are in [EXPERIENCE-PACKAGE-DECISION.md](EXPERIENCE-PACKAGE-DECISION.md#demo-surface-frozen-surfaces-and-vocabulary). Sections below that describe the root app or student-portal as demo-ready are historical.
+
 ---
 
 ## 1. The finding that shapes this plan
