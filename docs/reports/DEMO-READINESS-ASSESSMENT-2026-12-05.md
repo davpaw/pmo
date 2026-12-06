@@ -182,5 +182,6 @@ Examined from the repository source, because the deployed page (`https://highere
 | 7.10.41 | Demonstration applications and offers, so application to enrolled runs from the server |
 | 7.10.42 | ui-suite passes the state label to the shell |
 | 7.10.43 | Refresh the module atlas plan snapshot |
+| 7.10.44 | The Ask and the intent desk use the server agent |
 
 Not duplicated here: 5.2.3 (retire `ui-prototype` after parity), 7.4.x (pen test, accessibility audit, legal), 7.5.x (production operations), 7.6.2 (end-to-end tests on Postgres), 7.7.1 (dry run).
