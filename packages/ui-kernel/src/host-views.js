@@ -1,6 +1,6 @@
 /**
  * A host view is a destination that belongs to no role: it has no routes, grants or assistant, and opening it
- * changes no role's grants. Shape: { id, label, view(state, meta), part?, audience? } where `part` (definePart) owns the
+ * changes no role's grants. Shape: { id, label, view(state, meta), part?, audience?, stateLabel? } where `stateLabel` is optional text the shell shows with the view's entry and in the header, and `part` (definePart) owns the
  * view's state, actions, bindings and drawers, and `audience` lists the platform roles that may open it when the host
  * runs against the platform API. Ids are shared with the hash (#/<id>), so they may not be role ids.
  */

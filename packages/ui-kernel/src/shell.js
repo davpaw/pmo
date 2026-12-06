@@ -4,18 +4,20 @@ import { renderThemeMenu, renderThemeControl, renderPreferenceControls } from '.
 import { shellMessage as t, shellError, shellFlash, sourceText } from './shell-copy.js'
 import { html, raw, toHtml } from '@highered/shared-ui'
 import { renderSessionBanner } from './reads.js'
+import { activeStateLabel, hostViewEntryText, renderStateLabel, roleEntryText } from './state-label.js'
 
 const roleOf = (state, meta) => meta.roles.find((role) => role.id === state.role) || meta.roles[0]
 
-const renderTopbar = (state, meta, tools = '') => hasCompactHeader(state, meta) ? renderCompactHeader(state, {
+const renderTopbar = (state, meta, tools = '', hostView = null) => hasCompactHeader(state, meta) ? renderCompactHeader(state, {
+  stateLabel: activeStateLabel(state, meta, hostView),
   placeholder: t(state, 'askPlaceholder'), homeRoute: roleOf(state, meta).landing,
   menu: html`${renderRail(state, meta)}
-    ${meta.roles.length > 1 || meta.hostViews.length ? html`<label for="role-select">${t(state, 'viewAs')}<select id="role-select" data-change="role">${meta.hostViews.map(view => html`<option value="view:${view.id}">${view.label}</option>`)}${meta.roles.map(role => html`<option value="${role.id}" ${state.role === role.id ? raw('selected') : ''}>${role.label}</option>`)}</select></label>` : ''}
+    ${meta.roles.length > 1 || meta.hostViews.length ? html`<label for="role-select">${t(state, 'viewAs')}<select id="role-select" data-change="role">${meta.hostViews.map(view => html`<option value="view:${view.id}">${hostViewEntryText(state, view)}</option>`)}${meta.roles.map(role => html`<option value="${role.id}" ${state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>` : ''}
     <div class="compact-menu-settings">${renderThemeControl(state)}${renderPreferenceControls(state)}</div>
     <section aria-label="${t(state, 'channels')}" title="${t(state, 'channelHint')}"><ul class="channels"><li class="channel is-active">${t(state, 'web')}</li><li class="channel">${t(state, 'sms')}</li><li class="channel">${t(state, 'voice')}</li></ul></section>
-    <p class="muted">${t(state, 'pilot')}</p>${tools}`,
+    ${tools}`,
 }) : html`<header class="topbar">
-  <div class="brand"><span class="brand-mark" aria-hidden="true">H</span><span>HigherEd <small>${t(state, 'pilot')}</small></span></div>
+  <div class="brand"><span class="brand-mark" aria-hidden="true">H</span><span>HigherEd</span>${renderStateLabel(state, activeStateLabel(state, meta, hostView))}</div>
   <form class="intent" data-form="ask" role="search">
     <label class="sr-only" for="intent-input">${t(state, 'askLabel')}</label>
     <input id="intent-input" name="utterance" type="text" maxlength="280" autocomplete="off"
@@ -28,8 +30,8 @@ const renderTopbar = (state, meta, tools = '') => hasCompactHeader(state, meta) 
   ${meta.roles.length > 1 || meta.hostViews.length ? html`<div class="role-switch">
     <label for="role-select">${t(state, 'viewAs')}</label>
     <select id="role-select" data-change="role">
-      ${meta.hostViews.map((view) => html`<option value="view:${view.id}" ${state.hostView === view.id ? raw('selected') : ''}>${view.label}</option>`)}
-      ${meta.roles.map((role) => html`<option value="${role.id}" ${!state.hostView && state.role === role.id ? raw('selected') : ''}>${role.label}</option>`)}
+      ${meta.hostViews.map((view) => html`<option value="view:${view.id}" ${state.hostView === view.id ? raw('selected') : ''}>${hostViewEntryText(state, view)}</option>`)}
+      ${meta.roles.map((role) => html`<option value="${role.id}" ${!state.hostView && state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}
     </select>
   </div>` : html`<p class="role-switch"><strong>${roleOf(state, meta).label}</strong></p>`}
   ${renderThemeMenu(state)}${renderPreferenceControls(state)}
@@ -107,7 +109,7 @@ const renderFooter = (state, meta) => html`<footer class="proto-foot">
 
 /** A host view: the same top bar, no role rail, the view across the full width. */
 const renderHostView = (state, meta, hostView) => html`<a class="skip" href="#main">${t(state, 'skip')}</a>
-${renderTopbar(state, meta)}
+${renderTopbar(state, meta, '', hostView)}
 ${renderBanner(state, meta)}
 <div class="layout layout--host ${state.drawer ? 'has-drawer' : ''}">
   <main id="main" tabindex="-1">${hostView.view(state, meta)}${renderFooter(state, meta)}</main>

@@ -1,6 +1,7 @@
 import { createApiHost } from './api-host.js'
 import { checkHostViews } from './host-views.js'
 import { ROLE_DIRECTORY } from './roles.js'
+import { roleStateLabels } from './state-label.js'
 import { platformPart } from './platform.js'
 import { appendEntry } from './ledger.js'
 import { sourceText } from './shell-copy.js'
@@ -131,6 +132,7 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
   const meta = Object.freeze({
     headerLayouts: Object.freeze(Object.fromEntries(roleModules.map(module => [module.role.id, module.headerLayout || 'standard']))),
     roles: Object.freeze(roleModules.map((module) => module.role)),
+    stateLabels: roleStateLabels(roleModules),
     routes: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.routes]))),
     views: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.views]))),
     placeholders: Object.freeze(Object.fromEntries(roleModules.map((module) => [module.role.id, module.assistant?.placeholder || sourceText('askPlaceholder')]))),
@@ -141,7 +143,7 @@ export const createHost = ({ modules, clock = () => new Date(), theme = 'dayligh
     errors: Object.freeze(errors),
     bindings,
     tour: Object.freeze(tour || roleModules.flatMap((module) => module.tour || [])),
-    hostViews: Object.freeze(hostViews.map(({ id, label, view }) => Object.freeze({ id, label, view }))),
+    hostViews: Object.freeze(hostViews.map(({ id, label, view, stateLabel }) => Object.freeze({ id, label, view, stateLabel }))),
     mode: 'demo',
   })
 

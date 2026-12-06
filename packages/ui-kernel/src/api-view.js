@@ -5,6 +5,7 @@ import { shellMessage as t } from './shell-copy.js'
 import { renderConnectionStatus } from './mobile-runtime.js'
 import { mobileMessage } from './mobile-copy.js'
 import { renderReadNotice } from './reads.js'
+import { activeStateLabel, hostViewEntryText, renderStateLabel, roleEntryText } from './state-label.js'
 
 const label = (key) => key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ')
 /** Escaped, bounded records; individual domains can replace this with their own presentation. */
@@ -39,15 +40,15 @@ export const renderApiApp = (state, meta, tools = '') => {
   const navigation = html`<nav class="rail" aria-label="${t(state, 'main')}">${ready ? meta.routes[state.role].map(route => html`<button type="button" class="rail-item" data-action="navigate" data-route="${route.id}" ${route.id === state.route ? raw('aria-current="page"') : ''}>${route.label}</button>`) : ''}</nav>`
   return html`<a class="skip" href="#main">${t(state, 'skip')}</a>
     ${compact ? renderCompactHeader(state, {
-      placeholder: t(state, 'askCollege'), homeRoute: meta.roles.find(role => role.id === state.role)?.landing, disabledReason: requestBlocked,
+      stateLabel: activeStateLabel(state, meta, hostView), placeholder: t(state, 'askCollege'), homeRoute: meta.roles.find(role => role.id === state.role)?.landing, disabledReason: requestBlocked,
       menu: html`<p data-private>${state.actor?.id || t(state, 'signInContinue')}</p>
-        ${allowed.length > 1 || views.length ? html`<label>${t(state, 'workspace')} <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${view.label}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${role.label}</option>`)}</select></label>` : ''}
+        ${allowed.length > 1 || views.length ? html`<label>${t(state, 'workspace')} <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${hostViewEntryText(state, view)}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>` : ''}
         ${navigation}
         <button type="button" class="btn" data-action="api-refresh">${t(state, 'refresh')}</button>
         <div class="compact-menu-settings">${renderThemeControl(state)}${renderPreferenceControls(state)}</div>
         ${renderConnectionStatus(state)}${tools}`,
-    }) : html`<header class="topbar"><div class="brand">HigherEd</div><p>${state.actor?.id || t(state, 'signInContinue')}</p>
-      ${allowed.length > 1 || views.length ? html`<label>${t(state, 'workspace')} <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${view.label}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${role.label}</option>`)}</select></label>` : ''}
+    }) : html`<header class="topbar"><div class="brand"><span>HigherEd</span>${renderStateLabel(state, activeStateLabel(state, meta, hostView))}</div><p>${state.actor?.id || t(state, 'signInContinue')}</p>
+      ${allowed.length > 1 || views.length ? html`<label>${t(state, 'workspace')} <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${hostViewEntryText(state, view)}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>` : ''}
       <button class="btn" data-action="api-refresh">${t(state, 'refresh')}</button>
       ${renderThemeMenu(state)}${renderPreferenceControls(state)}
     </header>`}

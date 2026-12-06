@@ -18254,13 +18254,16 @@
             },
             {
               "id": "7.10.38", "title": "ui-kernel: remove the shell brand pilot wording and show the state label in the shell", "summary": "Step 7.10.20 labelled live, sample-data and demo-only screens in everything ui-suite owns, but ui-kernel's shell still shows \"Pilot\" in the brand and its View-as selector and page header cannot show a label. Remove the \"Pilot\" brand text (7.10.1 vocabulary) and let a module or host view pass a state label that the shell shows in the View-as selector and the page header, reading the same contract classification as the atlas.",
-              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["7.10.20"],
+              "status": "complete", "kind": "build", "modules": ["ui-kernel"], "dependsOn": ["7.10.20"],
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "ui-kernel is imported by about 24 ui-* packages; the shell change must not alter module behaviour." },
               "value": { "score": 3, "why": "A buyer sees what is live on every screen, not only in the atlas." },
               "tags": ["demo-readiness"],
               "acceptance": ["The shell brand no longer says Pilot", "The View-as selector and page header show the state label a module or host view supplies, as text", "A test fails if a screen supplies no label or a label that disagrees with the contract"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/ui-kernel/src/state-label.js", "packages/ui-kernel/src/state-label.test.js", "packages/ui-kernel/src/shell.js", "packages/ui-kernel/src/shell-copy.js", "packages/ui-kernel/src/compact-header.js", "packages/ui-kernel/src/api-view.js"],
+              "completedAt": "2026-12-06",
+              "notes": "Optional stateLabel (string or function of shell state) on module and host-view descriptors; shown as text in the View-as entry as 'label (state)' (localized template) and in the header (brand area and compact header), escaped by the html template. Pilot removed from the brand, the compact menu and the not-connected messages (en and es). Assumptions: the supplier supplies already-localized label text, the kernel does not translate it (G-036 gap, ui-suite follow-up); labels are supplied per module (module.stateLabel) not per screen. Follow-up for ui-suite: pass stateLabel from src/state-labels.js (contract state) on each module and host view it hosts."
             },
             {
               "id": "7.10.39", "title": "Build the ui-suite Content-Security-Policy from the API address", "summary": "Step 7.10.4 set connect-src to 'self' in packages/ui-suite/vercel.json because a static headers file cannot read VITE_PLATFORM_API_URL. A suite deployed against an API on another origin would be blocked by its own policy, and a production bundle needs an https API address. Generate the connect-src entry (and nothing broader) from the API address at build time, with a test that the built policy names only that origin, and document the one place it is set. This only changes what a local build produces; any deployment still needs the owner's confirmation (G-035).",

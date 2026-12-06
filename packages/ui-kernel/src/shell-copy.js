@@ -5,7 +5,7 @@ import { readPreferences } from '@highered/shared-personalization'
 export const SHELL_MESSAGES = {
   'en-US': {
     pausedNote:'Changes are paused because the audit record failed verification. You can still read everything here.', outcomePass:'Pass', outcomeReview:'Needs review', outcomeNote:'Note',
-    askPlaceholder:'Ask a question', pilot:'Pilot', askLabel:'Ask or tell me anything', ask:'Ask', channels:'Channels', channelHint:'SMS and voice give the same answers. Approving there needs a one-time code.', web:'Web', sms:'SMS', voice:'Voice', viewAs:'View as', homeLogo:'HigherEd home', menu:'Menu', theme:'Theme', preferences:'Display preferences', language:'Language', textSize:'Text size', normalSize:'Normal', reduceMotion:'Reduce motion',
+    askPlaceholder:'Ask a question', labelWithState:'{label} ({state})', askLabel:'Ask or tell me anything', ask:'Ask', channels:'Channels', channelHint:'SMS and voice give the same answers. Approving there needs a one-time code.', web:'Web', sms:'SMS', voice:'Voice', viewAs:'View as', homeLogo:'HigherEd home', menu:'Menu', theme:'Theme', preferences:'Display preferences', language:'Language', textSize:'Text size', normalSize:'Normal', reduceMotion:'Reduce motion',
     'theme.daylight':'Daylight','theme.midnight':'Midnight','theme.busmap':'BusMap','theme.forest':'Forest','theme.sunset':'Sunset','theme.access':'High contrast',
     pausedTitle:'Changes are paused.', pausedMessage:'The audit record failed its integrity check. You can still read, and turn permissions off.', openRole:'Open {role}', operationsAlerted:'Operations has been alerted.', main:'Main', answerBlocked:'Answer blocked', answer:'Answer', youAsked:'You asked: “{utterance}”', dismiss:'Dismiss', close:'Close', prototype:'Prototype.', fixtureNotice:'Fixture data, no network. Nothing here changes a real record.', resetDemo:'Reset demo', demoPath:'Demo path', skip:'Skip to content',
     signInContinue:'Sign in to continue', workspace:'Workspace', refresh:'Refresh session and records', signIn:'Sign in with your college', readOnly:'Read-only workspace. Evidence is supplied by the server.', askCollege:'Ask your college', readCurrent:'Read the current record.', submitExplanation:'Submit a request for the owning service to review. Approval and execution are separate.', readRecord:'Read record', submitRequest:'Submit request', noService:'No service was selected. Please describe the request more specifically.', serverResponse:'Server response', details:'Details', notConnected:'This screen is not yet connected to a service.', connectedFooter:'Connected to the college platform. Permissions and changes are checked by the server.', furtherDetail:'Open the owning record for further detail.', notProvided:'Not provided', emptyRecord:'Nothing on file.', showing:'Showing {shown} of {total} items. This display is incomplete.', yourAccount:'your account', yourRequest:'your request', yourSubmission:'your submission',
@@ -22,7 +22,7 @@ export const SHELL_MESSAGES = {
   },
   'es-US': {
     pausedNote:'Los cambios están en pausa porque no se pudo verificar el registro de auditoría. Puedes seguir consultando la información.', outcomePass:'Aprobado', outcomeReview:'Requiere revisión', outcomeNote:'Nota',
-    askPlaceholder:'Haz una pregunta', pilot:'Piloto', askLabel:'Pregunta o dime lo que necesitas', ask:'Preguntar', channels:'Canales', channelHint:'SMS y voz ofrecen las mismas respuestas. Para aprobar por esos canales necesitas un código de un solo uso.', web:'Web', sms:'SMS', voice:'Voz', viewAs:'Ver como', homeLogo:'Inicio de HigherEd', menu:'Menú', theme:'Tema', preferences:'Preferencias de visualización', language:'Idioma', textSize:'Tamaño del texto', normalSize:'Normal', reduceMotion:'Reducir movimiento',
+    askPlaceholder:'Haz una pregunta', labelWithState:'{label} ({state})', askLabel:'Pregunta o dime lo que necesitas', ask:'Preguntar', channels:'Canales', channelHint:'SMS y voz ofrecen las mismas respuestas. Para aprobar por esos canales necesitas un código de un solo uso.', web:'Web', sms:'SMS', voice:'Voz', viewAs:'Ver como', homeLogo:'Inicio de HigherEd', menu:'Menú', theme:'Tema', preferences:'Preferencias de visualización', language:'Idioma', textSize:'Tamaño del texto', normalSize:'Normal', reduceMotion:'Reducir movimiento',
     'theme.daylight':'Claro','theme.midnight':'Medianoche','theme.busmap':'BusMap','theme.forest':'Bosque','theme.sunset':'Atardecer','theme.access':'Alto contraste',
     pausedTitle:'Los cambios están en pausa.', pausedMessage:'El registro de auditoría no superó la comprobación de integridad. Puedes seguir leyendo y desactivar permisos.', openRole:'Abrir {role}', operationsAlerted:'Se ha avisado a Operaciones.', main:'Principal', answerBlocked:'Respuesta bloqueada', answer:'Respuesta', youAsked:'Preguntaste: «{utterance}»', dismiss:'Descartar', close:'Cerrar', prototype:'Prototipo.', fixtureNotice:'Datos de ejemplo, sin conexión a servicios. Nada aquí modifica un registro real.', resetDemo:'Restablecer demostración', demoPath:'Recorrido de demostración', skip:'Saltar al contenido',
     signInContinue:'Inicia sesión para continuar', workspace:'Espacio de trabajo', refresh:'Actualizar sesión y registros', signIn:'Inicia sesión con tu institución', readOnly:'Espacio de trabajo de solo lectura. El servidor proporciona la evidencia.', askCollege:'Pregunta a tu institución', readCurrent:'Consulta el registro actual.', submitExplanation:'Envía una solicitud para que la revise el servicio responsable. La aprobación y la ejecución son pasos distintos.', readRecord:'Consultar registro', submitRequest:'Enviar solicitud', noService:'No se seleccionó ningún servicio. Describe la solicitud con más detalle.', serverResponse:'Respuesta del servidor', details:'Detalles', notConnected:'Esta pantalla todavía no está conectada a un servicio.', connectedFooter:'Conectado a la plataforma de la institución. El servidor comprueba los permisos y los cambios.', furtherDetail:'Abre el registro responsable para ver más detalles.', notProvided:'No proporcionado', emptyRecord:'No hay datos en el expediente.', showing:'Se muestran {shown} de {total} elementos. Esta vista está incompleta.', yourAccount:'tu cuenta', yourRequest:'tu solicitud', yourSubmission:'tu envío',
@@ -50,7 +50,7 @@ Object.assign(SHELL_MESSAGES['en-US'], {
   "error.RATE_LIMITED.message": "Too many requests were sent in a short time.",
   "error.RATE_LIMITED.action": "Wait a few seconds and try again.",
   "error.NOT_AVAILABLE.title": "Not available yet",
-  "error.NOT_AVAILABLE.message": "This part of the platform is not connected in the pilot.",
+  "error.NOT_AVAILABLE.message": "This part of the platform is not connected yet.",
   "error.NOT_AVAILABLE.action": "Use the inbox or ask in plain language instead.",
   "error.LEDGER_INTEGRITY.title": "Changes are paused",
   "error.LEDGER_INTEGRITY.message": "The audit record failed its integrity check, so nothing that needs to be recorded can be saved or opened.",
@@ -61,7 +61,7 @@ Object.assign(SHELL_MESSAGES['en-US'], {
   "error.ACCESS_REASON_REQUIRED.flash": "Reason needed. Opening or deciding on a student record needs a reason, and the student can see it.",
   "error.POLICY_DENIED.flash": "Not allowed by policy. A rule blocks this action for your role.",
   "error.RATE_LIMITED.flash": "Slow down for a moment. Too many requests were sent in a short time.",
-  "error.NOT_AVAILABLE.flash": "Not available yet. This part of the platform is not connected in the pilot.",
+  "error.NOT_AVAILABLE.flash": "Not available yet. This part of the platform is not connected yet.",
   "error.LEDGER_INTEGRITY.flash": "Changes are paused. The audit record failed its integrity check, so nothing that needs to be recorded can be saved or opened.",
   "error.NOT_READY.flash": "Not ready yet. This step is not available in the current state."
 })
@@ -76,7 +76,7 @@ Object.assign(SHELL_MESSAGES['es-US'], {
   "error.RATE_LIMITED.message": "Se enviaron demasiadas solicitudes en poco tiempo.",
   "error.RATE_LIMITED.action": "Espera unos segundos y vuelve a intentarlo.",
   "error.NOT_AVAILABLE.title": "Todavía no está disponible",
-  "error.NOT_AVAILABLE.message": "Esta parte de la plataforma no está conectada en el piloto.",
+  "error.NOT_AVAILABLE.message": "Esta parte de la plataforma no está conectada todavía.",
   "error.NOT_AVAILABLE.action": "Usa la bandeja de entrada o pregunta con tus propias palabras.",
   "error.LEDGER_INTEGRITY.title": "Los cambios están en pausa",
   "error.LEDGER_INTEGRITY.message": "El registro de auditoría no superó la comprobación de integridad. No se puede guardar ni abrir nada que requiera registro.",
@@ -87,7 +87,7 @@ Object.assign(SHELL_MESSAGES['es-US'], {
   "error.ACCESS_REASON_REQUIRED.flash": "Se necesita un motivo. Abrir un expediente estudiantil o decidir sobre él requiere un motivo que el estudiante puede ver.",
   "error.POLICY_DENIED.flash": "La política no lo permite. Una regla impide esta acción para tu rol.",
   "error.RATE_LIMITED.flash": "Espera un momento. Se enviaron demasiadas solicitudes en poco tiempo.",
-  "error.NOT_AVAILABLE.flash": "Todavía no está disponible. Esta parte de la plataforma no está conectada en el piloto.",
+  "error.NOT_AVAILABLE.flash": "Todavía no está disponible. Esta parte de la plataforma no está conectada todavía.",
   "error.LEDGER_INTEGRITY.flash": "Los cambios están en pausa. El registro de auditoría no superó la comprobación de integridad. No se puede guardar ni abrir nada que requiera registro.",
   "error.NOT_READY.flash": "Todavía no está listo. Este paso no está disponible en el estado actual."
 })
