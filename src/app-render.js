@@ -27,6 +27,14 @@ import {
 import { renderNavigation } from './app-navigation.js'
 import { readScrollPositions, restoreScrollPositions, showModuleAtTop } from './scroll-panes.js'
 
+// Frozen role studios (step 7.10.30). The wording follows the vocabulary in
+// docs/EXPERIENCE-PACKAGE-DECISION.md; this is the only place the text is written.
+// It is not rendered on the root marketing pages, which never load this module.
+export const FROZEN_STUDIO_BANNER_TEXT =
+  'Frozen studio. No new features and not shown to buyers. The suite (ui-suite) is the demo surface.'
+const FROZEN_STUDIO_BANNER_STYLE =
+  'margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-4); background: var(--warn-soft); color: var(--warn-text); border: var(--border-width) solid var(--warn); border-radius: var(--radius-sm); font-weight: var(--weight-semibold); overflow-wrap: anywhere;'
+
 const observeWorkspace = createStudentWorkspaceVisitObserver()
 
 let routeModule = null
@@ -197,6 +205,7 @@ export const renderApp = () => {
       <main data-private class="content-panel">
         <header class="topbar">
           <div>
+            <p id="frozen-banner" class="frozen-banner" role="note" style="${FROZEN_STUDIO_BANNER_STYLE}">${FROZEN_STUDIO_BANNER_TEXT}</p>
             <p class="eyebrow">Role-aware access</p>
             <h2>Pitt academic access portal</h2>
           </div>

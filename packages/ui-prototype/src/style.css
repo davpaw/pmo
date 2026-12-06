@@ -192,3 +192,6 @@ summary { cursor: pointer; min-height: 32px; }
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Frozen surface banner (step 7.10.30): in normal flow above the app, tokens only. */
+.frozen-banner { padding: var(--space-2) var(--space-4); background: var(--warn-soft); color: var(--warn-text); border-block-end: var(--border-width) solid var(--warn); font-weight: var(--weight-semibold); text-align: center; overflow-wrap: anywhere; }

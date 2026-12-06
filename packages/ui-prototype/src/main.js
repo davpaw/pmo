@@ -6,8 +6,10 @@ import { keepThemeMenuOpen, toHtml } from '@highered/shared-ui'
 import { ROLES, ROUTES } from './data.js'
 import { createPilotStore } from './store.js'
 import { renderApp } from './views.js'
+import { installFrozenBanner } from './frozen-banner.js'
 
 const root = document.querySelector('#app')
+installFrozenBanner()
 const store = createPilotStore({ theme: readGlobalTheme() || 'daylight' })
 
 const KEY_ATTRS = ['action', 'scope', 'option', 'id', 'route', 'role', 'text', 'topic', 'ref', 'field', 'item', 'mode', 'step', 'channel']

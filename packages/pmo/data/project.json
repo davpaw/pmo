@@ -31,6 +31,7 @@
   ],
   "frozenPaths": [
     { "glob": "packages/ui-prototype/**", "reason": "The pilot shell is shared by every pilot module. Change it only in a step that lists it under modules." , "unlessModule": "ui-prototype" },
+    { "glob": "packages/student-portal/**", "reason": "The student portal is frozen (step 7.10.1): no new features, not shown to buyers. Change it only in a step that lists it under modules, such as its retirement or port in 7.10.17.", "unlessModule": "student-portal" },
     { "glob": "packages/shared-personalization/src/tokens.css", "reason": "Design tokens are shared by every surface. Add a theme block through a step that lists shared-personalization.", "unlessModule": "shared-personalization" },
     { "glob": "integrity.lock.json", "reason": "Regenerated only on a release/* branch with npm run integrity:update.", "allowOnBranchKind": "release" },
     { "glob": ".env", "reason": "Secrets and local config never enter a step. Use .env.local." },

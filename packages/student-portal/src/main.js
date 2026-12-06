@@ -27,6 +27,7 @@ import { buildMockStudentScheduleOptions, buildSampleStudentAIRouterPayload, der
 import { buildJiraIssuePayload, getJiraRuntimeConfig } from '../../../src/integrations/jira-client.js'
 import { buildPortalLifecycleStatus } from './lifecycle-status.js'
 import { renderPortalHero } from './portal-hero.js'
+import { installFrozenBanner } from './frozen-banner.js'
 import {
   applyStudentOverride,
   getCampusMessages,
@@ -4737,6 +4738,7 @@ preloadWidgets(essentialWidgets)
   .then(() => console.log('Essential widgets preloaded:', essentialWidgets))
   .catch(error => console.warn('Widget preloading failed:', error))
 
+installFrozenBanner()
 render()
 
 // Re-render when another surface changes shared state, so a hand-off is visible
