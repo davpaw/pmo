@@ -18034,6 +18034,7 @@
             {
               "id": "7.10.20", "title": "Show buyers what is live: label live, fixture and demo-only screens in the atlas and suite", "summary": "Only 21 of 172 atlas cells are live on the API; the rest are fixtures, demo-only or have no screen, and the deployed suite page is titled HigherEd - Pilot suite. Make the atlas and each suite module state live, sample-data or demo-only, use the agreed vocabulary in titles, and keep the atlas the first screen a buyer can use to see real coverage.",
               "status": "roadmap", "kind": "build", "modules": ["ui-suite"], "dependsOn": ["7.10.1"],
+              "scope": { "contracts": ["src/contracts/module-atlas.generated.json"] },
               "effort": { "size": "M" },
               "risk": { "level": "low", "notes": "Labels must come from the generated contract so they cannot drift from the code." },
               "value": { "score": 4, "why": "An industry audience will trust a demo that says what is real; a mislabelled fixture screen loses the room." },
