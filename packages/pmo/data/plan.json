@@ -18107,14 +18107,17 @@
             },
             {
               "id": "7.10.27", "title": "One exact-money module for student-aid and finance-operations", "summary": "exact-money.js and its test are byte-identical in student-aid and finance-operations. Move the code to src/contracts (or a shared package) with its test and import it from both. Student-aid is student scope and finance-operations is institution scope, so the home must be shared.",
-              "status": "roadmap", "kind": "build", "modules": ["student-aid", "finance-operations"],
+              "status": "complete", "kind": "build", "modules": ["student-aid", "finance-operations"],
               "scope": { "crossModuleReason": "The duplicate exists in both packages and must be replaced together so one shared implementation remains.", "contracts": ["src/contracts/exact-money.js", "src/contracts/exact-money.test.js"] },
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Byte-identical today; moving it must not change money arithmetic." },
               "value": { "score": 2, "why": "Duplicated money arithmetic is a defect risk." },
               "tags": ["demo-readiness"],
               "acceptance": ["One implementation and one test remain", "Both packages import it with no relative import leaving the package", "Money arithmetic tests pass unchanged"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["src/contracts/exact-money.js", "src/contracts/exact-money.test.js", "packages/student-aid/src/exact-money.js", "packages/finance-operations/src/exact-money.js", "packages/student-aid/src/exact-money.test.js", "packages/finance-operations/src/exact-money.test.js"],
+              "completedAt": "2026-12-05",
+              "notes": "The one implementation is now src/contracts/exact-money.js (it was byte-identical in student-aid and finance-operations); each package keeps exact-money.js as a three-line re-export with no logic, guarded by a test, and its own reader tests under the original file name. Why wrappers stay: pmo validate requires every completed step's evidence path to exist, completed step 3.9.7 cites both files and their tests, and neither a step branch nor a plan branch may change a completed step (G-027 and plan-integrity), so deleting them would fail validation with no sanctioned fix. The plan archive (7.10.24) removes this constraint; the wrappers can then be deleted. The two exact-money.test.js files were not identical (each also tested its own reader), so the pure exactMinor assertions moved to src/contracts/exact-money.test.js and the reader tests stayed. Acceptance reading: one implementation and one set of pure tests remain; a re-export is not a second implementation. Tests: contracts 5, student-aid 31, finance-operations 38, ui-money 22; validate:module-attachment ok; the contracts test fails when exact-money.js is mutated and when a wrapper gains logic."
             },
             {
               "id": "7.10.29", "title": "Merge institution-twin into demo-state as a sub-export", "summary": "Per the 7.10.12 decision, move institution-twin into demo-state as @highered/demo-state/twin so the read model stays a separate responsibility. Update importers (simulation, intent-experience, agent-runtime, src/contracts), add a moduleRenames entry and keep the tests. Needs the plan archive migration, because validation checks every historical step for existing modules.",
