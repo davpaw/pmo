@@ -10,7 +10,9 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/write-headers.mjs",
+    "build:local": "vite build && node scripts/write-headers.mjs --local",
+    "headers": "node scripts/write-headers.mjs",
     "preview": "vite preview",
     "test": "node --test src/*.test.js"
   },
