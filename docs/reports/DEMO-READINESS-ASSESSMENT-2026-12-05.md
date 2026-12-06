@@ -169,5 +169,8 @@ Examined from the repository source, because the deployed page (`https://highere
 | 7.10.28 | Factor the common published-data helpers of student-records and student-academics |
 | 7.10.29 | Merge institution-twin into demo-state as a sub-export |
 | 7.10.30 | Banner and freeze the superseded front ends |
+| 7.10.31 | ui-suite role modules read the persona seed |
+| 7.10.32 | Catalog demo reads the persona seed |
+| 7.10.33 | Persona figures match between ui-suite and suite-showcase |
 
 Not duplicated here: 5.2.3 (retire `ui-prototype` after parity), 7.4.x (pen test, accessibility audit, legal), 7.5.x (production operations), 7.6.2 (end-to-end tests on Postgres), 7.7.1 (dry run).

@@ -17859,14 +17859,14 @@
               "onboarding": "none"
             },
             {
-              "id": "7.10.6", "title": "One persona seed for every surface", "summary": "Persona fixtures (Priya Shah, Mateo Brooks and others) are hard-coded in root src, gradebook-demo, campus-map-model and catalog. Make demo-state the single seed read by ui-suite, suite-showcase and the root app so numbers match across surfaces.",
+              "id": "7.10.6", "title": "One persona seed for every surface", "summary": "Define the persona seed once in demo-state: people keyed by canonical platform role id (src/contracts/pilot-roles.js), each with the metrics a surface shows for them. The initial set is the eight lifecycle personas of the root app plus the executive role's existing provost (Elena Brooks); adding a persona or role is adding one record, and grants no permission (permissions stay in platform-server auth.js and the role vocabulary steps). suite-showcase reads the seed. Other consumers are follow-up steps 7.10.31 to 7.10.33; the root app and ui-prototype are frozen (7.10.1) and are not migrated.",
               "status": "roadmap", "kind": "build", "modules": ["demo-state", "suite-showcase"], "dependsOn": ["7.10.1"],
               "scope": { "crossModuleReason": "The seed is owned by demo-state and the showcase is the first consumer that must move in the same change to prove the figures match." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Changing seeds can break fixture-based tests across packages." },
               "value": { "score": 5, "why": "A buyer who sees different numbers on two screens stops trusting the demo." },
               "tags": ["demo-readiness"],
-              "acceptance": ["Persona and metric seeds are defined once in demo-state", "suite-showcase and ui-suite read the same seed and show the same figures for the same persona", "A test fails when a hard-coded persona name appears outside the seed"],
+              "acceptance": ["The persona seed and its metrics are defined once in demo-state, keyed by canonical role id, with a documented and tested way to add a persona", "suite-showcase reads the seed and has no persona name or persona figure of its own", "A test fails when a seed persona name is hard-coded in demo-state outside the seed or anywhere in suite-showcase"],
               "onboarding": "none"
             },
             {
@@ -18116,6 +18116,38 @@
               "value": { "score": 4, "why": "Stops duplicated effort on surfaces buyers should not see, and makes the decision enforceable." },
               "tags": ["demo-readiness"],
               "acceptance": ["Each frozen surface shows the banner and a test fails if it is removed", "A change to packages/student-portal/** fails pmo check unless the step lists student-portal", "The banner wording uses the 7.10.1 vocabulary"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.31", "title": "ui-suite role modules read the persona seed", "summary": "ui-kernel/src/roles.js (the people shown for each role, for example Priya Raman and Elena Brooks) and the ui-lifecycle fixture applications (for example Priya Nair) hard-code their own people, so the same person has different names across surfaces. Read them from the demo-state seed (7.10.6) and remove the copies. Roles and permissions are unchanged.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel", "ui-lifecycle"], "dependsOn": ["7.10.6"],
+              "scope": { "crossModuleReason": "ui-kernel and ui-lifecycle both carry persona fixtures that must change together so a person has one name in the composed suite." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "ui-kernel is imported by about 24 ui-* packages; names appear in tests and fixtures." },
+              "value": { "score": 4, "why": "A buyer sees the same person under the same name in the suite and the showcase." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["ROLE_DIRECTORY people and ui-lifecycle fixture people come from the seed", "No ui-* test or fixture hard-codes a seed persona name outside the seed", "Role identities and platform grants are unchanged and the authorization matrix test passes"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.32", "title": "Catalog demo reads the persona seed", "summary": "packages/catalog/src/main.js hard-codes students (for example Priya Shah, program BSN). Read them from the demo-state seed (7.10.6) so the catalog demo shows the same people.",
+              "status": "roadmap", "kind": "build", "modules": ["catalog"], "dependsOn": ["7.10.6"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "Catalog tests may assert specific student ids." },
+              "value": { "score": 2, "why": "Removes one more private copy of the personas." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["catalog/src/main.js has no hard-coded seed persona", "Catalog tests pass"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.33", "title": "Persona figures match between ui-suite and suite-showcase", "summary": "ui-suite reads the platform API (demonstration data) while suite-showcase reads synthetic-data and the seed. After 7.10.31, check that the same persona shows the same figures in both and add a test that compares them, so numbers cannot drift between the live suite and the leave-behind.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server", "suite-showcase"], "dependsOn": ["7.10.31"],
+              "scope": { "crossModuleReason": "The comparison reads the platform demonstration data and the showcase model; fixing a difference may change either." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "The two surfaces may derive figures differently; the step may find a source difference to resolve." },
+              "value": { "score": 5, "why": "A buyer who sees different numbers on two screens stops trusting the demo." },
+              "tags": ["demo-readiness"],
+              "acceptance": ["A test compares the figures shown for each seed persona in ui-suite demonstration data and in suite-showcase", "Any difference found is fixed or recorded with its cause"],
               "onboarding": "none"
             }
           ]
