@@ -17874,8 +17874,8 @@
             },
             {
               "id": "7.10.5", "title": "Reconcile the two design-token files", "summary": "Root src/tokens.css (206 lines) and packages/shared-personalization/src/tokens.css (542 lines) differ. Make shared-personalization the single source: have the root entries (src/demo-main.js, src/main.js, src/marketing-main.js) import the shared file, remove or generate the root copy, and record the mapping for any token that existed only in the root. tokens.css requires the shared-personalization module. The root app role studios are frozen (7.10.1); only the token import changes, no feature.",
-              "status": "roadmap", "kind": "build", "modules": ["shared-personalization"], "dependsOn": ["7.10.1"],
-              "scope": { "extra": ["src/tokens.css", "src/demo-main.js", "src/main.js", "src/marketing-main.js", "test/style-tokens.test.js"] },
+              "status": "roadmap", "kind": "build", "modules": ["shared-personalization", "student-portal"], "dependsOn": ["7.10.1"],
+              "scope": { "extra": ["src/tokens.css", "src/demo-main.js", "src/main.js", "src/marketing-main.js", "test/style-tokens.test.js"], "crossModuleReason": "student-portal's test of the token scales (lifecycle-status.test.js) counts the --text-* tokens in the shared file and expects exactly muted and subtle. The root file's --text-soft colour moves into the shared file in this step, so that expected list has to change in the same step. student-portal is frozen (7.10.1); this step lists it." },
               "effort": { "size": "M" },
               "risk": { "level": "medium", "notes": "Visual regressions in the frozen root app; keep a mapping layer." },
               "value": { "score": 3, "why": "One token source stops visual drift between surfaces." },
