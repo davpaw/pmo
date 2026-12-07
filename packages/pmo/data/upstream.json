@@ -36,7 +36,7 @@
         },
         {
           "path": "src/schema.js",
-          "sha256": "6f417b1e8b56474094a17859d722895d3dd867918d329c877c3357b0af2a4649",
+          "sha256": "3bc56aa0e5a005efcefda8cc90971fe4c3921fd85f479c2215ccadbaf3480a71",
           "upstreamPath": "pmo/src/schema.js"
         },
         {
@@ -51,7 +51,7 @@
         },
         {
           "path": "src/cli.js",
-          "sha256": "ee5f91c4aeb1e3235c487fc2cb9ef8a2995bc6a8340ce1f0300fcfa2d407be2b",
+          "sha256": "662932d5f4c0d3263cad828e1bf8b60efa1ef1ae37ab5ed401f01682794fef08",
           "upstreamPath": "pmo/src/cli.js"
         },
         {
@@ -334,7 +334,7 @@
       "files": [
         {
           "path": "src/cli.js",
-          "sha256": "a1b8c37911d2f24488e3cab0e316ba3ff8b3dfebc867824370db09ba25a2ad1b",
+          "sha256": "662932d5f4c0d3263cad828e1bf8b60efa1ef1ae37ab5ed401f01682794fef08",
           "upstreamPath": "pmo/src/cli.js"
         },
         {
@@ -394,7 +394,7 @@
         },
         {
           "path": "src/cli.js",
-          "sha256": "84ddc711056cff70c5b08f6d4e55402a484d6452225bf65b2ab0fde3b048deb9",
+          "sha256": "662932d5f4c0d3263cad828e1bf8b60efa1ef1ae37ab5ed401f01682794fef08",
           "upstreamPath": "pmo/src/cli.js"
         },
         {
@@ -424,7 +424,7 @@
         },
         {
           "path": "src/schema.js",
-          "sha256": "b4832c0b11e0fa4db7caf7658d2e0304e25e44fc468ad810ebf54ffff1854b32",
+          "sha256": "3bc56aa0e5a005efcefda8cc90971fe4c3921fd85f479c2215ccadbaf3480a71",
           "upstreamPath": "pmo/src/schema.js"
         }
       ]
@@ -593,7 +593,7 @@
         },
         {
           "path": "src/cli.js",
-          "sha256": "f2e32d77c61e15f42d4ac6f25c3e875b199c5d5b8f4503b7cc9ca65d5f872cb9",
+          "sha256": "662932d5f4c0d3263cad828e1bf8b60efa1ef1ae37ab5ed401f01682794fef08",
           "upstreamPath": "pmo/src/cli.js"
         }
       ]
@@ -885,6 +885,51 @@
           "path": "docs/entity-metadata-v2.md",
           "sha256": "dd15358ca06a427f3961bba6fbb582547ed8e169816b300beb9b770c5b1ed13d",
           "upstreamPath": "pmo/docs/entity-metadata-v2.md"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 49,
+        "commit": "961f513e6a662c39e0e0c03bfff2772f2c3bb0c2"
+      },
+      "files": [
+        {
+          "path": "src/archive-stub.js",
+          "sha256": "1314273259b8fb594b10715379b8a5e9c164b2d5f0c711f42fa6ab5b4e1b5a9f",
+          "upstreamPath": "pmo/src/archive-stub.js"
+        },
+        {
+          "path": "src/archive-stub.test.js",
+          "sha256": "57f2564a03cc3e7986f1fc1f9bacd0a57c48240ab6269fabcba7885a12588f7d",
+          "upstreamPath": "pmo/src/archive-stub.test.js"
+        },
+        {
+          "path": "src/node/archive.js",
+          "sha256": "828293e98b24a0e8f871a90db1479434441a36f4763dc0b57eff7c0e0ef35fb1",
+          "upstreamPath": "pmo/src/node/archive.js"
+        },
+        {
+          "path": "src/node/archive-command.js",
+          "sha256": "bcea365f37d35917aba3fb14087d46217ef4a616519d5bac632348b32c04efe0",
+          "upstreamPath": "pmo/src/node/archive-command.js"
+        },
+        {
+          "path": "src/node/archive.test.js",
+          "sha256": "983a504a278443d9de6dff38e4f8be932cf0223376c36550a896814cf6ded473",
+          "upstreamPath": "pmo/src/node/archive.test.js"
+        },
+        {
+          "path": "src/schema.js",
+          "sha256": "3bc56aa0e5a005efcefda8cc90971fe4c3921fd85f479c2215ccadbaf3480a71",
+          "upstreamPath": "pmo/src/schema.js"
+        },
+        {
+          "path": "src/cli.js",
+          "sha256": "662932d5f4c0d3263cad828e1bf8b60efa1ef1ae37ab5ed401f01682794fef08",
+          "upstreamPath": "pmo/src/cli.js"
         }
       ]
     }

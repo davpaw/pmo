@@ -18100,13 +18100,16 @@
             },
             {
               "id": "7.10.23", "title": "Upstream PMO: archived-step schema, loader and pmo archive command", "summary": "Per the 7.10.14 decision, add to the PMO source repo davpaw/pmo an archived-step stub (id, title, status, completedAt, archive file and sha256), validation that skips module and evidence-path checks for stubs but verifies the archive hash, a loader that reads archives on demand, and a pmo archive command. Merge upstream first (G-033), then record the host receipt.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.10.14"],
+              "status": "complete", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.10.14"],
               "effort": { "size": "L" },
               "risk": { "level": "medium", "notes": "Generic PMO source change; must not weaken validation of open steps or the plan structure check." },
               "value": { "score": 4, "why": "Plan.json is 2.18 MB and 62 percent completed steps; archiving is also a prerequisite for package merges." },
               "tags": ["demo-readiness"],
               "acceptance": ["Upstream pull request merged with tests for stub validation, hash verification and the archive command", "Host receipt recorded and pmo upstream check --verify-remote passes", "A fixture shows validation passing when a package named by an archived step is removed"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/pmo/src/archive-stub.js", "packages/pmo/src/archive-stub.test.js", "packages/pmo/src/node/archive.js", "packages/pmo/src/node/archive-command.js", "packages/pmo/src/node/archive.test.js", "packages/pmo/data/upstream.json"],
+              "completedAt": "2026-12-06",
+              "notes": "Delivered upstream first as davpaw/pmo#49 (step 6.1.17, merge commit 961f513) and recorded here as a receipt: archived-step stubs with sha256-verified archives, a loader, pmo archive --workstream/--check/--show, and an archive fidelity check in pmo check. schema.js and cli.js carry the host adaptations. The migration of the host's completed steps is step 7.10.24; no step is archived here."
             },
             {
               "id": "7.10.24", "title": "Migrate completed steps to the plan archive and update plan readers", "summary": "Move the 458 completed steps out of plan.json into per-workstream archive files, leaving verified stubs; update the module-atlas builder, the PMO agent snapshot and the PMO UI to read stubs and load archives on demand. Record evidenceCommit for each archived step from the PR sync data.",
