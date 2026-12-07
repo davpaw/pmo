@@ -26,10 +26,13 @@ import { commandRelease } from './node/release.js'
 import { generateEntities, writeEntities } from './node/entity-generate.js'
 import { introspectEntities, writeIntrospected } from './node/entity-introspect.js'
 import { releaseManifestProblems } from './release-policy.js'
+import { archiveFidelityProblems } from './archive-stub.js'
+import { loadArchivedStep, verifyArchive } from './node/archive.js'
+import { commandArchive } from './node/archive-command.js'
 
 export const PLAN_PATH = 'pmo/data/plan.json'
 const DATA = 'pmo/data'
-const VALUE_FLAGS = new Set(['base', 'branch', 'limit', 'status', 'module', 'workstream', 'model', 'base-url', 'provider', 'router-url', 'step', 'plan', 'epic', 'file', 'json'])
+const VALUE_FLAGS = new Set(['base', 'branch', 'limit', 'status', 'module', 'workstream', 'model', 'base-url', 'provider', 'router-url', 'step', 'plan', 'epic', 'file', 'json', 'show', 'commits'])
 
 export const parseArgs = (argv) => {
   const positional = []
@@ -87,7 +90,7 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
 
   const planProblems = [
     ...validateModuleRenames(project.moduleRenames, { moduleIds: packageIds(root) }),
-    ...validatePlan(data.plan, { moduleIds: packageIds(root), pathExists: (p) => existsSync(join(root, p)) }),
+    ...validatePlan(data.plan, { moduleIds: packageIds(root), pathExists: (p) => existsSync(join(root, p)), verifyArchive: (stub) => verifyArchive(join(root, dirname(PLAN_PATH)), stub) }),
   ]
   for (const message of planProblems) add('plan', message)
   notes.push(...pendingPackageNotes(data.plan, { moduleIds: packageIds(root) }))
@@ -115,6 +118,7 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
     for (const blocker of ready.blockers) add('prerequisites', `Step ${branch.stepId} waits on ${blocker.id} (${blocker.status}) on ${baseName}.`)
   }
   if (basePlan) for (const message of checkPlanIntegrity(basePlan, data.plan, branch)) add('plan-integrity', message)
+  if (basePlan) for (const message of archiveFidelityProblems(basePlan, data.plan, (stub) => loadArchivedStep(join(root, dirname(PLAN_PATH)), stub))) add('archive', message)
 
   let files
   let added
@@ -342,7 +346,7 @@ const commandNext = ({ data, args, out }) => {
 const commandValidate = async ({ root, data, args, out }) => {
   const problems = [
     ...validateModuleRenames(data.project.moduleRenames, { moduleIds: packageIds(root) }),
-    ...validatePlan(data.plan, { moduleIds: packageIds(root), pathExists: (p) => existsSync(join(root, p)) }),
+    ...validatePlan(data.plan, { moduleIds: packageIds(root), pathExists: (p) => existsSync(join(root, p)), verifyArchive: (stub) => verifyArchive(join(root, dirname(PLAN_PATH)), stub) }),
     ...validateGuardrails(data.guardrails, { pathExists: (p) => existsSync(join(root, p)) }),
   ]
   if (args.flags.fresh) {
@@ -454,6 +458,7 @@ export const run = async (argv, { root, out = console, prompt, jira, fetchImpl, 
     case 'hooks': return commandHooks(ctx)
     case 'agent': return commandAgent(ctx)
     case 'entities': return commandEntities(ctx)
+    case 'archive': return commandArchive({ ...ctx, moduleIds: packageIds(root), planPath: PLAN_PATH })
     case 'plan': return commandPlan({ ...ctx, moduleIds: packageIds(root), planPath: PLAN_PATH })
     default:
       out.log(HELP)

@@ -1,5 +1,6 @@
 import { validPrReference } from './pull-requests.js'
 import { pendingPackages } from './pending-packages.js'
+import { isStub, stubProblems } from './archive-stub.js'
 /**
  * Plan schema: vocabulary, validation and the one place the numbers are defined.
  * Pure and browser-safe. No fs, no process, no git.
@@ -42,7 +43,8 @@ export const isOpen = (step) => OPEN_STATUSES.includes(step.status)
  * Validate a plan. Returns a list of human-readable problems (empty when valid).
  *
  * @param {object} plan
- * @param {{ moduleIds?: Iterable<string>, pathExists?: (path: string) => boolean, packageRoot?: string }} [context]
+ * @param {{ moduleIds?: Iterable<string>, pathExists?: (path: string) => boolean, packageRoot?: string, verifyArchive?: (stub: object) => string | null }} [context]
+ *   verifyArchive: given an archived-step stub, returns a problem or null (omit it where no files can be read).
  *   moduleIds: package directory names that exist; pathExists: checks `evidence` paths. A module missing from
  *   moduleIds is accepted while an open step declares `<packageRoot>/<module>/**` in scope.extra (pending-packages.js).
  */
@@ -88,6 +90,11 @@ export const validatePlan = (plan, context = {}) => {
         claim(String(step?.id), where)
         steps.set(String(step?.id), step)
         validateStep(step, where, { add, moduleIds, pathExists: context.pathExists })
+        // An archived step's record is checked against its archive file, never against the modules or paths that exist now.
+        if (isStub(step) && context.verifyArchive) {
+          const problem = context.verifyArchive(step)
+          if (problem) add(where, problem)
+        }
       }
     }
   }
@@ -110,6 +117,10 @@ export const validatePlan = (plan, context = {}) => {
 
 const validateStep = (step, where, { add, moduleIds, pathExists }) => {
   if (!isObject(step)) return add(where, 'must be an object')
+  if (isStub(step)) {
+    for (const problem of stubProblems(step)) add(where, problem)
+    return undefined
+  }
   if (!step.title) add(where, 'title is required')
   if (!step.summary) add(where, 'summary is required')
   if (!STATUSES.includes(step.status)) add(where, `status must be one of ${STATUSES.join(', ')}`)
