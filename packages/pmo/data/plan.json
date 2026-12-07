@@ -4863,16 +4863,6 @@
               "status": "complete", "dependsOn": ["8.5.1"],
               "completedAt": "2026-12-03",
               "archived": { "file": "archive/8.json", "sha256": "8de34b4aa85bca57386be3e239dff1156f01981e4b272e6b21f895718df2a709" }
-            },
-            {
-              "id": "8.5.3", "title": "Move the certificate preview's hardcoded colours to design tokens", "summary": "packages/student-portal/src/main.js:3982-4011 (renderCertificatePreview) sets the colours inline with literals: rgba(255,255,255,…), rgba(15,23,42,0.9), rgba(30,64,175,0.78), rgba(250,204,21,0.9), #eef5ff and #f8fafc. This breaks G-011 and ignores the selected theme, including High Contrast. The fix moves the inline styles to .certificate-* classes in style.css that use var(--token) values from shared-personalization tokens.css, and extends the existing 'components never hardcode a colour' test to cover main.js markup.",
-              "status": "roadmap", "kind": "build", "modules": ["student-portal"], "dependsOn": ["8.5.1"],
-              "effort": { "size": "S" },
-              "risk": { "level": "low", "notes": "Visual change limited to one dialog. Check contrast in the dark and access themes." },
-              "value": { "score": 2, "why": "Brings the last hardcoded colour block in the portal under the token contract so themes and high contrast apply." },
-              "tags": ["ui"],
-              "acceptance": ["main.js contains no #hex, rgb() or rgba() literal inside the certificate preview markup.", "The certificate preview renders with theme tokens under the daylight, midnight and access themes, and its text meets 4.5:1 contrast.", "A student-portal test fails if a colour literal is added to a style attribute in main.js markup."],
-              "onboarding": "none"
             }
           ]
         },
