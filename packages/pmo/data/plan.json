@@ -18422,6 +18422,17 @@
               "evidence": ["packages/platform-server/src/demo-suite.js", "packages/platform-server/src/demo-suite.test.js"],
               "completedAt": "2026-12-06",
               "notes": "The demo's server process is now given the database URL and the OIDC provider settings as empty values, so a value kept in .env.local cannot reach it (the env-file loader never overrides a set variable); the model settings still pass through. A test runs the loader for real against a temp .env.local, and fails if the blanking is removed. The guard on the shell environment is unchanged."
+            },
+            {
+              "id": "7.10.50", "title": "The platform server applies the college's dictionary masking rules to free text", "summary": "Step 7.10.48 made masking a dictionary rule, but callers must pass a college's rules explicitly, so a college's own identifier is still not masked on the live path. Wire it: the model gateway takes an optional masking-rules provider and applies it in understand, complete, relay and transcription output handling, and minimizeAIRouterRequest accepts the same rules for history text; the platform server builds the provider from the institution dictionary it already loads (maskingRulesFromDictionary), refreshed when the dictionary version changes, with the delivered rules always applied first-class. A dictionary that cannot be read or yields a problem falls back to the delivered rules and says so in the server's status, never to no masking.",
+              "status": "roadmap", "kind": "build", "modules": ["model-gateway", "platform-server"], "dependsOn": ["7.10.48"],
+              "scope": { "contracts": ["src/contracts/ai-context.js", "src/contracts/ai-context.test.js"], "crossModuleReason": "The rules are applied in the gateway and supplied by the platform server from the dictionary it loads; both must change together or a college's rules never reach the gateway." },
+              "effort": { "size": "M" },
+              "risk": { "level": "medium", "notes": "Masking is a safety control. The failure to design against is a dictionary error that silently turns masking off: it must fall back to the delivered rules. Rules are bounded in number and pattern length so a college cannot slow every request." },
+              "value": { "score": 4, "why": "Without it a college's own identifiers are masked only in tests; with it the answer to 'how are our identifiers protected' is true on the live path." },
+              "tags": ["demo-readiness", "ai-egress", "data-dictionary"],
+              "acceptance": ["A personal-data pattern attribute added in the institution dictionary is masked in free text sent through the gateway, shown by a server test with a recorded connection", "A dictionary that fails to load or yields an unsafe pattern falls back to the delivered rules, and the fallback is visible in status without exposing a value", "The number of derived rules and the length of each pattern are bounded, and a rule over the bound is refused with a problem", "A change to the dictionary version refreshes the rules without a restart", "The 7.10.9 evals still meet every threshold"],
+              "onboarding": "none"
             }
           ]
         }
