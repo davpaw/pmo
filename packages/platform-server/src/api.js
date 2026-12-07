@@ -32,6 +32,7 @@ import { INTERFACE_CHANNELS, authorizeGatewayMcpRequest } from '../../../src/con
 import { GW_MCP_WORK_UNIT_REGISTRY } from '../../../src/contracts/gw-mcp-work-units.js'
 import { getAgentForWorkUnit } from '../../../src/contracts/agent.js'
 import { minimizeAIRouterRequest } from '../../../src/contracts/ai-context.js'
+import { createMaskingRulesProvider } from './masking-rules.js'
 import { createEvent, validateEvent } from '../../../src/contracts/event.js'
 import { createIntent } from '../../../src/contracts/intent.js'
 import { CROSS_SUBJECT_ROLES, PLATFORM_ROLES, hasRole, scopesForRoles } from './auth.js'
@@ -282,6 +283,10 @@ export const createPlatformApi = ({
     canDeleteHandoff: (personId, key) => retention.canDeleteHandoff(personId, key),
     assertStateMutable: (personId, key, ruleId = 'state.handoffs') => retention.assertNotHeld({ ruleId, id: JSON.stringify([personId,key]), subjectIds: [personId] }),
   })
+  // The college's free-text masking rules come from the dictionary it has published; the gateway applies them in understand and
+  // complete, and this server applies them to relay and report requests. The delivered rules always apply as well.
+  const masking = createMaskingRulesProvider({ storage: storage.records, now })
+  modelGateway.setMaskingRules?.(masking.rules)
   const dictionary = createDictionaryApi({ storage: storage.records, audit, failed: () => storage.failed(), now, legacyGaps: dictionaryLegacyGaps })
   let policyCatalog, policyFindings
   const policies = createPolicyRegistry({ storage: storage.policy, audit, now, workUnits,
@@ -884,7 +889,7 @@ export const createPlatformApi = ({
   // Speech or text to the service it is for. The platform builds the list of services (the ones this person's role can reach);
   // the model only picks from it, and the pick is a suggestion: calling the service still goes through its own route and policy.
   // What goes to a model is gated on the caller's own consent: text on ai-context:guidance, audio also on ai-context:voice.
-  route('GET', '/v1/platform/ai', requireRole(PLATFORM_ROLES.ADMIN, PLATFORM_ROLES.AUDITOR), () => respond(200, modelGateway.status()))
+  route('GET', '/v1/platform/ai', requireRole(PLATFORM_ROLES.ADMIN, PLATFORM_ROLES.AUDITOR), () => respond(200, { ...modelGateway.status(), masking: masking.status() }))
   route('POST', '/v1/platform/ai/route', anyone, async ({ actor, body, channel }) => {
     const held = new Set(consent.scopesFor(actor.id))
     const hasAudio = body.audio !== undefined && body.audio !== null
@@ -935,7 +940,7 @@ export const createPlatformApi = ({
   const auditedPath = (path) => String(path).slice(0, 80)
   route('POST', '/v1/platform/ai/complete', anyone, async ({ actor, body }) => {
     if (!body || typeof body !== 'object' || Array.isArray(body) || !Object.keys(body).length) return failure(400, 'AI_INPUT_INVALID', 'Send the AIRouter request as the body.')
-    const { request: outbound, withheld, consentApplied } = minimizeAIRouterRequest(body, { consentScopes: consent.scopesFor(actor.id) })
+    const { request: outbound, withheld, consentApplied } = minimizeAIRouterRequest(body, { consentScopes: consent.scopesFor(actor.id), rules: masking.rules() })
     const restricted = withheld.filter((item) => item.reason === 'protected_record').map((item) => auditedPath(item.path))
     if (restricted.length) {
       auditEvent('platform.ai_refused', actor, [{ type: 'person', id: actor.id }], { reason: 'restricted_field', paths: restricted.slice(0, MAX_AUDITED_PATHS), pathCount: restricted.length })
@@ -1041,7 +1046,7 @@ export const createPlatformApi = ({
       const held = new Set(consent.scopesFor(actor.id))
       const useModel = held.has('ai-context:guidance') && (modelGateway.status().coverage?.complete?.length ?? 0) > 0
       const designed = await reportHost.design({
-        question: redactText(question),
+        question: redactText(question, { rules: masking.rules() }),
         propose: useModel ? asProposer(modelGateway) : null,
         timezone: typeof body.timezone === 'string' ? body.timezone : undefined,
       })

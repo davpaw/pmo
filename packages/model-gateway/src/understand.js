@@ -1,4 +1,4 @@
-import { minimizeFreeText } from '../../../src/contracts/ai-context.js'
+import { maskIdentifiers, minimizeFreeText } from '../../../src/contracts/ai-context.js'
 
 /**
  * Reading a request and choosing the service it is for. The model sees the
@@ -13,12 +13,7 @@ export const MIN_CONFIDENCE = 0.6
 const CLARIFY = 'Can you say a little more about what you need?'
 
 /** Obvious identifiers are masked before text leaves the server. Free text is not otherwise inspected. */
-export const redactText = (text) => String(text)
-  .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '[email]')
-  .replace(/\b\d{3}-\d{2}-\d{4}\b/g, '[id]')
-  .replace(/\b[A-Za-z]\d{6,9}\b/g, '[id]')
-  .replace(/\+?\d(?:[\s().-]?\d){9,}/g, '[phone]')
-  .replace(/\b\d{7,}\b/g, '[number]')
+export const redactText = (text, { rules = [] } = {}) => maskIdentifiers(text, rules)
 
 export const normalizeCatalog = (catalog = []) => (Array.isArray(catalog) ? catalog : [])
   .slice(0, MAX_SERVICES)
@@ -41,10 +36,10 @@ const SYSTEM = [
  * The model sees the request minimized (identifiers, amounts and probable names masked; the words of the services are
  * kept) and the service list. Restricted text never gets here: the gateway answers it with the built-in reader.
  */
-export const buildUnderstandRequest = ({ text, catalog }) => {
+export const buildUnderstandRequest = ({ text, catalog, rules = [] }) => {
   const services = normalizeCatalog(catalog)
   const keep = services.flatMap((item) => [item.id, item.label, ...item.examples].join(' ').split(/[^A-Za-z0-9'’-]+/)).filter(Boolean)
-  return { system: SYSTEM, user: JSON.stringify({ request: minimizeFreeText(text, { keep }).slice(0, MAX_TEXT), services }) }
+  return { system: SYSTEM, user: JSON.stringify({ request: minimizeFreeText(text, { keep, rules }).slice(0, MAX_TEXT), services }) }
 }
 
 const cleanQuestion = (value) => (typeof value === 'string' ? value.replace(/[<>\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200) : '')

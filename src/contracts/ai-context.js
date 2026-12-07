@@ -115,6 +115,11 @@ const expressionFor = (rule) => {
   return compiled.get(key)
 }
 const DELIVERED_RULES = deliveredMaskingRules()
+/** The kinds that identify a person, as opposed to amounts and titled names; used where only identifiers are masked. */
+export const IDENTIFIER_RULE_IDS = Object.freeze(['email', 'national_id', 'student_id', 'phone', 'long_number'])
+/** At most this many rules from a college's dictionary are applied, so a dictionary cannot slow every request without bound. */
+export const MAX_CUSTOM_MASKING_RULES = 50
+
 /** Applies rules in order; each replaces what it finds with its placeholder. */
 export const applyMaskingRules = (text, rules = DELIVERED_RULES) => rules.reduce((out, rule) => out.replace(expressionFor(rule), rule.placeholder), String(text ?? ''))
 
@@ -125,9 +130,15 @@ export const applyMaskingRules = (text, rules = DELIVERED_RULES) => rules.reduce
  * masked, for structured text whose capitalised words are labels rather than people. `rules` adds a college's own
  * personal-data patterns (see maskingRulesFromDictionary); they run before the delivered rules.
  */
+/** Identifiers only (no amounts, no names): the delivered identifier kinds and the rules derived from personal-data attributes. */
+export const maskIdentifiers = (text, rules = []) => applyMaskingRules(text, [
+  ...rules.slice(0, MAX_CUSTOM_MASKING_RULES),
+  ...DELIVERED_RULES.filter((rule) => IDENTIFIER_RULE_IDS.includes(rule.id) || rule.id.startsWith('attribute:')),
+])
+
 export const minimizeFreeText = (text, { keep = [], names = true, rules = [] } = {}) => {
   const known = new Set([...keep].map((word) => String(word).toLowerCase()))
-  const masked = applyMaskingRules(text, [...rules, ...DELIVERED_RULES])
+  const masked = applyMaskingRules(text, [...rules.slice(0, MAX_CUSTOM_MASKING_RULES), ...DELIVERED_RULES])
   if (!names) return masked
   return masked.replace(/([^.!?\n]+)/g, (sentence) => {
     let first = true
@@ -148,7 +159,7 @@ export const minimizeFreeText = (text, { keep = [], names = true, rules = [] } =
  * @param {{ consentScopes?: string[] }} options scopes the subject has granted
  * @returns {{ request: object, withheld: object[], consentApplied: string[] }}
  */
-export const minimizeAIRouterRequest = (request = {}, { consentScopes = [] } = {}) => {
+export const minimizeAIRouterRequest = (request = {}, { consentScopes = [], rules = [] } = {}) => {
   const granted = new Set(Array.isArray(consentScopes) ? consentScopes : [])
   const withheld = []
   const consentApplied = new Set()
@@ -232,7 +243,7 @@ export const minimizeAIRouterRequest = (request = {}, { consentScopes = [] } = {
           withheld.push({ path: `history[${index}]`, class: 'task_guidance', reason: 'sensitive_free_text', consentScope: guidance })
           return
         }
-        kept.push({ role: entry.role, content: minimizeFreeText(entry.content) })
+        kept.push({ role: entry.role, content: minimizeFreeText(entry.content, { rules }) })
       })
       outbound.history = kept.some((entry) => entry.role === 'user') ? kept : [...kept, { role: 'user', content: GENERIC_QUESTION }]
     } else {

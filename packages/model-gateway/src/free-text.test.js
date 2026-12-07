@@ -128,3 +128,12 @@ test('canary names, amounts and identifiers are masked in what does leave, and e
   await asProposer(gateway)({ question: 'Ask Dr. Raman for Fall Enrollment by College' })
   assert.match(rec.calls.at(-1).body, /Ask \[name\] for Fall Enrollment by College/)
 })
+
+test('redactText uses the dictionary-owned rules: the phone format it used to leak is masked, and a college\'s own rules are added', async () => {
+  const { redactText } = await import('./index.js')
+  const { maskingRulesFromAttributes } = await import('../../../src/contracts/data-dictionary.js')
+  assert.equal(redactText('call +1 (555) 867 5309 or e@school.edu'), 'call [phone] or [email]')
+  assert.equal(redactText('owes $500 to Dr. Raman'), 'owes $500 to Dr. Raman', 'identifiers only: amounts and names are not masked here')
+  const { rules } = maskingRulesFromAttributes([{ name: 'permit', type: 'string', personalData: true, pattern: '^PRM-\\d{5}$' }])
+  assert.equal(redactText('permit PRM-12345', { rules }), 'permit [id]')
+})

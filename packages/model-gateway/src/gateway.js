@@ -31,9 +31,23 @@ const toBytes = (audio) => {
   return null
 }
 
-export const createModelGateway = ({ config, fetch = globalThis.fetch, now = () => Date.now() } = {}) => {
+/**
+ * `maskingRules` is the college's own masking rules, derived from its data dictionary (see ai-context.js and the platform
+ * server): a function returning them, or a list. The delivered rules are always applied; these are added, so a rule that is
+ * missing or fails to load can never mean no masking. `setMaskingRules` lets the server that owns the dictionary supply them
+ * after the gateway is built.
+ */
+export const createModelGateway = ({ config, fetch = globalThis.fetch, now = () => Date.now(), maskingRules = () => [] } = {}) => {
   if (!config?.connections) throw new TypeError('createModelGateway needs a config from resolveModelConfig.')
   const io = { fetch, timeoutMs: config.timeoutMs }
+  let provider = maskingRules
+  /** The college's rules right now; a provider that throws or returns anything but a list gives none, and the delivered rules still apply. */
+  const rules = () => {
+    try {
+      const value = typeof provider === 'function' ? provider() : provider
+      return Array.isArray(value) ? value : []
+    } catch { return [] }
+  }
   const resting = new Map()
 
   const today = () => new Date(now()).toISOString().slice(0, 10)
@@ -78,7 +92,7 @@ export const createModelGateway = ({ config, fetch = globalThis.fetch, now = () 
   const complete = async ({ system, user, task, preferredModel, freeText = false } = {}) => {
     if (typeof system !== 'string' || typeof user !== 'string' || !user.trim()) return fail('AI_INPUT_INVALID', 'Send a system prompt and a user message.')
     if (freeText && freeTextSensitivity(user) === 'restricted') return fail('AI_SENSITIVE_TEXT', 'The text mentions a restricted matter, so it is not sent to a model.')
-    const sent = freeText ? minimizeFreeText(user, { names: false }) : user
+    const sent = freeText ? minimizeFreeText(user, { names: false, rules: rules() }) : user
     return run('complete', (connection) => ADAPTERS[connection.kind].complete(connection, { system, user: sent, task, preferredModel }, io), { freeText })
   }
 
@@ -127,7 +141,7 @@ export const createModelGateway = ({ config, fetch = globalThis.fetch, now = () 
       return { ok: true, data: matchByExamples(asked, services), route: { connection: 'rules', kind: 'rules', fallbackUsed: false, withheld: 'restricted_text', attempts: [] } }
     }
     if (useModel && config.connections.some((item) => item.operations.includes('understand'))) {
-      const request = buildUnderstandRequest({ text: asked, catalog: services })
+      const request = buildUnderstandRequest({ text: asked, catalog: services, rules: rules() })
       const done = await run('understand', (connection) => ADAPTERS[connection.kind].complete(connection, { ...request, task: 'nlp', preferredModel }, io), { freeText: true })
       trail = done.route
       if (done.ok) {
@@ -157,6 +171,7 @@ export const createModelGateway = ({ config, fetch = globalThis.fetch, now = () 
 
   return Object.freeze({
     transcribe, speak, understand, complete, relay, route,
+    setMaskingRules(next) { provider = next },
     /** What an operator may see: the connections, what each can do, and which are resting and why. */
     status: () => ({
       ...describeModelConfig(config),

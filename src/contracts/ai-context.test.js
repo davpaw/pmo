@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { AI_CONTEXT_CLASSES, AI_CONTEXT_FIELD_RULES, RESTRICTED_FREE_TEXT_STEMS, freeTextSensitivity, minimizeAIRouterRequest, minimizeFreeText } from './ai-context.js'
+import { AI_CONTEXT_CLASSES, AI_CONTEXT_FIELD_RULES, MAX_CUSTOM_MASKING_RULES, RESTRICTED_FREE_TEXT_STEMS, freeTextSensitivity, maskIdentifiers, minimizeAIRouterRequest, minimizeFreeText } from './ai-context.js'
 import { DICTIONARY_TYPE_LIBRARY, MASKING_EXEMPTIONS, MASKING_RULES, RESTRICTED_TOPICS, deliveredMaskingRules } from './dictionary-types.js'
 import { maskingRulesFromAttributes } from './data-dictionary.js'
 import { buildSampleStudentAIRouterPayload, invokeAIRouterTurn } from '../integrations/ai-router-client.js'
@@ -261,4 +261,24 @@ test('every personal-data pattern part of the delivered dictionary has a masking
   }
   for (const [path, reason] of Object.entries(MASKING_EXEMPTIONS)) { assert.ok(real.has(path), `${path} is exempt but is not a personal-data pattern part`); assert.ok(reason.length > 20, `${path} needs a reason`) }
   assert.ok(derived.has('attribute:phone.number'))
+})
+
+// ---- the college's rules on the live path (step 7.10.50) ----------------------------------------------------------------
+
+const PERMIT_RULES = maskingRulesFromAttributes([{ name: 'x_demo_permit', type: 'string', personalData: true, pattern: '^PRM-\\d{5}$' }]).rules
+
+test('history text in an AI request is masked with the college\'s rules as well as the delivered ones', () => {
+  const request = { ...fullPayload(), history: [{ role: 'user', content: 'my permit is PRM-12345 and my email is e@school.edu' }] }
+  const without = minimizeAIRouterRequest(request, { consentScopes: ['ai-context:guidance'] }).request.history[0].content
+  assert.doesNotMatch(without, /\[id\]/, 'no college rules: the permit is not masked as an identifier')
+  const withRules = minimizeAIRouterRequest(request, { consentScopes: ['ai-context:guidance'], rules: PERMIT_RULES }).request.history[0].content
+  assert.doesNotMatch(withRules, /PRM-12345|e@school\.edu/)
+  assert.match(withRules, /\[id\]/)
+})
+
+test('maskIdentifiers masks identifiers and a college\'s own, but not amounts or names, and caps the college\'s rules', () => {
+  assert.equal(maskIdentifiers('call +1 (555) 867 5309, e@school.edu, owes $500, ask Dr. Raman'), 'call [phone], [email], owes $500, ask Dr. Raman')
+  assert.equal(maskIdentifiers('permit PRM-12345', PERMIT_RULES), 'permit [id]')
+  const many = Array.from({ length: MAX_CUSTOM_MASKING_RULES + 5 }, (_, i) => ({ id: `attribute:a${i}`, source: `Z${String(i).padStart(2, '0')}-\\d{4}`, flags: 'u', placeholder: '[id]', bounded: true }))
+  assert.equal(maskIdentifiers(`Z00-1234 Z${MAX_CUSTOM_MASKING_RULES - 1}-1234 Z${MAX_CUSTOM_MASKING_RULES + 1}-1234`, many), `[id] [id] Z${MAX_CUSTOM_MASKING_RULES + 1}-1234`)
 })
