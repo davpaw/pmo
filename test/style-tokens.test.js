@@ -22,10 +22,11 @@ test('root theme aliases and custom defaults live in the shared source', async (
   assert.match(css, /--custom-default-accent:/)
 })
 
-test('BusMap is a selectable global theme with a dedicated map-grid shell token', async () => {
-  assert.ok(portalThemes.some((theme) => theme.value === 'busmap' && theme.label === 'BusMap'))
+test('the root app offers exactly the three themes, shares the tokens and keeps the global theme key', async () => {
+  assert.deepEqual(portalThemes.map((theme) => theme.value).sort(), ['access', 'custom', 'midnight'], 'Daylight is the default; the two other themes and the person\'s own custom theme')
+  for (const removed of ['graphite', 'spirit', 'paper', 'busmap', 'forest', 'sunset']) assert.ok(!portalThemes.some((theme) => theme.value === removed), removed)
   const css = await readFile(tokenStyles, 'utf8')
-  assert.match(css, /:root\[data-theme='busmap'\][\s\S]*--portal-background:/)
+  assert.doesNotMatch(css, /data-theme='(?:graphite|spirit|paper|busmap|forest|sunset)'/)
   const source = await readFile(main, 'utf8')
   assert.match(source, /GLOBAL_THEME_STORAGE_KEY/)
 })

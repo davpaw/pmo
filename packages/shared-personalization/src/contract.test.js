@@ -35,7 +35,7 @@ const themeBlocks = () => {
 
 test('the shared token implementation matches the declared contract', () => {
   const blocks = themeBlocks()
-  assert.ok(Object.keys(blocks).length >= 5, 'expected the five shipped themes')
+  assert.deepEqual(Object.keys(blocks).sort(), ['access', 'daylight', 'midnight'], 'expected the three shipped themes')
   for (const [theme, declared] of Object.entries(blocks)) {
     const { missing, extra } = auditThemeTokens(declared)
     assert.deepEqual(missing, [], `theme "${theme}" is missing: ${missing.join(', ')}`)
@@ -135,8 +135,8 @@ test('the manifest exposes the contract it documents', () => {
 })
 
 test('global theme preference accepts only complete cross-surface themes', () => {
-  assert.ok(GLOBAL_THEME_IDS.includes('busmap'))
-  assert.equal(readGlobalTheme({ getItem: (key) => key === GLOBAL_THEME_STORAGE_KEY ? 'busmap' : '' }), 'busmap')
+  assert.ok(GLOBAL_THEME_IDS.includes('access'))
+  assert.equal(readGlobalTheme({ getItem: (key) => key === GLOBAL_THEME_STORAGE_KEY ? 'access' : '' }), 'access')
   assert.equal(readGlobalTheme({ getItem: () => 'custom' }), '')
 })
 
@@ -211,15 +211,15 @@ test('theme options start with the default and cover every global theme', async 
   assert.equal(THEME_IDS[0], DEFAULT_THEME_ID)
   assert.deepEqual(THEME_IDS.slice(1), [...globals])
   assert.deepEqual(THEME_OPTIONS.map((option) => option.id), [...THEME_IDS])
-  for (const option of THEME_OPTIONS) assert.ok(option.label && option.label !== option.id || option.id === 'busmap', option.id)
+  for (const option of THEME_OPTIONS) assert.ok(option.label && option.label !== option.id, option.id)
 })
 
 test('storeGlobalTheme writes global themes, clears the default and refuses unknown ids', async () => {
   const { storeGlobalTheme, GLOBAL_THEME_STORAGE_KEY: key } = await import('./index.js')
   const values = new Map()
   const storage = { setItem: (k, v) => values.set(k, v), removeItem: (k) => values.delete(k), getItem: (k) => values.get(k) ?? null }
-  assert.equal(storeGlobalTheme('forest', storage), true)
-  assert.equal(values.get(key), 'forest')
+  assert.equal(storeGlobalTheme('midnight', storage), true)
+  assert.equal(values.get(key), 'midnight')
   assert.equal(storeGlobalTheme('daylight', storage), true)
   assert.equal(values.has(key), false)
   assert.equal(storeGlobalTheme('neon', storage), false)
@@ -230,6 +230,22 @@ test('storeGlobalTheme writes global themes, clears the default and refuses unkn
 test('the root portal mapping adds only non-theme tokens and never a literal hex in a theme override', () => {
   const overrides = [...css.matchAll(/\[data-theme='([a-z-]+)'\][^{]*\{([^}]*)\}/g)]
     .filter((m) => [...m[2].matchAll(/(--[a-z0-9-]+)\s*:/g)].every((t) => t[1].startsWith('--portal-')))
-  assert.ok(overrides.length >= 1, 'expected the BusMap shell override')
+  // No theme carries a shell override any more; if one is added it must stay colour-free.
   for (const [, theme, body] of overrides) assert.doesNotMatch(body, /#[0-9a-f]{3,8}\b/i, `${theme} override`)
+})
+
+test('only three themes remain, and a stored removed theme resolves to Daylight', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { THEME_IDS, readGlobalTheme, readPreferences } = await import('./index.js')
+  assert.deepEqual([...THEME_IDS], ['daylight', 'midnight', 'access'])
+  const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8')
+  const blocks = [...css.matchAll(/^:root\[data-theme='([a-z]+)'\]/gm)].map((match) => match[1])
+  assert.deepEqual([...new Set(blocks)].sort(), ['access', 'daylight', 'midnight'], 'tokens.css defines exactly the three themes')
+  for (const removed of ['graphite', 'spirit', 'paper', 'busmap', 'forest', 'sunset']) {
+    const storage = { getItem: (key) => (key === GLOBAL_THEME_STORAGE_KEY ? removed : null), setItem() {}, removeItem() {} }
+    assert.equal(readGlobalTheme(storage), '', `${removed} is not a global theme`)
+    assert.equal(readPreferences({ storage, browser: {}, institution: {} }).theme, 'daylight', `a stored ${removed} falls back to Daylight`)
+    assert.equal(readPreferences({ storage: { getItem: () => null, setItem() {}, removeItem() {} }, browser: {}, institution: { theme: removed } }).theme, 'daylight', `an institution default of ${removed} falls back to Daylight`)
+    assert.equal(css.includes(`data-theme='${removed}'`) || css.includes(`--preview-${removed}-`), false, `${removed} has no tokens left`)
+  }
 })

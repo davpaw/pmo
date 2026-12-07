@@ -36,7 +36,7 @@ const probe = async () => {
       const restored=JSON.parse(localStorage.getItem(key));delete restored.locale;delete restored.timeZone
       localStorage.setItem(key,JSON.stringify(restored));dispatchEvent(new StorageEvent('storage',{key}))
       document.querySelector('#theme-menu').open=true
-      change('theme-select','forest')
+      change('theme-select','midnight')
       if(!document.querySelector('#theme-menu').open)throw Error('Theme menu closed during selection')
       change('text-size-select','2')
       document.querySelector('#motion-select').click()
@@ -105,5 +105,5 @@ test('real shell settings persist across reload, preserve drafts/focus, format d
   if(process.env.SHELL_LOCALE_SCREENSHOT){const shot=await call('Page.captureScreenshot');writeFileSync(process.env.SHELL_LOCALE_SCREENSHOT,Buffer.from(shot.data,'base64'))}
   const found=JSON.parse(encoded)
   assert.equal(found.error,undefined,found.error)
-  assert.deepEqual(found,{language:'es-US',dir:'ltr',theme:'forest',size:2,motion:true,font:'32px',bodyFont:'32px',spanish:true,safe:true,viewport:390,overflow:false})
+  assert.deepEqual(found,{language:'es-US',dir:'ltr',theme:'midnight',size:2,motion:true,font:'32px',bodyFont:'32px',spanish:true,safe:true,viewport:390,overflow:false})
 })

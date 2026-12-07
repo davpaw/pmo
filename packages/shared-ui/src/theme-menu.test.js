@@ -1,17 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-const THEME_OPTIONS = [{ id: 'daylight', label: 'Daylight' }, { id: 'forest', label: 'Forest' }, { id: 'access', label: 'High contrast' }]
+const THEME_OPTIONS = [{ id: 'daylight', label: 'Daylight' }, { id: 'midnight', label: 'Midnight' }, { id: 'access', label: 'High contrast' }]
 import { keepThemeMenuOpen, themeMenu, toHtml } from './index.js'
 
 test('the theme menu is a labelled disclosure with every shared theme', () => {
-  const out = toHtml(themeMenu({ options: THEME_OPTIONS, current: 'forest' }))
+  const out = toHtml(themeMenu({ options: THEME_OPTIONS, current: 'midnight' }))
   assert.match(out, /<details class="theme-menu" id="theme-menu">/)
   assert.match(out, /<summary class="theme-menu__toggle" id="theme-menu-toggle">/)
   assert.match(out, /<label for="theme-select">Theme<\/label>/)
   assert.match(out, /<select id="theme-select" data-change="theme">/)
   for (const theme of THEME_OPTIONS) assert.ok(out.includes(`<option value="${theme.id}"`), theme.id)
   assert.equal((out.match(/ selected/g) || []).length, 1)
-  assert.match(out, /<option value="forest" selected>/)
+  assert.match(out, /<option value="midnight" selected>/)
 })
 
 test('the theme menu escapes a supplied label', () => {

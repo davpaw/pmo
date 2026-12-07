@@ -147,12 +147,12 @@ test('asking too often is rate limited', () => {
 })
 
 test('the shell renders the shared theme menu in the header and no theme picker of its own', () => {
-  const host = createHost({ modules: [defineModule({ ...writer, id: 'w-theme', requires: [noteDomain] }), reader], clock, theme: 'forest' })
+  const host = createHost({ modules: [defineModule({ ...writer, id: 'w-theme', requires: [noteDomain] }), reader], clock, theme: 'midnight' })
   const out = renderAppHtml(host.getState(), host.meta)
   const header = out.slice(0, out.indexOf('</header>'))
   assert.match(header, /<details class="theme-menu" id="theme-menu">/)
   assert.match(header, /<label for="theme-select">Theme<\/label>/)
-  assert.match(header, /<option value="forest" selected>/)
+  assert.match(header, /<option value="midnight" selected>/)
   assert.ok(!out.includes('theme-pick'))
   assert.equal(host.setTheme('neon').ok, false)
 })

@@ -18,7 +18,7 @@ test('English source copy stays unchanged and every shell key has a Spanish tran
 
 test('preferences change all shell roles without domain writes and survive demo reset', () => {
   const host=createHost({modules,clock}), ledger=structuredClone(host.getState().ledger), grants=structuredClone(host.meta.grants)
-  assert.equal(host.setPreferences({language:'es-US',locale:'es-US',timeZone:'America/Los_Angeles',theme:'forest',textSize:2,reducedMotion:true}).ok,true)
+  assert.equal(host.setPreferences({language:'es-US',locale:'es-US',timeZone:'America/Los_Angeles',theme:'midnight',textSize:2,reducedMotion:true}).ok,true)
   assert.match(renderAppHtml(host.getState(),host.meta),/Preguntar/)
   host.setRole('second');assert.match(renderAppHtml(host.getState(),host.meta),/Restablecer demostración/)
   assert.deepEqual(host.getState().ledger,ledger);assert.deepEqual(host.meta.grants,grants)
@@ -64,4 +64,12 @@ test('remote preference changes send no request, preserve actor/data and apply w
   host.setConnection(false);assert.equal(host.setPreferences({textSize:1.5,reducedMotion:true}).ok,true)
   assert.equal(calls,before);assert.equal(host.getState().connection.online,false)
   assert.match(renderAppHtml(host.getState(),host.meta),/No tienes conexión/)
+})
+
+test('a removed theme named by the host or by a preference patch resolves to Daylight or is refused', () => {
+  for (const removed of ['graphite', 'spirit', 'paper', 'busmap', 'forest', 'sunset']) {
+    const host = createHost({ modules, clock, theme: removed })
+    assert.equal(host.getState().theme, 'daylight', `${removed} as the starting theme`)
+    assert.equal(host.setTheme(removed).ok, false, `${removed} cannot be chosen`)
+  }
 })

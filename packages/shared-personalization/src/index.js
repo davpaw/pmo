@@ -44,7 +44,7 @@ export const THEME_TOKENS = Object.freeze([
  */
 export const GLOBAL_THEME_STORAGE_KEY = 'highered-global-theme-v1'
 export const GLOBAL_THEME_IDS = Object.freeze([
-  'midnight', 'busmap', 'forest', 'sunset', 'access',
+  'midnight', 'access',
 ])
 
 export const readGlobalTheme = (storage = preferenceStorage()) => {
@@ -55,7 +55,7 @@ export const readGlobalTheme = (storage = preferenceStorage()) => {
 /** Every theme a surface may offer. `daylight` is the default and is never stored. */
 export const DEFAULT_THEME_ID = 'daylight'
 export const THEME_IDS = Object.freeze([DEFAULT_THEME_ID, ...GLOBAL_THEME_IDS])
-const THEME_LABELS = Object.freeze({ daylight: 'Daylight', midnight: 'Midnight', busmap: 'BusMap', forest: 'Forest', sunset: 'Sunset', access: 'High contrast' })
+const THEME_LABELS = Object.freeze({ daylight: 'Daylight', midnight: 'Midnight', access: 'High contrast' })
 export const THEME_OPTIONS = Object.freeze(THEME_IDS.map((id) => Object.freeze({ id, label: THEME_LABELS[id] || id })))
 
 /**

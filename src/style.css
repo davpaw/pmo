@@ -181,27 +181,6 @@ select {
   --theme-preview-surface: var(--preview-midnight-surface);
 }
 
-.theme-preset-swatches[data-theme-preview='busmap'] {
-  --theme-preview-text: var(--preview-busmap-text);
-  --theme-preview-accent: var(--preview-busmap-accent);
-  --theme-preview-bg: var(--preview-busmap-bg);
-  --theme-preview-surface: var(--preview-busmap-surface);
-}
-
-.theme-preset-swatches[data-theme-preview='forest'] {
-  --theme-preview-text: var(--preview-forest-text);
-  --theme-preview-accent: var(--preview-forest-accent);
-  --theme-preview-bg: var(--preview-forest-bg);
-  --theme-preview-surface: var(--preview-forest-surface);
-}
-
-.theme-preset-swatches[data-theme-preview='sunset'] {
-  --theme-preview-text: var(--preview-sunset-text);
-  --theme-preview-accent: var(--preview-sunset-accent);
-  --theme-preview-bg: var(--preview-sunset-bg);
-  --theme-preview-surface: var(--preview-sunset-surface);
-}
-
 .theme-preset-swatches[data-theme-preview='access'] {
   --theme-preview-text: var(--preview-access-text);
   --theme-preview-accent: var(--preview-access-accent);

@@ -53,7 +53,7 @@ const probe = async () => {
     input().setSelectionRange(3, 8)
     menu().querySelector('summary').click()
     const choose = (id, value) => { const field = document.getElementById(id); field.value = value; field.focus(); field.dispatchEvent(new Event('change', { bubbles: true })) }
-    choose('theme-select', 'forest')
+    choose('theme-select', 'midnight')
     check(menu().open && document.activeElement.id === 'theme-select', 'Theme change lost menu focus')
     check(input().value === 'A draft to preserve' && input().selectionStart === 3 && input().selectionEnd === 8, 'Theme change lost request text or caret')
     choose('language-select', 'es-US')

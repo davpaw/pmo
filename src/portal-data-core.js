@@ -6,9 +6,6 @@ import {
 
 export const portalThemes = [
   { value: 'midnight', label: 'Midnight' },
-  { value: 'busmap', label: 'BusMap' },
-  { value: 'forest', label: 'Forest' },
-  { value: 'sunset', label: 'Sunset' },
   { value: 'access', label: 'High Contrast' },
   { value: 'custom', label: 'Custom theme' },
 ]
