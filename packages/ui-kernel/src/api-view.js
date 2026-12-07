@@ -7,7 +7,6 @@ import { mobileMessage } from './mobile-copy.js'
 import { renderReadNotice } from './reads.js'
 import { activeStateLabel, hostViewEntryText, renderStateLabel, roleEntryText } from './state-label.js'
 
-const label = (key) => key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ')
 /** Escaped, bounded records; individual domains can replace this with their own presentation. */
 const AGENT_FAILURE = { AGENT_UNAVAILABLE: 'agentUnavailable', AGENT_OUTPUT_REFUSED: 'agentRefused', ROLE_REQUIRED: 'agentNotAllowed' }
 /** The server agent's answer: the draft with why, what it read and how it was made, or what happened and that nothing was drafted. */
@@ -26,12 +25,54 @@ export const renderAgentResult = (state) => {
     ${(state.submission.stored?.citations || []).length ? html`<h3>${t(state, 'agentCitations')}</h3><ul data-agent-citations>${state.submission.stored.citations.map((c) => html`<li>${c.label ?? c.ref}</li>`)}</ul>` : ''}${trace}</section>`
 }
 
-export const renderApiRecord = (value, depth = 0, preferences = {}) => {
+/** A key turned into a label: "enrollmentId" becomes "Enrollment ID". */
+const ACRONYMS = new Map([['id', 'ID'], ['ids', 'IDs'], ['url', 'URL'], ['gpa', 'GPA'], ['ssn', 'SSN'], ['ai', 'AI']])
+const humanize = (key) => {
+  const words = String(key).replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[-_]+/g, ' ').trim().split(/\s+/).filter(Boolean)
+    .map((word) => (/^[A-Z0-9]{2,}$/.test(word) ? word : ACRONYMS.get(word.toLowerCase()) ?? word.toLowerCase()))
+  const label = words.join(' ')
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?$/
+/** Keys whose numbers and codes are names, not quantities: never given digit grouping. */
+const NAMING_KEY = /(?:^|\b|[a-z])(?:id|ids|code|number|year|term|section|zip|postal|phone)$/i
+const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{5,}$/
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+const scalarCell = (value, key, preferences) => {
+  if (value === null || value === undefined) return html`<span class="api-muted">${t(preferences, 'notProvided')}</span>`
+  if (typeof value === 'boolean') return html`<span>${t(preferences, value ? 'recordYes' : 'recordNo')}</span>`
+  const format = createFormatters(preferences)
+  if (typeof value === 'number') return Number.isFinite(value) && !NAMING_KEY.test(String(key)) ? html`<span class="api-number">${format.number(value)}</span>` : html`<span>${String(value)}</span>`
+  const text = String(value)
+  if (ISO_DATETIME.test(text) && !Number.isNaN(Date.parse(text))) return html`<span>${format.dateTime(text)}</span>`
+  if (ISO_DATE.test(text) && !Number.isNaN(Date.parse(`${text}T00:00:00Z`))) return html`<span>${format.date(text)}</span>`
+  if (IDENTIFIER.test(text) && /\d/.test(text) && !/\s/.test(text)) return html`<code class="api-id">${text}</code>`
+  return html`<span>${text}</span>`
+}
+const COLUMN_LIMIT = 10
+const ROW_LIMIT = 100
+/** Records as readable facts and tables: a record is a labelled facts grid, a list of records is a table, everything is escaped. */
+export const renderApiRecord = (value, depth = 0, preferences = {}, key = '') => {
   if (depth > 6) return html`<p>${t(preferences, 'furtherDetail')}</p>`
-  if (value === null || value === undefined) return html`<span>${t(preferences, 'notProvided')}</span>`
-  if (Array.isArray(value)) return value.length ? html`<ul>${value.slice(0, 100).map((item) => html`<li>${renderApiRecord(item, depth + 1, preferences)}</li>`)}</ul>${value.length > 100 ? html`<p role="status">${t(preferences, 'showing', { shown: toHtml(createFormatters(preferences).number(100)), total: toHtml(createFormatters(preferences).number(value.length)) })}</p>` : ''}` : html`<p>${t(preferences, 'emptyRecord')}</p>`
-  if (typeof value === 'object') return html`<dl>${Object.entries(value).map(([key, item]) => html`<dt>${label(key)}</dt><dd>${renderApiRecord(item, depth + 1, preferences)}</dd>`)}</dl>`
-  return html`<span>${String(value)}</span>`
+  if (value === null || value === undefined || typeof value !== 'object') return scalarCell(value, key, preferences)
+  if (Array.isArray(value)) {
+    if (!value.length) return html`<p class="api-muted">${t(preferences, 'emptyRecord')}</p>`
+    const shown = value.slice(0, ROW_LIMIT)
+    const note = value.length > ROW_LIMIT ? html`<p role="status">${t(preferences, 'showing', { shown: toHtml(createFormatters(preferences).number(ROW_LIMIT)), total: toHtml(createFormatters(preferences).number(value.length)) })}</p>` : ''
+    if (shown.every(isRecord)) {
+      const columns = [...new Set(shown.flatMap((row) => Object.keys(row)))].slice(0, COLUMN_LIMIT)
+      return html`<div class="api-table-wrap" role="group" aria-label="${t(preferences, 'recordTable')}" tabindex="0"><table class="data api-table"><thead><tr>${columns.map((column) => html`<th scope="col">${humanize(column)}</th>`)}</tr></thead><tbody>${shown.map((row) => html`<tr>${columns.map((column) => html`<td>${renderApiRecord(row[column], depth + 1, preferences, column)}</td>`)}</tr>`)}</tbody></table></div>${note}`
+    }
+    // A short list of short words (meeting days, tags) reads as one line, not a column of bullets.
+    if (value.length <= 12 && shown.every((item) => typeof item === 'string' && item.length <= 14 && !ISO_DATE.test(item))) return html`<span class="api-inline">${createFormatters(preferences).list(shown, { style: 'narrow', type: 'unit' })}</span>`
+    return html`<ul class="api-list">${shown.map((item) => html`<li>${renderApiRecord(item, depth + 1, preferences, key)}</li>`)}</ul>${note}`
+  }
+  const entries = Object.entries(value)
+  if (!entries.length) return html`<p class="api-muted">${t(preferences, 'emptyRecord')}</p>`
+  const simple = entries.filter(([, item]) => !(item !== null && typeof item === 'object'))
+  const nested = entries.filter(([, item]) => item !== null && typeof item === 'object')
+  return html`${simple.length ? html`<dl class="api-facts">${simple.map(([name, item]) => html`<div class="api-fact"><dt>${humanize(name)}</dt><dd>${scalarCell(item, name, preferences)}</dd></div>`)}</dl>` : ''}${nested.map(([name, item]) => html`<section class="api-nested"><h3>${humanize(name)}</h3>${renderApiRecord(item, depth + 1, preferences, name)}</section>`)}`
 }
 const resourceView = (resource, result, state, config) => {
   if (result?.status === 'no-result' && !result.stale && config.domain?.renderEmpty) return html`<section class="card"><h2>${resource.label}</h2>${renderReadNotice({ label: resource.label }, result, resource.id, state.preferences)}${config.domain.renderEmpty(resource.id, result.data, state)}</section>`
