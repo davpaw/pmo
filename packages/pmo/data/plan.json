@@ -4682,7 +4682,7 @@
             {
               "id": "7.10.52", "title": "Dictionary enforcement conformance: every access, display and persistence path applies the data dictionary", "summary": "Guardrail G-038 says the platform server enforces the data dictionary on every path that reads, shows or stores a record, including encryption at rest for personal data. Today parts exist (3.10.16 definitions, 3.10.17 encrypted columns and keyed hashes in published records) and parts are planned (3.10.18 masks on every read path), but no test proves coverage and some paths bypass it (local mode keeps protected columns in clear with a warning). Build the conformance test and close every gap it finds in this same change (owner decision, 2026-12-07): enumerate every route and store that reads, displays or persists a record (import store, proposals and drafts, audit and event stores, consent, file ingestion, exports, reports, the AI context and agent reads), map each to the dictionary attributes it touches, and fail when a path returns, logs or stores a personalData attribute without its dictionary protection or when an attribute with no protection reaches storage. The server refuses to publish a dictionary entity whose personal data lacks encryption or a recorded exemption. Local demonstration mode may keep clear columns only for the demonstration data it generates, and says so. A gap that cannot be closed in this change is not left silent: the step is not complete until each one is closed or recorded as a dated, owned exception in the plan.",
               "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.10.50"],
-              "scope": { "contracts": ["src/contracts/data-dictionary.js", "src/contracts/data-dictionary.test.js"], "crossModuleReason": "The dictionary contract defines the protections the server must apply; the conformance test checks the server against it and the publication check may need a contract-level rule." },
+              "scope": { "contracts": ["src/contracts/data-dictionary.js", "src/contracts/data-dictionary.test.js"], "crossModuleReason": "The dictionary contract defines the protections the server must apply; the conformance test checks the server against it and the publication check may need a contract-level rule.", "extra": ["packages/pmo/data/guardrails.json"] },
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "Touches every persistence and read path in one change; a rule that is too strict breaks working routes, one that is too loose lets personal data through. Mitigation: the conformance test is written first and committed first so each fix is shown closing a listed gap, commits are kept small and ordered by path, and every path has a test before and after." },
               "value": { "score": 5, "why": "A provost's IT reviewer asks first where personal data is encrypted and who can see it; the answer must be a test, not a promise." },
@@ -4695,6 +4695,26 @@
               "status": "complete",
               "completedAt": "2026-12-06",
               "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
+            },
+            {
+              "id": "7.10.54", "title": "Seal the audit ledger's personal identifiers at rest", "summary": "Found by the 7.10.52 conformance test: outside local mode the records store is sealed with the record key, but the audit ledger holds person identifiers (an actor id, a person id in entityRefs) in clear. It holds ids, codes and counts, never names, contact details or free text, but an identifier is identity-class personal data and guardrail G-038 says personal data is encrypted at rest. Seal the ledger's identifier fields (or the whole entry body) under the record key without breaking the hash chain, the signed checkpoints or verification: the chain is computed over the plain entry, the stored form is sealed, and verification opens then checks. A key that is missing outside local mode stops the start, as for the records store. When this lands, the recorded exception ledger-person-identifiers in the conformance test is removed.",
+              "status": "roadmap", "kind": "build", "modules": ["platform-server"], "dependsOn": ["7.10.52"],
+              "effort": { "size": "M" },
+              "risk": { "level": "high", "notes": "The ledger is the evidence of record; sealing it must not weaken tamper evidence or make old entries unreadable. Migrate by sealing entries as they are read for verification, keep the old form readable, and prove with a chain that spans both forms." },
+              "value": { "score": 4, "why": "Closes the last place a person's identifier is stored in clear outside local mode, so the answer to 'is personal data encrypted at rest' has no exception." },
+              "tags": ["security", "data-dictionary"],
+              "acceptance": ["Outside local mode no person identifier is readable in any file the server wrote, including the ledger, shown by the 7.10.52 conformance test with its ledger exception removed", "The hash chain, the signed checkpoints and verification pass across entries written before and after sealing", "A missing record key outside local mode stops the start, and a lost key reports which key id is needed without overwriting anything"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.55", "title": "Classify or protect the staff directory attributes the dictionary leaves unprotected", "summary": "Found by the 7.10.52 conformance test: in the delivered dictionary the staff entity's role and department are identity-class personal data with no protection, so under the stricter personal-data rule they would be refused at publication. Decide for each: it is directory information and not personal data (clear personalData), or it is personal data and gets a mask with the roles that may see it unmasked. Change the onboarding dictionary accordingly, regenerate the public metadata and its source lock, and remove the recorded exception unprotected-staff-directory-attributes from the conformance test.",
+              "status": "roadmap", "kind": "build", "modules": ["customer-onboarding"], "dependsOn": ["7.10.52"],
+              "effort": { "size": "S" },
+              "risk": { "level": "low", "notes": "A classification change in the delivered dictionary; the public metadata and its lock change with it." },
+              "value": { "score": 3, "why": "Leaves the delivered dictionary with no personal-data attribute that is unprotected, so the stricter publication rule can apply to it." },
+              "tags": ["data-dictionary"],
+              "acceptance": ["staff.role and staff.department are either not personal data or carry a mask, and the delivered dictionary passes the strict personal-data check with no exception", "The public metadata and its source lock are regenerated and their checks pass"],
+              "onboarding": "none"
             }
           ]
         }
