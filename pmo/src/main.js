@@ -9,6 +9,7 @@ import { createRepositoryRefresher } from './repository-client.js'
 import './style.css'
 import { html, toHtml } from './ui/index.js'
 import rawPlan from '../data/plan.json'
+import { expandPlan } from './archive-stub.js'
 import catalog from '../data/catalog.generated.json'
 import guardrails from '../data/guardrails.json'
 import project from '../data/project.json'
@@ -29,7 +30,10 @@ let unmountEditor = null
 let renderVersion = 0
 const app = document.querySelector('#app')
 const ui = DEFAULT_UI()
-const plan = resolvePlanRenames(rawPlan, project.moduleRenames)
+// Archived steps are bundled with the page and shown in full; the hash is verified by pmo validate, not here.
+const archives = import.meta.glob('../data/archive/*.json', { eager: true, import: 'default' })
+const archivedRecord = (stub) => archives[`../data/${stub.archived.file}`]?.steps?.find((step) => step?.id === stub.id) ?? null
+const plan = resolvePlanRenames(expandPlan(rawPlan, archivedRecord), project.moduleRenames)
 const ctx = { plan, index: indexPlan(plan), catalog, guardrails, project, live: null, hostname: window.location.hostname }
 
 const frame = (route) => html`<div class="shell">

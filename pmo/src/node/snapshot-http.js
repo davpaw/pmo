@@ -7,6 +7,7 @@ import { canonicalStartCheck, planRevision } from '../snapshot.js'
 import { baseRef, currentBranch, git, isClean, showAt } from './git.js'
 import { gatherFacts } from './preflight.js'
 import { pmoDirectory } from './paths.js'
+import { expandPlanFromDisk } from './archive.js'
 
 const prCache = new Map()
 export const pullRequestFor = (root, branch) => {
@@ -22,7 +23,7 @@ export const pullRequestFor = (root, branch) => {
 }
 export const readSnapshot = async ({ root, stepId, getPullRequest = pullRequestFor, readIntake = () => null }) => {
   const read = (name) => JSON.parse(readFileSync(join(root, pmoDirectory(root), 'data', name), 'utf8'))
-  const plan = read('plan.json'); const project = read('project.json'); const catalog = read('catalog.generated.json')
+  const plan = expandPlanFromDisk(read('plan.json'), join(root, pmoDirectory(root), 'data')); const project = read('project.json'); const catalog = read('catalog.generated.json')
   const step = indexPlan(plan).steps.get(stepId)?.step
   let facts
   if (step) {
