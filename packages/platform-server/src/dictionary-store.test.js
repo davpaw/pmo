@@ -180,3 +180,12 @@ test('the store refuses an unprotected restricted personal attribute and an unma
   assert.equal(attribute.protection.mask.rule, 'year-only')
   assert.deepEqual(store.validateDefinition(secured({ kind: 'mask', mask: { rule: 'full', unmaskedFor: ['janitor'] } }).entities[0]).errors.map((item) => item.code), ['unknown_role'])
 })
+
+test('a college\'s layer is refused a personal-data attribute with no protection and takes one with a mask; the delivered layer loads as it is (guardrail G-038)', () => {
+  const extension = (extra) => ({ extensions: [{ id: 'x_demo_student_ext', target: 'student', attributes: [attr('x_demo_contact_email', 'email', { classification: 'identity', personalData: true, cardinality: 'optional', ...extra })] }] })
+  const store = createDictionaryStore({ storage: memory() })
+  store.load(makeDictionary(), null, { namespace: 'x_demo_' })
+  assert.throws(() => store.appendLayer(extension({})), (error) => error instanceof DictionaryStoreError && error.code === 'DICTIONARY_INVALID' && JSON.stringify(error.details ?? error.message).includes('unprotected'))
+  assert.equal(store.current().extensions?.length ?? 0, 0, 'the refused layer was not stored')
+  assert.ok(store.appendLayer(extension({ protection: { kind: 'mask', mask: { rule: 'partial-email' } } })).version >= 2)
+})

@@ -722,7 +722,7 @@ export const attributePrivacyClass = (attribute) => pmoClassCeiling(attribute?.c
  * non-abstract resolved entity against the entity design standard.
  * @returns {{ ok: boolean, errors: object[], warnings: object[], entities: object[] }}
  */
-export const validateDictionary = (dictionary, { envelope, roles = null } = {}) => {
+export const validateDictionary = (dictionary, { envelope, roles = null, allPersonalData = false } = {}) => {
   const errors = []
   const warnings = []
   if (!isObject(dictionary)) return { ok: false, errors: [problem('not_object', '', 'A dictionary is an object.')], warnings, entities: [] }
@@ -767,7 +767,7 @@ export const validateDictionary = (dictionary, { envelope, roles = null } = {}) 
   }
   // Security: protections, encryption at rest, key columns and unmask roles (step 3.10.16).
   for (const resolved of entities) {
-    const found = securityProblems(resolved, { roles, require: resolved.status !== 'draft' })
+    const found = securityProblems(resolved, { roles, require: resolved.status !== 'draft', allPersonalData })
     errors.push(...found.errors)
     warnings.push(...found.warnings)
   }
@@ -1554,14 +1554,16 @@ export const effectiveSecurity = (resolved) => {
   }
 }
 
-const needsProtection = (attribute) => attribute.personalData === true && PROTECTED_CLASSIFICATIONS.includes(attribute.classification)
+const needsProtection = (attribute, { allPersonalData = false } = {}) => attribute.personalData === true && (allPersonalData || PROTECTED_CLASSIFICATIONS.includes(attribute.classification))
 
 /**
  * Security problems with a resolved entity: unprotected sensitive or restricted personal attributes, restricted personal
  * data without encryption at rest, protected key columns and unknown unmask roles. `roles` is the list of known platform
  * roles (unchecked when null). Returns { errors, warnings }; with `require: false` the two requirements are warnings.
+ * `allPersonalData` (guardrail G-038, step 7.10.52) holds every personal-data attribute to the standard, identity-class names and
+ * identifiers included, not only sensitive and restricted ones: each needs encrypt, hash or mask protection.
  */
-export const securityProblems = (resolved, { roles = null, require = true } = {}) => {
+export const securityProblems = (resolved, { roles = null, require = true, allPersonalData = false } = {}) => {
   const errors = []
   const warnings = []
   const types = new Map(asList(resolved.types).map((item) => [item.id, item]))
@@ -1570,9 +1572,9 @@ export const securityProblems = (resolved, { roles = null, require = true } = {}
   const keyAttributes = new Set([...resolved.businessKeys, ...resolved.relationships.flatMap((item) => asList(item.keys).map((key) => key.attribute))])
   for (const attribute of resolved.attributes) {
     const kind = protectionKind(attribute.protection)
-    if (needsProtection(attribute) && kind === 'none') {
+    if (needsProtection(attribute, { allPersonalData }) && kind === 'none') {
       const parts = attribute.type === 'composite' ? compositeParts(types.get(attribute.composite)) : []
-      const partsCovered = parts.length > 0 && parts.filter(needsProtection).every((item) => protectionKind(item.protection) !== 'none')
+      const partsCovered = parts.length > 0 && parts.filter((item) => needsProtection(item, { allPersonalData })).every((item) => protectionKind(item.protection) !== 'none')
       if (!partsCovered) requirement(problem('unprotected', at(attribute), `A ${attribute.classification} personal attribute needs encrypt, hash or mask protection.`))
     }
     if (keyAttributes.has(attribute.name) && storesBytes(attribute.protection)) errors.push(problem('key_protected', at(attribute), 'A key or foreign-key column joins tables, so it may only be masked, not encrypted or hashed.'))

@@ -1512,3 +1512,26 @@ test('only personal-data string attributes with a safe pattern make a rule', () 
   assert.deepEqual(rules.map((rule) => rule.id), ['attribute:badge'])
   assert.deepEqual(problems.map((item) => [item.path, item.reason]), [['nested', 'unsafe_or_empty_pattern'], ['broken', 'invalid_pattern']])
 })
+
+// ---- every personal-data attribute needs a protection (guardrail G-038, step 7.10.52) ------------------------------------
+
+test('by default only sensitive and restricted personal data need a protection; allPersonalData holds identity-class data to it too', () => {
+  const dictionary = fixture()
+  const plain = validateDictionary(dictionary)
+  assert.equal(plain.errors.some((item) => item.code === 'unprotected'), false, 'the long-standing rule leaves identity-class personal data alone')
+  const strict = validateDictionary(dictionary, { allPersonalData: true })
+  const unprotected = strict.errors.filter((item) => item.code === 'unprotected')
+  assert.ok(unprotected.length > 0, 'an identity-class personal attribute with no protection is refused')
+  assert.ok(unprotected.some((item) => /first_name|person_id|email/.test(item.path)), unprotected.map((item) => item.path).join(', '))
+})
+
+test('a personal-data attribute with a mask, an encryption or a hash passes the strict rule, and a non-personal one is never held to it', () => {
+  const protect = (attribute) => (attribute.personalData === true && (!attribute.protection || attribute.protection.kind === 'none') ? { ...attribute, protection: structuredClone(MASK_FULL) } : attribute)
+  const dictionary = fixture()
+  dictionary.entities = dictionary.entities.map((entity) => ({ ...entity, attributes: (entity.attributes || []).map(protect) }))
+  dictionary.extensions = (dictionary.extensions || []).map((extension) => ({ ...extension, attributes: (extension.attributes || []).map(protect) }))
+  const strict = validateDictionary(dictionary, { allPersonalData: true })
+  assert.deepEqual(strict.errors.filter((item) => item.code === 'unprotected'), [])
+  const section = fixture().entities.find((entity) => entity.id === 'section')
+  assert.equal(section.attributes.some((attribute) => attribute.personalData === true), false, 'the public entity has no personal data and needs nothing')
+})

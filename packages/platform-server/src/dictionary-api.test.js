@@ -82,7 +82,13 @@ test('institution and descendant drafts are validated without publishing either 
 test('dictionary policies attach independent privacy reviews and unsupported field names', async t => {
   const h = createHarness(); t.after(() => rmSync(h.dir, { recursive: true, force: true })); seed(h)
   const personal = body()
-  personal.definition.attributes[0] = { ...attr('x_test_email'), cardinality: 'optional', classification: 'identity', personalData: true }
+  // Publication holds personal data to a protection (guardrail G-038): an unprotected one is refused, a masked one is reviewed.
+  const unprotected = body(); unprotected.requestId = 'request-0002'
+  unprotected.definition.attributes[0] = { ...attr('x_test_email'), cardinality: 'optional', classification: 'identity', personalData: true }
+  const refused = await h.call('steward-1', 'POST', '/v1/platform/dictionary/drafts', { body: unprotected })
+  assert.equal(refused.status, 400, JSON.stringify(refused.body))
+  assert.equal(refused.body.error.code, 'DICTIONARY_DEFINITION_INVALID')
+  personal.definition.attributes[0] = { ...attr('x_test_email'), cardinality: 'optional', classification: 'identity', personalData: true, protection: { kind: 'mask', mask: { rule: 'full' } } }
   const response = await h.call('steward-1', 'POST', '/v1/platform/dictionary/drafts', { body: personal })
   assert.equal(response.status, 201, JSON.stringify(response.body))
   assert.deepEqual(response.body.draft.requiredReviews.map(item => item.attribute), ['x_test_email'])

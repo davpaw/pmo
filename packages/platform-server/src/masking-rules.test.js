@@ -8,7 +8,7 @@ import { createHarness } from './test-harness.js'
 
 // Step 7.10.50: the college's dictionary masking rules reach the live path, and a failure never means no masking.
 
-const attr = (name, extra = {}) => ({ name, type: 'string', cardinality: 'one', description: 'A definition field.', classification: 'identity', personalData: true, authority: 'college', retention: 'P7Y', ...extra })
+const attr = (name, extra = {}) => ({ name, type: 'string', cardinality: 'one', description: 'A definition field.', classification: 'identity', personalData: true, authority: 'college', retention: 'P7Y', protection: { kind: 'mask', mask: { rule: 'full' } }, ...extra })
 const entity = (attributes, id = 'person') => ({ id, kind: 'delivered', module: 'people', workspace: 'people', title: 'Person definition', description: 'Describes the person record.', status: 'approved', version: 1, owner: 'registrar', source: 'college', supply: 'import', holdsPersonalData: true, changesOverTime: false, businessKeys: ['permit_no'], attributes })
 const dictionary = (...attributes) => ({ version: 1, namespace: 'x_test_', types: [], extensions: [], entities: [entity([attr('permit_no', { pattern: '^PRM-\\d{5}$' }), ...attributes])] })
 const memory = () => { const map = new Map(); return { getItem: (key) => map.get(key) ?? null, setItem: (key, value) => map.set(key, String(value)), removeItem: (key) => map.delete(key), map } }

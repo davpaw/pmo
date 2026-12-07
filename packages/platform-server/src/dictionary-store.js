@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { createEvent } from '../../../src/contracts/event.js'
 import { DICTIONARY_GOVERNANCE_POLICIES } from '@highered/policy-engine'
 import { KNOWN_PLATFORM_ROLES } from './auth.js'
-import { checkDictionaryFieldDrift, dictionaryForValidation, isValidDictionaryOrLegacyMetadata } from './dictionary-governance.js'
+import { checkDictionaryFieldDrift, dictionaryForValidation } from './dictionary-governance.js'
 import {
   DATA_DICTIONARY_VERSION,
   resolveEntity,
@@ -39,6 +39,19 @@ const buildDictionary = ({ delivered = null, institution = null, namespace = nul
     seen.add(item.id)
   }
   return out
+}
+
+/**
+ * Personal-data attributes the delivered dictionary leaves unprotected today. They are the recorded exception
+ * unprotected-staff-directory-attributes (step 7.10.55 removes it); publication holds everything else to a protection.
+ */
+export const UNPROTECTED_PERSONAL_DATA_EXCEPTIONS = Object.freeze(['staff.department', 'staff.role'])
+
+/** validateDictionary with every personal-data attribute held to a protection (guardrail G-038), less the recorded exceptions. */
+export const validateForPublication = (dictionary, { roles } = {}) => {
+  const result = validateDictionary(dictionary, { roles, allPersonalData: true })
+  const errors = result.errors.filter((item) => !(item.code === 'unprotected' && UNPROTECTED_PERSONAL_DATA_EXCEPTIONS.includes(item.path)))
+  return { ...result, errors, ok: errors.length === 0 }
 }
 
 export const createDictionaryStore = ({
@@ -79,8 +92,10 @@ export const createDictionaryStore = ({
 
   const withVersion = (dictionary, source = 'load', { actor = null, policyVersions = [], legacySource = null } = {}) => {
     const next = clone(dictionary)
-    const result = validateDictionary(next, { roles })
-    if (!result.ok && (!legacySource || !isValidDictionaryOrLegacyMetadata(next, { legacySource }))) throw new DictionaryStoreError('DICTIONARY_INVALID', 'The dictionary did not validate.', { errors: result.errors })
+    // A college's layer is held to a protection for every personal-data attribute (guardrail G-038): none is stored or shown
+    // unprotected. The delivered layer is the product's own and is held to it by the conformance test, with its recorded exceptions.
+    const result = source === 'institution-layer' || legacySource ? validateForPublication(next, { roles }) : validateDictionary(next, { roles })
+    if (!result.ok && (!legacySource || !validateForPublication(dictionaryForValidation(next, { legacySource }), { roles }).ok)) throw new DictionaryStoreError('DICTIONARY_INVALID', 'The dictionary did not validate.', { errors: result.errors })
     const doc = loadDoc()
     const entry = {
       version: (doc.version || 0) + 1,
