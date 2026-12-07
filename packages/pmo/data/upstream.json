@@ -849,16 +849,6 @@
       },
       "files": [
         {
-          "path": "src/archive-stub.test.js",
-          "sha256": "57f2564a03cc3e7986f1fc1f9bacd0a57c48240ab6269fabcba7885a12588f7d",
-          "upstreamPath": "pmo/src/archive-stub.test.js"
-        },
-        {
-          "path": "src/node/archive.test.js",
-          "sha256": "983a504a278443d9de6dff38e4f8be932cf0223376c36550a896814cf6ded473",
-          "upstreamPath": "pmo/src/node/archive.test.js"
-        },
-        {
           "path": "src/schema.js",
           "sha256": "3bc56aa0e5a005efcefda8cc90971fe4c3921fd85f479c2215ccadbaf3480a71",
           "upstreamPath": "pmo/src/schema.js"
@@ -874,11 +864,6 @@
       },
       "files": [
         {
-          "path": "src/archive-stub.js",
-          "sha256": "a7a2ea3da9475daec01c0fe62f90b1e0a358b1586543842d76d873d72cca80ac",
-          "upstreamPath": "pmo/src/archive-stub.js"
-        },
-        {
           "path": "src/node/archive.js",
           "sha256": "0a08b99497bc4755e0109bafff92a894d94b40c609fc379f0f27ece5ad026938",
           "upstreamPath": "pmo/src/node/archive.js"
@@ -887,16 +872,6 @@
           "path": "src/node/archive-command.js",
           "sha256": "28dde3a8c9ad90dd68823d67b3e46f507d54495af0cf4811e97bbb8cbeb40535",
           "upstreamPath": "pmo/src/node/archive-command.js"
-        },
-        {
-          "path": "src/node/archive-readers.test.js",
-          "sha256": "bd488d4bd1099da7b5da8a378bbb1cafafeb524d2743ea29f1e212895388bea7",
-          "upstreamPath": "pmo/src/node/archive-readers.test.js"
-        },
-        {
-          "path": "src/cli.js",
-          "sha256": "7aa6dedd7bdb20f3d398d5e55c9b7a67a1954973fb2fc9c4accf388c489a433d",
-          "upstreamPath": "pmo/src/cli.js"
         },
         {
           "path": "src/main.js",
@@ -917,6 +892,51 @@
           "path": "src/node/snapshot-http.js",
           "sha256": "5dfdde302a3151c670fb34fed0a3fdd8b19d66f768ece0609d78f715c20f9856",
           "upstreamPath": "pmo/src/node/snapshot-http.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 53,
+        "commit": "0c86ae4191e5ddc2d315b9933de5ed9d6a96799f"
+      },
+      "files": [
+        {
+          "path": "src/archive-stub.js",
+          "sha256": "afb7d7d52689cc91fe5ba6deb9ff949ab3b977f65672d47922777641f2cd3356",
+          "upstreamPath": "pmo/src/archive-stub.js"
+        },
+        {
+          "path": "src/archive-stub.test.js",
+          "sha256": "da97a77da19429fb95961a8ca4f8ce03507b07d591b7b3415fbfe2a8f1890dc5",
+          "upstreamPath": "pmo/src/archive-stub.test.js"
+        },
+        {
+          "path": "src/node/archive.test.js",
+          "sha256": "b2bab132bb5cf899043e18f366ebff9949759f632078ed50fc47b51529f41d96",
+          "upstreamPath": "pmo/src/node/archive.test.js"
+        }
+      ]
+    },
+    {
+      "kind": "generic",
+      "upstream": {
+        "repository": "davpaw/pmo",
+        "pullRequest": 55,
+        "commit": "208ce21ea1194483e69a163c4d6238d3d8a75414"
+      },
+      "files": [
+        {
+          "path": "src/cli.js",
+          "sha256": "58e66d0b0f4f7d765c13c180479f12c04a9d057820290f0af3be3d4f00fbc3df",
+          "upstreamPath": "pmo/src/cli.js"
+        },
+        {
+          "path": "src/node/archive-readers.test.js",
+          "sha256": "406aaa5d9216194a43fa77e9f8c22929951df444db7e998d36b787b4a5c97452",
+          "upstreamPath": "pmo/src/node/archive-readers.test.js"
         }
       ]
     }

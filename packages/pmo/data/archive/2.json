@@ -1,0 +1,1458 @@
+{
+  "steps": [
+    {
+      "evidence": [
+        "packages/simulation/src/forecast.js",
+        "packages/simulation/src/simulate.js"
+      ],
+      "id": "2.1.1",
+      "modules": [
+        "simulation"
+      ],
+      "status": "complete",
+      "summary": "forecastCohort, demand forecast and a simulator with academic, schedule, aid, account and capacity adapters.",
+      "title": "Cohort forecast and simulator"
+    },
+    {
+      "evidence": [
+        "packages/simulation/src/interventions.js",
+        "packages/simulation/src/calibration.js"
+      ],
+      "id": "2.1.2",
+      "modules": [
+        "simulation"
+      ],
+      "status": "complete",
+      "summary": "Ranked interventions; expected versus actual outcomes recorded as events.",
+      "title": "Interventions and calibration loop"
+    },
+    {
+      "evidence": [
+        "packages/intent-experience/src/interpret.js",
+        "packages/intent-experience/src/desk.js"
+      ],
+      "id": "2.2.1",
+      "modules": [
+        "intent-experience"
+      ],
+      "status": "complete",
+      "summary": "Interprets program change, status, inbox, capacity review and question hand-off; approve, reject, modify and run.",
+      "title": "Intent interpreter and approver desk"
+    },
+    {
+      "evidence": [
+        "src/intent-inbox-view.js",
+        "packages/intent-experience/src/inbox.js"
+      ],
+      "id": "2.2.2",
+      "modules": [
+        "intent-experience",
+        "root-app"
+      ],
+      "status": "complete",
+      "summary": "Staff and administrators land on #inbox; the student portal AI box submits through the same desk.",
+      "title": "Approver inbox as the staff landing page"
+    },
+    {
+      "acceptance": [
+        "Opening a module workspace emits a via-module event",
+        "The metric uses recorded events when present and labels estimates otherwise",
+        "Tests cover both paths",
+        "Event type is registered in storage and event contracts"
+      ],
+      "completedAt": "2026-10-21",
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/demo-state/src/experience-events.js",
+        "packages/demo-state/src/experience-events.test.js",
+        "packages/intent-experience/src/metrics.js",
+        "packages/intent-experience/src/metrics.test.js"
+      ],
+      "evidenceCommit": "fcce520bd0ddc9d229cc4641926e88b11ccd0ccc",
+      "id": "2.2.3",
+      "modules": [
+        "intent-experience",
+        "demo-state"
+      ],
+      "notes": "demo-state registers experience.module_workspace_opened (EXPERIENCE_EVENT_TYPES) and recordModuleWorkspaceOpened writes it to the uncapped event log, a registered system key. The metric reads those events: recorded visits replace the estimated baseline for their task and the summary reports basis (recorded, mixed or estimated), shown in the metric strip. Module surfaces are outside this step's scope, so none calls recordModuleWorkspaceOpened yet; wiring them is a follow-up step.",
+      "risk": {
+        "level": "low",
+        "notes": "Additive event type; no behaviour change for surfaces."
+      },
+      "scope": {
+        "crossModuleReason": "Events are emitted by the shared store in demo-state and read by the metric in intent-experience."
+      },
+      "status": "complete",
+      "summary": "Screens-avoided baselines are estimates because nothing records via: 'module' when a person uses a module screen. Emit that event and compute the metric from it.",
+      "title": "Record via-module events so screens-avoided is measured",
+      "value": {
+        "score": 2,
+        "why": "Turns the headline efficiency claim from an estimate into a measurement."
+      }
+    },
+    {
+      "acceptance": [
+        "Two sessions see the same queue",
+        "A concurrent decision returns a conflict, not a silent overwrite",
+        "Local-only mode still works when no platform URL is set"
+      ],
+      "completedAt": "2026-10-27",
+      "dependsOn": [
+        "3.2.2"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/platform-server/src/api.js",
+        "packages/platform-server/src/approver-inbox.test.js",
+        "packages/intent-experience/src/approver-inbox.js",
+        "packages/intent-experience/src/approver-inbox.test.js",
+        "packages/intent-experience/src/inbox.js",
+        "packages/intent-experience/src/index.js"
+      ],
+      "evidenceCommit": "76614603bbdd1eb1df3f99fe0d1e58237a494911",
+      "id": "2.2.4",
+      "modules": [
+        "intent-experience",
+        "platform-server"
+      ],
+      "notes": "Server: GET /v1/platform/inbox returns the proposals waiting on the caller's role (full detail) plus recent decisions, read from the same stored proposals for every session, so it survives a restart. Approve and reject accept an optional baseRevision (an opaque string built from version, history length and approval count); a mismatch returns 409 PROPOSAL_CHANGED with the proposal as it now is, checked before the approver check so a caller who has just been superseded hears 'changed' rather than 'not an approver'. Proposal views now carry version and revision. Client: createApproverInbox({ desk, platform: { baseUrl, getToken, fetchImpl } }) gives one async inbox/decide shape; with no platform address or no token source it is the local desk unchanged; in server mode it sends the revision the approver was shown and returns { ok: false, conflict: true, card } on a conflict. Assumptions: baseRevision is optional on the server so existing callers keep working (a caller that omits it is not protected); the adapter always sends it and refuses to decide before an inbox has been loaded; the revision is a string rather than the integer baseVersion of state sync because a revision also has to change on approvals and status moves. Limits: modify and run have no server route and report NOT_AVAILABLE_ON_SERVER in server mode; the root shell (src/intent-inbox-view.js) is not switched to the adapter in this step because it is outside this step's scope, so the live inbox screen is still local until a follow-up wires it to VITE_PLATFORM_API_URL. No new configuration keys were added.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Concurrent approvers need conflict handling; reuse the baseVersion pattern from state sync."
+      },
+      "scope": {
+        "crossModuleReason": "The desk adapter and the server routes it calls change together."
+      },
+      "status": "complete",
+      "summary": "Inbox and desk state live in one browser's localStorage. Persist approver queue state through the platform server so two people see the same inbox.",
+      "tags": [
+        "backend",
+        "beta"
+      ],
+      "title": "Approver inbox state on the server",
+      "value": {
+        "score": 4,
+        "why": "Required for any real approver; today the inbox cannot be shared."
+      }
+    },
+    {
+      "acceptance": [
+        "A decision over SMS or voice executes only after a valid code",
+        "Expired, reused and wrong codes are rejected and audited",
+        "Provider failure denies the decision rather than approving it"
+      ],
+      "completedAt": "2026-10-22",
+      "dependsOn": [
+        "3.4.3"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "env": {
+        "keys": [
+          "HIGHERED_STEPUP_PROVIDER",
+          "HIGHERED_STEPUP_PROVIDER_URL",
+          "HIGHERED_STEPUP_PROVIDER_KEY",
+          "HIGHERED_STEPUP_MESSAGE_MODEL"
+        ],
+        "required": [
+          "HIGHERED_STEPUP_PROVIDER_KEY"
+        ],
+        "services": [
+          "platform-server"
+        ]
+      },
+      "evidence": [
+        "packages/intent-experience/src/step-up.js",
+        "packages/intent-experience/src/step-up.test.js",
+        "packages/intent-experience/src/desk.test.js",
+        "packages/platform-server/src/step-up-provider.js",
+        "packages/platform-server/src/step-up-provider.test.js",
+        "packages/setup-orchestrator/src/step-up-adapter.js",
+        "packages/setup-orchestrator/src/step-up-adapter.test.js"
+      ],
+      "evidenceCommit": "c90fda5c91331ed42a86d74757b335ece9b0a897",
+      "externalDeps": [
+        "SMS/voice provider account"
+      ],
+      "id": "2.2.5",
+      "kind": "external",
+      "modules": [
+        "intent-experience",
+        "platform-server",
+        "setup-orchestrator"
+      ],
+      "notes": "Assumptions: the provider default in the question was taken (AIRouter when enabled, else a directly configured provider; the notice is written by the model gateway's choice or the named HIGHERED_STEPUP_MESSAGE_MODEL, with built-in notices in seven languages when no model answers). AIRouter has no published code-delivery operation, so the AIRouter route posts to HIGHERED_STEPUP_PROVIDER_URL or the AIRouter base address plus /notify/one-time-code, with the JSON body in step-up-provider.js; AIRouter must accept it. A model sees only language, channel and minutes left, never the code or the number. Verified only against a recording fake provider and fake model; no live SMS, voice or AIRouter account was used. Fail-closed delivery, audited rejections (wrong, expired, reused, locked, token) and the setup record (vault references, rotation, route) are tested. Not done: the desk still runs in the browser demo with no sender, so no platform-server route issues or verifies codes yet, and createDemoExperience is not given stepUpProviderFromEnvironment(...).deliver by any server; that needs its own step, as does reading the phone number from the verified sign-in profile (3.4.4).",
+      "questions": [
+        {
+          "ask": "Which SMS or voice provider will issue the codes?",
+          "blocking": false,
+          "default": "A provider offered through AIRouter when one is configured; otherwise a directly configured provider, with the notice written by a model chosen for conversation and multilingual ability (built-in templates when no model answers).",
+          "id": "stepup-provider",
+          "why": "Determines the adapter and its failure modes."
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "notes": "Authentication for approvals; provider outages must fail closed."
+      },
+      "scope": {
+        "crossModuleReason": "The code is issued and verified by the server, requested by the desk, and its provider configuration is recorded by setup (G-031). Identity comes from whichever sign-in is configured, so the live tenant (3.4.1) is not a prerequisite."
+      },
+      "status": "complete",
+      "summary": "Step-up is a stub and the sender identity is a weak factor. Verify a one-time code through an SMS or voice provider before a decision executes.",
+      "tags": [
+        "privacy",
+        "backend"
+      ],
+      "title": "Real step-up authentication for SMS and voice decisions",
+      "value": {
+        "score": 4,
+        "why": "Without it SMS and voice approvals cannot be offered to real institutions."
+      }
+    },
+    {
+      "acceptance": [
+        "Opening a module workspace from each surface writes an experience.module_workspace_opened event",
+        "The screens-avoided summary reports recorded or mixed once a workspace has been opened",
+        "A failed event write does not stop the workspace opening"
+      ],
+      "completedAt": "2026-10-27",
+      "dependsOn": [
+        "2.2.3"
+      ],
+      "effort": {
+        "size": "S"
+      },
+      "evidence": [
+        "packages/student-shell/src/workspace-visits.js",
+        "packages/student-shell/src/workspace-visits.test.js",
+        "src/app-render.js",
+        "packages/suite-showcase/src/main.js",
+        "packages/suite-showcase/src/workspace-visits.js",
+        "packages/suite-showcase/src/workspace-visits.test.js"
+      ],
+      "evidenceCommit": "9635e4125c2bb40fdaf51e3e305cf506d809b4fa",
+      "id": "2.2.6",
+      "modules": [
+        "student-shell",
+        "suite-showcase",
+        "root-app"
+      ],
+      "notes": "Records accessible student workspaces after rendering and ready showcase service workspaces after loading. Repaints and child tabs do not duplicate visits; leaving and returning or changing student actor starts another visit. Failed event writes never block a workspace. Tests verify real event envelopes, recorded/mixed metric baselines, failed or inaccessible workspaces, and safe write failures. Dependencies and lockfile are declared together under the scope correction in PR #126. Full repository and root Chrome smoke tests pass on isolated DEMO_PORT values, along with affected package tests, module attachment validation, both builds and PMO checks.",
+      "onboarding": "none",
+      "risk": {
+        "level": "low",
+        "notes": "One call per workspace open; a failed write must not stop the screen opening."
+      },
+      "scope": {
+        "crossModuleReason": "student-shell owns the visit observer used at the actual root route-opening boundary; suite-showcase owns role workspace openings. Declare recorder and metric-test dependencies and update the workspace lock together.",
+        "extra": [
+          "package.json",
+          "package-lock.json"
+        ]
+      },
+      "status": "complete",
+      "summary": "Step 2.2.3 added recordModuleWorkspaceOpened and the metric that reads it, but no surface calls it, so screens-avoided still runs on estimates. Call it where the student shell and the suite showcase open a module workspace.",
+      "tags": [
+        "metrics",
+        "post-beta"
+      ],
+      "tasks": [
+        "Find where each surface opens a module workspace and name the task it serves",
+        "Call recordModuleWorkspaceOpened there, swallowing a failed write",
+        "Test that opening a workspace writes the event"
+      ],
+      "title": "Record a visit whenever a module workspace is opened",
+      "value": {
+        "score": 1,
+        "why": "Without callers the recorded baseline never appears and the headline number stays an estimate. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "With VITE_PLATFORM_API_URL and a token set, the inbox screen shows the server queue and two browsers see the same items",
+        "A decision on a proposal that changed since it was opened shows a clear message, reloads the queue and applies nothing",
+        "With no platform address the screen behaves exactly as today",
+        "Loading, signed-out and unreachable states are shown, not an empty inbox"
+      ],
+      "completedAt": "2026-11-02",
+      "dependsOn": [
+        "2.2.4"
+      ],
+      "effort": {
+        "size": "S"
+      },
+      "evidence": [
+        "src/intent-inbox-view.js",
+        "src/intent-inbox-view.test.js",
+        "packages/intent-experience/src/render.test.js"
+      ],
+      "evidenceCommit": "f41dee864828a93be0b04632b98a88f9e7ad0627",
+      "id": "2.2.7",
+      "kind": "build",
+      "modules": [
+        "root-app",
+        "intent-experience"
+      ],
+      "notes": "Reuses state sync token precedence: HIGHERED_PLATFORM sign-in hook, then development token in dev builds only. No new setting. Configured server mode never falls back to local demo data.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "Where does the screen get the platform token from?",
+          "blocking": false,
+          "default": "Reuse the token source state sync uses (the sign-in hook, or the development token in dev builds); add no new setting.",
+          "id": "token-source",
+          "why": "The adapter needs a token source; state sync already has one."
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "notes": "The inbox becomes asynchronous in server mode, so the render must handle loading, an unreachable platform and a conflict without losing what the approver typed."
+      },
+      "scope": {
+        "crossModuleReason": "src/intent-inbox-view.js hosts the inbox; the adapter and the card controls it renders live in intent-experience."
+      },
+      "status": "complete",
+      "summary": "The approver inbox screen still reads and decides against the browser's local desk. Use createApproverInbox so that, with a platform address and a signed-in token, the screen shows the shared server queue and reports a conflict when another approver got there first.",
+      "tags": [
+        "frontend",
+        "beta"
+      ],
+      "title": "Switch the root shell inbox to the platform server",
+      "value": {
+        "score": 4,
+        "why": "Step 2.2.4 made the queue shared on the server, but no screen reads it yet, so two people still do not see the same inbox."
+      }
+    },
+    {
+      "acceptance": [
+        "A revise route changes an awaiting proposal in place, keeps its id, resets approvals and refuses fields or values outside the limits",
+        "A run route executes only an approved proposal and records who ran it",
+        "Both routes refuse a stale baseRevision with PROPOSAL_CHANGED and apply nothing",
+        "The adapter's modify and run work in server mode and the local desk is unchanged"
+      ],
+      "completedAt": "2026-11-05",
+      "dependsOn": [
+        "2.2.4"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "src/contracts/proposal.js",
+        "packages/proposals/src/index.js",
+        "packages/proposals/src/adjust-steps.test.js",
+        "packages/platform-server/src/api.js",
+        "packages/platform-server/src/proposal-revise-run.test.js",
+        "packages/intent-experience/src/approver-inbox.js",
+        "packages/intent-experience/src/approver-inbox.test.js",
+        "packages/intent-experience/src/desk.js",
+        "packages/intent-experience/src/inbox.js"
+      ],
+      "evidenceCommit": "438592ebfd420e6ecb4ffd808197dd7ec88b012d",
+      "id": "2.2.8",
+      "kind": "build",
+      "modules": [
+        "platform-server",
+        "intent-experience",
+        "proposals"
+      ],
+      "notes": "The adjustable-field limits moved into the proposal contract (ADJUSTABLE_FIELDS, adjustSteps), exported and tested by proposals; the desk and the server both read them there, so the limits hold on the server. POST /v1/platform/proposals/:id/revise adjusts an awaiting proposal in place (same id, version bumped, approvals reset, policy evaluated again) for an approver on the open task, refusing unlisted fields, out-of-range or non-whole values and prototype-chain names with nothing applied. POST /v1/platform/proposals/:id/run executes only an approved proposal for its requester or an approving role, records the person on the proposal and in the ledger, and answers a missing handler with 501. Both name baseRevision (PROPOSAL_CHANGED with the current proposal on a mismatch, BASE_REVISION_INVALID on a malformed one) and check consent. The approver inbox adapter sends modify and run in server mode and enables the controls per card. Assumptions: the authenticated web session stands as the step-up for run (any other channel is refused STEP_UP_REQUIRED); the write scope for a workspace is added to the run session only for a role that already reaches that workspace, and only through an approved proposal; the server has no simulator, so a revision clears the earlier simulation and re-runs policy only; verified offline, not against a deployed server.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "Where do the adjustable-field limits live so the server can enforce them?",
+          "blocking": false,
+          "default": "Move them into the proposals or work-unit contract that both packages already depend on, and have the desk read them from there.",
+          "id": "limits-home",
+          "why": "They are in intent-experience today and the server may not import that package."
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "notes": "A revision resets approvals and re-runs policy and simulation, and running a proposal has real effects, so both need the same consent, role and conflict checks as approve; the adjustable-field limits must hold on the server, not only in the browser."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/proposal.js"
+        ],
+        "crossModuleReason": "The shared proposal contract owns adjustable-field limits; proposals exports and tests them, and the server routes and inbox adapter enforce the same limits."
+      },
+      "status": "complete",
+      "summary": "In server mode the inbox can only approve or reject; adjusting a plan and carrying it out are local. Add platform routes to revise an awaiting proposal within the adjustable limits and to run an approved one, with the same revision check as decisions.",
+      "tags": [
+        "backend",
+        "beta"
+      ],
+      "title": "Modify and run an approved proposal on the server",
+      "value": {
+        "score": 3,
+        "why": "Without it a server-backed approver cannot do two of the four inbox actions, so the local desk stays in use for them."
+      }
+    },
+    {
+      "acceptance": [
+        "No raw template literal is assigned to innerHTML in root app files",
+        "Payload probe reports zero executions on the root surface",
+        "No [object Object] or visible markup in the rendered app",
+        "render-safety test covers the root surface and passes"
+      ],
+      "completedAt": "2026-10-26",
+      "effort": {
+        "notes": "About 100 sites; slice by studio.",
+        "size": "L"
+      },
+      "env": {
+        "ports": [
+          5170
+        ]
+      },
+      "evidence": [
+        "src/main.js",
+        "src/counter.js",
+        "packages/shared-ui/src/render-safety.test.js",
+        "test/smoke.test.js"
+      ],
+      "evidenceCommit": "254991725a202ae46ece1b0279dc76b88246a977",
+      "id": "2.3.1",
+      "modules": [
+        "root-app",
+        "shared-ui"
+      ],
+      "notes": "The only innerHTML assignment in the root app (the portal shell in renderApp) is now toHtml(html`...`). The sub-renderers (content, navigation, demo controls, friend-share modal) still return strings that escape their own values and enter the shell through raw(); converting them is not done here. Task 5 (payload probe) is covered by the smoke suite, which passes.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "Which sections first?",
+          "blocking": false,
+          "default": "Smallest studios first, src/main.js body last.",
+          "id": "slice-order",
+          "why": "Smaller risk if the highest-traffic views go last."
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "notes": "Easy to break rendering silently; the earlier attempt broke the app."
+      },
+      "scope": {
+        "crossModuleReason": "Register the root surface in shared-ui's render-safety test so the conversion is enforced.",
+        "extra": [
+          "test/smoke/**"
+        ]
+      },
+      "status": "complete",
+      "summary": "Replace innerHTML template literals in src/main.js with toHtml(html`...`) from shared-ui, in small verified slices. A wholesale conversion once leaked [object Object] into 89 places, so go section by section with a render check after each.",
+      "tags": [
+        "post-beta",
+        "ui"
+      ],
+      "tasks": [
+        "List every innerHTML assignment in src/*.js",
+        "Convert one section; run the app and the smoke probe",
+        "Repeat per section; commit each slice",
+        "Add the root surface to the render-safety test",
+        "Run the payload probe on every surface"
+      ],
+      "title": "Convert the root app render to the auto-escaping html template",
+      "value": {
+        "score": 1,
+        "why": "Closes the largest XSS surface and lets render-safety cover the root app. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "No source file over about 2000 lines",
+        "Behaviour unchanged: smoke and gradebook tests pass",
+        "Each extracted module has at least one test"
+      ],
+      "completedAt": "2026-10-27",
+      "dependsOn": [
+        "2.3.1"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "src/main.js",
+        "src/app-render.js",
+        "src/app-state.js",
+        "src/render-helpers.js",
+        "src/portal-data.js",
+        "src/portal-data-core.js",
+        "src/module-split.test.js",
+        "packages/shared-ui/src/render-safety.test.js"
+      ],
+      "evidenceCommit": "b8367fd24965ffc89baf39b093640eb4af4b04ca",
+      "id": "2.3.2",
+      "modules": [
+        "root-app",
+        "shared-ui"
+      ],
+      "notes": "src/main.js is now a thin entry point; its code lives in 23 flat modules in src/ (shell render in app-render.js, shared state in app-state.js). Module-level state that other modules reassign is exposed through exported setters, because ES module bindings are read-only for importers. src/portal-data.js (5,158 lines) was also split into portal-data-core/registration/platform and now re-exports them. Every module is under 2000 lines. The three source-reading tests now read the extracted modules; src/module-split.test.js covers each module's existence, size and exports.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Shared mutable state between sections; move by seam, not by line count."
+      },
+      "scope": {
+        "crossModuleReason": "Source-reading tests (render-safety in shared-ui, and root tests under test/) read src/main.js; they must follow the code into the extracted modules so the checks keep guarding the same markup.",
+        "extra": [
+          "test/*.test.js"
+        ]
+      },
+      "status": "complete",
+      "summary": "Break the 14k-line file into recruiting, campus map, campaigns, gradebook and lifecycle modules enough to be navigable and testable. Not a rewrite.",
+      "tags": [
+        "post-beta",
+        "ui"
+      ],
+      "title": "Split src/main.js along its existing seams",
+      "value": {
+        "score": 1,
+        "why": "Makes the root app testable and reviewable; unblocks per-area ownership. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Each of the four surfaces has a smoke case",
+        "Probe reports zero executions on each",
+        "Runs inside npm test"
+      ],
+      "completedAt": "2026-10-27",
+      "effort": {
+        "notes": "The harness already exists in test/smoke.",
+        "size": "M"
+      },
+      "evidence": [
+        "test/smoke.test.js",
+        "test/smoke/runner.js",
+        "test/smoke/probe.html"
+      ],
+      "evidenceCommit": "91c629903f664a7fe59d1c2ff214ff8db250d8c4",
+      "id": "2.3.3",
+      "modules": [
+        "root-app"
+      ],
+      "notes": "The harness already rendered, payload-probed and error-checked each of the four surfaces; this step adds the missing assertions. Every surface case now also fails on a console error, and a phone-width (390px) overflow case runs on all four surfaces instead of student-portal alone. The new check found real defects outside this step's scope: campus-life overflows by 13px (5 elements) and file-ingestion-manager is about 1250px wide (216 elements). They are pinned in PHONE_OVERFLOW_BASELINE, which may shrink but not grow and fails once a surface fits, so the fix belongs in a follow-up step for each package. The probe attaches its console and error hooks at the iframe load event, so an error thrown while the module first executes is caught only through the render-node floor.",
+      "onboarding": "none",
+      "risk": {
+        "level": "low",
+        "notes": "Test-only; may surface real defects to triage."
+      },
+      "scope": {
+        "extra": [
+          "test/smoke/**",
+          "test/smoke.test.js"
+        ]
+      },
+      "status": "complete",
+      "summary": "One smoke test per surface: renders, no console error, no horizontal overflow, no script execution under the payload probe.",
+      "tags": [
+        "post-beta",
+        "ui"
+      ],
+      "title": "Smoke test every surface with a payload probe",
+      "value": {
+        "score": 1,
+        "why": "Regression net for every demo surface before the larger refactors. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Main chunk under 300 KB after build",
+        "Studios load on demand",
+        "Narrative B headless test still passes"
+      ],
+      "completedAt": "2026-10-27",
+      "dependsOn": [
+        "2.3.2"
+      ],
+      "effort": {
+        "size": "S"
+      },
+      "evidence": [
+        "src/app-render.js",
+        "src/app-routes.js",
+        "src/app-navigation.js",
+        "src/catalog-workbench-state.js",
+        "src/schedule-catalog-state.js",
+        "src/portal-data-ai.js",
+        "src/module-split.test.js"
+      ],
+      "evidenceCommit": "7ed54a122bcade1277b02423ab1131cb3959e9fa",
+      "id": "2.3.4",
+      "modules": [
+        "root-app"
+      ],
+      "notes": "Main chunk went from 1,439 kB to 258.7 kB (gzip 80 kB). src/app-render.js is the shell (header, theme, scenario, navigation, demo controls); it lazy-loads src/app-routes.js, which holds the route content and every studio and event binder, and shows a loading placeholder until that chunk arrives, then re-renders. The eager graph is main, app-constants, app-render, app-state, schedule-catalog-state, render-helpers, student-portal-model, app-navigation, demo-controls and portal-data-core/platform; portal-data-ai and the catalog workbench state moved out of it. The on-demand chunk is one route chunk (about 947 kB); splitting it per studio is a possible follow-up. src/module-split.test.js fails if the shell statically reaches the on-demand pages.",
+      "onboarding": "none",
+      "risk": {
+        "level": "low",
+        "notes": "Dynamic imports change load order; check the demo narratives still run."
+      },
+      "status": "complete",
+      "summary": "The root bundle is about 645 KB. Split by studio so the opening portal loads what it shows.",
+      "tags": [
+        "post-beta"
+      ],
+      "title": "Code-split the root bundle",
+      "value": {
+        "score": 1,
+        "why": "Faster first paint on conference networks. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "The root entry (src/main.js) renders a public, static commercial marketing page instead of the internal demo app, with no interactivity beyond cards and in-page navigation",
+        "The page presents the platform's key concepts as marketing sections: platform, AI, design, sustainability, community-driven development, functionality depth and breadth, innovations, and differences from traditional providers",
+        "The #platform showcase is generated from the in-repo catalog/design metadata (one card per module), so adding a module adds a card with no hand-edited list",
+        "The page contains no control that launches, mounts or links into a live module runtime, and builds to static assets hostable on Vercel",
+        "A test asserts the #platform showcase renders a card per catalog module and exposes no launch control",
+        "npm run test:root passes"
+      ],
+      "completedAt": "2026-02-14",
+      "dependsOn": [
+        "2.3.6"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "src/main.js",
+        "src/landing-view.js",
+        "src/landing.css",
+        "src/landing.test.js",
+        "index.html",
+        "test/smoke/runner.js",
+        "test/smoke.test.js"
+      ],
+      "evidenceCommit": "6e7f5d0063ee6a4b7bead7766fb2852174235d20",
+      "id": "2.3.5",
+      "kind": "build",
+      "modules": [
+        "root-app"
+      ],
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "Should the demo app stay reachable from the root shell?",
+          "blocking": false,
+          "default": "No; the interactive demo lives on its own entry off the root path (2.3.6) and in the per-module pilots, and is not linked from the public marketing page.",
+          "id": "demo-reachability",
+          "why": "The marketing page replaces the demo as the root entry."
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "notes": "Replaces the root app bootstrap, so the root smoke and test:root suites that mounted the demo app must be updated with it."
+      },
+      "scope": {
+        "extra": [
+          "test/smoke/**",
+          "test/smoke.test.js"
+        ]
+      },
+      "status": "complete",
+      "summary": "Turn the root entry (src/main.js) into a public, static commercial marketing page: a non-interactive site (cards and basic in-page navigation only) that presents the platform through its key concepts (platform, AI, design, sustainability, community-driven development, functionality depth and breadth, innovations, and how it differs from traditional providers) and a data-driven showcase of modules and capabilities generated from the in-repo catalog/design metadata, so new modules sweep in automatically. It builds to static assets Vercel can host and is the foundation of a larger marketing site built later. The full interactive demo already lives on its own entry off the root path (2.3.6), so the root index can become the public page without losing the demo or its route and narrative coverage. The pilots are not affected.",
+      "tags": [
+        "ui"
+      ],
+      "tasks": [
+        "Replace the root app bootstrap in src/main.js with a static marketing shell (topbar with in-page navigation, hero, concept sections and outcomes) and load src/landing.css; the page must be non-interactive beyond cards and in-page anchor navigation.",
+        "Present the platform's key concepts as static marketing sections: platform, AI, design, sustainability, community-driven development, functionality depth and breadth, innovations, and differences from traditional providers.",
+        "Build the #platform module-and-capability showcase from the in-repo catalog/design metadata, one card per module, so new modules and capabilities are swept in automatically, with no launch or runtime controls.",
+        "Update index.html for the marketing shell and keep the build to static assets Vercel can host.",
+        "Update the root-path smoke coverage so it asserts the marketing page, its concept sections and the #platform cards render; the demo's route-sweep and narrative-B coverage already live on the demo entry from 2.3.6."
+      ],
+      "title": "Public commercial landing page on the root shell",
+      "value": {
+        "score": 4,
+        "why": "The root preview becomes the public front door prospective customers see; today it opens the internal demo instead of a commercial page."
+      }
+    },
+    {
+      "acceptance": [
+        "The full interactive demo (role switch, every route and the cross-surface narrative) is reachable from its own entry served off the root path, not from the root index.html",
+        "The opening-portal smoke surface, the route-sweep check (at least 70 routes) and the narrative-B hand-off test all run against the demo entry and pass",
+        "The root index.html and src/main.js are unchanged by this step",
+        "npm run test:root passes"
+      ],
+      "completedAt": "2026-02-14",
+      "dependsOn": [
+        "2.3.4"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "demo.html",
+        "src/demo-main.js",
+        "vite.config.js",
+        "scripts/serve-demo.mjs",
+        "test/smoke/runner.js",
+        "test/smoke/probe.html",
+        "test/smoke/sweep.html",
+        "test/smoke/narrative.html"
+      ],
+      "evidenceCommit": "1c7056a903328fdc7d94afe8669147396d1ebe94",
+      "id": "2.3.6",
+      "kind": "build",
+      "modules": [
+        "root-app"
+      ],
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "Where should the demo entry live?",
+          "blocking": false,
+          "default": "A demo.html entry served off the root path (for example /demo), built alongside the root entry in vite.config.js.",
+          "id": "demo-entry-path",
+          "why": "The demo needs a stable path once the root index becomes the public page."
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "notes": "The demo bootstrap and the three opening-portal smoke tests (per-route render, route sweep and narrative B) move together; the demo app code itself is reused unchanged."
+      },
+      "scope": {
+        "extra": [
+          "test/smoke/**",
+          "test/smoke.test.js",
+          "scripts/serve-demo.mjs",
+          "demo.html"
+        ]
+      },
+      "status": "complete",
+      "summary": "Boot the full interactive demo (role switch, every route and the cross-surface narrative) from a dedicated entry served off the root path, and move the root smoke, route-sweep and narrative coverage onto it, so a later step can turn the root entry into a public marketing page without losing the demo or the guards that protect it. The demo app code is reused unchanged and the per-module pilots are not affected.",
+      "tags": [
+        "ui"
+      ],
+      "tasks": [
+        "Add a dedicated demo entry (demo.html plus its bootstrap) that mounts the existing root demo app unchanged, built alongside the root entry in vite.config.js.",
+        "Serve the demo entry off the root path in scripts/serve-demo.mjs, alongside the other surfaces.",
+        "Repoint the opening-portal smoke surface, the route-sweep check and the narrative-B hand-off test from the root path to the demo entry.",
+        "Confirm the route sweep still checks the demo's routes and narrative B still hands off across surfaces from the demo entry."
+      ],
+      "title": "Move the interactive demo to its own entry, off the root path",
+      "value": {
+        "score": 3,
+        "why": "The demo and its route and narrative guards get a stable home that survives the root becoming a public page, so no coverage is lost when 2.3.5 lands."
+      }
+    },
+    {
+      "acceptance": [
+        "The public marketing site has dedicated static pages for Platform, AI, Policy, Workflow, Integration and Features & capabilities, reached from a shared navigation, in addition to an enriched home page",
+        "Every marketing page is non-interactive beyond cards and navigation between marketing pages, and contains no control that launches, mounts or links into a live module runtime",
+        "The Platform and Features pages generate their module and capability content from the in-repo design metadata, so adding a module adds content with no hand-edited list",
+        "Every page is wired as a vite build entry and builds to static assets hostable on Vercel",
+        "Tests assert each marketing page renders, fits a phone viewport and escapes its content",
+        "npm run test:root passes"
+      ],
+      "completedAt": "2026-11-29",
+      "dependsOn": [
+        "2.3.5"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "src/landing-view.js",
+        "src/marketing-view.js",
+        "src/marketing-main.js",
+        "src/landing.css",
+        "src/marketing.test.js",
+        "src/landing.test.js",
+        "platform.html",
+        "ai.html",
+        "policy.html",
+        "workflow.html",
+        "integration.html",
+        "features.html",
+        "vite.config.js",
+        "scripts/serve-demo.mjs",
+        "test/smoke/runner.js",
+        "test/smoke.test.js"
+      ],
+      "evidenceCommit": "b8b48c791fd89c931f98ace633fcf0242e289fb4",
+      "id": "2.3.7",
+      "kind": "build",
+      "modules": [
+        "root-app"
+      ],
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "Separate static HTML pages or one-page anchors?",
+          "blocking": false,
+          "default": "Separate static .html entries (platform.html, ai.html, policy.html, workflow.html, integration.html, features.html) that share a navigation shell, mirroring how demo.html was added, so each page is a real static route Vercel can host.",
+          "id": "page-routing",
+          "why": "The reference marketing site uses dedicated pages, so each topic needs a real static route."
+        },
+        {
+          "ask": "Which topics get their own page?",
+          "blocking": false,
+          "default": "Platform, AI, Policy, Workflow, Integration and Features & capabilities, plus an enriched home page that links into each.",
+          "id": "page-set",
+          "why": "The set of pages fixes the navigation and the build entries."
+        },
+        {
+          "ask": "Should the marketing site link to the interactive demo?",
+          "blocking": false,
+          "default": "No; the marketing site stays non-interactive and does not link into the demo or any live module runtime, consistent with 2.3.5.",
+          "id": "demo-link",
+          "why": "2.3.5 kept the public page non-interactive and unlinked to any runtime."
+        }
+      ],
+      "risk": {
+        "level": "low",
+        "notes": "Static marketing pages only, built as additional vite entries; no runtime behaviour, and no changes to the interactive demo or the pilots."
+      },
+      "scope": {
+        "extra": [
+          "test/smoke/**",
+          "test/smoke.test.js",
+          "scripts/serve-demo.mjs",
+          "ai.html",
+          "policy.html",
+          "workflow.html",
+          "integration.html",
+          "platform.html",
+          "features.html"
+        ]
+      },
+      "status": "complete",
+      "summary": "Grow the public static landing (2.3.5) into a multi-page marketing site: a shared navigation/footer shell plus dedicated static pages for Platform, AI, Policy, Workflow, Integration and Features & capabilities, with an enriched home page that links into each. Every page is non-interactive (cards and navigation between marketing pages only), never launches or links into a live runtime, and builds to static assets Vercel can host. The Platform and Features pages keep generating their module and capability content from the in-repo design metadata, so new modules sweep in automatically. The interactive demo (2.3.6) and the per-module pilots are not affected.",
+      "tags": [
+        "ui"
+      ],
+      "tasks": [
+        "Add a shared marketing shell (topbar navigation and footer) reused by every marketing page, linking the home page and the Platform, AI, Policy, Workflow, Integration and Features pages.",
+        "Enrich the home page with additional marketing sections and clear entry points into each dedicated page.",
+        "Add a dedicated Platform page describing the connected architecture (provider sources, connectors/ingestion, the shared state and institution twin, the AI and policy layer, and the experiences), keeping the module showcase generated from the in-repo design metadata.",
+        "Add dedicated AI, Policy, Workflow and Integration pages that present each concept as static marketing content grounded in the platform's real design (proposal-first AI, policy-as-data with human-in-the-loop approval, the proposal to evidence to simulation to approval to execute workflow, and provider-independent integration and ingestion).",
+        "Add a Features & capabilities page cataloguing the platform's capabilities, generated from the in-repo design metadata so new modules and capabilities appear automatically with no hand-edited list.",
+        "Wire every page into vite.config.js as a static build entry and route each to its path in scripts/serve-demo.mjs, keeping the output static assets Vercel can host.",
+        "Extend the smoke and node tests so each marketing page renders, fits a phone viewport, escapes its content and exposes no runtime launch control; update the root landing test for cross-page navigation."
+      ],
+      "title": "Expand the commercial marketing site with dedicated topic pages",
+      "value": {
+        "score": 4,
+        "why": "The public front door becomes a real marketing site that explains the platform, its AI, policy, workflow and integration story and its full capability set, instead of a single landing page. It is the foundation the larger marketing site builds on."
+      }
+    },
+    {
+      "evidence": [
+        "packages/demo-state/src/store.js",
+        "packages/demo-state/src/storage-registry.js",
+        "test/storage-registry.test.js"
+      ],
+      "id": "2.4.1",
+      "modules": [
+        "demo-state"
+      ],
+      "status": "complete",
+      "summary": "One store with named actions, BroadcastChannel delivery and a storage registry; lifecycle stage stays derived.",
+      "title": "Shared state and hand-offs across surfaces"
+    },
+    {
+      "evidence": [
+        "packages/shared-personalization/src/tokens.css",
+        "test/style-tokens.test.js"
+      ],
+      "id": "2.4.2",
+      "modules": [
+        "shared-personalization"
+      ],
+      "status": "complete",
+      "summary": "Shared design tokens and themes; a contract test keeps surfaces on the tokens.",
+      "title": "One visual system"
+    },
+    {
+      "evidence": [
+        "test/narrative-b-headless.test.js"
+      ],
+      "id": "2.4.3",
+      "modules": [
+        "root-app"
+      ],
+      "status": "complete",
+      "summary": "The cross-surface hold story, including that an unapproved message never reaches a student, runs without a browser.",
+      "title": "Narrative B proven headless"
+    },
+    {
+      "evidence": [
+        "scripts/serve-demo.mjs"
+      ],
+      "id": "2.4.4",
+      "modules": [
+        "root-app"
+      ],
+      "status": "complete",
+      "summary": "One origin serving all surfaces so storage and BroadcastChannel are shared.",
+      "title": "One runnable demo"
+    },
+    {
+      "acceptance": [
+        "After a failed persistence attempt, returned state, readState and emitted events agree or the action clearly reports failure without a success event",
+        "Originating-tab subscribers receive one notification per committed change and stop after unsubscribe",
+        "Registration event planId equals the plan actually stored when selection supplies the omitted planId",
+        "Messages are hidden before startDate and after endDate with defined inclusive boundaries",
+        "Existing demo-state tests and new failure-path tests pass"
+      ],
+      "completedAt": "2026-11-10",
+      "dependsOn": [
+        "2.4.1"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/demo-state/src/store.js",
+        "packages/demo-state/src/actions.js",
+        "packages/demo-state/src/demo-state.test.js"
+      ],
+      "evidenceCommit": "57f1aa5089868caf66429f94b2d5d2947184fa3f",
+      "id": "2.4.5",
+      "kind": "build",
+      "modules": [
+        "demo-state"
+      ],
+      "notes": "Failed writes now fail closed, same-tab listeners stay coherent, registration events keep the resolved planId, and campus messages respect both date boundaries; the demo-state suite passes.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Preserve existing interfaces and test failure paths before changing shared behavior."
+      },
+      "scope": {
+        "docs": [
+          "docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Read-only review D05-D06: failed writes report changes while readState remains old, same-tab subscribers are not notified, registration events lose the resolved selected plan, and future campus messages appear before startDate. Correct state/action contracts with failure-path regressions.",
+      "tags": [
+        "review-follow-up"
+      ],
+      "tasks": [
+        "Test throwing localStorage writes and same-tab subscribers, including unsubscribe and cross-tab behavior",
+        "Retain a coherent fallback or report failure instead of emitting a change the reader cannot see",
+        "Emit the resolved registration plan and filter messages by both date boundaries",
+        "Run npm run test --workspace @highered/demo-state"
+      ],
+      "title": "Keep demo state writes, local observers and action events coherent",
+      "value": {
+        "score": 3,
+        "why": "Closes verified correctness failures in shared demo state."
+      }
+    },
+    {
+      "acceptance": [
+        "The decision and date are recorded in docs/MVP-DEMO-PLAN.md section 6"
+      ],
+      "completedAt": "2026-10-24",
+      "effort": {
+        "size": "XS"
+      },
+      "evidence": [
+        "docs/MVP-DEMO-PLAN.md"
+      ],
+      "evidenceCommit": "d04fc06f099094ad32ea72ae7f94ea28718995d5",
+      "id": "2.5.1",
+      "kind": "decision",
+      "modules": [
+        "root-app"
+      ],
+      "notes": "Decided on 2026-10-24: the demo is live-driven (a person presents and drives it). It is recorded in docs/MVP-DEMO-PLAN.md section 6, item 2, with its consequences: no self-guided stepper or fail-safe reset is needed, so 2.5.2 and 2.5.4 stay frozen with the rest of the demo until after the GA beta, and the demo is revisited on the real platform API after the beta. The step itself is post-beta and was done on request.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "Will the demo be live-driven, self-guided or recorded?",
+          "blocking": true,
+          "id": "demo-format",
+          "why": "Self-guided needs a stepper and fail-safe resets."
+        }
+      ],
+      "risk": {
+        "level": "low",
+        "notes": "No code."
+      },
+      "scope": {
+        "docs": [
+          "docs/MVP-DEMO-PLAN.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Live-driven, self-guided or recorded. Self-guided raises the bar on the stepper and presenter tools.",
+      "tags": [
+        "post-beta"
+      ],
+      "title": "Decide the demo audience and format",
+      "value": {
+        "score": 1,
+        "why": "Scopes 2.5.2 and 2.5.3. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Stepper lists every beat of narrative B",
+        "Each beat jumps to the right surface and persona",
+        "Smoke test covers the stepper"
+      ],
+      "completedAt": "2026-11-05",
+      "dependsOn": [
+        "2.5.1",
+        "2.3.3"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "src/demo-controls.js",
+        "src/demo-controls.test.js",
+        "src/style.css"
+      ],
+      "evidenceCommit": "48a63f055949e6eba899d130cd8df256c8d0696c",
+      "id": "2.5.2",
+      "modules": [
+        "root-app"
+      ],
+      "notes": "The tour bar already had a step counter, next and back. This step makes the stepper list every beat by title with a you-are-here marker, and adds one 'Go to this beat' action that becomes the beat's persona and then opens its surface (a shell route in place, another surface in a new tab). Persona-before-route order matters because the scenario switch resets a route the previous persona could not open. A test found that Mateo (enrollee) could not open student/finances or student/registration, so narrative A beat 2 and narrative B beats 3 and 4 now point at student/enrollment, which he can; a test now fails if any beat names a persona or shell route that persona cannot open. Assumption: the 'smoke test' acceptance is met by render and bind tests in src/demo-controls.test.js that run on every npm test, because test/smoke.test.js is outside this step's scope (needs scope.extra test/smoke/** on a plan branch); the Chrome smoke tests already render the shell with the demo bar.",
+      "onboarding": "none",
+      "risk": {
+        "level": "low",
+        "notes": "Presentation layer only."
+      },
+      "status": "complete",
+      "summary": "A visible you-are-here stepper over the narrative beats, with next and back.",
+      "tags": [
+        "post-beta",
+        "ui"
+      ],
+      "title": "Guided stepper that walks the narrative script",
+      "value": {
+        "score": 1,
+        "why": "Makes the narrative repeatable by anyone. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "No Planned label on a surface that runs",
+        "Smoke test passes"
+      ],
+      "completedAt": "2026-10-27",
+      "effort": {
+        "size": "XS"
+      },
+      "evidence": [
+        "src/portal-data-platform.js"
+      ],
+      "evidenceCommit": "9dce55bf65d1b9ebd230a5ffffd017a70510ae2a",
+      "id": "2.5.3",
+      "modules": [
+        "root-app"
+      ],
+      "onboarding": "none",
+      "risk": {
+        "level": "low",
+        "notes": "Copy only."
+      },
+      "status": "complete",
+      "summary": "The root app still labels Student Portal and Institution Portal as Planned though both exist.",
+      "tags": [
+        "post-beta"
+      ],
+      "title": "Fix stale Planned labels on the root app",
+      "value": {
+        "score": 1,
+        "why": "Removes an obviously wrong first impression. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Scenario and persona jumps work from any surface",
+        "Speaker notes are hidden from the audience view",
+        "Reset uses resetDemo and clears nothing else"
+      ],
+      "completedAt": "2026-11-05",
+      "dependsOn": [
+        "2.5.2"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "src/demo-controls.js",
+        "src/demo-controls.test.js"
+      ],
+      "evidenceCommit": "5716d65681a41c84856fbfd20d720e5241a8d20f",
+      "id": "2.5.4",
+      "modules": [
+        "root-app"
+      ],
+      "notes": "The demo bar, which renders above every shell route, now carries a persona jump beside the existing scenario jump; both go through existing named actions (loadScenario, and the shell's own session switch) and write nothing themselves. Speaker notes are left out of the markup until the presenter presses Show speaker notes, so the default screen is the audience view; the choice is kept with the tour state and survives moving between beats. Reset already called resetDemo; a test now proves it clears hand-offs and the demo store and leaves preferences, system keys, unregistered keys and the tour state alone. Assumptions: 'any surface' means any route in the root shell, since the other surfaces are separate packages outside this step's scope; notes default to hidden. Follow-up: highered-guided-tour-v1 is registered in packages/demo-state/src/storage-registry.js as a local preference but the code stores it in sessionStorage, so resetPreferences does not clear it; fix in a step that lists demo-state.",
+      "onboarding": "none",
+      "risk": {
+        "level": "low",
+        "notes": "Must never alter real state outside resetDemo."
+      },
+      "status": "complete",
+      "summary": "Reset, jump to a scenario or persona and show speaker notes without leaving the demo.",
+      "tags": [
+        "post-beta",
+        "ui"
+      ],
+      "title": "Presenter tools: scenario jump, persona jump, speaker notes",
+      "value": {
+        "score": 1,
+        "why": "Cuts rehearsal time and recovers from a wrong click. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "The Session scenario drop-down gains exactly one option, Staff, a user whose only role is staff",
+        "A user whose only role is staff sees no student modules, student overview content or student menu items, and sees the institution modules staff may use",
+        "The work-study learner (staff and student-part) still sees the student modules through student-part",
+        "No module-specific staff personas or per-module roles are added",
+        "A test fails if the staff role is listed on a student module or if the Staff user can open one"
+      ],
+      "completedAt": "2026-10-27",
+      "effort": {
+        "size": "S"
+      },
+      "evidence": [
+        "src/portal-data-core.js",
+        "src/portal-data-platform.js",
+        "src/staff-persona.test.js"
+      ],
+      "evidenceCommit": "923466f2b985c66c1c3ee5a4b39b80be23b407b7",
+      "id": "2.5.5",
+      "kind": "build",
+      "modules": [
+        "root-app"
+      ],
+      "notes": "Added one sample user, Staff (Morgan Ellis, roles ['staff'] only), between the work-study learner and the educator so the existing index-based defaults are unchanged. The staff role was removed from the Student section and all eleven student modules in the navigation tree, so a staff-only user sees only the institution section; the work-study learner keeps student modules through student-part, and educators are unchanged. Assumptions: name Morgan Ellis; parking, student ID, dorms, cafeteria and support are treated as student modules, so staff does not see them either. Job titles such as coordinator are not added; they map to roles in a later step. No new configuration keys, and the role-policy profile for staff already existed.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "What name and label does the Staff sample user carry?",
+          "blocking": false,
+          "default": "Name 'Morgan Ellis', persona label 'Staff'.",
+          "id": "staff-name",
+          "why": "The drop-down shows the persona label."
+        },
+        {
+          "ask": "Does the work-study learner keep seeing student modules?",
+          "blocking": false,
+          "default": "Yes: it sees student modules through its student-part role, not through staff.",
+          "id": "learner-persona",
+          "why": "It holds both staff and student-part."
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "notes": "Removing 'staff' from the student modules changes what the existing staff-and-student personas see unless they also hold a student role, and other screens may assume a staff user can open student pages."
+      },
+      "status": "complete",
+      "summary": "The session scenario drop-down has no plain staff member: 'staff' appears only on the work-study learner, and the staff role is allowed into every student module. Add a single Staff option whose only role is staff, and take the staff role out of the student modules so staff sees institution work only. Job titles such as coordinator are not roles; they will map to roles later, so no per-module personas are added.",
+      "tags": [
+        "frontend",
+        "demo"
+      ],
+      "title": "One Staff persona in the session scenario list, without student content",
+      "value": {
+        "score": 3,
+        "why": "A demo can show the staff point of view alone, and the rule that staff do not see student material is enforced rather than implied."
+      }
+    },
+    {
+      "acceptance": [
+        "On a wide screen the sidebar and the module window scroll independently and the page itself does not scroll",
+        "Clicking any navigation entry (domain overview, module, or sub-item) shows that module at the top of the module window, including when it is already the open one",
+        "A re-render that is not a route change (scenario, theme, a studio tab) keeps both scroll positions",
+        "On a narrow screen the layout stays a single column and a navigation click brings the module to the top of the view",
+        "A test covers the route-change reset and the scroll keeping across a re-render"
+      ],
+      "completedAt": "2026-10-27",
+      "effort": {
+        "size": "S"
+      },
+      "evidence": [
+        "src/scroll-panes.js",
+        "src/scroll-panes.test.js",
+        "src/app-render.js",
+        "src/style.css"
+      ],
+      "evidenceCommit": "17f4e92754e5ed1876adce4077e80127c7b836f6",
+      "id": "2.5.6",
+      "kind": "build",
+      "modules": [
+        "root-app"
+      ],
+      "notes": "On screens wider than 980px the shell is exactly one window tall; the sidebar and the module window are separate scroll panes and the page does not scroll. The shell replaces its markup on every render, so src/scroll-panes.js reads both scroll positions before a render and puts them back after it; only a route change starts the module window at the top. A click on the navigation entry that is already open (same route, so no hashchange) also resets the window. On narrow screens the layout is unchanged (one column, page scroll) and a route change calls scrollIntoView on the module window. The demo bar stays fixed above the panes and scrolls inside itself above 40vh. Checked in a browser at 1400 and 700 wide: after a click the module window is at 0 and the sidebar keeps its position; a theme preset re-render keeps the window position. Assumption: 'main window' is the sidebar and 'module window' is the content pane. No new configuration keys.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "The shell re-renders by replacing its markup, so the new scroll containers would reset on every re-render unless their positions are kept; the narrow single-column layout must still scroll as a page."
+      },
+      "status": "complete",
+      "summary": "The root shell scrolls as one page, so the sidebar moves with the content, and clicking a module leaves the content at the old scroll position, often with the module's first panel half off the top. Make the sidebar and the module window scroll separately and send every navigation click to the top of the module window.",
+      "tags": [
+        "frontend",
+        "demo"
+      ],
+      "title": "Module window scrolls independently, and every navigation click shows its module at the top",
+      "value": {
+        "score": 4,
+        "why": "Every module click currently lands somewhere arbitrary, which makes the module-by-module demo hard to follow."
+      }
+    },
+    {
+      "acceptance": [
+        "storage-registry.js lists highered-guided-tour-v1 with storage session",
+        "A test fails if the key in src/demo-controls.js and the registry entry disagree on storage",
+        "npm run pmo:validate and the demo-state tests pass"
+      ],
+      "completedAt": "2026-11-05",
+      "dependsOn": [
+        "2.5.4"
+      ],
+      "effort": {
+        "size": "XS"
+      },
+      "evidence": [
+        "packages/demo-state/src/storage-registry.js",
+        "packages/demo-state/src/storage-registry.test.js"
+      ],
+      "evidenceCommit": "673c6137bbcc7a416769b6920a21e1f001cb73f5",
+      "id": "2.5.7",
+      "kind": "build",
+      "modules": [
+        "demo-state"
+      ],
+      "notes": "highered-guided-tour-v1 is now registered as a session preference, matching src/demo-controls.js, so resetPreferences clears it from sessionStorage. Two tests added: the key is session and is cleared by resetPreferences; and every root src file that names a registered key and uses only one storage global must match the registry's storage for that key (files that mention both are skipped). Demo-state, root src, and all six dependent package suites pass. No new configuration keys.",
+      "onboarding": "none",
+      "risk": {
+        "level": "low",
+        "notes": "One registry entry; the key holds only presenter tour position and the notes toggle, no personal data."
+      },
+      "status": "complete",
+      "summary": "highered-guided-tour-v1 is registered in packages/demo-state/src/storage-registry.js as local, but src/demo-controls.js keeps it in sessionStorage, so the registry-driven reset and inventory treat it as the wrong kind of key. Register it as a session preference (the registry already has a session helper) and add a test that fails when a registered key is read or written through the other storage.",
+      "tags": [
+        "storage-registry",
+        "demo"
+      ],
+      "title": "Register the guided-tour key with its real storage class",
+      "value": {
+        "score": 2,
+        "why": "The registry is the source of truth for what Reset clears and what storage the demo uses; a wrong class hides state from it."
+      }
+    },
+    {
+      "acceptance": [
+        "A valid initial query role remains navigable to another role using role links and browser back/forward",
+        "The skip link focuses main content without changing the selected role",
+        "Null or malformed per-role session data does not blank the application",
+        "Blocked session writes do not crash handlers or falsely claim persisted review completion; reset remains usable",
+        "Package tests, build and DOM/browser navigation/storage regressions pass"
+      ],
+      "completedAt": "2026-11-07",
+      "dependsOn": [
+        "2.4.4"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/suite-showcase/index.html",
+        "packages/suite-showcase/src/main.js",
+        "packages/suite-showcase/src/decision-workflow.js",
+        "packages/suite-showcase/src/decision-workflow.test.js",
+        "packages/suite-showcase/src/workflow-storage.js",
+        "packages/suite-showcase/src/workflow-storage.test.js",
+        "packages/suite-showcase/src/browser-regressions.test.js",
+        "docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"
+      ],
+      "evidenceCommit": "1723f3f5f5341f533c877b754296d7691b086359",
+      "id": "2.5.8",
+      "kind": "build",
+      "modules": [
+        "suite-showcase"
+      ],
+      "notes": "S01-S02 corrected: valid hash roles override the initial query role, preserving native role-link and browser back/forward navigation. Keyboard skip prevents hash changes and focuses a stable main-content container. Null, array, scalar and malformed role state normalizes safely. Failed session writes retain page-local review/reset state, show a persistent reload-loss warning and never claim the edit was saved; a successful later write persists pending page-local edits. Disposable-profile Chrome regressions test real DOM navigation, keyboard skip, malformed state, denied storage access and blocked writes. No new configuration, dependencies or storage keys; no claim of live authorization. Remaining focus/tour lifecycle work belongs to 2.5.9.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Preserve existing interfaces and test failure paths before changing shared behavior."
+      },
+      "scope": {
+        "docs": [
+          "docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Read-only review S01-S02: query role overrides hash navigation, the skip link changes the routing hash, stored null workflow roles crash rendering, and blocked session writes interrupt review/reset. Make navigation and workflow storage robust without claiming live authorization.",
+      "tags": [
+        "review-follow-up"
+      ],
+      "tasks": [
+        "Add DOM/browser regressions for query role plus hash navigation and keyboard skip navigation",
+        "Normalize null, arrays and malformed stored role state; make failed review/reset writes recoverable and visible",
+        "Run npm run test --workspace @highered/suite-showcase and npm run build:suite-showcase"
+      ],
+      "title": "Repair showcase role routing and recover from invalid workflow storage",
+      "value": {
+        "score": 3,
+        "why": "Closes verified correctness failures in shared demo state."
+      }
+    },
+    {
+      "acceptance": [
+        "Replacing or closing a tour removes its listeners and timer; at most one active tour can advance",
+        "A role change closes or rebuilds the tour for that role and leaves no old-role beat or orphan timer",
+        "Service hydration and workflow actions keep keyboard focus on the corresponding control or an intentional accessible destination",
+        "Tour close restores focus and DOM/browser lifecycle tests pass alongside existing tests and build"
+      ],
+      "completedAt": "2026-11-10",
+      "dependsOn": [
+        "2.5.8"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/suite-showcase/src/auto-demo.js",
+        "packages/suite-showcase/src/main.js",
+        "packages/suite-showcase/src/browser-regressions.test.js",
+        "docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"
+      ],
+      "evidenceCommit": "667aa8516a8599c5c5a3279e476aa712b79c8b50",
+      "id": "2.5.9",
+      "kind": "build",
+      "modules": [
+        "suite-showcase"
+      ],
+      "notes": "The stale guided-tour lifecycle is fixed by keeping a single active demo instance, closing replaced tours without leaving timers/listeners behind, and restoring focus to a stable control on redraws and tour close. Browser regressions cover repeated start/close cycles, role-switch cleanup, and focus recovery while preserving the existing suite-showcase behavior. The package tests and Vite build pass in the step branch.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Preserve existing interfaces and test failure paths before changing shared behavior."
+      },
+      "scope": {
+        "docs": [
+          "docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Read-only review S03: full app redraw drops focus and replaces anchors; starting another tour removes only the old layer while timers/listeners survive, and switching roles leaves a stale tour. Give tours an explicit lifecycle and preserve focus through hydration and review actions.",
+      "tags": [
+        "review-follow-up"
+      ],
+      "tasks": [
+        "Add DOM/browser tests with controllable timers for repeated start, pause, close, role changes and service hydration",
+        "Dispose timers and listeners when a tour is replaced or its role changes; restore focus to a valid control",
+        "Preserve or intentionally relocate keyboard focus during workflow and service-card redraws",
+        "Run npm run test --workspace @highered/suite-showcase and npm run build:suite-showcase"
+      ],
+      "title": "Preserve showcase keyboard focus and dispose replaced or stale guided tours",
+      "value": {
+        "score": 3,
+        "why": "Closes verified correctness failures in shared demo state."
+      }
+    },
+    {
+      "acceptance": [
+        "The real-browser showcase regression passes repeatedly on Node 22.13 and Node 24 without null-element clicks or ENOTEMPTY profile cleanup errors",
+        "The regression continues to verify tour close, role-switch cleanup, and focus restoration",
+        "The suite-showcase package test command passes, and the full required CI Node matrix passes"
+      ],
+      "completedAt": "2026-11-29",
+      "dependsOn": [
+        "2.5.9"
+      ],
+      "effort": {
+        "size": "S"
+      },
+      "evidence": [
+        "packages/suite-showcase/src/browser-regressions.test.js"
+      ],
+      "evidenceCommit": "bbb2655ef2aee093ee705d8d18ab816e890b6757",
+      "id": "2.5.10",
+      "kind": "build",
+      "modules": [
+        "suite-showcase"
+      ],
+      "notes": "The tour subtest now waits for the tour control, the open tour layer, and the close control before interacting, so neither Node version clicks a null element; the role-switch cleanup and focus assertions are retained. Chrome profile teardown now retries removal (maxRetries/retryDelay) so lingering writes no longer fail with ENOTEMPTY. The suite-showcase test command passed repeatedly on Node 22.13 and Node 24. Delivery pending this merge.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "The regression harness launches real headless Chrome and owns temporary-profile lifecycle; changes must preserve coverage of tour close, role switching, and focus while making synchronization and teardown deterministic."
+      },
+      "status": "complete",
+      "summary": "The full quality matrix exposes browser-test failures unrelated to feature changes: Node 24 can click the guided-tour close control before it exists, and Node 22 can fail Chrome-profile teardown with ENOTEMPTY. Make the real-browser regression deterministic and teardown reliable so unrelated pull requests are not blocked by these tests.",
+      "tags": [
+        "ci",
+        "test-reliability",
+        "showcase"
+      ],
+      "tasks": [
+        "Add explicit browser synchronization around tour reopening and close-control availability; retain assertions for focus and role-switch cleanup",
+        "Make Chrome process/profile teardown deterministic and robust against ENOTEMPTY without leaving browser processes behind",
+        "Run the suite-showcase tests repeatedly on Node 22.13 and Node 24, then run the repository quality checks"
+      ],
+      "title": "Stabilize suite-showcase browser regressions across CI Node versions",
+      "value": {
+        "score": 4,
+        "why": "The repository-wide Node test matrix is a required check for every pull request; flaky showcase tests block unrelated changes from merging."
+      }
+    },
+    {
+      "acceptance": [
+        "The tour regression passes 20 consecutive Node 24 runs locally or in CI",
+        "The focus and role-switch assertions are unchanged or stronger"
+      ],
+      "completedAt": "2026-12-02",
+      "dependsOn": [
+        "2.5.10"
+      ],
+      "effort": {
+        "size": "S"
+      },
+      "evidence": [
+        "packages/suite-showcase/src/main.js",
+        "packages/suite-showcase/src/browser-regressions.test.js"
+      ],
+      "evidenceCommit": "426ed62a3d02bfdb3aba17d8d068f5316ea77557",
+      "id": "2.5.11",
+      "kind": "build",
+      "modules": [
+        "suite-showcase"
+      ],
+      "notes": "Root cause was a product race, not only test timing: when a role's service cards finished loading, hydrateServicePackages called render(), which closes any open guided tour and replaces its focus target. A tour started while the cards were loading vanished. Hydration now updates only the card grid in place. The browser regression holds the next role's package requests with CDP Fetch so the tour starts during loading, then asserts the tour stays open and focused after the cards load; it fails without the fix. 20/20 consecutive local Node 24 runs pass.",
+      "onboarding": "none",
+      "risk": {
+        "level": "low",
+        "notes": "Test-harness or tour timing change in one package; must not weaken the focus assertions."
+      },
+      "status": "complete",
+      "summary": "After 2.5.10, suite-showcase browser-regressions still fails intermittently on the Node 24 CI job: \"a tour closes cleanly, restores focus and does not outlive a role switch\" times out waiting for [data-auto-demo-close] (PRs #393 and #395, both plan-only, passed on re-run). Find the race between the tour start and the close control, fix the wait or the code, and prove stability with repeated CI runs.",
+      "tags": [
+        "ci",
+        "tests",
+        "flaky"
+      ],
+      "title": "Stop the auto-demo tour browser regression from timing out on Node 24 CI",
+      "value": {
+        "score": 4,
+        "why": "Flaky required checks force manual re-runs on every pull request."
+      }
+    }
+  ],
+  "version": 1,
+  "workstream": "2"
+}

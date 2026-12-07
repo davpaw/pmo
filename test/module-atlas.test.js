@@ -5,12 +5,13 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ATLAS_CELL_STATES, CROSS_MODULE, ROUTE_MODULES, UI_RENDERING_PACKAGES, atlasCellState, atlasMappingErrors, atlasPackageErrors, atlasRoleIds, isLocalOnlyPackage } from '../src/contracts/module-atlas.js'
-import { ATLAS_PATH, atlasDrift, buildAtlas } from '../scripts/build-module-atlas.mjs'
+import { ATLAS_PATH, atlasDrift, buildAtlas, expandedPlanText } from '../scripts/build-module-atlas.mjs'
 import { suiteModules } from '../packages/ui-suite/src/suite.js'
 import { READ_ONLY_ROLES } from '../packages/platform-server/src/auth.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const planPath = join(root, 'packages', 'pmo', 'data', 'plan.json')
+// The plan with archived steps in full: the snapshot is computed from this, so archiving does not move it.
+const readPlan = () => JSON.parse(expandedPlanText())
 const committed = JSON.parse(readFileSync(ATLAS_PATH, 'utf8'))
 let built
 
@@ -119,7 +120,7 @@ test('cell state follows the documented order', () => {
 test('the plan overlay records steps per module and the platform API step per pilot role', () => {
   const { plan } = built.atlas
   assert.equal(plan.source, 'packages/pmo/data/plan.json')
-  assert.equal(plan.sha256, createHash('sha256').update(readFileSync(planPath, 'utf8')).digest('hex'))
+  assert.equal(plan.sha256, createHash('sha256').update(expandedPlanText()).digest('hex'))
   assert.ok(plan.commit === null || /^[0-9a-f]{40}$/.test(plan.commit))
   for (const module of built.atlas.modules) {
     for (const step of plan.modules[module.id]) {
@@ -135,7 +136,7 @@ test('the committed atlas matches the registries and names only steps that exist
 })
 
 test('the full check fails when plan.json moves and the registry check does not', async () => {
-  const plan = JSON.parse(readFileSync(planPath, 'utf8'))
+  const plan = readPlan()
   let flipped = false
   const flip = (node) => {
     if (flipped || !node || typeof node !== 'object') return
@@ -232,7 +233,7 @@ test('a UI epic may name a package an open step is creating, and only that packa
 
 test('the build marks a pending package and rejects its epic once no open step creates it', async () => {
   const withEpic = (creatorStatus, extra = ['packages/ui-new/**']) => {
-    const plan = JSON.parse(readFileSync(planPath, 'utf8'))
+    const plan = readPlan()
     const workstream = plan.workstreams.find((ws) => ws.title === 'UI development')
     const id = `${workstream.id}.999`
     workstream.epics.push({ id, title: 'UI development for ui-new', summary: 's', steps: [
@@ -280,7 +281,7 @@ test('plan.packages lists each package UI steps, and a status change moves only 
       assert.ok(step.id.startsWith(`${epic}.`), `${step.id} is in epic ${epic}`)
     }
   }
-  const plan = JSON.parse(readFileSync(planPath, 'utf8'))
+  const plan = readPlan()
   const target = packages['ui-suite'].find((step) => step.status !== 'complete') || packages['ui-suite'][0]
   const flip = (node) => {
     if (!node || typeof node !== 'object') return

@@ -4061,12 +4061,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": null,
-    "committedAt": null,
-    "sha256": "ed9d2c2ef8817d6986992e8e4d1e83647ad91c1b9d43ec543d8a5e9f37b16bcf",
+    "commit": "d18234b8261f17f856b952bab45388cbf3e76aca",
+    "committedAt": "2026-12-06T23:42:36-05:00",
+    "sha256": "096de3df6f7f6df8ad4d8541e53e5126748cb812cf63fc7ece5c576d6da06a97",
     "stepCounts": {
-      "complete": 478,
-      "roadmap": 162
+      "complete": 497,
+      "roadmap": 156
     },
     "modules": {
       "admissions": [
@@ -4517,6 +4517,12 @@
           "completedAt": "2026-10-27"
         },
         {
+          "id": "7.10.47",
+          "title": "The approver sees what the agent read and why",
+          "status": "complete",
+          "completedAt": "2026-12-06"
+        },
+        {
           "id": "8.23.1",
           "title": "UI review and backlog for ui-registrar",
           "status": "complete",
@@ -4745,8 +4751,8 @@
         {
           "id": "7.10.32",
           "title": "Catalog demo reads the persona seed",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-05"
         },
         {
           "id": "8.15.1",
@@ -4997,6 +5003,12 @@
           "title": "Honest states for real data",
           "status": "complete",
           "completedAt": "2026-10-27"
+        },
+        {
+          "id": "7.10.47",
+          "title": "The approver sees what the agent read and why",
+          "status": "complete",
+          "completedAt": "2026-12-06"
         },
         {
           "id": "8.23.1",
@@ -5379,14 +5391,14 @@
         {
           "id": "7.10.35",
           "title": "Parity test for the aid-eligibility local readers",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-06"
         },
         {
           "id": "7.10.36",
           "title": "Declare the policy-engine dependency of aid-eligibility and fix its test import",
-          "status": "roadmap",
-          "completedAt": null
+          "status": "complete",
+          "completedAt": "2026-12-06"
         },
         {
           "id": "8.18.1",
@@ -7023,6 +7035,12 @@
         {
           "id": "7.4.6",
           "title": "Independent legal review of the FERPA, HIPAA and privacy posture",
+          "status": "roadmap",
+          "completedAt": null
+        },
+        {
+          "id": "7.8.4",
+          "title": "Legal and contract items deferred from the demo and beta work",
           "status": "roadmap",
           "completedAt": null
         },

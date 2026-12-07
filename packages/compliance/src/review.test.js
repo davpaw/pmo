@@ -8,12 +8,17 @@ import {
 } from './review.js'
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
+// A completed step may be archived: the plan keeps a stub and the full record is in packages/pmo/data/archive.
+const archivedStep = (stub) => {
+  const archive = JSON.parse(readFileSync(`${ROOT}packages/pmo/data/${stub.archived.file}`, 'utf8'))
+  return archive.steps.find((step) => step.id === stub.id) ?? stub
+}
 const planSteps = () => {
   const found = new Map()
   const walk = (node) => {
     if (Array.isArray(node)) return node.forEach(walk)
     if (!node || typeof node !== 'object') return
-    if (typeof node.id === 'string' && /^\d+\.\d+\.\d+$/.test(node.id) && node.status) found.set(node.id, node)
+    if (typeof node.id === 'string' && /^\d+\.\d+\.\d+$/.test(node.id) && node.status) found.set(node.id, node.archived ? archivedStep(node) : node)
     Object.values(node).forEach(walk)
   }
   walk(JSON.parse(readFileSync(`${ROOT}packages/pmo/data/plan.json`, 'utf8')))

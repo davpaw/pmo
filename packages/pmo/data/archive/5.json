@@ -1,0 +1,2218 @@
+{
+  "steps": [
+    {
+      "evidence": [
+        "packages/pilot-kernel/src/host.js",
+        "packages/pilot-kernel/src/bootstrap.js",
+        "packages/pilot-kernel/src/ledger.js"
+      ],
+      "id": "5.1.1",
+      "modules": [
+        "pilot-kernel"
+      ],
+      "status": "complete",
+      "summary": "definePart, defineModule, createHost, bootstrap, ledger and themes.",
+      "title": "Pilot kernel and shell"
+    },
+    {
+      "evidence": [
+        "packages/pilot-requests/src/index.js",
+        "packages/pilot-governance/src/index.js",
+        "packages/pilot-lifecycle/src/index.js"
+      ],
+      "id": "5.1.2",
+      "modules": [
+        "pilot-requests",
+        "pilot-governance",
+        "pilot-lifecycle"
+      ],
+      "status": "complete",
+      "summary": "Shared domain packages every role module builds on.",
+      "title": "Requests, governance and lifecycle domains"
+    },
+    {
+      "evidence": [
+        "packages/pilot-student/src/index.js",
+        "packages/pilot-advisor/src/index.js",
+        "packages/pilot-registrar/src/index.js",
+        "packages/pilot-policy/src/index.js",
+        "packages/pilot-auditor/src/index.js"
+      ],
+      "id": "5.1.3",
+      "modules": [
+        "pilot-student",
+        "pilot-advisor",
+        "pilot-registrar",
+        "pilot-policy",
+        "pilot-auditor",
+        "pilot-operations",
+        "pilot-executive",
+        "pilot-applicant",
+        "pilot-admissions",
+        "pilot-aid"
+      ],
+      "status": "complete",
+      "summary": "Student, advisor, registrar, policy, auditor, operations, executive, applicant, admissions and aid, each runnable alone.",
+      "title": "Ten original role modules"
+    },
+    {
+      "evidence": [
+        "packages/pilot-recruiting/src/index.js",
+        "packages/pilot-programs/src/index.js",
+        "packages/pilot-catalog/src/index.js",
+        "packages/pilot-scheduler/src/index.js",
+        "packages/pilot-money/src/index.js"
+      ],
+      "id": "5.1.4",
+      "modules": [
+        "pilot-recruiting",
+        "pilot-programs",
+        "pilot-catalog",
+        "pilot-scheduler",
+        "pilot-money",
+        "pilot-services",
+        "pilot-campus",
+        "pilot-reports"
+      ],
+      "status": "complete",
+      "summary": "One pilot per domain family, linked from each module in the catalog.",
+      "title": "Domain pilots: recruiting, programs, catalog, scheduler, money, services, campus, reports"
+    },
+    {
+      "evidence": [
+        "packages/pilot-suite/src/suite.js",
+        "packages/pilot-suite/src/boundaries.test.js"
+      ],
+      "id": "5.1.5",
+      "modules": [
+        "pilot-suite"
+      ],
+      "status": "complete",
+      "summary": "Composition only; boundary tests enforce that roles never import each other.",
+      "title": "Pilot suite composition and boundary tests"
+    },
+    {
+      "acceptance": [
+        "With no platform URL both pilots behave exactly as today",
+        "With the URL set both read through the API and propose through the desk",
+        "Boundary tests still pass: roles never import each other",
+        "pilot-requests reads and updates server proposals, consent and authorized access history in configured mode; approvals and execution remain distinct server states.",
+        "Production uses configured sign-in and server role mapping; dev bearer credentials are local-only, never production build secrets.",
+        "Expired session, step-up, missing data, permission denial and network failure preserve honest UI states without seeded fallback.",
+        "Student and advisor journeys run against the real server; repeated submission and role/subject isolation have regression coverage."
+      ],
+      "completedAt": "2026-11-27",
+      "dependsOn": [
+        "3.2.3",
+        "3.4.6",
+        "7.2.6",
+        "7.3.8"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "env": {
+        "keys": [
+          "VITE_PLATFORM_API_URL",
+          "VITE_PLATFORM_DEV_TOKEN"
+        ],
+        "services": [
+          "platform-server"
+        ]
+      },
+      "evidence": [
+        "packages/pilot-kernel/src/api-host.js",
+        "packages/pilot-kernel/src/api-host.test.js",
+        "packages/pilot-student/src/api-live.test.js",
+        "packages/pilot-advisor/src/api-live.test.js",
+        "packages/pilot-requests/src/api.js",
+        "packages/setup-orchestrator/src/sign-in-adapter.js",
+        "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+      ],
+      "evidenceCommit": "83addc4fb9cfdd535188aaa66790bfc9687fc9e2",
+      "id": "5.2.1",
+      "modules": [
+        "pilot-kernel",
+        "pilot-student",
+        "pilot-advisor",
+        "setup-orchestrator",
+        "customer-onboarding",
+        "pilot-requests"
+      ],
+      "notes": "Opt-in API host never constructs seeded state. Server identity, reads, consent, proposal revisions and execution gates are used by student/advisor experiences. No college URL or credential supplied: use isolated real-server/offline verification; live college verification not run. Production build excludes development token. Other role adapters remain separate steps.",
+      "onboarding": "config",
+      "risk": {
+        "level": "high",
+        "notes": "The kernel is shared by every pilot; the adapter must be opt-in and not change defaults."
+      },
+      "scope": {
+        "crossModuleReason": "The kernel transport and shared requests service must change with both beta consumers; setup and onboarding document API and identity configuration.",
+        "docs": [
+          "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Deliver the opt-in API transport and shared requests domain, then connect student and advisor reads, consent, request creation and decision inboxes. Local seeds are used only when no platform URL is configured; configured API failures never fall back to demo records.",
+      "tags": [
+        "backend",
+        "beta",
+        "ui"
+      ],
+      "title": "Platform API adapter in the pilot kernel with student and advisor pilots",
+      "value": {
+        "score": 5,
+        "why": "First pilots running on real server data instead of seeds."
+      }
+    },
+    {
+      "acceptance": [
+        "Every role in suiteModules has a recorded API-backed read and applicable proposal journey, with explicit unavailable-feature states.",
+        "Switching identities cannot leak records, draft reasons, cached answers or grants from the prior identity.",
+        "All standalone pilots retain the labelled local demonstration with no URL; configured API errors never fall back to seeds.",
+        "Boundary tests pass; the composition layer contains no domain business rules.",
+        "Credentialed cross-origin reads and preflights return the exact allowlisted origin and Access-Control-Allow-Credentials; absent and unlisted origins receive no credential grant."
+      ],
+      "completedAt": "2026-12-05",
+      "dependsOn": [
+        "7.6.2",
+        "5.2.6",
+        "5.2.7",
+        "5.2.8",
+        "5.2.9",
+        "5.2.10",
+        "5.2.11",
+        "5.2.12",
+        "5.2.13",
+        "5.2.14",
+        "5.2.15",
+        "5.2.16",
+        "5.2.17",
+        "5.2.18",
+        "5.2.19",
+        "5.2.20",
+        "5.2.21",
+        "5.2.22",
+        "7.3.10"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "packages/ui-suite/src/rollout.test.js",
+        "packages/ui-suite/src/rollout-fixture.test-support.mjs",
+        "packages/ui-suite/src/mobile-browser.test.js",
+        "packages/platform-server/src/browser-cors.test.js",
+        "packages/platform-server/src/server.js",
+        "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md",
+        "src/contracts/module-designs.js",
+        "packages/pmo/data/catalog.generated.json",
+        "packages/customer-onboarding/metadata/source-lock.json"
+      ],
+      "evidenceCommit": "ede0c5a4c2cf053b5436e4b8f0793191d05e1a9a",
+      "id": "5.2.2",
+      "modules": [
+        "ui-suite",
+        "platform-server"
+      ],
+      "notes": "All 33 composed roles have verified mapped OIDC identities, real HTTP reads, denied unauthorized role changes and applicable governed request/review journeys; the auditor remains read only. The matrix separately tests absent college facts with server demonstration disabled, explicit modeled fixture inputs for program/scheduler scenarios, and configured errors in every standalone/composed role without seeded fallback. The real-server browser switches identities in one mounted host, clears private drafts/questions/answers and permissions, rejects delayed prior inbox responses and leaves another reviewer a blank shared-request form. Credentialed CORS now grants only the exact existing allowlisted origin, covered by HTTP and actual browser checks; authorization and CSRF handling are unchanged. All 137 suite checks and targeted transport/sign-in checks pass locally. The existing no-URL prototype label, module boundaries and deferred server execution remain intact. No deployment, external provider call, new configuration or dependency was introduced. Removed the seven resolved module-design inbox gaps assigned to this step and regenerated the catalog; unrelated limitations remain explicit. Refreshed the reviewed metadata source lock: only the module-design evidence hash changed, with all 33 entity schemas and persistence facts unchanged. Intermittent baseline PostgreSQL/browser CI failures are recorded separately in 7.6.4; successful retries are not a reliability claim.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Mechanical but wide."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-designs.js"
+        ],
+        "crossModuleReason": "The actual composed-browser rollout exposed missing credentialed CORS response headers on the existing PLATFORM_ORIGINS allowlist. The gate must verify and repair that existing API transport configuration, in addition to suite identity isolation. Remove only the seven module-design gaps assigned to this rollout gate after their composed governed inbox journeys pass, regenerate the derived catalog and refresh the customer-onboarding metadata source lock after reviewing the changed module-design source hashes; entity schemas and persistence facts must remain unchanged.",
+        "docs": [
+          "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+        ],
+        "extra": [
+          "packages/customer-onboarding/metadata/source-lock.json"
+        ]
+      },
+      "status": "complete",
+      "summary": "Rollout acceptance gate after per-package migrations 5.2.6–5.2.22. Covers all fifteen non-beta role/domain packages, including the previously omitted recruiting, programs, catalog, scheduler, money and reports pilots. Historical references to 5.2.2 remain references to this rollout gate. Preserve the post-beta sequence.",
+      "tags": [
+        "post-beta"
+      ],
+      "tasks": [
+        "Exercise every composed role with its mapped server identity; the demo role switcher must not grant server authority.",
+        "Verify standalone and composed API configuration and clear subject-specific state when identities change.",
+        "Run npm run test --workspace @highered/ui-suite and record the all-role journey matrix.",
+        "Verify credentialed browser requests from an exact configured origin and repair missing response headers in the platform HTTP adapter; retain denial for unlisted origins and the existing CSRF checks."
+      ],
+      "title": "Verify all remaining pilots on the platform API in the suite",
+      "value": {
+        "score": 1,
+        "why": "Every role sees the same facts as the server. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "The parity bar and date are recorded in the alignment plan"
+      ],
+      "completedAt": "2026-11-27",
+      "dependsOn": [
+        "5.2.1"
+      ],
+      "effort": {
+        "size": "XS"
+      },
+      "evidence": [
+        "docs/AI-NATIVE-ALIGNMENT-PLAN.md"
+      ],
+      "evidenceCommit": "da7c8a4541eeba25a7ebe64e3fc1bfc3613c70b6",
+      "id": "5.2.3",
+      "kind": "decision",
+      "modules": [
+        "pilot-ui"
+      ],
+      "notes": "Owner agreed: archive only after all current journeys work on the API and accessibility/role-isolation checks pass. Decision date 2026-11-27; actual retirement date is conditional on verified 5.2.2 delivery. No archive performed.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "What parity with pilot-suite is required before pilot-ui is archived?",
+          "blocking": true,
+          "id": "retire-bar",
+          "why": "pilot-ui is frozen until then."
+        }
+      ],
+      "risk": {
+        "level": "low",
+        "notes": "No code."
+      },
+      "scope": {
+        "docs": [
+          "docs/AI-NATIVE-ALIGNMENT-PLAN.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "pilot-ui is the frozen proven prototype. Decide the parity bar after which it is archived.",
+      "tags": [
+        "post-beta"
+      ],
+      "title": "Decide when pilot-ui is retired",
+      "value": {
+        "score": 1,
+        "why": "Removes ambiguity about which pilot is current. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "The package prefix and the maturity term are recorded in docs",
+        "The migration list of renamed packages is written down"
+      ],
+      "completedAt": "2026-11-27",
+      "effort": {
+        "size": "XS"
+      },
+      "evidence": [
+        "docs/EXPERIENCE-PACKAGE-DECISION.md"
+      ],
+      "evidenceCommit": "d1a0b119913fb38b519ebdf1993174e342083437",
+      "id": "5.2.4",
+      "kind": "decision",
+      "modules": [
+        "pmo"
+      ],
+      "notes": "Owner explicitly agreed to experience-* for package names on 2026-11-27. Used the non-blocking default prototype-grade for maturity. Documented all 24 package replacements and the separately approved prototype parity bar. No package rename or retirement is claimed by this decision.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "What should the pilot-* packages be called (for example experience-*, app-* or role-*)?",
+          "blocking": true,
+          "default": "experience",
+          "id": "Q1",
+          "why": "The name is used in every package, import, guardrail selector and the catalog."
+        },
+        {
+          "ask": "What replaces \"pilot-grade\" for maturity (for example prototype-grade or beta-grade)?",
+          "blocking": false,
+          "default": "prototype-grade",
+          "id": "Q2",
+          "why": "Plan text and docs use it for the server and stores."
+        }
+      ],
+      "risk": {
+        "level": "low",
+        "notes": "Decision only."
+      },
+      "scope": {
+        "docs": [
+          "docs/EXPERIENCE-PACKAGE-DECISION.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "\"Pilot\" now means three things: a customer pilot, pilot-grade maturity and the 24 pilot-* role and domain packages. Pick the replacement name for the packages and the term for maturity so a customer pilot is the only pilot. Owner decision on 2026-11-27: use experience-* for packages and prototype-grade for maturity. Record the decision and migration inventory in docs/EXPERIENCE-PACKAGE-DECISION.md.",
+      "tags": [
+        "naming"
+      ],
+      "title": "Decide the name that replaces \"pilot\" in package names",
+      "value": {
+        "score": 2,
+        "why": "Removes a term that causes confusion in plans, guardrails and customer conversations."
+      }
+    },
+    {
+      "acceptance": [
+        "No package, import or guardrail selector uses the old prefix",
+        "project.json moduleRenames maps every old id and package path to its new one, and completed steps validate unchanged",
+        "npm test and npm run pmo:validate pass",
+        "Catalog is rebuilt and committed",
+        "Boundary tests (G-012) still enforce role isolation"
+      ],
+      "completedAt": "2026-12-02",
+      "dependsOn": [
+        "5.2.4",
+        "5.2.25",
+        "6.1.57"
+      ],
+      "effort": {
+        "size": "XL"
+      },
+      "evidence": [
+        "packages/ui-kernel/src/index.js",
+        "packages/ui-suite/src/boundaries.test.js",
+        "packages/ui-prototype/src/main.js",
+        "packages/pmo/data/project.json",
+        "packages/pmo/data/modules.json",
+        "packages/pmo/data/guardrails.json"
+      ],
+      "evidenceCommit": "0db86d75b9aecee504dcd735a1bd5870b73e36db",
+      "id": "5.2.5",
+      "kind": "build",
+      "modules": [
+        "pilot-admissions",
+        "pilot-advisor",
+        "pilot-aid",
+        "pilot-applicant",
+        "pilot-auditor",
+        "pilot-campus",
+        "pilot-catalog",
+        "pilot-executive",
+        "pilot-governance",
+        "pilot-kernel",
+        "pilot-lifecycle",
+        "pilot-money",
+        "pilot-operations",
+        "pilot-policy",
+        "pilot-programs",
+        "pilot-recruiting",
+        "pilot-registrar",
+        "pilot-reports",
+        "pilot-requests",
+        "pilot-scheduler",
+        "pilot-services",
+        "pilot-student",
+        "pilot-suite",
+        "pilot-ui",
+        "pilot-health"
+      ],
+      "notes": "Renamed the 25 pilot-* packages (pilot-health included) to ui-*, with pilot-ui becoming ui-prototype; updated imports, file: dependencies, root scripts (dev:ui-*; dev:pilot became dev:ui-prototype), catalog kinds and guardrail selectors (ui-kernel, ui-suite, ui-prototype, ui-domain, ui-role), frozen paths, contracts, boundary and render-safety tests, the module-design validator, AGENTS.md and the feedback examples. project.json moduleRenames keeps completed history valid (6.1.57). Test-only imports that were never declared are now devDependencies. integrity.lock.json still names the old packages and is regenerated on a release branch. The owner must point the Vercel project for the suite at packages/ui-suite.",
+      "onboarding": "none",
+      "risk": {
+        "level": "high",
+        "notes": "Touches every pilot package path, the frozen pilot-ui glob and guardrail selectors. History stays valid through project.json moduleRenames (6.1.57). integrity.lock.json is regenerated afterwards on a release branch. The Vercel project that builds pilot-suite must have its root directory changed to packages/ui-suite by the owner."
+      },
+      "scope": {
+        "crossModuleReason": "A rename changes every package that carries the prefix and everything that imports or lists them: root scripts, contracts, the root manifest test, the render-safety surface list, the PMO module map, frozen paths, guardrail selectors and the host catalog adapter.",
+        "extra": [
+          "package.json",
+          "package-lock.json",
+          "src/contracts/gw-mcp-work-units.js",
+          "src/contracts/module-designs.js",
+          "test/module-manifests.test.js",
+          "packages/shared-ui/src/render-safety.test.js",
+          "packages/pmo/data/project.json",
+          "packages/pmo/data/modules.json",
+          "packages/pmo/data/guardrails.json",
+          "packages/pmo/src/node/catalog-build.js",
+          "packages/pmo/src/views.test.js",
+          "scripts/validate-module-designs.mjs",
+          "AGENTS.md",
+          "packages/pmo/data/jira.json",
+          "packages/feedback/src/annotation.js",
+          "packages/feedback/src/feedback.test.js",
+          "packages/pmo/src/schema.test.js",
+          "packages/pmo/src/node/cli.test.js",
+          "packages/customer-onboarding/metadata/source-lock.json",
+          "packages/pilot-*/**",
+          "packages/pmo/data/upstream.json"
+        ],
+        "upstreamExceptions": [
+          {
+            "path": "src/views.test.js",
+            "reason": "HigherEd-specific test that renders briefs from the host plan and catalog; it names the pilot-ui module, which this step renames to ui-prototype. The davpaw/pmo copy uses its own fixtures."
+          },
+          {
+            "path": "src/node/catalog-build.js",
+            "reason": "Host-owned catalog adapter (listed under hostOwned in upstream.json): it classifies HigherEd packages by the pilot- prefix and names pilot-kernel, pilot-suite, pilot-ui and the pilot domains, which this step renames to ui-*. davpaw/pmo has no HigherEd package names."
+          }
+        ]
+      },
+      "status": "complete",
+      "summary": "Rename the 24 pilot-* packages to ui-* (owner decision 2026-12-02, superseding experience-*): pilot-ui becomes ui-prototype and every other pilot-<name> becomes ui-<name>. Update imports, guardrail selectors (kind:pilot-*, module:pilot-*), the catalog, module attachment, boundary tests, plan module references and docs. Done in one step so the tree is never half renamed.",
+      "tags": [
+        "naming"
+      ],
+      "title": "Rename the pilot-* packages and update every reference",
+      "value": {
+        "score": 2,
+        "why": "Separates the customer pilot from the code name."
+      }
+    },
+    {
+      "acceptance": [
+        "Application, admissions, aid and matriculation state comes from authorized server reads; transitions submit governed proposals and reload their server outcome.",
+        "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+        "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.",
+        "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+        "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+      ],
+      "completedAt": "2026-11-27",
+      "dependsOn": [
+        "5.2.1"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "env": {
+        "services": [
+          "platform-server"
+        ]
+      },
+      "evidence": [
+        "packages/pilot-lifecycle/src/api.js",
+        "packages/pilot-lifecycle/src/api.test.js",
+        "packages/pilot-lifecycle/src/api-live.test.js",
+        "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+      ],
+      "evidenceCommit": "857583534ba8d7b1717f1db796031a815cad37e6",
+      "id": "5.2.6",
+      "kind": "build",
+      "modules": [
+        "pilot-lifecycle"
+      ],
+      "notes": "Shared lifecycle API resources and proposal controls for consumer adapters in 5.2.12-5.2.14 and 7.6.1. Real launcher verifies server proposal ids, no local lifecycle transition and duplicate submission protection. Missing owning operations are explicit; plan/experience-parity-gaps adds 7.3.10 and gates full suite parity. No new settings or credentials.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+      },
+      "scope": {
+        "docs": [
+          "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Application, admissions, aid and matriculation state comes from authorized server reads; transitions submit governed proposals and reload their server outcome. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+      "tags": [
+        "post-beta",
+        "backend",
+        "ui"
+      ],
+      "tasks": [
+        "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+        "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+        "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."
+      ],
+      "title": "Lifecycle domain on the platform API",
+      "value": {
+        "score": 1,
+        "why": "Completes an explicit pilot delivery slice after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Policy drafts, simulation, independent review and publication use server versions; dictionary browsing and draft creation use authorized definition-only endpoints.",
+        "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+        "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.",
+        "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+        "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+      ],
+      "completedAt": "2026-11-27",
+      "dependsOn": [
+        "5.2.1",
+        "7.3.11"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "env": {
+        "services": [
+          "platform-server"
+        ]
+      },
+      "evidence": [
+        "packages/pilot-governance/src/api.js",
+        "packages/pilot-governance/src/api.test.js",
+        "packages/pilot-governance/src/api-live.test.js",
+        "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+      ],
+      "evidenceCommit": "6f25d96effed75680272d829d3d07c3f241b92bb",
+      "id": "5.2.7",
+      "kind": "build",
+      "modules": [
+        "pilot-governance"
+      ],
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+      },
+      "scope": {
+        "docs": [
+          "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Policy drafts, simulation, independent review and publication use server versions; dictionary browsing and draft creation use authorized definition-only endpoints. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+      "tags": [
+        "post-beta",
+        "backend",
+        "ui"
+      ],
+      "tasks": [
+        "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+        "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+        "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."
+      ],
+      "title": "Governance domain on the platform API",
+      "value": {
+        "score": 1,
+        "why": "Completes an explicit pilot delivery slice after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Draft, simulate, review and publish a policy with independent reviewers and stale-version rejection.",
+        "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+        "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.",
+        "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+        "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+      ],
+      "completedAt": "2026-11-28",
+      "dependsOn": [
+        "5.2.7"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "env": {
+        "services": [
+          "platform-server"
+        ]
+      },
+      "evidence": [
+        "packages/pilot-policy/src/index.js",
+        "packages/pilot-policy/src/policy.test.js",
+        "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+      ],
+      "evidenceCommit": "141c939fd00c94df2884b8ea33345b0e133f87a0",
+      "id": "5.2.8",
+      "kind": "build",
+      "modules": [
+        "pilot-policy"
+      ],
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+      },
+      "scope": {
+        "docs": [
+          "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Draft, simulate, review and publish a policy with independent reviewers and stale-version rejection. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+      "tags": [
+        "post-beta",
+        "backend",
+        "ui"
+      ],
+      "tasks": [
+        "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+        "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+        "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."
+      ],
+      "title": "Policy studio pilot on the platform API",
+      "value": {
+        "score": 1,
+        "why": "Completes an explicit pilot delivery slice after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Read and verify authorized server audit evidence with redaction and explicit incomplete-history reporting; expose no mutation controls.",
+        "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+        "Audit remains read-only; unauthorized actors cannot query restricted evidence, and redaction and incomplete-history results have regression coverage.",
+        "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+        "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+      ],
+      "completedAt": "2026-11-27",
+      "dependsOn": [
+        "5.2.1"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "env": {
+        "services": [
+          "platform-server"
+        ]
+      },
+      "evidence": [
+        "packages/pilot-auditor/src/api.js",
+        "packages/pilot-auditor/src/api.test.js",
+        "packages/pilot-auditor/src/api-live.test.js",
+        "packages/pilot-kernel/src/api-host.js",
+        "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+      ],
+      "evidenceCommit": "1ad02a1b7262fdef9fb776170648bcd22e9e7bc2",
+      "id": "5.2.9",
+      "kind": "build",
+      "modules": [
+        "pilot-auditor",
+        "pilot-kernel"
+      ],
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+      },
+      "scope": {
+        "crossModuleReason": "The audit experience must expose no mutation controls. The kernel needs an explicit read-only configured-host mode that hides the intent submission form and refuses write calls, alongside the audit consumer and its regression tests.",
+        "docs": [
+          "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Read and verify authorized server audit evidence with redaction and explicit incomplete-history reporting; expose no mutation controls. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+      "tags": [
+        "post-beta",
+        "backend",
+        "ui"
+      ],
+      "tasks": [
+        "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+        "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+        "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."
+      ],
+      "title": "Audit pilot on the platform API",
+      "value": {
+        "score": 1,
+        "why": "Completes an explicit pilot delivery slice after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Read server health and exception state and use authorized policy review; demo fault injection and local ledger recovery cannot act as production recovery.",
+        "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+        "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.",
+        "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+        "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+      ],
+      "completedAt": "2026-11-28",
+      "dependsOn": [
+        "5.2.7"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "env": {
+        "services": [
+          "platform-server"
+        ]
+      },
+      "evidence": [
+        "packages/pilot-operations/src/index.js",
+        "packages/pilot-operations/src/operations.test.js",
+        "packages/pilot-operations/src/api-live.test.js",
+        "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+      ],
+      "evidenceCommit": "bf42ab15c4245a09734f76ecdfe4b545078cae6c",
+      "id": "5.2.10",
+      "kind": "build",
+      "modules": [
+        "pilot-operations"
+      ],
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+      },
+      "scope": {
+        "docs": [
+          "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Read server health and exception state and use authorized policy review; demo fault injection and local ledger recovery cannot act as production recovery. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+      "tags": [
+        "post-beta",
+        "backend",
+        "ui"
+      ],
+      "tasks": [
+        "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+        "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+        "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."
+      ],
+      "title": "Operations pilot on the platform API",
+      "value": {
+        "score": 1,
+        "why": "Completes an explicit pilot delivery slice after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Read forecasts and manage authorized report subscriptions with suppressed aggregates and explicit delivery status.",
+        "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+        "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.",
+        "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+        "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+      ],
+      "completedAt": "2026-12-05",
+      "dependsOn": [
+        "5.2.1",
+        "7.3.6"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "env": {
+        "services": [
+          "platform-server"
+        ]
+      },
+      "evidence": [
+        "packages/ui-executive/src/api.js",
+        "packages/ui-executive/src/api.test.js",
+        "packages/ui-executive/src/api-live.test.js"
+      ],
+      "evidenceCommit": "0c644b01fcfe07f549db2fd23d76e67758148010",
+      "id": "5.2.11",
+      "kind": "build",
+      "modules": [
+        "ui-executive"
+      ],
+      "notes": "Connected Executive uses the authenticated host and authorized report aggregates, preserves server suppression and observed/modeled basis, and requests subscription/unsubscription through governed server proposals. Current approved subscription execution uses the canonical MFA-gated endpoint and server revision; outcomes never claim message delivery. Forecast tuning/capacity interventions, published-report discovery and delivery-schedule editing are explicitly unavailable for the existing account/API; report references come from the owning office. No authority is widened. English/Spanish controls, locale dates/numbers, shared preferences, standalone demonstration, suite boundaries and real unpublished-server behavior are covered. Existing 5.2.1 setup is reused; no new configuration or credentials.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+      },
+      "scope": {
+        "docs": [
+          "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Read forecasts and manage authorized report subscriptions with suppressed aggregates and explicit delivery status. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+      "tags": [
+        "post-beta",
+        "backend",
+        "ui"
+      ],
+      "tasks": [
+        "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+        "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+        "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."
+      ],
+      "title": "Executive pilot on the platform API",
+      "value": {
+        "score": 1,
+        "why": "Completes an explicit pilot delivery slice after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Read only the signed-in applicant journey and notices; submit allowed application and offer responses and refresh authoritative status.",
+        "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+        "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.",
+        "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+        "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+      ],
+      "completedAt": "2026-12-05",
+      "dependsOn": [
+        "5.2.6"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "env": {
+        "services": [
+          "platform-server"
+        ]
+      },
+      "evidence": [
+        "packages/ui-applicant/src/api.js",
+        "packages/ui-applicant/src/api.test.js",
+        "packages/ui-applicant/src/api-live.test.js",
+        "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+      ],
+      "evidenceCommit": "630452f42fbebd65b5e610ef73772081d24afcab",
+      "id": "5.2.12",
+      "kind": "build",
+      "modules": [
+        "ui-applicant"
+      ],
+      "notes": "Applicant journey and notices use the shared authenticated API host and existing lifecycle adapter. Evidence, offer, loan, onboarding and registration controls submit server proposals without local lifecycle mutations; duplicate calls retain the server id. The current platform self-service account authorizes these reads as student: this experience does not rename canonical applicant identity or grant a runtime role. Initial application, whole-package aid response and personal notice receipts remain explicitly unavailable pending 7.3.10. No administrative notification log is read. Shared preferences, locale formatting, English/Spanish controls and native labeled fields are covered; standalone and isolated real-server missing-data journeys pass. Existing 5.2.1 setup is reused without new credentials or configuration.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+      },
+      "scope": {
+        "docs": [
+          "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Read only the signed-in applicant journey and notices; submit allowed application and offer responses and refresh authoritative status. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+      "tags": [
+        "post-beta",
+        "backend",
+        "ui"
+      ],
+      "tasks": [
+        "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+        "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+        "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."
+      ],
+      "title": "Applicant pilot on the platform API",
+      "value": {
+        "score": 1,
+        "why": "Completes an explicit pilot delivery slice after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Read the authorized application queue and submit admissions decisions with server criteria, capacity checks and independent approval where required.",
+        "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+        "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.",
+        "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+        "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+      ],
+      "completedAt": "2026-11-28",
+      "dependsOn": [
+        "5.2.6"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "env": {
+        "services": [
+          "platform-server"
+        ]
+      },
+      "evidence": [
+        "packages/pilot-admissions/src/index.js",
+        "packages/pilot-admissions/src/admissions.test.js",
+        "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+      ],
+      "evidenceCommit": "bbc019c9a4ba8613cff198ff1756cf764e0e75e1",
+      "id": "5.2.13",
+      "kind": "build",
+      "modules": [
+        "pilot-admissions"
+      ],
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+      },
+      "scope": {
+        "docs": [
+          "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Read the authorized application queue and submit admissions decisions with server criteria, capacity checks and independent approval where required. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+      "tags": [
+        "post-beta",
+        "backend",
+        "ui"
+      ],
+      "tasks": [
+        "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+        "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+        "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."
+      ],
+      "title": "Admissions pilot on the platform API",
+      "value": {
+        "score": 1,
+        "why": "Completes an explicit pilot delivery slice after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Read aid packages and appeals and submit permitted aid proposals; distinguish applicant aid from continuing-student eligibility.",
+        "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+        "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.",
+        "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+        "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+      ],
+      "completedAt": "2026-11-28",
+      "dependsOn": [
+        "5.2.6",
+        "7.3.5"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "env": {
+        "services": [
+          "platform-server"
+        ]
+      },
+      "evidence": [
+        "packages/pilot-aid/src/index.js",
+        "packages/pilot-aid/src/api.js",
+        "packages/pilot-aid/src/aid.test.js",
+        "packages/pilot-aid/src/api-live.test.js",
+        "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+      ],
+      "evidenceCommit": "8610e2b063b3707a88d76cf2d94467bd836be3e4",
+      "id": "5.2.14",
+      "kind": "build",
+      "modules": [
+        "pilot-aid"
+      ],
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+      },
+      "scope": {
+        "docs": [
+          "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Read aid packages and appeals and submit permitted aid proposals; distinguish applicant aid from continuing-student eligibility. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+      "tags": [
+        "post-beta",
+        "backend",
+        "ui"
+      ],
+      "tasks": [
+        "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+        "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+        "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."
+      ],
+      "title": "Applicant aid pilot on the platform API",
+      "value": {
+        "score": 1,
+        "why": "Completes an explicit pilot delivery slice after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Connect support routing/referrals, ID replacement/access-fix and card production, access decisions and certification schedules for each of the four service roles.",
+        "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+        "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.",
+        "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+        "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+      ],
+      "completedAt": "2026-12-05",
+      "dependsOn": [
+        "5.2.1",
+        "7.3.4",
+        "7.3.6"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "env": {
+        "services": [
+          "platform-server"
+        ]
+      },
+      "evidence": [
+        "packages/ui-services/src/api.js",
+        "packages/ui-services/src/api.test.js",
+        "packages/ui-services/src/api-live.test.js"
+      ],
+      "evidenceCommit": "af3d3321cc3846ce6d5ce522c4a35fa587a2b3f0",
+      "id": "5.2.15",
+      "kind": "build",
+      "modules": [
+        "ui-services"
+      ],
+      "notes": "Support coach, ID office, department administrator and access administrator use the shared authenticated API host with existing runtime roles. Authorized person reads require a subject and access reason; current case/credential/profile results gate proposals. Support consent and current-case guards, evidenced card production, People role requests/owner decisions, current-revision review and MFA-gated execution remain server-owned. Aggregate projections omit unrelated fields and preserve small-count suppression. Rule editing and complete department certification are explicitly unavailable because their required HTTP operations/roster are absent. Standalone demonstrations, all four configured identities, native forms, shared preferences and English/Spanish controls pass; a real unpublished-server test publishes staff independently and creates an actual governed role-change request. Existing setup is reused; no new settings or credentials.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+      },
+      "scope": {
+        "docs": [
+          "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Connect support routing/referrals, ID replacement/access-fix and card production, access decisions and certification schedules for each of the four service roles. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+      "tags": [
+        "post-beta",
+        "backend",
+        "ui"
+      ],
+      "tasks": [
+        "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+        "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+        "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."
+      ],
+      "title": "Services pilot on the platform API",
+      "value": {
+        "score": 1,
+        "why": "Completes an explicit pilot delivery slice after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Connect housing, dining, parking, safety, events and moderation reads and decisions for all six campus roles; restrict sensitive incidents and disclosures.",
+        "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+        "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.",
+        "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+        "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+      ],
+      "completedAt": "2026-11-28",
+      "dependsOn": [
+        "5.2.1"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "env": {
+        "services": [
+          "platform-server"
+        ]
+      },
+      "evidence": [
+        "packages/pilot-campus/src/index.js",
+        "packages/pilot-campus/src/api.js",
+        "packages/pilot-campus/src/api.test.js",
+        "packages/pilot-campus/src/api-live.test.js",
+        "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+      ],
+      "evidenceCommit": "bec543f80e287f7da5dc3021eac609bf76d91f47",
+      "id": "5.2.16",
+      "kind": "build",
+      "modules": [
+        "pilot-campus"
+      ],
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+      },
+      "scope": {
+        "docs": [
+          "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Connect housing, dining, parking, safety, events and moderation reads and decisions for all six campus roles; restrict sensitive incidents and disclosures. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+      "tags": [
+        "post-beta",
+        "backend",
+        "ui"
+      ],
+      "tasks": [
+        "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+        "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+        "Run the affected workspace tests and npm run test --workspace @highered/pilot-suite; record an API-backed journey and a standalone demonstration regression."
+      ],
+      "title": "Campus pilot on the platform API",
+      "value": {
+        "score": 1,
+        "why": "Completes an explicit pilot delivery slice after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Connect pipeline, campaign and targeting views for recruiter, enrollment manager and talent lead; server policy and consent govern audience selection and sending.",
+        "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+        "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.",
+        "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+        "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+      ],
+      "completedAt": "2026-12-05",
+      "dependsOn": [
+        "5.2.1"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "env": {
+        "services": [
+          "platform-server"
+        ]
+      },
+      "evidence": [
+        "packages/ui-recruiting/src/api.js",
+        "packages/ui-recruiting/src/api.test.js",
+        "packages/ui-recruiting/src/api-live.test.js",
+        "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+      ],
+      "evidenceCommit": "c4177232051cd63a1a0736dc830454a113de6947",
+      "id": "5.2.17",
+      "kind": "build",
+      "modules": [
+        "ui-recruiting"
+      ],
+      "notes": "Resumed and preserved the existing Recruiting implementation across pilot-to-ui package renames. Connected cohorts, campaigns and office decisions use server-authorized aggregates and current-revision proposals. Server payload supplies targetKind for authoritative consent-aware routing; duplicate submissions are held, stale/partial/missing/offline reads cannot enable writes, and foreign-unit decisions are excluded. Draft editing, direct sending and target/approval-rule editing remain explicitly unavailable. English/Spanish controls, locale-formatted aggregate counts and shared preferences are covered; private audience rows/ids are not rendered. Real isolated server, standalone and suite journeys pass. Existing 5.2.1 setup is reused without new configuration or credentials.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+      },
+      "scope": {
+        "docs": [
+          "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Connect pipeline, campaign and targeting views for recruiter, enrollment manager and talent lead; server policy and consent govern audience selection and sending. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+      "tags": [
+        "post-beta",
+        "backend",
+        "ui"
+      ],
+      "tasks": [
+        "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+        "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+        "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."
+      ],
+      "title": "Recruiting pilot on the platform API",
+      "value": {
+        "score": 1,
+        "why": "Completes an explicit pilot delivery slice after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Connect revisions, impact, program reviews and committee/dean decisions; server policy chooses reviewers and escalation thresholds.",
+        "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+        "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.",
+        "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+        "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+      ],
+      "completedAt": "2026-12-05",
+      "dependsOn": [
+        "5.2.1"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "env": {
+        "services": [
+          "platform-server"
+        ]
+      },
+      "evidence": [
+        "packages/ui-programs/src/api.js",
+        "packages/ui-programs/src/api.test.js",
+        "packages/ui-programs/src/api-live.test.js",
+        "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+      ],
+      "evidenceCommit": "f03a533d12a0e2012905895ad5e5f2abc1e58813",
+      "id": "5.2.18",
+      "kind": "build",
+      "modules": [
+        "ui-programs"
+      ],
+      "notes": "Existing Programs routes now use the shared authenticated platform host. The server selects escalation and records proposal ids and current-revision decisions; approval is not program-record execution. Missing/partial/denied reads never offer mutations or substitute demonstration records. Impact renders only suppressed server projections, with locale-aware numbers and English/Spanish messages; shared preferences remain authoritative. Threshold read/edit and program-record execution have no owning API operation and remain explicitly unavailable. Existing 5.2.1 setup is reused; no new setting or credential. Real isolated launcher, duplicate/stale/role/error regressions and standalone demonstration tests verify the journey.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+      },
+      "scope": {
+        "docs": [
+          "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Connect revisions, impact, program reviews and committee/dean decisions; server policy chooses reviewers and escalation thresholds. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+      "tags": [
+        "post-beta",
+        "backend",
+        "ui"
+      ],
+      "tasks": [
+        "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+        "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+        "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."
+      ],
+      "title": "Programs pilot on the platform API",
+      "value": {
+        "score": 1,
+        "why": "Completes an explicit pilot delivery slice after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Connect releases, source review and publication gates; publication requests use server approval and execution status.",
+        "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+        "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.",
+        "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+        "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+      ],
+      "completedAt": "2026-12-04",
+      "dependsOn": [
+        "5.2.1",
+        "7.3.3"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "env": {
+        "services": [
+          "platform-server"
+        ]
+      },
+      "evidence": [
+        "packages/ui-catalog/src/api.js",
+        "packages/ui-catalog/src/api.test.js",
+        "packages/ui-catalog/src/api-live.test.js",
+        "packages/ui-catalog/src/index.js",
+        "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+      ],
+      "evidenceCommit": "69e5913c68227fd676b493acab0fad4ea2e74e39",
+      "id": "5.2.19",
+      "kind": "build",
+      "modules": [
+        "ui-catalog"
+      ],
+      "notes": "The catalog manager and the standalone registrar modules declare a platform configuration (packages/ui-catalog/src/api.js) on the 5.2.1 ui-kernel host, transport and configured identity. Releases read GET /v1/catalog/course-search (release in force) and the person's publication proposals; the request form posts POST /v1/catalog/release-publication with the draft id, and the server applies the gate (POLICY_DENIED) and routes approval to the registrar. Source review lists and submits POST /v1/catalog/source-review. The gate route shows the server outcome on each release request. The registrar reads catalog work units from /v1/platform/inbox and approves, declines or executes with the proposal id and revision; execution needs step-up. Unavailable and shown as such in API mode: listing draft releases, listing open source conflicts and values, reading or changing the publication gate settings (no server operation; follow-ups). Repeat submissions are held per person and content (only a 4xx refusal may be resent); stale screens are not sent; server PROPOSAL_CHANGED asks for a re-read. Tests: scripted-server cases for missing, denied, partial, unavailable, failed and expired-session reads without seeded data or writes, role denial, labels and focus targets, the unchanged standalone demonstration, and an isolated real-server journey (gate refusal, source-review proposal, registrar approval, stale decision, step-up). Assumption: release identifiers are typed because no release-list read exists. No new setting, credential or imported entity.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+      },
+      "scope": {
+        "docs": [
+          "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Connect releases, source review and publication gates; publication requests use server approval and execution status. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+      "tags": [
+        "post-beta",
+        "backend",
+        "ui"
+      ],
+      "tasks": [
+        "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+        "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+        "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."
+      ],
+      "title": "Catalog pilot on the platform API",
+      "value": {
+        "score": 1,
+        "why": "Completes an explicit pilot delivery slice after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Connect scenario, decision inbox and hand-off gates to server data and draft proposals; no local action publishes sections.",
+        "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+        "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.",
+        "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+        "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+      ],
+      "completedAt": "2026-12-05",
+      "dependsOn": [
+        "5.2.1",
+        "7.3.3"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "env": {
+        "services": [
+          "platform-server"
+        ]
+      },
+      "evidence": [
+        "packages/ui-scheduler/src/api.js",
+        "packages/ui-scheduler/src/api.test.js",
+        "packages/ui-scheduler/src/api-live.test.js",
+        "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+      ],
+      "evidenceCommit": "fec3f55d417fb8500c5bdf795853bc5e2bc8cba9",
+      "id": "5.2.20",
+      "kind": "build",
+      "modules": [
+        "ui-scheduler"
+      ],
+      "notes": "Connected observed/modeled scenarios, current-revision office decisions and review-only handoff requests use the shared authenticated host and existing server work units. Proposal assumptions match the displayed server snapshot; changed/failed/partial/missing/offline reads cannot silently become requests. Handoffs reference an approved visible server scenario and preserve its assumptions; the server independently checks gates, reviewer roles and separation of duties. No client operation edits gate settings or publishes sections. English/Spanish controls, locale-formatted counts, shared preferences and native labeled forms are covered. Real isolated server verifies approval, handoff, self-approval refusal and modeled room-outage reads, alongside standalone and suite regressions. Existing 5.2.1 setup is reused without new settings or credentials.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+      },
+      "scope": {
+        "docs": [
+          "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Connect scenario, decision inbox and hand-off gates to server data and draft proposals; no local action publishes sections. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+      "tags": [
+        "post-beta",
+        "backend",
+        "ui"
+      ],
+      "tasks": [
+        "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+        "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+        "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."
+      ],
+      "title": "Scheduler pilot on the platform API",
+      "value": {
+        "score": 1,
+        "why": "Completes an explicit pilot delivery slice after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Connect eligibility, exceptions, disbursement, multi-year aid, accounts, reconciliation and plan checks for reviewer, director and accounts roles; changes use governed server outcomes.",
+        "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+        "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.",
+        "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+        "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+      ],
+      "completedAt": "2026-12-05",
+      "dependsOn": [
+        "5.2.1",
+        "7.3.5"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "env": {
+        "services": [
+          "platform-server"
+        ]
+      },
+      "evidence": [
+        "packages/ui-money/src/api.js",
+        "packages/ui-money/src/api.test.js",
+        "packages/ui-money/src/api-live.test.js",
+        "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+      ],
+      "evidenceCommit": "ff6d92c51ddf25023f96af2c7451e230a2a5a102",
+      "id": "5.2.21",
+      "kind": "build",
+      "modules": [
+        "ui-money"
+      ],
+      "notes": "Connected Money roles use authorized server reads, aggregate reconciliation and governed proposals/decisions. Individual eligibility, renewal, disbursement, multi-year aid and account/plan checks require an explicit person reference and access reason; no arbitrary client balance is evaluated. Rule simulation uses canonical domain limits and a server proposal, without local application. Inbox actions filter the current office units, carry current revisions and separate approval from server step-up execution. Missing/partial/denied/stale/expired/offline states never construct seeded actions or local rule/ledger changes. Impact-gate, renewal-counter and plan-term editing remain explicitly unavailable. English/Spanish controls, shared preferences, locale-aware dates/numbers/declared currencies, aggregate small-count suppression and native labels are tested. Real unpublished platform, standalone and suite journeys verify behavior. Existing 5.2.1 setup is reused; no new configuration or credentials.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+      },
+      "scope": {
+        "docs": [
+          "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Connect eligibility, exceptions, disbursement, multi-year aid, accounts, reconciliation and plan checks for reviewer, director and accounts roles; changes use governed server outcomes. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+      "tags": [
+        "post-beta",
+        "backend",
+        "ui"
+      ],
+      "tasks": [
+        "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+        "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+        "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."
+      ],
+      "title": "Money pilot on the platform API",
+      "value": {
+        "score": 1,
+        "why": "Completes an explicit pilot delivery slice after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Connect report design/library and metric proposals for institutional research and data stewards; preserve suppression, purpose limits and independent review.",
+        "In configured API mode, missing, denied, partial, expired-session and unavailable responses never reveal seeded data or silently perform a local mutation.",
+        "Authorized actions use server proposal ids and lifecycle states; repeat submission, stale decisions and denied roles have regression coverage.",
+        "The affected package works standalone and in the suite; role-boundary tests pass and keyboard focus, labels and error recovery are verified.",
+        "Existing setup from 5.2.1 is reused; any newly required setting, credential or imported entity needs a separately approved scope change with setup/onboarding coverage."
+      ],
+      "completedAt": "2026-12-05",
+      "dependsOn": [
+        "5.2.7",
+        "7.3.6"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "env": {
+        "services": [
+          "platform-server"
+        ]
+      },
+      "evidence": [
+        "packages/ui-reports/src/api.js",
+        "packages/ui-reports/src/api.test.js",
+        "packages/ui-reports/src/api-live.test.js"
+      ],
+      "evidenceCommit": "150502d6cd13c4318d739c5f6c3fca183c736c07",
+      "id": "5.2.22",
+      "kind": "build",
+      "modules": [
+        "ui-reports"
+      ],
+      "notes": "Institutional Research and Data Steward use the authenticated API host for server design/draft storage, authorized library reads, aggregate manual runs and governed publication/export/subscription requests. Independent steward review and current proposal revision are retained; the canonical execution endpoint keeps server MFA/authorization gates. Suppression is preserved and raw group sizes/person fields are omitted from run projections. Custom metric proposals/review and scheduler controls have no HTTP API and are explicitly unavailable rather than simulated. Existing native forms, English/Spanish controls, locale dates/numbers and shared preferences are reused. Standalone demonstrations, suite boundaries and a real unpublished-server design/save/publication-request journey pass. Existing 5.2.1 setup is reused with no new credentials/configuration.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Server authority, privacy and existing standalone demonstration behavior must survive the migration."
+      },
+      "scope": {
+        "docs": [
+          "docs/plans/PILOT-NEXT-DEVELOPMENT-STEPS.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Connect report design/library and metric proposals for institutional research and data stewards; preserve suppression, purpose limits and independent review. Use the shared platform adapter; retain the labelled local demonstration when no API URL is configured. Scheduled after the GA beta.",
+      "tags": [
+        "post-beta",
+        "backend",
+        "ui"
+      ],
+      "tasks": [
+        "Map every visible route and action to an existing authorized server read or proposal operation; record unavailable operations explicitly before implementation.",
+        "Use the 5.2.1 transport and configured identity; keep policy decisions and execution on the server.",
+        "Run the affected workspace tests and npm run test --workspace @highered/ui-suite; record an API-backed journey and a standalone demonstration regression."
+      ],
+      "title": "Reports pilot on the platform API",
+      "value": {
+        "score": 1,
+        "why": "Completes an explicit pilot delivery slice after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "pilot-suite includes explicit Vercel install/build/output configuration in-repo",
+        "Deployment no longer relies on cross-prefix npm install command",
+        "pilot-suite build still succeeds with the new configuration"
+      ],
+      "completedAt": "2026-12-01",
+      "dependsOn": [
+        "5.2.1"
+      ],
+      "effort": {
+        "size": "XS"
+      },
+      "evidence": [
+        "packages/pilot-suite/vercel.json",
+        "packages/pilot-suite/.gitignore"
+      ],
+      "evidenceCommit": "817a9e3d7813c94fc3923e8571191620800d5399",
+      "id": "5.2.23",
+      "kind": "build",
+      "modules": [
+        "pilot-suite"
+      ],
+      "onboarding": "none",
+      "risk": {
+        "level": "low",
+        "notes": "Build/deploy metadata only for one module; no runtime product behavior change."
+      },
+      "status": "complete",
+      "summary": "Add repository Vercel configuration for pilot-suite so deployments install and build within the package workspace and avoid npm idealTree tracker conflicts from cross-prefix install commands.",
+      "tags": [
+        "deploy",
+        "post-beta"
+      ],
+      "title": "Stabilize pilot-suite Vercel install command",
+      "value": {
+        "score": 3,
+        "why": "Restores reliable pilot-suite deployment and removes a recurring deployment blocker."
+      }
+    },
+    {
+      "acceptance": [
+        "A staff user drafts, edits, simulates and submits a workflow for review on the platform API",
+        "A workflow cannot activate without review and cannot bypass an approval gate",
+        "Plain-English change requests produce a reviewable diff and are never applied automatically",
+        "Keyboard operation and labels are tested",
+        "Workflow drafts, edits, simulation evidence, submitted reviews and active versions persist across server restarts; writes require a current revision and failed saves never advance in-memory state.",
+        "Server identities and roles authorize all reads/writes; another author cannot access private drafts, a reviewer cannot change drafts, and an author cannot approve their own version even with multiple roles. Missing/expired sessions and unhealthy or malformed storage fail closed.",
+        "A workflow review proposal appears in the existing authenticated decision inbox; approval/rejection is bound to the exact immutable content digest and stale or forged approval cannot activate another version. Activation requires the existing recent verified second-factor boundary and explicit authorized human action.",
+        "Simulation never invokes domain actions or outbound requests. Unsupported kinds, unknown work units, oversized/cyclic/malformed graphs and approval-bypass paths are rejected as appropriate; an activated definition is configuration, not automatic graph execution.",
+        "AI-first G-037: plain-language intent produces a reviewable change proposal/diff, never a silent mutation. Shared approval views lead; the graph canvas is a justified drill-down for inspecting structure and approval paths.",
+        "G-036: workflow labels and allowed values come from the declared workflow vocabulary/dictionary, dates and numbers use locale-aware formatting, whole-message translation templates are used, and saved language/theme/text-size/motion preferences are applied where supported or explicitly documented when unavailable.",
+        "Local domain/server/client tests and builds pass, and PR #518 passes current-head guard, quality, secret-scan and upstream checks after prerequisite main delivery."
+      ],
+      "completedAt": "2026-12-04",
+      "dependsOn": [
+        "5.3.3",
+        "6.1.65"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "src/contracts/workflow.js",
+        "src/contracts/workflow.test.js",
+        "packages/flow-designer/src/flow-review.js",
+        "packages/platform-server/src/workflow-registry.js",
+        "packages/platform-server/src/workflow.test.js",
+        "packages/ui-workflow/src/api.js",
+        "packages/ui-workflow/src/platform.test.js",
+        "packages/ui-workflow/src/browser.test.js",
+        "packages/ui-workflow/src/workflow.test.js",
+        "packages/ui-requests/src/workflow-review.js",
+        "packages/ui-requests/src/workflow-review.test.js",
+        "packages/setup-orchestrator/src/workflow-adapter.js",
+        "packages/customer-onboarding/src/workflow.js",
+        "src/contracts/module-atlas.generated.json",
+        "docs/reports/WORKFLOW-518-MERGE-READINESS-2026-12-04.md",
+        "src/contracts/gw-mcp-work-units.js"
+      ],
+      "evidenceCommit": "d3891ae69365fc4510be8a51ec91240f48d705e9",
+      "id": "5.2.24",
+      "kind": "build",
+      "modules": [
+        "flow-designer",
+        "platform-server",
+        "ui-requests",
+        "shared-ui",
+        "setup-orchestrator",
+        "customer-onboarding"
+      ],
+      "notes": "Full platform workflow configuration lifecycle implemented after approved scope #526 and delivered prerequisites #527/#528: durable revision-controlled private drafts, explicit plain-language proposal/diff adoption, bounded simulation with zero effects, immutable independent shared-inbox review, exact SHA-256 digest and durable audit authority, and recent verified second-factor activation. Activation stores configuration only. Shared vocabulary, whole-message English fallback, locale dates and host theme apply; standalone saved language/text-size/motion preferences remain explicitly unavailable as allowed by acceptance. No new credential or environment key; setup verifies existing storage, audit and identity coverage. Demo three-panel editor is retained. Delivery remains subject to current-head PR checks and merge verification. Registered ui-workflow as a utility workspace package after scope approval PR #532; the work-unit validator now recognizes all 73 packages.",
+      "onboarding": "data",
+      "risk": {
+        "level": "medium",
+        "notes": "A graph editor can create workflows that bypass approval unless it is bound to the same policy and proposal gates."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/workflow.js",
+          "src/contracts/workflow.test.js",
+          "src/contracts/gw-mcp-work-units.js"
+        ],
+        "crossModuleReason": "The workflow domain supplies pure edits, validation and simulation; platform-server owns durable authenticated definition/review/activation operations; ui-workflow renders that API and ui-requests renders independent workflow review in the existing inbox. shared-ui registers the new surface. Setup and customer onboarding describe the workflow store/roles and entity metadata using existing server storage and API configuration.",
+        "docs": [
+          "docs/reports/WORKFLOW-518-MERGE-READINESS-2026-12-04.md"
+        ],
+        "extra": [
+          "packages/ui-workflow/**",
+          "package.json",
+          "package-lock.json",
+          "src/contracts/module-atlas.js",
+          "src/contracts/module-atlas.generated.json"
+        ],
+        "onboardingReason": "Reuse the existing platform server durable records storage, authenticated API base URL and operator identity/role setup; workflow authoring introduces no provider, credential, external destination or environment variable. Setup and customer-onboarding are included for workflow data/role and metadata coverage."
+      },
+      "status": "complete",
+      "summary": "The flow designer is a tested library with simulation, but there is no workflow editor screen for staff. Port the ringydingy Workflow Studio (davpaw/ringydingy apps/web/src studio-*, flow-canvas, flow-model) to a new plain-JS ui-workflow package on top of flow-designer: three-panel layout with outline and step palette, canvas, step inspector, validate and simulate, plain-English change requests shown as a reviewable diff, and submit for review. Never publish or activate without review. Owner decision 2026-12-02: port to plain JS, no React. Owner decision 2026-12-04: finish platform support before merging PR #518; do not split or weaken the API acceptance. Persist workflow definitions and revisions on the authenticated server; draft, edit, simulate, propose changes, submit for independent review in the shared decision inbox, and activate only the exact approved version. This configures a workflow definition; it does not execute graph effects or call arbitrary destinations.",
+      "tags": [
+        "tech-section"
+      ],
+      "tasks": [
+        "Finish 6.1.65 and the pending-package UI epic prerequisite before resuming 5.2.24; preserve existing uncommitted dependency work and use merged-upstream receipts.",
+        "Define bounded workflow definition, revision and review contracts and dictionary/ownership metadata before adding the service; no arbitrary executable handlers, URLs or caller-supplied authority.",
+        "Implement durable author-only drafting/editing, bounded deterministic simulation, independent reviewer access, digest-bound proposals/reviews and immutable active versions through existing authenticated API/storage boundaries.",
+        "Integrate workflow review proposals into the existing server decision inbox without changing unrelated proposal behavior or weakening policy, separation of duties or step-up requirements.",
+        "Replace disabled platform controls with authorized API journeys, natural-language changes presented as a diff and applied only explicitly, structured graph drill-down and accessible labelled controls.",
+        "Add setup/onboarding coverage, the UI epic/Atlas registration and WEB_SURFACES entry; test real server/client bindings, restart persistence, stale writes, wrong roles, self-review, approval bypass and failure paths."
+      ],
+      "title": "Workflow designer on the platform API",
+      "value": {
+        "score": 5,
+        "why": "The workflow editor is a core part of the configuration-centric claim."
+      }
+    },
+    {
+      "acceptance": [
+        "No package under packages/pilot-* renders its own theme select or defines its own theme list",
+        "The pilot shells and pilot-ui render the shared-ui theme menu, which reads and writes the shared theme preference",
+        "Keyboard operation, labels and theme persistence of the shared menu are tested"
+      ],
+      "completedAt": "2026-12-02",
+      "dependsOn": [
+        "5.3.3"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/shared-ui/src/theme-menu.js",
+        "packages/shared-ui/src/theme-menu.css",
+        "packages/shared-ui/src/theme-menu.test.js",
+        "packages/shared-personalization/src/index.js",
+        "packages/pilot-kernel/src/shell.js",
+        "packages/pilot-kernel/src/bootstrap.js",
+        "packages/pilot-ui/src/views.js",
+        "packages/pilot-ui/src/main.js"
+      ],
+      "evidenceCommit": "01c2b268f35398b1f52b644589700743dc3f2e23",
+      "id": "5.2.25",
+      "kind": "build",
+      "modules": [
+        "pilot-kernel",
+        "pilot-ui",
+        "shared-ui",
+        "shared-personalization"
+      ],
+      "notes": "Theme list and storeGlobalTheme moved to shared-personalization; shared-ui themeMenu (disclosure in the header) replaces the footer theme selects in pilot-kernel and pilot-ui. shared-ui takes options from the caller so it gains no dependency and package-lock.json is unchanged. Assumption: theme menu sits in the header, matching the student portal hamburger from 5.3.3. Local npm test shows two pre-existing PMO Agent snapshot-size failures (164k > 120k with local machine facts) that also fail on main; CI is unaffected.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Touches the frozen pilot-ui prototype and the shell every pilot renders; the shared storage key and keyboard access must keep working."
+      },
+      "scope": {
+        "crossModuleReason": "The theme control moves out of the pilot shells into shared-ui and the theme list moves into shared-personalization, which owns themes."
+      },
+      "status": "complete",
+      "summary": "Each pilot shell (pilot-kernel) and the pilot-ui prototype render their own theme <select>. Move the theme list to shared-personalization and the theme control into one shared-ui header menu component that reads and writes the shared theme preference. Pilots render that component and keep no theme code of their own. Owner decision 2026-12-02.",
+      "tags": [
+        "ui",
+        "accessibility"
+      ],
+      "title": "Remove theme selectors from the pilot packages and drive theme from a shared menu",
+      "value": {
+        "score": 3,
+        "why": "One theme control and one source of themes for every staff surface, matching the student portal menu."
+      }
+    },
+    {
+      "acceptance": [
+        "Every route of every role in suiteModules is classified to a MODULE_DESIGNS module id or explicitly marked cross-module; the test fails on an unclassified route.",
+        "Every pilot role, platform role, design persona and demo persona resolves to a canonical atlas role directly or through a declared alias; the test fails on an unmapped name.",
+        "Each cell records pilot pages with hash routes, demo routes, platform scope (read or propose, honouring READ_ONLY_ROLES), design intent (primary or also) and one of five states: live on platform API, pilot screen on fixtures, demo only, access with no screen and open steps, or gap.",
+        "The plan overlay records per module its steps with id, title, status and completedAt, and per pilot role its platform API step; the file states the plan commit it was generated from.",
+        "The --check mode fails when the generated file is stale against plan.json or any source registry.",
+        "No product package imports packages/pmo; boundary tests pass."
+      ],
+      "completedAt": "2026-12-03",
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "src/contracts/module-atlas.js",
+        "src/contracts/module-atlas.generated.json",
+        "scripts/build-module-atlas.mjs",
+        "test/module-atlas.test.js",
+        "docs/plans/MODULE-ATLAS-DESIGN.md",
+        "docs/design/module-atlas/mockup.html"
+      ],
+      "evidenceCommit": "cd11df77537adffed4e81a5e21399532de90fdb2",
+      "id": "5.2.26",
+      "kind": "build",
+      "modules": [
+        "root-app"
+      ],
+      "notes": "npm test runs the registry check through test/module-atlas.test.js; the root package.json is outside root-app's owned paths, so no npm script was added. The full check, node scripts/build-module-atlas.mjs --check, also compares the plan snapshot.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "Should the atlas columns use the pilot role ids as canonical, with design, platform and demo names as aliases?",
+          "blocking": false,
+          "default": "Yes. Pilot role ids are canonical; the others resolve through aliases declared in src/contracts/module-atlas.js until the vocabulary decision is made.",
+          "id": "atlas-canonical-roles",
+          "why": "Four vocabularies exist today: pilot roles, platform roles, design personas and demo personas."
+        }
+      ],
+      "risk": {
+        "level": "low",
+        "notes": "Read-only join of existing registries. The route-to-module table and role aliases are hand-kept, so the test must fail on any new unclassified route or role."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-atlas.js",
+          "src/contracts/module-atlas.generated.json"
+        ],
+        "docs": [
+          "docs/plans/MODULE-ATLAS-DESIGN.md",
+          "docs/design/module-atlas/mockup.html"
+        ],
+        "extra": [
+          "scripts/build-module-atlas.mjs",
+          "test/module-atlas.test.js"
+        ]
+      },
+      "status": "complete",
+      "summary": "Build-time contract behind the Module atlas (docs/plans/MODULE-ATLAS-DESIGN.md). One generated file joins the 24 module designs, the 33 pilot roles and their routes, the platform workspace scopes, the demo's persona visibility and a dated snapshot of plan.json delivery status. Product code reads only the generated contract, never packages/pmo.",
+      "tags": [
+        "atlas",
+        "roles"
+      ],
+      "tasks": [
+        "Declare in src/contracts/module-atlas.js the route-to-module table for every role route in suiteModules (cross-module routes such as home and studio are marked as such), the role families and the aliases for design personas, platform roles and demo personas.",
+        "Write scripts/build-module-atlas.mjs (with a --check mode) that joins MODULE_DESIGNS, suiteModules, WORKSPACE_ACCESS_BY_ROLE, READ_ONLY_WORKSPACE_ACCESS_BY_ROLE, READ_ONLY_ROLES, the demo projectTree with getVisibleProjectTree, and plan.json into src/contracts/module-atlas.generated.json.",
+        "Add an npm script and a test, and include --check in npm test."
+      ],
+      "title": "Module atlas data: classify every suite route by module and generate the module-by-role matrix",
+      "value": {
+        "score": 3,
+        "why": "One source of truth for who can do what in which module, and how far each cell is delivered. The 5.2 rollout, 7.4.3 and the coverage decision all read it."
+      }
+    },
+    {
+      "acceptance": [
+        "View as lists 'All roles · Module atlas' first; #/atlas opens it; choosing a role returns to that role's landing page with its grants unchanged.",
+        "The matrix shows every MODULE_DESIGNS module and every canonical atlas role, grouped by family, with headers that stay visible while scrolling and a per-role platform API indicator.",
+        "Each state has a glyph and a text label as well as a colour; every cell can be reached and opened by keyboard; Escape closes the panel; WCAG 2.2 AA contrast in Daylight, Midnight and High contrast.",
+        "The cell panel deep-links to each pilot screen (#/<role>/<page>), lists demo routes, the platform scope, design intent and the module's open and completed steps.",
+        "Delivery status appears only in pilot and demo mode, per atlas-overlay-visibility.",
+        "Boundary tests pass: ui-suite contains no role logic and the atlas reads only the generated contract."
+      ],
+      "completedAt": "2026-12-03",
+      "dependsOn": [
+        "5.2.26"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/ui-suite/src/atlas.js",
+        "packages/ui-suite/src/atlas.test.js",
+        "packages/ui-suite/src/style.css",
+        "packages/ui-suite/src/main.js",
+        "packages/ui-kernel/src/host-views.js",
+        "packages/ui-kernel/src/host-views.test.js",
+        "packages/ui-kernel/src/host.js",
+        "packages/ui-kernel/src/api-host.js",
+        "packages/ui-kernel/src/shell.js",
+        "packages/ui-kernel/src/bootstrap.js"
+      ],
+      "evidenceCommit": "ef1db4d44b45f9931ec84f98c5b43489f788fab6",
+      "id": "5.2.27",
+      "kind": "build",
+      "modules": [
+        "ui-suite",
+        "ui-kernel"
+      ],
+      "notes": "The Playwright smoke test ran against a local build outside the repository (adding Playwright would change package-lock.json, which is outside this step): 17 checks passed, covering cell count against the contract, sticky headers, keyboard open and Escape, the deep link, View as, and WCAG AA text contrast in Daylight, Midnight and High contrast.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "Where should delivery status (step ids, completion dates) appear?",
+          "blocking": false,
+          "default": "Only in pilot and demo builds. With a platform URL configured, the atlas shows access and screens only.",
+          "id": "atlas-overlay-visibility",
+          "why": "Delivery status is program data, not product data; customers should not see roadmap ids."
+        },
+        {
+          "ask": "Who can open the atlas when the suite runs against the platform API?",
+          "blocking": false,
+          "default": "Institution admin and access administrator only; everyone in demo mode.",
+          "id": "atlas-audience",
+          "why": "The matrix reveals which roles reach which workspaces."
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "notes": "Touches the kernel's role-scoped routing. A host route must not grant capabilities, change the current role's grants, or let the composition layer gain role logic."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-atlas.generated.json"
+        ],
+        "crossModuleReason": "The atlas is a host destination, not a role. The kernel host and shell must accept a non-role route (#/atlas) and list it in View as; the suite supplies the view.",
+        "docs": [
+          "docs/plans/MODULE-ATLAS-DESIGN.md",
+          "docs/design/module-atlas/mockup.html"
+        ]
+      },
+      "status": "complete",
+      "summary": "A host-level destination, 'All roles · Module atlas', at the top of View as. It shows the module-by-role matrix with By role and By module layouts and a detail panel for each cell (screens, demo routes, platform scope, design intent, open and completed steps). It follows docs/design/module-atlas/mockup.html and reads only the generated atlas contract.",
+      "tags": [
+        "atlas",
+        "roles",
+        "ui"
+      ],
+      "tasks": [
+        "Let the kernel host accept a registered host view at #/atlas with no role, grants or assistant, and list it first in View as.",
+        "Build the Matrix, By role and By module layouts, the state legend filter, text filter, 'only cells that still need work', and the cell and module detail panels.",
+        "Add node tests for routing and rendering, and a Playwright smoke test that the cell count equals the generated contract."
+      ],
+      "title": "Module atlas screen in the suite: all modules for all roles",
+      "value": {
+        "score": 3,
+        "why": "Reviewers, design partners and the product owner see every module and role on one screen, and see which roadmap step closes each open cell."
+      }
+    },
+    {
+      "acceptance": [
+        "A decision record lists every role name in the four sources with its canonical id or a reason it stays distinct.",
+        "The demo's eight personas each map to one or more canonical roles in code.",
+        "Each accepted rename has a follow-up build step added on a plan branch."
+      ],
+      "completedAt": "2026-12-04",
+      "effort": {
+        "size": "S"
+      },
+      "evidence": [
+        "src/contracts/pilot-roles.js",
+        "packages/policy-engine/src/role-policies.js",
+        "packages/policy-engine/src/role-vocabulary.test.js",
+        "docs/plans/MODULE-ATLAS-DESIGN.md"
+      ],
+      "evidenceCommit": "58a3c2d8049a93f09a705b9771144a10bd859a2c",
+      "id": "5.2.28",
+      "kind": "decision",
+      "modules": [
+        "policy-engine"
+      ],
+      "notes": "Source-qualified vocabulary records all design personas/journeys/actsAs, pilot directory roles, known platform roles and eight demo personas. ROLE_PROFILES exposes immutable canonicalRoles metadata; runtime grants, route ids, persona ids and financial_aid_reviewer remain unchanged. Distinct admissions, safety, policy-review and administrative responsibilities are preserved. Six accepted design aliases are assigned to proposed build step 5.2.30 in plan/role-vocabulary-followup, PR #530. No new screen, configuration or deployment. Delivery remains subject to exact-head checks and merge.",
+      "onboarding": "none",
+      "risk": {
+        "level": "low",
+        "notes": "Decision only; any rename goes in a follow-up build step."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-designs.js",
+          "src/contracts/pilot-roles.js",
+          "src/contracts/module-atlas.js"
+        ],
+        "docs": [
+          "docs/plans/MODULE-ATLAS-DESIGN.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "The atlas found four role vocabularies. The designs use housing-staff, dining-staff, parking-office, safety-officer, operations-manager, compliance-officer, admissions-reader/director and admitted-student. The pilot uses housing-coordinator, dining-manager, parking-manager, safety-responder, admin and admissions. The platform uses financial_aid_reviewer where the pilot has aid and aid-reviewer. The demo's eight personas (policy-engine ROLE_PROFILES) map to none of them in code. Record the canonical names and the aliases.",
+      "tags": [
+        "atlas",
+        "roles",
+        "decision"
+      ],
+      "title": "Decide one role vocabulary across module designs, pilot roles, platform roles and demo personas",
+      "value": {
+        "score": 3,
+        "why": "Without one vocabulary, access checks, design records and the atlas can disagree about who a role is."
+      }
+    },
+    {
+      "acceptance": [
+        "Apply AI-first design: define the user intent and assess conversation, contextual answers, an actionable recommendation/proposal and existing shared views before deciding whether a dedicated screen or role shell is necessary.",
+        "Record the preferred interaction and why it fits the task. A dedicated screen requires a concrete task, accessibility, structured-input or visual-comparison reason; missing Atlas screen coverage alone is insufficient.",
+        "For any accepted AI interaction, identify the existing authorized read/tool path, policy/consent checks, human approval boundary and audit evidence; identify unavailable capabilities and add scoped follow-up steps rather than assume AI access.",
+        "Every current no-screen cell, every absent suite role and every designed module without a demo route is reconciled with its individual step in docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md.",
+        "Each row has a recorded outcome: a build step id, a named authorized AI/shared-view interaction or justified reachable screen, deliberate exclusion, demo-only rationale, or platform/design scope correction; an unrelated open module step does not count as coverage.",
+        "Reconcile proxy outcomes with 3.4.8 and 3.5.7 and broad administrator scope with 7.4.7; accepted implementation follows separately scoped plan steps."
+      ],
+      "completedAt": "2026-12-04",
+      "dependsOn": [
+        "5.2.28"
+      ],
+      "effort": {
+        "size": "S"
+      },
+      "evidence": [
+        "docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md",
+        "docs/plans/MODULE-ATLAS-DESIGN.md",
+        "packages/ui-suite/src/atlas.test.js",
+        "packages/platform-server/src/authorization-matrix-expectations.js",
+        "packages/platform-server/src/access-scope.js"
+      ],
+      "evidenceCommit": "3a8eaf3ac8d6dbe586bd4fa8828961726b4d7665",
+      "id": "5.2.29",
+      "kind": "decision",
+      "modules": [
+        "ui-suite"
+      ],
+      "notes": "Reconciled all 96 current no-screen cells, six absent suite roles and five navigation findings with explicit existing contextual/API-only reads, deliberate beta UI exclusions or entitlement scope corrections. Individual decision owners remain roadmap; no bulk completion or new runtime permissions/screens. Proxy uses delivered 3.5.7 consent authorization while invitation/first-sign-in 3.4.8 stays pending; broad admin/access inheritance remains 7.4.7. Navigation decisions 8.4.3–8.4.7 verify named existing drill-downs; 8.4.8 publishes the snapshot. Exact current inventory comparison and existing suite/authorization checks validate the decision. No new configuration or deployment.",
+      "onboarding": "none",
+      "risk": {
+        "level": "low",
+        "notes": "Decision only."
+      },
+      "scope": {
+        "docs": [
+          "docs/plans/MODULE-ATLAS-DESIGN.md",
+          "docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "AI-first reconciliation of the Atlas gaps using docs/plans/ATLAS-GAP-COVERAGE-2026-12-04.md: each no-screen cell, missing suite role and demo-navigation finding has an explicit step. A missing screen is not itself a product defect; prefer authorized intent/conversation/proposal or shared-view delivery and justify dedicated screens. Keep role vocabulary with 5.2.28 and least privilege with 7.4.7.",
+      "tags": [
+        "atlas",
+        "roles",
+        "decision"
+      ],
+      "title": "Decide the uncovered module-by-role cells found by the module atlas",
+      "value": {
+        "score": 3,
+        "why": "Each gap becomes a step, a deliberate exclusion or a scope correction, so the atlas has no unexplained cell."
+      }
+    },
+    {
+      "acceptance": [
+        "Every accepted alias in decision 5.2.28 has a canonical design persona/journey representation; admitted-student retains admitted applicant status and employee remains general staff.",
+        "Legacy source-qualified aliases remain explainable while the active design metadata and Atlas generation use the canonical identities.",
+        "The role-to-module display projection is distinguishable from permission equivalence; no runtime role grants, pilot role routes, stored persona identifiers or financial_aid_reviewer tokens are renamed or broadened.",
+        "Module-design validation, role-vocabulary coverage tests, Atlas registry checks and affected root tests pass; documentation records the migrated names and retained compatibility.",
+        "AI/contextual explanations use the existing governed interaction; no new shell or screen is introduced solely because a vocabulary entry lacks one."
+      ],
+      "completedAt": "2026-12-05",
+      "dependsOn": [
+        "5.2.28"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "src/contracts/module-designs.js",
+        "src/contracts/pilot-roles.js",
+        "src/contracts/module-atlas.generated.json",
+        "src/contracts/module-designs.test.js",
+        "packages/policy-engine/src/role-vocabulary.test.js",
+        "test/module-atlas.test.js",
+        "docs/plans/MODULE-ATLAS-DESIGN.md"
+      ],
+      "evidenceCommit": "96881d869ec324bf06ae97ff2ac9213b72958cf7",
+      "id": "5.2.30",
+      "kind": "build",
+      "modules": [
+        "root-app"
+      ],
+      "notes": "Canonical design roles replace the six approved aliases in personas, asks and acceptance tasks. Admitted applicant lifecycle context survives in enrollment journeys and generated Atlas metadata; validators reject legacy active names and lost admission status. Source-qualified historical aliases remain descriptive and never become platform/pilot grants. Runtime role mappings, route IDs and persona IDs are unchanged. Existing Atlas/contextual explanations are reused, with no new screen, settings or credentials. Locale/translation/preferences continue through existing surfaces; this metadata change adds no formatted values.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "A display alias must not turn a lifecycle state or UI experience into permission inheritance; preserve source context and admission status."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-designs.js",
+          "src/contracts/module-atlas.js",
+          "src/contracts/module-atlas.generated.json",
+          "src/contracts/pilot-roles.js",
+          "src/contracts/module-designs.test.js",
+          "src/contracts/pilot-roles.test.js"
+        ],
+        "docs": [
+          "docs/plans/MODULE-ATLAS-DESIGN.md"
+        ],
+        "extra": [
+          "test/module-atlas.test.js",
+          "scripts/build-module-atlas.mjs",
+          "scripts/validate-module-designs.mjs",
+          "packages/policy-engine/src/role-vocabulary.test.js",
+          "packages/customer-onboarding/metadata/source-lock.json"
+        ]
+      },
+      "status": "complete",
+      "summary": "Apply decision 5.2.28's accepted design aliases: housing-staff to housing-coordinator, dining-staff to dining-manager, parking-office to parking-manager, safety-officer to safety-responder, employee to staff, and admitted-student to applicant with admitted lifecycle status preserved. Keep source-qualified compatibility metadata, pilot route identities and independent permission roles. Existing AI/contextual explanations and Atlas metadata present the vocabulary; no new screen or role shell is needed for a naming migration.",
+      "tags": [
+        "atlas",
+        "roles"
+      ],
+      "tasks": [
+        "Normalize the six accepted design aliases and retain admitted status as structured metadata wherever it is required to describe the journey.",
+        "Update design validators, tests, Atlas input aliases and generated registry data together; keep compatibility lookup for old source-qualified names.",
+        "Keep admissions-reader/director, safety-responder/lead, registrar/policy-reviewer and operations/access/institution administration separate; do not use Atlas display groups as actor roles.",
+        "Verify existing contextual/AI role explanations against the canonical metadata without adding a dedicated screen; identify any missing authorized work unit as follow-up scope."
+      ],
+      "title": "Adopt canonical design role names without widening runtime authority",
+      "value": {
+        "score": 3,
+        "why": "Makes design metadata use the decided role names while preserving permission boundaries and historical naming compatibility."
+      }
+    },
+    {
+      "evidence": [
+        "packages/student-portal/src/main.js"
+      ],
+      "id": "5.3.1",
+      "modules": [
+        "student-portal"
+      ],
+      "status": "complete",
+      "summary": "Responsive portal that adapts priorities by academic phase and lets students pin widgets.",
+      "title": "Student portal with phase-aware home and widget registry"
+    },
+    {
+      "evidence": [
+        "packages/campus-life/src/service.js",
+        "test/narrative-b-headless.test.js"
+      ],
+      "id": "5.3.2",
+      "modules": [
+        "campus-life"
+      ],
+      "status": "complete",
+      "summary": "Campus messages are approved before any student surface shows them.",
+      "title": "Campus Life messaging with approval gate"
+    },
+    {
+      "acceptance": [
+        "Theme selection is available from the hamburger menu and no longer appears in the previous location.",
+        "Keyboard navigation reaches and changes theme from the menu with visible focus and no trapped focus.",
+        "Student portal tests cover menu-open, theme-change and persistence behavior across viewport sizes."
+      ],
+      "completedAt": "2026-12-01",
+      "dependsOn": [
+        "5.3.1"
+      ],
+      "effort": {
+        "size": "S"
+      },
+      "evidence": [
+        "packages/student-portal/src/main.js",
+        "packages/student-portal/src/style.css"
+      ],
+      "evidenceCommit": "cd9d72d884a47a587234e564de803a512e7641cb",
+      "id": "5.3.3",
+      "kind": "build",
+      "modules": [
+        "student-portal"
+      ],
+      "onboarding": "none",
+      "risk": {
+        "level": "low",
+        "notes": "UI-only change in one module, but must preserve accessibility, focus order and existing portal interactions."
+      },
+      "status": "complete",
+      "summary": "Reintroduce the closed PR #383 student-portal intent on a valid scope: move theme controls out of the main page chrome into the hamburger navigation so mobile and desktop behavior stay consistent, keyboard reachable and non-overlapping with portal content.",
+      "tags": [
+        "ui",
+        "accessibility"
+      ],
+      "title": "Move theme selection behind the student portal hamburger menu",
+      "value": {
+        "score": 3,
+        "why": "Restores requested UX behavior through a PMO-compliant scoped step and unblocks a clean implementation PR."
+      }
+    },
+    {
+      "acceptance": [
+        "Existing student and advisor journeys complete at phone sizes with installable student/advisor/suite builds; the AI conversation and governed inbox remain the primary interaction, with no new destination.",
+        "Offline and stale states are explicit; no unsubmitted or uncertain decision is presented as recorded, no mutation is queued/retried automatically, and reconnecting requires fresh server evidence before another decision.",
+        "Service-worker caching is bounded and restricted to versioned public app-shell assets; API, identity, person/record data and mutation responses are never persistently cached, and updates do not force reload during a decision.",
+        "Touch controls, focus, text zoom, reduced motion, RTL-safe layout and safe areas work on narrow viewports. Existing shared theme preferences and domain/dictionary labels are retained; new status copy is catalogued for translation and timestamps use the user's locale.",
+        "Automated phone-sized browser evidence and a runnable real-device checklist are recorded. Physical iOS and Android validation is explicitly unverified and tracked separately in 5.3.6; emulation is never reported as a real-device run."
+      ],
+      "completedAt": "2026-12-04",
+      "dependsOn": [
+        "5.3.3"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/ui-kernel/src/pwa-build.js",
+        "packages/ui-kernel/src/mobile-runtime.js",
+        "packages/ui-kernel/src/mobile-copy.js",
+        "packages/ui-kernel/src/mobile.test.js",
+        "packages/ui-kernel/src/api-host.js",
+        "packages/ui-suite/src/mobile-browser.test.js",
+        "packages/ui-student/MOBILE-VALIDATION.md"
+      ],
+      "evidenceCommit": "8fe41eca89f1dd13dbf9257538e2cba0511d1a1a",
+      "id": "5.3.4",
+      "kind": "build",
+      "modules": [
+        "ui-student",
+        "ui-advisor",
+        "ui-kernel",
+        "ui-suite"
+      ],
+      "notes": "Implemented installable student/advisor/suite builds through shared kernel hooks, token-derived icons, bounded integrity-checked public-only caches, hash-route offline reopening and non-forced updates. API records remain network-only and page-memory-only; offline/stale/uncertain outcomes block mutations until explicit refresh and reconciliation, without queuing/retries. Phone-browser checks cover actual student/advisor controls, interrupted dispatch, preserved reasons, 320/390px widths, touch targets, RTL and 200% text; shared theme and translation-key/locale behavior retained. Scope correction #536 preserves required real iOS/Android validation in external step 5.3.6: the owner confirmed no physical devices are available, so physical-device validation is explicitly unverified. No external deployment performed.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Offline behaviour near approvals must never imply a decision was recorded when it was not."
+      },
+      "scope": {
+        "crossModuleReason": "Student and advisor entry points and suite composition share the kernel's bootstrap, live API host, rendering and styles. Installability and offline approval safety must apply at that common boundary without importing role modules into one another.",
+        "onboardingReason": "Uses the existing Vite application base and kernel platform URL/session setup. Adds static install metadata and public-asset caching only; introduces no credentials, external services, backend locations, deployment configuration or new local/session-storage keys."
+      },
+      "status": "complete",
+      "summary": "Make the existing student and advisor web journeys installable and usable on phones through their shared pilot shell: touch targets, accessible responsive layouts and explicit offline/stale/uncertain-submission states. Preserve the existing AI conversation and governed request/approval inbox rather than adding a mobile-only screen. Automated phone-sized browser validation belongs here; real iOS/Android installation and journey validation remains explicitly pending in 5.3.6 because the owner confirmed no physical devices are available.",
+      "tags": [
+        "tech-section"
+      ],
+      "tasks": [
+        "Add install metadata, generated public icons and a bounded static-only service worker to student, advisor and suite builds through shared Vite/bootstrap hooks.",
+        "Keep API, identity, operational records, request bodies and responses out of persistent offline caches; never queue or automatically retry mutations.",
+        "Show explicit offline, stale-read and uncertain-submission states; require server refresh/reconciliation before further decisions after connection loss.",
+        "Improve existing shell layouts and controls for phone touch, keyboard focus, safe areas, text zoom and narrow approval forms without adding role screens.",
+        "Automate student request and advisor approval journeys at phone widths, installation metadata/cache checks, offline reads, failed in-flight mutations, reconnection and update behavior."
+      ],
+      "title": "Mobile experience for students and approvers",
+      "value": {
+        "score": 4,
+        "why": "Students and advisors work from phones; evaluators ask about mobile."
+      }
+    },
+    {
+      "acceptance": [
+        "The campus map data structure validates the simulated Pitt Oakland dataset, and invalid data is rejected with named problems",
+        "Platform API routes return the layers and features a caller's roles allow; restricted layers and rooms are withheld and counted, not shown",
+        "Searching near a point is refused without location consent; reads and refusals are audited without coordinates",
+        "Every response says the data is simulated, and BusMap and spatial map integrations are stated as not verified"
+      ],
+      "completedAt": "2026-12-02",
+      "dependsOn": [
+        "5.3.3"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/map-views/src/campus-map.js",
+        "packages/map-views/src/pitt-oakland.js",
+        "packages/map-views/src/campus-map.test.js",
+        "packages/platform-server/src/campus-map.js",
+        "packages/platform-server/src/campus-map.test.js"
+      ],
+      "evidenceCommit": "bf175e5ff71cf1631b32b7ee941b9198ed4f3636",
+      "id": "5.3.5",
+      "kind": "build",
+      "modules": [
+        "map-views",
+        "platform-server"
+      ],
+      "notes": "Campus map data structure in map-views (campus-map.js): campuses of GeoJSON layers in WGS84, each with kind, geometry, audience (signed-in or platform roles) and source (simulated or integration, verified or not); validation with named problems; role filtering of layers and per-feature audiences; distance search; projection into the existing map-view contract. Simulated Pitt Oakland campus (pitt-oakland.js): 13 public landmark buildings at approximate positions, 14 rooms (3 restricted to facilities staff), 4 parking facilities, 6 transit stops, 3 shuttle and bus routes, 4 accessible entrances and a staff-only facilities layer; rooms, counts, routes and facilities are invented and the campus carries a simulated notice. Platform API stub (platform-server campus-map.js, api.js): GET /v1/platform/campus-maps, /campus-maps/:campus and /campus-maps/:campus/layers/:layer. Layers and features are filtered by role before they leave; a restricted layer answers like an unknown one; near=lat,lon&radius needs the caller's location:precise consent; reads and refusals are audited by campus, layer and outcome without coordinates. The data source sits behind an interface (list, get) so a verified adapter can replace the simulated one. BusMap and spatial map: contracts described in MAP_INTEGRATIONS and stated as not verified; no service was contacted. No configuration is introduced, so setup is unchanged. Not done here: a browser map surface.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Location data is sensitive (safety, housing); layers must follow the same role and consent rules as other data."
+      },
+      "scope": {
+        "crossModuleReason": "The campus map data structure, role filtering and simulated Pitt Oakland dataset live in map-views; the platform-server stub serves them through authenticated, consent-checked and audited routes, so it declares a map-views dependency (package-lock.json changes with it).",
+        "extra": [
+          "package-lock.json"
+        ]
+      },
+      "status": "complete",
+      "summary": "Maps are a provider-neutral library (derived from LogMap patterns) and a demo visualizer only; BusMap and spatial map integrations are a stated direction. Define the campus map data structure (campuses, buildings, rooms, parking, transit stops and routes as GeoJSON layers with role audiences), stub the platform API that serves it by role and consent with audit, and simulate data for the University of Pittsburgh main campus (Oakland). Real layers from BusMap and a spatial map service come later through the same source interface; this step states them as not verified.",
+      "tags": [
+        "tech-section"
+      ],
+      "tasks": [
+        "Define the campus map data structure in map-views: campus, layer (kind, geometry, audience, source), GeoJSON features, validation, role filtering of layers and restricted features, distance search and projection into the existing map-view contract",
+        "Describe the BusMap and spatial map integration contracts (what each provides and the fields it must supply) and mark both not verified",
+        "Simulate Pitt's Oakland campus: buildings, rooms, parking, transit stops and shuttle routes, labelled as simulated with approximate public-landmark coordinates",
+        "Stub platform API routes that list campuses, describe the layers a caller may see, and return a layer's features by role; searching near a point needs the caller's location consent; reads and refusals are audited without coordinates",
+        "Keep the data source behind an interface so a verified BusMap or spatial map adapter can replace the simulated source"
+      ],
+      "title": "Map experience for campus and transit on the platform",
+      "value": {
+        "score": 3,
+        "why": "Maps are part of the multi-experience story."
+      }
+    }
+  ],
+  "version": 1,
+  "workstream": "5"
+}

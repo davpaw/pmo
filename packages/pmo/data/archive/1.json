@@ -1,0 +1,686 @@
+{
+  "steps": [
+    {
+      "evidence": [
+        "src/contracts/intent.js",
+        "src/contracts/proposal.js",
+        "src/contracts/policy.js",
+        "src/contracts/event.js",
+        "src/contracts/agent.js"
+      ],
+      "id": "1.1.1",
+      "modules": [
+        "root-app"
+      ],
+      "status": "complete",
+      "summary": "Pure, browser-safe schemas for the shared objects every phase builds on.",
+      "title": "Core contracts: intent, proposal, policy, event, agent"
+    },
+    {
+      "evidence": [
+        "src/contracts/gw-mcp-work-units.js",
+        "src/contracts/gw-mcp-work-units.test.js",
+        "scripts/validate-gw-mcp-work-units.mjs"
+      ],
+      "id": "1.1.2",
+      "modules": [
+        "root-app"
+      ],
+      "status": "complete",
+      "summary": "126 work units (52 read, 74 propose) across 24 domain modules, validated by a script and tests.",
+      "title": "GW MCP work-unit registry"
+    },
+    {
+      "evidence": [
+        "src/contracts/module-manifest.js",
+        "src/contracts/module-attachment.js",
+        "src/contracts/module-overlay.js",
+        "scripts/package-integrity.mjs",
+        "integrity.lock.json"
+      ],
+      "id": "1.1.3",
+      "modules": [
+        "root-app"
+      ],
+      "status": "complete",
+      "summary": "Package manifests, the attachment rules (no student-to-institution dependency, no cycles), customer overlays and the integrity lock.",
+      "title": "Module manifests, attachment rules and overlays"
+    },
+    {
+      "evidence": [
+        "packages/policy-engine/src/evaluate.js",
+        "src/contracts/policy.js"
+      ],
+      "id": "1.2.1",
+      "modules": [
+        "policy-engine"
+      ],
+      "status": "complete",
+      "summary": "JSON-condition evaluator with allow, deny, require-approval, require-consent and recommend-only effects.",
+      "title": "Policy engine and SAP migration"
+    },
+    {
+      "acceptance": [
+        "Every separation-of-duties rule in src/portal-data.js is a policy with an id and objective",
+        "portal-data.js reads the decision point instead of its own constants",
+        "A test per rule proves deny, allow and require-approval cases",
+        "Existing root tests pass unchanged"
+      ],
+      "completedAt": "2026-10-20",
+      "effort": {
+        "notes": "Mechanical move plus a regression run of the existing role checks.",
+        "size": "M"
+      },
+      "evidence": [
+        "packages/policy-engine/src/role-policies.js",
+        "packages/policy-engine/src/role-policies.test.js",
+        "src/portal-data.test.js"
+      ],
+      "evidenceCommit": "7fc2cf9746fa4e62ad78aef63893e5a7b3231a91",
+      "id": "1.2.2",
+      "modules": [
+        "policy-engine",
+        "root-app"
+      ],
+      "notes": "Role profiles and eight portal access and separation-of-duties policies now live in packages/policy-engine/src/role-policies.js; portal-data.js derives roleProfiles, securityPolicies, the delegated-approval and role-conflict lines and the segregation check from them. Prose that is not a rule (menu wording, workspace summaries) was left alone.",
+      "questions": [
+        {
+          "ask": "Move role profiles in the same step, or separate steps?",
+          "blocking": false,
+          "default": "Move both; split only if the diff exceeds the agreed review size.",
+          "id": "role-profile-scope",
+          "why": "Role profiles are larger than the separation-of-duties rules."
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "notes": "Role checks gate approvals; a mistranslation silently widens access."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/academic-policies.js",
+          "src/contracts/policy.js"
+        ],
+        "crossModuleReason": "The rules live in root src/portal-data.js and must be read from the policy engine; both sides change together."
+      },
+      "status": "complete",
+      "summary": "src/portal-data.js still holds separation-of-duties rules and role profiles as prose and constants. Express them as policies the decision point evaluates.",
+      "tags": [
+        "policy"
+      ],
+      "title": "Move separation-of-duties prose and role profiles into policy data",
+      "value": {
+        "score": 3,
+        "why": "Closes the one open item in alignment Phase 1 and removes a second copy of the rules."
+      }
+    },
+    {
+      "acceptance": [
+        "A policy has stable identity and versioned source, owner, taxonomy, organizational identifiers, operational reach, applicability, effective dates and review metadata; multiple frameworks and categories do not duplicate its identity.",
+        "Catalog API combines workspace/module, category, organization, jurisdiction, framework, owner, state and as-of filters; counts use distinct policies and ownership differs from inherited applicability.",
+        "Direct API requests enforce institution and organizational grants for reads and writes; unclassified legacy policies retain their existing evaluation behavior and show incomplete metadata.",
+        "Effective-set explanations identify applicable and excluded rules and authorized inheritance/refinement/override relationships; labels alone never determine legal precedence.",
+        "Requirement matrix entries name an approved obligation/control, scope, expected outcome, owner, linked policy and tests; requirements without definitions produce unknown coverage.",
+        "Setup records configurable taxonomy, scope ownership, source/matrix stewardship and organization mapping; configuration exports contain no secret values.",
+        "Policy contract, policy-engine, platform-server and onboarding tests cover legacy migration, multiple tags, cross-institution isolation and organizational applicability."
+      ],
+      "completedAt": "2026-12-04",
+      "dependsOn": [
+        "1.2.2",
+        "3.1.2"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "src/contracts/policy.js",
+        "src/contracts/policy.test.js",
+        "packages/policy-engine/src/policy-inventory.js",
+        "packages/policy-engine/src/policy-inventory.test.js",
+        "packages/platform-server/src/policy-catalog.js",
+        "packages/platform-server/src/policy-catalog.test.js",
+        "packages/setup-orchestrator/src/policy-catalog-adapter.js",
+        "packages/setup-orchestrator/src/policy-catalog-adapter.test.js",
+        "packages/customer-onboarding/src/policy-inventory.js",
+        "packages/customer-onboarding/src/policy-inventory.test.js",
+        "docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md"
+      ],
+      "evidenceCommit": "8183bb2aafc7ac849d05c204af9b42939c9cfebb",
+      "id": "1.2.3",
+      "kind": "build",
+      "modules": [
+        "policy-engine",
+        "platform-server",
+        "setup-orchestrator",
+        "customer-onboarding"
+      ],
+      "notes": "Optional versioned inventory metadata preserves legacy executable policy semantics. Authorized catalog configuration stores organization ancestry, actor scope assignments, taxonomy and administrator-approved requirement mappings in existing policy storage. Combined facets, distinct counts, legacy/unmapped labels, effective-set explanations, scoped reads/writes/reviews and missing-context denial use the shared decision point. Setup and optional onboarding guidance record stewardship; synthetic examples contain no approvals or role grants. Targeted contract, catalog isolation, inheritance, malformed-scope, engine and onboarding checks pass; full local and exact-head CI gate delivery. No new credentials, environment keys or deployment. Defaults: independent dimensions with governed vocabulary extensions; synthetic requirements until institution approval.",
+      "onboarding": "config",
+      "questions": [
+        {
+          "ask": "Should the requested policy groups be independent dimensions?",
+          "blocking": false,
+          "default": "Use independent combined filters with governed institution-specific extensions; a policy can belong to several groups.",
+          "id": "taxonomy-model",
+          "why": "Security, department, federal, temporary and FERPA describe different properties of the same policy."
+        },
+        {
+          "ask": "Who supplies the initial coverage requirements?",
+          "blocking": false,
+          "default": "Ship synthetic requirement fixtures; institution policy owners approve real source and obligation mappings through setup before coverage is reported as assessed.",
+          "id": "initial-requirements",
+          "why": "Gap detection requires an explicit denominator and approved applicability."
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "notes": "Policy applicability and publication affect authorization; preserve server enforcement, existing policy semantics and independent review."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/policy.js",
+          "src/contracts/policy.test.js"
+        ],
+        "crossModuleReason": "Versioned metadata, applicability, requirement coverage and publication must agree between the policy contract, decision point, server persistence and institution setup.",
+        "docs": [
+          "docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Extend the existing policy catalog with independent category, organization, authority/jurisdiction, framework, duration, workspace/module and ownership dimensions; preserve narrative policies with explicit partial or unmapped enforcement coverage. Provide a server-authorized catalog and effective-set explanation, and an institution-approved requirement matrix for gap analysis. Product scope and acceptance examples: docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md.",
+      "tags": [
+        "policy",
+        "ui",
+        "assurance"
+      ],
+      "tasks": [
+        "Version the metadata and applicability contract with a migration preserving published history and current runtime decisions.",
+        "Store and query authorized catalog metadata and requirement mappings; validate organization, workspace, module and source references.",
+        "Express applicability and permitted overrides as policy data and explain effective policy sets through the existing evaluator.",
+        "Add setup entries and fixtures for institution-specific taxonomy, ownership and requirements; use existing server/storage/session configuration."
+      ],
+      "title": "Define the policy inventory, taxonomy and scoped applicability",
+      "value": {
+        "score": 5,
+        "why": "Gives policy authors explainable, scoped policy governance with reproducible evidence before a change takes effect."
+      }
+    },
+    {
+      "acceptance": [
+        "Scoped authoring validates source, objective, owner, applicability, effective dates and required rule/test mappings; a narrative-only policy cannot masquerade as executable enforcement.",
+        "An author cannot approve their own draft even with multiple roles; direct API calls enforce scope and required independent approvals.",
+        "Exceptions carry scope, authority, rationale, compensating control, independent approval and expiry; prohibited safeguard overrides are refused.",
+        "Temporary and emergency rules require an end date and an expiry plan; scheduling, supersession, expiry and reviewed successor rollback preserve historical decisions without backdating.",
+        "Changing candidate content, applicable baseline or relevant source/scope mappings invalidates affected assurance and approvals; publication rechecks freshness and safeguards atomically.",
+        "Lifecycle regression tests cover competing drafts, self-review, unauthorized scope, scheduled activation, exception expiry and attempts to weaken protected guards."
+      ],
+      "completedAt": "2026-12-04",
+      "dependsOn": [
+        "1.2.3"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "packages/platform-server/src/policy-lifecycle.js",
+        "packages/platform-server/src/policy-governance.test.js",
+        "packages/platform-server/src/policy-catalog.js",
+        "packages/platform-server/src/policy-catalog.test.js",
+        "packages/platform-server/src/api.js",
+        "packages/policy-engine/src/policy-governance.js",
+        "packages/policy-engine/src/policy-governance.test.js",
+        "docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md"
+      ],
+      "evidenceCommit": "42d0da2abfd2f200917cbc93349b6f8b8f689096",
+      "id": "1.2.4",
+      "kind": "build",
+      "modules": [
+        "policy-engine",
+        "platform-server"
+      ],
+      "notes": "Scoped authoring validates source-to-rule/test mappings, finite temporary windows and expiry plans. Revise uses optimistic revisions and clears old assurance/reviews; rollback creates a reviewed successor. Simulation/reviews bind candidate, published baseline and scope/source configuration hashes; publication reloads durable state under the same cross-process lock as configuration, rechecks independent reviewer authority and rejects stale evidence or competing versions. Explicit exceptions require permitted parents, scoped subjects/organizations, controls, authority, exact dates and two reviewers; protected rules and override cycles fail closed. Runtime scope comes from approved mappings/trusted facts, never payloads; scoped read controls apply before response data. Existing catalog setup owns organizational mappings and identity/storage configuration; no new environment key, credential or deployment. Targeted governance, API isolation, expiry, revision, race, rollback and legacy lifecycle tests pass; exact-head CI and merge gate delivery.",
+      "onboarding": "none",
+      "risk": {
+        "level": "high",
+        "notes": "Policy applicability and publication affect authorization; preserve server enforcement, existing policy semantics and independent review."
+      },
+      "scope": {
+        "contracts": [],
+        "crossModuleReason": "Versioned metadata, applicability, requirement coverage and publication must agree between the policy contract, decision point, server persistence and institution setup.",
+        "docs": [
+          "docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Extend the existing reviewed policy lifecycle with metadata/rule drafts, source-to-rule mapping, explicit organizational authority, temporary policy expiry and governed exceptions. Bind reviews to immutable candidate and assurance inputs, rechecking authority and baseline freshness at publication. Product scope and acceptance examples: docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md.",
+      "tags": [
+        "policy",
+        "ui",
+        "assurance"
+      ],
+      "tasks": [
+        "Extend existing registry operations rather than adding a separate publication path.",
+        "Define lifecycle display states as projections of persisted review state and effective dates.",
+        "Bind source mappings, simulations, approvals and audit records to exact candidate and baseline revisions.",
+        "Add safe exception and temporary-policy transitions and publication race tests."
+      ],
+      "title": "Extend scoped policy authoring, exceptions and publication freshness",
+      "value": {
+        "score": 5,
+        "why": "Gives policy authors explainable, scoped policy governance with reproducible evidence before a change takes effect."
+      }
+    },
+    {
+      "acceptance": [
+        "Authored scenarios, generated boundaries and authorized historical replay compare pinned baseline/candidate policies, facts, organization snapshot, evaluator version and time reproducibly.",
+        "Historical counterfactual replay remains labeled distinctly from prospective effective-date simulation; repeating pinned inputs returns identical decisions.",
+        "Checks expose incompatible obligations, invalid or cyclic dependencies, duplicate/shadowed rules, unauthorized overrides, timing/expiry gaps and safeguard regressions; demonstrated conflicts include a reproducible permitted witness.",
+        "Requirement coverage distinguishes missing policy, unmapped obligation, missing test, missing fact, excluded scope and unknown requirement universe; framework tags or no findings never imply complete compliance.",
+        "Results include rule/version and applicability traces, expected/observed decisions, baseline changes, affected open cases and dependencies; mixed consent/approval changes are not forced into a single strictness ordering.",
+        "Reports state tested combinations, sampling/truncation bounds, unsupported constructs, pre-existing defects and unassessed areas; unresolved blocking issues gate publication.",
+        "Simulation changes no operational records, published policies, dispatch/outbox state or external side effects; protected records and exports remain server-authorized with aggregate results by default.",
+        "Tests cover contradictory scoped rules, uncovered required actions, absent requirements, missing facts, effective-date boundaries, expiring exceptions and mixed consent/approval changes alongside existing replay/invariant regressions."
+      ],
+      "completedAt": "2026-12-04",
+      "dependsOn": [
+        "1.2.3",
+        "1.2.4"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "packages/policy-engine/src/policy-analysis.js",
+        "packages/policy-engine/src/policy-analysis.test.js",
+        "packages/platform-server/src/policy-simulation.js",
+        "packages/platform-server/src/policy-simulation.test.js",
+        "packages/platform-server/src/policy-lifecycle.js",
+        "packages/platform-server/src/policy-catalog.test.js",
+        "docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md"
+      ],
+      "evidenceCommit": "c00ee279e881949f634ab934ce01c2424f2d34f1",
+      "id": "1.2.5",
+      "kind": "build",
+      "modules": [
+        "policy-engine",
+        "platform-server"
+      ],
+      "notes": "Added deterministic versioned authored/generated simulation, prospective effective-date candidate sets, separately labeled authorized historical replay, minimized synthetic conflict witnesses, temporal dependency/duplicate/shadow/override findings, approved requirement coverage and explicit unknown/bounded analysis. Blocking findings gate submission/publication; evaluator/report versions join review freshness. Comparison is read-only, replay is opt-in and requires record detail access, and stored reports aggregate history without person/proposal identifiers. Existing catalog setup owns all configuration; no credentials, services or deployment added. Delivery requires the matching implementation PR merge.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "What data should simulations use by default?",
+          "blocking": false,
+          "default": "Use synthetic authored and generated scenarios by default; permit authorized historical replay under existing server data controls and retention.",
+          "id": "simulation-data",
+          "why": "Most authoring does not require protected operational records."
+        },
+        {
+          "ask": "Should consistency checks claim exhaustive proof?",
+          "blocking": false,
+          "default": "Report bounded checks, samples, unsupported constructs and unknowns; reserve exhaustive formal verification for separately approved scope.",
+          "id": "analysis-claims",
+          "why": "The existing assurance path uses bounded state enumeration."
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "notes": "Policy applicability and publication affect authorization; preserve server enforcement, existing policy semantics and independent review."
+      },
+      "scope": {
+        "contracts": [],
+        "crossModuleReason": "Versioned metadata, applicability, requirement coverage and publication must agree between the policy contract, decision point, server persistence and institution setup.",
+        "docs": [
+          "docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Extend existing replay and invariant assurance with authored and generated scenarios, prospective as-of evaluation, multi-policy candidate sets, consistency findings and gap analysis against approved requirements. Use the runtime decision point and report bounded analysis, unknown facts and incomplete coverage explicitly. Product scope and acceptance examples: docs/plans/POLICY-AUTHOR-WORKSPACE-PLAN.md.",
+      "tags": [
+        "policy",
+        "ui",
+        "assurance"
+      ],
+      "tasks": [
+        "Reuse policy-replay and policy-assurance with a versioned scenario/report envelope and read-only execution boundary.",
+        "Implement bounded analyzers and requirement-matrix coverage with honest unknown states.",
+        "Support candidate policy sets, prospective scope/time evaluation and synthetic witness minimization within supported rule constructs.",
+        "Expose authorized reports and stable findings linked to candidate versions, baseline revisions and tests."
+      ],
+      "title": "Add reproducible policy consistency and coverage simulation",
+      "value": {
+        "score": 5,
+        "why": "Gives policy authors explainable, scoped policy governance with reproducible evidence before a change takes effect."
+      }
+    },
+    {
+      "evidence": [
+        "packages/proposals/src/proposal-service.js"
+      ],
+      "id": "1.3.1",
+      "modules": [
+        "proposals"
+      ],
+      "status": "complete",
+      "summary": "Drafts, policy check, approval, escalation and a single execution gate.",
+      "title": "Proposal lifecycle, approval queue and execution gate"
+    },
+    {
+      "evidence": [
+        "packages/demo-state/src/audit-log.js"
+      ],
+      "id": "1.3.2",
+      "modules": [
+        "demo-state"
+      ],
+      "status": "complete",
+      "summary": "Append-only audit log with verification, shared by every surface.",
+      "title": "Hash-chained audit log"
+    },
+    {
+      "acceptance": [
+        "revise(proposalId, changes, actor) creates a new version on the same proposal id",
+        "Policy is re-evaluated on every revision",
+        "Audit shows each version and who changed it",
+        "intent-experience modify uses revise"
+      ],
+      "completedAt": "2026-10-21",
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/proposals/src/proposal-service.js",
+        "packages/proposals/src/proposal-service.test.js",
+        "packages/intent-experience/src/desk.js",
+        "packages/intent-experience/src/desk.test.js"
+      ],
+      "evidenceCommit": "e2ed53bb91fe806d81a8656528958d3fb339573c",
+      "id": "1.3.3",
+      "modules": [
+        "proposals",
+        "intent-experience"
+      ],
+      "notes": "revise(id, { actor, rationale, steps, simulate }) keeps the proposal id, advances version, records each version and its author in versions, re-evaluates policy, resets approvals and approval tasks, and emits proposal.revised. Only a proposal awaiting approval can be revised; the lifecycle contract has no way back from approved.",
+      "risk": {
+        "level": "medium",
+        "notes": "Changes the audit shape of proposals; policy re-check must run on every revision."
+      },
+      "scope": {
+        "crossModuleReason": "The approver desk is the only caller; it must adopt revise in the same step."
+      },
+      "status": "complete",
+      "summary": "The proposal service has no revise, so approver 'modify' declines the original and drafts a new one. Add a versioned revise with the approver's change recorded.",
+      "tags": [
+        "proposals"
+      ],
+      "title": "Revise a proposal in place instead of decline and redraft",
+      "value": {
+        "score": 3,
+        "why": "Removes a visible workaround in the approver flow and keeps one proposal id through review."
+      }
+    },
+    {
+      "acceptance": [
+        "Changing nested fields on an append return cannot alter the in-memory or subsequently persisted chain",
+        "Stored null, scalar and malformed entry objects produce valid:false with a useful firstBreak rather than an exception",
+        "Valid ledgers and existing tamper/signature cases still verify as before"
+      ],
+      "completedAt": "2026-11-07",
+      "dependsOn": [
+        "1.3.2"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/demo-state/src/audit-log.js",
+        "packages/demo-state/src/audit-log.test.js",
+        "docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"
+      ],
+      "evidenceCommit": "1848b5acfa8cc7564bcd04f173b2f84daa4f7be4",
+      "id": "1.3.4",
+      "kind": "build",
+      "modules": [
+        "demo-state"
+      ],
+      "notes": "D03 corrected: append recursively freezes its JSON-cloned entry, protecting nested event, payload, policy and decision fields without freezing caller inputs or changing detached entries/query copies. Verification checks record shape and event validity before hashes/signatures; nulls, scalars, malformed objects, invalid event envelopes and non-list ledgers return valid:false with a useful firstBreak, preserving the last verified head. Regression tests reproduced three failures before the fix and now pass, including persistence after mutation attempts and malformed events with recomputed hashes. Existing tamper, signature and checkpoint checks remain intact. No new configuration, storage keys or public method names.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Preserve existing interfaces and test failure paths before changing shared behavior."
+      },
+      "scope": {
+        "docs": [
+          "docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Read-only review D03: nested fields on the append return remain mutable and can corrupt the next persisted chain; verifyStored throws for a parsed array containing null. Protect internal entries and return structured verification failures for malformed records.",
+      "tags": [
+        "review-follow-up"
+      ],
+      "tasks": [
+        "Add nested event/decision mutation and malformed persisted-array regressions",
+        "Protect appended entries from mutation through returned references without weakening hash verification",
+        "Run npm run test --workspace @highered/demo-state"
+      ],
+      "title": "Make browser audit entries deeply immutable and malformed ledgers reportable",
+      "value": {
+        "score": 3,
+        "why": "Closes verified correctness failures in shared demo state."
+      }
+    },
+    {
+      "evidence": [
+        "packages/demo-state/src/event-backbone.js"
+      ],
+      "id": "1.4.1",
+      "modules": [
+        "demo-state"
+      ],
+      "status": "complete",
+      "summary": "Every change emits an event; typed subscriptions and cross-tab delivery.",
+      "title": "Event backbone with typed subscriptions"
+    },
+    {
+      "evidence": [
+        "packages/institution-twin/src/twin.js",
+        "packages/institution-twin/src/projections.js"
+      ],
+      "id": "1.4.2",
+      "modules": [
+        "institution-twin"
+      ],
+      "status": "complete",
+      "summary": "Read model folded from events, with as-of queries.",
+      "title": "Institution twin projections"
+    },
+    {
+      "acceptance": [
+        "A receiver behind the retained prefix recovers or reports a gap explicitly and later events do not remain silently stalled forever",
+        "Temporary out-of-order arrival still delivers in sequence without duplicates",
+        "Bounded storage, blocked storage and cross-tab delivery regressions pass"
+      ],
+      "completedAt": "2026-11-07",
+      "dependsOn": [
+        "3.3.1"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/demo-state/src/event-backbone.js",
+        "packages/demo-state/src/event-retention.test.js",
+        "docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"
+      ],
+      "evidenceCommit": "08b523166023ca147476affd7bf73dcbed56e9c5",
+      "id": "1.4.3",
+      "kind": "build",
+      "modules": [
+        "demo-state"
+      ],
+      "notes": "Assumption: use explicit gap/resynchronization reporting and refresh available state, without claiming full replay or introducing a server URL. Recovery requires an intact contiguous persisted suffix beyond the cursor; malformed/sparse storage and out-of-order broadcasts do not prove eviction, including after own writes. subscribeRecovery reports missing ranges and available events before resumed callbacks; deliveryStatus retains completeHistory:false/requiresRebuild:true, and late subscribers see current available history. Recovery handlers are isolated and reentrant writes preserve ordering. Late events within declared missing ranges are not applied out of order. Twelve retention regressions cover suspended browser tabs, actual bounded tails, partial projection rebuild/deduplication, own writes, malformed history/broadcasts and concurrent same-sequence ids. Demo-state 94/94 and affected consumers pass; full local packages encounter only two existing cached PMO snapshot-size assertions, and root Chrome probes have the existing macOS no-result limitation. Builds and validators pass. Consumer source is outside this step: existing projections follow available events, but the hook does not synthesize authoritative lost facts; callers must refresh authoritative state or label partial rebuilds. Exact-head required CI and remote-main finish gate delivery; no generic PMO source, deployment, configuration or other worktree changes.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "How should a tab recover when its next sequence is no longer retained?",
+          "blocking": false,
+          "default": "Use explicit gap/resynchronization reporting and refresh available state; do not silently claim complete replay or require a new server URL.",
+          "id": "gap-recovery",
+          "why": "An unknown historical event must not be silently presented as delivered."
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "notes": "Preserve existing interfaces and test failure paths before changing shared behavior."
+      },
+      "scope": {
+        "docs": [
+          "docs/reports/DEMO-STATE-SUITE-SHOWCASE-REVIEW-2026-11-06.md"
+        ]
+      },
+      "status": "complete",
+      "summary": "Read-only review D04: the contiguous event drain waits forever when a missing sequence has already left the bounded persisted tail. Introduce explicit recoverable-gap handling without silently treating a temporary out-of-order event as lost.",
+      "tags": [
+        "review-follow-up"
+      ],
+      "tasks": [
+        "Reproduce a sleeping tab receiving a retained tail after earlier events are evicted",
+        "Define observable resynchronization or replay behavior for unavailable sequences while preserving ordered delivery and deduplication",
+        "Run npm run test --workspace @highered/demo-state"
+      ],
+      "title": "Recover cross-tab event delivery from gaps outside the retained tail",
+      "value": {
+        "score": 3,
+        "why": "Closes verified correctness failures in shared demo state."
+      }
+    },
+    {
+      "evidence": [
+        "packages/agent-runtime/src/runtime.js",
+        "packages/agent-runtime/src/workflow.js"
+      ],
+      "id": "1.5.1",
+      "modules": [
+        "agent-runtime"
+      ],
+      "status": "complete",
+      "summary": "Binds agents to owned work units, runs hand-offs under the original intent and merges fragments into one cited proposal.",
+      "title": "Agent runtime, hand-offs and workflow executor"
+    },
+    {
+      "evidence": [
+        "packages/agent-runtime/src/agents/index.js",
+        "packages/agent-runtime/src/money-campus-reports-agents.test.js",
+        "scripts/validate-agent-registry.mjs"
+      ],
+      "id": "1.5.2",
+      "modules": [
+        "agent-runtime"
+      ],
+      "status": "complete",
+      "summary": "Registrar, scheduling, advising, financial aid, student accounts, student success, admissions, enrollment, recruiting, campus services and operations are defined and tested.",
+      "title": "Eleven of thirteen registry agents"
+    },
+    {
+      "acceptance": [
+        "validate:agent-registry reports 12 definitions",
+        "The agent proposes only through student-health work units",
+        "A test proves a request without consent produces no step",
+        "No student-health data appears in any handoff fragment"
+      ],
+      "completedAt": "2026-10-21",
+      "dependsOn": [],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/agent-runtime/src/agents/student-health.js",
+        "packages/agent-runtime/src/agents/index.js",
+        "packages/agent-runtime/src/student-health-agent.test.js",
+        "packages/agent-runtime/src/demo-services.js"
+      ],
+      "evidenceCommit": "c8765e822f25c0ba180f43bd873b4f47cd1d2c6e",
+      "id": "1.5.3",
+      "modules": [
+        "agent-runtime"
+      ],
+      "notes": "Reads appointment and availability facts and an overall immunization status only. Consent scope student-health:agent is held in the intent and checked before any read; it is not yet in a registered consent-scope list or a policy contract, which are outside this step.",
+      "questions": [
+        {
+          "ask": "May the agent read clinical detail, or only appointment and availability facts?",
+          "blocking": false,
+          "default": "Appointment and availability facts only; clinical detail stays human-only.",
+          "id": "health-read-scope",
+          "why": "Sets what the agent can summarise and cite."
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "notes": "HIPAA-adjacent data; a mistake exposes protected records. Needs the compliance reviewer agent."
+      },
+      "status": "complete",
+      "summary": "student-health-agent is in the registry but has no definition. Bind it to the student-health work units with consent and minimum-context rules.",
+      "tags": [
+        "privacy",
+        "agents"
+      ],
+      "tasks": [
+        "Read the student-health work units and the module design",
+        "Write the agent definition: reads allowed, propose-only for anything that changes a record",
+        "Add tests: owned steps only, consent required, no cross-module step",
+        "Run npm run validate:agent-registry; expect 12 defined"
+      ],
+      "title": "Define the student-health agent",
+      "value": {
+        "score": 3,
+        "why": "Completes the registry (12 of 13) and exercises the consent path on the most sensitive module."
+      }
+    },
+    {
+      "acceptance": [
+        "validate:agent-registry reports 13 definitions",
+        "Every output is a proposal citing the policy ids it relied on",
+        "Tests cover deny and require-approval paths"
+      ],
+      "completedAt": "2026-10-21",
+      "dependsOn": [
+        "3.5.2"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/agent-runtime/src/agents/compliance.js",
+        "packages/agent-runtime/src/agents/compliance-policies.js",
+        "packages/agent-runtime/src/agents/index.js",
+        "packages/agent-runtime/src/compliance-agent.test.js",
+        "packages/agent-runtime/src/demo-services.js"
+      ],
+      "evidenceCommit": "8a58ba68e16ef44832bcbd0e729ccaca0d56e42f",
+      "id": "1.5.4",
+      "modules": [
+        "agent-runtime"
+      ],
+      "notes": "Explains policy, reads a person's own obligations and prepares consent, disclosure, incident, retention-hold and evidence-export proposals; every output cites the policy ids it relied on. Policies are stand-ins (COMPLIANCE_AGENT_POLICIES) until the compliance office publishes its own; the agent mirrors the compliance vocabularies without a package dependency and is not yet wired into the platform.",
+      "risk": {
+        "level": "high",
+        "notes": "An agent describing compliance posture can be mistaken for a decision; keep it propose-only."
+      },
+      "status": "complete",
+      "summary": "compliance-agent is in the registry but has no definition. It prepares reviews and retention actions through compliance work units; it never decides.",
+      "tags": [
+        "privacy",
+        "agents",
+        "policy"
+      ],
+      "title": "Define the compliance agent",
+      "value": {
+        "score": 3,
+        "why": "Completes the registry (13 of 13) and gives reviewers a prepared package instead of a blank form."
+      }
+    }
+  ],
+  "version": 1,
+  "workstream": "1"
+}

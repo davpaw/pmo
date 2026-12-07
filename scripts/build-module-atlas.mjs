@@ -10,7 +10,7 @@
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { MODULE_DESIGNS } from '../src/contracts/module-designs.js'
 import { PILOT_PLATFORM_ROLES } from '../src/contracts/pilot-roles.js'
@@ -20,6 +20,7 @@ import {
   atlasCellState, atlasMappingErrors, atlasPackageErrors, atlasRoleIds, isLocalOnlyPackage, uiEpicPackage,
 } from '../src/contracts/module-atlas.js'
 import { pendingPackages } from '../packages/pmo/src/pending-packages.js'
+import { expandPlanFromDisk } from '../packages/pmo/src/node/archive.js'
 import { suiteModules } from '../packages/ui-suite/src/suite.js'
 import { ROLE_DIRECTORY } from '../packages/ui-kernel/src/roles.js'
 import { PLATFORM_ROLES, READ_ONLY_ROLES, READ_ONLY_WORKSPACE_ACCESS_BY_ROLE, WORKSPACE_ACCESS_BY_ROLE } from '../packages/platform-server/src/auth.js'
@@ -77,7 +78,19 @@ const planCommit = () => {
 /** The UI development workstream's epics, [{ id, title, steps }]; empty when the plan has no such workstream. */
 const uiEpics = (plan) => (plan.workstreams || []).find((workstream) => workstream.title === UI_DEVELOPMENT_WORKSTREAM_TITLE)?.epics || []
 
-export const buildAtlas = async ({ planText = readFileSync(join(root, PLAN_PATH), 'utf8'), catalogText = readFileSync(join(root, CATALOG_PATH), 'utf8') } = {}) => {
+/**
+ * The plan with archived steps in full, as compact JSON. The atlas snapshot is computed from this, not from the bytes of
+ * plan.json, so archiving completed steps (which only moves them to data/archive) leaves the snapshot's content and hash
+ * unchanged. An archive that cannot be verified leaves its stub, so a bad archive shows as drift rather than as history.
+ */
+const sortedKeys = (value) => (Array.isArray(value) ? value.map(sortedKeys) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, sortedKeys(value[key])])) : value)
+export const expandedPlanText = () => {
+  const dataDir = join(root, dirname(PLAN_PATH))
+  // Keys are sorted because an archive stores its records in sorted order; the hash must not depend on key order.
+  return JSON.stringify(sortedKeys(expandPlanFromDisk(JSON.parse(readFileSync(join(root, PLAN_PATH), 'utf8')), dataDir)))
+}
+
+export const buildAtlas = async ({ planText = expandedPlanText(), catalogText = readFileSync(join(root, CATALOG_PATH), 'utf8') } = {}) => {
   const canonical = atlasRoleIds()
   const canonicalSet = new Set(canonical)
   const moduleIds = MODULE_DESIGNS.map((design) => design.moduleId)

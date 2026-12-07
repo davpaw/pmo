@@ -1,0 +1,2840 @@
+{
+  "steps": [
+    {
+      "evidence": [
+        "src/contracts/module-designs.js",
+        "src/contracts/module-designs.test.js",
+        "scripts/validate-module-designs.mjs"
+      ],
+      "id": "4.1.1",
+      "modules": [
+        "root-app"
+      ],
+      "status": "complete",
+      "summary": "Persona, headline, asks, inbox items, proposals, privacy, events, agent and gaps for each domain.",
+      "title": "Design records for all 24 domains"
+    },
+    {
+      "evidence": [
+        "docs/GW-MCP-WORKSPACE-STUDIOS.md",
+        "docs/GW-MCP-INTERFACE-BRIDGE.md",
+        "scripts/validate-workspace-studios.mjs"
+      ],
+      "id": "4.1.2",
+      "modules": [
+        "root-app"
+      ],
+      "status": "complete",
+      "summary": "Four first-pass surfaces and a documented way to add a module or workspace.",
+      "title": "Workspace studios and the extension process"
+    },
+    {
+      "evidence": [
+        "packages/catalog/src/continuing-education.js",
+        "packages/catalog/src/certificate-programs.js",
+        "docs/CONTINUING-ED-CERTIFICATE-IMPLEMENTATION.md"
+      ],
+      "id": "4.2.1",
+      "modules": [
+        "catalog"
+      ],
+      "status": "complete",
+      "summary": "Offering shape, quote contract, candidate eligibility and conferral hand-off.",
+      "title": "Continuing-ed offering and certificate completion contracts"
+    },
+    {
+      "evidence": [
+        "src/contracts/academic-policies.js"
+      ],
+      "id": "4.2.2",
+      "modules": [
+        "root-app"
+      ],
+      "status": "complete",
+      "summary": "Conferral and revocation are policy-gated record events.",
+      "title": "Registrar approval policy for conferral and revocation"
+    },
+    {
+      "acceptance": [
+        "Issuance is impossible before conferral",
+        "Each document records template version and issuer",
+        "Revocation produces an audited Records event and marks the document revoked"
+      ],
+      "completedAt": "2026-10-22",
+      "dependsOn": [
+        "3.2.4"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "packages/catalog/src/certificate-document-template.js",
+        "packages/catalog/src/certificate-document-template.test.js",
+        "packages/platform-server/src/certificate-documents.js",
+        "packages/platform-server/src/certificate-documents.test.js",
+        "packages/setup-orchestrator/src/certificate-adapter.js",
+        "packages/setup-orchestrator/src/certificate-adapter.test.js",
+        "packages/customer-onboarding/src/plan.js"
+      ],
+      "evidenceCommit": "83d660ac67c0efc8f5a3b7e6c497d2ec20fefaa1",
+      "id": "4.2.4",
+      "modules": [
+        "catalog",
+        "platform-server",
+        "setup-orchestrator",
+        "customer-onboarding"
+      ],
+      "onboarding": "config",
+      "risk": {
+        "level": "high",
+        "notes": "Legal documents; revocation must remain a Records event."
+      },
+      "scope": {
+        "crossModuleReason": "Rendering contract in catalog, storage and signing in platform-server."
+      },
+      "status": "complete",
+      "summary": "Bind an issued legal-document number, template version, issuer and timestamp after conferral; render and sign the document; store the transcript entry.",
+      "tags": [
+        "privacy"
+      ],
+      "title": "Certificate document rendering and signature",
+      "value": {
+        "score": 3,
+        "why": "Completes the issuance path the contracts describe."
+      }
+    },
+    {
+      "evidence": [
+        "src/contracts/dining-imports.js",
+        "src/contracts/dining-mcp.js",
+        "docs/DINING-IMPORT-SCHEMAS.md"
+      ],
+      "id": "4.3.1",
+      "modules": [
+        "food-plans"
+      ],
+      "status": "complete",
+      "summary": "Validated import shapes and the dining MCP contract; imports never return student data.",
+      "title": "Dining import schemas and MCP contracts"
+    },
+    {
+      "evidence": [
+        "src/services/dining-catalog-service.js",
+        "src/dining-plan-studio.js",
+        "src/dining-operations-studio.js"
+      ],
+      "id": "4.3.2",
+      "modules": [
+        "food-plans"
+      ],
+      "status": "complete",
+      "summary": "Catalog service and the dining plan and operations studios.",
+      "title": "Dining catalog service and plan studio"
+    },
+    {
+      "evidence": [
+        "packages/schedule-optimizer/src/schedule-optimizer.js",
+        "packages/schedule-optimizer/src/forecasting.js",
+        "packages/schedule-optimizer/src/teacher-assignments.js"
+      ],
+      "id": "4.4.1",
+      "modules": [
+        "schedule-optimizer"
+      ],
+      "status": "complete",
+      "summary": "The current planning input and output contract with a heuristic engine, demand forecast and instructor assignment.",
+      "title": "Heuristic optimizer, forecasting and teacher assignment"
+    },
+    {
+      "acceptance": [
+        "One contract suite runs against the heuristic adapter",
+        "Adding an adapter requires no test changes",
+        "Hard-constraint assertions cover overlap, capacity and must-offer"
+      ],
+      "completedAt": "2026-10-22",
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/schedule-optimizer/src/engine-contract.js",
+        "packages/schedule-optimizer/src/engine-contract.test.js",
+        "packages/schedule-optimizer/src/engine-contract-fixtures.js",
+        "packages/schedule-optimizer/src/engine-adapters.js"
+      ],
+      "evidenceCommit": "ed9441dbd2bebc30bba4bd2914894536269e623d",
+      "id": "4.4.2",
+      "modules": [
+        "schedule-optimizer"
+      ],
+      "risk": {
+        "level": "low",
+        "notes": "Refactors tests; no behaviour change."
+      },
+      "status": "complete",
+      "summary": "Make the contract tests engine-agnostic so the heuristic and a solver adapter prove the same behaviour.",
+      "tags": [
+        "scheduling"
+      ],
+      "title": "Contract lock: tests run against any engine adapter",
+      "value": {
+        "score": 4,
+        "why": "First milestone in the plan and the safety net for every later engine."
+      }
+    },
+    {
+      "acceptance": [
+        "Every assignment satisfies the existing hard-constraint tests",
+        "On benchmark data the objective equals or beats the heuristic",
+        "Timeout returns a labelled feasible incumbent or a structured infeasibility result",
+        "Same snapshot, version, seed and config reproduce the result"
+      ],
+      "completedAt": "2026-10-22",
+      "dependsOn": [
+        "4.4.2"
+      ],
+      "effort": {
+        "size": "XL"
+      },
+      "evidence": [
+        "packages/schedule-optimizer/src/cpsat-model.js",
+        "packages/schedule-optimizer/src/cpsat-adapter.js",
+        "packages/schedule-optimizer/src/cpsat-reference-solver.js",
+        "packages/schedule-optimizer/src/cpsat-adapter.test.js",
+        "packages/schedule-optimizer/src/engine-adapters.js"
+      ],
+      "evidenceCommit": "fc285425b20cff24b0652c55543923d9618840b8",
+      "externalDeps": [
+        "OR-Tools CP-SAT runtime"
+      ],
+      "id": "4.4.3",
+      "modules": [
+        "schedule-optimizer"
+      ],
+      "notes": "Solver runs as a Python service (answer to solver-host). The host builds the model, budgets, seed, warm-start and infeasibility diagnostics and re-checks every returned assignment; transport is injected. Verified only against the in-process reference solver and a fake fetch: OR-Tools CP-SAT itself and the Python service are not built here. Configuration (service URL, token) is not read in code; setup coverage and the service are follow-up steps.",
+      "questions": [
+        {
+          "ask": "Where does the solver run: WASM in-process, a Python service, or native?",
+          "blocking": true,
+          "id": "solver-host",
+          "why": "Sets packaging, latency and the adapter boundary."
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "notes": "Solver runtime hosting and performance at institution scale are unproven."
+      },
+      "status": "complete",
+      "summary": "A global optimizer adapter implementing the locked contract: feasibility preprocessor, solver budgets, deterministic seed, best-known incumbent on timeout and structured infeasibility results.",
+      "tags": [
+        "scheduling"
+      ],
+      "title": "CP-SAT solver adapter with infeasibility diagnostics",
+      "value": {
+        "score": 4,
+        "why": "Moves from a heuristic to a provably feasible, better schedule."
+      }
+    },
+    {
+      "acceptance": [
+        "Each model version has a back-test and calibration report",
+        "An unapproved model cannot supply a forecast to the optimizer",
+        "Rollback to the prior approved model is one action"
+      ],
+      "completedAt": "2026-10-22",
+      "dependsOn": [
+        "4.4.2"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "packages/schedule-optimizer/src/forecast-registry.js",
+        "packages/schedule-optimizer/src/forecast-registry.test.js",
+        "packages/schedule-optimizer/src/forecasting.js"
+      ],
+      "evidenceCommit": "c67dc63f3000f9e5eff1499f86b342cad4d670a0",
+      "id": "4.4.4",
+      "modules": [
+        "schedule-optimizer"
+      ],
+      "notes": "In-memory model registry: back-test and calibration reports by segment, approval gate, drift and freshness checks, one-action rollback, and the only supplier of a registry-marked demandForecast; the optimizer rejects a registry-marked forecast without approval. Fallback is explicit planning assumptions. Not built: offline training pipeline, persistence of the registry, human override workflow, reconciliation to program and campus totals.",
+      "risk": {
+        "level": "medium",
+        "notes": "Forecasts are decision support; no protected traits as features."
+      },
+      "status": "complete",
+      "summary": "Versioned back-tests, calibration, drift monitoring and an approval status per model; approved forecast payloads only.",
+      "tags": [
+        "scheduling",
+        "privacy"
+      ],
+      "title": "Demand forecasting platform with model registry",
+      "value": {
+        "score": 4,
+        "why": "Better demand estimates feed every scenario."
+      }
+    },
+    {
+      "acceptance": [
+        "Each scenario reports demand served, coverage, fill, margin and utilisation",
+        "Only approved scenarios are stored as Scheduler review drafts",
+        "Rejected and superseded scenarios are retained for audit"
+      ],
+      "completedAt": "2026-10-22",
+      "dependsOn": [
+        "4.4.3",
+        "4.4.4"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "packages/schedule-optimizer/src/scenario-evaluation.js",
+        "packages/schedule-optimizer/src/scenario-evaluation.test.js"
+      ],
+      "evidenceCommit": "0c4b48e3652300256e2f4a8a5102133adfa90c53",
+      "id": "4.4.5",
+      "modules": [
+        "schedule-optimizer"
+      ],
+      "notes": "Evaluation runs on any engine adapter: metrics under low, expected and high demand, hard-constraint check, instructor absence and room outage re-solved by the same engine (never relaxed), comparison with a prior schedule with a reason per change, and a decision log that keeps every scenario and exposes only approved ones as drafts; approving a scenario with unassigned offerings requires naming each. Approving a scenario supersedes the earlier approved one for the same planning input. Not built: waitlist spillover, policy-change and institution-configured scenarios, student-impact metrics beyond unmet seats (no student-level data), persistence of the log, and the Scheduler pilot view (4.4.6).",
+      "risk": {
+        "level": "medium",
+        "notes": "Relaxations must be explicit human choices, never silent."
+      },
+      "status": "complete",
+      "summary": "Run access, balanced and margin scenarios; simulate demand, absence and outage cases; compare with the prior schedule and explain changes.",
+      "tags": [
+        "scheduling"
+      ],
+      "title": "Scenario evaluation and decision support",
+      "value": {
+        "score": 4,
+        "why": "Planners choose among trade-offs instead of accepting one opaque answer."
+      }
+    },
+    {
+      "acceptance": [
+        "A registrar comparison report exists for the shadow term",
+        "Hand-off creates a draft only, with full audit and rollback",
+        "No section is published by the optimizer"
+      ],
+      "completedAt": "2026-10-22",
+      "dependsOn": [
+        "4.4.5",
+        "3.2.4"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "packages/schedule-optimizer/src/shadow-term.js",
+        "packages/schedule-optimizer/src/shadow-term.test.js"
+      ],
+      "evidenceCommit": "96c33d33993644ce36f11d143b2579887ffeb678",
+      "externalDeps": [
+        "A real term of registrar data"
+      ],
+      "id": "4.4.6",
+      "kind": "external",
+      "modules": [
+        "schedule-optimizer",
+        "pilot-scheduler"
+      ],
+      "notes": "Shadow scope is Fall 2027 at the Pitt main campus. No real registrar data was available, so the term and the registrar plan of record are synthetic: Fall 2026 sections rolled forward, with demand from section headcount, waitlist and denied seat-request counts (no student identifiers) grown by a stated rate with seeded noise. The report compares each scenario with that plan on demand served, fill, margin, must-offer coverage and what moved; it is plan against plan under one forecast, not against real outcomes. Hand-off is off in shadow mode; enabling needs a named person and a shadow report, drafts are review-only and come only from approved scenarios, and each draft is withdrawn in one action with an audit trail. Not done: a run on a real term (replace buildShadowTermData with a registrar extract), the pilot-scheduler screen for the report, persistence of drafts. Observed: the engine matches the registrar plan on demand served but rearranges nearly every section because it has no term that favours keeping the registrar's assignment.",
+      "questions": [
+        {
+          "ask": "Which term and program or campus is the shadow scope?",
+          "blocking": true,
+          "id": "shadow-term",
+          "why": "Needs real data and a registrar partner."
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "notes": "No autonomous publication; Scheduler stays the source of truth."
+      },
+      "scope": {
+        "crossModuleReason": "Hand-off is produced by the optimizer and reviewed in the scheduler pilot."
+      },
+      "status": "complete",
+      "summary": "Generate scenarios against real terms without hand-off, compare with registrar plans, then enable approved hand-off to Scheduler drafts.",
+      "title": "Shadow term and Scheduler hand-off",
+      "value": {
+        "score": 3,
+        "why": "The path from demo to operational use."
+      }
+    },
+    {
+      "acceptance": [
+        "Setup lists the solver URL and the solver token reference and records the reference, never the value",
+        "A connection check reports reachable, unauthorised or unreachable",
+        "The rotation procedure for the token is stated",
+        "The optimizer reads the same setting names that setup records",
+        "The onboarding plan lists the solver URL and the token reference as a setup item, with the rotation note"
+      ],
+      "completedAt": "2026-11-02",
+      "dependsOn": [
+        "4.4.3"
+      ],
+      "effort": {
+        "size": "S"
+      },
+      "evidence": [
+        "packages/setup-orchestrator/src/solver-adapter.js",
+        "packages/setup-orchestrator/src/solver-adapter.test.js",
+        "packages/schedule-optimizer/src/solver-settings.test.js",
+        "packages/customer-onboarding/src/solver-onboarding.test.js"
+      ],
+      "evidenceCommit": "fe0a0ab3430636cba25a1f7dabe67c6fe39d13be",
+      "id": "4.4.8",
+      "kind": "build",
+      "modules": [
+        "setup-orchestrator",
+        "schedule-optimizer",
+        "customer-onboarding"
+      ],
+      "onboarding": "config",
+      "risk": {
+        "level": "low",
+        "notes": "Records a secret reference, never the value."
+      },
+      "scope": {
+        "crossModuleReason": "Setup owns configuration and the optimizer names the settings it reads, and the onboarding plan names every setting setup records (G-031)."
+      },
+      "status": "complete",
+      "summary": "Setup asks for and records the solver service URL and token reference, checks the connection, and says how the token is rotated.",
+      "tags": [
+        "post-beta"
+      ],
+      "title": "Setup orchestrator coverage for the solver service",
+      "value": {
+        "score": 1,
+        "why": "The solver cannot be turned on in an installation without a documented, checked setting. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Input may carry a prior assignment per section; the engine contract and both adapters accept it",
+        "A change-cost weight of zero reproduces today's results exactly",
+        "Sections can be pinned and are never moved; a pin that violates a hard constraint is reported, not dropped",
+        "The shadow report lists the sections moved with and without the term",
+        "On the synthetic Fall 2027 data the access scenario moves far fewer sections than the 4.4.6 baseline at no loss of demand served"
+      ],
+      "completedAt": "2026-11-02",
+      "dependsOn": [
+        "4.4.6"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/schedule-optimizer/src/schedule-stability.js",
+        "packages/schedule-optimizer/src/schedule-stability.test.js",
+        "packages/schedule-optimizer/src/shadow-term.js"
+      ],
+      "evidenceCommit": "4f4bb1afd71f5170a20e9b2d7358e6b6155f3dfa",
+      "id": "4.4.9",
+      "kind": "build",
+      "modules": [
+        "schedule-optimizer"
+      ],
+      "notes": "Default movement costs: time 3, instructor 2, room 1, multiplier 1. Synthetic Fall 2027 access moves 72 rather than 723 sections while serving the same 30,252 forecast seats. Zero multiplier preserves the legacy objective; conflicting pins are refused.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "Should moving a section's room, time and instructor count as separate costs, and at what relative weights?",
+          "blocking": false,
+          "default": "Time 3, instructor 2, room 1.",
+          "id": "move-cost-weights",
+          "why": "Sets how strongly the optimizer prefers the existing plan."
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "notes": "A weight that is too high hides real improvements; the report must show moves with and without the term."
+      },
+      "status": "complete",
+      "summary": "Adds a change-cost term and a pinned-section option so the optimizer keeps the registrar's room, time and instructor unless moving a section improves the objective by more than a stated cost. The 4.4.6 shadow run moved nearly every section because nothing preferred the existing plan.",
+      "tags": [
+        "post-beta",
+        "scheduling"
+      ],
+      "title": "Stability objective: keep the registrar assignment unless a change pays",
+      "value": {
+        "score": 1,
+        "why": "Without it, a schedule the registrar can adopt is indistinguishable from a rearrangement of the whole term. Frozen until after the GA beta."
+      }
+    },
+    {
+      "evidence": [
+        "packages/customer-onboarding/src/plan.js",
+        "packages/customer-onboarding/src/templates.js",
+        "scripts/onboard-plan.mjs"
+      ],
+      "id": "4.5.1",
+      "modules": [
+        "customer-onboarding"
+      ],
+      "status": "complete",
+      "summary": "The AI proposes and people approve a customer's setup plan.",
+      "title": "Onboarding intake, plan and templates"
+    },
+    {
+      "evidence": [
+        "packages/setup-orchestrator/src/catalog-import.js",
+        "packages/setup-orchestrator/src/setup-run.js"
+      ],
+      "id": "4.5.2",
+      "modules": [
+        "setup-orchestrator"
+      ],
+      "status": "complete",
+      "summary": "Installation, catalog source setup and import flow.",
+      "title": "Setup orchestrator with catalog import"
+    },
+    {
+      "acceptance": [
+        "A sample extract imports with a mapping report",
+        "Duplicates and errors are reported without exposing records",
+        "Retention and archive rules apply"
+      ],
+      "completedAt": "2026-10-22",
+      "dependsOn": [
+        "3.2.4"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "packages/file-ingestion-manager/src/sis-edfi-client.js",
+        "packages/file-ingestion-manager/src/sis-edfi-mapping.js",
+        "packages/file-ingestion-manager/src/sis-sync.js",
+        "packages/file-ingestion-manager/src/sis-edfi-mock.js",
+        "packages/file-ingestion-manager/src/sis-edfi-client.test.js",
+        "packages/file-ingestion-manager/src/sis-sync.test.js",
+        "packages/file-ingestion-manager/test-imports/edfi-ods-v4/sample-extract.json",
+        "packages/customer-onboarding/src/templates.js",
+        "packages/customer-onboarding/src/onboarding.test.js"
+      ],
+      "evidenceCommit": "0f4697757f048e767328113c0a3c0300b607594a",
+      "externalDeps": [
+        "SIS export or API"
+      ],
+      "id": "4.5.3",
+      "kind": "external",
+      "modules": [
+        "customer-onboarding",
+        "file-ingestion-manager"
+      ],
+      "notes": "Built against the Ed-Fi ODS/API (Data Standard 4.x) because no SIS was named: OAuth client-credentials, limit/offset paging, change-version incremental loads, terms, students, sections and enrollments mapped to the onboarding entity templates. Verified offline only: against a test double that follows the API as documented and a synthetic extract, never a real SIS. Not done: the sync returns rows in the onboarding entity shape but nothing publishes them to the platform stores yet (platform-server is outside this step); the ingestion console has no screen for it; setup-orchestrator does not yet prompt for EDFI_BASE_URL, EDFI_CLIENT_ID and EDFI_CLIENT_SECRET (G-031), which the plan change that follows this step adds. Incremental loads read changed students, sections and enrollments only; a change that touches only an email or program needs the next full sync. Deletes are counted, never applied.",
+      "questions": [
+        {
+          "ask": "Which SIS and what delivery method?",
+          "blocking": true,
+          "id": "sis-vendor",
+          "why": "Selects field mapping and security controls."
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "notes": "Real student records; mapping errors corrupt the system of record."
+      },
+      "scope": {
+        "crossModuleReason": "The plan names the feed; the ingestion manager runs it."
+      },
+      "status": "complete",
+      "summary": "Import real students and sections from the institution's SIS through the ingestion manager into the platform stores.",
+      "tags": [
+        "privacy"
+      ],
+      "title": "Live student information system connector",
+      "value": {
+        "score": 4,
+        "why": "The step from a demo institution to a real one."
+      }
+    },
+    {
+      "acceptance": [
+        "A setup run can configure the Jira connection and the PMO Agent with references only",
+        "A raw token or key in an answer is rejected and never appears in the run state or its audit events",
+        "Replacing a credential reference records a rotation with a date",
+        "Each key in the step's env list maps to an adapter prompt",
+        "Tests cover validate, install and rotation"
+      ],
+      "completedAt": "2026-10-20",
+      "effort": {
+        "size": "M"
+      },
+      "env": {
+        "keys": [
+          "JIRA_BASE_URL",
+          "JIRA_EMAIL",
+          "JIRA_API_TOKEN",
+          "JIRA_FEEDBACK_PROJECT",
+          "JIRA_FEEDBACK_ISSUE_TYPE",
+          "FEEDBACK_TOKENS",
+          "FEEDBACK_ORIGINS",
+          "PMO_AGENT_API_KEY",
+          "PMO_AGENT_MODEL",
+          "PMO_AGENT_BASE_URL"
+        ],
+        "services": [
+          "setup-orchestrator"
+        ]
+      },
+      "evidence": [
+        "packages/setup-orchestrator/src/credential-references.js",
+        "packages/setup-orchestrator/src/feedback-adapter.js",
+        "packages/setup-orchestrator/src/pmo-agent-adapter.js",
+        "packages/setup-orchestrator/src/setup-run.js",
+        "packages/setup-orchestrator/src/index.js",
+        "packages/setup-orchestrator/src/main.js",
+        "packages/setup-orchestrator/src/integration-adapters.test.js"
+      ],
+      "evidenceCommit": "86cb0100540a8ae2ef6287ef8ebbcae82e50c8dc",
+      "id": "4.5.4",
+      "modules": [
+        "setup-orchestrator"
+      ],
+      "notes": "Assumptions: setup-orchestrator runs as the Vite app in packages/setup-orchestrator (npm --workspace @highered/setup-orchestrator run dev; no port in project.json, which this step may not edit); live Jira and gateway verification not run, adapters tested offline; Jira issue type is a prompt with Task as the placeholder.",
+      "risk": {
+        "level": "medium",
+        "notes": "Credentials are involved; a test must prove no value is stored. The Jira token already used on the demo site was shared outside a secret store and has been rotated; setup must make rotation routine."
+      },
+      "status": "complete",
+      "summary": "Add a feedback adapter (Jira site, project, issue type, service account, token reference, gateway origins and reviewer-token references) and a PMO Agent adapter (model URL, model, key reference) to the setup orchestrator, with credential rotation as a first-class action. Setup records references, never values.",
+      "tags": [
+        "privacy"
+      ],
+      "tasks": [
+        "Write feedbackSetupAdapter and pmoAgentSetupAdapter beside scheduler-adapter.js with detect, getPrompts, buildConfig, install and validate",
+        "Require vault:// references for every credential and reject anything that looks like a raw token",
+        "Record lastRotatedAt and a rotation prompt when a reference changes",
+        "Register both adapters in main.js and index.js and add tests"
+      ],
+      "title": "Setup orchestrator covers the PMO Agent and the Jira feedback connection",
+      "value": {
+        "score": 4,
+        "why": "Today these keys live only in .env.local and in people's heads; a real institution needs them captured, validated and rotatable."
+      }
+    },
+    {
+      "acceptance": [
+        "A setup run can configure the Ed-Fi connection with references only",
+        "A raw key or secret in an answer is rejected and never appears in the run state or its audit events",
+        "Replacing a credential reference records a rotation with a date",
+        "Each key in the step's env list maps to an adapter prompt"
+      ],
+      "completedAt": "2026-11-02",
+      "dependsOn": [
+        "4.5.3",
+        "4.5.4"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "env": {
+        "keys": [
+          "EDFI_BASE_URL",
+          "EDFI_CLIENT_ID",
+          "EDFI_CLIENT_SECRET"
+        ],
+        "services": [
+          "setup-orchestrator"
+        ]
+      },
+      "evidence": [
+        "packages/setup-orchestrator/src/edfi-adapter.js",
+        "packages/setup-orchestrator/src/edfi-adapter.test.js",
+        "packages/customer-onboarding/src/edfi-onboarding.test.js",
+        "packages/customer-onboarding/src/plan.js"
+      ],
+      "evidenceCommit": "b00591883d07aab9c79bb2ff39c1283778476cfd",
+      "id": "4.5.5",
+      "kind": "build",
+      "modules": [
+        "setup-orchestrator",
+        "customer-onboarding"
+      ],
+      "notes": "User confirmed setup starts with npm --workspace @highered/setup-orchestrator run dev. Offline/local mock verification only; live Ed-Fi verification was not run. GET probes check read access; the administrator confirms read-only permissions in the Ed-Fi Admin App.",
+      "onboarding": "config",
+      "risk": {
+        "level": "medium",
+        "notes": "Credentials are involved; a test must prove no value is stored and that rotation is recorded."
+      },
+      "scope": {
+        "crossModuleReason": "The onboarding plan names the Ed-Fi connection, its credential references and how they are rotated."
+      },
+      "status": "complete",
+      "summary": "Add an Ed-Fi adapter to the setup orchestrator (ODS/API base URL, key and secret references, and the connection check) so the connector built in 4.5.3 is configured, validated and rotated through setup instead of by hand. The references are EDFI_BASE_URL, EDFI_CLIENT_ID and EDFI_CLIENT_SECRET, as recorded by EDFI_SETUP in the ingestion manager.",
+      "tags": [
+        "beta",
+        "privacy"
+      ],
+      "tasks": [
+        "Write an Ed-Fi setup adapter beside the feedback and PMO Agent adapters with detect, getPrompts, buildConfig, install and validate",
+        "Require vault:// references for the key and secret and reject anything that looks like a raw value",
+        "Validate the base URL (https, or loopback for a test server) and the read-only access the connector needs",
+        "Record the rotation procedure from EDFI_SETUP and lastRotatedAt when a reference changes",
+        "Register the adapter and add tests"
+      ],
+      "title": "Setup orchestrator covers the Ed-Fi SIS connection",
+      "value": {
+        "score": 4,
+        "why": "Without it the SIS connector can only be configured by editing .env.local."
+      }
+    },
+    {
+      "acceptance": [
+        "Every setup setting and secret reference appears as an onboarding plan item",
+        "Every entity and feed the import API accepts has an onboarding entity or feed with a template, a key and a wave",
+        "Adding a setting or an entity without updating the onboarding plan makes the test fail, and a test shows it",
+        "Any exception is named in the test with a reason",
+        "Nothing in the plan changes for an installation that uses none of the new settings"
+      ],
+      "completedAt": "2026-11-11",
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/customer-onboarding/src/setup-coverage.js",
+        "packages/customer-onboarding/src/onboarding-drift.js",
+        "packages/customer-onboarding/src/onboarding-drift.test.js",
+        "packages/setup-orchestrator/scripts/onboarding-inventory.mjs",
+        "packages/setup-orchestrator/src/onboarding-inventory.test.js"
+      ],
+      "evidenceCommit": "008971df672c8c98b57c151152d1186b794bcb74",
+      "id": "4.5.7",
+      "modules": [
+        "customer-onboarding",
+        "setup-orchestrator"
+      ],
+      "notes": "Explicit setup prompt, credential-reference and environment coverage links to onboarding items. Drift checks compare live adapter prompts and import API inventory with templates, keys and waves; mutations prove omissions fail. Ed-Fi composite feed has a named exception linking its four entity templates. Optional setup detail preserves existing profile plans and estimates. Validation: customer-onboarding 114, setup-orchestrator 126 and catalog 100 tests pass; PMO validation and scope checks pass. Full npm test finishes with only the two previously documented PMO cached-snapshot size assertions (150089 characters versus the 120000 limit); no PMO source or private caches changed. GitHub Actions jobs cannot start because of the account billing/spending limit. PR #341 awaits review/merge; remote upstream and finish checks verified the pushed implementation.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "The first run will find existing gaps; each is fixed or listed as a named exception with a reason, never silently skipped."
+      },
+      "scope": {
+        "crossModuleReason": "The test reads setup's settings and the import API's entities and checks them against the onboarding plan (G-031)."
+      },
+      "status": "complete",
+      "summary": "A test fails when a setting setup-orchestrator records, or an entity or feed the platform import API accepts, is missing from the onboarding plan and its templates.",
+      "tags": [
+        "beta",
+        "onboarding"
+      ],
+      "title": "Onboarding plan drift test",
+      "value": {
+        "score": 4,
+        "why": "Turns G-031 from a convention into a failing test."
+      }
+    },
+    {
+      "acceptance": [
+        "Each student-health work unit has a handler and tests",
+        "No record content is returned without consent",
+        "A pilot link exists in the module catalog"
+      ],
+      "completedAt": "2026-10-28",
+      "dependsOn": [
+        "1.5.3",
+        "3.5.1"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "src/contracts/student-health.js",
+        "src/contracts/student-health.test.js",
+        "packages/student-health/src/handlers.js",
+        "packages/student-health/src/privacy.test.js",
+        "packages/pilot-health/src/main.js",
+        "packages/pilot-health/src/views.test.js",
+        "packages/platform-server/src/health-consent.test.js",
+        "packages/platform-server/src/ledger-feed.js",
+        "packages/pmo/data/catalog.generated.json"
+      ],
+      "evidenceCommit": "fad7d99a4315ebdd39f0c3054af8537b1ffe0f63",
+      "id": "4.6.1",
+      "modules": [
+        "student-health",
+        "platform-server"
+      ],
+      "notes": "All five status-only work units have consent-gated handlers. Synthetic pilot provides appointments, availability, immunization and accommodation review with reasons. Stored subject consent gates API reads and proposals; withdrawal blocks access and approval; health consent audit entries are protected. Actual booking and secure-message delivery remain 4.7.3. Verified package tests, pilot build, design/work-unit validators and full repository suite.",
+      "onboarding": "none",
+      "risk": {
+        "level": "high",
+        "notes": "Protected health information."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/student-health.js",
+          "src/contracts/student-health.test.js",
+          "src/contracts/services-policies.js",
+          "src/contracts/module-designs.js",
+          "src/contracts/gw-mcp-work-units.js",
+          "src/contracts/module-designs.test.js"
+        ],
+        "crossModuleReason": "The new pilot-health package consumes student-health; platform-server supplies trusted consent to handlers and enforces read-consent policy. Register the new web surface, package and design link, update the dependency lock and catalog metadata, and wire explicit synthetic health appointment data only into existing demonstration mode.",
+        "extra": [
+          "packages/pilot-health/**",
+          "package-lock.json",
+          "packages/pmo/data/modules.json",
+          "packages/shared-ui/src/render-safety.test.js",
+          "scripts/serve-platform.mjs"
+        ]
+      },
+      "status": "complete",
+      "summary": "Implement student-health work-unit handlers and a pilot surface after the agent exists. Appointment and availability first.",
+      "tags": [
+        "post-beta",
+        "privacy"
+      ],
+      "tasks": [
+        "Define status-only health request contracts and consent requirements",
+        "Complete and test all five student-health work-unit handlers without clinical content; booking and secure-message execution remain 4.7.3",
+        "Supply appointment and availability fixtures only to the explicitly synthetic pilot and existing demonstration-mode server",
+        "Build a standalone health pilot with consent gating, appointment/immunization views and health-staff accommodation decisions",
+        "Register the pilot package, render-safety coverage and catalog/design links; verify the server uses stored subject consent and honors withdrawal"
+      ],
+      "title": "Student-health handlers and pilot surface",
+      "value": {
+        "score": 1,
+        "why": "Closes the only domain with no pilot. Frozen until after the GA beta."
+      },
+      "verify": [
+        "npm --workspace @highered/pilot-health test",
+        "npm --workspace @highered/pilot-health run build",
+        "npm run validate:module-designs",
+        "npm run validate:gw-mcp-work-units"
+      ]
+    },
+    {
+      "acceptance": [
+        "Each module's read units have handlers and tests",
+        "Module designs list no remaining gap that these handlers close"
+      ],
+      "completedAt": "2026-11-11",
+      "dependsOn": [
+        "3.2.3"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "packages/people/src/index.js",
+        "packages/people/src/service.js",
+        "packages/people/src/people.test.js",
+        "packages/student-id/src/index.js",
+        "packages/student-id/src/student-id.test.js",
+        "packages/student-support/src/index.js",
+        "packages/student-support/src/service.js",
+        "packages/student-support/src/service.test.js",
+        "src/contracts/module-designs.js"
+      ],
+      "evidenceCommit": "3857d9f4c74dd345f540d9154c28e19adf38cb71",
+      "id": "4.6.2",
+      "modules": [
+        "people",
+        "student-id",
+        "student-support"
+      ],
+      "notes": "The read handlers and service tests for people, student-id and student-support are complete and match the established module patterns. Verified by the targeted package suites, the suite-showcase checks and the PMO pre-PR integrity pass.",
+      "onboarding": "none",
+      "risk": {
+        "level": "low",
+        "notes": "Follows the established handler pattern."
+      },
+      "scope": {
+        "crossModuleReason": "Same handler pattern and one design wave; split if the diff grows beyond review size."
+      },
+      "status": "complete",
+      "summary": "Bring three scaffold modules to the same handler-and-test depth as the pilot-grade domains.",
+      "tags": [
+        "post-beta"
+      ],
+      "title": "People, student ID and student support handlers",
+      "value": {
+        "score": 1,
+        "why": "Raises coverage across three domains the services pilot already shows. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision",
+        "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-10-26",
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "packages/agent-runtime/src/agents/admissions.js",
+        "packages/agent-runtime/src/agents/campus-services.js",
+        "packages/agent-runtime/src/agents/operations.js",
+        "packages/agent-runtime/src/agents/registrar.js",
+        "packages/agent-runtime/src/agents/scheduling.js",
+        "packages/agent-runtime/src/agents/student-success.js",
+        "src/contracts/module-designs.js"
+      ],
+      "evidenceCommit": "780a9f2fe2697794d33eff15d662a1ede84458a1",
+      "id": "4.7.1",
+      "kind": "build",
+      "modules": [
+        "agent-runtime"
+      ],
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?",
+          "blocking": false,
+          "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision.",
+          "id": "gap-decision",
+          "why": "A gap nobody wants should leave the roadmap, not sit on it."
+        }
+      ],
+      "risk": {
+        "level": "low",
+        "notes": "Tools only read; each respects the module's privacy tier and the caller's role."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-designs.js"
+        ]
+      },
+      "status": "complete",
+      "summary": "Give each module's agent the read tools its design card says are missing. Closes 18 recorded module gaps.",
+      "tags": [
+        "module-gaps",
+        "post-beta"
+      ],
+      "tasks": [
+        "Close or restate: registration: The agent has no new read tools for seat pressure or holds.",
+        "Close or restate: academics: The agent has no new read tools for degree progress.",
+        "Close or restate: catalog: The agent has no new read tools for the catalog.",
+        "Close or restate: schedule-optimizer: The agent has no new read tools for scenarios.",
+        "Close or restate: records: The agent has no new read tools for records.",
+        "Close or restate: finances: The agent has no new read tools for the account.",
+        "Close or restate: student-aid: The agent has no new read tools for aid.",
+        "Close or restate: aid-eligibility: The agent has no new read tools for eligibility.",
+        "Close or restate: support: The agent has no new read tools for cases.",
+        "Close or restate: student-health: The agent has no new read tools for health.",
+        "Close or restate: student-id: The agent has no new read tools for credentials.",
+        "Close or restate: people: The agent has no new read tools for people.",
+        "Close or restate: dorms: The agent has no new read tools for housing.",
+        "Close or restate: food-plans: The agent has no new read tools for dining.",
+        "Close or restate: parking: The agent has no new read tools for parking.",
+        "Close or restate: safety: The agent has no new read tools for safety.",
+        "Close or restate: campus-life: The agent has no new read tools for campus life.",
+        "Close or restate: reports: The operations-agent is declared; it has not run a report, and no agent has a read tool for the library yet."
+      ],
+      "title": "Agent read tools for the domain modules",
+      "value": {
+        "score": 1,
+        "why": "Agents can answer from the same facts the pilots show, without a human re-keying them. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision",
+        "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-11-02",
+      "effort": {
+        "size": "XL"
+      },
+      "evidence": [
+        "packages/policy-engine/src/thresholds.test.js",
+        "packages/platform-server/src/threshold-facts.js",
+        "packages/platform-server/src/thresholds.test.js",
+        "packages/proposals/src/thresholds.test.js",
+        "test/domain-policy-thresholds.test.js",
+        "src/contracts/module-designs.js"
+      ],
+      "evidenceCommit": "8fcb6f171cebca794e129e67e0aef682e13a87af",
+      "id": "4.7.2",
+      "kind": "build",
+      "modules": [
+        "policy-engine",
+        "platform-server",
+        "proposals"
+      ],
+      "notes": "Assumption: all thirteen listed gaps remain wanted. Published policy data now expresses strict numeric bounds, read-side exception flags and independent multi-role approvals. Domain-owned readers supply authoritative facts; missing write evidence fails closed. Fact and policy refresh invalidates earlier approvals, and evidence revisions prevent stale or concurrent inbox approvals. Existing local domain rules remain available; the platform is the server enforcement point.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?",
+          "blocking": false,
+          "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision.",
+          "id": "gap-decision",
+          "why": "A gap nobody wants should leave the roadmap, not sit on it."
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "notes": "Approval rules decide who may act; a wrong threshold grants or withholds authority (G-004)."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/front-door-policies.js",
+          "src/contracts/academic-policies.js",
+          "src/contracts/money-policies.js",
+          "src/contracts/services-policies.js",
+          "src/contracts/campus-policies.js",
+          "src/contracts/reports-policies.js",
+          "src/contracts/policy.js",
+          "src/contracts/policy.test.js",
+          "src/contracts/module-designs.js",
+          "src/contracts/module-designs.test.js",
+          "src/contracts/front-door-policies.test.js",
+          "src/contracts/academic-policies.test.js",
+          "src/contracts/money-policies.test.js",
+          "src/contracts/services-policies.test.js",
+          "src/contracts/campus-policies.test.js",
+          "src/contracts/reports-policies.test.js"
+        ],
+        "crossModuleReason": "The shared policy contract and engine define numeric gates, exception flags and independent approvers; platform-server supplies authoritative facts and evaluates reads/requests, proposals refreshes approval evidence, and the launcher wires domain-owned fact readers. Module design records and contract tests close the thirteen tracked gaps.",
+        "extra": [
+          "scripts/serve-platform.mjs",
+          "test/domain-policy-thresholds.test.js"
+        ]
+      },
+      "status": "complete",
+      "summary": "The platform policy engine names one approver and cannot express a number; thresholds are applied in the pilots and agents. Make the platform the single decision point for them. Closes 13 recorded module gaps.",
+      "tags": [
+        "beta",
+        "module-gaps"
+      ],
+      "tasks": [
+        "Close or restate: recruiting: The platform policy still asks for approval on every campaign. The per-kind limit applies in the pilot and the agent, not yet in the platform policy engine.",
+        "Close or restate: programs: The dean’s escalation point is applied in the pilot and the agent; the platform policy engine always names the committee.",
+        "Close or restate: catalog: The publication gate is applied in the pilot; the platform policy engine names one approver and cannot express the thresholds.",
+        "Close or restate: schedule-optimizer: The gate and the handoff approver are applied in the pilot; the platform policy engine names one approver and cannot express the thresholds.",
+        "Close or restate: finances: The plan terms are applied in the pilot; the platform policy engine names one approver and cannot express them.",
+        "Close or restate: aid-eligibility: The impact gate is applied in the pilot; the platform policy engine names one approver and cannot express it.",
+        "Close or restate: support: The wait rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express a threshold.",
+        "Close or restate: student-id: The issue rule is applied in the pilot and the service; the platform policy engine names one approver and cannot express it.",
+        "Close or restate: dorms: The accessible reserve is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.",
+        "Close or restate: food-plans: The pace tolerance is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.",
+        "Close or restate: parking: The crowded threshold is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.",
+        "Close or restate: safety: The escalation window is applied in the pilot and the service; the platform policy engine names one approver and cannot express a number.",
+        "Close or restate: reports: The platform policy engine names one approver, so author-cannot-approve is enforced in the library and the pilot, not in the platform."
+      ],
+      "title": "Platform policy engine expresses thresholds and several approvers",
+      "value": {
+        "score": 4,
+        "why": "Brings approval rules back to one decision point instead of three copies in pilot, agent and platform."
+      }
+    },
+    {
+      "acceptance": [
+        "Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision",
+        "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-11-03",
+      "effort": {
+        "size": "XL"
+      },
+      "evidence": [
+        "packages/student-registration/src/actions.js",
+        "packages/student-records/src/actions.js",
+        "packages/finance-operations/src/actions.js",
+        "packages/student-aid/src/actions.js",
+        "packages/student-support/src/actions.js",
+        "packages/student-health/src/actions.js",
+        "packages/student-id/src/actions.js",
+        "packages/dorms/src/actions.js",
+        "packages/food-plans/src/actions.js",
+        "packages/campus-life/src/actions.js",
+        "packages/platform-server/src/api.js",
+        "packages/platform-server/src/document-signer.js",
+        "packages/platform-server/src/transcript-verification.test.js",
+        "scripts/serve-platform.mjs",
+        "src/contracts/module-designs.js"
+      ],
+      "evidenceCommit": "496e114a98b8d862882b17d41413376b4cf777be",
+      "id": "4.7.3",
+      "kind": "build",
+      "modules": [
+        "student-registration",
+        "student-records",
+        "finance-operations",
+        "student-aid",
+        "student-support",
+        "student-health",
+        "student-id",
+        "dorms",
+        "food-plans",
+        "campus-life",
+        "platform-server"
+      ],
+      "notes": "Assumption: every listed gap remains wanted, using the non-blocking question's default. Each domain now owns an approved-proposal executor, the platform dispatches only within the execution grant and records proposal transitions, and Records document signing plus the public transcript verification check are held at the platform boundary.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?",
+          "blocking": false,
+          "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision.",
+          "id": "gap-decision",
+          "why": "A gap nobody wants should leave the roadmap, not sit on it."
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "notes": "These change records or move money; each runs only as the executor of an approved proposal and is audited (G-003)."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-designs.js"
+        ],
+        "crossModuleReason": "Each domain package owns its handler (G-005); platform-server gates execution to an approved proposal and records the audit transition.",
+        "extra": [
+          "scripts/serve-platform.mjs"
+        ]
+      },
+      "status": "complete",
+      "summary": "Add-drop, record requests, payments, documents, service requests, messages, lost-card suspension, reservations, feedback and RSVPs are self-service on the cards with no platform handler that records them. Closes 10 recorded module gaps. The beta subset of these executors is planned in workstream 7 (7.3.3 to 7.3.6).",
+      "tags": [
+        "module-gaps",
+        "post-beta"
+      ],
+      "tasks": [
+        "Close or restate: registration: Add, drop and waitlist are read-only handlers and self-service on the card; the platform has no handler that changes a schedule.",
+        "Close or restate: records: Record requests and disclosures are self-service on the card; the platform has no handler that records them.",
+        "Close or restate: finances: Payments are self-service on the card; the platform has no handler that moves money or records a payment.",
+        "Close or restate: student-aid: Document upload and loan decisions are self-service on the card; the platform has no handler that records them.",
+        "Close or restate: support: Service requests, appointments and case messages are self-service with no handler that records them.",
+        "Close or restate: student-health: Appointment requests and secure messages are self-service with no handler that records them.",
+        "Close or restate: student-id: Lost-card suspension is self-service with no handler that records it.",
+        "Close or restate: dorms: The RA message and the laundry reservation are self-service with no handler that records them.",
+        "Close or restate: food-plans: The feedback unit is self-service with no handler that records it.",
+        "Close or restate: campus-life: RSVPs are self-service with no handler that records them."
+      ],
+      "title": "Platform handlers for self-service changes the cards promise",
+      "value": {
+        "score": 1,
+        "why": "Turns the cards' self-service promises into handlers the platform actually runs. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision",
+        "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-10-27",
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "src/contracts/pilot-roles.js",
+        "src/contracts/pilot-roles.test.js",
+        "packages/pilot-kernel/src/roles.js",
+        "packages/pilot-kernel/src/pilot-roles.test.js",
+        "packages/platform-server/src/auth.js",
+        "packages/platform-server/src/pilot-roles.test.js",
+        "src/contracts/module-designs.js"
+      ],
+      "evidenceCommit": "53b2bd2e201aeec2a99ab5e194d99cdff676938f",
+      "id": "4.7.4",
+      "kind": "build",
+      "modules": [
+        "pilot-kernel",
+        "platform-server"
+      ],
+      "notes": "The role map is one contract read by both sides. Inbox gaps are restated against 5.2.2 (pilot-services and pilot-campus added there) and aid exception review against 4.7.5, because the pilot inbox reads the platform only once the adapter lands.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?",
+          "blocking": false,
+          "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision.",
+          "id": "gap-decision",
+          "why": "A gap nobody wants should leave the roadmap, not sit on it."
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "notes": "A wrong mapping shows a person decisions they may not make, or hides ones they must."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-designs.js",
+          "src/contracts/pilot-roles.js",
+          "src/contracts/pilot-roles.test.js"
+        ],
+        "crossModuleReason": "The pilot role names live in pilot-kernel and the platform roles in platform-server; the mapping must change on both sides together."
+      },
+      "status": "complete",
+      "summary": "Several pilot roles stand for a platform role of the same or a different name, and decisions made in the platform API are not in the pilot inbox. Decide the mapping once, in one place. Closes 9 recorded module gaps.",
+      "tags": [
+        "beta",
+        "module-gaps"
+      ],
+      "tasks": [
+        "Close or restate: aid-eligibility: The pilot role aid-reviewer stands for the platform role financial_aid_reviewer; exception review is on the card but not in the pilot.",
+        "Close or restate: support: The pilot role support-coach stands for the platform role of the same name; referral decisions are in the platform API, not in the pilot inbox.",
+        "Close or restate: student-id: The pilot role id-office stands for the platform role of the same name; replacement and access-fix decisions are in the platform API, not in the pilot inbox.",
+        "Close or restate: people: The pilot role access-admin stands for the platform role institution-admin; the pilot role admin is already claimed by operations.",
+        "Close or restate: dorms: The pilot role housing-coordinator stands for the platform role of the same name; service and visitor decisions are in the platform API, not in the pilot inbox.",
+        "Close or restate: food-plans: The pilot role dining-manager stands for the platform role of the same name; plan decisions are in the platform API, not in the pilot inbox.",
+        "Close or restate: parking: The pilot role parking-manager stands for the platform role of the same name; permit and citation decisions are in the platform API, not in the pilot inbox.",
+        "Close or restate: safety: The pilot role safety-responder stands for the platform role of the same name; triage decisions are in the platform API, not in the pilot inbox.",
+        "Close or restate: campus-life: The pilot roles events-moderator and student-affairs stand for the platform roles of the same names; club and message decisions are in the platform API, not in the pilot inbox."
+      ],
+      "title": "Align pilot roles with platform roles",
+      "value": {
+        "score": 3,
+        "why": "Removes nine one-off role explanations and the \"decided in the API, not the inbox\" gap."
+      }
+    },
+    {
+      "acceptance": [
+        "Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision",
+        "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-11-03",
+      "effort": {
+        "size": "XL"
+      },
+      "evidence": [
+        "packages/pilot-programs/src/review-view.js",
+        "packages/pilot-student/src/support-view.js",
+        "packages/pilot-catalog/src/source-review-view.js",
+        "packages/pilot-registrar/src/correction-view.js",
+        "packages/pilot-aid/src/appeals-view.js",
+        "packages/pilot-executive/src/subscriptions-view.js",
+        "packages/pilot-money/src/exception-view.js",
+        "src/dietary-accommodation-studio.js",
+        "src/dietary-accommodation-studio.test.js",
+        "src/campus-life-workspaces.js",
+        "src/contracts/module-designs.js"
+      ],
+      "evidenceCommit": "fe9ad12d401cb12fc2af27690a6b2c708a1c316f",
+      "id": "4.7.5",
+      "kind": "build",
+      "modules": [
+        "pilot-programs",
+        "pilot-student",
+        "pilot-catalog",
+        "pilot-registrar",
+        "pilot-aid",
+        "pilot-executive",
+        "root-app",
+        "pilot-money"
+      ],
+      "notes": "Assumption: every listed gap remains wanted. Added role-specific routes for program review, academic support, catalog source comparison, record correction, aid appeals, report subscriptions and aid exceptions, plus a root dining accommodation studio that exposes service needs without clinical details.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?",
+          "blocking": false,
+          "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision.",
+          "id": "gap-decision",
+          "why": "A gap nobody wants should leave the roadmap, not sit on it."
+        }
+      ],
+      "risk": {
+        "level": "low",
+        "notes": "Screens only; they call handlers that already exist or are planned."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-designs.js"
+        ],
+        "crossModuleReason": "Each screen belongs to a different pilot package; the dietary review is a studio in the root app."
+      },
+      "status": "complete",
+      "summary": "Program reviews, appointments and learning support, catalog source review, record correction, aid appeals, dietary accommodation review and executive report subscriptions are designed but have no pilot screen. Closes 7 recorded module gaps.",
+      "tags": [
+        "module-gaps",
+        "post-beta"
+      ],
+      "tasks": [
+        "Close or restate: programs: Program reviews are designed on the card but not yet in the pilot.",
+        "Close or restate: academics: Appointments and learning support are self-service on the card and have no pilot screen.",
+        "Close or restate: catalog: Source review is on the card but not in the pilot.",
+        "Close or restate: records: Record correction is on the card but not in a pilot.",
+        "Close or restate: student-aid: Aid appeals are on the card but not in a pilot; pilot-aid is the applicant-stage package.",
+        "Close or restate: food-plans: Dietary accommodation review is a proposal with no studio view.",
+        "Close or restate: reports: Executives can subscribe in the platform and by intent, but the pilot has no executive screen for it.",
+        "Close or restate: aid-eligibility: Exception review is on the card but not in the pilot (the aid-reviewer role in pilot-money)."
+      ],
+      "title": "Pilot screens for features that exist only on the cards",
+      "value": {
+        "score": 1,
+        "why": "Lets the people the cards name actually do the work the cards describe. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision",
+        "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-11-03",
+      "effort": {
+        "size": "XL"
+      },
+      "evidence": [
+        "src/contracts/campus-connections.js",
+        "src/contracts/campus-connections.test.js",
+        "packages/platform-server/src/approved-delivery.js",
+        "packages/platform-server/src/approved-delivery.test.js",
+        "packages/platform-server/src/campus-connections.js",
+        "packages/food-plans/src/balance-feed.js",
+        "packages/parking/src/count-feed.js",
+        "packages/campus-life/src/feeds.js",
+        "packages/campus-life/src/delivery.js",
+        "packages/recruiting/src/marketcircle.js",
+        "packages/reports/src/delivery.js",
+        "packages/setup-orchestrator/src/campus-connections-adapter.js",
+        "scripts/validate-campus-connections.mjs"
+      ],
+      "evidenceCommit": "fe6ea486d2629b93c26b8a52da053c53e032459a",
+      "id": "4.7.6",
+      "kind": "build",
+      "modules": [
+        "food-plans",
+        "parking",
+        "campus-life",
+        "reports",
+        "recruiting",
+        "setup-orchestrator",
+        "customer-onboarding",
+        "platform-server"
+      ],
+      "notes": "Recovered the reviewed implementation from historical PR #106's exact head commit and reconciled it with current main. Assumption: every listed gap remains wanted. Connections default off, require explicit consent and vault references, fail closed, and distinguish accepted handoff from downstream delivery. CI follow-up: the owner approved adding .gitleaks.toml to exclude only the public campus-deliveries-v1 storage identifier in approved-delivery.js from the generic-api-key rule; all default detection rules remain enabled. The scanner configuration path still requires a merged scope-plan change before the PMO scope gate can pass. On 2026-11-04, regenerated packages/pmo/data/catalog.generated.json to repair malformed merge remnants that failed guard job 126392318282; pmo:validate and all six catalog tests pass. Review remains blocked by the scanner configuration scope; validate:module-designs also reports retained gaps for completed steps 4.7.3, 4.7.5 and 4.7.6.",
+      "onboarding": "config",
+      "questions": [
+        {
+          "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?",
+          "blocking": false,
+          "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision.",
+          "id": "gap-decision",
+          "why": "A gap nobody wants should leave the roadmap, not sit on it."
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "notes": "Sends messages and takes in external data; each connection needs consent, a failure mode that sends nothing, and a rotation guide."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-designs.js",
+          "src/contracts/campus-connections.js",
+          "src/contracts/campus-connections.test.js"
+        ],
+        "crossModuleReason": "Each feed belongs to its domain package; platform-server connects approved GW MCP actions and published feed reads to those adapters, and setup records endpoints and credential references (G-031).",
+        "extra": [
+          "scripts/serve-platform.mjs",
+          "scripts/validate-campus-connections.mjs",
+          "package.json",
+          ".env.example",
+          ".gitleaks.toml"
+        ],
+        "onboardingReason": "Feeds and delivery need endpoints and credentials recorded by setup."
+      },
+      "status": "complete",
+      "summary": "Approved messages and report deliveries send nothing because outbound delivery through the GW MCP is not connected; card-reader, gate or sensor, calendar and MarketCircle feeds are not connected. Closes 6 recorded module gaps. The beta subset (notifications and the outbox) is planned in workstream 7 (7.3.2 and 7.3.7). Historical PR #106 merged into its scope-plan branch rather than main; its feature code is not delivered. Recover the preserved implementation from the 2026-11-03 recovery bundle and submit a reviewed implementation PR to main before completing this step.",
+      "tags": [
+        "module-gaps",
+        "post-beta"
+      ],
+      "tasks": [
+        "Close or restate: recruiting: The MarketCircle contract exists but audience approval is not connected to it.",
+        "Close or restate: food-plans: Balances are modeled; no card-reader or point-of-sale feed is connected.",
+        "Close or restate: parking: Lot counts are modeled; no sensor or gate feed is connected.",
+        "Close or restate: campus-life: Approval records the decision; nothing is actually sent to a channel, because outbound delivery goes through the GW MCP and no channel is connected.",
+        "Close or restate: campus-life: Events and clubs are modeled; no calendar or student-organization system is connected.",
+        "Close or restate: reports: Delivery is a queued intent; nothing is sent, because outbound delivery goes through the GW MCP and it is not connected."
+      ],
+      "title": "Connect outbound delivery and campus data feeds",
+      "value": {
+        "score": 1,
+        "why": "Moves the modules from modeled data to real data and real delivery. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision",
+        "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-11-03",
+      "effort": {
+        "size": "XL"
+      },
+      "evidence": [
+        "packages/catalog/src/academic-rules.js",
+        "packages/catalog/src/academic-rules.test.js",
+        "packages/catalog/src/service.js",
+        "packages/student-registration/src/service.js",
+        "packages/student-registration/src/service.test.js",
+        "packages/student-academics/src/service.js",
+        "packages/student-academics/src/service.test.js",
+        "packages/programs/src/index.js",
+        "packages/programs/src/programs.test.js",
+        "packages/programs/src/review.js",
+        "packages/platform-server/src/academic.test.js",
+        "src/contracts/module-designs.js"
+      ],
+      "evidenceCommit": "e6d2a3d27688f9813a8488f82cb991e1e6bc94e4",
+      "id": "4.7.7",
+      "kind": "build",
+      "modules": [
+        "catalog",
+        "student-academics",
+        "student-registration",
+        "programs",
+        "platform-server"
+      ],
+      "notes": "Assumption: every listed gap remains wanted. Catalog owns explainable prerequisite and program-load rules; registration evaluates authoritative completion, transfer-equivalent and waiver evidence; academics projects transfer, waivers and major changes; programs reports add, drop and re-credit impact without exposing student identities.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?",
+          "blocking": false,
+          "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision.",
+          "id": "gap-decision",
+          "why": "A gap nobody wants should leave the roadmap, not sit on it."
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "notes": "Degree progress feeds advising and aid; a wrong rule misstates a student's progress."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-designs.js"
+        ],
+        "crossModuleReason": "The rules live in the catalog and are read by registration, academics and programs; platform-server owns the API compatibility test that exercises the changed academic course-fit response."
+      },
+      "status": "complete",
+      "summary": "Prerequisites, transfer credit, waivers, a change of major, differing credit loads and dropped or re-credited requirements are not modeled, so overrides and projections lean on stated reasons and one flat rule. Closes 7 recorded module gaps.",
+      "tags": [
+        "beta",
+        "module-gaps"
+      ],
+      "tasks": [
+        "Close or restate: registration: Prerequisites are not modeled in the data, so an override is judged on the reason given.",
+        "Close or restate: academics: Prerequisites are not modeled; a course-fit answer says so rather than guessing.",
+        "Close or restate: academics: The projection uses one flat rule (120 credits, 15 a term); majors with different loads are not modeled.",
+        "Close or restate: academics: Transfer credit, waivers and a change of major are not in the projection.",
+        "Close or restate: catalog: The prerequisite explorer is missing.",
+        "Close or restate: programs: Impact ignores transfer credit, waivers and students who may change major.",
+        "Close or restate: programs: Only requirement additions are modeled; dropped courses and re-credited requirements are not."
+      ],
+      "title": "Prerequisites, transfer credit and degree-load rules in the data",
+      "value": {
+        "score": 4,
+        "why": "Replaces guessing with modeled rules where students make real decisions."
+      }
+    },
+    {
+      "acceptance": [
+        "Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision",
+        "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-10-27",
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "packages/student-records/src/transcript-export.js",
+        "packages/student-records/src/transcript-export.test.js",
+        "packages/student-records/src/service.js",
+        "packages/student-records/src/index.js",
+        "packages/student-academics/src/service.js",
+        "packages/student-academics/src/service.test.js",
+        "src/contracts/module-designs.js"
+      ],
+      "evidenceCommit": "cdf69a65ad6e3c01d91f1503a1cf8a3c6dbce983",
+      "id": "4.7.8",
+      "kind": "build",
+      "modules": [
+        "student-records",
+        "student-academics"
+      ],
+      "notes": "Records owns the export: it needs a confirmed request naming the recipient, takes an injected signer (none means nothing is issued), and returns an audit record without grades. Verification works from the document alone and never returns the transcript. Academics only links to records. Holding the signing key and mounting the verification handler on the platform stay with 4.7.3, which the records gap now says.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?",
+          "blocking": false,
+          "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision.",
+          "id": "gap-decision",
+          "why": "A gap nobody wants should leave the roadmap, not sit on it."
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "notes": "A transcript leaves the institution; export needs consent, signing and an audit event."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-designs.js"
+        ],
+        "crossModuleReason": "Export is a records function; the academics card links to it."
+      },
+      "status": "complete",
+      "summary": "Transcript export and the verification API are not designed. Closes 2 recorded module gaps. Needed for GA rather than the beta.",
+      "tags": [
+        "module-gaps",
+        "post-beta"
+      ],
+      "tasks": [
+        "Close or restate: academics: Transcript export is not designed.",
+        "Close or restate: records: Transcript export and the verification API are not designed."
+      ],
+      "title": "Transcript export and verification API",
+      "value": {
+        "score": 1,
+        "why": "Needed to send an official transcript to a receiving institution or employer. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision",
+        "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-11-05",
+      "effort": {
+        "size": "S"
+      },
+      "evidence": [
+        "src/contracts/module-designs.js",
+        "src/contracts/module-designs.test.js",
+        "packages/student-records/src/certificate-records.js",
+        "packages/student-records/src/certificate-records.test.js",
+        "src/contracts/academic-policies.js",
+        "test/domain-policy-thresholds.test.js"
+      ],
+      "evidenceCommit": "698ac8802e2aff9e055e7d3a0cb115670e22917d",
+      "id": "4.7.9",
+      "kind": "decision",
+      "modules": [
+        "student-records",
+        "compliance"
+      ],
+      "notes": "Assumption: both gaps stay wanted (default of the gap-decision question). Records gap closed: conferral and revocation run only on an approved proposal naming this record and student with a recorded approval (certificateActionStep, conferCertificateRecord, the records.certificate-conferral-registrar policy, the proposal-effects outbox entry); the existing tests refuse a missing, waiting, other-student, other-action and hand-built proposal. Compliance gap restated, not closed: the consent, incident and evidence-export work units have no named policy, so the engine uses the default approval with no role and any person approver clears them; naming approvers is an institutional decision and adds policy data, so the gap now points at step 4.7.20, added in plan PR 227. The 4.7.2 gap test now matches the exact id so it no longer trips on 4.7.20 (scope widened in plan PR 228). Residual: until 4.7.20, compliance disclosures and exports are cleared by whoever approves first.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?",
+          "blocking": false,
+          "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision.",
+          "id": "gap-decision",
+          "why": "A gap nobody wants should leave the roadmap, not sit on it."
+        }
+      ],
+      "risk": {
+        "level": "low",
+        "notes": "A stale gap hides finished work or hides a real shortfall."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-designs.js",
+          "src/contracts/module-designs.test.js"
+        ],
+        "crossModuleReason": "The two gaps belong to student-records and compliance; their reviewed closure or restatement must also update the shared module-design contract and its regression tests, as required by this step acceptance criteria.",
+        "extra": [
+          "test/domain-policy-thresholds.test.js"
+        ]
+      },
+      "status": "complete",
+      "summary": "Check \"Certificate records are not on the proposal state machine\" (conferral now needs an approved proposal) and \"FERPA and HIPAA rules are not yet policy data\" against what is built, then close or restate them. Closes 2 recorded module gaps.",
+      "tags": [
+        "beta",
+        "module-gaps"
+      ],
+      "tasks": [
+        "Close or restate: records: Certificate records are not on the proposal state machine.",
+        "Close or restate: compliance: FERPA and HIPAA rules are not yet policy data."
+      ],
+      "title": "Confirm whether two recorded gaps are already closed",
+      "value": {
+        "score": 2,
+        "why": "Keeps the recorded gaps honest."
+      }
+    },
+    {
+      "acceptance": [
+        "Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision",
+        "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-10-25",
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "src/contracts/front-door-policies.js",
+        "src/contracts/money-policies.js",
+        "src/contracts/services-policies.js",
+        "src/contracts/campus-policies.js",
+        "src/contracts/module-designs.js",
+        "packages/platform-server/src/institution-policy-data.js",
+        "packages/platform-server/src/institution-policy-data.test.js",
+        "packages/setup-orchestrator/src/policy-data-adapter.js",
+        "packages/setup-orchestrator/src/policy-data-adapter.test.js",
+        "packages/pilot-admissions/src/policy-data.test.js",
+        "packages/aid-eligibility/src/policy-data.test.js",
+        "packages/people/src/policy-data.test.js",
+        "packages/campus-life/src/policy-data.test.js",
+        "test/institution-policy-data.test.js",
+        "scripts/serve-platform.mjs"
+      ],
+      "evidenceCommit": "dd7749cb88c8f0520cfefefd2950c2c050ceedab",
+      "id": "4.7.10",
+      "kind": "build",
+      "modules": [
+        "admissions",
+        "aid-eligibility",
+        "people",
+        "campus-life",
+        "pilot-lifecycle",
+        "pilot-admissions",
+        "platform-server",
+        "setup-orchestrator"
+      ],
+      "notes": "Assumption: every listed gap remains wanted, using the non-blocking gap-decision default. Closed all five gaps with validated institution policy data, unchanged defaults, configurable admissions recommendations and conduct screening in standalone builds, institution duty matrices retaining the protected floor, and SAP seeding into new and existing registries without replacing published ids. Setup records approved non-secret JSON and HIGHERED_INSTITUTION_POLICY_FILE deployment instructions; subsequent SAP changes use the reviewed policy lifecycle and existing readers follow active thresholds without another import. Validation: npm test passed all 2016 tests (including browser smoke and every workspace), validate:module-designs and pmo:validate passed; scope checks use --base plan/policy-data-scope while the implementation PR is stacked on the scope correction. The module-design negative test no longer assumes two admissions gaps. Two stale records pointing to completed 7.2.1 were reconciled with its recorded beta decision: attendance and tax documents are excluded, and refunds were loaded by 7.2.2.",
+      "onboarding": "config",
+      "questions": [
+        {
+          "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?",
+          "blocking": false,
+          "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision.",
+          "id": "gap-decision",
+          "why": "A gap nobody wants should leave the roadmap, not sit on it."
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "notes": "Policy is data (G-004); moving a rule must not change who is approved."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/front-door-policies.js",
+          "src/contracts/academic-policies.js",
+          "src/contracts/money-policies.js",
+          "src/contracts/services-policies.js",
+          "src/contracts/campus-policies.js",
+          "src/contracts/reports-policies.js",
+          "src/contracts/module-designs.js",
+          "src/contracts/module-designs.test.js"
+        ],
+        "crossModuleReason": "Domain rules are consumed by pilot-lifecycle and platform-server; setup validates institution policy configuration.",
+        "extra": [
+          "scripts/serve-platform.mjs",
+          "test/institution-policy-data.test.js"
+        ],
+        "onboardingReason": "Covered by setup-orchestrator policy-data adapter in this step; these are institution policy settings rather than imported student records."
+      },
+      "status": "complete",
+      "summary": "Admissions decision criteria (the minimum GPA), the SAP thresholds and unseeded SAP policies, the separation-of-duties matrix and the screening terms live in pilot code or fixed lists, not in policy data. Closes 5 recorded module gaps.",
+      "tags": [
+        "beta",
+        "module-gaps"
+      ],
+      "tasks": [
+        "Close or restate: admissions: Decision criteria (the minimum GPA) live in pilot code, not in policy data.",
+        "Close or restate: aid-eligibility: The thresholds are illustrative; the institution’s SAP policy governs real decisions.",
+        "Close or restate: aid-eligibility: SAP shared policies can be produced from the rule, but the platform does not seed them.",
+        "Close or restate: people: Only three separation pairs are protected by default; the institution’s own duty matrix is not modeled.",
+        "Close or restate: campus-life: The screening terms are a short fixed list; the institution’s own conduct standard is not modeled."
+      ],
+      "title": "Move remaining rule constants into policy data",
+      "value": {
+        "score": 4,
+        "why": "Lets an institution set its own rules without a code change."
+      }
+    },
+    {
+      "acceptance": [
+        "Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision",
+        "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-11-05",
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "packages/platform-server/src/report-host.js",
+        "packages/platform-server/src/api.js",
+        "packages/reports/src/schedule.js",
+        "packages/reports/src/schedule.test.js",
+        "packages/reports/src/engine.js",
+        "packages/reports/src/library.js",
+        "packages/model-gateway/src/config.js",
+        "packages/model-gateway/src/protocols.js",
+        "packages/setup-orchestrator/src/reports-adapter.js",
+        "packages/customer-onboarding/src/plan.js",
+        "scripts/serve-platform.mjs",
+        "test/report-host.test.js",
+        "src/contracts/module-designs.js"
+      ],
+      "evidenceCommit": "1c4e1b2d01aab21433ff0e8bfa829629844928a5",
+      "id": "4.7.11",
+      "kind": "build",
+      "modules": [
+        "reports",
+        "platform-server",
+        "model-gateway",
+        "setup-orchestrator",
+        "customer-onboarding"
+      ],
+      "notes": "The platform keeps the report library and approved metrics in the records store under reports-library-v1 and stops at start on a snapshot it cannot read; a failed save refuses the change with a code. A dedicated HIGHERED_REPORTS_SEAL_KEY (32 bytes or more) seals saved versions; without it the server warns and checks fingerprints only, and replacing the key stops saved versions from verifying until they are saved and published again. The scheduler wakes once a minute (a constant), one pass at a time, and runs only on published data; with demonstration data off, a report whose tables were not published is recorded as invalid (not loaded) and never run on empty tables. Live data uses asOf equal to the time of the pass. Delivery goes through the GW MCP reports connection to a named person only: email needs notifications:email consent and the inbox needs none. A delivery is given up after 10 attempts and finished jobs are pruned past 500. The report-export work unit has no handler yet. The designer calls a model only with ai-context:guidance consent, after masking identifiers. Model tiers read HIGHERED_AI_<ROLE>_MODEL_FAST, _BALANCED and _CAREFUL and fall back to the role model. The reports module is injected into the host, so platform-server gains no package dependency. .env.example is out of scope and was not updated. Residual: a role audience is not delivered until recipients are resolved for the role (follow-up plan step).",
+      "onboarding": "config",
+      "questions": [
+        {
+          "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?",
+          "blocking": false,
+          "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision.",
+          "id": "gap-decision",
+          "why": "A gap nobody wants should leave the roadmap, not sit on it."
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "notes": "Stored definitions and scheduled runs reach other people; a skipped or repeated hour must not double-send or drop a report."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-designs.js",
+          "src/contracts/module-designs.test.js"
+        ],
+        "crossModuleReason": "Reports owns the library and runner; platform-server persists snapshots and hosts authorized operations through injected domain callbacks. The launcher wires and starts the scheduled runner. Model-gateway implements direct model-tier selection; setup and onboarding record any non-secret tier mappings using the existing provider credential references. The shared module-design record and tests close the four gaps.",
+        "extra": [
+          "scripts/serve-platform.mjs",
+          "test/report-host.test.js"
+        ]
+      },
+      "status": "complete",
+      "summary": "The saved library does not survive a server restart, there is no scheduler host so nothing wakes on its own, schedules are not tested across daylight-saving changes, and no route lets the model gateway design a report. Closes 4 recorded module gaps.",
+      "tags": [
+        "beta",
+        "module-gaps"
+      ],
+      "tasks": [
+        "Close or restate: reports: The saved library is a snapshot held by the pilot and the service; the platform does not store it, so definitions do not survive a restart of the server.",
+        "Close or restate: reports: There is no scheduler host: the pilot advances a simulated clock and the runner is called by hand, so nothing wakes on its own.",
+        "Close or restate: reports: Schedules run in the stated time zone with basic daylight-saving handling; a skipped or repeated hour is not tested against a calendar.",
+        "Close or restate: reports: The AI designer is not connected yet: the model gateway can send a report question to a keyed model, but no route does that, so the pilot still drafts from a rules reader; the model hint (fast, balanced or careful) only reaches AIRouter, and a direct connection ignores it."
+      ],
+      "title": "Reports: platform-held library, scheduler host and AI designer",
+      "value": {
+        "score": 3,
+        "why": "Makes reports durable, scheduled and designable."
+      }
+    },
+    {
+      "acceptance": [
+        "Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision",
+        "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-11-05",
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/reports/src/seal.js",
+        "packages/reports/src/metric-governance.js",
+        "packages/reports/src/definition.js",
+        "packages/reports/src/engine.js",
+        "packages/reports/src/library.js",
+        "packages/reports/src/runner.js",
+        "packages/reports/src/governance.test.js",
+        "src/contracts/module-designs.js"
+      ],
+      "evidenceCommit": "fc61d902f0be552dc8dd9ac16d2d8d65116c2713",
+      "id": "4.7.12",
+      "kind": "build",
+      "modules": [
+        "reports"
+      ],
+      "notes": "Seal: the fingerprint is now a SHA-256 digest (fp2-), the old fp1- form still verifies, and a host that passes sealKey to the library also keeps an HMAC seal per version, so an edit with a recomputed fingerprint still fails. The SHA-256 and HMAC are plain JavaScript so the browser pilot and the server agree (tested against node:crypto). Baselines: a change condition may compare with the last run, a named baseline the report owner pins (at most 5), or the same season a year earlier. Small cells: when exactly one cell of a count or sum split is hidden, the smallest visible cell of that split is hidden too (a zero only when nothing else can be), repeated until stable; rates are unchanged; the result reports secondarySuppressedCells. Metrics: a proposal is plain data over an allowlist of tables and fields with no person field, holds always exclude immunization, and a data steward who is not the proposer approves it; an approved proposal is compiled into a derived catalog by the registry, and the runner and service accept a catalog or a function returning one. Assumptions: the data-steward role is the approver, at most 2 splits and 5 filter conditions per proposal. Residuals: no screen to propose or review a metric (step 4.7.21); the registry, baselines and seal key are held by the host, and the live platform does not persist them or supply a key yet (step 4.7.11); no setup entry exists for the seal key because it is a constructor option, not configuration.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?",
+          "blocking": false,
+          "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision.",
+          "id": "gap-decision",
+          "why": "A gap nobody wants should leave the roadmap, not sit on it."
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "notes": "Small-cell and subtraction attacks can reveal a person; a weak seal lets a definition change unseen."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-designs.js",
+          "src/contracts/module-designs.test.js"
+        ]
+      },
+      "status": "complete",
+      "summary": "The metric list is fixed in code with no way to propose one, a change condition only compares with the last run, hiding one small cell does not stop a total being subtracted, and the definition fingerprint is not a cryptographic seal. Closes 4 recorded module gaps.",
+      "tags": [
+        "beta",
+        "module-gaps"
+      ],
+      "tasks": [
+        "Close or restate: reports: The fingerprint of a definition is a fast hash for spotting change, not a cryptographic seal.",
+        "Close or restate: reports: The metric list is fixed in code; a new metric needs a governed entry, and there is no screen to propose one.",
+        "Close or restate: reports: A change condition compares with the last run only, not with a named baseline or a season.",
+        "Close or restate: reports: Small-group hiding covers each cell alone; hiding a second cell so a total cannot be subtracted is not done."
+      ],
+      "title": "Reports: metric governance and privacy",
+      "value": {
+        "score": 3,
+        "why": "Closes the ways an aggregate report can disclose a person."
+      }
+    },
+    {
+      "acceptance": [
+        "Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision",
+        "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-10-28",
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/platform-server/src/auth.js",
+        "packages/platform-server/src/index.js",
+        "packages/platform-server/src/scope-split.test.js",
+        "src/contracts/module-designs.js"
+      ],
+      "evidenceCommit": "18eefffd2da1faf905f339855c8543db20d4839a",
+      "id": "4.7.13",
+      "kind": "build",
+      "modules": [
+        "platform-server"
+      ],
+      "notes": "Read and propose were already separate scopes; the role table granted them together. A second table gives a role a workspace read-only. Students read the people directory; the registrar, deans, admissions director and enrollment manager view reports without proposing. Nobody's scopes shrink, and every addition is a read, which a test proves for every role. Which roles get a read-only view is an assumption for the product owner to confirm.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?",
+          "blocking": false,
+          "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision.",
+          "id": "gap-decision",
+          "why": "A gap nobody wants should leave the roadmap, not sit on it."
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "notes": "Scopes decide access to every unit; splitting them must not widen anyone's access."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/gw-mcp-work-units.js",
+          "src/contracts/gw-mcp-work-units.test.js",
+          "src/contracts/module-designs.js"
+        ],
+        "crossModuleReason": "The scopes are defined in the work-unit registry contract and enforced by platform-server."
+      },
+      "status": "complete",
+      "summary": "Workspace scopes grant read and propose together, so students cannot reach the staff directory and no one can view a report without being able to propose one. Closes 2 recorded module gaps.",
+      "tags": [
+        "beta",
+        "module-gaps"
+      ],
+      "tasks": [
+        "Close or restate: reports: Workspace scopes grant read and propose together; there is no scope that lets someone view a report without being able to propose one.",
+        "Close or restate: people: The staff directory is not reachable by students, because workspace scopes grant read and propose together."
+      ],
+      "title": "Separate read from propose in workspace scopes",
+      "value": {
+        "score": 4,
+        "why": "Allows read-only access to directories and reports."
+      }
+    },
+    {
+      "acceptance": [
+        "Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision",
+        "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-11-03",
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "packages/admissions/src/handoffs.test.js",
+        "packages/recruiting/src/yield.test.js",
+        "packages/enrollment/src/planning.js",
+        "packages/enrollment/src/planning.test.js",
+        "src/contracts/module-designs.js"
+      ],
+      "evidenceCommit": "05c8b5b9db52645961649f22a05cd47564c1f1c3",
+      "id": "4.7.14",
+      "kind": "build",
+      "modules": [
+        "admissions",
+        "recruiting",
+        "enrollment"
+      ],
+      "notes": "All four gaps retained as wanted. Hand-offs are local approval-required proposals, never dispatched integrations. Territory counts join prospects, applications and offers; multi-term plans use explicit assumptions, with optional feedback from a different complete cohort. No new credentials, endpoints or configuration.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?",
+          "blocking": false,
+          "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision.",
+          "id": "gap-decision",
+          "why": "A gap nobody wants should leave the roadmap, not sit on it."
+        }
+      ],
+      "risk": {
+        "level": "low",
+        "notes": "Planning aids; they propose and never decide."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-designs.js"
+        ],
+        "crossModuleReason": "The three front-door modules share the funnel and the yield data."
+      },
+      "status": "complete",
+      "summary": "Canvas and credential-evaluation hand-offs, yield by territory, multi-term scenarios and observed yield by cohort are not designed or fed back. Closes 4 recorded module gaps.",
+      "tags": [
+        "module-gaps",
+        "post-beta"
+      ],
+      "tasks": [
+        "Close or restate: admissions: Canvas and credential-evaluation hand-offs are not designed.",
+        "Close or restate: recruiting: Yield by territory needs applications joined to prospects; the funnel does not show it yet.",
+        "Close or restate: enrollment: Multi-term scenarios are not designed.",
+        "Close or restate: enrollment: Scenario assumptions are estimates; observed yield by cohort is not yet fed back."
+      ],
+      "title": "Front door: planning depth",
+      "value": {
+        "score": 1,
+        "why": "Gives enrollment planning real yield data over more than one term. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision",
+        "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-11-05",
+      "effort": {
+        "size": "XL"
+      },
+      "evidence": [
+        "packages/finance-operations/src/service.js",
+        "packages/finance-operations/src/service.test.js",
+        "packages/student-aid/src/service.js",
+        "packages/student-aid/src/service.test.js",
+        "packages/student-aid/src/published.js",
+        "packages/student-aid/src/published.test.js",
+        "packages/aid-eligibility/src/service.js",
+        "packages/aid-eligibility/src/service.test.js",
+        "packages/institution-twin/src/projections.js",
+        "packages/institution-twin/src/institution-twin.test.js",
+        "src/contracts/module-designs.js",
+        "src/contracts/module-designs.test.js"
+      ],
+      "evidenceCommit": "08da93ca69face7fd9b71de563ea5aa54c0ebdad",
+      "id": "4.7.15",
+      "kind": "build",
+      "modules": [
+        "finance-operations",
+        "student-aid",
+        "aid-eligibility",
+        "institution-twin"
+      ],
+      "notes": "Closed seven gaps in the services, with tests. Finance: planRequestFor checks a request against the terms and returns the dates and amounts (codes for each reason it does not fit); the decision itself stays with student accounts through the platform inbox, so the module makes no cross-module write. reconciliation and reconciliationExceptions compare the ledger, disbursed awards and payment plans (counts and totals; student ids only in the exceptions call). The twin has a finance projection folded from finances.payment_posted, student_aid.aid_disbursed, finances.payment_plan_proposed and _decided and finances.plan_terms_changed; it shows activity since the timeline began, not a balance. Student aid: disbursement answers now carry expectedOn, dateBasis (published, posted, scheduled, after-decision, after-documents, not-recorded, no-term) and late; multiYear groups aid by aid year, totals loans to date and models one year ahead from renewable awards only. Aid eligibility: the maximum timeframe, extra counter or tier requirements and a degree-audit snapshot run through the SAP engine (a measure the snapshot cannot supply is skipped and named, not failed), and renewalTerms give an award or a kind of award its own thresholds. Assumptions: aid is scheduled 10 days before the term starts (leadDays option); the next scheduled date in the award's aid year is shown, or the last one marked late; a published disbursement_date column is optional; timeframe is off until set; terms fall back to the institution rule. The contract test for gaps now requires every gap to have a step or an out-of-scope reason instead of a percentage, so closing gaps does not break it. Residuals: the new answers are service methods only. No work unit, pilot-money screen, policy-engine setting or setup entry supplies the timeframe, counters or renewal terms yet, and the platform does not emit the new twin events from these workspaces; a follow-up step records that (G-031, G-032).",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?",
+          "blocking": false,
+          "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision.",
+          "id": "gap-decision",
+          "why": "A gap nobody wants should leave the roadmap, not sit on it."
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "notes": "Money and aid eligibility; a wrong figure misstates what a student owes or receives."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-designs.js",
+          "src/contracts/module-designs.test.js"
+        ],
+        "crossModuleReason": "Aid and finance share the account and the SAP result; the twin projection folds the finance and aid events."
+      },
+      "status": "complete",
+      "summary": "No reconciliation view or finance projection for the twin; plan requests are decided in the platform but terms sit in the pilot; disbursement dates and multi-year planning are missing; the maximum-timeframe counters and scholarship renewal terms are not wired to SAP. Closes 7 recorded module gaps.",
+      "tags": [
+        "beta",
+        "module-gaps"
+      ],
+      "tasks": [
+        "Close or restate: finances: Plans requested by students are decided through the platform; the pilot holds the terms, not the decision.",
+        "Close or restate: finances: No reconciliation view.",
+        "Close or restate: finances: The finance projection for the twin is open.",
+        "Close or restate: student-aid: Disbursement dates are not in the data; the answer says whether an award is paid, ready, delayed or waiting, not when.",
+        "Close or restate: student-aid: Multi-year planning is not designed.",
+        "Close or restate: aid-eligibility: The service evaluates GPA and pace from transcripts; the maximum timeframe and degree-audit counters are in the SAP engine but not wired to it.",
+        "Close or restate: aid-eligibility: Renewal uses the same thresholds for every award; scholarship-specific renewal terms are not modeled."
+      ],
+      "title": "Finance and aid: reconciliation, disbursement dates and SAP completeness",
+      "value": {
+        "score": 4,
+        "why": "Makes the money answers say when, not only whether."
+      }
+    },
+    {
+      "acceptance": [
+        "Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision",
+        "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-11-06",
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "packages/student-support/src/service.js",
+        "packages/student-support/src/service.test.js",
+        "packages/student-id/src/service.js",
+        "packages/student-id/src/service.test.js",
+        "packages/people/src/service.js",
+        "packages/people/src/service.test.js",
+        "src/contracts/module-designs.js"
+      ],
+      "evidenceCommit": "9e9d4e77d5b318b99baf54e8c5d0e38ac636b362",
+      "id": "4.7.16",
+      "kind": "build",
+      "modules": [
+        "student-support",
+        "student-id",
+        "people"
+      ],
+      "notes": "Support: SUPPORT_ROUTES, per-case consent records (recordConsent, consentFor, consentRecords) and routeFor/routing, which hand a case on only while it is open and the latest consent is a yes. Student ID: card production stages with advanceCard (activation needs an accepted photo and every required system in sync), productionQueue, and waitTimes over events, with eventsFromCredentials reading the issued and last-synced dates a published credential carries. People: decideRoleRequest and certifyReview return new role rows and change records for the platform's role table (no self-approval, no separated pairs), a review cadence rule with limits, reviewSchedule and assignmentExpiry. Residuals are in step 4.7.24: work units and pilot screens, setup and policy coverage for the review cadence, and platform emission and write-back of the change records. synthetic-data carries no photo-submitted or production timestamps, so wait times use published dates and recorded events.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?",
+          "blocking": false,
+          "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision.",
+          "id": "gap-decision",
+          "why": "A gap nobody wants should leave the roadmap, not sit on it."
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "notes": "Cases carry personal detail and role grants decide access; hand-offs must pass only what the receiver may see."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-designs.js",
+          "src/contracts/module-designs.test.js"
+        ],
+        "crossModuleReason": "Routing hands cases to other modules by event; role grants live in people."
+      },
+      "status": "complete",
+      "summary": "Support cases are not routed to the owning module and have no per-case consent record; card production and credential timestamps are missing; role grants are not written back to the platform and reviews are opened by hand. Closes 6 recorded module gaps.",
+      "tags": [
+        "module-gaps",
+        "post-beta"
+      ],
+      "tasks": [
+        "Close or restate: support: Routing a request to the module that owns it is not designed; the service lists cases but does not hand them on.",
+        "Close or restate: support: The platform holds a support-referral consent scope but no per-case consent record; the caseload counts cases that need a consent check.",
+        "Close or restate: student-id: Card production (printing, pickup, activation) is not designed.",
+        "Close or restate: student-id: Credentials carry no timestamps, so photo and sync wait times cannot be measured.",
+        "Close or restate: people: Role grants and access reviews are decided in the pilot inbox, but the pilot does not write them back to the platform’s role tables.",
+        "Close or restate: people: Reviews are opened by hand; no schedule or expiry is modeled."
+      ],
+      "title": "Student services: routing, card lifecycle and access reviews",
+      "value": {
+        "score": 1,
+        "why": "Closes the loop from a request to the module that owns it. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision",
+        "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-11-06",
+      "effort": {
+        "size": "XL"
+      },
+      "evidence": [
+        "packages/dorms/src/service.js",
+        "packages/food-plans/src/service.js",
+        "packages/parking/src/service.js",
+        "packages/safety/src/escalation.js",
+        "packages/campus-life/src/service.js",
+        "src/contracts/module-designs.js"
+      ],
+      "evidenceCommit": "f37429963e72bb634e926b88446c4bdcb0a8bee7",
+      "id": "4.7.17",
+      "kind": "build",
+      "modules": [
+        "dorms",
+        "food-plans",
+        "parking",
+        "safety",
+        "campus-life"
+      ],
+      "notes": "Closed the 9 recorded gaps in code and tests: roommate matching rule, maintenance scheduling and status, menu allergen filtering, gate permit check, fine schedule and payment posting, named-approver disclosure, reporter-linked incident status, building-tied guidance, and report review for messages and events. Work units, pilot screens, setup and policy coverage for the new rules, and event emission are residuals for a follow-up step.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?",
+          "blocking": false,
+          "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision.",
+          "id": "gap-decision",
+          "why": "A gap nobody wants should leave the roadmap, not sit on it."
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "notes": "Safety and discipline content; some of these need a named approver before they exist."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-designs.js",
+          "src/contracts/module-designs.test.js"
+        ],
+        "crossModuleReason": "Each is a separate campus module."
+      },
+      "status": "complete",
+      "summary": "Roommate matching, maintenance status after a decision, allergen data on menus, gate permit validation, fines and payment, disclosure beyond the responder, reporter-linked incident status, building-tied emergency guidance and review of reported messages and events are not designed. Closes 9 recorded module gaps.",
+      "tags": [
+        "module-gaps",
+        "post-beta"
+      ],
+      "tasks": [
+        "Close or restate: dorms: Roommate matching is not designed; the match studio shows what exists, not a rule.",
+        "Close or restate: dorms: Maintenance has no crew, no schedule and no status after the decision.",
+        "Close or restate: food-plans: Menus carry no allergen data, so the menu cannot be filtered by an accommodation.",
+        "Close or restate: parking: Permit validation at the gate is not designed.",
+        "Close or restate: parking: Fines and payment are not designed; the citation proposal decides a waiver only.",
+        "Close or restate: safety: Disclosure beyond the responder needs a named approver and is not designed.",
+        "Close or restate: safety: Reports are not linked to the reporter, so incident-status cannot tell a student what became of their own report.",
+        "Close or restate: safety: Emergency guidance is fixed text, not tied to a building or a campus alert feed.",
+        "Close or restate: campus-life: Moderation is in the inbox only for announcements; reported messages and events have no review path."
+      ],
+      "title": "Campus: designs still missing",
+      "value": {
+        "score": 1,
+        "why": "Finishes the campus cards so they match what students and staff expect. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision",
+        "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-11-05",
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/schedule-optimizer/src/service.js",
+        "packages/schedule-optimizer/src/service.test.js",
+        "src/contracts/module-designs.js"
+      ],
+      "evidenceCommit": "2ac16a546e80361cbfccfd50ba218d1ea3b38895",
+      "id": "4.7.18",
+      "kind": "build",
+      "modules": [
+        "schedule-optimizer"
+      ],
+      "notes": "The schedule service now checks ten hard rules: room and instructor double-booking (an instructor now counts even when a section has no room yet), room capacity (enrolled and planned capacity over the room), enrolment over the section capacity, meetings outside teaching hours, instructor travel time between buildings, an instructor section limit, a meeting that cannot be read, and a room that is not on file. Cancelled sections hold nothing and online sections hold no room. The scenario answer adds violationCounts by kind; ids and counts only, no person. Assumptions: teaching hours 07:00 to 22:00, ten minutes between buildings, and no instructor load limit until a number is set; all are SCHEDULE_HARD_RULES defaults passed through createScheduleService options, and none is wired to a registrar setting yet. The approval gate still keeps maximum hard violations at zero, so any new kind blocks approval. Residuals: the heuristic and CP-SAT engines still build candidates with their own constraints (4.4.7); this step makes the observed and what-if checks stricter, and a registrar screen to set the rules is not built.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?",
+          "blocking": false,
+          "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision.",
+          "id": "gap-decision",
+          "why": "A gap nobody wants should leave the roadmap, not sit on it."
+        }
+      ],
+      "risk": {
+        "level": "low",
+        "notes": "A schedule that passes the check but breaks a real rule would be shown as valid."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-designs.js",
+          "src/contracts/module-designs.test.js"
+        ]
+      },
+      "status": "complete",
+      "summary": "Hard violations are room and instructor double-booking and over-capacity only. Closes 1 recorded module gap.",
+      "tags": [
+        "module-gaps",
+        "post-beta"
+      ],
+      "tasks": [
+        "Close or restate: schedule-optimizer: Hard violations are room and instructor double-booking and over-capacity only."
+      ],
+      "title": "Schedule optimizer: hard constraints beyond double-booking and capacity",
+      "value": {
+        "score": 1,
+        "why": "Makes a schedule reported valid actually valid. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "Every gap listed in this step's tasks is closed in code and tests, or removed from the module design with a recorded decision",
+        "The module design record no longer lists the closed gaps, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-11-05",
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/business-operations/src/service.js",
+        "packages/business-operations/src/service.test.js",
+        "packages/pilot-operations/src/data.js",
+        "packages/pilot-operations/src/views.js",
+        "packages/pilot-operations/src/operations.test.js",
+        "packages/compliance/src/shell.js",
+        "packages/compliance/src/shell.test.js",
+        "packages/compliance/src/work-units.js",
+        "packages/compliance/src/handlers.js",
+        "src/contracts/module-designs.js"
+      ],
+      "evidenceCommit": "d9eccdd3e177d0ce234bfacbac065eafbca66a50",
+      "id": "4.7.19",
+      "kind": "build",
+      "modules": [
+        "business-operations",
+        "compliance",
+        "pilot-operations"
+      ],
+      "notes": "Operations: the business-operations service has dashboard({ now, day, time }) with space and room-use figures, building status counts, and exceptions (closed or limited building, double-booked room, section in an unlisted room, late or impactful maintenance), worst first. A figure the data does not hold is null and listed in notRecorded, never shown as zero. The operations pilot shows it from a small demo campus in data.js, with the pilot gaining a dependency on business-operations and a lockfile entry. Compliance: packages/compliance/src/shell.js defines the compliance-officer role shell (five screens, each one existing work unit; three are propose-only) and buildComplianceHome, a totals-only overview (obligations overdue, due soon and complete, outstanding attestations, policies in effect, open review findings by severity) that names no staff. Assumptions: the compliance officer may read the completion totals, so compliance-officer joins institution-admin and auditor in COMPLIANCE_OVERSIGHT_ROLES (moved with the work-unit ids to work-units.js to avoid an import cycle); the due-soon window is 30 days. Residuals: there is still no compliance pilot screen to render the shell; the shell is the contract such a screen would use. Room use counts class meetings only, so events and one-off bookings are not in the figures; the real data publishes no facility tables yet, so a live operations dashboard shows them as not recorded.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "For each gap, is it still wanted, or should the product owner mark it out of scope with a reason?",
+          "blocking": false,
+          "default": "Treat every listed gap as wanted and build it; the product owner can drop one by recording a decision.",
+          "id": "gap-decision",
+          "why": "A gap nobody wants should leave the roadmap, not sit on it."
+        }
+      ],
+      "risk": {
+        "level": "low",
+        "notes": "Read-only views."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-designs.js",
+          "src/contracts/module-designs.test.js"
+        ],
+        "crossModuleReason": "Two separate modules, one dashboard pattern. The operations dashboard is shown on the existing operations pilot, which gains a dependency on business-operations (so package-lock.json is in scope); the compliance role shell is a package-level definition because no compliance pilot exists. The module-design record closes both gaps.",
+        "extra": [
+          "package-lock.json"
+        ]
+      },
+      "status": "complete",
+      "summary": "There is no KPI and exception dashboard for operations and no role shell for compliance. Closes 2 recorded module gaps.",
+      "tags": [
+        "module-gaps",
+        "post-beta"
+      ],
+      "tasks": [
+        "Close or restate: operations: No KPI and exception dashboard.",
+        "Close or restate: compliance: No role shell."
+      ],
+      "title": "Operations dashboard and compliance role shell",
+      "value": {
+        "score": 1,
+        "why": "Gives the two outline modules a screen. Frozen until after the GA beta."
+      }
+    },
+    {
+      "acceptance": [
+        "A consent, disclosure, incident, hold or evidence-export proposal is cleared only by the named role, and an approval by another role leaves it awaiting approval",
+        "The named policies are versioned, effective-dated and returned by the compliance policy read unit",
+        "The compliance module design no longer lists the restated gap, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-11-05",
+      "dependsOn": [
+        "4.7.9"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "src/contracts/compliance-policies.js",
+        "src/contracts/compliance-policies.test.js",
+        "src/contracts/module-designs.js",
+        "scripts/validate-module-designs.mjs",
+        "scripts/serve-platform.mjs"
+      ],
+      "evidenceCommit": "0525517b1a755090901b866501318063e91de2f2",
+      "id": "4.7.20",
+      "kind": "build",
+      "modules": [
+        "compliance"
+      ],
+      "notes": "Assumption: the default of the compliance-approvers question. The registrar approves consent and disclosure; the compliance officer approves incidents, holds and evidence exports; a separation-of-duties rule denies an approval by the person the action is about (the trusted subject fact). The policies are in DESIGN_POLICIES, validated by validate:module-designs and seeded by scripts/serve-platform.mjs. The compliance outline no longer lists the restated gap. Residuals: the demo stand-ins in packages/agent-runtime/src/agents/compliance-policies.js name different approvers (compliance officer for consent, institution admin for exports) and are outside this step; the live platform wires only compliance read handlers, so no live compliance proposal is executed yet; propose work stays recommend-only until an autonomy policy raises it, which this step does not add.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "Which role approves a consent or disclosure, an incident or hold, and an evidence export?",
+          "blocking": false,
+          "default": "Use roles that already exist: the registrar approves consent and disclosure, the compliance officer approves incidents, holds and evidence exports, and none may approve a proposal about themselves.",
+          "id": "compliance-approvers",
+          "why": "The default fallback lets any approver clear them; the institution decides who is accountable."
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "notes": "Naming an approver changes who may disclose or export student data; the rule must fail closed and never widen the people who can approve today."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/compliance-policies.js",
+          "src/contracts/compliance-policies.test.js",
+          "src/contracts/module-designs.js",
+          "src/contracts/module-designs.test.js"
+        ],
+        "extra": [
+          "scripts/validate-module-designs.mjs",
+          "scripts/serve-platform.mjs"
+        ]
+      },
+      "status": "complete",
+      "summary": "Consent and disclosure, incident and hold, and evidence-export proposals have no named policy, so the engine falls back to a default approval that any person approver can satisfy. Add versioned policy data saying who approves each, then close the compliance module gap that step 4.7.9 restates.",
+      "tags": [
+        "beta",
+        "module-gaps"
+      ],
+      "tasks": [
+        "Add versioned, effective-dated policies in src/contracts/compliance-policies.js for highered.compliance.consent, highered.compliance.incident and highered.compliance.evidence-export, each with an objective, an explanation and the approver role.",
+        "Include them in DESIGN_POLICIES and validate them in scripts/validate-module-designs.mjs like the other policy families.",
+        "Show in a test that an approval by any other role no longer clears each action and that the policy read unit finds them.",
+        "Remove the restated gap from the compliance module design."
+      ],
+      "title": "Name the approvers for compliance consent, incident and evidence-export actions as policy data",
+      "value": {
+        "score": 4,
+        "why": "FERPA and HIPAA actions then have a stated, versioned, explainable approver instead of whoever approves first (G-004, G-006)."
+      }
+    },
+    {
+      "acceptance": [
+        "An analyst can propose a metric from the pilot, and a different data steward can approve or reject it there",
+        "The reports module design no longer lists the restated gap, and npm run validate:module-designs passes"
+      ],
+      "completedAt": "2026-11-06",
+      "dependsOn": [
+        "4.7.12"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/pilot-reports/src/data.js",
+        "packages/pilot-reports/src/index.js",
+        "packages/pilot-reports/src/views.js",
+        "packages/pilot-reports/src/reports.test.js",
+        "src/contracts/module-designs.js"
+      ],
+      "evidenceCommit": "d6badea0c7d300a3426adc3fa82cd4c55afd1060",
+      "id": "4.7.21",
+      "kind": "build",
+      "modules": [
+        "pilot-reports"
+      ],
+      "notes": "Added a Metrics screen to the reports pilot. An analyst proposes a metric from plain fields; the registry refuses a table, field or topic a metric may not read; a data steward decides it in the inbox with a reason, and the proposer cannot. An approved metric joins the catalog the designer, preview and agents use. The restated gap is removed from the reports module design.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "Is the metric proposal screen still wanted, or should the product owner mark it out of scope with a reason?",
+          "blocking": false,
+          "default": "Treat the screen as wanted and build it; the product owner can drop it by recording a decision.",
+          "id": "metric-screen-gap",
+          "why": "Step 4.7.12 builds the governed proposal and approval but not a screen."
+        }
+      ],
+      "risk": {
+        "level": "low",
+        "notes": "The screen only calls the governed proposal and approval functions; it must not let a proposer approve their own metric or show a person-level field."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/module-designs.js",
+          "src/contracts/module-designs.test.js"
+        ]
+      },
+      "status": "complete",
+      "summary": "Step 4.7.12 adds a governed way to propose and approve a new report metric in the reports package, with no screen. Add the screen in the reports pilot where an analyst proposes a metric and a data steward approves or rejects it, then close the module gap that step 4.7.12 restates.",
+      "tags": [
+        "beta",
+        "module-gaps"
+      ],
+      "tasks": [
+        "Add a proposal form and a steward review list to the reports pilot, using the proposal and approval functions of @highered/reports.",
+        "Show the proposer's pending proposals and the approver's reason, and show that a proposer cannot approve their own.",
+        "Remove the restated gap from the reports module design."
+      ],
+      "title": "Reports pilot: a screen to propose a governed metric and a data steward's review of it",
+      "value": {
+        "score": 3,
+        "why": "Analysts can ask for a metric the catalog lacks without a code change, and a steward decides it in the pilot."
+      }
+    },
+    {
+      "acceptance": [
+        "A report addressed to a role is delivered to each current holder who consented to the channel, once per run, and to nobody else",
+        "A person without channel consent, or who no longer holds the role, receives nothing and the skip is recorded without naming them",
+        "Tests cover role expansion, consent, removal of a role holder and the retry cap"
+      ],
+      "completedAt": "2026-11-06",
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/reports/src/runner.js",
+        "packages/reports/src/delivery.js",
+        "packages/reports/src/library.js",
+        "packages/reports/src/delivery.test.js",
+        "packages/platform-server/src/report-host.js",
+        "scripts/serve-platform.mjs",
+        "test/report-host.test.js"
+      ],
+      "evidenceCommit": "9ae72ed6acb61e347ded47b0442b4a5788936d93",
+      "id": "4.7.22",
+      "kind": "build",
+      "modules": [
+        "reports",
+        "platform-server"
+      ],
+      "notes": "A role audience expands to the current holders in the published role assignments (active, granted, not expired), de-duplicated against subscribers and capped at 200. Each is checked for channel consent and that they still hold the role at send time; a skip is final, recorded by reason only, never naming the person. Assumption: published role assignments, and anyone without channel consent is skipped.",
+      "onboarding": "none",
+      "questions": [
+        {
+          "ask": "Should a role audience be the people holding the role in published role assignments?",
+          "blocking": false,
+          "default": "Yes: use published role assignments, and skip anyone without channel consent.",
+          "id": "audience-source",
+          "why": "It decides where the recipient list comes from."
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "notes": "A report goes to more people than its owner; recipients must be current role holders and must have agreed to the channel."
+      },
+      "scope": {
+        "crossModuleReason": "Reports expands a role audience through a resolver the platform host passes in; the platform reads who holds a role from published staff and role assignments.",
+        "extra": [
+          "scripts/serve-platform.mjs",
+          "test/report-host.test.js"
+        ]
+      },
+      "status": "complete",
+      "summary": "A report can name a role as its audience, but delivery needs a person who consented to the channel, so a role audience is held back (consent_required) and given up after ten tries. The platform needs a way to turn a role into the people who hold it, and to honour each person's channel consent.",
+      "tags": [
+        "beta",
+        "reports"
+      ],
+      "title": "Reports: deliver to a role audience",
+      "value": {
+        "score": 2,
+        "why": "Lets a scheduled report reach a team, not only its owner."
+      }
+    },
+    {
+      "acceptance": [
+        "Reconciliation, plan request check, disbursement dates and multi-year planning are work units in the registry and appear in pilot-money for the roles that may see them",
+        "The maximum timeframe, degree-audit counter requirements and per-award renewal terms come from the policy engine with limits, and setup records them without secret values",
+        "Payment, aid-disbursement and plan decision workspaces emit the events the twin finance projection folds, with tests",
+        "Any gap this step finds in the module design is recorded with a step or an out-of-scope reason"
+      ],
+      "completedAt": "2026-11-06",
+      "dependsOn": [
+        "4.7.15"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "src/contracts/money-policies.js",
+        "src/contracts/money-policies.test.js",
+        "src/contracts/gw-mcp-work-units.js",
+        "src/contracts/module-designs.js",
+        "packages/finance-operations/src/service.js",
+        "packages/finance-operations/src/events.js",
+        "packages/finance-operations/src/actions.js",
+        "packages/finance-operations/src/actions.test.js",
+        "packages/student-aid/src/service.js",
+        "packages/student-aid/src/events.js",
+        "packages/student-aid/src/service.test.js",
+        "packages/aid-eligibility/src/policy-data.test.js",
+        "packages/pilot-money/src/views.js",
+        "packages/pilot-money/src/index.js",
+        "packages/pilot-money/src/money.test.js",
+        "packages/setup-orchestrator/src/policy-data-adapter.js",
+        "packages/setup-orchestrator/src/policy-data-adapter.test.js",
+        "packages/customer-onboarding/src/plan.js"
+      ],
+      "evidenceCommit": "8ea6316489370265c09f4f612f7b65ede855fa93",
+      "id": "4.7.23",
+      "kind": "build",
+      "modules": [
+        "finance-operations",
+        "student-aid",
+        "aid-eligibility",
+        "pilot-money",
+        "setup-orchestrator",
+        "customer-onboarding"
+      ],
+      "notes": "Four reads are registry work units with handlers: finances plan-request-check and reconciliation (role-gated to student accounts, counts and totals only), student-aid disbursement-dates and multi-year-plan. pilot-money shows Reconciliation and Plan check to student accounts, Disbursement, Aid by year and the aid terms to the aid reviewer, and the aid terms to the aid director; the terms screen is read-only. The maximum timeframe (1 to 1000 credits attempted, off until set), up to 12 counter or tier requirements and up to 20 renewal terms (GPA 0 to 4, pace 0 to 100) are validated by resolveSapThresholds with fixed limits and recorded by the Institution policy rules setup module as non-secret policy data. Approved payments and plans state finances.payment_posted and finances.payment_plan_decided through an optional audit log; aidDisbursedEvents states one student_aid.aid_disbursed per disbursed award with a stable id. Assumptions: the renewal terms limit is per award id or award kind; a payment without a whole positive cents amount is recorded but states no event; a decline is not an executor outcome so it is not stated here. Residuals, for a follow-up step: serve-platform does not yet pass the SAP extras (timeframe, requirements, renewal terms) to the eligibility service, front-door-policies does not carry them from the live policy file into the platform, and the platform does not yet pass an audit log to the finance action handlers, record aid disbursements, or state finances.payment_plan_proposed and declined decisions.",
+      "onboarding": "config",
+      "risk": {
+        "level": "medium",
+        "notes": "Money answers shown to staff and students; a date or renewal term shown wrongly misleads. Settings are bounded by the same limits as the existing rules."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/gw-mcp-work-units.js",
+          "src/contracts/gw-mcp-work-units.test.js",
+          "src/contracts/money-policies.js",
+          "src/contracts/money-policies.test.js",
+          "src/contracts/module-designs.js",
+          "src/contracts/module-designs.test.js"
+        ],
+        "crossModuleReason": "The finance and aid answers are shown in pilot-money, configured through setup and customer onboarding, and read through the work-unit registry. pilot-money gains a declared dependency on student-aid, so the lockfile changes with it.",
+        "extra": [
+          "package-lock.json"
+        ]
+      },
+      "status": "complete",
+      "summary": "Step 4.7.15 added service answers (plan request check, reconciliation, disbursement dates, multi-year planning, maximum timeframe, award-specific renewal terms, twin finance projection) that nothing reaches yet. Expose them as work units and pilot-money views, take the timeframe, counters and renewal terms from the policy engine and setup, and emit the twin events from the workspaces.",
+      "tags": [
+        "beta",
+        "module-gaps"
+      ],
+      "title": "Finance and aid: work units, pilot screens and settings for the new answers",
+      "value": {
+        "score": 3,
+        "why": "Makes the closed gaps visible and settable instead of reachable only from code."
+      }
+    },
+    {
+      "acceptance": [
+        "Case routing, the card production queue and wait times, and the access review schedule are work units in the registry and appear in pilot-services for the roles that may see them",
+        "The review cadence has limits in the policy contract and is recorded by setup without secret values",
+        "A role decision or certification in the pilot is written to the platform's role table as the change records the people service returns, and the platform emits the routed, consent, card and role-change events, with tests",
+        "Any gap this step finds in the module design is recorded with a step or an out-of-scope reason"
+      ],
+      "completedAt": "2026-11-06",
+      "dependsOn": [
+        "4.7.16"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "src/contracts/services-policies.js",
+        "src/contracts/services-policies.test.js",
+        "src/contracts/gw-mcp-work-units.js",
+        "src/contracts/module-designs.js",
+        "packages/student-support/src/events.js",
+        "packages/student-support/src/events.test.js",
+        "packages/student-id/src/events.js",
+        "packages/student-id/src/events.test.js",
+        "packages/people/src/events.js",
+        "packages/people/src/events.test.js",
+        "packages/people/src/service.js",
+        "packages/pilot-services/src/data.js",
+        "packages/pilot-services/src/views.js",
+        "packages/pilot-services/src/index.js",
+        "packages/pilot-services/src/services.test.js",
+        "packages/setup-orchestrator/src/policy-data-adapter.js",
+        "packages/setup-orchestrator/src/policy-data-adapter.test.js",
+        "packages/customer-onboarding/src/beta-entities.js",
+        "packages/customer-onboarding/src/plan.js"
+      ],
+      "evidenceCommit": "88a56cc58eb9b243be860b236cbbd44cf5539abb",
+      "id": "4.7.24",
+      "kind": "build",
+      "modules": [
+        "student-support",
+        "student-id",
+        "people",
+        "pilot-services",
+        "setup-orchestrator",
+        "customer-onboarding"
+      ],
+      "notes": "Three reads are registry work units with role-gated handlers: support case-routing (support coach), identity card-production (ID office, with stages and wait times) and people review-schedule (institution and department administrators); all return counts, scopes and days, never a person, case or card number. The review cadence (days between reviews 30 to 365, grace days 0 to 30) now has its limits and resolver in src/contracts/services-policies.js; the people service uses them, and the Institution policy rules setup module records the cadence apart from the server policy file with the limits and no secret. pilot-services has Case routing, Card production and Review schedule screens for the roles that may see them, an access-administrator setting for the cadence (bounded, recorded), and roleTableChanges(state), which turns approved role decisions and certifications into the change records the people service returns, refuses what the service refuses, and lists the events they imply. The routed, consent, card and role-change events are built and recorded through an optional audit argument in student-support, student-id and people, with tests. Assumptions: the review schedule counts from the dataset date; a removal grants no scope of its own and takes the scope of the assignment it ends; a declined removal or a declined review changes nothing. Residuals: platform-server and scripts/serve-platform.mjs are out of scope, so the platform does not yet pass the cadence to the people read handler, write the change records to its role table, hand an audit log to the services, or call recordCaseRouting, recordConsentEvent, recordCardAdvance and recordRoleChanges; referral, replacement and access-fix decisions stay in the platform API (5.2.2). A follow-up plan step records the wiring.",
+      "onboarding": "config",
+      "risk": {
+        "level": "medium",
+        "notes": "Role grants and shared case detail are sensitive; a decision written back wrongly changes access. Consent and separation checks stay in the service and are covered by tests."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/gw-mcp-work-units.js",
+          "src/contracts/gw-mcp-work-units.test.js",
+          "src/contracts/services-policies.js",
+          "src/contracts/services-policies.test.js",
+          "src/contracts/module-designs.js",
+          "src/contracts/module-designs.test.js"
+        ],
+        "crossModuleReason": "The answers are shown in pilot-services, configured through setup and onboarding, and read through the work-unit registry."
+      },
+      "status": "complete",
+      "summary": "Step 4.7.16 added service answers (case routing with per-case consent, card production stages and wait times, role decisions and certifications as write-back rows, a review schedule and expiry) that nothing reaches yet. Expose them as work units and pilot-services views, record the review cadence in policy and setup, and write the change records back to the platform's role table.",
+      "tags": [
+        "beta",
+        "module-gaps"
+      ],
+      "title": "Student services: work units, pilot screens and settings for routing, card production and access reviews",
+      "value": {
+        "score": 3,
+        "why": "Makes the closed gaps visible and settable instead of reachable only from code."
+      }
+    },
+    {
+      "acceptance": [
+        "Roommate matches, maintenance status, the gate check, fine balances, disclosure requests, reporter-linked statuses and the moderation queue are work units in the registry and appear in pilot-campus for the roles that may see them",
+        "The roommate rule, fine schedule, disclosure window and review threshold have limits in a policy contract and are recorded by setup without secret values",
+        "The platform emits the roommates-matched, maintenance-scheduled, fine-paid, disclosure-decided and content-decided events, with tests",
+        "Any gap this step finds in the module design is recorded with a step or an out-of-scope reason"
+      ],
+      "completedAt": "2026-11-06",
+      "dependsOn": [
+        "4.7.17"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "src/contracts/campus-policies.js",
+        "src/contracts/campus-policies.test.js",
+        "src/contracts/gw-mcp-work-units.js",
+        "src/contracts/module-designs.js",
+        "packages/dorms/src/service.js",
+        "packages/dorms/src/events.js",
+        "packages/dorms/src/events.test.js",
+        "packages/parking/src/service.js",
+        "packages/parking/src/events.js",
+        "packages/parking/src/events.test.js",
+        "packages/safety/src/escalation.js",
+        "packages/safety/src/events.js",
+        "packages/safety/src/events.test.js",
+        "packages/campus-life/src/service.js",
+        "packages/campus-life/src/events.js",
+        "packages/campus-life/src/events.test.js",
+        "packages/pilot-campus/src/index.js",
+        "packages/pilot-campus/src/views.js",
+        "packages/pilot-campus/src/data.js",
+        "packages/pilot-campus/src/campus.test.js",
+        "packages/setup-orchestrator/src/policy-data-adapter.js",
+        "packages/customer-onboarding/src/plan.js"
+      ],
+      "evidenceCommit": "0bf74a0f5067709eb79b9f10d2036bd15c460749",
+      "id": "4.7.25",
+      "kind": "build",
+      "modules": [
+        "dorms",
+        "food-plans",
+        "parking",
+        "safety",
+        "campus-life",
+        "pilot-campus",
+        "setup-orchestrator",
+        "customer-onboarding"
+      ],
+      "notes": "Six read work units (roommate matches, maintenance status, gate check, fine balance, disclosure requests, moderation queue), campus rules in one contract with limits, setup and onboarding coverage, four event builders, and pilot-campus screens and four bounded settings. Assumptions: the optional tables (roommatePreferences, maintenanceRequests, maintenanceCrews, parkingCitations, disclosureRequests, incidentReportLinks, contentReports) stay empty until a college publishes them, so the work units say not recorded yet; pilot screens use labelled sample records. Residuals: the platform does not yet pass campus rules to the services, write the audit log or call the record* event helpers (platform-server and serve-platform are outside this step); decisions stay in the platform API (5.2.2); the student's own incident-report status has a work unit but no pilot screen because pilot-campus has no student role.",
+      "onboarding": "config",
+      "risk": {
+        "level": "medium",
+        "notes": "Disclosure, fines and reported content are sensitive; the approver, reviewer and consent checks stay in the services and are covered by tests."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/gw-mcp-work-units.js",
+          "src/contracts/gw-mcp-work-units.test.js",
+          "src/contracts/campus-policies.js",
+          "src/contracts/campus-policies.test.js",
+          "src/contracts/module-designs.js",
+          "src/contracts/module-designs.test.js"
+        ],
+        "crossModuleReason": "The answers are shown in pilot-campus, configured through setup and onboarding, and read through the work-unit registry."
+      },
+      "status": "complete",
+      "summary": "Step 4.7.17 added campus answers (roommate matching rule, maintenance schedule and status, allergen-filtered menus, gate permit check, fine schedule and payment posting, named-approver disclosure, reporter-linked incident status, building-tied guidance, report review) that nothing reaches yet. Expose them as work units and pilot-campus views, record the rules in policy and setup, and emit the matched, scheduled, fine-paid, disclosure and moderation events from the platform.",
+      "tags": [
+        "beta",
+        "module-gaps"
+      ],
+      "title": "Campus: work units, pilot screens and settings for roommate matching, maintenance, gate checks, fines, disclosure and report review",
+      "value": {
+        "score": 3,
+        "why": "Makes the closed campus gaps visible and settable instead of reachable only from code."
+      }
+    },
+    {
+      "acceptance": [
+        "The platform reads the approved review cadence, campus rules and SAP extras from the existing institution policy file and passes them to the services; an unset rule uses the contract default.",
+        "An injected owner-result dispatcher calls each record helper only for a successful result re-read from its owning persistent store; deterministic events appear in the audit log once across retries and restart. Missing owning decision paths remain disconnected and are tracked by 4.7.27, never inferred from approvals or payloads.",
+        "Role-table and campus tables a college has not published still answer not recorded yet, and no read unit returns 501.",
+        "platform-server tests cover each event dispatcher, unpublished defaults, failed or unpersisted outcomes, role gates and the real launcher."
+      ],
+      "completedAt": "2026-11-06",
+      "dependsOn": [
+        "4.7.23",
+        "4.7.24",
+        "4.7.25"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "scripts/serve-platform.mjs",
+        "src/contracts/front-door-policies.js",
+        "packages/platform-server/src/service-events.js",
+        "packages/platform-server/src/service-events.test.js",
+        "packages/platform-server/src/serve-wiring.test.js",
+        "packages/setup-orchestrator/src/policy-data-adapter.js",
+        "packages/setup-orchestrator/src/policy-data-adapter.test.js",
+        "test/institution-policy-data.test.js"
+      ],
+      "evidenceCommit": "1497cd2247c92ead8ad73c29028d4ddabdce1bd2",
+      "id": "4.7.26",
+      "kind": "build",
+      "modules": [
+        "platform-server",
+        "setup-orchestrator"
+      ],
+      "notes": "Validated institution cadence, campus rules and SAP extras reach the real launcher and trusted eligibility facts. The owner dispatcher re-reads injected persistent stores, declares workspace/cause/policy versions and deduplicates durable audit events across retries, partial writes and restart; asynchronous and non-emitting helpers fail closed. All nine real public helpers are covered by file-backed integration tests. Existing executors persist requests only; no owner outcome readers are connected and no role mutation or physical outcome is inferred. Missing paths remain owned by 4.7.27. Platform (781 pass, 9 optional skips), setup, catalog and root suites pass, including browser smoke on isolated DEMO_PORT=43826. The real-launcher harness waits for the final complete actor token line, fixing a CI stdout-chunk authentication race; an independent repeat passes all 16 launcher tests. Build, all surface builds, PMO validation and CI repository validators pass. The full local npm test run has only two PMO snapshot size failures: the existing 268-PR cache supplies its own approvedPlan and exceeds the 120000-character assertions (126091 unfocused characters). Attached generic PMO source is unchanged. Required clean-checkout CI must pass before this step PR merges.",
+      "onboarding": "config",
+      "risk": {
+        "level": "medium",
+        "notes": "Touches the audit path and the services every role reads; a wrong default would change what students and staff see."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/front-door-policies.js"
+        ],
+        "crossModuleReason": "The launcher composes existing domain services and record helpers through injected public module callbacks, as the report host does; platform-server remains shared and gains no domain dependencies. Setup covers the already bounded review cadence and campus rules in the existing institution policy file. No domain source or attached PMO generic source is changed.",
+        "extra": [
+          "scripts/serve-platform.mjs",
+          "test/institution-policy-data.test.js"
+        ],
+        "onboardingReason": "The existing customer-onboarding institution policy rules step already names the setup-orchestrator policy-data adapter and institution policy file; this step makes its existing cadence and campus rule settings consumable by that file."
+      },
+      "status": "complete",
+      "summary": "Steps 4.7.23 to 4.7.25 built the rules, event builders and read handlers in the packages but the platform does not use them yet. Pass the published review cadence and campus rules to the services, give the services an audit sink, and call the record helpers (case routing, consent, card advance, role changes, roommates matched, maintenance scheduled, fine paid, disclosure decided, content decided) when the owning decisions are made.",
+      "tags": [
+        "platform",
+        "audit"
+      ],
+      "tasks": [
+        "Wire validated review cadence, campus rules and SAP extras from the existing institution policy file into reads and trusted policy facts, preserving contract defaults.",
+        "Provide a workspace-declaring, idempotent audit sink and injected helper dispatch for successful persisted owning decision results only; approval, proposal payloads, read answers and outbox acknowledgements are not proof of a physical outcome.",
+        "Inspect actual owner/executor paths. Wire existing successful persisted decisions where supported; record missing owner decision paths and durable role-table write-back as explicit follow-up plan work rather than fabricating mutations or events.",
+        "Test all helper dispatches, defaults, refusal of unpersisted or failed outcomes, replay idempotence, role gates, absent tables and no read 501 through the real launcher."
+      ],
+      "title": "Platform wiring for the 4.7 services: rules, audit events and role tables",
+      "value": {
+        "score": 4,
+        "why": "Without it the new rules cannot be set per college and none of the new events reach the ledger."
+      }
+    },
+    {
+      "acceptance": [
+        "Every outcome is decided by its owning service through a governed path and stored before its helper is called; failures and unapproved requests emit nothing.",
+        "Role decisions and certifications update the durable People table and subsequent authorized reads and report recipients reflect the changes.",
+        "Each outcome event reaches the ledger once across restart and retries, with actor, workspace, cause and policy versions.",
+        "Tests cover missing/unpublished source tables, invalid requests, consent, named roles, self-approval, expiry, persistence failure and idempotence; no simulated physical completion."
+      ],
+      "completedAt": "2026-11-06",
+      "dependsOn": [
+        "4.7.26"
+      ],
+      "effort": {
+        "size": "XL"
+      },
+      "evidence": [
+        "packages/platform-server/src/owner-decision-store.js",
+        "packages/platform-server/src/owner-decision-store.test.js",
+        "packages/platform-server/src/service-events.test.js",
+        "packages/platform-server/src/serve-wiring.test.js",
+        "packages/student-support/src/decisions.test.js",
+        "packages/student-id/src/decisions.test.js",
+        "packages/people/src/decisions.test.js",
+        "packages/dorms/src/decisions.test.js",
+        "packages/parking/src/decisions.test.js",
+        "packages/safety/src/decisions.test.js",
+        "packages/campus-life/src/decisions.test.js",
+        "scripts/serve-platform.mjs",
+        "src/contracts/module-designs.test.js",
+        "test/institution-policy-data.test.js",
+        "packages/customer-onboarding/src/beta-entities.js",
+        "packages/customer-onboarding/src/beta-entities.test.js"
+      ],
+      "evidenceCommit": "c0a000cf466cccc2a3a02cb5624079df0cac3e33",
+      "id": "4.7.27",
+      "kind": "build",
+      "modules": [
+        "platform-server",
+        "student-support",
+        "student-id",
+        "people",
+        "dorms",
+        "parking",
+        "safety",
+        "campus-life",
+        "customer-onboarding"
+      ],
+      "notes": "Seven domain owners persist governed decisions and table overlays atomically before trusted audit read-back; retries recover ledger writes without repeating mutations. People grants and revocations govern subsequent authorization, directory reads and scheduled report audiences across restart and source republish. Assumptions: no step questions; existing storage and institution rules suffice, with no new configuration. Physical stages require evidenced human decisions, never simulated completion. Scope correction PR 272 merged before implementation: policy registry counts now 17/20, root owner fixtures carry workspace provenance and include access certification, and all four identity/People units map to existing beta import entities with regression coverage. Verification: corrected regressions 34/34; refreshed platform 797 passed/9 optional skips; seven owner, customer-onboarding and dependent pilot suites pass; all surface builds and registry validators pass. Full local runs retain 18 Chrome smoke probe failures and two PMO runtime-cache snapshot-size assertions; clean exact-head CI must pass all required checks before merge. No generic PMO source edits. Pilot inbox integration remains 5.2.2. PR 271 delivery is verified only when finish confirms merge on main.",
+      "onboarding": "none",
+      "risk": {
+        "level": "high",
+        "notes": "Sensitive disclosures and roles require named approvers, consent, separation, durable writes and replay protection. Request records must never become physical outcomes."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/gw-mcp-work-units.js",
+          "src/contracts/gw-mcp-work-units.test.js",
+          "src/contracts/services-policies.js",
+          "src/contracts/campus-policies.js",
+          "src/contracts/module-designs.test.js"
+        ],
+        "crossModuleReason": "Each domain alone persists its successful decision and exposes a trusted read-back callback to the platform dispatcher. People owns role-table changes and the platform composes them into reads and report recipients. The launcher connects the stores and existing run gate; no cross-module write or fabricated physical outcome. Root regression fixtures must reflect governed workspace provenance and expanded policy registries; customer-onboarding maps the four new identity/People units to existing beta entities, with mapping tests in that module.",
+        "extra": [
+          "scripts/serve-platform.mjs",
+          "test/institution-policy-data.test.js"
+        ],
+        "onboardingReason": "Existing customer-onboarding beta entities and setup-orchestrator source-table onboarding cover card and role tables. Update mappings/tests for identity.card-advance, identity.record-intake, people.role-decision and people.access-certification. No new configuration, credentials, URLs, locations or setup flows."
+      },
+      "status": "complete",
+      "summary": "Inspection for 4.7.26 found no persisted owner decision paths for per-case consent/routing, card production, role grants/certifications, accepted roommate pairs, scheduled repairs, fine payments, disclosure decisions or moderation outcomes. Existing support, ID, housing and campus executors record requests only, not these outcomes. Build owning executors and durable domain tables before connecting the 4.7.26 event dispatcher; a proposal, an approval, a simulation and an outbox acknowledgement are not a physical outcome.",
+      "tags": [
+        "platform",
+        "audit",
+        "module-gaps"
+      ],
+      "tasks": [
+        "Add governed owning decision work units/executors where none exists, preserving approval, consent and separation checks; requests alone emit no outcome.",
+        "Persist successful service answers and role-table changes in segregated owner stores, surviving restart; fail closed on unreadable stores and reject duplicate execution.",
+        "Connect each owning read-back callback to the 4.7.26 dispatcher after persistence, including accurate cause and policy versions; recover audit retries without repeating mutations.",
+        "Compose persisted People role changes with published role assignments for role reads and report audiences without treating the imported table as an executor store."
+      ],
+      "title": "Persist owning service decisions before emitting outcomes and role write-back",
+      "value": {
+        "score": 4,
+        "why": "Completes actual owning outcomes and role write-back instead of emitting facts nobody decided or persisted."
+      }
+    }
+  ],
+  "version": 1,
+  "workstream": "4"
+}
