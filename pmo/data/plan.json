@@ -793,6 +793,16 @@
               "evidence": ["pmo/src/archive-stub.js", "pmo/src/archive-stub.test.js", "pmo/src/node/archive.js", "pmo/src/node/archive-command.js", "pmo/src/node/archive.test.js", "pmo/src/schema.js", "pmo/src/cli.js"],
               "completedAt": "2026-12-07",
               "notes": "Stub shape and validation (archive-stub.js), hash-verified loader (node/archive.js), pmo archive --workstream/--check/--show (node/archive-command.js), archive fidelity check in pmo check. Tests include a fixture where the package an archived step names is removed and validation still passes, and a rewritten archive with a recomputed hash that check refuses."
+            },
+            {
+              "id": "6.1.18", "title": "Every plan reader resolves archived steps", "summary": "Step 6.1.17 added archived-step stubs and verified archives, but the readers still see stubs. Add one pure expandPlan(plan, archiveOf) that replaces each stub with its archived record (without archive-only fields), and use it everywhere the plan is read: the command line's loaded plan, the plan read from a git ref for pull-request, canonical-base and repository-state comparisons, the agent knowledge sources and snapshot, the plan HTTP preview, and the browser app (which bundles the archive files and expands in the page). validate and check still validate the raw plan with stubs and verified hashes. checkPlanIntegrity compares the expanded base and head, so a faithful archive migration passes on a step branch while any change to a step's record still fails. An archive that cannot be read leaves its stub in place and is reported, never silently dropped.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.17"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Touches every place the plan is read. The failure to design against is a reader that sees a stub and treats the step as having no modules or evidence; tests assert each reader returns the same answers for a plan and its archived form." },
+              "value": { "score": 4, "why": "Without it a host cannot archive its completed steps without breaking the app, the agent and the pull-request comparisons." },
+              "tags": ["pmo", "plan"],
+              "tasks": ["Add expandPlan to pmo/src/archive-stub.js and node helpers that read an archive from disk or from a git ref", "Use the expanded plan in the CLI loader, git-ref plan readers, agent sources and snapshot, plan HTTP preview and the browser app", "Compare expanded base and head in checkPlanIntegrity", "Add tests that every reader gives the same answers for a plan and the same plan archived"],
+              "acceptance": ["For a plan and the same plan with a workstream archived, brief, next, status, list, the agent snapshot and the pull-request comparison give identical results", "A faithful archive migration passes pmo check on a step branch, and a change to any archived record fails it", "The browser app lists archived steps and answers for them, and an unreadable archive is reported rather than hidden", "validate and check still verify every archive hash"]
             }
           ]
         }
