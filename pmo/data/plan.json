@@ -818,6 +818,15 @@
               "evidence": ["pmo/src/archive-stub.js", "pmo/src/archive-stub.test.js", "pmo/src/node/archive.test.js"],
               "completedAt": "2026-12-07",
               "notes": "A stub carries completedAt only when its step had one; a present value must still be a date. Found by archiving a real plan with 40 legacy undated steps."
+            },
+            {
+              "id": "6.1.20", "title": "The archive fidelity check compares the base as written, not with module renames applied", "summary": "pmo check resolves module renames on the base plan before comparing, but an archive holds each step as it was written. For a plan with renamed modules the two differ, so the fidelity check reported every step that names a renamed module as altered (31 on the first real plan). Compare the base with archives expanded but renames not applied, against the head's stubs. The integrity check keeps comparing expanded, renamed plans on both sides.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.19"],
+              "effort": { "size": "XS" },
+              "risk": { "level": "low", "notes": "Changes which base copy the fidelity check reads; it still refuses any archived record that differs from the step on the base." },
+              "value": { "score": 3, "why": "Without it a host with module renames cannot pass check after archiving, even when nothing was altered." },
+              "tags": ["pmo", "plan"],
+              "acceptance": ["A plan whose archived steps name a renamed module passes the fidelity check when archived faithfully", "A rewritten archived record still fails it, with or without renames"]
             }
           ]
         }
