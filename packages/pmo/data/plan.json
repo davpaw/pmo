@@ -4718,6 +4718,27 @@
               "tags": ["data-dictionary"],
               "acceptance": ["staff.role and staff.department are either not personal data or carry a mask, and the delivered dictionary passes the strict personal-data check with no exception", "The public metadata and its source lock are regenerated and their checks pass"],
               "onboarding": "none"
+            },
+            {
+              "id": "7.10.56", "title": "Server records render as readable facts and tables, not as a raw key-value dump", "summary": "Reported by the owner running npm run demo:suite: the shell is styled but a server-backed screen such as the student schedule or the executive forecast shows the generic record view, a bare nested list of camel-cased keys, true, ids and numbers, which reads as unstyled. renderApiRecord in ui-kernel is the fallback every module without its own view uses. Make the fallback readable for everyone: a record's scalar fields as a labelled facts grid; an array of objects as a table with column headers; booleans as yes and no; dates, times, numbers and money formatted for the person's locale (createFormatters); long identifiers kept intact but visually secondary; key names turned into labels from the data dictionary where it names the field and from the key otherwise; nested records collapsed under a heading; and every class styled with tokens only. English and Spanish. Everything stays escaped through the shared html template. Which values are shown masked is decided by the data dictionary on the server (step 3.10.18); this step only presents what the server returns. G-037: the chosen interaction is a contextual answer rendered as facts and a table, not a new screen per resource.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-kernel"],
+              "effort": { "size": "M" },
+              "risk": { "level": "low", "notes": "A presentation change to the fallback every unconverted module uses; the risk is a record shape that renders badly or a regression in escaping, so tests render the real server shapes (schedule, forecast, requests) and the escape guards stay." },
+              "value": { "score": 5, "why": "Every screen a buyer opens that has no bespoke view currently looks unfinished; one generic fix lifts all of them at once." },
+              "tags": ["demo-readiness", "ui"],
+              "acceptance": ["A scalar record renders as a facts grid with readable labels, an array of objects renders as a table with headers, and booleans, dates, numbers and money are formatted for the locale, in English and Spanish", "The student schedule, executive forecast and requests responses from the demo server render as facts and tables, shown by tests on the real response shapes", "No user-supplied value reaches the page unescaped, the existing render-safety and escape guards pass, and every colour comes from a token", "The page stays usable at 200 percent text size and in the three themes, and a long table scrolls inside its card rather than the page"],
+              "onboarding": "none"
+            },
+            {
+              "id": "7.10.57", "title": "The provost and student demo journeys open designed views", "summary": "The provost journeys in suite-showcase open ui-suite screens, and several of them (the executive forecast, the student schedule, the registrar's scenario gate) fall back to the generic record view. After the generic fallback is readable (the step before this), give the screens the journeys actually open a designed view: the executive forecast as a headline figure with a small trend table, the student schedule as a week list of meetings with time, place and credits, the registrar's pending decisions as cards with their reasoning. Each uses the existing read, so no new server work; the figures stay the figures the server returned, as the leave-behind's tests already check. Record in each module which interaction was chosen and why a dedicated view is justified (G-037). Re-run npm run provost:rehearse and rebuild the presenter guide and leave-behind afterwards.",
+              "status": "roadmap", "kind": "build", "modules": ["ui-executive", "ui-student", "ui-registrar"], "dependsOn": ["7.10.56"],
+              "scope": { "crossModuleReason": "The journeys cross three role modules; each gets its own view in its own package so no module renders another's data." },
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Presentation of figures a buyer will quote; a view that rounds or reorders them is worse than the plain dump, so the figures shown are asserted equal to the server's, and the provost rehearsal must still pass." },
+              "value": { "score": 5, "why": "These are the screens a provost sees; designed views are what turn the demo from a working prototype into something that looks finished." },
+              "tags": ["demo-readiness", "ui"],
+              "acceptance": ["The executive forecast, the student schedule and the registrar's decisions each render a designed view for the data the demo server returns, with tests that the figures equal the server's", "npm run provost:rehearse passes and the presenter guide and leave-behind are rebuilt from the new screens", "Each view works in English and Spanish, in the three themes and at 200 percent text size, and uses tokens only", "Each module records the interaction chosen and why a dedicated view is justified"],
+              "onboarding": "none"
             }
           ]
         }
