@@ -164,6 +164,20 @@ test('archiving again adds newly completed steps, keeps the earlier ones and upd
   assert.equal(records[0].evidenceCommit, undefined)
 })
 
+test('a complete step with no completedAt archives, keeps its record unchanged and validates', async (t) => {
+  const box = sandbox(); t.after(box.cleanup)
+  const plan = box.plan(); delete stepsOf(plan)[0].completedAt
+  box.write(PLAN, `${JSON.stringify(plan, null, 2)}\n`)
+  const before = box.plan()
+  assert.equal(await box.pmo('archive', '--workstream', '1'), 0, box.text())
+  const [first] = stepsOf(box.plan())
+  assert.equal(isStub(first), true)
+  assert.equal('completedAt' in first, false)
+  assert.deepEqual(JSON.parse(box.archive('archive/1.json')).steps[0], stepsOf(before)[0], 'the record is the step, still undated')
+  assert.equal(await box.pmo('archive', '--check'), 0)
+  assert.match(box.text(), /archived 3 step\(s\)|verified/)
+})
+
 test('archiveWorkstream reports an unknown workstream and an empty one without changing the plan', () => {
   const text = `${JSON.stringify(fixturePlan(), null, 2)}\n`
   assert.deepEqual(archiveWorkstream({ planText: text, workstreamId: '9' }).problems, ['no workstream 9'])

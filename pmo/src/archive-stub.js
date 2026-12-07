@@ -56,7 +56,8 @@ export const stubProblems = (step) => {
   if (Object.keys(step.archived).some((key) => !['file', 'sha256'].includes(key))) problems.push('archived holds only file and sha256')
   if (typeof step.title !== 'string' || !step.title.trim()) problems.push('title is required')
   if (step.status !== 'complete') problems.push('only a complete step can be archived')
-  if (typeof step.completedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(step.completedAt)) problems.push('an archived step needs completedAt (YYYY-MM-DD)')
+  // A plan may hold completed steps that never had a date; the stub carries exactly what its step had.
+  if (step.completedAt !== undefined && (typeof step.completedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(step.completedAt))) problems.push('completedAt must be a date (YYYY-MM-DD) when present')
   if (step.dependsOn !== undefined && !(Array.isArray(step.dependsOn) && step.dependsOn.every((id) => typeof id === 'string' && id.trim()))) problems.push('dependsOn must be a list of step ids')
   const extra = Object.keys(step).filter((key) => !STUB_KEYS.includes(key))
   if (extra.length) problems.push(`a stub holds only ${STUB_KEYS.join(', ')} (found: ${extra.join(', ')})`)
@@ -65,7 +66,8 @@ export const stubProblems = (step) => {
 
 /** The stub that replaces a complete step. */
 export const toStub = (step, file, sha256) => ({
-  id: step.id, title: step.title, status: 'complete', completedAt: step.completedAt,
+  id: step.id, title: step.title, status: 'complete',
+  ...(step.completedAt !== undefined ? { completedAt: step.completedAt } : {}),
   ...(Array.isArray(step.dependsOn) && step.dependsOn.length ? { dependsOn: step.dependsOn } : {}),
   archived: { file, sha256 },
 })

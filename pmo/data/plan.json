@@ -809,12 +809,15 @@
             },
             {
               "id": "6.1.19", "title": "An archived stub keeps exactly what its step had, including no completion date", "summary": "Step 6.1.17 requires every stub to carry completedAt, but a plan may hold completed steps that never had one (a host lists them as legacy undated steps). Archiving such a step crashed on the first real plan. A stub carries completedAt only when the step had it, and when present it must still be a YYYY-MM-DD date; the archive holds the step unchanged, so nothing is invented or lost. Add a test with a real-shaped undated step, and make pmo archive report how many steps it moved and how many it left.",
-              "status": "roadmap", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.18"],
+              "status": "complete", "kind": "build", "modules": ["pmo"], "dependsOn": ["6.1.18"],
               "effort": { "size": "S" },
               "risk": { "level": "low", "notes": "Loosens one stub field. The fidelity check still requires the archived record to equal the step on the base, so an undated step cannot be given a date or lose other fields." },
               "value": { "score": 3, "why": "Hosts with legacy undated steps cannot archive them, and those steps are the ones that name old modules and block package merges." },
               "tags": ["pmo", "plan"],
-              "acceptance": ["A complete step with no completedAt archives, its stub has none, and the plan validates", "A stub with a completedAt that is not a date is still refused", "pmo archive reports the number of steps moved"]
+              "acceptance": ["A complete step with no completedAt archives, its stub has none, and the plan validates", "A stub with a completedAt that is not a date is still refused", "pmo archive reports the number of steps moved"],
+              "evidence": ["pmo/src/archive-stub.js", "pmo/src/archive-stub.test.js", "pmo/src/node/archive.test.js"],
+              "completedAt": "2026-12-07",
+              "notes": "A stub carries completedAt only when its step had one; a present value must still be a date. Found by archiving a real plan with 40 legacy undated steps."
             }
           ]
         }
