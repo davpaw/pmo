@@ -1463,11 +1463,6 @@ export const segregationCheck = selfGradeEdit.denials.some((item) => item.policy
 
 export const projectRoadmap = [
   {
-    title: 'Student Portal',
-    summary: 'Learner-facing dashboard with five contrast-validated themes, adaptive next-action surfacing, and a per-student widget registry. Runs as @highered/student-portal.',
-    status: 'Built',
-  },
-  {
     title: 'Institution Portal',
     summary: 'Governance surfaces for staff, faculty, program administration, and reporting, reachable from the institution domain of this shell.',
     status: 'Built',
@@ -1510,32 +1505,6 @@ export const modulePackageRegistry = [
       canOverrideTheme: true,
       canOverrideTypography: true,
       canOverrideLogos: false,
-      canOverrideColorPalette: true,
-      canOverrideMotto: true,
-    },
-  },
-  {
-    packageName: '@highered/student-portal',
-    scope: 'student',
-    title: 'Student portal',
-    summary: 'Composition layer that assembles the learner shell, student modules, and shared personalization into one entry point.',
-    replaceable: true,
-    branding: 'Student portal branding',
-    dependsOn: [
-      '@highered/shared-personalization',
-      '@highered/student-shell',
-      '@highered/student-academics',
-      '@highered/student-registration',
-      '@highered/student-records',
-      '@highered/student-support',
-    ],
-    adminConfig: {
-      level: 'project',
-      canAutoBrand: true,
-      canCaptureReferenceSite: true,
-      canOverrideTheme: true,
-      canOverrideTypography: true,
-      canOverrideLogos: true,
       canOverrideColorPalette: true,
       canOverrideMotto: true,
     },

@@ -270,7 +270,7 @@ export const UI_DEVELOPMENT_WORKSTREAM_TITLE = 'UI development'
  */
 export const UI_RENDERING_PACKAGES = Object.freeze([
   'campus-life', 'catalog', 'feedback', 'file-ingestion-manager', 'flow-designer', 'map-views', 'pmo',
-  'root-app', 'setup-orchestrator', 'shared-personalization', 'shared-ui', 'student-portal', 'suite-showcase',
+  'root-app', 'setup-orchestrator', 'shared-personalization', 'shared-ui', 'suite-showcase',
   'ui-admissions', 'ui-advisor', 'ui-aid', 'ui-applicant', 'ui-auditor', 'ui-campus', 'ui-catalog', 'ui-executive',
   'ui-governance', 'ui-health', 'ui-kernel', 'ui-lifecycle', 'ui-money', 'ui-operations', 'ui-policy', 'ui-programs',
   'ui-workflow', 'ui-prototype', 'ui-recruiting', 'ui-registrar', 'ui-reports', 'ui-requests', 'ui-scheduler', 'ui-services',
@@ -297,15 +297,19 @@ export const uiEpicPackage = (epic) => {
  * `pendingPackageIds` are packages an open step is creating (scope.extra declares exactly packages/<id>/**; the PMO's
  * pendingPackages in packages/pmo/src/pending-packages.js decides, and scripts/build-module-atlas.mjs passes them). An
  * epic may name a pending package before it exists; it is not required to have an epic until it is a catalog package.
+ * `retiredPackageIds` are packages the project retired (its moduleRenames): their UI epic stays in the plan as history and is
+ * skipped rather than reported as an unknown package.
  */
-export const atlasPackageErrors = ({ packageIds, epics, pendingPackageIds = [] }) => {
+export const atlasPackageErrors = ({ packageIds, epics, pendingPackageIds = [], retiredPackageIds = [] }) => {
   const errors = []
   const known = new Set(packageIds)
   const pending = new Set(pendingPackageIds.filter((pkg) => !known.has(pkg)))
+  const retired = new Set(retiredPackageIds.filter((pkg) => !known.has(pkg)))
   const epicsOf = {}
   for (const epic of epics) {
     const pkg = uiEpicPackage(epic)
     if (!pkg) { errors.push(`UI epic ${epic.id} does not name exactly one package in its first step`); continue }
+    if (retired.has(pkg)) continue
     if (!known.has(pkg) && !pending.has(pkg)) errors.push(`UI epic ${epic.id} names unknown package ${pkg}`)
     ;(epicsOf[pkg] ||= []).push(epic.id)
   }

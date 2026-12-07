@@ -25,9 +25,8 @@ import { handleShowcaseServiceRequest } from '../src/services/showcase-service-r
 
 const REPO = fileURLToPath(new URL('..', import.meta.url))
 
-/** Longest prefix wins, so /portal/ is matched before /. */
+/** Longest prefix wins, so /campus/ is matched before /. */
 const MOUNTS = [
-  { prefix: '/portal/', dist: 'packages/student-portal/dist', label: 'Student portal' },
   { prefix: '/campus/', dist: 'packages/campus-life/dist', label: 'Campus Life' },
   { prefix: '/ingest/', dist: 'packages/file-ingestion-manager/dist', label: 'File ingestion' },
   { prefix: '/showcase/', dist: 'packages/suite-showcase/dist', label: 'Suite showcase' },

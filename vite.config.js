@@ -14,7 +14,6 @@ const here = fileURLToPath(new URL('.', import.meta.url))
  *
  * Demo port map (see docs/MVP-DEMO-PLAN.md):
  *   root shell             dev 5170 / preview 4170
- *   student-portal         dev 5171 / preview 4171
  *   campus-life            dev 5172 / preview 4172
  *   file-ingestion-manager dev 5173 / preview 4173
  */

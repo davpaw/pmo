@@ -3279,13 +3279,13 @@
               "id": "7.1.1", "title": "Agree the GA beta scope, exit criteria and what is out",
               "status": "complete",
               "completedAt": "2026-10-24",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.1.2", "title": "PMO shows beta scope and beta readiness",
               "status": "complete", "dependsOn": ["7.1.1"],
               "completedAt": "2026-10-27",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             }
           ]
         },
@@ -3298,49 +3298,49 @@
               "id": "7.2.1", "title": "Decide the entities the beta needs beyond the ten, and who supplies each",
               "status": "complete",
               "completedAt": "2026-10-24",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.2.2", "title": "Import and publish the remaining beta entities",
               "status": "complete", "dependsOn": ["7.2.1"],
               "completedAt": "2026-10-24",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.2.3", "title": "Published-data readers for academics, people, compliance and reports",
               "status": "complete", "dependsOn": ["7.2.2"],
               "completedAt": "2026-10-24",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.2.4", "title": "Reconciliation and data-quality report for a loaded college",
               "status": "complete", "dependsOn": ["7.2.2"],
               "completedAt": "2026-10-24",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.2.5", "title": "A beta server never answers from the demonstration dataset",
               "status": "complete", "dependsOn": ["7.2.3", "7.2.7"],
               "completedAt": "2026-10-24",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.2.6", "title": "Match a signed-in person to their record by verified email",
               "status": "complete",
               "completedAt": "2026-10-24",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.2.7", "title": "Published-data readers for student aid, aid eligibility and student ID",
               "status": "complete", "dependsOn": ["7.2.2"],
               "completedAt": "2026-10-24",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.2.8", "title": "Scripts and setup for the opt-in demonstration data switch",
               "status": "complete", "dependsOn": ["7.2.5"],
               "completedAt": "2026-10-26",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             }
           ]
         },
@@ -3353,67 +3353,67 @@
               "id": "7.3.1", "title": "Decide how an approved proposal takes effect in the beta",
               "status": "complete",
               "completedAt": "2026-10-24",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.3.2", "title": "Outbox: an approved proposal becomes an audited action package",
               "status": "complete", "dependsOn": ["7.3.1", "7.2.5"],
               "completedAt": "2026-11-04",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.3.3", "title": "Executors for registration, academics and catalog proposals",
               "status": "complete", "dependsOn": ["7.3.2"],
               "completedAt": "2026-11-04",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.3.4", "title": "Executors for records and student ID proposals",
               "status": "complete", "dependsOn": ["7.3.2"],
               "completedAt": "2026-11-10",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.3.5", "title": "Executors for finance, aid and eligibility proposals",
               "status": "complete", "dependsOn": ["7.3.2"],
               "completedAt": "2026-11-11",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.3.6", "title": "Executors for people, compliance and reports proposals",
               "status": "complete", "dependsOn": ["7.3.2"],
               "completedAt": "2026-12-05",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.3.7", "title": "Tell people when a decision is made or fails",
               "status": "complete", "dependsOn": ["7.3.2"],
               "completedAt": "2026-11-04",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.3.8", "title": "Execute route: run an approved proposal through its owning executors",
               "status": "complete", "dependsOn": ["7.3.3"],
               "completedAt": "2026-11-27",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.3.9", "title": "Wire the owning executors in the platform server and keep their records",
               "status": "complete", "dependsOn": ["7.3.3"],
               "completedAt": "2026-11-07",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.3.10", "title": "Close lifecycle server gaps required by experience parity",
               "status": "complete", "dependsOn": ["7.3.8", "7.3.9"],
               "completedAt": "2026-12-05",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.3.11", "title": "Expose authorized definition-only dictionary reads and drafts",
               "status": "complete", "dependsOn": ["3.10.3", "3.10.9", "3.10.11"],
               "completedAt": "2026-11-27",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             }
           ]
         },
@@ -3426,19 +3426,19 @@
               "id": "7.4.1", "title": "Decide the tenancy model: one deployment per college",
               "status": "complete",
               "completedAt": "2026-10-24",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.4.2", "title": "Security review and fixes of the platform API",
               "status": "complete", "dependsOn": ["7.2.5"],
               "completedAt": "2026-12-04",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.4.3", "title": "Authorization test matrix generated from the work-unit registry",
               "status": "complete", "dependsOn": ["7.4.2"],
               "completedAt": "2026-12-04",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.4.4",
@@ -3527,7 +3527,7 @@
               "id": "7.4.7", "title": "Decide least privilege for the access administrator and operations roles on the platform",
               "status": "complete",
               "completedAt": "2026-12-04",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.4.8", "title": "Enforce policy-defined platform access independent of role identity", "summary": "Implement 7.4.7 with role identity separate from entitlements. Institution policy may define and change access after roles and journeys exist. Replace implicit broad operator inheritance with versioned, effective-dated policy grants evaluated at the existing service boundary; adding a UI journey or role never grants access by itself.",
@@ -3552,7 +3552,7 @@
               "id": "7.5.1", "title": "Package and deploy: container image and a documented install",
               "status": "complete", "dependsOn": ["7.4.1"],
               "completedAt": "2026-12-05",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.5.2",
@@ -3624,7 +3624,7 @@
               "id": "7.5.4", "title": "CI for the beta: real Postgres, scans, SBOM and release artifacts",
               "status": "complete", "dependsOn": ["7.5.1"],
               "completedAt": "2026-12-05",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.5.5",
@@ -3794,19 +3794,19 @@
               "id": "7.6.1", "title": "Registrar pilot on the platform API",
               "status": "complete", "dependsOn": ["5.2.1"],
               "completedAt": "2026-11-30",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.6.2", "title": "End-to-end tests of the three journeys on the real server and Postgres",
               "status": "complete", "dependsOn": ["7.6.1", "7.3.3", "7.5.4", "3.4.5", "7.2.6"],
               "completedAt": "2026-12-05",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.6.3", "title": "Honest states for real data",
               "status": "complete", "dependsOn": ["7.2.5"],
               "completedAt": "2026-10-27",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.6.4", "title": "Diagnose intermittent PostgreSQL browser-journey failures under CI load", "summary": "Two unchanged plan-only CI runs failed at different fixture stages: run 47563820175 timed out waiting for the signed-in student page and passed on retry; run 47566656431 returned STORAGE_UNAVAILABLE while staging staff records. Preserve these findings and diagnose the real database/browser boundary without treating a successful retry as proof of reliability.",
@@ -4139,19 +4139,19 @@
               "id": "7.9.1", "title": "Person profile contract: names, pronouns, contact, demographics and identifiers",
               "status": "complete", "dependsOn": ["3.9.1"],
               "completedAt": "2026-11-08",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.9.2", "title": "Profile store and self-service: chosen name, pronouns and visibility",
               "status": "complete", "dependsOn": ["7.9.1", "3.9.4"],
               "completedAt": "2026-11-27",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.9.3", "title": "One display-name resolver, used by every surface that names a person",
               "status": "complete", "dependsOn": ["7.9.2", "7.9.9"],
               "completedAt": "2026-11-29",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.9.4", "title": "Load people data: CSV templates and the Ed-Fi mapping", "summary": "Review of people and demographic data, 2026-11-08, finding F-3, F-5. The student template has seven columns, both first_name and last_name are required (a one-name person cannot load), the staff template has one name column, and onboarding forbids dates of birth by blanket rule. The Ed-Fi mapping reads three student fields and ignores the demographic, language, address, telephone and email-type data the SIS holds. Add person-profile templates and map the matching Ed-Fi fields (student name parts, sex, races, ethnicity, languages, addresses, telephones, electronic mail types, and chosen name where the SIS exposes one), with the field-level rules from 7.9.1: optional fields stay optional, \"declined\" and \"unknown\" are distinct, an import never overwrites a person-owned field, and each template says who owns it. Names load as UTF-8 with the original characters kept (byte order marks tolerated, Unicode normalised for matching only).",
@@ -4256,13 +4256,13 @@
               "id": "7.9.8", "title": "My profile screen in the student experience",
               "status": "complete", "dependsOn": ["7.9.2"],
               "completedAt": "2026-12-05",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.9.9", "title": "Demo and synthetic data that exercises people data",
               "status": "complete", "dependsOn": ["7.9.1", "3.9.2"],
               "completedAt": "2026-11-29",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.9.10",
@@ -4316,55 +4316,55 @@
               "id": "7.10.1", "title": "Decide the single demo surface, freeze list and UI vocabulary",
               "status": "complete",
               "completedAt": "2026-12-05",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.2", "title": "Escape student-portal shell output and ban raw innerHTML",
               "status": "complete", "dependsOn": ["7.10.1"],
               "completedAt": "2026-12-05",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.3", "title": "Consolidate duplicate HTML-escape helpers into shared-ui",
               "status": "complete", "dependsOn": ["7.10.2"],
               "completedAt": "2026-12-06",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.4", "title": "Add security headers to front ends and Origin checks to mutating routes",
               "status": "complete", "dependsOn": ["7.10.1"],
               "completedAt": "2026-12-05",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.5", "title": "Reconcile the two design-token files",
               "status": "complete", "dependsOn": ["7.10.1"],
               "completedAt": "2026-12-06",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.6", "title": "One persona seed for every surface",
               "status": "complete", "dependsOn": ["7.10.1"],
               "completedAt": "2026-12-05",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.7", "title": "One command for a server-backed buyer demo",
               "status": "complete", "dependsOn": ["7.10.6"],
               "completedAt": "2026-12-05",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.8", "title": "Model-driven scheduling agent on the server, with recorded rationale and a recorded mode",
               "status": "complete", "dependsOn": ["7.10.1"],
               "completedAt": "2026-12-06",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.9", "title": "Agent and classifier eval harness with a CI gate",
               "status": "complete", "dependsOn": ["7.10.8"],
               "completedAt": "2026-12-06",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.10", "title": "Buyer trust pack", "summary": "Assemble the technical evidence a higher-ed IT reviewer asks for, from what the product does and tests today: a security overview, a data-flow diagram, the retention and deletion behaviour as implemented, and a statement of what is masked before text reaches a model and what is withheld, taken from the data-dictionary masking rules (7.10.48) and the 7.10.9 eval scores. HECVAT-style answers are drafted for the technical questions only. Agreements, the DPA, FERPA school-official terms and any other legal text are not part of this step; they are collected in the later legal task (7.8.4). Links to 7.4.x results as they complete.",
@@ -4380,13 +4380,13 @@
               "id": "7.10.11", "title": "Scripted provost journeys and leave-behind",
               "status": "complete", "dependsOn": ["7.10.7"],
               "completedAt": "2026-12-06",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.12", "title": "Decide micro-package consolidation",
               "status": "complete",
               "completedAt": "2026-12-05",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.13", "title": "Split platform-server routes and put persistence behind one store interface", "summary": "api.js is 1,742 lines and src is a flat directory of about 200 files. Split routes by domain into subfolders and define one store interface that the JSON file stores implement so the Postgres store in 7.2 and 7.5 is a swap. Behaviour must not change.",
@@ -4402,7 +4402,7 @@
               "id": "7.10.14", "title": "Decide plan archiving and lighter plan-only checks",
               "status": "complete",
               "completedAt": "2026-12-05",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.15", "title": "Shared-store rate limiting and trusted-proxy documentation", "summary": "Rate limits are in memory per process and keyed by IP, and trustProxy takes the last forwarded hop, which is only right behind one proxy. Move counters behind a store interface with an in-memory default and a shared option, and document the proxy assumption in the install guide.",
@@ -4418,18 +4418,21 @@
               "id": "7.10.16", "title": "Split the test suite into smaller pieces",
               "status": "complete", "dependsOn": ["7.10.21"],
               "completedAt": "2026-12-05",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.17", "title": "Port student-portal capabilities and retire it", "summary": "Retire the frozen student portal. Owner decision 2026-12-07 reduces the product to three themes (7.10.53), so the five contrast-validated themes are not ported; what remains to move into ui-student and shared-personalization is only what ui-suite does not already provide: the lifecycle status model (lifecycle-status.js, used by demo-state's and the narrative test) and the widget registry (constants.js, used by validate-module-designs), plus any i18n or accessibility behaviour a test shows is missing. Then remove the package, its scripts, its mount in serve-demo, its entry in the test-group pattern, its catalog entries and its tests, regenerate the atlas and the lock file, and record the retirement date. The browser storage keys the portal registered stay registered: they are the demo's own state keys, not the package. Completed steps that name student-portal keep validating through a module rename (student-portal to ui-student) recorded in project.json, which is the PMO's mechanism for a retired module; the atlas builder skips the retired package's UI epic (8.5) instead of reporting an unknown package. The one open step that named the portal (8.5.3, certificate preview colours) keeps validating through the same rename and is removed in a plan change after this step merges, because the committed atlas names it until then.",
-              "status": "roadmap", "kind": "build", "modules": ["student-portal", "ui-student", "shared-personalization"], "dependsOn": ["7.10.5", "7.10.24", "7.10.53"],
+              "status": "complete", "kind": "build", "modules": ["student-portal", "ui-student", "shared-personalization"], "dependsOn": ["7.10.5", "7.10.24", "7.10.53"],
               "scope": { "extra": ["package.json", "package-lock.json", "vite.config.js", "scripts/serve-demo.mjs", "scripts/test-groups.mjs", "scripts/test-groups.test.mjs", "scripts/validate-module-designs.mjs", "src/portal-data-platform.js", "src/contracts/gw-mcp-work-units.js", "src/contracts/module-atlas.js", "src/contracts/module-atlas.generated.json", "src/module-split.test.js", "test/narrative-b-headless.test.js", "test/smoke.test.js", "test/smoke/probe.html", "test/smoke/runner.js", "test/storage-registry.test.js", "packages/demo-state/src/demo-state.test.js", "packages/shared-ui/src/render-safety.test.js", "packages/shared-ui/src/escape-guard.test.js", ".github/agents/student-portal-ux-reviewer.agent.md", "packages/pmo/data/project.json", "scripts/build-module-atlas.mjs", "test/module-atlas.test.js", "packages/student-portal/**", "packages/pmo/data/archive/7.json", "src/portal-data-core.js", "test/smoke/narrative.html", "packages/customer-onboarding/metadata/source-lock.json"], "docs": ["docs/**"], "crossModuleReason": "The portal's remaining capabilities move to ui-student and shared-personalization and every importer, script and test that names the package changes in the same step, so nothing loses a feature and nothing is left pointing at a removed package." },
               "effort": { "size": "XL" },
               "risk": { "level": "high", "notes": "Root app depends on student-portal fixtures; retire only after those imports move." },
               "value": { "score": 3, "why": "Removes about 11k lines of duplicated learner experience." },
               "tags": ["demo-readiness"],
               "acceptance": ["The lifecycle status model and the widget registry live outside student-portal, their tests pass, and validate-module-designs and the narrative test use them", "No package, script, test or workflow imports or mounts student-portal, and the three-theme, i18n and accessibility checks that cover ui-student pass", "student-portal is removed, the atlas and package-lock.json are regenerated, test-groups no longer names it, and the retirement is recorded with its date", "The demo (npm run demo:suite) and the full test groups still pass without the portal"],
-              "onboarding": "none"
+              "onboarding": "none",
+              "evidence": ["packages/ui-student/src/widget-vocabulary.js", "packages/ui-student/src/widget-vocabulary.test.js", "packages/pmo/data/project.json", "scripts/build-module-atlas.mjs", "scripts/validate-module-designs.mjs", "test/module-atlas.test.js", "packages/demo-state/src/demo-state.test.js", "test/narrative-b-headless.test.js"],
+              "completedAt": "2026-12-06",
+              "notes": "The student portal is retired on 2026-12-07. Removed: packages/student-portal, its three package scripts, its /portal/ demo mount, its test-group entry, its entries in the portal data registries and the work-unit classification, its shared-ui render-safety and escape-guard tests and contrast checks, its smoke surface and the browser narrative-B smoke test and page that loaded it, and its agent file. Moved: the widget names module designs cite are now DESIGN_WIDGET_IDS in ui-student (test included; validate-module-designs uses it); demo-state and the headless narrative test take the lifecycle stage from the student-lifecycle contract, and the portal's action-card wrapper (used only by the portal) was not ported. Plan and atlas: a module rename student-portal to ui-student in project.json keeps completed steps validating; the atlas builder skips the retired package's UI epic; the steps completed since the archive migration were archived so their evidence paths into the removed package stop failing; the atlas, package-lock.json, catalog and the public metadata source lock are regenerated. Step 8.5.3 (open, named the portal) stays until a follow-up plan change removes it, because the committed atlas named it until this merges. The five contrast-validated themes were not ported: the product keeps three (7.10.53). The browser narrative-B smoke test is gone; the headless narrative test covers the hand-off at the state level."
             },
             {
               "id": "7.10.19", "title": "Settle the remaining atlas cell decisions by rule instead of one pull request per cell", "summary": "Recommendation: batch. Of the 96 no-screen atlas cells, 43 resolve to exclusion or least privilege, 36 to a contextual read through the shared Ask result and 16 to a proxy exclusion (one other). Record those three rules, apply each in one reviewed plan change (three at most), and keep individual steps only for cells that need a real screen. Cells that open pull requests today (8.21.4 to 8.21.8 and similar) are closed or re-scoped by the rule. No entitlement is granted by batching.",
@@ -4445,13 +4448,13 @@
               "id": "7.10.20", "title": "Show buyers what is live: label live, fixture and demo-only screens in the atlas and suite",
               "status": "complete", "dependsOn": ["7.10.1"],
               "completedAt": "2026-12-05",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.21", "title": "Run the root src tests that npm test skips",
               "status": "complete",
               "completedAt": "2026-12-06",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.22", "title": "Partner-shaped synthetic SIS and financial-aid data path", "summary": "Build the path a design partner's data will take, using synthetic data only. Define the extract shape for each of the owner's two partners (SIS: an Ed-Fi or CSV extract of students, programs, terms and sections; FA: aid awards and eligibility status as the aid provider client or an extract would give them), write a deterministic generator that produces synthetic extracts of those shapes (the suite's people and programs, no real person), map them to the beta entities, load them through file-ingestion and onboarding, and show them in ui-suite with the reconciliation report. When a partner is ready to share real data it replaces the generated files without code change; the agreement and any de-identification decision are in the later legal task (7.8.4) and gate nothing here. Credentials are setup secret references only (G-031).",
@@ -4468,21 +4471,13 @@
               "id": "7.10.23", "title": "Upstream PMO: archived-step schema, loader and pmo archive command",
               "status": "complete", "dependsOn": ["7.10.14"],
               "completedAt": "2026-12-06",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
-              "id": "7.10.24", "title": "Migrate completed steps to the plan archive and update plan readers", "summary": "Run the migration and bring the host's own readers along. With the upstream readers in place (7.10.51), run pmo archive for each workstream so the completed steps move out of plan.json into packages/pmo/data/archive/<workstream>.json, leaving verified stubs; record evidenceCommit for each archived step from the pull-request sync data. Update the host-owned readers, scripts/build-module-atlas.mjs and scripts/validate-module-designs.mjs, to read the expanded plan so the atlas plan snapshot is computed from the same content and is unchanged. Open steps are never archived.",
-              "status": "complete", "kind": "build", "modules": ["pmo"], "dependsOn": ["7.10.23", "7.10.51"],
-              "scope": { "extra": ["scripts/build-module-atlas.mjs", "src/contracts/module-atlas.generated.json", "test/module-atlas.test.js", "packages/compliance/src/review.test.js"], "crossModuleReason": "The atlas snapshot is computed from the expanded plan, so its builder and its test change with the PMO archive code; the compliance review test reads plan steps and must read archived ones." },
-              "effort": { "size": "L" },
-              "risk": { "level": "medium", "notes": "Touches history and evidence links; verify counts and hashes before and after." },
-              "value": { "score": 4, "why": "Cuts plan.json to about a quarter of its size and unblocks package merges and removals." },
-              "tags": ["demo-readiness"],
-              "acceptance": ["plan.json shrinks by at least 60 percent and pmo archive --check verifies every archived step", "Step counts by status, dependsOn resolution and the atlas plan snapshot are unchanged, shown by a before and after comparison", "The agent snapshot and PMO UI still answer questions about archived steps", "Validation passes with a package that archived steps name removed in a fixture, so package merges and removals are unblocked"],
-              "onboarding": "none",
-              "evidence": ["packages/pmo/data/archive/1.json", "packages/pmo/data/archive/3.json", "packages/pmo/data/archive/7.json", "packages/pmo/data/archive/8.json", "packages/pmo/data/upstream.json", "scripts/build-module-atlas.mjs", "test/module-atlas.test.js"],
+              "id": "7.10.24", "title": "Migrate completed steps to the plan archive and update plan readers",
+              "status": "complete", "dependsOn": ["7.10.23", "7.10.51"],
               "completedAt": "2026-12-06",
-              "notes": "497 completed steps (all workstreams) moved to packages/pmo/data/archive/<workstream>.json with verified stubs, using the archive code from davpaw/pmo (#49, #51, #53); 40 of them never had a completedAt and their stubs carry none. evidenceCommit is recorded for the steps whose delivering [id] commit is on main (450 ids found). plan.json 2,302,753 -> 678,997 bytes (70.5 percent). Before and after: 653 steps, 497 complete and 156 roadmap, every dependsOn identical and resolved, and the expanded plan deep-equals the plan on main. The atlas snapshot is computed from the expanded plan with sorted keys, so its content and hash are the same before and after archiving; the hash changed once, from the raw bytes of plan.json to that canonical form. The migration ran as a script over the same archive functions pmo archive uses, because pmo archive writes only on a plan branch; the integrity check now compares expanded base and head, which is what allows it on a step branch. Receipts for davpaw/pmo#53 (undated stubs) and #55 (fidelity check compares the base as written, found when 31 faithfully archived steps naming renamed modules were flagged) recorded. validate-module-designs.mjs needed no change: it reads only id and status, which stubs keep."
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.25", "title": "Lighter CI checks for plan-only and docs-only pull requests", "summary": "Classify the diff in the quality workflow. When every changed path is under packages/pmo/data/** or docs/**, run pmo:validate, pmo check, the module-atlas check, the validate:* scripts and the PMO package tests and skip the root suite, the other packages and the browser smoke tests. Keep the required check names (quality, guard, secret-scan) and never reduce guard or secret-scan.",
@@ -4499,13 +4494,13 @@
               "id": "7.10.26", "title": "Remove cross-package relative imports from aid-eligibility",
               "status": "complete",
               "completedAt": "2026-12-05",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.27", "title": "One exact-money module for student-aid and finance-operations",
               "status": "complete",
               "completedAt": "2026-12-05",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.29", "title": "Merge institution-twin into demo-state as a sub-export", "summary": "Per the 7.10.12 decision, move institution-twin into demo-state as @highered/demo-state/twin so the read model stays a separate responsibility. Update importers (simulation, intent-experience, agent-runtime, src/contracts), add a moduleRenames entry and keep the tests. Needs the plan archive migration, because validation checks every historical step for existing modules.",
@@ -4522,19 +4517,19 @@
               "id": "7.10.30", "title": "Banner and freeze the superseded front ends",
               "status": "complete", "dependsOn": ["7.10.1"],
               "completedAt": "2026-12-05",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.31", "title": "Make the suite's own people the persona seed and read them in ui-kernel and ui-lifecycle",
               "status": "complete", "dependsOn": ["7.10.6"],
               "completedAt": "2026-12-06",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.32", "title": "Catalog demo reads the persona seed",
               "status": "complete", "dependsOn": ["7.10.6"],
               "completedAt": "2026-12-05",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.33", "title": "Persona figures match between ui-suite and suite-showcase", "summary": "ui-suite reads the platform API (demonstration data) while suite-showcase reads synthetic-data and the seed. After 7.10.31, check that the same persona shows the same figures in both and add a test that compares them, so numbers cannot drift between the live suite and the leave-behind.",
@@ -4551,19 +4546,19 @@
               "id": "7.10.34", "title": "Fix the stale module-split tests and stop skipping them",
               "status": "complete", "dependsOn": ["7.10.21"],
               "completedAt": "2026-12-06",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.35", "title": "Parity test for the aid-eligibility local readers",
               "status": "complete", "dependsOn": ["7.10.26"],
               "completedAt": "2026-12-06",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.36", "title": "Declare the policy-engine dependency of aid-eligibility and fix its test import",
               "status": "complete", "dependsOn": ["7.10.26"],
               "completedAt": "2026-12-06",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.37", "title": "Delete the exact-money re-export wrappers once the plan archive lands", "summary": "Step 7.10.27 kept packages/student-aid/src/exact-money.js and packages/finance-operations/src/exact-money.js as three-line re-exports of src/contracts/exact-money.js, because completed step 3.9.7 cites them (and their tests) as evidence and validation requires every evidence path to exist. After the plan archive (7.10.24) archived steps are no longer checked, so delete the wrappers, import src/contracts/exact-money.js directly and rename the reader tests.",
@@ -4580,13 +4575,13 @@
               "id": "7.10.38", "title": "ui-kernel: remove the shell brand pilot wording and show the state label in the shell",
               "status": "complete", "dependsOn": ["7.10.20"],
               "completedAt": "2026-12-06",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.39", "title": "Build the ui-suite Content-Security-Policy from the API address",
               "status": "complete", "dependsOn": ["7.10.4"],
               "completedAt": "2026-12-06",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.40", "title": "Seed personas for the remaining suite roles", "summary": "Step 7.10.31 makes the suite's people the seed for the roles that match a seed persona (student, applicant, executive). The other ROLE_DIRECTORY entries (advisor, registrar, auditor, admissions, aid and the rest, about 30) still name their own person. Add one persona per remaining suite role to the demo-state seed, with the name and title ui-kernel shows today (so nothing visible changes), mapped to its canonical role and granting nothing, then have ui-kernel read them and remove the copies. admin (Operations) and access-admin stay separate from institution-admin. Short names such as Priya, Marcus and Morgan also occur in other people (Priya Raman, Marcus Oyelaran, Casey Morgan), so the guard test must match a bare short name only. The atlas contract embeds these people; it should not change.",
@@ -4603,7 +4598,7 @@
               "id": "7.10.41", "title": "Demonstration applications and offers, so application to enrolled runs from the server",
               "status": "complete", "dependsOn": ["7.10.11"],
               "completedAt": "2026-12-06",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.42", "title": "ui-suite passes the state label to the shell", "summary": "Step 7.10.38 let ui-kernel's shell show an optional stateLabel (live, sample data or demo only) in the View-as selector and the page header, but nothing supplies one yet. Pass stateLabel from packages/ui-suite/src/state-labels.js on every module and host view the suite hosts, as already-localized text (the kernel does not translate it), so a buyer sees what is live on every screen and not only in the atlas. Labels are per module or host view, not per screen.",
@@ -4630,7 +4625,7 @@
               "id": "7.10.44", "title": "The suite's Ask drafts a schedule plan through the server agent",
               "status": "complete", "dependsOn": ["7.10.8"],
               "completedAt": "2026-12-06",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.45", "title": "Fix the E06 test that fails with ECONNRESET", "summary": "E06 in test/pmo-entity-evaluation.test.mjs (source digest, deletion and revision drift is quarantined) has failed with fetch failed and read ECONNRESET on loopback in about six CI runs, and on its pull request 680 it failed twice in a row, defeating the single retry the test group allows. It takes about 7 seconds when it passes and 9 to 10 when it fails, and it runs entity scans (synchronous and slow) between local HTTP requests. A likely cause, not yet confirmed: Node's default 5 second keep-alive on the test servers racing a pooled client connection that sat idle while a scan blocked the event loop. Reproduce it under CPU load (it never failed in 8 local runs), find the real cause, fix the test harness so it no longer depends on a pooled idle socket, and show it stays green under load.",
@@ -4658,39 +4653,31 @@
               "id": "7.10.47", "title": "The approver sees what the agent read and why",
               "status": "complete", "dependsOn": ["7.10.8"],
               "completedAt": "2026-12-06",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.48", "title": "Free-text masking and personal-data identification are rules in the data dictionary",
               "status": "complete", "dependsOn": ["7.10.9"],
               "completedAt": "2026-12-06",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.49", "title": "The demo stack ignores real-data settings in .env.local",
               "status": "complete",
               "completedAt": "2026-12-06",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
-              "id": "7.10.50", "title": "The platform server applies the college's dictionary masking rules to free text", "summary": "Step 7.10.48 made masking a dictionary rule, but callers must pass a college's rules explicitly, so a college's own identifier is still not masked on the live path. Wire it: the model gateway takes an optional masking-rules provider and applies it in understand, complete, relay and transcription output handling, and minimizeAIRouterRequest accepts the same rules for history text; the platform server builds the provider from the institution dictionary it already loads (maskingRulesFromDictionary), refreshed when the dictionary version changes, with the delivered rules always applied first-class. A dictionary that cannot be read or yields a problem falls back to the delivered rules and says so in the server's status, never to no masking.",
-              "status": "complete", "kind": "build", "modules": ["model-gateway", "platform-server"], "dependsOn": ["7.10.48"],
-              "scope": { "contracts": ["src/contracts/ai-context.js", "src/contracts/ai-context.test.js"], "crossModuleReason": "The rules are applied in the gateway and supplied by the platform server from the dictionary it loads; both must change together or a college's rules never reach the gateway." },
-              "effort": { "size": "M" },
-              "risk": { "level": "medium", "notes": "Masking is a safety control. The failure to design against is a dictionary error that silently turns masking off: it must fall back to the delivered rules. Rules are bounded in number and pattern length so a college cannot slow every request." },
-              "value": { "score": 4, "why": "Without it a college's own identifiers are masked only in tests; with it the answer to 'how are our identifiers protected' is true on the live path." },
-              "tags": ["demo-readiness", "ai-egress", "data-dictionary"],
-              "acceptance": ["A personal-data pattern attribute added in the institution dictionary is masked in free text sent through the gateway, shown by a server test with a recorded connection", "A dictionary that fails to load or yields an unsafe pattern falls back to the delivered rules, and the fallback is visible in status without exposing a value", "The number of derived rules and the length of each pattern are bounded, and a rule over the bound is refused with a problem", "A change to the dictionary version refreshes the rules without a restart", "The 7.10.9 evals still meet every threshold"],
-              "onboarding": "none",
-              "evidence": ["packages/platform-server/src/masking-rules.js", "packages/platform-server/src/masking-rules.test.js", "packages/platform-server/src/api.js", "packages/model-gateway/src/gateway.js", "packages/model-gateway/src/understand.js", "packages/model-gateway/src/free-text.test.js", "src/contracts/ai-context.js", "src/contracts/ai-context.test.js"],
+              "id": "7.10.50", "title": "The platform server applies the college's dictionary masking rules to free text",
+              "status": "complete", "dependsOn": ["7.10.48"],
               "completedAt": "2026-12-06",
-              "notes": "The platform server builds the college's masking rules from the dictionary it has published (masking-rules.js: refreshed when the dictionary version changes, bounded to 50 rules, a store or dictionary failure falls back to the delivered rules and says so in the admin status, never to no masking) and supplies them to the gateway (setMaskingRules: understand and complete, so also the scheduling agent), to minimizeAIRouterRequest (relay history) and to the report designer. redactText, which still carried its own copy of the old patterns and the phone leak, now uses the dictionary rules. Transcription output is not masked: the transcript is the person's own words returned to them and is masked when it is sent on through understand. GET /v1/platform/ai now includes masking status (names and counts, no patterns or values). The broader owner requirement that the server enforce the dictionary on access, display and persistence, including encryption at rest for personal data, is guardrail G-038 and step 7.10.52."
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.51", "title": "Upstream PMO: every plan reader resolves archived steps (host receipt)",
               "status": "complete", "dependsOn": ["7.10.23"],
               "completedAt": "2026-12-06",
-              "archived": { "file": "archive/7.json", "sha256": "5c2f0d4324f3fc35b5f51ac3281a4d6ffbf07ab4ae5ac92f891fa791904c9622" }
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             },
             {
               "id": "7.10.52", "title": "Dictionary enforcement conformance: every access, display and persistence path applies the data dictionary", "summary": "Guardrail G-038 says the platform server enforces the data dictionary on every path that reads, shows or stores a record, including encryption at rest for personal data. Today parts exist (3.10.16 definitions, 3.10.17 encrypted columns and keyed hashes in published records) and parts are planned (3.10.18 masks on every read path), but no test proves coverage and some paths bypass it (local mode keeps protected columns in clear with a warning). Build the conformance test and close every gap it finds in this same change (owner decision, 2026-12-07): enumerate every route and store that reads, displays or persists a record (import store, proposals and drafts, audit and event stores, consent, file ingestion, exports, reports, the AI context and agent reads), map each to the dictionary attributes it touches, and fail when a path returns, logs or stores a personalData attribute without its dictionary protection or when an attribute with no protection reaches storage. The server refuses to publish a dictionary entity whose personal data lacks encryption or a recorded exemption. Local demonstration mode may keep clear columns only for the demonstration data it generates, and says so. A gap that cannot be closed in this change is not left silent: the step is not complete until each one is closed or recorded as a dated, owned exception in the plan.",
@@ -4704,18 +4691,10 @@
               "onboarding": "none"
             },
             {
-              "id": "7.10.53", "title": "Keep three themes: Daylight, Midnight and High contrast", "summary": "Owner direction: keep Daylight, Midnight and the High contrast (access) theme and remove the other six (graphite, spirit, paper, busmap, forest, sunset). Remove their token blocks from tokens.css, their ids and labels from shared-personalization (GLOBAL_THEME_IDS becomes midnight and access; THEME_OPTIONS lists three), their strings from the kernel's en and es catalogs, their entries in the root app's theme list and stylesheet, and the tests that name them. A stored preference that names a removed theme falls back to Daylight, never to an unthemed page. The student portal still ships until 7.10.17 retires it and its own tests check its theme list against the shared tokens, so its theme list and branding are reduced to the same three themes here and nothing else in the portal changes; the map palette named busmap in map-views is a map style, not a UI theme, and stays.",
-              "status": "complete", "kind": "build", "modules": ["shared-personalization", "shared-ui", "ui-kernel", "ui-student", "student-portal"],
-              "scope": { "extra": ["src/portal-data-core.js", "src/style.css", "src/app-render.js", "src/main.js", "src/demo-main.js", "test/style-tokens.test.js"], "crossModuleReason": "The theme ids and labels live in shared-personalization and are listed again by the kernel's copy, the shared theme menu's test, the student header test and the root app; they must change together or a surface offers a theme that no longer exists. The portal's tests check its theme registry against the shared tokens, so it changes with them." },
-              "effort": { "size": "M" },
-              "risk": { "level": "low", "notes": "Removes options and CSS. The risk is a stored preference or a hard-coded theme id that now names nothing; a test asserts every stored removed theme resolves to Daylight and every theme the UI offers has a token block with the full token set." },
-              "value": { "score": 3, "why": "Fewer themes to design, test and keep accessible; the three that remain cover light, dark and high contrast, which is what a college reviewer checks." },
-              "tags": ["demo-readiness", "ui"],
-              "acceptance": ["THEME_IDS is daylight, midnight and access; tokens.css has exactly those three theme blocks, each with the full token set", "A stored theme preference that names a removed theme resolves to Daylight, for the shared preference reader, the kernel host and the root app", "No source, catalog or test outside the frozen student portal names a removed theme as a UI theme", "The theme menu offers three themes in en and es, and the contrast and token tests pass for all three"],
-              "onboarding": "none",
-              "evidence": ["packages/shared-personalization/src/tokens.css", "packages/shared-personalization/src/index.js", "packages/shared-personalization/src/contract.test.js", "packages/ui-kernel/src/shell-copy.js", "packages/ui-kernel/src/preferences.test.js", "packages/student-portal/src/constants.js", "src/portal-data-core.js", "src/style.css", "test/style-tokens.test.js"],
+              "id": "7.10.53", "title": "Keep three themes: Daylight, Midnight and High contrast",
+              "status": "complete",
               "completedAt": "2026-12-06",
-              "notes": "Three themes remain: daylight, midnight and access (High contrast). tokens.css has exactly those blocks and none of the six removed themes' preview variables; THEME_IDS, labels, the kernel's en and es strings, the root app's list and swatch styles, the student portal's own theme registry (it ships until 7.10.17) and the tests that named them are updated. A stored or institution-default removed theme resolves to Daylight for the shared preference reader, and the kernel host starts on Daylight and refuses to switch to one; the root app already ignores any id outside GLOBAL_THEME_IDS. The busmap map palette in map-views and the busmap widget id in the portal are not themes and stay. Adding a fourth theme id fails two tests."
+              "archived": { "file": "archive/7.json", "sha256": "ad90d6d74c18655749068ccbcb11fb0d244a57706eae3e93f38e6a887067dbad" }
             }
           ]
         }

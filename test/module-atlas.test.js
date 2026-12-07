@@ -221,6 +221,14 @@ test('a package with no UI epic, an epic naming an unknown package and a second 
   ].sort())
 })
 
+test('the UI epic of a retired package is skipped, and only when the package is retired and no longer a package', () => {
+  const epic = (id, modules) => ({ id, title: `${id} UI`, steps: [{ modules }] })
+  const epics = [...UI_RENDERING_PACKAGES.map((pkg, index) => epic(`8.${index + 1}`, [pkg])), epic('8.97', ['old-portal'])]
+  assert.deepEqual(atlasPackageErrors({ packageIds: UI_RENDERING_PACKAGES, epics }), ['UI epic 8.97 names unknown package old-portal'])
+  assert.deepEqual(atlasPackageErrors({ packageIds: UI_RENDERING_PACKAGES, epics, retiredPackageIds: ['old-portal'] }), [])
+  assert.deepEqual(atlasPackageErrors({ packageIds: UI_RENDERING_PACKAGES, epics, retiredPackageIds: ['ui-kernel'] }), ['UI epic 8.97 names unknown package old-portal'], 'a package that still exists is never retired by this list')
+})
+
 test('a UI epic may name a package an open step is creating, and only that package', () => {
   const epic = (id, modules) => ({ id, title: `${id} UI`, steps: [{ modules }] })
   const epics = [...UI_RENDERING_PACKAGES.map((pkg, index) => epic(`8.${index + 1}`, [pkg])), epic('8.98', ['ui-new'])]

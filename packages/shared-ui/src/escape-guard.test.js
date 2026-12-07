@@ -25,8 +25,6 @@ const SERVER_PAGE = 'Server-side HTML page (no browser UI). A server package sho
 
 /** path (from repo root) -> reason the private copy stays */
 export const PRIVATE_ESCAPE_ALLOWLIST = Object.freeze({
-  'packages/student-portal/src/utils.js': NULL_DIFFERS,
-  'packages/student-portal/src/a11y.js': 'escapeA11yText returns "" for any non-string (numbers included) where shared escapeHtml stringifies them; switching would change output.',
   'src/landing-view.js': NULL_DIFFERS,
   'src/app-constants.js': NULL_DIFFERS,
   'packages/platform-server/src/api.js': SERVER_PAGE,

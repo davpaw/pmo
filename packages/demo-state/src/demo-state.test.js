@@ -8,7 +8,7 @@ import {
   getRoster, publishCampusMessages, getCampusMessages, getEvents, subscribe,
 } from './index.js'
 import { SCENARIOS, getScenario, loadScenario, resetScenario } from './scenarios.js'
-import { buildPortalLifecycleStatus } from '../../student-portal/src/lifecycle-status.js'
+import { buildStudentLifecycleFromRecord } from '../../../src/contracts/student-lifecycle.js'
 
 // a minimal localStorage so the store is testable without a browser
 const makeStorage = () => {
@@ -29,7 +29,7 @@ const MATEO = { id: 'enrollee', name: 'Mateo Brooks', roles: ['enrollee'], statu
   studyLoad: 'Pre-enrollment', financialAid: 'Pending', activeHolds: 1, holdSeverity: 'medium',
 } }
 
-const stageOf = (student) => buildPortalLifecycleStatus(student).lifecycle.lifecycleStage
+const stageOf = (student) => buildStudentLifecycleFromRecord(student).lifecycleStage
 
 test('an empty store reads as a valid empty state', () => {
   const state = readState()

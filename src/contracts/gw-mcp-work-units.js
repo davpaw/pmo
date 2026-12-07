@@ -53,7 +53,6 @@ export const GW_MCP_EXCLUDED_PACKAGES = Object.freeze([
   { packageName: '@highered/shared-personalization', classification: 'utility', reason: 'Shared visual preference and branding tokens.' },
   { packageName: '@highered/shared-ui', classification: 'utility', reason: 'Shared rendering and UI primitives.' },
   { packageName: '@highered/student-shell', classification: 'composition', reason: 'Navigation shell; child modules own actions.' },
-  { packageName: '@highered/student-portal', classification: 'composition', reason: 'Student composition layer; child modules own actions.' },
   { packageName: '@highered/suite-showcase', classification: 'composition', reason: 'Demonstration surface; it owns no source-of-truth work.' },
   { packageName: '@highered/flow-designer', classification: 'utility', reason: 'Reusable visual workflow contract; domain modules own the workflows.' },
   { packageName: '@highered/map-views', classification: 'utility', reason: 'Provider-neutral map layers and selections; domain modules own the facts shown.' },

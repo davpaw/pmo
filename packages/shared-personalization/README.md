@@ -28,7 +28,7 @@ build fails.
 
 ## What the tests enforce
 
-- Every theme in `student-portal/src/tokens.css` defines **exactly** the
+- Every theme in `shared-personalization/src/tokens.css` defines **exactly** the
   contract — no missing token, no extra one.
 - Every theme defines the **same** set as every other, so switching themes
   cannot leave a value unset.

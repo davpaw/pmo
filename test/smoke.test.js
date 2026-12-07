@@ -16,7 +16,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { SURFACES, findChrome, buildSurface, probeSurface, sweepRoutes, walkNarrativeB } from './smoke/runner.js'
+import { SURFACES, findChrome, buildSurface, probeSurface, sweepRoutes } from './smoke/runner.js'
 
 const chrome = findChrome()
 const skip = chrome ? false : 'no Chrome found (set CHROME_PATH to enable smoke tests)'
@@ -127,47 +127,4 @@ test('smoke: every route the opening portal advertises renders', { skip, timeout
   assert.ok(checked >= 70, `sweep only checked ${checked} routes; route discovery may be broken`)
   assert.deepEqual(dead, [],
     'routes rendering nothing:\n' + dead.map((d) => `  ${d.route} (${d.nodes} nodes) ${d.err}`).join('\n'))
-})
-
-
-test('narrative B hands off across surfaces', { skip, timeout: 240000 }, async () => {
-  // The demo's central claim: an action on one surface is visible on another.
-  // This can only pass because every surface is served from one origin —
-  // localStorage and BroadcastChannel are origin-scoped, and a port is part of
-  // an origin, so the previous per-port setup shared nothing at all.
-  const { beats, unapprovedLeaked, probeError } = await walkNarrativeB()
-  assert.ok(!probeError, `probe error: ${probeError}`)
-
-  const at = (name) => beats.find((beat) => beat.beat === name)
-  assert.ok(beats.length >= 7, `only ${beats.length} beats recorded`)
-
-  // beat 1 — the portal reflects a stage advanced through the shared store
-  assert.equal(at('accept').portalStage, 'enrolled',
-    'accepting the offer should move the portal to enrolled')
-
-  // beat 2 — clearing a hold must not move the stage
-  assert.equal(at('aid').portalStage, 'enrolled')
-
-  // beat 4 — the portal reaches registered AND the shell's roster gains
-  // the student, which is the hand-off in both directions
-  assert.equal(at('submit').portalStage, 'registered')
-  assert.equal(at('submit').shellRosterHasStudent, true,
-    'submitting registration should enrol the student into the course roster')
-
-  // beat 5 — an active student has nothing outstanding, so the portal is quiet
-  assert.equal(at('term').portalStage, 'quiet')
-  assert.equal(at('term').shellRosterHasStudent, true, 'the roster must persist')
-
-  // the shell shows a growing trace, so the audience can see the hand-off
-  assert.ok(at('submit').shellTraceEvents >= 2,
-    `expected the shell to show the trace, saw ${at('submit').shellTraceEvents} events`)
-
-  // beat 7 — approval is the publish boundary
-  assert.equal(unapprovedLeaked, false,
-    'an unapproved campus message must never reach a student surface')
-
-  // the portal keeps rendering throughout
-  for (const beat of beats) {
-    assert.ok(beat.portalNodes > 50, `portal rendered only ${beat.portalNodes} nodes at "${beat.beat}"`)
-  }
 })

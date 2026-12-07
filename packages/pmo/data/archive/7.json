@@ -2742,6 +2742,62 @@
     },
     {
       "acceptance": [
+        "plan.json shrinks by at least 60 percent and pmo archive --check verifies every archived step",
+        "Step counts by status, dependsOn resolution and the atlas plan snapshot are unchanged, shown by a before and after comparison",
+        "The agent snapshot and PMO UI still answer questions about archived steps",
+        "Validation passes with a package that archived steps name removed in a fixture, so package merges and removals are unblocked"
+      ],
+      "completedAt": "2026-12-06",
+      "dependsOn": [
+        "7.10.23",
+        "7.10.51"
+      ],
+      "effort": {
+        "size": "L"
+      },
+      "evidence": [
+        "packages/pmo/data/archive/1.json",
+        "packages/pmo/data/archive/3.json",
+        "packages/pmo/data/archive/7.json",
+        "packages/pmo/data/archive/8.json",
+        "packages/pmo/data/upstream.json",
+        "scripts/build-module-atlas.mjs",
+        "test/module-atlas.test.js"
+      ],
+      "evidenceCommit": "1920fcebb3a67e59e5d5c4d6ff726607688191e2",
+      "id": "7.10.24",
+      "kind": "build",
+      "modules": [
+        "pmo"
+      ],
+      "notes": "497 completed steps (all workstreams) moved to packages/pmo/data/archive/<workstream>.json with verified stubs, using the archive code from davpaw/pmo (#49, #51, #53); 40 of them never had a completedAt and their stubs carry none. evidenceCommit is recorded for the steps whose delivering [id] commit is on main (450 ids found). plan.json 2,302,753 -> 678,997 bytes (70.5 percent). Before and after: 653 steps, 497 complete and 156 roadmap, every dependsOn identical and resolved, and the expanded plan deep-equals the plan on main. The atlas snapshot is computed from the expanded plan with sorted keys, so its content and hash are the same before and after archiving; the hash changed once, from the raw bytes of plan.json to that canonical form. The migration ran as a script over the same archive functions pmo archive uses, because pmo archive writes only on a plan branch; the integrity check now compares expanded base and head, which is what allows it on a step branch. Receipts for davpaw/pmo#53 (undated stubs) and #55 (fidelity check compares the base as written, found when 31 faithfully archived steps naming renamed modules were flagged) recorded. validate-module-designs.mjs needed no change: it reads only id and status, which stubs keep.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Touches history and evidence links; verify counts and hashes before and after."
+      },
+      "scope": {
+        "crossModuleReason": "The atlas snapshot is computed from the expanded plan, so its builder and its test change with the PMO archive code; the compliance review test reads plan steps and must read archived ones.",
+        "extra": [
+          "scripts/build-module-atlas.mjs",
+          "src/contracts/module-atlas.generated.json",
+          "test/module-atlas.test.js",
+          "packages/compliance/src/review.test.js"
+        ]
+      },
+      "status": "complete",
+      "summary": "Run the migration and bring the host's own readers along. With the upstream readers in place (7.10.51), run pmo archive for each workstream so the completed steps move out of plan.json into packages/pmo/data/archive/<workstream>.json, leaving verified stubs; record evidenceCommit for each archived step from the pull-request sync data. Update the host-owned readers, scripts/build-module-atlas.mjs and scripts/validate-module-designs.mjs, to read the expanded plan so the atlas plan snapshot is computed from the same content and is unchanged. Open steps are never archived.",
+      "tags": [
+        "demo-readiness"
+      ],
+      "title": "Migrate completed steps to the plan archive and update plan readers",
+      "value": {
+        "score": 4,
+        "why": "Cuts plan.json to about a quarter of its size and unblocks package merges and removals."
+      }
+    },
+    {
+      "acceptance": [
         "No import in aid-eligibility leaves the package except src/contracts",
         "npm run validate:module-attachment passes",
         "Existing aid-eligibility and ui-money tests pass"
@@ -3452,6 +3508,64 @@
     },
     {
       "acceptance": [
+        "A personal-data pattern attribute added in the institution dictionary is masked in free text sent through the gateway, shown by a server test with a recorded connection",
+        "A dictionary that fails to load or yields an unsafe pattern falls back to the delivered rules, and the fallback is visible in status without exposing a value",
+        "The number of derived rules and the length of each pattern are bounded, and a rule over the bound is refused with a problem",
+        "A change to the dictionary version refreshes the rules without a restart",
+        "The 7.10.9 evals still meet every threshold"
+      ],
+      "completedAt": "2026-12-06",
+      "dependsOn": [
+        "7.10.48"
+      ],
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/platform-server/src/masking-rules.js",
+        "packages/platform-server/src/masking-rules.test.js",
+        "packages/platform-server/src/api.js",
+        "packages/model-gateway/src/gateway.js",
+        "packages/model-gateway/src/understand.js",
+        "packages/model-gateway/src/free-text.test.js",
+        "src/contracts/ai-context.js",
+        "src/contracts/ai-context.test.js"
+      ],
+      "evidenceCommit": "11dec588aa9ddbbced9e9ac08110ec551c1d8b82",
+      "id": "7.10.50",
+      "kind": "build",
+      "modules": [
+        "model-gateway",
+        "platform-server"
+      ],
+      "notes": "The platform server builds the college's masking rules from the dictionary it has published (masking-rules.js: refreshed when the dictionary version changes, bounded to 50 rules, a store or dictionary failure falls back to the delivered rules and says so in the admin status, never to no masking) and supplies them to the gateway (setMaskingRules: understand and complete, so also the scheduling agent), to minimizeAIRouterRequest (relay history) and to the report designer. redactText, which still carried its own copy of the old patterns and the phone leak, now uses the dictionary rules. Transcription output is not masked: the transcript is the person's own words returned to them and is masked when it is sent on through understand. GET /v1/platform/ai now includes masking status (names and counts, no patterns or values). The broader owner requirement that the server enforce the dictionary on access, display and persistence, including encryption at rest for personal data, is guardrail G-038 and step 7.10.52.",
+      "onboarding": "none",
+      "risk": {
+        "level": "medium",
+        "notes": "Masking is a safety control. The failure to design against is a dictionary error that silently turns masking off: it must fall back to the delivered rules. Rules are bounded in number and pattern length so a college cannot slow every request."
+      },
+      "scope": {
+        "contracts": [
+          "src/contracts/ai-context.js",
+          "src/contracts/ai-context.test.js"
+        ],
+        "crossModuleReason": "The rules are applied in the gateway and supplied by the platform server from the dictionary it loads; both must change together or a college's rules never reach the gateway."
+      },
+      "status": "complete",
+      "summary": "Step 7.10.48 made masking a dictionary rule, but callers must pass a college's rules explicitly, so a college's own identifier is still not masked on the live path. Wire it: the model gateway takes an optional masking-rules provider and applies it in understand, complete, relay and transcription output handling, and minimizeAIRouterRequest accepts the same rules for history text; the platform server builds the provider from the institution dictionary it already loads (maskingRulesFromDictionary), refreshed when the dictionary version changes, with the delivered rules always applied first-class. A dictionary that cannot be read or yields a problem falls back to the delivered rules and says so in the server's status, never to no masking.",
+      "tags": [
+        "demo-readiness",
+        "ai-egress",
+        "data-dictionary"
+      ],
+      "title": "The platform server applies the college's dictionary masking rules to free text",
+      "value": {
+        "score": 4,
+        "why": "Without it a college's own identifiers are masked only in tests; with it the answer to 'how are our identifiers protected' is true on the live path."
+      }
+    },
+    {
+      "acceptance": [
         "The upstream pull request for step 6.1.18 is merged and its receipt is recorded, and pmo upstream check --verify-remote passes",
         "For a plan and the same plan with a workstream archived, the host's brief, next, status, list, agent snapshot and pull-request comparison give identical results, shown by tests",
         "A faithful archive migration passes pmo check on a step branch in a host fixture"
@@ -3496,6 +3610,67 @@
       "value": {
         "score": 4,
         "why": "The archive migration (7.10.24) cannot land until every PMO reader understands stubs."
+      }
+    },
+    {
+      "acceptance": [
+        "THEME_IDS is daylight, midnight and access; tokens.css has exactly those three theme blocks, each with the full token set",
+        "A stored theme preference that names a removed theme resolves to Daylight, for the shared preference reader, the kernel host and the root app",
+        "No source, catalog or test outside the frozen student portal names a removed theme as a UI theme",
+        "The theme menu offers three themes in en and es, and the contrast and token tests pass for all three"
+      ],
+      "completedAt": "2026-12-06",
+      "effort": {
+        "size": "M"
+      },
+      "evidence": [
+        "packages/shared-personalization/src/tokens.css",
+        "packages/shared-personalization/src/index.js",
+        "packages/shared-personalization/src/contract.test.js",
+        "packages/ui-kernel/src/shell-copy.js",
+        "packages/ui-kernel/src/preferences.test.js",
+        "packages/student-portal/src/constants.js",
+        "src/portal-data-core.js",
+        "src/style.css",
+        "test/style-tokens.test.js"
+      ],
+      "evidenceCommit": "1f99171ebdcca31d7ebdb228ef4e50e5096944e5",
+      "id": "7.10.53",
+      "kind": "build",
+      "modules": [
+        "shared-personalization",
+        "shared-ui",
+        "ui-kernel",
+        "ui-student",
+        "student-portal"
+      ],
+      "notes": "Three themes remain: daylight, midnight and access (High contrast). tokens.css has exactly those blocks and none of the six removed themes' preview variables; THEME_IDS, labels, the kernel's en and es strings, the root app's list and swatch styles, the student portal's own theme registry (it ships until 7.10.17) and the tests that named them are updated. A stored or institution-default removed theme resolves to Daylight for the shared preference reader, and the kernel host starts on Daylight and refuses to switch to one; the root app already ignores any id outside GLOBAL_THEME_IDS. The busmap map palette in map-views and the busmap widget id in the portal are not themes and stay. Adding a fourth theme id fails two tests.",
+      "onboarding": "none",
+      "risk": {
+        "level": "low",
+        "notes": "Removes options and CSS. The risk is a stored preference or a hard-coded theme id that now names nothing; a test asserts every stored removed theme resolves to Daylight and every theme the UI offers has a token block with the full token set."
+      },
+      "scope": {
+        "crossModuleReason": "The theme ids and labels live in shared-personalization and are listed again by the kernel's copy, the shared theme menu's test, the student header test and the root app; they must change together or a surface offers a theme that no longer exists. The portal's tests check its theme registry against the shared tokens, so it changes with them.",
+        "extra": [
+          "src/portal-data-core.js",
+          "src/style.css",
+          "src/app-render.js",
+          "src/main.js",
+          "src/demo-main.js",
+          "test/style-tokens.test.js"
+        ]
+      },
+      "status": "complete",
+      "summary": "Owner direction: keep Daylight, Midnight and the High contrast (access) theme and remove the other six (graphite, spirit, paper, busmap, forest, sunset). Remove their token blocks from tokens.css, their ids and labels from shared-personalization (GLOBAL_THEME_IDS becomes midnight and access; THEME_OPTIONS lists three), their strings from the kernel's en and es catalogs, their entries in the root app's theme list and stylesheet, and the tests that name them. A stored preference that names a removed theme falls back to Daylight, never to an unthemed page. The student portal still ships until 7.10.17 retires it and its own tests check its theme list against the shared tokens, so its theme list and branding are reduced to the same three themes here and nothing else in the portal changes; the map palette named busmap in map-views is a map style, not a UI theme, and stays.",
+      "tags": [
+        "demo-readiness",
+        "ui"
+      ],
+      "title": "Keep three themes: Daylight, Midnight and High contrast",
+      "value": {
+        "score": 3,
+        "why": "Fewer themes to design, test and keep accessible; the three that remain cover light, dark and high contrast, which is what a college reviewer checks."
       }
     }
   ],

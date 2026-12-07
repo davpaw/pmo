@@ -13,7 +13,7 @@ import test, { beforeEach } from 'node:test'
 import {
   applyStudentOverride, getCampusMessages, getEventLog, getRoster, loadScenario, publishCampusMessages, readState, resetScenario,
 } from '../packages/demo-state/src/index.js'
-import { buildPortalLifecycleStatus } from '../packages/student-portal/src/lifecycle-status.js'
+import { buildStudentLifecycleFromRecord } from '../src/contracts/student-lifecycle.js'
 import { GUIDED_TOURS, NARRATIVE_B_BEATS } from '../src/demo-controls.js'
 
 const makeStorage = () => {
@@ -35,11 +35,8 @@ const MATEO = {
   status: { studyLoad: 'Pre-enrollment', financialAid: 'Pending', activeHolds: 1, holdSeverity: 'medium' },
 }
 
-/** What the student portal shows for Mateo right now. */
-const portal = () => {
-  const status = buildPortalLifecycleStatus(applyStudentOverride(MATEO))
-  return { stage: status.lifecycle.lifecycleStage, cards: status.actionCards }
-}
+/** The lifecycle stage the record gives Mateo right now (the student surfaces derive it the same way). */
+const portal = () => ({ stage: buildStudentLifecycleFromRecord(applyStudentOverride(MATEO)).lifecycleStage })
 const beat = (id) => NARRATIVE_B_BEATS.find((item) => item.id === id).action('enrollee', 'Mateo')
 const traceTypes = () => getEventLog().map((event) => event.type)
 

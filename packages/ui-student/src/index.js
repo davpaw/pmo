@@ -15,6 +15,7 @@ import { validatePersonProfile } from '../../../src/contracts/person-profile.js'
 export * from './data.js'
 export { REQUIRED_SCOPES, answerFor, interpret, nextMoveFor } from './logic.js'
 export { billBalance, progressTotals } from './views-money.js'
+export { DESIGN_WIDGET_IDS } from './widget-vocabulary.js'
 
 export const STUDENT_ROUTES = Object.freeze([
   { id: 'home', label: 'Home', icon: '⌂' },

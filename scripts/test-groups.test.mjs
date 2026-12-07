@@ -19,7 +19,7 @@ test('a test file belongs to the first matching group', () => {
   assert.equal(groupOf('scripts/test-groups.test.mjs', plain), 'root')
   assert.equal(groupOf('packages/pmo/src/schema.test.js', plain), 'pmo')
   assert.equal(groupOf('packages/platform-server/src/api.test.js', plain), 'platform-server')
-  for (const pkg of ['ui-suite', 'ui-kernel', 'student-portal', 'suite-showcase', 'shared-ui', 'shared-personalization', 'map-views', 'campus-life']) {
+  for (const pkg of ['ui-suite', 'ui-kernel', 'suite-showcase', 'shared-ui', 'shared-personalization', 'map-views', 'campus-life']) {
     assert.equal(groupOf(`packages/${pkg}/src/a.test.js`, plain), 'ui', pkg)
   }
   assert.equal(groupOf('packages/catalog/src/a.test.js', plain), 'domain')

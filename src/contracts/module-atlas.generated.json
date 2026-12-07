@@ -1463,17 +1463,6 @@
       }
     },
     {
-      "id": "student-portal",
-      "title": "Student portal",
-      "kind": "app",
-      "rendersUi": true,
-      "modules": [],
-      "uiEpic": {
-        "id": "8.5",
-        "title": "student-portal UI"
-      }
-    },
-    {
       "id": "student-records",
       "title": "Student records",
       "kind": "domain",
@@ -4061,12 +4050,12 @@
   ],
   "plan": {
     "source": "packages/pmo/data/plan.json",
-    "commit": "d18234b8261f17f856b952bab45388cbf3e76aca",
-    "committedAt": "2026-12-06T23:42:36-05:00",
-    "sha256": "096de3df6f7f6df8ad4d8541e53e5126748cb812cf63fc7ece5c576d6da06a97",
+    "commit": null,
+    "committedAt": null,
+    "sha256": "37be0f404cd538dcab19256e728cf9983a305446d81c9ac04a5235587d864f86",
     "stepCounts": {
-      "complete": 497,
-      "roadmap": 156
+      "complete": 500,
+      "roadmap": 155
     },
     "modules": {
       "admissions": [
@@ -7640,26 +7629,6 @@
           "title": "Decide the UI surface for student-id",
           "status": "complete",
           "completedAt": "2026-12-03"
-        }
-      ],
-      "student-portal": [
-        {
-          "id": "8.5.1",
-          "title": "UI review and backlog for student-portal",
-          "status": "complete",
-          "completedAt": "2026-12-03"
-        },
-        {
-          "id": "8.5.2",
-          "title": "Make the role=button status cards keyboard-operable and give them one accessible name",
-          "status": "complete",
-          "completedAt": "2026-12-03"
-        },
-        {
-          "id": "8.5.3",
-          "title": "Move the certificate preview's hardcoded colours to design tokens",
-          "status": "roadmap",
-          "completedAt": null
         }
       ],
       "student-records": [

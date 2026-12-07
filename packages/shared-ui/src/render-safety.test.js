@@ -18,7 +18,7 @@ import { join } from 'node:path'
 
 const PACKAGES_DIR = fileURLToPath(new URL('../..', import.meta.url))
 
-const WEB_SURFACES = ['campus-life', 'file-ingestion-manager', 'student-portal', 'ui-prototype',
+const WEB_SURFACES = ['campus-life', 'file-ingestion-manager', 'ui-prototype',
   'ui-workflow', 'ui-kernel', 'ui-requests', 'ui-governance', 'ui-lifecycle', 'ui-suite',
   'ui-student', 'ui-advisor', 'ui-policy', 'ui-registrar', 'ui-auditor',
   'ui-health', 'ui-operations', 'ui-executive', 'ui-applicant', 'ui-admissions', 'ui-aid', 'pmo', 'feedback']
@@ -39,8 +39,8 @@ const stripComments = (src) =>
 test('every innerHTML assignment uses one of the two sanctioned strategies', () => {
   // Two strategies are acceptable: the auto-escaping html`` template (preferred,
   // used by campus-life and file-ingestion-manager), or per-value escapeHtml at
-  // every user-data interpolation (student-portal, verified by the next test).
-  const PER_VALUE = new Set(['student-portal'])
+  // every user-data interpolation (no package uses it now that the student portal is retired).
+  const PER_VALUE = new Set([])
   const offenders = []
   for (const pkg of WEB_SURFACES) {
     for (const [name, src] of sourcesOf(pkg)) {
@@ -80,116 +80,6 @@ test('the root app assigns innerHTML only from the auto-escaping template', () =
   assert.match(main, /import \{[^}]*\bhtml\b[^}]*\btoHtml\b[^}]*\} from '@highered\/shared-ui'/,
     'src/app-render.js should import html and toHtml from @highered/shared-ui')
   assert.match(main, /app\.innerHTML = toHtml\(html`/, 'the portal shell render must be an html`` template')
-})
-
-test('student-portal escapes every user-writable field it puts into markup', () => {
-  // student-portal renders with per-value escapeHtml rather than html``. That is
-  // sound only while it stays exhaustive, so enumerate the fields a user (or a
-  // tampered localStorage entry) controls and require each interpolation *into
-  // markup* to be escaped. A live probe with payloads in every one of these
-  // fields produced zero executions; this keeps it that way.
-  const src = readFileSync(join(PACKAGES_DIR, 'student-portal', 'src', 'main.js'), 'utf8')
-  const USER_WRITABLE = new RegExp([
-    'brand\\.(motto|brandingSourceDomain|brandingLogoUrl|brandingBackgroundUrl)',
-    'state\\.(portalAiQuestion|portalAiAnswer|aiAnswer|safetyNotice|brandCarouselDomain)',
-    '(draft|ticket)\\.(summary|description|labels|projectKey|issueKey)',
-    // the portal header: roster-imported names and administrator-set branding (step 7.10.2)
-    'student\\.name',
-    'portalBranding\\.\\w+',
-    'roleTags',
-  ].join('|'))
-
-  /** The template literal that encloses `index`, or null. */
-  const enclosingTemplate = (index) => {
-    const open = src.lastIndexOf('`', index)
-    if (open < 0) return null
-    let end = open + 1
-    let depth = 0
-    while (end < src.length) {
-      if (src[end] === '\\') { end += 2; continue }
-      if (src.startsWith('${', end)) { depth += 1; end += 2; continue }
-      if (src[end] === '}' && depth) { depth -= 1 }
-      else if (src[end] === '`' && depth === 0) break
-      end += 1
-    }
-    return end > index ? src.slice(open, end) : null
-  }
-
-  const offenders = []
-  for (const match of src.matchAll(/\$\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g)) {
-    const expr = match[1]
-    if (!USER_WRITABLE.test(expr)) continue
-    if (/escapeHtml\(|encodeURIComponent\(|toHex\(|renderPortalHero\(/.test(expr)) continue
-    // a template with no tags builds a plain string (a status message, a query),
-    // not markup — those are covered by the escaped-sink test below
-    const template = enclosingTemplate(match.index)
-    if (!template || !/<[a-zA-Z/]/.test(template)) continue
-    const line = src.slice(0, match.index).split('\n').length
-    offenders.push(`main.js:${line}  \${${expr.replace(/\s+/g, ' ').slice(0, 80)}}`)
-  }
-  assert.deepEqual(offenders, [], 'unescaped user-writable field in markup:\n' + offenders.join('\n'))
-})
-
-test('student-portal innerHTML sinks are a known, shrinking list', () => {
-  // student-portal escapes per value, so every `innerHTML = \`…\`` is a place a
-  // missed escapeHtml becomes XSS. Step 7.10.2 fixed the portal header (an
-  // unescaped student name, branding and role labels) and froze the remaining
-  // sinks. A new sink must use toHtml(html`…`); convert an old one and lower the
-  // number. The list can only shrink.
-  const KNOWN = { 'main.js': 3 }
-  const dir = join(PACKAGES_DIR, 'student-portal', 'src')
-  const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) =>
-    e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)])
-  const found = {}
-  for (const file of walk(dir).filter((f) => f.endsWith('.js') && !f.endsWith('.test.js'))) {
-    const src = stripComments(readFileSync(file, 'utf8'))
-    for (const match of src.matchAll(/\.(?:innerHTML|outerHTML)\s*\+?=\s*([^\n]*)/g)) {
-      const rhs = match[1].trim()
-      if (rhs.startsWith('toHtml(') || rhs.startsWith("''") || rhs.startsWith('""')) continue
-      const name = file.slice(dir.length + 1)
-      found[name] = (found[name] || 0) + 1
-    }
-    assert.ok(!/insertAdjacentHTML|document\.write\(/.test(src), `${file}: raw HTML sink other than innerHTML`)
-  }
-  assert.deepEqual(found, KNOWN, 'student-portal has a new or removed raw innerHTML sink; use toHtml(html`…`) for new markup')
-})
-
-test('the student-portal header module escapes every value it renders', () => {
-  const src = stripComments(readFileSync(join(PACKAGES_DIR, 'student-portal', 'src', 'portal-hero.js'), 'utf8'))
-  const bare = [...src.matchAll(/\$\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g)]
-    .map((m) => m[1])
-    .filter((expr) => !/^escapeHtml\(/.test(expr) && !/roleTags\.map\(/.test(expr))
-  assert.deepEqual(bare, [], `unescaped interpolation in portal-hero.js: ${bare.join(' | ')}`)
-})
-
-test('student-portal escapes the AI answer sinks that user text flows into', () => {
-  // draft.projectKey and brandCarouselDomain are interpolated unescaped into
-  // state.portalAiAnswer / state.aiAnswer. That is only safe because those two
-  // fields are escaped wherever they render, so assert exactly that — every
-  // markup interpolation of them must be wrapped.
-  const src = readFileSync(join(PACKAGES_DIR, 'student-portal', 'src', 'main.js'), 'utf8')
-  for (const sink of ['state.portalAiAnswer', 'state.aiAnswer']) {
-    // tolerate one level of nested ${…} so a ternary with a fallback template matches
-    const inner = '(?:[^{}]|\\{[^{}]*\\})*'
-    const pattern = new RegExp('\\$\\{' + inner + sink.replace('.', '\\.') + inner + '\\}', 'g')
-    const sites = [...src.matchAll(pattern)]
-    assert.ok(sites.length > 0, `expected ${sink} to be rendered somewhere`)
-    for (const site of sites) {
-      assert.match(site[0], /escapeHtml\(/,
-        `${sink} reaches markup unescaped at ${site[0].slice(0, 70)} — user text flows into it`)
-    }
-  }
-})
-
-test('the brand editor validates a stored font before it reaches CSS or a URL', async () => {
-  const { isAllowedFont, HEADING_FONTS, BODY_FONTS } =
-    await import('@highered/student-portal/constants')
-  assert.ok(isAllowedFont(HEADING_FONTS[0], 'heading'))
-  assert.ok(isAllowedFont(BODY_FONTS[0], 'body'))
-  assert.ok(!isAllowedFont("Evil'; background: url(x)", 'heading'))
-  assert.ok(!isAllowedFont(undefined, 'body'))
-  // heading and body lists are distinct menus, not one shared list
-  assert.ok(!isAllowedFont(HEADING_FONTS[0], 'body'))
 })
 
 test('apps converted to html`` leave no untagged nested template in the render', () => {
