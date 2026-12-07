@@ -5,6 +5,7 @@ import { roleStateLabels } from './state-label.js'
 import { mobileMessage } from './mobile-copy.js'
 import { initialHostPreferences, validatePreferencePatch } from './preferences.js'
 import { THEME_IDS } from '@highered/shared-personalization'
+import { toProfileDisplay, fromProfileDisplay } from './display-sync.js'
 
 /** A suggestion for one of these services goes to the server agent that owns it; the browser never interprets the request itself. */
 export const AGENT_SERVICES = Object.freeze({ '/v1/schedule-optimizer/scenario-approval': 'scheduling' })
@@ -24,7 +25,38 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
   checkHostViews(hostViews, eligible.map((module) => module.role.id))
   let wantedView = null
   let lastActorId = null
-  let state = { viewState: {}, remote: true, role: first.role.id, route: first.role.landing, hostView: null, theme: initialPreferences.theme, preferences: initialPreferences, drawer: null, flash: null, answer: null, actor: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null, submission: null, platform: { mode: 'normal' }, session: null, busy: false, locale, connection: { online: platform.online !== false, needsRefresh: false, uncertain: false, lastCheckedAt: null } }
+  // Display preferences are kept on the person's profile (step 7.10.58) when the page opts in with platform.displayProfile. Best-effort: a person with no profile, or a failed save, stays local.
+  let profileVersion = null
+  let saving = Promise.resolve()
+  const sync = (status) => emit({ displaySync: { status, at: now() } })
+  const loadDisplay = async (actorId) => {
+    const response = await client.request('/v1/platform/profile')
+    if (state.actor?.id !== actorId) return
+    if (response.status !== 200 || !Number.isInteger(response.body?.version)) { profileVersion = null; sync('local'); return }
+    profileVersion = response.body.version
+    const patch = fromProfileDisplay(response.body.profile?.display)
+    const result = Object.keys(patch).length ? validatePreferencePatch(state.preferences, patch) : null
+    if (result?.ok) emit({ preferences: result.preferences, locale: result.preferences.locale, theme: result.preferences.theme, displaySync: { status: 'applied', at: now() } })
+    else sync('ready')
+  }
+  const saveDisplay = async () => {
+    if (profileVersion === null || !state.actor) return
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const response = await client.request('/v1/platform/profile', { method: 'PUT', body: { changes: { display: toProfileDisplay(state.preferences) }, expectedVersion: profileVersion } })
+      if (response.status === 200) { profileVersion = Number.isInteger(response.body?.version) ? response.body.version : profileVersion; sync('saved'); return }
+      if (response.status !== 409) break
+      const fresh = await client.request('/v1/platform/profile')
+      if (fresh.status !== 200 || !Number.isInteger(fresh.body?.version)) break
+      profileVersion = fresh.body.version
+    }
+    sync('failed')
+  }
+  const queueSave = () => {
+    if (profileVersion === null || !state.actor) return
+    sync('saving')
+    saving = saving.then(saveDisplay, saveDisplay)
+  }
+  let state = { viewState: {}, remote: true, role: first.role.id, route: first.role.landing, hostView: null, theme: initialPreferences.theme, preferences: initialPreferences, drawer: null, flash: null, answer: null, actor: null, identity: { status: 'loading' }, resources: {}, detail: null, suggestion: null, submission: null, platform: { mode: 'normal' }, session: null, busy: false, locale, connection: { online: platform.online !== false, needsRefresh: false, uncertain: false, lastCheckedAt: null }, displaySync: { status: 'local' } }
   const emit = (patch) => { state = { ...state, ...patch }; listeners.forEach((fn) => fn(state)) }
   const current = () => eligible.find((module) => module.role.id === state.role)
   const permitted = (module) => Boolean(state.actor && module.platform?.roles?.some((role) => state.actor.roles.includes(role)))
@@ -58,11 +90,12 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
       emit({ viewState: next })
       return { ok: true }
     },
-    setTheme(id) { if (!THEME_IDS.includes(id)) return { ok: false }; emit({ theme: id, preferences: { ...state.preferences, theme: id } }); return { ok: true } },
+    setTheme(id) { if (!THEME_IDS.includes(id)) return { ok: false }; emit({ theme: id, preferences: { ...state.preferences, theme: id } }); queueSave(); return { ok: true } },
     setPreferences(patch) {
       const result = validatePreferencePatch(state.preferences, patch)
       if (!result.ok) return { ok: false, code: 'INVALID_PREFERENCES' }
       emit({ preferences: result.preferences, locale: result.preferences.locale, theme: result.preferences.theme })
+      queueSave()
       return { ok: true }
     },
     setConnection(online) {
@@ -97,6 +130,7 @@ export const createApiHost = ({ modules, platform, theme = 'daylight', preferenc
       if (lastActorId && lastActorId !== actor.id) emit({ connection: { ...state.connection, uncertain: false, needsRefresh: true } })
       lastActorId = actor.id
       emit({ actor, identity })
+      if (platform.displayProfile) loadDisplay(actor.id).catch(() => sync('local'))
       const allowed = eligible.filter(permitted)
       if (!allowed.length) { emit({ identity: { status: 'denied' } }); return }
       if (!permitted(current())) emit({ role: allowed[0].role.id, route: allowed[0].role.landing })

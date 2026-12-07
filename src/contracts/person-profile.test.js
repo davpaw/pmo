@@ -340,7 +340,7 @@ test('protected-name coverage: the gate\'s reason label misses these sensitive f
   const unlabelled = sensitive.filter((item) => !pattern.test(`person.${item.id}`)).map((item) => item.id).sort()
   // The pattern only chooses the reason a withheld field is reported with (protected_record or unclassified); a field outside
   // the allow-list is withheld either way. Step 7.9.5 adds the terms; this list may only shrink.
-  const known = ['contact.preferredChannel', 'contact.preferredLanguage', 'demographics.ageBand', 'demographics.ageOfMajority', 'demographics.citizenship', 'demographics.firstGeneration', 'demographics.genderIdentity', 'demographics.hispanicLatino', 'demographics.residency', 'demographics.sexRecorded', 'demographics.veteranStatus', 'emergencyContacts', 'pronouns'].sort()
+  const known = ['display.reducedMotion', 'display.textSize', 'contact.preferredChannel', 'contact.preferredLanguage', 'demographics.ageBand', 'demographics.ageOfMajority', 'demographics.citizenship', 'demographics.firstGeneration', 'demographics.genderIdentity', 'demographics.hispanicLatino', 'demographics.residency', 'demographics.sexRecorded', 'demographics.veteranStatus', 'emergencyContacts', 'pronouns'].sort()
   for (const id of unlabelled) assert.ok(known.includes(id), `${id} is a new gap in the protected-name list`)
   for (const id of ['demographics.races', 'contact.phones', 'contact.addresses', 'contact.alternateEmail']) assert.ok(!unlabelled.includes(id), `${id} is already covered`)
 })

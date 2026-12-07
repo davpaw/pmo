@@ -110,3 +110,64 @@ test('read-only POST inspection displays a report without invoking mutation effe
  assert.equal(store.getState().connection.uncertain,false)
  assert.equal((await store.change('/v1/compare',{})).ok,false)
 })
+
+const withProfile = (handler) => {
+  const calls = []
+  const store = createHost({ modules: [module], platform: { displayProfile: true, url: 'https://college.example', fetchImpl: async (url, options = {}) => { const path = new URL(url).pathname; const method = options.method || 'GET'; calls.push({ path, method, body: options.body && JSON.parse(options.body) }); return path.endsWith('session') ? response({ actor: { id: 'person-a', roles: ['reader'] } }) : path === '/v1/platform/profile' ? handler(method, options) : response({ data: { found: false } }) } } })
+  return { store, calls }
+}
+const saved = (calls) => calls.filter((call) => call.method === 'PUT')
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+
+test('saved display settings come from the profile and apply on sign-in', async () => {
+  const { store } = withProfile(() => response({ version: 3, profile: { display: { language: { state: 'provided', value: 'es-US' }, textSize: { state: 'provided', value: 'larger' }, reducedMotion: { state: 'provided', value: true }, theme: { state: 'provided', value: 'midnight' } } } }))
+  await store.ready; await settle()
+  const state = store.getState()
+  assert.equal(state.theme, 'midnight')
+  assert.equal(state.preferences.textSize, 1.5)
+  assert.equal(state.preferences.reducedMotion, true)
+  assert.equal(state.displaySync.status, 'applied')
+})
+
+test('a choice is saved to the profile with the version it read, then the new version is used', async () => {
+  const { store, calls } = withProfile((method) => response({ version: method === 'PUT' ? 5 : 4, profile: {} }))
+  await store.ready; await settle()
+  store.setPreferences({ reducedMotion: true }); await settle()
+  store.setTheme('access'); await settle()
+  const puts = saved(calls)
+  assert.equal(puts[0].body.expectedVersion, 4)
+  assert.equal(puts[0].body.changes.display.reducedMotion.value, true)
+  assert.equal(puts[1].body.expectedVersion, 5)
+  assert.equal(puts[1].body.changes.display.theme.value, 'access')
+  assert.equal(store.getState().displaySync.status, 'saved')
+})
+
+test('a person with no profile, or a failed save, keeps the choice locally and never loses it', async () => {
+  const none = withProfile(() => response({ error: { code: 'PROFILE_NOT_LOADED' } }, 404))
+  await none.store.ready; await settle()
+  none.store.setTheme('midnight'); await settle()
+  assert.equal(saved(none.calls).length, 0)
+  assert.equal(none.store.getState().theme, 'midnight')
+  assert.equal(none.store.getState().displaySync.status, 'local')
+  const failing = withProfile((method) => method === 'PUT' ? response({ error: { code: 'BOOM' } }, 500) : response({ version: 1, profile: {} }))
+  await failing.store.ready; await settle()
+  failing.store.setTheme('access'); await settle()
+  assert.equal(failing.store.getState().theme, 'access')
+  assert.equal(failing.store.getState().displaySync.status, 'failed')
+})
+
+test('a version conflict re-reads the profile and retries the save once', async () => {
+  let puts = 0
+  const { store, calls } = withProfile((method) => method === 'PUT' ? (++puts === 1 ? response({ error: { code: 'VERSION_CONFLICT' } }, 409) : response({ version: 8, profile: {} })) : response({ version: puts ? 7 : 2, profile: {} }))
+  await store.ready; await settle()
+  store.setTheme('midnight'); await settle()
+  assert.deepEqual(saved(calls).map((call) => call.body.expectedVersion), [2, 7])
+  assert.equal(store.getState().displaySync.status, 'saved')
+})
+
+test('without the opt-in the host never reads or writes the profile', async () => {
+  const seen = []
+  const store = rig((path) => { seen.push(path); return path.endsWith('session') ? response({ actor: { id: 'person-a', roles: ['reader'] } }) : response({ data: { found: false } }) })
+  await store.ready; store.setTheme('midnight'); await settle()
+  assert.ok(!seen.includes('/v1/platform/profile'))
+})

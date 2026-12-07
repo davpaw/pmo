@@ -211,6 +211,17 @@ const SETS = [
     code('state', 'State student id', 'The id a state assigns.'),
     code('hr', 'HR system', 'The id in the HR system.'),
   ], { source: 'contract', note: 'More systems are added through the identifier crosswalk in step 7.9.10.' }),
+  codeSet('text-size', 'Text size', 'How large the person wants text shown in the application, as the shell\'s four steps.', [
+    code('normal', 'Normal', 'The default size (100 percent).'),
+    code('large', 'Large', 'One step larger (125 percent).'),
+    code('larger', 'Larger', 'Two steps larger (150 percent).'),
+    code('largest', 'Largest', 'The largest step (200 percent).'),
+  ], { source: 'contract', note: 'The ids map one to one to the shell\'s TEXT_SIZES; a test keeps them equal.' }),
+  codeSet('display-theme', 'Display theme', 'The visual theme the person chooses for the application.', [
+    code('daylight', 'Daylight', 'The default light theme.'),
+    code('midnight', 'Midnight', 'A dark theme.'),
+    code('access', 'High contrast', 'A high-contrast theme.'),
+  ], { source: 'contract', note: 'The ids are the shell\'s THEME_IDS; a test keeps them equal.' }),
   codeSet('visibility-level', 'Visibility', 'Who a person allows to see a display value, most private first.', [
     code('only-me', 'Only me', 'Only the person.'),
     code('staff-with-need', 'Staff who need it', 'The person and staff whose work needs it (advisors, the registrar).'),
@@ -316,6 +327,10 @@ export const PERSON_FIELDS = Object.freeze([
   field('visibility.pronouns', 'Who sees my pronouns', 'The audience the person allows to see their pronouns.', 'code', 'identity', 'person', RETENTION.person, { uses: ['display'], states: false, vocabulary: 'visibility-level' }),
   field('visibility.pronunciation', 'Who sees my name pronunciation', 'The audience the person allows to see their pronunciation and recording.', 'code', 'identity', 'person', RETENTION.person, { uses: ['display'], states: false, vocabulary: 'visibility-level' }),
   field('visibility.shareWithProxy', 'Share chosen name and pronouns with my proxy', 'Whether a parent, guardian or sponsor the person authorised may see the chosen name and pronouns. Off until the person turns it on.', 'boolean', 'identity', 'person', RETENTION.person, { uses: ['display'], states: false }),
+  field('display.language', 'Display language', 'The language the person wants the application shown in, as a language tag. Separate from the language they want messages in.', 'string', 'identity', 'person', RETENTION.person, { uses: ['display'], format: 'language tag (for example en-US or es-US)' }),
+  field('display.textSize', 'Text size', 'How large the person wants text shown. A need for larger text can reveal an accommodation, so it is sensitive: never shown to others and never given to a model.', 'code', 'sensitive', 'person', RETENTION.person, { uses: ['display'], vocabulary: 'text-size' }),
+  field('display.reducedMotion', 'Reduce motion', 'Whether the person wants animation reduced. A need for less motion can reveal an accommodation, so it is sensitive: never shown to others and never given to a model.', 'boolean', 'sensitive', 'person', RETENTION.person, { uses: ['display'] }),
+  field('display.theme', 'Display theme', 'The visual theme the person chose, including the high-contrast theme, which can reveal an accommodation; treated as identity data and never shown to others.', 'code', 'identity', 'person', RETENTION.person, { uses: ['display'], vocabulary: 'display-theme' }),
   field('contact.phones', 'Phone numbers', 'Typed, effective-dated phone numbers the person can be reached on.', 'text', 'sensitive', 'person-over-source', RETENTION.contact, { uses: ['communication'], multiple: true, format: 'list of type, number and effective dates' }),
   field('contact.addresses', 'Addresses', 'Typed, effective-dated postal addresses (mailing, permanent, term).', 'text', 'sensitive', 'person-over-source', RETENTION.contact, { uses: ['communication', 'legal-document'], multiple: true, format: 'list of type, address lines, locality, region, postal code, country and effective dates' }),
   field('contact.alternateEmail', 'Alternate email', 'A second email address the person can be reached on.', 'email', 'sensitive', 'person', RETENTION.contact, { uses: ['communication'] }),
@@ -469,7 +484,7 @@ const checkEffective = (errors, path, entry) => {
 export const validatePersonProfile = (profile) => {
   const errors = []
   if (!isObject(profile)) return { ok: false, errors: [{ path: '', code: 'shape', message: 'A profile is an object.' }] }
-  checkNoUnknown(errors, 'profile', profile, ['personId', 'names', 'pronouns', 'visibility', 'contact', 'emergencyContacts', 'demographics', 'identifiers'])
+  checkNoUnknown(errors, 'profile', profile, ['personId', 'names', 'pronouns', 'visibility', 'display', 'contact', 'emergencyContacts', 'demographics', 'identifiers'])
   if (!isText(profile.personId) || !PERSON_ID.test(profile.personId) || profile.personId.length > 80) errors.push({ path: 'personId', code: 'id', message: 'personId is the platform\'s opaque person id.' })
 
   // names
@@ -531,6 +546,21 @@ export const validatePersonProfile = (profile) => {
         if (profile.visibility[key] !== undefined && !VISIBILITY_LEVELS.includes(profile.visibility[key])) errors.push({ path: `visibility.${key}`, code: 'code', message: `${key} is one of ${VISIBILITY_LEVELS.join(', ')}.` })
       }
       if (profile.visibility.shareWithProxy !== undefined && typeof profile.visibility.shareWithProxy !== 'boolean') errors.push({ path: 'visibility.shareWithProxy', code: 'boolean', message: 'shareWithProxy is true or false.' })
+    }
+  }
+
+  // display (step 7.10.58): how the person wants the application shown, each with a state like any person-owned value
+  const display = profile.display
+  if (display !== undefined) {
+    if (!isObject(display)) errors.push({ path: 'display', code: 'shape', message: 'display is an object.' })
+    else {
+      checkNoUnknown(errors, 'display', display, ['language', 'textSize', 'reducedMotion', 'theme'])
+      if (display.language !== undefined) checkState(errors, 'display.language', display.language, (value) => {
+        if (typeof value !== 'string' || !LANGUAGE_TAG.test(value)) errors.push({ path: 'display.language', code: 'language', message: 'A language tag such as en-US or es-US.' })
+      })
+      if (display.textSize !== undefined) checkState(errors, 'display.textSize', display.textSize, (value) => checkCode(errors, 'display.textSize', 'text-size', value))
+      if (display.reducedMotion !== undefined) checkState(errors, 'display.reducedMotion', display.reducedMotion, (value) => { if (typeof value !== 'boolean') errors.push({ path: 'display.reducedMotion', code: 'boolean', message: 'reducedMotion is true or false.' }) })
+      if (display.theme !== undefined) checkState(errors, 'display.theme', display.theme, (value) => checkCode(errors, 'display.theme', 'display-theme', value))
     }
   }
 
@@ -648,6 +678,7 @@ export const PROTECTED_NAME_TERMS = Object.freeze({
   'demographics.hispanicLatino': 'hispanic', 'demographics.races': 'race', 'demographics.citizenship': 'citizen',
   'demographics.residency': 'residency', 'demographics.veteranStatus': 'veteran', 'demographics.firstGeneration': 'firstgen',
   'demographics.ageBand': 'age', 'demographics.ageOfMajority': 'age', 'contact.preferredLanguage': 'language',
+  'display.textSize': 'textsize', 'display.reducedMotion': 'motion',
 })
 
 /**

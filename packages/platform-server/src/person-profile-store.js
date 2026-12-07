@@ -4,7 +4,7 @@ import { validatePersonProfile, writeDecision, NAME_USE_RULES } from '../../../s
 import { resolveDisplayName } from '../../../src/contracts/person-display-name.js'
 
 export const PROFILE_COLLECTION = 'person-profiles-v1'
-const SELF_FIELDS = ['names.chosen', 'names.pronunciation', 'pronouns', 'visibility.chosenName', 'visibility.pronouns', 'visibility.pronunciation', 'visibility.shareWithProxy']
+const SELF_FIELDS = ['names.chosen', 'names.pronunciation', 'pronouns', 'visibility.chosenName', 'visibility.pronouns', 'visibility.pronunciation', 'visibility.shareWithProxy', 'display.language', 'display.textSize', 'display.reducedMotion', 'display.theme']
 const LEGAL_FIELDS = ['names.legal', 'names.former']
 const clone = (value) => structuredClone(value)
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -22,7 +22,7 @@ const fieldsOf = (patch) => {
     for (const key of Object.keys(value)) {
       const path = prefix ? `${prefix}.${key}` : key
       if ([...SELF_FIELDS, ...LEGAL_FIELDS].includes(path)) found.push(path)
-      else if (['names', 'visibility'].includes(path) && object(value[key])) walk(value[key], path)
+      else if (['names', 'visibility', 'display'].includes(path) && object(value[key])) walk(value[key], path)
       else throw new ProfileError('PROFILE_FIELD_INVALID', 400)
     }
   }

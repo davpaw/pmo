@@ -24,6 +24,7 @@ const probe = async () => {
     const change=(id,value)=>{const field=document.getElementById(id);field.value=value;field.focus();field.dispatchEvent(new Event('change',{bubbles:true}))}
     if(!new URL(location.href).searchParams.has('reloaded')) {
       document.querySelector('#locale-draft').value='Half-written reason'
+      document.querySelector('#theme-menu').open=true
       change('language-select','es-US')
       await wait(()=>document.documentElement.lang==='es-US')
       if(document.querySelector('#locale-draft').value!=='Half-written reason')throw Error('Preference change lost a draft')

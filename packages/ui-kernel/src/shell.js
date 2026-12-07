@@ -1,6 +1,6 @@
 import { renderApiApp } from './api-view.js'
 import { renderCompactHeader, hasCompactHeader } from './compact-header.js'
-import { renderThemeMenu, renderThemeControl, renderPreferenceControls } from './preferences.js'
+import { renderDisplayMenu, renderDisplayControls } from './preferences.js'
 import { shellMessage as t, shellError, shellFlash, sourceText } from './shell-copy.js'
 import { html, raw, toHtml } from '@highered/shared-ui'
 import { renderSessionBanner } from './reads.js'
@@ -13,7 +13,7 @@ const renderTopbar = (state, meta, tools = '', hostView = null) => hasCompactHea
   placeholder: t(state, 'askPlaceholder'), homeRoute: roleOf(state, meta).landing,
   menu: html`${renderRail(state, meta)}
     ${meta.roles.length > 1 || meta.hostViews.length ? html`<label for="role-select">${t(state, 'viewAs')}<select id="role-select" data-change="role">${meta.hostViews.map(view => html`<option value="view:${view.id}">${hostViewEntryText(state, view)}</option>`)}${meta.roles.map(role => html`<option value="${role.id}" ${state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>` : ''}
-    <div class="compact-menu-settings">${renderThemeControl(state)}${renderPreferenceControls(state)}</div>
+    <div class="compact-menu-settings">${renderDisplayControls(state)}</div>
     <section aria-label="${t(state, 'channels')}" title="${t(state, 'channelHint')}"><ul class="channels"><li class="channel is-active">${t(state, 'web')}</li><li class="channel">${t(state, 'sms')}</li><li class="channel">${t(state, 'voice')}</li></ul></section>
     ${tools}`,
 }) : html`<header class="topbar">
@@ -34,7 +34,7 @@ const renderTopbar = (state, meta, tools = '', hostView = null) => hasCompactHea
       ${meta.roles.map((role) => html`<option value="${role.id}" ${!state.hostView && state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}
     </select>
   </div>` : html`<p class="role-switch"><strong>${roleOf(state, meta).label}</strong></p>`}
-  ${renderThemeMenu(state)}${renderPreferenceControls(state)}
+  ${renderDisplayMenu(state)}
 </header>`
 
 const renderBanner = (state, meta) => {

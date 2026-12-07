@@ -176,3 +176,17 @@ test('declining personal fields preserves provenance and invalid persisted profi
   assert.equal(result.status, 503)
   assert.equal(JSON.stringify(result.body).includes('秘密'), false)
 })
+
+test('a person saves their display settings on their own profile; others and bad values are refused (7.10.58)', async t => {
+  const h = setup(t); seed(h)
+  const display = { language: { state: 'provided', value: 'es-US' }, textSize: { state: 'provided', value: 'larger' }, reducedMotion: { state: 'provided', value: true }, theme: { state: 'provided', value: 'access' } }
+  const saved = await own(h, { display })
+  assert.equal(saved.status, 200)
+  assert.deepEqual(h.api.profiles.self('student-1').profile.display, display)
+  const version = h.api.profiles.self('student-1').version
+  for (const bad of [{ display: { textSize: { state: 'provided', value: 'huge' } } }, { display: { reducedMotion: { state: 'provided', value: 'yes' } } }, { display: { theme: { state: 'provided', value: 'neon' } } }, { display: { language: { state: 'provided', value: 'not a tag' } } }, { display: { colour: { state: 'provided', value: 'red' } } }]) {
+    assert.ok((await h.call('student-1', 'PUT', '/v1/platform/profile', { body: { changes: bad, expectedVersion: version } })).status >= 400)
+  }
+  assert.throws(() => h.api.profiles.updateSelf('student-1', { display }, { actor: person('admin-1'), expectedVersion: version }), { code: 'PROFILE_FIELD_OWNERSHIP' })
+  assert.equal(h.api.profiles.self('student-1').version, version)
+})

@@ -1,6 +1,6 @@
 import { html, raw, createFormatters, toHtml } from '@highered/shared-ui'
 import { renderCompactHeader, hasCompactHeader } from './compact-header.js'
-import { renderThemeMenu, renderThemeControl, renderPreferenceControls } from './preferences.js'
+import { renderDisplayMenu, renderDisplayControls } from './preferences.js'
 import { shellMessage as t } from './shell-copy.js'
 import { renderConnectionStatus } from './mobile-runtime.js'
 import { mobileMessage } from './mobile-copy.js'
@@ -103,12 +103,12 @@ export const renderApiApp = (state, meta, tools = '') => {
         ${allowed.length > 1 || views.length ? html`<label>${t(state, 'workspace')} <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${hostViewEntryText(state, view)}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>` : ''}
         ${navigation}
         <button type="button" class="btn" data-action="api-refresh">${t(state, 'refresh')}</button>
-        <div class="compact-menu-settings">${renderThemeControl(state)}${renderPreferenceControls(state)}</div>
+        <div class="compact-menu-settings">${renderDisplayControls(state)}</div>
         ${renderConnectionStatus(state)}${tools}`,
     }) : html`<header class="topbar"><div class="brand"><span>HigherEd</span>${renderStateLabel(state, activeStateLabel(state, meta, hostView))}</div><p>${state.actor?.id || t(state, 'signInContinue')}</p>
       ${allowed.length > 1 || views.length ? html`<label>${t(state, 'workspace')} <select id="role-select" data-change="role">${views.map((view) => html`<option value="view:${view.id}" ${hostView?.id === view.id ? raw('selected') : ''}>${hostViewEntryText(state, view)}</option>`)}${allowed.map((role) => html`<option value="${role.id}" ${!hostView && state.role === role.id ? raw('selected') : ''}>${roleEntryText(state, meta, role)}</option>`)}</select></label>` : ''}
       <button class="btn" data-action="api-refresh">${t(state, 'refresh')}</button>
-      ${renderThemeMenu(state)}${renderPreferenceControls(state)}
+      ${renderDisplayMenu(state)}
     </header>`}
     ${compact ? '' : renderConnectionStatus(state)}
     ${hostView ? html`<div class="layout layout--host ${drawer ? 'has-drawer' : ''}"><main id="main" tabindex="-1">${hostView.view(state, meta)}</main>

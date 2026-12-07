@@ -262,7 +262,6 @@ label:has(input[type='checkbox']), label:has(input[type='radio']) { display: blo
 .shell-preferences label { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; max-width: 100%; color: var(--text-muted); font-size: var(--size-xs); }
 .shell-preferences select { min-height: var(--tap-min); max-width: 100%; padding-inline: var(--space-2); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-2); color: var(--text); font: inherit; }
 .shell-preferences .shell-motion { flex-direction: row; align-items: center; min-height: var(--tap-min); }
-.shell-motion input { min-width: var(--tap-min); min-height: var(--tap-min); }
 
 @media (max-width: 52rem) {
   /* A disclosure in flow remains reachable at large text sizes in either direction. */
@@ -298,9 +297,26 @@ label:has(input[type='checkbox']), label:has(input[type='radio']) { display: blo
 .header-menu-panel select { inline-size: 100%; min-inline-size: 0; min-block-size: var(--tap-min); padding: var(--space-2); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); font: inherit; }
 .compact-menu-settings, .header-menu-panel .shell-preferences { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .header-menu-panel .shell-motion { display: flex; align-items: center; }
-.header-menu-panel .shell-motion input { inline-size: var(--tap-min); flex: none; }
 .header-menu-panel .mobile-status, .header-menu-panel .connection-status { padding: 0; border: 0; }
 .layout.layout--compact { grid-template-columns: minmax(0, 1fr); }
 .layout.layout--compact.has-drawer { grid-template-columns: minmax(0, 1fr) var(--drawer-w); }
 @media (max-width: 1000px) { .layout.layout--compact.has-drawer { grid-template-columns: minmax(0, 1fr); } }
 [dir='rtl'] .compact-send svg { transform: scaleX(-1); }
+
+/* Display menu (7.10.58): the controls sit in one panel; the motion toggle is a switch, sized by tokens, not by the tap minimum on a bare checkbox. */
+.display-menu { min-inline-size: 0; max-inline-size: 100%; }
+.display-menu__panel { gap: var(--space-3); min-inline-size: 0; max-inline-size: calc(100vw - var(--space-3) * 2); box-sizing: border-box; }
+.display-menu__panel select { inline-size: 100%; min-inline-size: 0; max-inline-size: 100%; }
+.shell-motion { min-inline-size: 0; max-inline-size: 100%; flex-wrap: wrap; }
+.shell-motion span { min-inline-size: 0; overflow-wrap: anywhere; }
+.compact-menu-settings select, .compact-menu-settings label { min-inline-size: 0; max-inline-size: 100%; }
+.display-menu__panel .shell-preferences { display: grid; gap: var(--space-3); }
+.display-menu__panel label { display: grid; gap: var(--space-1); }
+.display-menu__panel .shell-motion { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--tap-min); }
+.shell-motion input[role="switch"] { appearance: none; flex: none; position: relative; width: 2.75rem; height: 1.5rem; min-width: 0; min-height: 0; margin: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface-2); cursor: pointer; }
+.shell-motion input[role="switch"]::before { content: ''; position: absolute; top: 50%; left: 0.2rem; width: 1rem; height: 1rem; border-radius: 50%; background: var(--text); transform: translateY(-50%); transition: left 120ms; }
+.shell-motion input[role="switch"]:checked { background: var(--accent); border-color: var(--accent); }
+.shell-motion input[role="switch"]:checked::before { left: calc(100% - 1.2rem); background: var(--on-accent); }
+.shell-motion input[role="switch"]:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .shell-motion input[role="switch"]::before { transition: none; } }
+.display-sync { margin: 0; font-size: 0.875em; color: var(--text-muted); }

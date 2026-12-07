@@ -1,21 +1,32 @@
 import { readPreferences, storePreferences, THEME_OPTIONS, TEXT_SIZES, MESSAGE_LANGUAGES } from '@highered/shared-personalization'
-import { html, raw, themeMenu, createFormatters } from '@highered/shared-ui'
+import { html, raw, createFormatters, THEME_MENU_ID } from '@highered/shared-ui'
 import { shellMessage as t, shellPreferences } from './shell-copy.js'
 
 /** Pure store boundary; persistence belongs to bootstrap, never a domain action. */
 export const initialHostPreferences = (preferences, theme = 'daylight', locale) => readPreferences({ storage: null, browser: locale ? { language: locale, locale } : {}, institution: { theme, ...preferences } })
 export const validatePreferencePatch = (current, patch) => storePreferences(patch, { storage: null, browser: {}, institution: current })
 
-export const renderThemeMenu = state => themeMenu({
-  current: state.theme, label: t(state, 'menu'), themeLabel: t(state, 'theme'),
-  options: THEME_OPTIONS.map(option => ({ ...option, label: t(state, `theme.${option.id}`) })),
-})
+/** One status line for the profile sync; nothing is shown until the person is signed in with a profile. */
+const syncLine = state => {
+  const status = state.displaySync?.status
+  return ['applied', 'saving', 'saved', 'failed'].includes(status) ? html`<p class="display-sync" role="status" data-status="${status}">${t(state, `displaySync.${status}`)}</p>` : ''
+}
+
+/** The Display menu: language, text size, theme and motion in one disclosure, saved to the person's profile when they have one. */
+export const renderDisplayMenu = state => html`<details class="theme-menu display-menu" id="${THEME_MENU_ID}">
+  <summary class="theme-menu__toggle" id="${THEME_MENU_ID}-toggle"><span class="theme-menu__icon" aria-hidden="true"></span><span>${t(state, 'displayMenu')}</span></summary>
+  <div class="theme-menu__panel display-menu__panel">${renderDisplayControls(state)}</div>
+</details>`
+
+/** The same controls laid flat for the compact header menu. */
+export const renderDisplayControls = state => html`${renderThemeControl(state)}${renderPreferenceControls(state)}${syncLine(state)}`
+
 export const renderPreferenceControls = state => {
   const preferences = shellPreferences(state), formats = createFormatters(preferences)
   return html`<div class="shell-preferences" aria-label="${t(state, 'preferences')}">
     <label for="language-select">${t(state, 'language')}<select id="language-select" data-change="language">${MESSAGE_LANGUAGES.map(language => html`<option value="${language}" lang="${language}" ${preferences.language.split('-')[0] === language.split('-')[0] ? raw('selected') : ''}>${language === 'es-US' ? 'Español' : 'English'}</option>`)}</select></label>
     <label for="text-size-select">${t(state, 'textSize')}<select id="text-size-select" data-change="text-size">${TEXT_SIZES.map(size => html`<option value="${size}" ${preferences.textSize === size ? raw('selected') : ''}>${size === 1 ? t(state, 'normalSize') : formats.number(size, { style: 'percent' })}</option>`)}</select></label>
-    <label class="shell-motion" for="motion-select"><input type="checkbox" id="motion-select" data-change="reduced-motion" ${preferences.reducedMotion ? raw('checked') : ''}>${t(state, 'reduceMotion')}</label>
+    <label class="shell-motion" for="motion-select"><input type="checkbox" role="switch" id="motion-select" data-change="reduced-motion" ${preferences.reducedMotion ? raw('checked') : ''}><span>${t(state, 'reduceMotion')}</span></label>
   </div>`
 }
 
