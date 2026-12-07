@@ -780,6 +780,16 @@
               "onboarding": "none",
               "evidence": ["pmo/src/pending-packages.js", "pmo/src/pending-packages.test.js", "pmo/src/schema.js", "pmo/src/plan-edit.js", "pmo/src/node/plan-command.js", "pmo/src/cli.js", "pmo/src/node/cli.test.js"],
               "completedAt": "2026-12-04"
+            },
+            {
+              "id": "6.1.17", "title": "Archived-step stubs: schema, verified loader and a pmo archive command", "summary": "A long-lived plan keeps every completed step in plan.json, so the file grows without bound and every reader pays for it, and a completed step's module and evidence checks block merging or removing a package. Add an archived-step stub (id, title, status, completedAt, dependsOn, and an archived reference naming an archive file and its sha256). Validation skips the module and evidence-path checks for a stub but verifies the archive file against its hash and checks the stub's own fields; open steps and the plan-structure checks are unchanged. A loader reads an archived step's full record on demand. A pmo archive command moves complete steps of one workstream into data/archive/<workstream>.json deterministically, leaves stubs, and can verify archives or show one archived step. Only a plan branch may change an archive; open steps are never archived.",
+              "status": "roadmap", "kind": "build", "modules": ["pmo"],
+              "effort": { "size": "L" },
+              "risk": { "level": "medium", "notes": "Generic source change that must not weaken validation of open steps or the plan-structure check; a stub must never let an edited archive pass, so the hash is checked on every validation and a missing archive fails closed." },
+              "value": { "score": 4, "why": "Hosts with hundreds of completed steps can keep the plan small and can merge or remove packages without rewriting history." },
+              "tags": ["pmo", "plan"],
+              "tasks": ["Add the stub shape and its validation to pmo/src/schema.js, with an optional archive verifier in the validation context", "Add pmo/src/node/archive.js: deterministic archive writing, reading, hashing and verification", "Add the archive command to pmo/src/cli.js and pass the verifier to validate and check", "Add tests, including a fixture where the module and evidence paths an archived step names no longer exist"],
+              "acceptance": ["A stub validates without its modules or evidence paths existing, and an edited or missing archive file fails validation", "pmo archive moves a workstream's complete steps into one deterministic archive and leaves stubs that keep dependsOn working; open steps are never archived", "pmo archive --check verifies every archive and pmo archive --show <id> prints an archived step", "pmo archive writes only on a plan branch (--dry-run anywhere)", "Validation of open steps and the plan-structure check are unchanged"]
             }
           ]
         }
