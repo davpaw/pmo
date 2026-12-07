@@ -1,0 +1,29 @@
+# Admissions: deliver the missing Atlas journeys
+
+Plan date: 2026-12-07. Baseline: main `0913c68`, the checked-in module Atlas contract and its actual suite routes. This inspection establishes planned delivery, not live service health.
+
+The matrix has five Admissions cells with state `gap` (no screen and no open work). Completed 8.9.2–8.9.6 recorded API-only or exclusion decisions; those decisions did not create the connected client now requested. Keep their completion history. Existing applicant My application/Notices and the admissions office Applications queue already have screens and are not gaps in this plan. The prospect's demo-only entry and wholly empty/unmodeled role cells do not establish entitlement.
+
+| Gap cell | Intended outcome | Owning work |
+| --- | --- | --- |
+| admissions · student | “What is the status of my application?” → explicit own-record read → real status, not loaded or refusal | 8.9.14, after 8.1.9 |
+| admissions · registrar | Select an authorized subject and record a purpose → explicit status read → scoped result and audit | 8.9.14, after 8.1.9 |
+| admissions · admin | Operations identity gets no admissions grant from the matrix; use authorized operational context or an admissions-office handoff | 8.1.10; policy enforcement remains 7.4.8 |
+| admissions · access-admin | Access administration is not an application-review entitlement; governed People/access work or office handoff | 8.1.10; policy enforcement remains 7.4.8 |
+| admissions · proxy | Retain the 8.1.8 beta suite-client exclusion; delegated read API remains separately subject/purpose/consent/expiry-bound | 8.1.10; invitation/first sign-in remains 3.4.8 |
+
+## Chosen interaction
+
+Use the current student/registrar shell's shared intent/result area. The existing kernel can suggest a service and explicitly submit a GET, but offers no reusable typed subject/purpose collection for these journeys. Shared build 8.1.9 extends that flow rather than adding an admissions shell or exposing the office queue. The relevant registered work unit is `highered.admissions.application-status`. Application status is not the protected application file and is not authority to admit, reject or waitlist an applicant.
+
+Build 8.9.14 owns student and registrar integration, shared lifecycle presentation and scoped API/browser tests. Inputs come from the registry and data dictionary. Self-service identity is bound at the server; staff choose a permitted subject and purpose explicitly. Status data is rendered locally and is not sent back to a model. Existing guidance consent, restricted-context minimization, record authorization, policy and audit continue to apply. No new provider, credential, import or deployment is required; current setup owns platform/identity/source configuration and rotation.
+
+## Delivery and acceptance
+
+1. Merge this plan before starting 8.1.9. Its versioned declarative read-input contract preserves current zero-parameter reads and governed proposals, rejects arbitrary paths/read-to-write substitution and clears pending state when identity changes.
+2. Implement 8.9.14 after 8.1.9. Real authenticated browser/API evidence must show student A's status, denial of B's record, the registrar's subject/purpose read, no-purpose denial and a truthful not-loaded source. No local fixture may supply fallback application data.
+3. Complete the independent cross-domain verification in 8.1.10 after the domain builds and 7.4.8. Test missing/revoked policy and mixed identities without broadening runtime grants to make UI assertions pass. Valid institutional grants remain policy-defined, not an immutable job/workspace ban.
+
+G-036 acceptance includes dictionary status values, English/Spanish messages, locale dates/numbers, logical layout and saved language/theme/text-size/motion/direction. Native controls support keyboard and narrow layouts. Loading, unknown, empty, stale, offline and denied states must remain distinct. G-037 acceptance is the verified intent-to-result journey above; a new navigation destination needs a separately justified structured task.
+
+Atlas delivery must stay honest: a server API or completed decision is not a shipped client. Actual registered served screens alone change screen state. A contextual result or deliberate exclusion needs distinct linked delivery evidence, not a fabricated route or a new role entitlement. Final evidence and generation are owned by 8.1.10.

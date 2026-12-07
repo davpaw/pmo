@@ -389,3 +389,17 @@ Implementation handoff: 8.4.7 retains existing moderator/student-affairs drill-d
 G-036: this is a documented no-new-screen/API-only decision, so it adds no dictionary field, label/value renderer, translated control, date/count or saved visual preference surface. Source dictionary identities and domain values remain owned by their contracts; raw API data is not claimed localized. An accepted future shared client must use dictionary display labels, shared Intl formatting (8.37.2), and language/locale/time-zone/theme/text-size/motion preferences (8.2.2/8.38.2). Existing kernel shell preferences do not prove every domain record is translated.
 
 Evidence: src/contracts/pilot-roles.js and gw-mcp-work-units.js; packages/ui-campus/src/index.js/api.js; packages/ui-suite/src/suite.js; packages/platform-server/src/auth.js, access-scope.js, api.js and authorization-matrix-expectations.js; the owning campus-life read handlers and scripts/serve-platform.mjs. Runtime data may be absent or configured differently; registry membership is not service-health evidence. No permission, source, navigation or deployment change is made here. The dated Atlas baseline is retained; this individual decision does not relabel API-only delivery as a suite screen.
+
+## Connected delivery follow-up — 2026-12-07
+
+The 18 Admissions, Enrollment and Programs cells above now derive `gap` in the current contract because the decision steps are complete and no connected-client build remained open. Their historical API-only/exclusion decisions remain valid; they are not implemented client claims. New work makes the requested delivery explicit:
+
+| Work | Scope | Plan |
+| --- | --- | --- |
+| 8.1.9 | Shared typed contextual-read inputs and explicit result flow, preserving existing kernel/router behavior | [Admissions](ADMISSIONS-ATLAS-JOURNEYS-PLAN.md), [Enrollment](ENROLLMENT-ATLAS-JOURNEYS-PLAN.md), [Programs](PROGRAMS-ATLAS-JOURNEYS-PLAN.md) |
+| 8.9.14 | Admissions student and registrar status journeys | [Admissions plan](ADMISSIONS-ATLAS-JOURNEYS-PLAN.md) |
+| 8.9.15 | Enrollment advisor and canonical admissions-director offer journeys; admissions-reader refusal | [Enrollment plan](ENROLLMENT-ATLAS-JOURNEYS-PLAN.md) |
+| 8.21.9 | Named-program results for student, advisor, registrar and catalog-manager | [Programs plan](PROGRAMS-ATLAS-JOURNEYS-PLAN.md) |
+| 8.1.10 | Independent delivery/negative-boundary evidence for all 18 cells and honest Atlas representation | All three plans; depends on existing policy-enforcement step 7.4.8 |
+
+Eight cells receive connected contextual-read work. Ten cells retain deliberate exclusions or policy/delegation handoffs with executable negative coverage. This is not a proposal for 18 new screens, fixed permanent role bans, fabricated Atlas routes or expanded privileges. Existing live screens, demo-only cells and wholly unmodeled/empty matrix cells are outside this follow-up. The final verification step preserves the distinction between a served screen, contextual delivery and an intentional exclusion; completed decision history is not reopened or overwritten.
