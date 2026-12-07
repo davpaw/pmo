@@ -123,6 +123,33 @@ test('the approved plan the pull-request sync records has archived steps in full
   assert.deepEqual(state.approvedPlan, full, 'the approved plan is the plan with its archived steps in full')
 })
 
+test('a plan with renamed modules archives faithfully, and a rewritten record still fails with the renames applied', async (t) => {
+  const box = sandbox('main'); t.after(box.cleanup)
+  // Steps were written with an old module id; the project renames it to alpha.
+  const plan = box.plan(); for (const step of plan.workstreams[0].epics[0].steps.slice(0, 3)) step.modules = ['old-alpha']
+  box.write(PLAN, `${JSON.stringify(plan, null, 2)}\n`)
+  const project = JSON.parse(readFileSync(join(box.root, 'pmo/data/project.json'), 'utf8'))
+  project.moduleRenames = [{ from: 'old-alpha', to: 'alpha', fromPath: 'packages/old-alpha', toPath: 'packages/alpha', step: '1.1.1' }]
+  box.write('pmo/data/project.json', JSON.stringify(project))
+  box.sh('add', '-A'); box.sh('commit', '-q', '-m', 'renames')
+  box.sh('switch', '-q', '-c', 'plan/archive')
+  assert.equal((await box.pmo('archive', '--workstream', '1')).code, 0)
+  box.sh('add', '-A'); box.sh('commit', '-q', '-m', 'plan: archive')
+  const faithful = await box.pmo('check', '--base', 'main')
+  assert.doesNotMatch(faithful.text, /\[archive\]/, faithful.text)
+  const archive = JSON.parse(readFileSync(join(box.dataDir, 'archive/1.json'), 'utf8'))
+  archive.steps[0].summary = 'quietly rewritten'
+  const text = archiveText({ workstream: '1', steps: archive.steps })
+  box.write('pmo/data/archive/1.json', text)
+  const stubbed = box.plan()
+  for (const step of stubbed.workstreams[0].epics[0].steps.filter(isStub)) step.archived.sha256 = sha256(text)
+  box.write(PLAN, `${JSON.stringify(stubbed, null, 2)}\n`)
+  box.sh('add', '-A'); box.sh('commit', '-q', '-m', 'plan: tamper')
+  const tampered = await box.pmo('check', '--base', 'main')
+  assert.equal(tampered.code, 1)
+  assert.match(tampered.text, /step 1\.1\.1: the archived record differs from the step on the base/, tampered.text)
+})
+
 test('a base that is already archived compares equal to an unchanged head, so only a real change fails', async (t) => {
   const box = sandbox('main'); t.after(box.cleanup)
   archived(box)

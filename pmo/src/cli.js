@@ -111,7 +111,9 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
   const since = mergeBase(root, baseName)
 
   const basePlanText = showAt(root, since, PLAN_PATH)
-  const basePlan = basePlanText ? resolvePlanRenames(expandPlanFromRef(JSON.parse(basePlanText), { root, ref: since, directory: dirname(DATA) }), project.moduleRenames) : null
+  // Archives hold steps as they were written, so the fidelity check compares the base before module renames are applied.
+  const baseAsWritten = basePlanText ? expandPlanFromRef(JSON.parse(basePlanText), { root, ref: since, directory: dirname(DATA) }) : null
+  const basePlan = baseAsWritten ? resolvePlanRenames(baseAsWritten, project.moduleRenames) : null
   if (branch.kind === 'step' && basePlan) {
     const ready = readiness(indexPlan(basePlan), branch.stepId)
     const baseStep = indexPlan(basePlan).steps.get(branch.stepId)?.step
@@ -120,7 +122,7 @@ export const evaluate = ({ root, data, branchName, base, staged = false, forPr =
     for (const blocker of ready.blockers) add('prerequisites', `Step ${branch.stepId} waits on ${blocker.id} (${blocker.status}) on ${baseName}.`)
   }
   if (basePlan) for (const message of checkPlanIntegrity(basePlan, data.plan, branch)) add('plan-integrity', message)
-  if (basePlan) for (const message of archiveFidelityProblems(basePlan, data.rawPlan, (stub) => loadArchivedStep(join(root, dirname(PLAN_PATH)), stub))) add('archive', message)
+  if (basePlan) for (const message of archiveFidelityProblems(baseAsWritten, data.rawPlan, (stub) => loadArchivedStep(join(root, dirname(PLAN_PATH)), stub))) add('archive', message)
 
   let files
   let added
