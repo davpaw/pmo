@@ -1,6 +1,6 @@
 import { createGovernanceApi, governanceResources } from '@highered/ui-governance'
 import { createLifecycleApi, lifecycleResources } from '@highered/ui-lifecycle'
-import { apiRequests, renderProposalReasoning, requestResources } from '@highered/ui-requests'
+import { apiRequests, decisionTitle, renderDecisionHeader, renderProposalReasoning, requestResources } from '@highered/ui-requests'
 import { html } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 
@@ -30,9 +30,8 @@ const once = (store, path, body) => {
 }
 
 const decisionCard = (proposal, formId, state) => html`<article class="card">
-  <h3>${proposal.intent?.goal || proposal.goal || proposal.id}</h3>
-  <p>Status: <strong>${proposal.status}</strong></p>
-  ${renderApiRecord({ workUnitIds: unitsOf(proposal), decision: proposal.decision, delivery: proposal.delivery })}
+  <h3>${decisionTitle(proposal)}</h3>
+  ${renderDecisionHeader(proposal, state, { workUnitIds: unitsOf(proposal), decision: proposal.decision, delivery: proposal.delivery })}
   ${renderProposalReasoning(proposal, state)}
   ${proposal.status === 'awaiting_approval' && proposal.revision
     ? html`<form data-form="${formId}" data-id="${proposal.id}" data-revision="${proposal.revision}">

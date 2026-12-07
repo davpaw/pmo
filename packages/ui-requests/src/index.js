@@ -5,6 +5,7 @@ import { proposalDrawer, scopeLabel } from './ui.js'
 export * from './data.js'
 export * from './ui.js'
 export { renderProposalReasoning } from './proposal-reasoning.js'
+export { decisionTitle, renderDecisionHeader } from './decision-header.js'
 
 /**
  * Requests domain: anything that needs a person to approve. It owns the

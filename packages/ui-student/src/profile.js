@@ -1,3 +1,4 @@
+import { renderServerSchedule } from './schedule-view.js'
 import { html, raw } from '@highered/shared-ui'
 import { apiRequests } from '@highered/ui-requests'
 import { DEFAULT_VISIBILITY, LIMITS, NAME_USE_RULES, PERSON_VOCABULARIES, VISIBILITY_LEVELS, mayView, validatePersonProfile } from '../../../src/contracts/person-profile.js'
@@ -102,9 +103,11 @@ export const profileBindings = {
     },
   },
 }
+// The registration schedule read: the student's week as designed views (schedule-view.js), not the record fallback.
+const SCHEDULE_UNIT = 'highered.registration.schedule'
 export const studentProfileDomain = Object.freeze({
   ...apiRequests,
   allows: (path, method) => (path === profileResource.path && method === 'PUT') || apiRequests.allows(path, method),
-  render: (id, data, state) => id === profileResource.id ? renderProfile(data, state) : id === profileAccessResource.id ? renderProfileAccess(data, state) : apiRequests.render(id, data, state),
+  render: (id, data, state) => id === profileResource.id ? renderProfile(data, state) : id === profileAccessResource.id ? renderProfileAccess(data, state) : id === SCHEDULE_UNIT ? renderServerSchedule(data?.data ?? data, state) : apiRequests.render(id, data, state),
   bindings: { click: { ...apiRequests.bindings.click, ...profileBindings.click }, submit: { ...apiRequests.bindings.submit, ...profileBindings.submit } },
 })

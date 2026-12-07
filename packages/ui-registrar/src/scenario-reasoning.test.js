@@ -28,3 +28,10 @@ test('a proposal with no reasoning says so and can still be decided', () => {
 test('the gate reads in Spanish', () => {
   assert.match(gate(item, { preferences: { language: 'es', locale: 'es' } }), /Cómo se redactó/)
 })
+
+test('the gate card opens with a designed header and keeps the full record one click away', () => {
+  const out = gate(item)
+  assert.match(out, /data-decision-header/); assert.match(out, /Waiting for a decision/)
+  assert.match(out, /<details><summary>Record details<\/summary>/)
+  assert.doesNotMatch(out, /<p>Status: <strong>/)
+})

@@ -2,6 +2,7 @@ import { CONSENT_SCOPES } from './data.js'
 import { html, raw } from '@highered/shared-ui'
 import { renderApiRecord } from '@highered/ui-kernel'
 import { renderProposalReasoning } from './proposal-reasoning.js'
+import { decisionTitle, renderDecisionHeader } from './decision-header.js'
 import { renderWorkflowReview, workflowReviewAllows, workflowReviewBindings } from './workflow-review.js'
 
 export const requestResources = Object.freeze({
@@ -10,7 +11,7 @@ export const requestResources = Object.freeze({
   consent: { id: 'consent', label: 'Your permissions', path: '/v1/platform/consent' },
   access: { id: 'access', label: 'Who accessed your record', path: '/v1/platform/access-log' },
 })
-const proposalCard = (proposal, state) => html`<article class="card"><h3>${proposal.intent?.goal || proposal.goal || proposal.id}</h3><p>Status: <strong>${proposal.status}</strong></p>
+const proposalCard = (proposal, state) => html`<article class="card"><h3>${decisionTitle(proposal)}</h3>${renderDecisionHeader(proposal, state)}
   <button class="btn" data-action="api-detail" data-id="${proposal.id}">Review current details</button>
   ${proposal.intent ? html`<details><summary>Request, policy and audit details</summary>${renderApiRecord(proposal)}</details>` : ''}
   ${proposal.revision && proposal.intent ? renderProposalReasoning(proposal, state) : ''}
