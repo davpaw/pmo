@@ -857,6 +857,44 @@ export const describeChildEntity = (resolved, attributeName) => {
   }
 }
 
+// ---- free-text masking rules derived from personal-data attributes (step 7.10.48) ---------------------------------------
+//
+// A personal-data string attribute with a pattern describes what its values look like, so the same description finds them
+// in free text. The pattern is written to validate a whole value (anchored); here it is unanchored and matched whole-token.
+// The rule carries the attribute's name, never a value. A pattern that is unsafe or invalid yields no rule and a problem.
+const unanchored = (source) => source.replace(/^\^/, '').replace(/\$$/, '')
+
+/** Rules for the personal-data string attributes that have a pattern. `exempt` maps a path to the reason it has no rule. */
+export const maskingRulesFromAttributes = (attributes, { prefix = '', exempt = {} } = {}) => {
+  const rules = []
+  const problems = []
+  for (const attribute of attributes || []) {
+    if (!isObject(attribute) || attribute.personalData !== true || attribute.type !== 'string' || typeof attribute.pattern !== 'string') continue
+    const path = `${prefix}${attribute.name}`
+    if (Object.hasOwn(exempt, path)) continue
+    const source = unanchored(attribute.pattern)
+    if (!source || source.length > LIMITS.patternLength || unsafePattern(source)) { problems.push({ path, reason: 'unsafe_or_empty_pattern' }); continue }
+    try { new RegExp(source, 'u') } catch { problems.push({ path, reason: 'invalid_pattern' }); continue }
+    rules.push({ id: `attribute:${path}`, source, flags: 'u', placeholder: '[id]', bounded: true, description: `Values of ${path}.` })
+  }
+  return { rules, problems }
+}
+
+/** Masking rules for every personal-data pattern attribute a dictionary describes, whichever entity or type holds it. */
+export const maskingRulesFromDictionary = (dictionary) => {
+  const index = indexDictionary(dictionary)
+  const rules = []
+  const problems = []
+  const seen = new Set()
+  const take = (result) => { for (const rule of result.rules) if (!seen.has(rule.source)) { seen.add(rule.source); rules.push(rule) } problems.push(...result.problems) }
+  for (const entity of index.entities.values()) {
+    const resolved = resolveEntity(dictionary, entity.id)
+    if (resolved.ok) take(maskingRulesFromAttributes(resolved.entity.attributes, { prefix: `${entity.id}.` }))
+  }
+  for (const type of Array.isArray(dictionary?.types) ? dictionary.types : []) take(maskingRulesFromAttributes(type.parts, { prefix: `${type.id}.` }))
+  return { rules, problems }
+}
+
 // ---- change classification --------------------------------------------------------------------------------------
 
 export const CHANGE_LEVELS = Object.freeze(['none', 'additive', 'breaking', 'refused'])

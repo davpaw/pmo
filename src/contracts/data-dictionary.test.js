@@ -7,7 +7,7 @@ import {
   validateDictionary, validateEntityDefinition, validateRecord,
   DEFAULT_CSV_DIALECT, classifyLayoutChange, csvHeader, csvLayout, csvTemplate, postgresDdl, relationalLayout, resolveStorage, sqlTypeFits,
   KEY_REFERENCE, LAST_FOUR_MIN_LENGTH, MASKED, MASK_RULES, MASK_RULE_TYPES, PROTECTION_KINDS, applyMask, classifyProtectionChange, displayValue, effectiveSecurity,
-  keyRefProblem, looksLikeKeyMaterial, protectionProblems, securityProblems,
+  keyRefProblem, looksLikeKeyMaterial, protectionProblems, securityProblems, maskingRulesFromAttributes, maskingRulesFromDictionary,
 } from './data-dictionary.js'
 import { CLASSIFICATIONS, pmoClassCeiling, validateEntityDesign } from './entity-design.js'
 
@@ -1483,4 +1483,32 @@ test('encrypted and hashed columns store bytes; a declared column type that cann
   const declared = securedDictionary({ storage: { relational: { columns: [{ attribute: 'amount', sqlType: 'numeric(19,4)' }] } } })
   const refused = resolveStorage(declared, 'award')
   assert.ok(refused.problems.some((p) => p.code === 'relational_type' && /bytea/.test(p.message)))
+})
+
+// ---- free-text masking rules derived from personal-data attributes (step 7.10.48) ---------------------------------------
+
+test('a college\'s personal-data pattern attribute yields a free-text masking rule with no code change', () => {
+  const dictionary = fixture()
+  dictionary.extensions[0].attributes[0] = personal('x_demo_permit', 'string', { cardinality: 'optional', pattern: '^PRM-\\d{5}$' })
+  const { rules, problems } = maskingRulesFromDictionary(dictionary)
+  assert.deepEqual(problems, [])
+  const found = rules.filter((rule) => rule.source === 'PRM-\\d{5}')
+  assert.equal(found.length, 1, 'the same pattern held by several entities is one rule')
+  assert.equal(found[0].placeholder, '[id]')
+  assert.ok(found.every((rule) => !/PRM-/.test(rule.description)), 'a rule names the attribute, never a value')
+})
+
+test('only personal-data string attributes with a safe pattern make a rule', () => {
+  const attributes = [
+    personal('badge', 'string', { pattern: '^B\\d{6}$' }),
+    attr('room_code', 'string', { pattern: '^R\\d{4}$' }),
+    personal('no_pattern', 'string'),
+    personal('birth_year', 'integer'),
+    personal('nested', 'string', { pattern: '^(a+)+$' }),
+    personal('broken', 'string', { pattern: '^(' }),
+    personal('code', 'string', { pattern: '^[A-Z]{2}$' }),
+  ]
+  const { rules, problems } = maskingRulesFromAttributes(attributes, { exempt: { code: 'two capital letters would mask ordinary words' } })
+  assert.deepEqual(rules.map((rule) => rule.id), ['attribute:badge'])
+  assert.deepEqual(problems.map((item) => [item.path, item.reason]), [['nested', 'unsafe_or_empty_pattern'], ['broken', 'invalid_pattern']])
 })

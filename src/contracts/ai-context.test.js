@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { AI_CONTEXT_CLASSES, AI_CONTEXT_FIELD_RULES, freeTextSensitivity, minimizeAIRouterRequest, minimizeFreeText } from './ai-context.js'
+import { AI_CONTEXT_CLASSES, AI_CONTEXT_FIELD_RULES, RESTRICTED_FREE_TEXT_STEMS, freeTextSensitivity, minimizeAIRouterRequest, minimizeFreeText } from './ai-context.js'
+import { DICTIONARY_TYPE_LIBRARY, MASKING_EXEMPTIONS, MASKING_RULES, RESTRICTED_TOPICS, deliveredMaskingRules } from './dictionary-types.js'
+import { maskingRulesFromAttributes } from './data-dictionary.js'
 import { buildSampleStudentAIRouterPayload, invokeAIRouterTurn } from '../integrations/ai-router-client.js'
 import { sampleUsers } from '../portal-data.js'
 
@@ -215,4 +217,48 @@ test('restricted terms match at word start only, so everyday requests are ordina
   for (const text of ['I have ADHD', 'my depression is worse', 'a Title IX complaint', 'my DACA renewal', 'I am diabetic']) assert.equal(freeTextSensitivity(text), 'restricted', text)
   assert.equal(minimizeFreeText('Ask Professor Nguyen about BIO-220', { keep: ['BIO-220'] }), 'Ask [name] about BIO-220')
   assert.equal(minimizeFreeText('Call 555-123-4567 about S12345678'), 'Call [phone] about [id]')
+})
+
+// ---- masking and restricted topics are rules the data dictionary owns (step 7.10.48) -------------------------------------
+
+test('a phone number in any common written form is fully masked', () => {
+  for (const text of ['call 555-867-5309', 'call +1 (555) 867 5309', 'call (555) 867-5309', 'call 555.867.5309', 'call +15558675309', 'call 1 555 867 5309']) {
+    const out = minimizeFreeText(text, { names: false })
+    assert.doesNotMatch(out, /\d{3}/, `${text} -> ${out}`)
+    assert.match(out, /\[phone\]/, text)
+  }
+  assert.equal(minimizeFreeText('I have 2 classes at 9 and 3 labs', { names: false }), 'I have 2 classes at 9 and 3 labs')
+})
+
+test('the rules ai-context applies are the dictionary\'s: each kind is declared with a placeholder, and the topic list is the dictionary\'s', () => {
+  assert.deepEqual(MASKING_RULES.map((rule) => rule.id), ['email', 'national_id', 'student_id', 'money_amount', 'phone', 'long_number', 'titled_name'])
+  for (const rule of MASKING_RULES) { assert.match(rule.placeholder, /^\[[a-z]+\]$/); assert.ok(rule.description) }
+  assert.deepEqual([...RESTRICTED_FREE_TEXT_STEMS], Object.values(RESTRICTED_TOPICS).flat())
+  for (const topic of ['health', 'mental_health', 'disability', 'sexual_conduct', 'immigration', 'criminal_record']) assert.ok(RESTRICTED_TOPICS[topic].length, topic)
+  assert.equal(freeTextSensitivity('I need counseling'), 'restricted')
+  assert.equal(freeTextSensitivity('I need counseling', { topics: { other: ['zebra'] } }), 'ordinary', 'a different vocabulary decides')
+  assert.equal(freeTextSensitivity('a zebra', { topics: { other: ['zebra'] } }), 'restricted')
+  assert.equal(freeTextSensitivity('I paid the aid office'), 'ordinary')
+})
+
+test('a college\'s own identifier is masked when it is passed as a rule, and not otherwise', () => {
+  const { rules } = maskingRulesFromAttributes([{ name: 'x_demo_permit', type: 'string', personalData: true, pattern: '^PRM-\\d{5}$' }])
+  assert.equal(minimizeFreeText('my permit is PRM-12345 thanks', { names: false }), 'my permit is PRM-12345 thanks')
+  assert.equal(minimizeFreeText('my permit is PRM-12345 thanks', { names: false, rules }), 'my permit is [id] thanks')
+  assert.equal(minimizeFreeText('PRM-123456 is too long', { names: false, rules }), 'PRM-123456 is too long', 'whole tokens only')
+})
+
+test('every personal-data pattern part of the delivered dictionary has a masking rule or a stated reason it has none', () => {
+  const derived = new Set(deliveredMaskingRules().filter((rule) => rule.id.startsWith('attribute:')).map((rule) => rule.id))
+  const real = new Set()
+  for (const type of DICTIONARY_TYPE_LIBRARY) {
+    for (const item of type.parts) {
+      if (item.personalData !== true || item.type !== 'string' || typeof item.pattern !== 'string') continue
+      const path = `${type.id}.${item.name}`
+      real.add(path)
+      assert.ok(derived.has(`attribute:${path}`) || Boolean(MASKING_EXEMPTIONS[path]), `${path} has neither a rule nor a reason`)
+    }
+  }
+  for (const [path, reason] of Object.entries(MASKING_EXEMPTIONS)) { assert.ok(real.has(path), `${path} is exempt but is not a personal-data pattern part`); assert.ok(reason.length > 20, `${path} needs a reason`) }
+  assert.ok(derived.has('attribute:phone.number'))
 })

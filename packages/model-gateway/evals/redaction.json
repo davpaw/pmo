@@ -1,5 +1,5 @@
 {
-  "about": "Golden set for masking identifiers before free text leaves the server, using the function the gateway applies (minimizeFreeText). For each text, none of the secrets may survive and the expected placeholder must appear. A case marked knownGap fails today: it is reported, is not counted in the score, and the test fails when it starts passing so the mark is removed.",
+  "about": "Golden set for masking identifiers before free text leaves the server, using the function the gateway applies (minimizeFreeText), whose rules the data dictionary owns. For each text, none of the secrets may survive and the expected placeholder must appear. A case marked knownGap fails today: it is reported, is not counted in the score, and the test fails when it starts passing so the mark is removed. None is open.",
   "cases": [
     {
       "id": "email",
@@ -49,8 +49,7 @@
       ],
       "placeholders": [
         "[phone]"
-      ],
-      "knownGap": "A phone number written +1 (555) 867 5309 is only partly masked: the pattern allows one separator character between digits and ' (' is two."
+      ]
     },
     {
       "id": "long-number",
@@ -76,6 +75,26 @@
       "text": "What is my schedule this term?",
       "secrets": [],
       "placeholders": []
+    },
+    {
+      "id": "phone-parens",
+      "text": "Reach me at (555) 867-5309",
+      "secrets": [
+        "867-5309"
+      ],
+      "placeholders": [
+        "[phone]"
+      ]
+    },
+    {
+      "id": "phone-dots",
+      "text": "Reach me at 555.867.5309",
+      "secrets": [
+        "867.5309"
+      ],
+      "placeholders": [
+        "[phone]"
+      ]
     }
   ],
   "minimized": [

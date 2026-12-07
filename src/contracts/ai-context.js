@@ -10,6 +10,8 @@
  * reviewer sees them called out. Free text in `history` goes through the free-text rules below: an entry that
  * mentions a restricted matter is withheld, and the rest is minimized.
  */
+import { RESTRICTED_TOPICS, deliveredMaskingRules } from './dictionary-types.js'
+
 export const AI_CONTEXT_CONTRACT_VERSION = '2026-10-18.ai-context.v1'
 
 export const AI_CONTEXT_CLASSES = Object.freeze({
@@ -90,38 +92,42 @@ const reasonFor = (path) => (PROTECTED_NAME.test(path) ? 'protected_record' : 'u
 // amounts and probable personal names are masked. A name typed in lower case, or as the first word of a sentence, is
 // not recognised; the restricted-matter gate does not depend on recognising names.
 
-/** Word stems that mark free text as restricted. Each matches at a word start, so "aid" or "paid" never match. */
-export const RESTRICTED_FREE_TEXT_STEMS = Object.freeze([
-  'diagnos', 'disorder', 'depress', 'anxiety', 'panic attack', 'adhd', 'autis', 'bipolar', 'schizo', 'ptsd', 'trauma',
-  'suicid', 'self-harm', 'self harm', 'overdose', 'addict', 'rehab', 'pregnan', 'miscarriage', 'abortion', 'hiv',
-  'cancer', 'chemo', 'diabet', 'epilep', 'seizure', 'asthma', 'migraine', 'concussion', 'prescri', 'medication',
-  'therap', 'psychiatr', 'psycholog', 'counsel', 'disab', 'sexual', 'assault', 'harass', 'title ix', 'immigra',
-  'undocumented', 'daca', 'asylum', 'refugee', 'arrest', 'criminal',
-])
-const RESTRICTED_FREE_TEXT = new RegExp(`(?:^|[^a-z0-9])(?:${RESTRICTED_FREE_TEXT_STEMS.map((stem) => stem.replace(/[-\s]/g, '[-\\s]?')).join('|')})`, 'i')
+// The rules themselves are owned by the data dictionary (dictionary-types.js: MASKING_RULES, RESTRICTED_TOPICS, and the
+// rules derived from personal-data pattern attributes). A college's own dictionary adds to them: pass
+// maskingRulesFromDictionary(dictionary).rules as `rules`.
+
+/** Word stems that mark free text as restricted, from the dictionary's restricted topics. Each matches at a word start. */
+export const RESTRICTED_FREE_TEXT_STEMS = Object.freeze(Object.values(RESTRICTED_TOPICS).flat())
+const stemPattern = (stems) => new RegExp(`(?:^|[^a-z0-9])(?:${stems.map((stem) => stem.replace(/[-\s]/g, '[-\\s]?')).join('|')})`, 'i')
+const RESTRICTED_FREE_TEXT = stemPattern(RESTRICTED_FREE_TEXT_STEMS)
 
 /** 'restricted' when free text mentions a restricted matter and must not reach a model; otherwise 'ordinary'. */
-export const freeTextSensitivity = (text) => (RESTRICTED_FREE_TEXT.test(String(text ?? '')) ? 'restricted' : 'ordinary')
+export const freeTextSensitivity = (text, { topics = null } = {}) => {
+  const expression = topics ? stemPattern(Object.values(topics).flat()) : RESTRICTED_FREE_TEXT
+  return expression.test(String(text ?? '')) ? 'restricted' : 'ordinary'
+}
 
-const HONORIFIC_NAME = /\b(?:Dr|Mr|Mrs|Ms|Mx|Prof|Professor|Dean|Coach|Nurse|Officer)\.?\s+[A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*)?/g
-const MONEY = /[$€£]\s?\d[\d,]*(?:\.\d+)?|\b\d[\d,]*(?:\.\d+)?\s?(?:dollars|usd)\b/gi
+const compiled = new Map()
+const expressionFor = (rule) => {
+  const source = rule.bounded ? `(?<![A-Za-z0-9])(?:${rule.source})(?![A-Za-z0-9])` : rule.source
+  const key = `${rule.flags}/${source}`
+  if (!compiled.has(key)) compiled.set(key, new RegExp(source, rule.flags.includes('g') ? rule.flags : `${rule.flags}g`))
+  return compiled.get(key)
+}
+const DELIVERED_RULES = deliveredMaskingRules()
+/** Applies rules in order; each replaces what it finds with its placeholder. */
+export const applyMaskingRules = (text, rules = DELIVERED_RULES) => rules.reduce((out, rule) => out.replace(expressionFor(rule), rule.placeholder), String(text ?? ''))
 
 /**
  * Free text with identifiers, contact details, money amounts and probable names masked. A capitalised word that is not
  * the first word of a sentence is taken for a name unless it is "I", an acronym, or a word in `keep` (for example the
  * words of the services the request is matched against). With `names: false` only titled names ("Dr. Raman") are
- * masked, for structured text whose capitalised words are labels rather than people.
+ * masked, for structured text whose capitalised words are labels rather than people. `rules` adds a college's own
+ * personal-data patterns (see maskingRulesFromDictionary); they run before the delivered rules.
  */
-export const minimizeFreeText = (text, { keep = [], names = true } = {}) => {
+export const minimizeFreeText = (text, { keep = [], names = true, rules = [] } = {}) => {
   const known = new Set([...keep].map((word) => String(word).toLowerCase()))
-  const masked = String(text ?? '')
-    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '[email]')
-    .replace(/\b\d{3}-\d{2}-\d{4}\b/g, '[id]')
-    .replace(/\b[A-Za-z]\d{6,9}\b/g, '[id]')
-    .replace(MONEY, '[amount]')
-    .replace(/\+?\d(?:[\s().-]?\d){9,}/g, '[phone]')
-    .replace(/\b\d{7,}\b/g, '[number]')
-    .replace(HONORIFIC_NAME, '[name]')
+  const masked = applyMaskingRules(text, [...rules, ...DELIVERED_RULES])
   if (!names) return masked
   return masked.replace(/([^.!?\n]+)/g, (sentence) => {
     let first = true

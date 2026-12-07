@@ -6,7 +6,7 @@
  * with the same rules as every other dictionary field while keeping the library
  * reusable across modules and records.
  */
-import { ATTRIBUTE_TYPES, attributeProblems } from './data-dictionary.js'
+import { ATTRIBUTE_TYPES, attributeProblems, maskingRulesFromAttributes } from './data-dictionary.js'
 import { CURRENCIES, validateCalendarDate } from './vocabularies.js'
 
 export const DICTIONARY_TYPES_VERSION = '2026-11-08.dictionary-types.v1'
@@ -261,3 +261,43 @@ export const validateDictionaryTypeLibrary = (library = DICTIONARY_TYPE_LIBRARY)
 export const librarySummary = (library = DICTIONARY_TYPE_LIBRARY) => library.map((item) => ({ id: item.id, title: item.title, classification: item.classification, personalData: item.personalData }))
 
 export const DICTIONARY_TYPE_IDS = Object.freeze(DICTIONARY_TYPE_LIBRARY.map((item) => item.id))
+
+// ---- free-text masking and restricted topics (step 7.10.48) -----------------------------------------------------
+//
+// The dictionary owns how a person's identifiers and sensitive matters are recognised in free text. ai-context applies
+// these rules; it holds none of its own. A rule says what a value looks like and what stands in for it. `source` is a
+// regular expression (flags in `flags`); rules run in this order, so a more specific kind comes before a general one.
+export const MASKING_RULES_VERSION = '2026-12-07.masking-rules.v1'
+export const MASKING_RULES = Object.freeze([
+  { id: 'email', source: '[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+', flags: 'g', placeholder: '[email]', description: 'An email address.' },
+  { id: 'national_id', source: '\\b\\d{3}-\\d{2}-\\d{4}\\b', flags: 'g', placeholder: '[id]', description: 'A national identifier written 123-45-6789.' },
+  { id: 'student_id', source: '\\b[A-Za-z]\\d{6,9}\\b', flags: 'g', placeholder: '[id]', description: 'A student or employee identifier: a letter and six to nine digits.' },
+  { id: 'money_amount', source: '[$€£]\\s?\\d[\\d,]*(?:\\.\\d+)?|\\b\\d[\\d,]*(?:\\.\\d+)?\\s?(?:dollars|usd)\\b', flags: 'gi', placeholder: '[amount]', description: 'A money amount.' },
+  { id: 'phone', source: '\\+?\\d(?:[\\s().-]{0,2}\\d){9,}', flags: 'g', placeholder: '[phone]', description: 'A phone number of ten or more digits in any common written form, such as +1 (555) 867 5309.' },
+  { id: 'long_number', source: '\\b\\d{7,}\\b', flags: 'g', placeholder: '[number]', description: 'Any other run of seven or more digits.' },
+  { id: 'titled_name', source: "\\b(?:Dr|Mr|Mrs|Ms|Mx|Prof|Professor|Dean|Coach|Nurse|Officer)\\.?\\s+[A-Z][\\w'’-]*(?:\\s+[A-Z][\\w'’-]*)?", flags: 'g', placeholder: '[name]', description: 'A name with a title.' },
+])
+
+/** Matters that are never sent to a model. A stem matches at the start of a word, so "aid" and "paid" never match "aid-" stems. */
+export const RESTRICTED_TOPICS = Object.freeze({
+  health: Object.freeze(['diagnos', 'disorder', 'hiv', 'cancer', 'chemo', 'diabet', 'epilep', 'seizure', 'asthma', 'migraine', 'concussion', 'prescri', 'medication']),
+  mental_health: Object.freeze(['depress', 'anxiety', 'panic attack', 'adhd', 'autis', 'bipolar', 'schizo', 'ptsd', 'trauma', 'suicid', 'self-harm', 'self harm', 'therap', 'psychiatr', 'psycholog', 'counsel']),
+  substance_use: Object.freeze(['overdose', 'addict', 'rehab']),
+  reproductive_health: Object.freeze(['pregnan', 'miscarriage', 'abortion']),
+  disability: Object.freeze(['disab']),
+  sexual_conduct: Object.freeze(['sexual', 'assault', 'harass', 'title ix']),
+  immigration: Object.freeze(['immigra', 'undocumented', 'daca', 'asylum', 'refugee']),
+  criminal_record: Object.freeze(['arrest', 'criminal']),
+})
+
+/** Personal-data pattern parts that deliberately have no free-text rule, each with the reason. Checked against the library by a test. */
+export const MASKING_EXEMPTIONS = Object.freeze({
+  'address.country': 'An ISO country code is two capital letters; a rule would mask ordinary words such as US and ID.',
+  'money.currency': 'An ISO currency code is three capital letters; a rule would mask ordinary words such as USD in a sentence about a fee.',
+})
+
+/** Rules the delivered dictionary derives from its own personal-data pattern parts. */
+export const deliveredAttributeMaskingRules = () => DICTIONARY_TYPE_LIBRARY.flatMap((type) => maskingRulesFromAttributes(type.parts, { prefix: `${type.id}.`, exempt: MASKING_EXEMPTIONS }).rules)
+
+/** Every delivered rule, in the order they run: the named kinds first, then the rules derived from personal-data pattern parts. */
+export const deliveredMaskingRules = () => [...MASKING_RULES, ...deliveredAttributeMaskingRules()]

@@ -58,10 +58,11 @@ test('the gate fails when a measure is missing, unthresholded or out of bounds',
   assert.match(gate({ a: { rate: 1 } }, { a: { rate: 1 } }).problems[0], /must start with min or max/)
 })
 
-test('a known gap is reported, is not scored, and the test fails when it starts passing', async () => {
+test('no known gap is open: the phone format the first run found is fixed in the dictionary rules', async () => {
   const result = await checkGatewayEvals()
-  assert.deepEqual(result.gaps.map((gap) => gap.id), ['phone-plus'])
-  assert.ok(result.gaps.every((gap) => gap.stillFails), 'fixing the gap means removing its knownGap mark')
+  assert.deepEqual(result.gaps, [], 'a gap that is found again is marked knownGap in the fixture and reported here')
+  const golden = loadGolden()
+  assert.ok(golden.redaction.cases.some((item) => item.id === 'phone-plus'), 'the case that found the gap stays in the set')
 })
 
 test('a live run is a separate mode and nothing in the gate starts it', async () => {
