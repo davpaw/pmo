@@ -27,6 +27,16 @@ test('a stub validates without its modules or evidence existing, which a complet
   assert.ok(problems.some((p) => /evidence path not found/.test(p)))
 })
 
+test('a step that never had a completion date archives with a stub that has none, and a bad date is still refused', () => {
+  const { completedAt, ...undated } = done
+  const stub = toStub(undated, 'archive/1.json', SHA)
+  assert.equal('completedAt' in stub, false)
+  assert.deepEqual(stubProblems(stub), [])
+  assert.deepEqual(validatePlan(planOf(stub, open), context), [])
+  assert.ok(stubProblems({ ...stub, completedAt: 'last spring' }).length > 0)
+  assert.ok(stubProblems({ ...stub, completedAt: 20261101 }).length > 0)
+})
+
 test('a stub with a bad file, hash, status, date or extra field is refused', () => {
   const stub = toStub(done, 'archive/1.json', SHA)
   const bad = [
